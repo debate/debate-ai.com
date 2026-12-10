@@ -38,7 +38,8 @@ export const GET = withRouteErrors("GET /api/predictions", async (req: NextReque
   const currency = parseMarketCurrency(new URL(req.url).searchParams.get("currency"));
 
   try {
-    await resolveDueMarkets(db, now, currentRating);
+    const { loadChampionResultsFromDb } = await import("@/lib/predictions/champions");
+    await resolveDueMarkets(db, now, currentRating, await loadChampionResultsFromDb(db));
   } catch (error) {
     console.error("Prediction market auto-resolution failed:", error);
   }

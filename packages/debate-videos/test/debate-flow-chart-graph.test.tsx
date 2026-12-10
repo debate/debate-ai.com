@@ -40,11 +40,24 @@ const COLUMNS = flowChartSpeechColumns(CHART, [
   { label: "1NC", side: "neg" },
 ])
 
-async function settle() {
-  for (let i = 0; i < 6; i++) {
+const bubbles = (root: ParentNode) => [...root.querySelectorAll<SVGGElement>('g[role="button"]')]
+const rectFill = (g: Element) => g.querySelector("rect")?.getAttribute("fill")
+/** True once D3 has painted argument bubbles into `root`. */
+const hasBubbles = (root: ParentNode) => bubbles(root).length > 0
+
+/**
+ * Flushes effects and the lazy `import("d3-*")` that draws the graph. CI
+ * workers are slower than a local run: a fixed six microtasks often returns
+ * before D3 has painted, so assertions see an empty SVG. Poll until `ready`
+ * or a short deadline.
+ */
+async function settle(ready: (root: ParentNode) => boolean = () => true, root: ParentNode = document.body) {
+  const deadline = Date.now() + 3_000
+  for (;;) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
+    if (ready(root) || Date.now() >= deadline) return
   }
 }
 
@@ -69,9 +82,6 @@ function graph({ layout = "columns", focus = [], selectedId = null, onSelect = (
   )
 }
 
-const bubbles = (root: ParentNode) => [...root.querySelectorAll<SVGGElement>('g[role="button"]')]
-const rectFill = (g: Element) => g.querySelector("rect")?.getAttribute("fill")
-
 const svgProto = SVGSVGElement.prototype as unknown as Record<string, unknown>
 
 beforeEach(() => {
@@ -86,6 +96,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete svgProto.width
   delete svgProto.height
+  // A failed assertion can skip `mounted.unmount()` and leave an SVG on body;
+  // clear it so the next case does not see a leaked chart.
+  document.body.replaceChildren()
 })
 
 describe("headerText", () => {
@@ -109,7 +122,7 @@ describe("DebateFlowChartGraph", () => {
 
   it("draws one labelled bubble per argument with its speech tag", async () => {
     const mounted = await mount(graph())
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const svg = mounted.container.querySelector("svg")!
     expect(svg.getAttribute("role")).toBe("img")
     expect(svg.getAttribute("class")).toBe("chart")
@@ -131,21 +144,21 @@ describe("DebateFlowChartGraph", () => {
 
   it("adds a header per speech column in the columns layout, hidden in free arrange", async () => {
     const mounted = await mount(graph({ layout: "columns" }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const headerTexts = [...mounted.container.querySelectorAll("svg > g > g:first-child > g text")].map((t) => t.textContent)
     expect(headerTexts).toEqual(["1AC", "1NC", "Other"])
     const header = mounted.container.querySelector("svg > g > g:first-child > g")!
     expect(header.getAttribute("display")).toBeNull()
 
     await mounted.rerender(graph({ layout: "free" }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     expect(header.getAttribute("display")).toBe("none")
     await mounted.unmount()
   })
 
   it("draws parent links plain and cross links dashed with arrowheads and a tooltip", async () => {
     const mounted = await mount(graph())
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const paths = [...mounted.container.querySelectorAll("svg g[fill='none'] > path")]
     // 1 parent link + 3 cross links.
     expect(paths).toHaveLength(4)
@@ -163,7 +176,7 @@ describe("DebateFlowChartGraph", () => {
   it("selects a bubble on click and by keyboard, and clears on a click on the background", async () => {
     const onSelect = vi.fn()
     const mounted = await mount(graph({ onSelect }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const [first, , third] = bubbles(mounted.container)
 
     await act(async () => first.dispatchEvent(new MouseEvent("click", { bubbles: true })))
@@ -183,21 +196,21 @@ describe("DebateFlowChartGraph", () => {
 
   it("greys every speech outside the focus and restores them when it is cleared", async () => {
     const mounted = await mount(graph({ focus: ["1AC"] }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const [a1, a1w, n1] = bubbles(mounted.container)
     expect(rectFill(n1)).toBe("#e5e7eb")
     expect(rectFill(a1)).toBe(COLUMNS[0].color)
     expect(rectFill(a1w)).toBe(COLUMNS[0].light)
 
     await mounted.rerender(graph({ focus: [] }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     expect(rectFill(n1)).toBe(COLUMNS[1].color)
     await mounted.unmount()
   })
 
   it("outlines the selected bubble and dims bubbles it is not linked to", async () => {
     const mounted = await mount(graph({ selectedId: "n1" }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const [a1, a1w, n1, n2] = bubbles(mounted.container)
     expect(n1.querySelector("rect")?.getAttribute("stroke")).toBe("#f59e0b")
     expect(n1.getAttribute("opacity")).toBe("1")
@@ -207,21 +220,21 @@ describe("DebateFlowChartGraph", () => {
     expect(a1w.getAttribute("opacity")).toBe("0.35")
 
     await mounted.rerender(graph({ selectedId: null }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     expect(a1w.getAttribute("opacity")).toBe("1")
     await mounted.unmount()
   })
 
   it("lays bubbles out in the free arrangement and glides back to columns", async () => {
     const mounted = await mount(graph({ layout: "free" }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     const nodes = bubbles(mounted.container)
     expect(nodes).toHaveLength(4)
     expect(nodes.every((n) => /^translate\(/.test(n.getAttribute("transform") ?? ""))).toBe(true)
     expect(nodes[0].getAttribute("cursor")).toBe("grab")
 
     await mounted.rerender(graph({ layout: "columns" }))
-    await settle()
+    await settle(hasBubbles, mounted.container)
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 700))
     })
@@ -240,7 +253,8 @@ describe("DebateFlowChartGraph", () => {
         onSelect={() => {}}
       />,
     )
-    await settle()
+    // Wait for the lazy D3 import to finish (defs/markers) without expecting bubbles.
+    await settle((root) => !!root.querySelector("svg defs"), mounted.container)
     expect(bubbles(mounted.container)).toHaveLength(0)
     await mounted.unmount()
   })
@@ -248,6 +262,7 @@ describe("DebateFlowChartGraph", () => {
   it("stops its simulation on unmount and ignores a load that finished after it", async () => {
     const mounted = await mount(graph())
     await mounted.unmount()
+    // Give a late D3 import time to resolve against the cancelled effect.
     await settle()
     expect(document.querySelector("svg")).toBeNull()
   })
