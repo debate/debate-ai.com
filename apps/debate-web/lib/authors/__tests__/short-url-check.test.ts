@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkCitationUrl, findCitationUrl } from "../short-url-check";
+import { checkCitationUrl, findCitationUrl, type AuditFetcher } from "../short-url-check";
 
 describe("checkCitationUrl", () => {
   it("refuses unsafe URLs without fetching", async () => {
@@ -58,7 +58,9 @@ describe("findCitationUrl", () => {
   });
 
   it("finds a book via Open Library when titles agree", async () => {
-    const fetcher = vi.fn(async () => {
+    const calls: string[] = [];
+    const fetcher: AuditFetcher = vi.fn(async (input) => {
+      calls.push(String(input));
       return {
         ok: true,
         status: 200,
@@ -85,7 +87,7 @@ describe("findCitationUrl", () => {
       via: "open-library",
       url: "https://openlibrary.org/works/OL123W",
     });
-    expect(fetcher.mock.calls[0]![0]).toContain("openlibrary.org/search.json");
+    expect(calls[0]).toContain("openlibrary.org/search.json");
   });
 
   it("finds an article via Crossref DOI", async () => {
