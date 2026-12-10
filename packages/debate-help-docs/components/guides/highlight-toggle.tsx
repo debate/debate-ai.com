@@ -88,6 +88,7 @@ import { summaryTargets, summaryTargetsAt } from "@debate-ai/reading-mode/summar
 import { cn } from "../../lib/utils"
 import {
   DocsToolsSidebarPanel,
+  useDocsToolsPanelEscape,
   useExclusiveDocsToolsPanel,
 } from "../fumadocs/layout/docs-tools-sidebar"
 import { playAutoHighlightSwoosh } from "./auto-highlight-swoosh"
@@ -534,32 +535,14 @@ export function MarksMenu({ pageTools }: MarksMenuProps = {}) {
   const history = useMarkHistoryState()
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (wrapperRef.current?.contains(target)) return
-      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Marks']")) return
-      setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault()
-        setOpen(false)
-      }
-    }
-    document.addEventListener("pointerdown", onPointer)
-    document.addEventListener("keydown", onKey, true)
-    return () => {
-      document.removeEventListener("pointerdown", onPointer)
-      document.removeEventListener("keydown", onKey, true)
-    }
-  }, [open])
+  useDocsToolsPanelEscape(open, () => setOpen(false), {
+    capture: true,
+    preventDefault: true,
+  })
 
   useEffect(() => {
     if (!status || busy) return
@@ -690,7 +673,7 @@ export function MarksMenu({ pageTools }: MarksMenuProps = {}) {
           : "auto-emphasize"
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <div className="relative">
       <button
         type="button"
         aria-haspopup="menu"
