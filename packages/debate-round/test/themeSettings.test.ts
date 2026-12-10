@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canonicalizeColorTheme,
   DEFAULT_THEME_SETTINGS,
   isValidColorTheme,
   isValidThemeMode,
@@ -13,6 +14,11 @@ describe("isValidColorTheme", () => {
     for (const name of THEME_NAMES) {
       expect(isValidColorTheme(name)).toBe(true);
     }
+  });
+
+  it("accepts the legacy Debate AI id as an alias of New York", () => {
+    expect(isValidColorTheme("debate-ai")).toBe(true);
+    expect(canonicalizeColorTheme("debate-ai")).toBe("new-york");
   });
 
   it.each(["not-a-theme", "", "Modern-Minimal", null, undefined, 5])(
@@ -42,6 +48,11 @@ describe("normalizeThemeSettingsPatch", () => {
   it("accepts a full valid patch", () => {
     const result = normalizeThemeSettingsPatch({ colorTheme: "cyberpunk", themeMode: "dark" });
     expect(result).toEqual({ valid: { colorTheme: "cyberpunk", themeMode: "dark" }, errors: [] });
+  });
+
+  it("rewrites the legacy Debate AI id to New York", () => {
+    const result = normalizeThemeSettingsPatch({ colorTheme: "debate-ai" });
+    expect(result).toEqual({ valid: { colorTheme: "new-york" }, errors: [] });
   });
 
   it("accepts a partial patch (only one field present)", () => {
@@ -92,8 +103,8 @@ describe("DEFAULT_THEME_SETTINGS", () => {
     expect(isValidThemeMode(DEFAULT_THEME_SETTINGS.themeMode)).toBe(true);
   });
 
-  it("defaults guests to the Debate AI colour theme", () => {
-    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("debate-ai");
+  it("defaults guests to the New York colour theme", () => {
+    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("new-york");
     expect(DEFAULT_THEME_SETTINGS.themeMode).toBe("light");
   });
 });
