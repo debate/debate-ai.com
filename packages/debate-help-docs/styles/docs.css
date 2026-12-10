@@ -345,9 +345,16 @@
   }
 }
 
-/* Figures and images in docs pages: 800px wide (shrink on narrow viewports).
-   Cover images set the same width inline via data-figure-width / style. */
+/* Cap docs images so large figures cannot overflow; do not force a width —
+   README/git badges and other small assets keep their intrinsic size. */
 .prose img {
+  max-width: min(100%, 800px);
+  height: auto;
+}
+
+/* Synergy Slayer figure banners (markdown/body figures). Cover emblems keep
+   their own data-figure-width / inline size and are excluded here. */
+.synergy-slayer-doc img:not([data-figure-width]) {
   width: min(100%, 800px);
   max-width: 100%;
   height: auto;
