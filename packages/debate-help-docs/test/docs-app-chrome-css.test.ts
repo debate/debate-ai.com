@@ -36,6 +36,10 @@ describe("docs.css app chrome", () => {
     expect(css).toMatch(/\.docs-tools-sidebar-panel/)
     expect(css).toMatch(/data-docs-tools-sidebar-panel/)
     expect(css).toMatch(/grid-row:\s*1\s*\/\s*-1/)
+    expect(css).toMatch(
+      /\.docs-tools-sidebar-panel\s*\{[\s\S]*?height:\s*100%[\s\S]*?max-height:\s*none/,
+    )
+    expect(css).not.toMatch(/max-height:\s*min\(70vh,\s*40rem\)/)
   })
 
   it("keeps MDX topbar menus from clipping inside the parked header", () => {

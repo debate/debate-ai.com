@@ -65,6 +65,7 @@ import { Check, ChevronDown, Loader2, Pause, Play, Square, Volume2 } from "lucid
 import { cn } from "../../lib/utils"
 import {
   DocsToolsSidebarPanel,
+  useDocsToolsPanelEscape,
   useExclusiveDocsToolsPanel,
 } from "../fumadocs/layout/docs-tools-sidebar"
 import { buttonVariants } from "../ui/button"
@@ -461,25 +462,8 @@ export function VoiceReadButton({
     storeVoiceOptions(next)
   }
 
-  // The menu closes on a click outside it or Escape.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointer = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (menuRef.current?.contains(target)) return
-      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Voice']")) return
-      setMenuOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false)
-    }
-    document.addEventListener("pointerdown", onPointer)
-    window.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("pointerdown", onPointer)
-      window.removeEventListener("keydown", onKey)
-    }
-  }, [menuOpen])
+  // Sticky tools sidebar: Escape closes; article clicks leave it open.
+  useDocsToolsPanelEscape(menuOpen, () => setMenuOpen(false))
 
   useEffect(() => {
     if (status === "idle" || menuOpen) return
