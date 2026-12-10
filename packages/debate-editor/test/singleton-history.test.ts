@@ -45,6 +45,16 @@ window.matchMedia ??= ((query: string) =>
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 document.elementFromPoint ??= () => null;
 
+// A fresh profile makes boot start the UI tour and the Verbatim nudge, and
+// each polls every 500 ms for up to two minutes. Whichever tick lands after
+// jsdom tears down fails the run with "document is not defined"
+// (`homeScreenActive` in ui-tour.ts). Mark both as seen so neither poll starts.
+// Seeded before ensureBooted; settings are read then, not at import time.
+localStorage.setItem(
+  "pmd-settings",
+  JSON.stringify({ hasSeenUiTour: true, hasSeenVerbatimNudge: true }),
+);
+
 function liveView(): EditorView {
   const view = getEngineModule()?.getActiveView();
   if (!view) throw new Error("no active view");
@@ -65,6 +75,10 @@ async function switchTo(from: string, to: string, html: string): Promise<void> {
 describe("undo history per editor tab", () => {
   it("keeps each document's own edits and history across tab switches", async () => {
     await ensureBooted();
+    // The seed above took: boot saw a profile that has already toured.
+    const { settings } = await import("../src/editor/settings");
+    expect(settings.get("hasSeenUiTour")).toBe(true);
+    expect(settings.get("hasSeenVerbatimNudge")).toBe(true);
     await claim({ key: "topic-1" }, "<p>first starter</p>");
     expect(undoDepth(liveView().state)).toBe(0);
     type("A ");
@@ -127,5 +141,10 @@ describe("undo history per editor tab", () => {
       previous = key;
     }
     expect(savedStateCount()).toBeLessThanOrEqual(SAVED_STATES_LIMIT);
+
+    // Boot leaves debounced engine work queued (e.g. stylesheet rewrite).
+    // Let it run while jsdom is still up; otherwise it can fire after
+    // teardown and fail the suite with "document is not defined".
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }, 30_000);
 });

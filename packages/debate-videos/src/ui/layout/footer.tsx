@@ -8,14 +8,14 @@ import { FOOTER_LINKS } from "./footer-links"
  * The link row under the sidebar tree.
  *
  * Three kinds of destination, and the difference is the whole of this
- * component: an outside site opens in a new tab; `/docs` is the help site,
- * which renders without the app shell, so it needs a real page load
- * (`hardNavigate`); every other row is an app route and is followed *in
- * place*, through the router. That last case used to be an `origin + url`
- * absolute href, which Next treats as an external URL — so "Features" tore
- * the whole app down and rebuilt it as a bare page, losing the sidebar and
- * stopping the persistent player mid-lecture. Relative hrefs keep them in the
- * app they were opened from.
+ * component: an outside site opens in a new tab; `/docs/features` is the help
+ * site's features index, which renders without the app shell, so it needs a
+ * real page load (`hardNavigate`); every other row is an app route and is
+ * followed *in place*, through the router. That last case used to be an
+ * `origin + url` absolute href, which Next treats as an external URL — so
+ * "Features" tore the whole app down and rebuilt it as a bare page, losing the
+ * sidebar and stopping the persistent player mid-lecture. Relative hrefs keep
+ * them in the app they were opened from.
  *
  * The links sit on one condensed line (tight gaps, minimal padding) so the
  * row fits under a 300px sidebar; on anything narrower it wraps rather than

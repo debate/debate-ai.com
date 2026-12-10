@@ -28,9 +28,9 @@ export interface FooterLink {
   /**
    * Forces a full page load for an in-app-looking URL.
    *
-   * Only `/docs` needs it: the help site renders without the app shell and
-   * with its own stylesheet, so it is entered with a full page load rather
-   * than a client-side route change. Everything else on the site is an
+   * Only `/docs/features` needs it: the help site renders without the app
+   * shell and with its own stylesheet, so it is entered with a full page load
+   * rather than a client-side route change. Everything else on the site is an
    * ordinary route and is followed in place — the app keeps its sidebar and
    * its player instead of reloading the whole document.
    */
@@ -38,10 +38,10 @@ export interface FooterLink {
 }
 
 export const FOOTER_LINKS: FooterLink[] = [
-  // `/docs` is the help site (`packages/debate-help-docs`, mounted at the
-  // app's `app/docs`), reached by a plain navigation like the external
-  // entries here.
-  { url: "/docs", text: "Docs", icon: CircleHelp, hardNavigate: true },
+  // `/docs/features` is the help site's features index
+  // (`packages/debate-help-docs`, mounted at the app's `app/docs`), reached by
+  // a plain navigation like the external entries here.
+  { url: "/docs/features", text: "Docs", icon: CircleHelp, hardNavigate: true },
   // `/docs/blog` is the team blog, one section of the help site.
   // { url: "/docs/blog", text: "Blog", icon: FileText, hardNavigate: true },
   // `/practice/features` is the whole catalog. It is listed here because the app

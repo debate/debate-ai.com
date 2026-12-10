@@ -4,9 +4,9 @@
  * An app route — "Privacy" now that the "Features" row is out of the footer
  * — must go through the router: rendered as `origin + path`, an absolute URL,
  * Next treats it as external, so clicking it reloaded the document into a bare
- * page with no sidebar and stopped the persistent player. `/docs`, on the other hand, is a
- * statically exported build served from `public/` and *must* keep its full
- * page load. These assertions are about that difference.
+ * page with no sidebar and stopped the persistent player. `/docs/features`, on
+ * the other hand, is a statically exported build served from `public/` and
+ * *must* keep its full page load. These assertions are about that difference.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -44,8 +44,14 @@ describe("the sidebar footer", () => {
   });
 
   it("keeps a full page load for the statically exported docs site", () => {
-    expect(markup).toContain('<a href="/docs"');
-    expect(markup).not.toMatch(/<a href="\/docs"[^>]*data-router-link/);
+    expect(markup).toContain('<a href="/docs/features"');
+    expect(markup).not.toMatch(/<a href="\/docs\/features"[^>]*data-router-link/);
+  });
+
+  it("points Docs at the features index", () => {
+    const docs = FOOTER_LINKS.find((link) => link.text === "Docs");
+    expect(docs?.url).toBe("/docs/features");
+    expect(docs?.hardNavigate).toBe(true);
   });
 
   it("opens outside sites in a new tab", () => {
