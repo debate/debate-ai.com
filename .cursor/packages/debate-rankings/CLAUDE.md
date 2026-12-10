@@ -78,31 +78,40 @@ submodule. Two entry points with different rules:
   is one `db.batch()` of drizzle query builders: D1's driver can't batch a
   raw `db.run(sql…)` that binds values (libsql can, so the store tests run on
   both drivers). There is **no JSON production fallback**.
-  `data/npdl-rankings.json` / `data/ndt-school-history.json` are one-shot seed
-  inputs: refresh with `bun run sync-npdl -- --all-seasons` /
-  `bun run build-ndt-history`, then
+  Every JSON under `data/` (NPDL, NDT, topics, champions, tournaments, side
+  bias, college participants, head-to-head, season-side-win-rates, Parli
+  Tabroom rounds, legacy topics) is a one-shot seed input. Refresh with the
+  matching `bun run sync-*` / `build-ndt-history` script, then
   `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
-  via `migrations/0001_rankings_json.sql` + `.github/scripts/seed-rankings.ts`.
-  NDT history is served from D1 at `/api/rankings/ndt-history`
-  (`ndt-school-history-store.ts`); empty D1 is one-shot seeded from the
-  `/_data/ndt-school-history.json` ASSETS snapshot
-  (`ndt-school-history-seed.ts`). `loadNdtHistory` reads that route only.
+  via `migrations/0001_rankings_json.sql` + `0002_rankings_catalog.sql` +
+  `.github/scripts/seed-rankings.ts`. Runtime readers use D1 only
+  (`rankings-catalog-store.ts`, `npdl-rankings-store.ts`,
+  `ndt-school-history-store.ts`) through `/api/rankings/*`, `/api/history`,
+  `/api/videos/meta`, `/api/tournaments`. Empty NDT D1 is one-shot seeded from
+  the `/_data/ndt-school-history.json` ASSETS snapshot
+  (`ndt-school-history-seed.ts`). `loadNdtHistory`, `loadHeadToHeadSeason`,
+  `loadParliRounds`, `loadSeasonSideWinRates*`, and `loadSideBiasDataset` read
+  those routes — **no JSON production fallback**. Sync client catalogs that
+  need topic rows at module init (reason-docs topic codes, videos topic-areas,
+  practice-drills challenges, `legacy-topics.ts`) may still import
+  `data/debate-topics.json` / `legacy-*-topics.json`; server routes must not.
   Keep ranks as published (ties), and keep the User-Agent generic (no personal
   contact). Tests use `test/fixtures/npdl/`.
 - `src/state/` holds the qualification points table/cutoff and tournament-results
   stores the app's `/api/settings` and `/api/tournament-results` read.
-- `src/topics/debate-topics.ts` formats `data/debate-topics.json`.
-- `data/` holds seed/bundled assets (topics, champions, tournaments, NPDL/NDT
-  seed JSON, school names), exported as `@debate-ai/rankings/data/*`. Excluded
-  from coverage; NPDL/NDT JSON must not be imported by runtime API/UI loaders.
+- `src/topics/debate-topics.ts` formats topic year rows (from D1 or seed JSON).
+- `data/` holds seed assets (and the few sync client topic catalogs above),
+  exported as `@debate-ai/rankings/data/*`. Excluded from coverage; rankings
+  scrapers' JSON must not be imported by runtime API/UI loaders.
 - Sync scripts hit external services. Know what a run costs and overwrites before
   running one (`bun run build-ndt-history` rewrites seed-input
   `data/ndt-school-history.json` — re-seed D1 after).
 - Past-season Aff/Neg/Elim win rates for the top 100: `bun run sync-side-win-rates`
   (Tabroom API + submodule ballot exports) writes
-  `data/season-side-win-rates/<format>/<season>.json`; `loadRankingDataset`
-  merges them for prior seasons. Never invent rates — leave `null` / "—" when
-  Tabroom results do not support a fill. `TABROOM_API_KEY` is required for
+  `data/season-side-win-rates/<format>/<season>.json` then re-seed D1;
+  `loadRankingDataset` merges them for prior seasons via
+  `/api/rankings/season-side-win-rates`. Never invent rates — leave `null` / "—"
+  when Tabroom results do not support a fill. `TABROOM_API_KEY` is required for
   seasons without submodule history; College Policy 2025-26 can use
   `--upstream-only`.
 - Keep this package below the account sync: nothing here imports

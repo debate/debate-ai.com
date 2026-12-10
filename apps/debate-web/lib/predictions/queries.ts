@@ -72,7 +72,7 @@ import {
 import { credit as creditCashWallet, debit as debitCashWallet, ensureWallet as ensureCashWallet } from "@/lib/market/queries";
 
 import type { getDBFromContext } from "@/lib/database/context";
-import { findChampion, loadChampionResults, type ChampionResult } from "./champions";
+import { findChampion, type ChampionResult } from "./champions";
 import {
   notifications,
   predictionBets,
@@ -741,7 +741,7 @@ export async function resolveDueMarkets(
   db: Db,
   now: number,
   lookupRating: RatingLookup,
-  champions: readonly ChampionResult[] = loadChampionResults(),
+  champions: readonly ChampionResult[] = [],
 ): Promise<number> {
   // A "will it win" market is only worth a look once its champion is
   // published; the others would otherwise fill the batch while they wait on a

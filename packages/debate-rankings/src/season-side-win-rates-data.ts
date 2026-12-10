@@ -1,14 +1,8 @@
-/// <reference path="./raw.d.ts" />
 /**
- * @fileoverview Lazily loads past-season Aff/Neg/Elim win rates from
- * `data/season-side-win-rates/<format>/<season>.json` (written by
- * `bun run sync-side-win-rates`). Each season is its own chunk under Vite.
- *
- * Browser / desktop webview only: same pattern as `loadHeadToHeadSeason` —
- * `import.meta.glob` and nothing else. Do not import Node builtins here
- * (static or dynamic); Vite still pulls them into the client graph and the
- * empty stubs crash at init. Bun/CLI filesystem reads live in
- * `./season-side-win-rates-data.node.ts` and must never be imported from UI.
+ * @fileoverview Lazily loads past-season Aff/Neg/Elim win rates from D1 via
+ * `/api/rankings/season-side-win-rates`. Browser / desktop webview only —
+ * nothing Node-specific here. Bun/CLI filesystem reads live in
+ * `./season-side-win-rates-data.node.ts` (seed/sync tooling only).
  * @module @debate-ai/rankings/season-side-win-rates-data
  */
 
@@ -19,34 +13,8 @@ import {
   type SeasonSideWinRatesFile,
 } from "./sync/season-side-win-rates"
 
-type Loaders = Record<string, () => Promise<unknown>>
-
-/**
- * Vite rewrites a literal `import.meta.glob(...)` at transform time. Bun has
- * no `glob`, so the call throws and we treat that as "no bundled seasons"
- * (same as a missing file) — never fall back to Node from this module.
- */
-function viteLoaders(): Loaders {
-  try {
-    return import.meta.glob("../data/season-side-win-rates/*/*.json", { import: "default" }) as Loaders
-  } catch {
-    return {}
-  }
-}
-
-const FILES = viteLoaders()
-
-/** `../data/season-side-win-rates/college/2026.json` → `["college", 2026]`. */
-function fileKey(path: string): [string, number] | null {
-  const m = path.match(/season-side-win-rates\/([a-z]+)\/(\d{4})\.json$/)
-  return m ? [m[1], Number(m[2])] : null
-}
-
-const BY_KEY = new Map<string, () => Promise<unknown>>()
-for (const [path, load] of Object.entries(FILES)) {
-  const key = fileKey(path)
-  if (key) BY_KEY.set(`${key[0]}/${key[1]}`, load)
-}
+/** Same-origin route that serves season side-win-rates from D1. */
+export const SEASON_SIDE_WIN_RATES_PATH = "/api/rankings/season-side-win-rates"
 
 const cache = new Map<string, Promise<SeasonSideWinRatesFile | null>>()
 
@@ -58,10 +26,15 @@ export function loadSeasonSideWinRatesFile(
   const key = `${format}/${season}`
   let hit = cache.get(key)
   if (!hit) {
-    const load = BY_KEY.get(key)
-    hit = load
-      ? load().then((mod) => ((mod as { default?: SeasonSideWinRatesFile }).default ?? mod) as SeasonSideWinRatesFile)
-      : Promise.resolve(null)
+    hit = (async () => {
+      if (typeof fetch !== "function") return null
+      const response = await fetch(
+        `${SEASON_SIDE_WIN_RATES_PATH}?format=${encodeURIComponent(format)}&season=${season}`,
+      )
+      if (!response.ok) return null
+      const body = (await response.json()) as { file?: SeasonSideWinRatesFile | null }
+      return body.file ?? null
+    })()
     hit.catch(() => cache.delete(key))
     cache.set(key, hit)
   }

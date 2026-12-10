@@ -167,11 +167,20 @@ describe("PageAskAI", () => {
     expect(questionRows()).toHaveLength(4)
   })
 
-  it("closes on a click outside", async () => {
+  it("stays open when the page body is clicked", async () => {
     await mount(true)
     await open()
     await act(async () => document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })))
+    expect(trigger().getAttribute("aria-expanded")).toBe("true")
+    expect(dialog()!.hidden).toBe(false)
+  })
+
+  it("closes on Escape", async () => {
+    await mount(true)
+    await open()
+    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })))
     expect(trigger().getAttribute("aria-expanded")).toBe("false")
+    expect(dialog()!.hidden).toBe(true)
   })
 
   it("is just the left column, with no switch, where the page has no questions", async () => {

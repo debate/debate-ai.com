@@ -1,10 +1,11 @@
 /**
- * @fileoverview Loads `packages/debate-rankings/data` rankings JSON into the
- * NPDL and NDT D1 tables.
+ * @fileoverview Loads `packages/debate-rankings/data` rankings JSON into D1
+ * tables (NPDL, NDT, and the rest of the catalog).
  *
  * The JSON files stay the offline/sync source of truth (`bun run sync-npdl`,
- * `bun run build-ndt-history`); this script projects them into SQL so the
- * Worker can serve rankings from D1 without bundling the snapshots.
+ * `bun run build-ndt-history`, `bun run sync-h2h-history`, …); this script
+ * projects them into SQL so the Worker can serve rankings from D1 without
+ * bundling the snapshots.
  *
  * Usage (from `apps/debate-web`):
  * ```
@@ -15,13 +16,22 @@
  * @module .github/scripts/seed-rankings
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type { SideBiasDataset } from "../../packages/debate-rankings/src/side-bias";
+import type { CollegeParticipant } from "../../packages/debate-rankings/src/sync/college-participants";
 import type { NdtSchoolHistory } from "../../packages/debate-rankings/src/sync/ndt-school-history";
+import type { ParliRoundsSeason } from "../../packages/debate-rankings/src/sync/parli-tabroom-rounds";
 import type { NpdlSeasonRankings } from "../../packages/debate-rankings/src/sync/sync-npdl-rankings";
+import {
+  buildRankingsCatalogSeedStatements,
+  RANKINGS_CATALOG_DDL,
+  type RankingsCatalogSeedInput,
+  type RankingsDataFileKind,
+} from "../../apps/debate-web/lib/rankings/rankings-catalog-seed-sql";
 import {
   buildRankingsSeedStatements,
   RANKINGS_DDL,
@@ -32,16 +42,69 @@ const APP_DIR = join(REPO_ROOT, "apps", "debate-web");
 const DATA_DIR = join(REPO_ROOT, "packages", "debate-rankings", "data");
 const SEED_FILE = join(APP_DIR, "drizzle", "seed", "rankings-seed.sql");
 
-function loadNpdl(): Record<string, NpdlSeasonRankings> {
-  const path = join(DATA_DIR, "npdl-rankings.json");
+function readJson<T>(path: string): T {
   if (!existsSync(path)) throw new Error(`rankings: missing ${path}`);
-  return JSON.parse(readFileSync(path, "utf8")) as Record<string, NpdlSeasonRankings>;
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+function loadNpdl(): Record<string, NpdlSeasonRankings> {
+  return readJson(join(DATA_DIR, "npdl-rankings.json"));
 }
 
 function loadNdt(): NdtSchoolHistory[] {
-  const path = join(DATA_DIR, "ndt-school-history.json");
-  if (!existsSync(path)) throw new Error(`rankings: missing ${path}`);
-  return JSON.parse(readFileSync(path, "utf8")) as NdtSchoolHistory[];
+  return readJson(join(DATA_DIR, "ndt-school-history.json"));
+}
+
+function loadDataFiles(kind: RankingsDataFileKind, dirName: string): Record<string, string> {
+  const root = join(DATA_DIR, dirName);
+  const out: Record<string, string> = {};
+  if (!existsSync(root)) return out;
+  if (kind === "head-to-head") {
+    const indexPath = join(root, "index.json");
+    if (existsSync(indexPath)) out["index"] = readFileSync(indexPath, "utf8").trimEnd();
+    for (const format of readdirSync(root, { withFileTypes: true })) {
+      if (!format.isDirectory()) continue;
+      for (const file of readdirSync(join(root, format.name))) {
+        if (!file.endsWith(".json")) continue;
+        const season = file.replace(/\.json$/, "");
+        out[`${format.name}/${season}`] = readFileSync(join(root, format.name, file), "utf8").trimEnd();
+      }
+    }
+    return out;
+  }
+  for (const format of readdirSync(root, { withFileTypes: true })) {
+    if (!format.isDirectory()) continue;
+    for (const file of readdirSync(join(root, format.name))) {
+      if (!file.endsWith(".json")) continue;
+      const season = file.replace(/\.json$/, "");
+      out[`${format.name}/${season}`] = readFileSync(join(root, format.name, file), "utf8").trimEnd();
+    }
+  }
+  return out;
+}
+
+function loadCatalog(): RankingsCatalogSeedInput {
+  const topics = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-topics.json"));
+  const champions = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-champions.json"));
+  const tournaments = readJson<{ data: string[] }>(join(DATA_DIR, "debate-tournaments.json"));
+  const legacyLd = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "legacy-ld-topics.json"));
+  const legacyNdt = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "legacy-ndt-topics.json"));
+  const legacyPolicy = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "legacy-policy-topics.json"));
+  return {
+    sideBias: readJson<SideBiasDataset>(join(DATA_DIR, "championship-side-bias.json")),
+    collegeParticipants: readJson<CollegeParticipant[]>(join(DATA_DIR, "college-results-participants.json")),
+    debateTopics: topics.data,
+    legacyLdTopics: legacyLd.data,
+    legacyNdtTopics: legacyNdt.data,
+    legacyPolicyTopics: legacyPolicy.data,
+    debateChampions: champions.data,
+    debateTournaments: tournaments.data,
+    dataFiles: {
+      "head-to-head": loadDataFiles("head-to-head", "head-to-head"),
+      "season-side-win-rates": loadDataFiles("season-side-win-rates", "season-side-win-rates"),
+    },
+    parliRounds: readJson<Record<string, ParliRoundsSeason>>(join(DATA_DIR, "npdl-tabroom-rounds.json")),
+  };
 }
 
 async function applyLocally(statements: string[]) {
@@ -58,7 +121,7 @@ async function applyLocally(statements: string[]) {
     authToken: process.env.DATABASE_AUTH_TOKEN,
   });
   try {
-    for (const statement of RANKINGS_DDL) await client.execute(statement);
+    for (const statement of [...RANKINGS_DDL, ...RANKINGS_CATALOG_DDL]) await client.execute(statement);
     const chunk = 40;
     for (let i = 0; i < statements.length; i += chunk) {
       await client.batch(statements.slice(i, i + chunk), "write");
@@ -72,15 +135,33 @@ async function main() {
   const sqlOnly = process.argv.slice(2).includes("--sql-only");
   const npdl = loadNpdl();
   const ndt = loadNdt();
+  const catalog = loadCatalog();
   const npdlSeasons = Object.keys(npdl).length;
   const npdlRows = Object.values(npdl).reduce((n, s) => n + s.teams.length + s.schools.length, 0);
-  console.log(`rankings: npdl ${npdlSeasons} seasons / ${npdlRows} rows; ndt ${ndt.length} schools`);
+  const h2hFiles = Object.keys(catalog.dataFiles["head-to-head"]).length;
+  const sideFiles = Object.keys(catalog.dataFiles["season-side-win-rates"]).length;
+  const parliSeasons = Object.keys(catalog.parliRounds).length;
+  console.log(
+    `rankings: npdl ${npdlSeasons} seasons / ${npdlRows} rows; ndt ${ndt.length} schools; ` +
+      `topics ${catalog.debateTopics.length}+legacy; champions ${catalog.debateChampions.length}; ` +
+      `tournaments ${catalog.debateTournaments.length}; side-bias ${catalog.sideBias.records.length}; ` +
+      `college ${catalog.collegeParticipants.length}; h2h ${h2hFiles}; side-rates ${sideFiles}; parli ${parliSeasons}`,
+  );
 
-  const statements = buildRankingsSeedStatements(npdl, ndt);
-  const sql = `${statements.join(";\n\n")};\n`;
+  // Core (NPDL/NDT) + catalog; dedupe identical DDL (both create rankings_json_seeds).
+  const all = [...buildRankingsSeedStatements(npdl, ndt), ...buildRankingsCatalogSeedStatements(catalog)];
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const statement of all) {
+    if (seen.has(statement)) continue;
+    seen.add(statement);
+    unique.push(statement);
+  }
+
+  const sql = `${unique.join(";\n\n")};\n`;
   await mkdir(dirname(SEED_FILE), { recursive: true });
   await writeFile(SEED_FILE, sql, "utf-8");
-  console.log(`rankings: wrote ${SEED_FILE} (${(sql.length / 1024 / 1024).toFixed(2)} MB, ${statements.length} statements)`);
+  console.log(`rankings: wrote ${SEED_FILE} (${(sql.length / 1024 / 1024).toFixed(2)} MB, ${unique.length} statements)`);
 
   if (sqlOnly) {
     console.log("rankings: --sql-only, skipping local apply");
@@ -88,7 +169,8 @@ async function main() {
   }
 
   try {
-    await applyLocally(statements.filter((s) => !RANKINGS_DDL.includes(s)));
+    const apply = unique.filter((s) => !RANKINGS_DDL.includes(s) && !RANKINGS_CATALOG_DDL.includes(s));
+    await applyLocally(apply);
     console.log("rankings: applied to the local SQLite database");
   } catch (error) {
     console.error("rankings: local apply failed (the SQL file is still written)", error);
