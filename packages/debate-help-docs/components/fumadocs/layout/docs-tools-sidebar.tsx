@@ -7,6 +7,7 @@
  */
 import {
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -48,6 +49,32 @@ export function useExclusiveDocsToolsPanel(
     window.addEventListener(DOCS_TOOLS_SIDEBAR_OPEN_EVENT, onOpen)
     return () => window.removeEventListener(DOCS_TOOLS_SIDEBAR_OPEN_EVENT, onOpen)
   }, [id, setOpen])
+}
+
+/**
+ * Sticky tools sidebar dismiss: Escape closes the open panel. Document clicks
+ * do not — the panel stays open while reading the page (unlike the old
+ * floating menus). Close on the control toggle and exclusive-open separately.
+ */
+export function useDocsToolsPanelEscape(
+  open: boolean,
+  onClose: () => void,
+  options?: { capture?: boolean; preventDefault?: boolean },
+) {
+  const capture = options?.capture ?? false
+  const preventDefault = options?.preventDefault ?? false
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      if (preventDefault) event.preventDefault()
+      onCloseRef.current()
+    }
+    document.addEventListener("keydown", onKey, capture)
+    return () => document.removeEventListener("keydown", onKey, capture)
+  }, [open, capture, preventDefault])
 }
 
 /** Empty host the open panel portals into (under the topbar buttons). */

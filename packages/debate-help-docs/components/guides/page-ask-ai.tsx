@@ -25,6 +25,7 @@ import { ChevronDown, MessageCircleQuestion, Sparkles } from "lucide-react"
 import { cn } from "../../lib/utils"
 import {
   DocsToolsSidebarPanel,
+  useDocsToolsPanelEscape,
   useExclusiveDocsToolsPanel,
 } from "../fumadocs/layout/docs-tools-sidebar"
 import { ToolbarItem } from "../fumadocs/layout/header-toolbar"
@@ -89,26 +90,10 @@ export function PageAskAI({ questions = false, exports = false, ...panelProps }:
     else setRevealed(false)
   }, [])
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (root.current?.contains(target)) return
-      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Ask AI']")) return
-      setOpenState(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
-      setOpenState(false)
-      trigger.current?.focus()
-    }
-    document.addEventListener("mousedown", onPointerDown)
-    document.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown)
-      document.removeEventListener("keydown", onKey)
-    }
-  }, [open, setOpenState])
+  useDocsToolsPanelEscape(open, () => {
+    setOpenState(false)
+    trigger.current?.focus()
+  })
 
   // Reopening a kept panel puts the cursor back in the message box.
   const firstOpen = useRef(true)
