@@ -58,7 +58,7 @@ native-wrapper/
     ├── MOBILE.md           # Android/iOS host requirements and gen/android, gen/apple
     ├── FLATPAK.md          # Flatpak repackaged from the .deb, release job, Flathub submission
     ├── SNAP.md             # Snap repackaged from the .deb, WSL snapd setup, Snap Store publishing
-    ├── AUR.md              # Pacman / AUR .tar.gz + PKGBUILD from Tauri, manual AUR publish
+    ├── AUR.md              # Pacman / AUR .tar.gz + PKGBUILD on the release; optional AUR push
     └── APP_STORES.md        # Microsoft Store, Mac App Store, iOS App Store, Google Play, Flathub, Snap, AUR
 ```
 

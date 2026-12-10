@@ -91,8 +91,48 @@ export function resolveProfile(profile, profileName, { readWorkflow = () => null
   return { sources, defaultSource, offlineFallback, release, win, desktopBridgePort };
 }
 
+/** Kebab slug used in release asset names (`debate-ai-1.0.0-linux-x64.tar.gz`). */
+export function releaseAssetSlug(profile) {
+  return (profile.productName ?? profile.appName)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * GitHub `owner/repo` for release downloads. Prefers `release.githubRepository`,
+ * then the first updater endpoint hosted on github.com.
+ */
+export function githubRepository(profile) {
+  if (typeof profile.release?.githubRepository === "string" && profile.release.githubRepository.includes("/")) {
+    return profile.release.githubRepository;
+  }
+  for (const endpoint of profile.updater?.endpoints ?? []) {
+    const match = String(endpoint).match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\//);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+/**
+ * Pacman `source` entry pointing at the normalized GitHub Release archive.
+ * Uses `${_pkgver}` so the generated PKGBUILD stays version-agnostic; the
+ * bundler prepends `{local-archive}::` and writes sha512sums. Returns null
+ * when the GitHub repo is unknown (local archive name only).
+ */
+export function pacmanReleaseSource(profile, release) {
+  const repo = githubRepository(profile);
+  if (!repo) return null;
+  const slug = releaseAssetSlug(profile);
+  // Literal ${_pkgver} for the PKGBUILD — do not interpolate in JS.
+  return [
+    `https://github.com/${repo}/releases/download/${release.tagPrefix}\${_pkgver}/${slug}-\${_pkgver}-linux-x64.tar.gz`,
+  ];
+}
+
 /** src-tauri/tauri.conf.json, as an object. `warn` receives non-fatal notes. */
 export function tauriConfig(profile, profileName, { release, win }, warn = () => {}) {
+  const pacmanSource = pacmanReleaseSource(profile, release);
   const tauriConf = {
     $schema: "https://schema.tauri.app/config/2",
     productName: profile.productName ?? profile.appName,
@@ -163,7 +203,9 @@ export function tauriConfig(profile, profileName, { release, win }, warn = () =>
         // Pacman / AUR (Tauri CLI 2.13+ / bundler 2.11+). `targets: "all"` already
         // includes pacman on Linux; depends match the official AUR list at
         // https://v2.tauri.app/distribute/aur/. Package name defaults to
-        // `<kebab-product-name>-bin` (e.g. debate-ai-bin).
+        // `<kebab-product-name>-bin` (e.g. debate-ai-bin). `source` points at
+        // the normalized GitHub Release .tar.gz so PKGBUILD / .SRCINFO are
+        // AUR-ready once CI attaches them (tauri-action does not upload pacman).
         pacman: {
           depends: [
             "cairo",
@@ -177,6 +219,7 @@ export function tauriConfig(profile, profileName, { release, win }, warn = () =>
             "webkit2gtk-4.1",
           ],
           optdepends: ["libappindicator-gtk3: tray icon support"],
+          ...(pacmanSource ? { source: pacmanSource } : {}),
         },
       },
     },
