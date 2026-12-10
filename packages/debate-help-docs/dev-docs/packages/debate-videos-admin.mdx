@@ -44,6 +44,19 @@ tournament keeps arriving under a new one.
 `test/round-title.test.ts` checks the reader on 415 hand-labelled round titles
 from the curated round queue (`test/fixtures/round-titles-labelled.json`).
 
+## Round title fill API
+
+`GET`/`POST /api/videos/round-fill` (app route) takes a partial title or
+pairing and fills the blanks. It parses with `readTitleFields`, infers a
+missing format from school names on the rankings lists
+(`@debate-ai/webview/lib/videos/school-format`), then looks the round up in
+order: the site video library (`getVideoPage`), Tabroom
+(`lookupTabroomResult` in `src/lib/tabroom-results.ts`), and College Debate
+Results (`lookupCollegeResult` in `src/lib/college-results.ts`). Explicit
+request fields are never overwritten. The same college / Tabroom lookups
+power the edit dialog's **Look up results** buttons
+(`/api/videos/{college,hs,tabroom}-results`).
+
 ## Scripts
 
 | Command | Description |
