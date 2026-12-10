@@ -7,11 +7,10 @@
  * Reading Ease score, out of 100, and its label), highlighted words and their
  * read time where shown, and, where known, when it was last updated, each with
  * an icon. Numeric rows include a short bar whose length is relative to the
- * site-wide average (full at the average): grey when small, green or orange
- * when large. Words and characters are shown in kilo units. The counts and
- * score are worked out on the server (`lib/fumadocs/page-stats.ts`,
- * `lib/fumadocs/readability.ts`) from the page's processed Markdown, so the
- * button costs no work in the browser.
+ * site-wide average (full at the average), drawn in neutral grey. Words and
+ * characters are shown in kilo units. The counts and score are worked out on
+ * the server (`lib/fumadocs/page-stats.ts`, `lib/fumadocs/readability.ts`) from
+ * the page's processed Markdown, so the button costs no work in the browser.
  */
 import { useEffect, useState } from "react"
 import {
@@ -43,7 +42,6 @@ import { cn } from "../../lib/utils"
 import {
   DOC_METRIC_AVERAGES,
   metricBarRatio,
-  metricBarTone,
   type PageMetricAverages,
 } from "../../lib/fumadocs/page-metric-averages"
 import { WORDS_PER_MINUTE, type PageStats } from "../../lib/fumadocs/page-stats"
@@ -171,24 +169,20 @@ const ROW_ICONS: Record<string, LucideIcon> = {
   "Last updated": History,
 }
 
-const BAR_TONE_CLASS = {
-  small: "bg-fd-muted-foreground/35",
-  "large-green": "bg-emerald-500",
-  "large-orange": "bg-orange-500",
-} as const
-
-/** Comparison bar: full at the site average; grey when short, green/orange when long. */
+/** Comparison bar: full at the site average; neutral grey fill (length only). */
 export function MetricAverageBar({ amount, average }: { amount: number; average: number }) {
   const ratio = metricBarRatio(amount, average)
-  const tone = metricBarTone(ratio)
   return (
     <div
       aria-hidden="true"
       data-metric-bar=""
-      data-tone={tone}
+      data-tone="neutral"
       className="mt-1 h-1 w-full overflow-hidden rounded-full bg-fd-muted"
     >
-      <div className={cn("h-full rounded-full", BAR_TONE_CLASS[tone])} style={{ width: `${ratio * 100}%` }} />
+      <div
+        className="h-full rounded-full bg-fd-muted-foreground/35"
+        style={{ width: `${ratio * 100}%` }}
+      />
     </div>
   )
 }
