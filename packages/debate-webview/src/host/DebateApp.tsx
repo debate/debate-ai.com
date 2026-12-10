@@ -17,7 +17,7 @@
 
 import { useMemo } from "react"
 
-import { DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
+import { canonicalizeColorTheme, DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
 import { ThemeProvider } from "../components/theme/ThemeProvider"
 import { AppShell } from "../components/layout/AppShell"
 import { FontProvider } from "../components/layout/providers/FontProvider"
@@ -38,7 +38,9 @@ export function applyStoredAppearance(root: HTMLElement = document.documentEleme
   let font = ""
   try {
     const stored = localStorage.getItem("color-theme")
-    if (stored && /^[a-z0-9-]+$/.test(stored)) theme = stored
+    const canonical = canonicalizeColorTheme(stored)
+    if (canonical) theme = canonical
+    else if (stored && /^[a-z0-9-]+$/.test(stored)) theme = stored
     const storedFont = localStorage.getItem("fontFamily")
     if (storedFont && storedFont !== "system-default") font = storedFont
   } catch {
