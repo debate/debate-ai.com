@@ -43,6 +43,7 @@
     "./lib/authors/author-names": "./lib/authors/author-names.ts",
     "./lib/authors/extract-authors": "./lib/authors/extract-authors.ts",
     "./lib/authors/collect-authors": "./lib/authors/collect-authors.ts",
+    "./lib/authors/short-url-audit": "./lib/authors/short-url-audit.ts",
     "./lib/fumadocs/source": "./lib/fumadocs/source.tsx",
     "./lib/synergy-slayer/access": "./lib/synergy-slayer/access.ts",
     "./lib/synergy-slayer/compile": "./lib/synergy-slayer/compile.ts",

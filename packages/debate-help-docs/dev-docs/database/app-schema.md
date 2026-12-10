@@ -809,7 +809,7 @@ Answers to the docs' suggested questions ("Ask about this page" on the Synergy S
 
 ### synergy_slayer_mdx
 
-Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,intrinsicness,activism,collective-consciousness}`). Loaded at request time with `@fumadocs/mdx-remote` and a Fumadocs `loader()` source built from these rows; managed in **Admin → Synergy MDX** (`/api/admin/synergy-slayer-mdx`). Seeded from the bundled snapshot in `apps/debate-web/lib/synergy-slayer-mdx/seed-data.json` when empty. Migration `0011_synergy_slayer_mdx.sql`; also created on first use by `lib/synergy-slayer-mdx/store.ts`.
+Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,intrinsicness,activism,collective-consciousness}`). Loaded at request time with `@fumadocs/mdx-remote` and a Fumadocs `loader()` source built from these rows; managed in **Admin → Synergy MDX** (`/api/admin/synergy-slayer-mdx`). Seeded from the bundled snapshot in `apps/debate-web/lib/synergy-slayer-mdx/seed-data.json` when empty. Migration `0011_synergy_slayer_mdx.sql`; also created on first use by `lib/synergy-slayer-mdx/store.ts`. Extracted References from those papers are audited in **Admin → Authors URL audit** (`/api/admin/authors/short-url-audit`) against the authors snapshot — short URLs, validity, books vs has-URL vs no-URL, and Open Library / Crossref lookups for missing links.
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
