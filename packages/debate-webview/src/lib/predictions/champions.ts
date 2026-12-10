@@ -1,16 +1,15 @@
 /**
  * @fileoverview The published champions the "Will <team> win <major>?" markets
- * settle from: `debate-champions.json` in `@debate-ai/rankings`, which lists
- * each season's NDT champion and the Tournament of Champions winner in Policy,
- * Lincoln-Douglas and Public Forum, keyed by the year the season ends in.
+ * settle from: debate-champions rows (seeded into D1 from
+ * `@debate-ai/rankings` JSON), which list each season's NDT champion and the
+ * Tournament of Champions winner in Policy, Lincoln-Douglas and Public Forum,
+ * keyed by the year the season ends in.
  *
  * Only those two championships have a champion feed. Every other major
  * (Glenbrooks, NDCA, NSDA, …) is settled by a moderator.
  *
  * @module lib/predictions/champions
  */
-
-import championData from "@debate-ai/rankings/data/debate-champions.json";
 
 /** One published champion of one major in one division. */
 export interface ChampionResult {
@@ -34,16 +33,29 @@ const CHAMPIONSHIPS: readonly { tournament: string; dataset: string; key: Champi
   { tournament: "toc", dataset: "hspf", key: "pf_champion" },
 ];
 
-/** Every champion the site has, for all seasons it records. */
-export function loadChampionResults(): ChampionResult[] {
+type ChampionYearRow = { year: number } & Partial<Record<ChampionKey, string>>;
+
+/** Every champion in `rows`, for all seasons they record. */
+export function championsFromRows(rows: readonly ChampionYearRow[]): ChampionResult[] {
   const results: ChampionResult[] = [];
-  for (const season of championData.data as readonly ({ year: number } & Partial<Record<ChampionKey, string>>)[]) {
+  for (const season of rows) {
     for (const { tournament, dataset, key } of CHAMPIONSHIPS) {
       const champion = season[key]?.trim();
       if (champion) results.push({ tournament, dataset, year: season.year, champion });
     }
   }
   return results;
+}
+
+/**
+ * @deprecated Prefer {@link championsFromRows} with D1-loaded rows. Kept for
+ * tests that still pass the seed JSON shape `{ data: [...] }`.
+ */
+export function loadChampionResults(data?: { data: readonly ChampionYearRow[] }): ChampionResult[] {
+  if (!data) {
+    throw new Error("loadChampionResults requires champion rows; load them from D1 via /api/rankings/topics");
+  }
+  return championsFromRows(data.data);
 }
 
 /** The published champion of `tournament` in `dataset` in `year`, if any. */

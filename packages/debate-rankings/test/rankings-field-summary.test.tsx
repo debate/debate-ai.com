@@ -1,25 +1,23 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { RankingDataset } from "../src/types";
+import type { SideBiasDataset } from "../src/side-bias";
+import { RankingsFieldSummary } from "../src/leaderboard/RankingsFieldSummary";
 
-vi.mock("../data/championship-side-bias.json", () => ({
-  default: {
-    generatedAt: "2026-05-01T00:00:00.000Z",
-    records: [
-      { format: "pf", year: 2025, tabroomId: 34644, rounds: 100, affWins: 55, elimRounds: 20, elimAffWins: 8 },
-      { format: "college", year: 2024, tabroomId: 30785, rounds: 40, affWins: 20, elimRounds: 10, elimAffWins: 5 },
-    ],
-  },
-}));
-
-const { RankingsFieldSummary } = await import("../src/leaderboard/RankingsFieldSummary");
+const sideBias: SideBiasDataset = {
+  generatedAt: "2026-05-01T00:00:00.000Z",
+  records: [
+    { format: "pf", year: 2025, tabroomId: 34644, rounds: 100, affWins: 55, elimRounds: 20, elimAffWins: 8 },
+    { format: "college", year: 2024, tabroomId: 30785, rounds: 40, affWins: 20, elimRounds: 10, elimAffWins: 5 },
+  ],
+};
 
 const dataset = (id: RankingDataset["id"], seasonYear?: number): RankingDataset =>
   ({ id, label: id, tournaments: [], majors: [], entries: [], field: null, seasonYear }) as RankingDataset;
 
 const render = (ds: RankingDataset, seasonYear?: number) =>
-  renderToStaticMarkup(createElement(RankingsFieldSummary, { dataset: ds, seasonYear }));
+  renderToStaticMarkup(createElement(RankingsFieldSummary, { dataset: ds, seasonYear, sideBias }));
 
 describe("RankingsFieldSummary championship side bias", () => {
   it("shows the season's championship bias, PF as pro/con, when data exists", () => {
