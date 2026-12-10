@@ -2,7 +2,7 @@
  * @file page-metric-averages.ts
  * @description Site-wide averages for Doc Metrics bars
  * (`components/guides/page-info.tsx`). Each bar is full when the page matches
- * the average; shorter bars are grey, longer ones green or orange.
+ * the average; fill length is the only cue (neutral grey, no color scale).
  *
  * Measured across `content/docs` Markdown/MDX (rounded means). Averages that
  * round to zero are stored as 1 so a single hit still fills the bar.
@@ -51,14 +51,4 @@ export const DOC_METRIC_AVERAGES: PageMetricAverages = {
 export function metricBarRatio(value: number, average: number): number {
   if (!(value > 0) || !(average > 0)) return 0
   return Math.min(1, value / average)
-}
-
-/**
- * Small bars (under half the average) are grey; larger bars are green until
- * they reach the average, then orange for a full bar.
- */
-export function metricBarTone(ratio: number): "small" | "large-green" | "large-orange" {
-  if (ratio < 0.5) return "small"
-  if (ratio < 1) return "large-green"
-  return "large-orange"
 }
