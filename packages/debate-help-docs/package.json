@@ -107,6 +107,8 @@
     "oxc-parser": "^0.162.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-reason-editor": "^1.0.318",
+    "react-reason-editor-sidebar": "^0.1.373",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
