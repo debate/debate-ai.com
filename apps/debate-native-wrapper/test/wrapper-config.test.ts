@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   flatpakSettings,
   generateWrapperFiles,
+  githubRepository,
+  pacmanReleaseSource,
   remoteCapability,
+  releaseAssetSlug,
   snapSettings,
   resolveProfile,
   tauriConfig,
@@ -71,12 +74,25 @@ describe('generateWrapperFiles', () => {
       depends: expect.arrayContaining(['gtk3', 'webkit2gtk-4.1', 'libsoup']),
       optdepends: ['libappindicator-gtk3: tray icon support'],
     });
+    // No GitHub repo on a minimal profile → local-only pacman source.
+    expect(conf.bundle.linux.pacman.source).toBeUndefined();
     expect(conf.bundle.android).toBeUndefined();
     expect(conf.bundle.iOS).toBeUndefined();
     expect(conf.plugins.updater).toBeUndefined();
     expect(files['src-tauri/src/generated_scheme.rs']).toContain('("live", "Mini", "https://mini.test")');
     expect(files['src-tauri/Info.plist']).toContain('Mini uses the camera for video in live rounds.');
     expect(JSON.parse(files['src-tauri/capabilities/remote.json']).remote.urls).toEqual(['https://mini.test/*']);
+  });
+
+  it('points debate-ai pacman source at the normalized GitHub Release archive', () => {
+    const conf = JSON.parse(
+      generateWrapperFiles(profileJson('debate-ai'), 'debate-ai', { readWorkflow, warn: () => {} })[
+        'src-tauri/tauri.conf.json'
+      ],
+    );
+    expect(conf.bundle.linux.pacman.source).toEqual([
+      'https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v${_pkgver}/debate-ai-${_pkgver}-linux-x64.tar.gz',
+    ]);
   });
 
   it('escapes XML in the media usage strings', () => {
@@ -311,5 +327,21 @@ describe('snap', () => {
   it('matches the debate-ai profile', () => {
     expect(snapSettings(profileJson('debate-ai'), 'debate-ai')).toMatchObject({ name: 'debate-ai', storeChannel: 'stable' });
     expect(flatpakSettings(profileJson('debate-ai'), 'debate-ai')).toMatchObject({ appId: 'com.debate.ai', command: 'debate-ai' });
+  });
+});
+
+describe('pacman release helpers', () => {
+  it('derives the release asset slug and GitHub repo', () => {
+    expect(releaseAssetSlug({ productName: 'Debate AI' })).toBe('debate-ai');
+    expect(githubRepository(profileJson('debate-ai'))).toBe('debate/debate-ai.com');
+    expect(githubRepository(MINIMAL)).toBeNull();
+  });
+
+  it('builds the pacman source URL with ${_pkgver}', () => {
+    const release = resolveProfile(profileJson('debate-ai'), 'debate-ai', { readWorkflow }).release;
+    expect(pacmanReleaseSource(profileJson('debate-ai'), release)).toEqual([
+      'https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v${_pkgver}/debate-ai-${_pkgver}-linux-x64.tar.gz',
+    ]);
+    expect(pacmanReleaseSource(MINIMAL, release)).toBeNull();
   });
 });

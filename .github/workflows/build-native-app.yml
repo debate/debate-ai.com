@@ -11,8 +11,10 @@ name: Native Wrapper and Browser Extension Release
 # Desktop builds and the browser extension must succeed before publishing.
 # Mobile builds are best-effort, except that configured iOS signing requires
 # a signed .ipa to be attached before publication. Linux desktop also produces
-# the pacman / AUR .tar.gz (docs/AUR.md); Flatpak and Snap are best-effort and
-# both repackage the Linux .deb from build-desktop (docs/FLATPAK.md, docs/SNAP.md).
+# the pacman / AUR package (`.tar.gz` + `PKGBUILD` + `.SRCINFO`; docs/AUR.md)
+# and attaches all three to the release — tauri-action does not upload pacman
+# yet. Flatpak and Snap are best-effort and both repackage the Linux .deb from
+# build-desktop (docs/FLATPAK.md, docs/SNAP.md).
 #
 # The MSIX is best-effort too. Tauri does not bundle MSIX, so build-msix
 # converts the x64 .msi from build-desktop with the MSIX Packaging Tool CLI
@@ -327,6 +329,8 @@ jobs:
 
       # Pacman / AUR: .tar.gz + PKGBUILD + .SRCINFO (docs/AUR.md). Produced by
       # `bundle.targets: "all"` once @tauri-apps/cli is 2.13+ (bundler 2.11+).
+      # tauri-action does not collect the pacman target yet, so we keep the
+      # files as a workflow artifact and attach them to the draft release below.
       - name: Keep the pacman / AUR bundle
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
@@ -337,6 +341,26 @@ jobs:
             apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman/PKGBUILD
             apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman/.SRCINFO
           if-no-files-found: error
+
+      # Point PKGBUILD / .SRCINFO at the normalized GitHub asset when needed,
+      # then attach archive + packaging files to the draft release alongside
+      # the other Linux installers.
+      - name: Attach pacman / AUR assets to the release
+        if: matrix.os == 'ubuntu-latest' && needs.prepare-release.outputs.release_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PACMAN_DIR: apps/debate-native-wrapper/src-tauri/target/release/bundle/pacman
+        run: |
+          set -euo pipefail
+          mapfile -t ASSETS < <(
+            bun run apps/debate-native-wrapper/scripts/prepare-pacman-release-assets.ts
+          )
+          gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          printf 'Attached pacman assets:\n'
+          printf '  %s\n' "${ASSETS[@]}"
 
       # build-msix converts this .msi (docs/APP_STORES.md).
       - name: Keep the x64 .msi for the MSIX build
@@ -1199,7 +1223,9 @@ jobs:
             '^debate-ai-'"$VERSION"'-windows-x64(-setup)?\.exe$' \
             '^debate-ai-'"$VERSION"'-windows-x64\.msi$' \
             '^debate-ai-'"$VERSION"'-linux-x64\.(deb|rpm|appimage)$' \
-            '^debate-ai-'"$VERSION"'-linux-x64\.tar\.gz$'; do
+            '^debate-ai-'"$VERSION"'-linux-x64\.tar\.gz$' \
+            '^PKGBUILD$' \
+            '^\.SRCINFO$'; do
             if ! grep -Eq "$pattern" /tmp/assets.txt; then
               echo "::error::No release asset matches /$pattern/ — refusing to publish." >&2
               missing=1
@@ -1275,3 +1301,66 @@ jobs:
           fi
           gh release edit "$TAG" "${FLAGS[@]}"
           echo "Published $TAG: $(gh release view "$TAG" --json url -q .url)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Best-effort AUR push for debate-ai-bin. Needs AUR_SSH_PRIVATE_KEY (and
+  # optional AUR_PACKAGE_NAME, default debate-ai-bin). Without the secret the
+  # job skips; PKGBUILD + .SRCINFO still ship on the GitHub Release.
+  publish-aur:
+    name: Publish to the AUR (best-effort)
+    needs: [prepare-release, publish-release]
+    if: >-
+      always() &&
+      needs.prepare-release.result == 'success' &&
+      needs.publish-release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - name: Check for AUR SSH key
+        id: aur
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: echo "enabled=$([ -n "$AUR_SSH_PRIVATE_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Skip when AUR_SSH_PRIVATE_KEY is unset
+        if: steps.aur.outputs.enabled != 'true'
+        run: echo "AUR_SSH_PRIVATE_KEY is not set — PKGBUILD stays on the GitHub Release only (docs/AUR.md)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push PKGBUILD / .SRCINFO to aur.archlinux.org
+        if: steps.aur.outputs.enabled == 'true'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_PACKAGE_NAME: ${{ vars.AUR_PACKAGE_NAME }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          set -euo pipefail
+          AUR_PACKAGE_NAME="${AUR_PACKAGE_NAME:-debate-ai-bin}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur_key
+          chmod 600 ~/.ssh/aur_key
+          printf 'Host aur.archlinux.org\n  IdentityFile ~/.ssh/aur_key\n  StrictHostKeyChecking accept-new\n' > ~/.ssh/config
+
+          WORK="$RUNNER_TEMP/aur-$AUR_PACKAGE_NAME"
+          git clone "ssh://aur@aur.archlinux.org/${AUR_PACKAGE_NAME}.git" "$WORK"
+          cd "$WORK"
+
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'PKGBUILD' --clobber
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '.SRCINFO' --clobber
+          # Keep install/changelog siblings if the release ever ships them.
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "${AUR_PACKAGE_NAME}.*" --clobber || true
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          git add "${AUR_PACKAGE_NAME}."* 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "AUR package already matches $TAG — nothing to push." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "${AUR_PACKAGE_NAME} ${VERSION}"
+          git push
+          echo "Published ${AUR_PACKAGE_NAME} ${VERSION} to https://aur.archlinux.org/packages/${AUR_PACKAGE_NAME}" >> "$GITHUB_STEP_SUMMARY"

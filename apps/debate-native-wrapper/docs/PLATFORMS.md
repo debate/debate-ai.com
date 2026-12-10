@@ -198,8 +198,8 @@ first-class Tauri target:
   `confinement: strict` and the `gnome` extension. The release workflow builds it, and
   publishes it to the Snap Store once a store credential is set. See `SNAP.md`.
 - **AUR** — `pacman` produces `bundle/pacman/*.tar.gz` plus `PKGBUILD` / `.SRCINFO`
-  (package name `debate-ai-bin` by default). The release workflow attaches the archive;
-  pushing to `aur.archlinux.org` stays manual. See `AUR.md`.
+  (package name `debate-ai-bin` by default). The release workflow attaches all three
+  and can push to `aur.archlinux.org` when `AUR_SSH_PRIVATE_KEY` is set. See `AUR.md`.
 
 ## Windows
 

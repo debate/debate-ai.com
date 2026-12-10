@@ -28,44 +28,51 @@ the PKGBUILD points at a downloadable archive (local file name by default).
 
 ## In the release workflow
 
-`.github/workflows/build-native-app.yml` (Linux desktop job):
+`.github/workflows/build-native-app.yml` (Linux desktop job + publish):
 
 1. Builds every Linux target (`deb`, `rpm`, `appimage`, **`pacman`**) via
    `tauri-apps/tauri-action` and `@tauri-apps/cli` 2.13+.
 2. Uploads `bundle/pacman/*.{tar.gz,PKGBUILD,.SRCINFO}` as the
    `native-wrapper-linux-pacman` workflow artifact.
-3. Attaches the `.tar.gz` to the draft GitHub Release; normalize renames it to
-   `debate-ai-<version>-linux-x64.tar.gz`. Publish verification requires that
-   asset.
+3. Runs `scripts/prepare-pacman-release-assets.ts` and **attaches all three**
+   (`*.tar.gz`, `PKGBUILD`, `.SRCINFO`) to the draft GitHub Release.
+   `tauri-action` does not collect the pacman target yet, so this step is
+   required. `bundle.linux.pacman.source` in `tauri.conf.json` already points
+   at the normalized archive URL
+   (`debate-ai-${_pkgver}-linux-x64.tar.gz` on the `native-wrapper-v*` tag).
+4. Normalize renames the archive to `debate-ai-<version>-linux-x64.tar.gz`
+   (bytes unchanged — sha512 in the PKGBUILD still matches). Publish
+   verification requires the archive **and** `PKGBUILD` / `.SRCINFO`.
+5. Optional `publish-aur` job: when the `AUR_SSH_PRIVATE_KEY` repo secret is
+   set, clones `ssh://aur@aur.archlinux.org/debate-ai-bin.git` (override with
+   the `AUR_PACKAGE_NAME` repo variable), copies the release’s `PKGBUILD` +
+   `.SRCINFO`, and pushes. Without the secret the job skips; packaging still
+   ships on the GitHub Release.
 
-There is **no** automated push to `aur.archlinux.org` — that needs an AUR
-account and SSH deploy key, which this repo does not configure. Publish by hand
-(below).
+## Publishing to the AUR (manual fallback)
 
-## Publishing to the AUR (manual)
-
-One-time setup (not done by CI):
+One-time setup when `AUR_SSH_PRIVATE_KEY` is not configured:
 
 1. Create an account at <https://aur.archlinux.org> and add an SSH key.
 2. `git clone ssh://aur@aur.archlinux.org/debate-ai-bin.git`
 3. After each `native-wrapper-v*` release is published:
 
 ```bash
-# From the release assets / native-wrapper-linux-pacman artifact:
-cp PKGBUILD .SRCINFO /path/to/debate-ai-bin/
+# From the release assets (or the native-wrapper-linux-pacman artifact):
+gh release download native-wrapper-v<version> -R debate/debate-ai.com \
+  --pattern PKGBUILD --dir /path/to/debate-ai-bin
+gh release download native-wrapper-v<version> -R debate/debate-ai.com \
+  --pattern .SRCINFO --dir /path/to/debate-ai-bin
 cd /path/to/debate-ai-bin
-
-# Point source at the normalized GitHub asset (checksum already matches the
-# bytes attached to the release — rename does not change content):
-#   source_x86_64=("debate-ai-${_pkgver}-linux-x64.tar.gz::https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v${_pkgver}/debate-ai-${_pkgver}-linux-x64.tar.gz")
-# Then refresh .SRCINFO if you edited PKGBUILD:
-makepkg --printsrcinfo > .SRCINFO
 
 makepkg -si          # smoke-test install
 git add PKGBUILD .SRCINFO
 git commit -m "debate-ai-bin <version>"
 git push
 ```
+
+The release PKGBUILD’s `source_x86_64` already uses the normalized GitHub
+asset URL; do not rewrite it unless you change the archive name.
 
 Do not publish from an Arch rolling host as a glibc baseline for other formats;
 the pacman artifact is still linked against the Ubuntu runner's libraries, and
