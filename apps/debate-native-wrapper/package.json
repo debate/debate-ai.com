@@ -34,7 +34,8 @@
     "docker:build:windows": "bash scripts/build-docker.sh --windows",
     "docker:build:android": "bash scripts/build-docker.sh --android",
     "docker:build:ios-core": "bash scripts/build-docker.sh --ios-core",
-    "docker:build:all": "bash scripts/build-docker.sh --all"
+    "docker:build:all": "bash scripts/build-docker.sh --all",
+    "build:chrome-engine": "bash scripts/build-chrome-engine.sh"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
@@ -48,6 +49,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-shell": "^2.3.5",
     "@tauri-apps/plugin-updater": "^2.14.1"
   }
 }

@@ -4,3 +4,4 @@ window.__WRAPPER_APP_URL__ = "https://debate-ai.com";
 window.__WRAPPER_SOURCES__ = [{"id":"live","label":"debate-ai.com","url":"https://debate-ai.com"},{"id":"beta","label":"Beta (d.ebate.app)","url":"https://d.ebate.app"}];
 window.__WRAPPER_DEFAULT_SOURCE__ = "live";
 window.__WRAPPER_OFFLINE_FALLBACK__ = "offline/index.html";
+window.__WRAPPER_CHROME_ENGINE__ = {"enabled":true,"defaultUrl":"https://debate-ai.com","sideTabs":true,"tileOnLaunch":true};

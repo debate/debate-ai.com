@@ -1,0 +1,15 @@
+# Grants launching chrome-engine / Ardia beside this app, tiling the two
+# windows, switching views, and driving Ardia's CLI / control socket
+# (src/chrome_engine.rs). macOS-first; see docs/CHROME_ENGINE.md.
+[[permission]]
+identifier = "allow-chrome-engine"
+description = "Launch chrome-engine (Ardia) as a separate process, tile windows, switch browser vs Debate AI views, and send control-socket / CLI commands."
+commands.allow = [
+  "launch_chrome_engine",
+  "launch_ardia",
+  "chrome_engine_status",
+  "chrome_engine_open_url",
+  "chrome_engine_switch_view",
+  "chrome_engine_tile_windows",
+  "chrome_engine_call"
+]

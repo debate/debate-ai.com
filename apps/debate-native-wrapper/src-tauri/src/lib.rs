@@ -20,10 +20,13 @@
 // 12. Find in page with Ctrl+F / Cmd+F on every page (`find_bar`)
 // 13. Local folders the user adds to the site's "My Personal Documents" file
 //     tree, listed live from disk and never written to (`local_folders`)
+// 14. Optional chrome-engine (Ardia) browser beside this window (`chrome_engine`)
 
 mod app_source;
 #[cfg(desktop)]
 mod background;
+#[cfg(desktop)]
+mod chrome_engine;
 mod commands;
 #[cfg(desktop)]
 mod desktop_bridge;
@@ -70,11 +73,13 @@ pub fn run() {
 
         builder = builder.plugin(tauri_plugin_process::init());
         builder = builder.plugin(tauri_plugin_dialog::init());
+        builder = builder.plugin(tauri_plugin_shell::init());
         builder = builder.plugin(desktop_shortcuts_plugin());
     }
 
-    builder
-        .invoke_handler(tauri::generate_handler![
+    #[cfg(desktop)]
+    {
+        builder = builder.invoke_handler(tauri::generate_handler![
             system_info::system_info,
             app_source::get_app_source,
             app_source::set_app_source,
@@ -91,7 +96,38 @@ pub fn run() {
             local_folders::local_folders_read_file,
             local_folders::local_folders_open_external,
             local_folders::local_folders_watch,
-        ])
+            chrome_engine::launch_chrome_engine,
+            chrome_engine::launch_ardia,
+            chrome_engine::chrome_engine_status,
+            chrome_engine::chrome_engine_open_url,
+            chrome_engine::chrome_engine_switch_view,
+            chrome_engine::chrome_engine_tile_windows,
+            chrome_engine::chrome_engine_call,
+        ]);
+    }
+    #[cfg(mobile)]
+    {
+        builder = builder.invoke_handler(tauri::generate_handler![
+            system_info::system_info,
+            app_source::get_app_source,
+            app_source::set_app_source,
+            commands::get_last_selected_text,
+            commands::show_main_window,
+            commands::hide_to_tray,
+            mini_player::open_mini_player,
+            mini_player::set_always_on_top,
+            mini_player::restore_from_mini_player,
+            local_folders::local_folders_list,
+            local_folders::local_folders_add,
+            local_folders::local_folders_remove,
+            local_folders::local_folders_read_dir,
+            local_folders::local_folders_read_file,
+            local_folders::local_folders_open_external,
+            local_folders::local_folders_watch,
+        ]);
+    }
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
@@ -113,6 +149,9 @@ pub fn run() {
 
             #[cfg(desktop)]
             app.manage(local_folders::load(app.handle()));
+
+            #[cfg(desktop)]
+            app.manage(chrome_engine::ChromeEngineState::default());
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
@@ -160,6 +199,8 @@ fn setup_tray_and_background(app: &mut tauri::App) -> Result<(), Box<dyn std::er
         .build(app)?;
     let settings_item = MenuItemBuilder::with_id("settings", "Settings…").build(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", format!("Quit {}", generated_scheme::APP_NAME)).build(app)?;
+    let browser_item = MenuItemBuilder::with_id("chrome-engine-browser", "Open Browser (chrome-engine)").build(app)?;
+    let site_item = MenuItemBuilder::with_id("chrome-engine-site", format!("Show {}", generated_scheme::APP_NAME)).build(app)?;
 
     // "Load From": one checkable entry per profile source; the checked one is
     // where the window loads the app from (see app_source.rs).
@@ -176,15 +217,19 @@ fn setup_tray_and_background(app: &mut tauri::App) -> Result<(), Box<dyn std::er
     let source_menu = source_menu.build()?;
     app.manage(TraySourceItems(std::sync::Mutex::new(source_items)));
 
-    let menu = MenuBuilder::new(app)
+    let mut menu = MenuBuilder::new(app)
         .items(&[&show_item, &hide_item])
         .separator()
         .item(&autostart_item)
         .item(&settings_item)
-        .item(&source_menu)
-        .separator()
-        .item(&quit_item)
-        .build()?;
+        .item(&source_menu);
+    if generated_scheme::CHROME_ENGINE_ENABLED {
+        menu = menu
+            .separator()
+            .item(&browser_item)
+            .item(&site_item);
+    }
+    let menu = menu.separator().item(&quit_item).build()?;
 
     let _tray = TrayIconBuilder::with_id("main")
         .icon(app.default_window_icon().unwrap().clone())
@@ -202,6 +247,16 @@ fn setup_tray_and_background(app: &mut tauri::App) -> Result<(), Box<dyn std::er
                 let _ = autostart_item.set_checked(now);
             }
             "settings" => open_source_settings(app),
+            "chrome-engine-browser" => {
+                if let Some(state) = app.try_state::<chrome_engine::ChromeEngineState>() {
+                    let _ = chrome_engine::switch_view(app, state.inner(), "browser");
+                }
+            }
+            "chrome-engine-site" => {
+                if let Some(state) = app.try_state::<chrome_engine::ChromeEngineState>() {
+                    let _ = chrome_engine::switch_view(app, state.inner(), "site");
+                }
+            }
             "quit" => {
                 app.exit(0);
             }

@@ -1,3 +1,7 @@
+# JS install (this package is outside the monorepo workspaces)
+node_modules/
+package-lock.json
+
 # Rust / Tauri build output
 src-tauri/target/
 src-tauri/gen/
@@ -21,6 +25,9 @@ src-tauri/icons/
 
 # Offline source, built by `npm run build:offline` (scripts/build-offline.mjs)
 dist/offline/
+
+# Optional local Ardia / chrome-engine build (scripts/build-chrome-engine.sh)
+vendor/chrome-engine/
 
 # Flatpak build output (scripts/build-flatpak.sh); the manifest + metainfo are generated and committed
 flatpak/app.deb

@@ -36,6 +36,8 @@ tauri-plugin-process = "2"
 # Local folders (src/local_folders.rs): the OS folder picker, and change
 # notifications for the directories the file tree has open.
 tauri-plugin-dialog = "2"
+# Spawn chrome-engine / Ardia (src/chrome_engine.rs). Scoped by shell:allow-spawn.
+tauri-plugin-shell = "2"
 notify = "8"
 # Backs the fullscreen toggle: the window opens in true OS fullscreen by
 # default (profile "window.fullscreen"), which has no title bar to click a

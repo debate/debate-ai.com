@@ -10,3 +10,8 @@ pub const SOURCES: &[(&str, &str, &str)] = &[
 pub const DEFAULT_SOURCE: &str = "live";
 /// Loopback port of the desktop bridge (desktop_bridge.rs); 0 leaves it off.
 pub const DESKTOP_BRIDGE_PORT: u16 = 47615;
+/// Optional chrome-engine (Ardia) beside this window — see docs/CHROME_ENGINE.md.
+pub const CHROME_ENGINE_ENABLED: bool = true;
+pub const CHROME_ENGINE_DEFAULT_URL: &str = "https://debate-ai.com";
+pub const CHROME_ENGINE_SIDE_TABS: bool = true;
+pub const CHROME_ENGINE_TILE_ON_LAUNCH: bool = true;

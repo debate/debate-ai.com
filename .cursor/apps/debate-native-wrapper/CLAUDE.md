@@ -66,3 +66,7 @@ It has its **own CI**: `.github/workflows/native-wrapper-ci.yml` and
   `TAURI_SIGNING_PRIVATE_KEY`. Installs wait until no window is visible. The feed
   is the fixed `native-wrapper-updates` release, moved by
   `native-wrapper-updates.yml` on publish. See `docs/UPDATES.md`.
+- **Optional chrome-engine (Ardia).** Profile `chromeEngine.enabled` turns on a
+  macOS-only companion browser (`src/chrome_engine.rs`): separate process/window,
+  tiled beside Debate AI, controlled via Ardia's CLI/socket. Prefer a
+  user-installed Ardia; bundling is GPL-3.0. See `docs/CHROME_ENGINE.md`.
