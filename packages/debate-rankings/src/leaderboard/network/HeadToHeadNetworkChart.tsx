@@ -788,7 +788,20 @@ export function HeadToHeadNetworkSection({
   const [season, setSeason] = useState(current)
   const [colorMode, setColorMode] = useState<NetworkColorMode>("rank")
   const seasons = useMemo(() => headToHeadSeasonYears(current), [current])
-  const withData = useMemo(() => headToHeadSeasonsWithData(format), [format])
+  const [withData, setWithData] = useState<Set<number>>(() => new Set())
+  useEffect(() => {
+    let live = true
+    headToHeadSeasonsWithData(format)
+      .then((next) => {
+        if (live) setWithData(next)
+      })
+      .catch(() => {
+        if (live) setWithData(new Set())
+      })
+    return () => {
+      live = false
+    }
+  }, [format])
   const controls = (
     <HeadToHeadSeasonSelect value={season} seasons={seasons} current={current} withData={withData} onChange={setSeason} />
   )
