@@ -408,10 +408,10 @@ describe("ThemesMenu font hover preview", () => {
 describe("readActiveColorTheme", () => {
   it("reads the theme-<name> class and falls back to the default", () => {
     const root = document.createElement("html");
-    expect(readActiveColorTheme(root)).toBe("debate-ai");
+    expect(readActiveColorTheme(root)).toBe("new-york");
     root.className = "dark theme-doom-64";
     expect(readActiveColorTheme(root)).toBe("doom-64");
     root.className = "theme-not-a-theme";
-    expect(readActiveColorTheme(root)).toBe("debate-ai");
+    expect(readActiveColorTheme(root)).toBe("new-york");
   });
 });
