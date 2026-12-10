@@ -49,6 +49,12 @@ describe("viewCountStyle", () => {
     expect(parseFloat(String(viewCountStyle(10).fontSize))).toBeLessThan(1);
     expect(parseFloat(String(viewCountStyle(VIEW_COUNT_GOLD).fontSize))).toBeGreaterThan(1);
   });
+
+  it("pins the gray and violet font sizes so view totals stay readable", () => {
+    expect(viewCountStyle(10).fontSize).toBe("0.95em");
+    expect(viewCountStyle(250_000).fontSize).toBe("1.45em");
+    expect(viewCountStyle(VIEW_COUNT_GOLD).fontSize).toBe("1.3em");
+  });
 });
 
 describe("ViewCount", () => {
