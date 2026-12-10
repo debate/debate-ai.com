@@ -16,7 +16,7 @@ import { useTheme } from "next-themes"
 import {
   THEME_NAMES,
   DEFAULT_THEME_SETTINGS,
-  isValidColorTheme,
+  canonicalizeColorTheme,
   isValidThemeMode,
   fetchUserSettings,
   saveUserSettings,
@@ -35,7 +35,7 @@ export const themeNames: readonly string[] = THEME_NAMES
  * used in the dropdown preview dots.
  */
 export const themeColors: Record<string, { primary: string; secondary: string }> = {
-  "debate-ai": { primary: "#0e7490", secondary: "#f3e6d0" },
+  "new-york": { primary: "#0e7490", secondary: "#f3e6d0" },
   "modern-minimal": { primary: "#3b82f6", secondary: "#f3f4f6" },
   "elegant-luxury": { primary: "#9b2c2c", secondary: "#fdf2d6" },
   cyberpunk: { primary: "#ff00c8", secondary: "#f0f0ff" },
@@ -64,7 +64,6 @@ export const themeColors: Record<string, { primary: string; secondary: string }>
 }
 
 export function formatThemeName(name: string) {
-  if (name === "debate-ai") return "Debate AI"
   return name
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -96,10 +95,16 @@ export function useThemeState() {
 
   useEffect(() => {
     setMounted(true)
-    const saved = localStorage.getItem("color-theme")
-    if (saved && themeNames.includes(saved)) {
+    const savedRaw = localStorage.getItem("color-theme")
+    const saved = canonicalizeColorTheme(savedRaw)
+    if (saved) {
       setColorTheme(saved)
       colorThemeRef.current = saved
+      // Rewrite a legacy alias (e.g. debate-ai → new-york) so later reads hit THEME_NAMES.
+      if (savedRaw !== saved) {
+        localStorage.setItem("color-theme", saved)
+        document.cookie = `color-theme=${saved}; path=/; max-age=31536000`
+      }
       applyColorTheme(saved)
     } else {
       document.documentElement.classList.add(`theme-${DEFAULT_COLOR_THEME}`)
@@ -113,12 +118,13 @@ export function useThemeState() {
         // Account theme wins when present; guests (401 → null) keep the local
         // / default above. Never overwrite a signed-in user's saved theme with
         // the guest default.
-        if (isValidColorTheme(remote.colorTheme) && remote.colorTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
-          setColorTheme(remote.colorTheme)
-          colorThemeRef.current = remote.colorTheme
-          localStorage.setItem("color-theme", remote.colorTheme)
-          document.cookie = `color-theme=${remote.colorTheme}; path=/; max-age=31536000`
-          applyColorTheme(remote.colorTheme)
+        const remoteTheme = canonicalizeColorTheme(remote.colorTheme)
+        if (remoteTheme && remoteTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
+          setColorTheme(remoteTheme)
+          colorThemeRef.current = remoteTheme
+          localStorage.setItem("color-theme", remoteTheme)
+          document.cookie = `color-theme=${remoteTheme}; path=/; max-age=31536000`
+          applyColorTheme(remoteTheme)
         }
         if (isValidThemeMode(remote.themeMode)) {
           setTheme(remote.themeMode)

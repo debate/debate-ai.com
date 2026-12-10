@@ -52,7 +52,7 @@ afterEach(async () => {
 describe("theme registry", () => {
   it("only previews themes the app actually offers, with hex swatches", () => {
     expect(themeNames.length).toBeGreaterThan(5);
-    expect(themeNames).toContain("debate-ai");
+    expect(themeNames).toContain("new-york");
     for (const name of themeNames) {
       expect(themeColors[name]).toBeDefined();
       expect(themeColors[name]!.primary).toMatch(/^#[0-9a-f]{6}$/i);
@@ -67,7 +67,7 @@ describe("theme registry", () => {
     expect(formatThemeName("modern-minimal")).toBe("Modern Minimal");
     expect(formatThemeName("cyberpunk")).toBe("Cyberpunk");
     expect(formatThemeName("doom-64")).toBe("Doom 64");
-    expect(formatThemeName("debate-ai")).toBe("Debate AI");
+    expect(formatThemeName("new-york")).toBe("New York");
   });
 });
 
@@ -75,8 +75,8 @@ describe("useThemeState", () => {
   it("starts on the default theme class when nothing is saved", async () => {
     const { result } = await mountHook();
     expect(result.current.mounted).toBe(true);
-    expect(result.current.colorTheme).toBe("debate-ai");
-    expect(document.documentElement.classList.contains("theme-debate-ai")).toBe(true);
+    expect(result.current.colorTheme).toBe("new-york");
+    expect(document.documentElement.classList.contains("theme-new-york")).toBe(true);
   });
 
   it("restores a saved theme and ignores an unknown one", async () => {
@@ -89,7 +89,7 @@ describe("useThemeState", () => {
     document.documentElement.className = "";
     localStorage.setItem("color-theme", "no-such-theme");
     const second = await mountHook();
-    expect(second.result.current.colorTheme).toBe("debate-ai");
+    expect(second.result.current.colorTheme).toBe("new-york");
   });
 
   it("adopts the account's theme and mode when they differ from this device", async () => {
@@ -105,13 +105,13 @@ describe("useThemeState", () => {
   it("ignores invalid values from the account and survives a failed load", async () => {
     mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "bogus", themeMode: "sepia" });
     const { result } = await mountHook();
-    expect(result.current.colorTheme).toBe("debate-ai");
+    expect(result.current.colorTheme).toBe("new-york");
     expect(mocks.setTheme).not.toHaveBeenCalled();
     await rendered!.unmount();
 
     mocks.fetchUserSettings.mockRejectedValue(new Error("offline"));
     const again = await mountHook();
-    expect(again.result.current.colorTheme).toBe("debate-ai");
+    expect(again.result.current.colorTheme).toBe("new-york");
   });
 
   it("picks a theme: saves locally, swaps the root class, and does not sync when signed out", async () => {
@@ -120,7 +120,7 @@ describe("useThemeState", () => {
     expect(result.current.colorTheme).toBe("bubblegum");
     expect(localStorage.getItem("color-theme")).toBe("bubblegum");
     expect(document.documentElement.classList.contains("theme-bubblegum")).toBe(true);
-    expect(document.documentElement.classList.contains("theme-debate-ai")).toBe(false);
+    expect(document.documentElement.classList.contains("theme-new-york")).toBe(false);
     expect(mocks.saveUserSettings).not.toHaveBeenCalled();
   });
 
@@ -149,7 +149,7 @@ describe("useThemeState", () => {
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
     await flush(() => result.current.handlePreviewEnd());
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(false);
-    expect(document.documentElement.classList.contains("theme-debate-ai")).toBe(true);
+    expect(document.documentElement.classList.contains("theme-new-york")).toBe(true);
   });
 
   it("keeps a committed theme when a stale handler ends the preview afterwards", async () => {
