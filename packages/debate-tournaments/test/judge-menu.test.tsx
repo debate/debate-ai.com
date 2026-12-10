@@ -7,12 +7,14 @@ import { click, render, settle, text, unmountAll } from "./helpers/dom";
 afterEach(() => {
   unmountAll();
   vi.unstubAllGlobals();
+  document.querySelectorAll("[data-tournament-judge-menu]").forEach((n) => n.remove());
 });
 
-const panel = (el: HTMLElement) => el.querySelector("[role='menu']") as HTMLElement | null;
+/** Panel is portalled to `document.body`, not under the React mount root. */
+const panel = () => document.querySelector("[data-tournament-judge-menu]") as HTMLElement | null;
 const trigger = (el: HTMLElement) => el.querySelector('button[aria-label="Judge"]') as HTMLButtonElement;
-const headings = (el: HTMLElement) => [...el.querySelectorAll("h3")].map((h) => h.textContent);
-const hrefs = (root: ParentNode) => [...root.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
+const headings = () => [...(panel()?.querySelectorAll("h3") ?? [])].map((h) => h.textContent);
+const hrefs = () => [...(panel()?.querySelectorAll("a") ?? [])].map((a) => [a.textContent, a.getAttribute("href")]);
 
 describe("tabroomJudgeMenuGroups", () => {
   it("builds Judging and Your Account links without person_id when unknown", () => {
@@ -46,19 +48,45 @@ describe("TournamentJudgeMenu", () => {
   it("opens a dropdown of Judging and Your Account Tabroom links", async () => {
     const el = await render(<TournamentJudgeMenu personId={26827} loadPersonId={false} />);
     expect(trigger(el).getAttribute("aria-expanded")).toBe("false");
-    expect(panel(el)).toBeNull();
+    expect(panel()).toBeNull();
 
     await click(trigger(el));
     expect(trigger(el).getAttribute("aria-expanded")).toBe("true");
-    expect(trigger(el).getAttribute("aria-controls")).toBe(panel(el)!.id);
-    expect(headings(el)).toEqual(["Judging", "Your Account"]);
+    expect(trigger(el).getAttribute("aria-controls")).toBe(panel()!.id);
+    expect(headings()).toEqual(["Judging", "Your Account"]);
 
-    const links = hrefs(panel(el)!);
+    const links = hrefs();
     expect(links).toContainEqual(["Upcoming", "https://www.tabroom.com/user/judge/index.mhtml"]);
     expect(links).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml?person_id=26827"]);
     expect(links).toContainEqual(["Offer Hired Judging", "https://www.tabroom.com/user/judge/hire.mhtml?person_id=26827"]);
     expect(links).toContainEqual(["Link your account to a competitor", "https://www.tabroom.com/user/student/search.mhtml"]);
-    expect(panel(el)!.querySelector("a")?.getAttribute("target")).toBe("_blank");
+    expect(panel()!.querySelector("a")?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("portals the menu to document.body so a toolbar overflow clip cannot hide it", async () => {
+    const el = await render(
+      <div data-tournaments-controls="" className="flex overflow-x-auto" style={{ height: 36, width: 200 }}>
+        <TournamentJudgeMenu personId={null} loadPersonId={false} />
+      </div>,
+    );
+    await click(trigger(el));
+    const menu = panel();
+    expect(menu).not.toBeNull();
+    expect(menu!.parentElement).toBe(document.body);
+    expect(el.contains(menu)).toBe(false);
+    expect(getComputedStyle(menu!).position).toBe("fixed");
+    expect(menu!.getAttribute("role")).toBe("menu");
+  });
+
+  it("keeps menu links clickable without closing on their pointerdown", async () => {
+    const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} />);
+    await click(trigger(el));
+    const link = panel()!.querySelector("a")!;
+    await act(async () => {
+      link.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    expect(panel()).not.toBeNull();
+    expect(link.getAttribute("href")).toContain("tabroom.com");
   });
 
   it("loads person_id from the own-paradigm API when available", async () => {
@@ -77,7 +105,7 @@ describe("TournamentJudgeMenu", () => {
     const el = await render(<TournamentJudgeMenu />);
     await settle(10);
     await click(trigger(el));
-    expect(hrefs(panel(el)!)).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml?person_id=99"]);
+    expect(hrefs()).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml?person_id=99"]);
   });
 
   it("keeps History and Hire without person_id when signed out", async () => {
@@ -93,27 +121,27 @@ describe("TournamentJudgeMenu", () => {
     const el = await render(<TournamentJudgeMenu />);
     await settle(10);
     await click(trigger(el));
-    expect(hrefs(panel(el)!)).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml"]);
-    expect(hrefs(panel(el)!)).toContainEqual(["Offer Hired Judging", "https://www.tabroom.com/user/judge/hire.mhtml"]);
+    expect(hrefs()).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml"]);
+    expect(hrefs()).toContainEqual(["Offer Hired Judging", "https://www.tabroom.com/user/judge/hire.mhtml"]);
   });
 
   it("closes on Escape and on a click outside", async () => {
     const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} />);
     await click(trigger(el));
-    expect(panel(el)).not.toBeNull();
+    expect(panel()).not.toBeNull();
     await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-    expect(panel(el)).toBeNull();
+    expect(panel()).toBeNull();
 
     await click(trigger(el));
     await act(async () => document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })));
-    expect(panel(el)).toBeNull();
+    expect(panel()).toBeNull();
   });
 
   it("toggles closed from its own button", async () => {
     const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} />);
     await click(trigger(el));
-    expect(text(el)).toContain("Standing Conflicts");
+    expect(text(panel()!)).toContain("Standing Conflicts");
     await click(trigger(el));
-    expect(panel(el)).toBeNull();
+    expect(panel()).toBeNull();
   });
 });
