@@ -41,8 +41,13 @@ describe('chrome-engine profile + ACL', () => {
     expect(files['src-tauri/src/generated_scheme.rs']).toContain(
       'CHROME_ENGINE_DEFAULT_URL: &str = "https://debate-ai.com"',
     );
+    expect(files['src-tauri/src/generated_scheme.rs']).toContain('CHROME_ENGINE_SIDE_TABS: bool = true');
+    expect(files['src-tauri/src/generated_scheme.rs']).toContain(
+      'CHROME_ENGINE_TILE_ON_LAUNCH: bool = true',
+    );
     expect(files['dist/splash-config.js']).toContain('__WRAPPER_CHROME_ENGINE__');
-    expect(JSON.parse(files['src-tauri/capabilities/remote.json']).permissions).toEqual(
+    // Launch/call stay on the local settings/tray surface — not remote sites.
+    expect(JSON.parse(files['src-tauri/capabilities/remote.json']).permissions).not.toEqual(
       expect.arrayContaining(['allow-chrome-engine']),
     );
   });

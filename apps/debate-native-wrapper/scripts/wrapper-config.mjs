@@ -316,7 +316,9 @@ export function generatedSchemeRust(profile, profileName, { sources, defaultSour
     `pub const DESKTOP_BRIDGE_PORT: u16 = ${desktopBridgePort};\n` +
     `/// Optional chrome-engine (Ardia) beside this window — see docs/CHROME_ENGINE.md.\n` +
     `pub const CHROME_ENGINE_ENABLED: bool = ${chrome.enabled ? "true" : "false"};\n` +
-    `pub const CHROME_ENGINE_DEFAULT_URL: &str = ${JSON.stringify(chrome.defaultUrl)};\n`
+    `pub const CHROME_ENGINE_DEFAULT_URL: &str = ${JSON.stringify(chrome.defaultUrl)};\n` +
+    `pub const CHROME_ENGINE_SIDE_TABS: bool = ${chrome.sideTabs ? "true" : "false"};\n` +
+    `pub const CHROME_ENGINE_TILE_ON_LAUNCH: bool = ${chrome.tileOnLaunch ? "true" : "false"};\n`
   );
 }
 
@@ -417,7 +419,8 @@ export function remoteCapability(profile, profileName) {
       // loud at build time instead of as "Command local_folders_list not
       // allowed by ACL" when the site loads.
       "allow-local-folders-list",
-      "allow-chrome-engine",
+      // chrome-engine stays on the local settings/tray surface only
+      // (capabilities/default.json). Do not expose launch/call to remote sites.
       "core:event:allow-listen",
       "core:event:allow-unlisten",
     ],

@@ -21,7 +21,10 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_shell::ShellExt;
 
-use crate::generated_scheme::{APP_URL, CHROME_ENGINE_DEFAULT_URL, CHROME_ENGINE_ENABLED};
+use crate::generated_scheme::{
+    APP_URL, CHROME_ENGINE_DEFAULT_URL, CHROME_ENGINE_ENABLED, CHROME_ENGINE_SIDE_TABS,
+    CHROME_ENGINE_TILE_ON_LAUNCH,
+};
 
 #[cfg(unix)]
 use std::net::Shutdown;
@@ -335,16 +338,69 @@ fn ensure_mac() -> Result<(), String> {
     }
 }
 
-/// Capability scope names from `shell:allow-spawn`, ordered for this binary.
-fn shell_scope_names_for(binary: &Path) -> Vec<&'static str> {
+/// Only use a shell:allow-spawn scope when its configured `cmd` is exactly the
+/// binary we resolved (so CHROME_ENGINE_PATH / custom builds are never ignored).
+fn matching_shell_scope(binary: &Path) -> Option<&'static str> {
     let text = binary.to_string_lossy();
-    let mut names = Vec::new();
-    if text.contains("Chrome Engine") || text.ends_with("chrome-engine") {
-        names.extend(["chrome-engine-app", "chrome-engine", "ardia-app", "ardia"]);
-    } else {
-        names.extend(["ardia-app", "ardia", "chrome-engine-app", "chrome-engine"]);
+    const SCOPES: &[(&str, &str)] = &[
+        (
+            "chrome-engine-app",
+            "/Applications/Chrome Engine.app/Contents/MacOS/chrome-engine",
+        ),
+        ("ardia-app", "/Applications/Ardia.app/Contents/MacOS/ardia"),
+        ("chrome-engine", "chrome-engine"),
+        ("ardia", "ardia"),
+    ];
+    for (name, cmd) in SCOPES {
+        if text == *cmd || binary.file_name().and_then(|n| n.to_str()) == Some(cmd) {
+            // PATH binaries: only match when the basename equals the scope name
+            // and the path is not a custom absolute override under /Applications
+            // that we don't list above.
+            if cmd.starts_with('/') {
+                return Some(*name);
+            }
+            if !text.starts_with('/') {
+                return Some(*name);
+            }
+            // Absolute path whose basename is chrome-engine/ardia but not a
+            // listed Applications path: do not use shell scopes.
+        }
     }
-    names
+    None
+}
+
+fn spawn_browser(app: &AppHandle, binary: &Path, data_dir: &Path, open_url: &str) -> Result<(), String> {
+    let args = [
+        "--data-dir".to_string(),
+        data_dir.display().to_string(),
+        "--open-url".to_string(),
+        open_url.to_string(),
+        "--no-onboarding".to_string(),
+    ];
+
+    // Prefer process::Command with the resolved binary so env overrides win.
+    // Optionally also try the matching shell scope when paths coincide.
+    if let Some(scope) = matching_shell_scope(binary) {
+        if app.shell().command(scope).args(args.clone()).spawn().is_ok() {
+            return Ok(());
+        }
+        eprintln!("shell spawn `{scope}` failed; falling back to process::Command");
+    }
+
+    Command::new(binary)
+        .args([
+            "--data-dir",
+            data_dir.to_str().unwrap_or(""),
+            "--open-url",
+            open_url,
+            "--no-onboarding",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("failed to spawn {}: {e}", binary.display()))?;
+    Ok(())
 }
 
 fn launch_inner(
@@ -364,57 +420,38 @@ fn launch_inner(
         .filter(|u| !u.trim().is_empty())
         .unwrap_or_else(|| CHROME_ENGINE_DEFAULT_URL.to_string());
 
-    // Try shell:allow-spawn scoped names first (capabilities/default.json), then
-    // fall back to process::Command with the resolved absolute path.
-    let shell_names = shell_scope_names_for(&binary);
-    let args = [
-        "--data-dir".to_string(),
-        data_dir.display().to_string(),
-        "--open-url".to_string(),
-        open_url.clone(),
-        "--no-onboarding".to_string(),
-    ];
-    let mut spawned_via_shell = false;
-    for name in &shell_names {
-        match app.shell().command(*name).args(args.clone()).spawn() {
-            Ok(_) => {
-                spawned_via_shell = true;
-                break;
-            }
-            Err(err) => {
-                eprintln!("shell spawn `{name}` failed ({err}); trying next");
-            }
+    // Warm attach: if this profile's control socket is already up, do not spawn again.
+    if control_reachable(&data_dir) {
+        remember(state, binary.clone(), data_dir.clone());
+        if CHROME_ENGINE_SIDE_TABS {
+            let _ = cli_or_socket(
+                &binary,
+                &data_dir,
+                "settings.set",
+                json!({ "values": { "tabLayout": "sidebar" } }),
+            );
         }
+        if tile.unwrap_or(CHROME_ENGINE_TILE_ON_LAUNCH) {
+            let _ = tile_with_browser(app, state);
+        }
+        return status_inner(app, state);
     }
 
-    if !spawned_via_shell {
-        Command::new(&binary)
-            .args([
-                "--data-dir",
-                data_dir.to_str().unwrap_or(""),
-                "--open-url",
-                &open_url,
-                "--no-onboarding",
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("failed to spawn {}: {e}", binary.display()))?;
-    }
+    spawn_browser(app, &binary, &data_dir, &open_url)?;
 
     remember(state, binary.clone(), data_dir.clone());
     let _ = wait_for_control(&data_dir, Duration::from_secs(8));
 
-    // Side tabs (sidebar) by default when control is already on.
-    let _ = cli_or_socket(
-        &binary,
-        &data_dir,
-        "settings.set",
-        json!({ "values": { "tabLayout": "sidebar" } }),
-    );
+    if CHROME_ENGINE_SIDE_TABS {
+        let _ = cli_or_socket(
+            &binary,
+            &data_dir,
+            "settings.set",
+            json!({ "values": { "tabLayout": "sidebar" } }),
+        );
+    }
 
-    if tile.unwrap_or(true) {
+    if tile.unwrap_or(CHROME_ENGINE_TILE_ON_LAUNCH) {
         let _ = tile_with_browser(app, state);
     }
 
@@ -596,12 +633,9 @@ pub fn switch_view(
     ensure_mac()?;
     match view.trim() {
         "browser" | "chrome-engine" | "ardia" => {
-            let status = if !stored_paths(state).2 {
-                launch_inner(app, state, None, Some(true))?
-            } else {
-                let _ = tile_with_browser(app, state);
-                status_inner(app, state)?
-            };
+            // launch_inner warm-attaches when the control socket is already up,
+            // so a cold wrapper restart does not spawn a second browser.
+            let status = launch_inner(app, state, None, Some(CHROME_ENGINE_TILE_ON_LAUNCH))?;
             focus_browser_via_applescript();
             Ok(status)
         }
@@ -675,6 +709,13 @@ fn tile_with_browser(app: &AppHandle, state: &ChromeEngineState) -> Result<Value
     let mon_y = f64::from(position.y) / scale;
     let mon_w = f64::from(size.width) / scale;
     let mon_h = f64::from(size.height) / scale;
+    // Ardia's windows.setFrame is relative to the *main* display's bottom-left.
+    let primary_h = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| f64::from(m.size().height) / m.scale_factor())
+        .unwrap_or(mon_h);
     // Leave a little room for the macOS menu bar.
     let top_inset = 28.0_f64;
     let gap = 4.0_f64;
@@ -697,12 +738,15 @@ fn tile_with_browser(app: &AppHandle, state: &ChromeEngineState) -> Result<Value
     let (binary, data_dir, _) = stored_paths(state);
     let mut ardia_tiled = false;
     let mut detail = Value::Null;
+    let on_primary = mon_x.abs() < 1.0 && mon_y.abs() < 1.0;
 
     if let (Some(binary), Some(data_dir)) = (binary, data_dir) {
-        if control_reachable(&data_dir) {
+        // Prefer control-socket framing on the primary display; AppleScript is
+        // more reliable for secondary monitors' coordinate spaces.
+        if on_primary && control_reachable(&data_dir) {
             let windows = cli_or_socket(&binary, &data_dir, "windows", json!({}))?;
             if let Some(window_id) = first_window_id(&windows) {
-                let frame = top_left_to_ardia_frame(rx, ry, rw, rh, mon_h);
+                let frame = top_left_to_ardia_frame(rx, ry, rw, rh, primary_h);
                 detail = cli_or_socket(
                     &binary,
                     &data_dir,

@@ -32,8 +32,7 @@ if [[ ! -d "$SRC_DIR/.git" ]]; then
 else
   echo "Updating $SRC_DIR"
   git -C "$SRC_DIR" fetch --depth 1 origin "$ARDIA_REF"
-  git -C "$SRC_DIR" checkout "$ARDIA_REF"
-  git -C "$SRC_DIR" pull --ff-only origin "$ARDIA_REF" || true
+  git -C "$SRC_DIR" checkout -B "$ARDIA_REF" "FETCH_HEAD"
 fi
 
 echo "Building Ardia GPUI macOS app…"

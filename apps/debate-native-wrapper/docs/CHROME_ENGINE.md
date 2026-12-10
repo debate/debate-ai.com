@@ -90,5 +90,5 @@ In `profiles/*.json`:
 ## ACL
 
 - App permission: `permissions/allow-chrome-engine.toml`
-- Capability: `allow-chrome-engine` on `default` + generated `remote`
-- Shell: `shell:allow-spawn` scopes listed in `capabilities/default.json`
+- Capability: `allow-chrome-engine` on **local** `capabilities/default.json` only (settings/tray). Not granted to remote site origins.
+- Shell: `shell:allow-spawn` scopes listed in `capabilities/default.json` (used only when the resolved binary matches that scope’s `cmd`, so `CHROME_ENGINE_PATH` wins)
