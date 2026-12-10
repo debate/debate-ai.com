@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { canonicalizeColorTheme } from "@debate-ai/round";
 import { impersonateUser } from "../../../lib/auth/impersonation";
 import { Button } from "../../../ui/primitives/button";
 import { Badge } from "../../../ui/primitives/badge";
@@ -105,7 +106,8 @@ function formatRelative(value: string | null) {
 
 /** Title-cases a kebab-case theme / font id for the admin directory. */
 function formatThemeLabel(value: string) {
-  return value
+  const theme = canonicalizeColorTheme(value) ?? value;
+  return theme
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Pins the Debate AI New York baseline tokens in `app.css` and
- * the matching `theme-debate-ai` blocks in `themes.css`, so a stock neutral
+ * @fileoverview Pins the New York baseline tokens in `app.css` and
+ * the matching `theme-new-york` blocks in `themes.css`, so a stock neutral
  * shadcn reset cannot land unnoticed.
  */
 
@@ -22,7 +22,7 @@ function blockAfter(css: string, marker: string): string {
   return css.slice(open, close)
 }
 
-describe("Debate AI New York theme tokens", () => {
+describe("New York theme tokens", () => {
   it("brands :root primary/accent/radius/fonts away from stock neutral gray", () => {
     const root = blockAfter(appCss, "\n:root {")
     expect(root).toMatch(/--primary:\s*oklch\([^)]*210\)/)
@@ -42,12 +42,12 @@ describe("Debate AI New York theme tokens", () => {
     expect(dark).not.toContain("264.376")
   })
 
-  it("ships a theme-debate-ai light/dark pair with the brand teal + amber swatches", () => {
-    expect(themesCss).toContain(".theme-debate-ai.light")
-    expect(themesCss).toContain(".theme-debate-ai.dark")
-    expect(themesCss).toMatch(/\.theme-debate-ai\.light\s*\{[^}]*--primary:\s*#0e7490/s)
-    expect(themesCss).toMatch(/\.theme-debate-ai\.light\s*\{[^}]*--accent:\s*#f3e6d0/s)
-    expect(themesCss).toMatch(/\.theme-debate-ai\.dark\s*\{[^}]*--primary:\s*#2dd4bf/s)
+  it("ships a theme-new-york light/dark pair with the brand teal + amber swatches", () => {
+    expect(themesCss).toContain(".theme-new-york.light")
+    expect(themesCss).toContain(".theme-new-york.dark")
+    expect(themesCss).toMatch(/\.theme-new-york\.light\s*\{[^}]*--primary:\s*#0e7490/s)
+    expect(themesCss).toMatch(/\.theme-new-york\.light\s*\{[^}]*--accent:\s*#f3e6d0/s)
+    expect(themesCss).toMatch(/\.theme-new-york\.dark\s*\{[^}]*--primary:\s*#2dd4bf/s)
     expect(themesCss).toContain("--radius: 0.5rem")
   })
 })
