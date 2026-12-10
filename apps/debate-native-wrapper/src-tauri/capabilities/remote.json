@@ -22,6 +22,7 @@
     "allow-mini-player",
     "allow-local-folders",
     "allow-local-folders-list",
+    "allow-chrome-engine",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

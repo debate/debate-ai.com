@@ -27,6 +27,12 @@
       }
       button.primary { background: #f4f4f5; color: #000; border-color: #f4f4f5; }
       #error { color: #f87171; min-height: 1.45em; margin: 12px 0 0; }
+      #chrome-engine { margin-top: 40px; display: none; }
+      #chrome-engine h2 { font-size: 18px; margin: 0 0 4px; }
+      #chrome-engine .hint { margin: 0 0 16px; color: #a1a1aa; font-size: 13px; }
+      #chrome-engine .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      #chrome-engine .row button { flex: 1; min-width: 140px; }
+      #chrome-status { margin: 12px 0 0; color: #a1a1aa; font-size: 13px; min-height: 1.45em; }
     </style>
     <!-- Written by scripts/configure.mjs: the profile's sources and default. -->
     <script src="splash-config.js"></script>
@@ -48,6 +54,24 @@
         <button type="button" class="primary" id="apply">Open</button>
       </div>
       <p id="error" role="alert"></p>
+
+      <!--
+        Optional chrome-engine (Ardia) companion: a separate native browser
+        window beside this Debate AI window. macOS-only; see docs/CHROME_ENGINE.md.
+      -->
+      <section id="chrome-engine" aria-label="Browser companion">
+        <h2>Browser (chrome-engine)</h2>
+        <p class="hint">
+          Opens Ardia as a separate process with side tabs, tiled beside this window.
+          Not merged into one window.
+        </p>
+        <div class="row">
+          <button type="button" class="primary" id="open-browser">Open browser</button>
+          <button type="button" id="show-site">Show Debate AI site</button>
+          <button type="button" id="tile-windows">Tile windows</button>
+        </div>
+        <p id="chrome-status" role="status"></p>
+      </section>
     </main>
     <script>
       (function () {
@@ -55,6 +79,54 @@
         var form = document.getElementById("sources");
         var error = document.getElementById("error");
         if (window.__WRAPPER_APP_NAME__) document.getElementById("app-name").textContent = window.__WRAPPER_APP_NAME__;
+
+        var chromeCfg = window.__WRAPPER_CHROME_ENGINE__;
+        var chromeSection = document.getElementById("chrome-engine");
+        var chromeStatus = document.getElementById("chrome-status");
+        if (chromeCfg && chromeCfg.enabled && chromeSection) {
+          chromeSection.style.display = "block";
+          if (invoke) {
+            invoke("chrome_engine_status").then(function (s) {
+              chromeStatus.textContent = s.note || (s.binary ? ("Binary: " + s.binary) : "");
+            }, function () {
+              chromeStatus.textContent = "chrome-engine status unavailable on this platform.";
+            });
+          }
+          function setBusy(msg) {
+            chromeStatus.textContent = msg || "";
+            error.textContent = "";
+          }
+          document.getElementById("open-browser").addEventListener("click", function () {
+            if (!invoke) return;
+            setBusy("Launching chrome-engine…");
+            invoke("chrome_engine_switch_view", { view: "browser" }).then(function (s) {
+              chromeStatus.textContent = s.note || "Browser focused.";
+            }, function (e) {
+              error.textContent = String(e);
+              chromeStatus.textContent = "";
+            });
+          });
+          document.getElementById("show-site").addEventListener("click", function () {
+            if (!invoke) return;
+            setBusy("Showing site…");
+            invoke("chrome_engine_switch_view", { view: "site" }).then(function () {
+              chromeStatus.textContent = "Debate AI window focused.";
+            }, function (e) {
+              error.textContent = String(e);
+              chromeStatus.textContent = "";
+            });
+          });
+          document.getElementById("tile-windows").addEventListener("click", function () {
+            if (!invoke) return;
+            setBusy("Tiling…");
+            invoke("chrome_engine_tile_windows").then(function () {
+              chromeStatus.textContent = "Windows tiled side by side.";
+            }, function (e) {
+              error.textContent = String(e);
+              chromeStatus.textContent = "";
+            });
+          });
+        }
 
         function describe(option) {
           // Bundled sources are rare; debate-ai hosts use remote sites plus the

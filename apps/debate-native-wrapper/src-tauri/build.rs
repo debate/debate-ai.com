@@ -25,6 +25,13 @@ fn main() {
                 "local_folders_read_file",
                 "local_folders_open_external",
                 "local_folders_watch",
+                "launch_chrome_engine",
+                "launch_ardia",
+                "chrome_engine_status",
+                "chrome_engine_open_url",
+                "chrome_engine_switch_view",
+                "chrome_engine_tile_windows",
+                "chrome_engine_call",
             ]),
         ),
     )

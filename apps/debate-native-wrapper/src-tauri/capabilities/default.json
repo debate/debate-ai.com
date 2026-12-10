@@ -22,6 +22,32 @@
     "allow-app-source",
     "allow-mini-player",
     "allow-local-folders",
-    "allow-local-folders-list"
+    "allow-local-folders-list",
+    "allow-chrome-engine",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        {
+          "name": "chrome-engine",
+          "cmd": "chrome-engine",
+          "args": true
+        },
+        {
+          "name": "ardia",
+          "cmd": "ardia",
+          "args": true
+        },
+        {
+          "name": "ardia-app",
+          "cmd": "/Applications/Ardia.app/Contents/MacOS/ardia",
+          "args": true
+        },
+        {
+          "name": "chrome-engine-app",
+          "cmd": "/Applications/Chrome Engine.app/Contents/MacOS/chrome-engine",
+          "args": true
+        }
+      ]
+    }
   ]
 }
