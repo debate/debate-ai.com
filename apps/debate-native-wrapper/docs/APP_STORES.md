@@ -182,8 +182,9 @@ control (`com.debate.ai` is not); see `FLATPAK.md`. The Snap Store needs a regis
 `SNAPCRAFT_STORE_CREDENTIALS` secret, after which every release tag publishes; see `SNAP.md`.
 
 The Arch / AUR package is a first-class Tauri `pacman` bundle (`.tar.gz` + `PKGBUILD` /
-`.SRCINFO`, default name `debate-ai-bin`). CI attaches the archive to the release; pushing to
-`aur.archlinux.org` is manual (needs an AUR account + SSH). See `AUR.md`.
+`.SRCINFO`, default name `debate-ai-bin`). CI attaches the archive **and** the packaging files
+to the GitHub Release; when `AUR_SSH_PRIVATE_KEY` is set it also pushes to
+`aur.archlinux.org`. See `AUR.md`.
 
 ## GitHub Releases (no store at all)
 
