@@ -266,7 +266,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
           {hasInlineToc(page.slugs) && <InlinePageToc toc={toc} />}
 
           {/* Appearance → Zoom scales just this, not the header or sidebar.
-              Edit mode replaces the MDX body with Debate Editor. */}
+              Edit mode replaces the MDX body with react-reason-editor. */}
           <div data-docs-zoom="">
             <SuggestEditsSurface>
               {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
