@@ -1,6 +1,6 @@
 /* Site brand default — mirrors the New York tokens in app.css :root/.dark
    (teal primary + warm amber accent from --accent-hue / --accent-secondary-hue). */
-.theme-debate-ai.light {
+.theme-new-york.light {
   --background: #f4f8fa;
   --foreground: #15252e;
   --card: #f8fbfc;
@@ -39,7 +39,7 @@
   --font-mono: JetBrains Mono, monospace;
 }
 
-.theme-debate-ai.dark {
+.theme-new-york.dark {
   --background: #0f171c;
   --foreground: #e8f1f4;
   --card: #162027;
@@ -3211,7 +3211,7 @@
   --font-serif: Playfair Display, serif;
   --font-mono: Space Mono, monospace;
 }
-.theme-debate-ai {
+.theme-new-york {
   --font-sans: Plus Jakarta Sans, sans-serif;
   --font-serif: Source Serif 4, serif;
   --font-mono: JetBrains Mono, monospace;
