@@ -13,9 +13,10 @@
  * `lib/fumadocs/readability.ts`) from the page's processed Markdown, so the
  * button costs no work in the browser.
  */
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import {
   DocsToolsSidebarPanel,
+  useDocsToolsPanelEscape,
   useExclusiveDocsToolsPanel,
 } from "../fumadocs/layout/docs-tools-sidebar"
 import {
@@ -225,26 +226,7 @@ export function PageInfoPanel(props: PageInfoButtonProps) {
 export function PageInfoButton(props: PageInfoButtonProps) {
   const [open, setOpen] = useState(false)
   useExclusiveDocsToolsPanel("info", open, setOpen)
-  const wrapperRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (wrapperRef.current?.contains(target)) return
-      if ((target as Element).closest?.("[data-docs-tools-sidebar-panel='Doc Metrics']")) return
-      setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
-    }
-    document.addEventListener("mousedown", onDown)
-    document.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("mousedown", onDown)
-      document.removeEventListener("keydown", onKey)
-    }
-  }, [open])
+  useDocsToolsPanelEscape(open, () => setOpen(false))
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -257,7 +239,7 @@ export function PageInfoButton(props: PageInfoButtonProps) {
   }, [])
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <div className="relative">
       <button
         type="button"
         aria-haspopup="dialog"

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   SIDE_BIAS_CHAMPIONSHIPS,
@@ -10,6 +13,10 @@ import {
   sideBiasYearRange,
   type SideBiasDataset,
 } from "../src/side-bias";
+
+const seeded = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../data/championship-side-bias.json"), "utf8"),
+) as SideBiasDataset;
 
 const round = (winner: "aff" | "neg", elim = false) => ({ winner, elim });
 
@@ -57,12 +64,12 @@ describe("championshipSideBias", () => {
     expect(championshipSideBias("college", 2026, dataset)).toBeNull();
   });
 
-  it("reads the bundled file: 2026 is synced for PF, LD and college, but not HS policy or older seasons", () => {
-    expect(championshipSideBias("pf", 2026)).toMatchObject({ rounds: 434, affWins: 219, elimRounds: 23, elimAffWins: 6 });
-    expect(championshipSideBias("ld", 2026)?.tabroomId).toBe(36156);
-    expect(championshipSideBias("college", 2026)?.tabroomId).toBe(39306);
-    expect(championshipSideBias("policy", 2026)).toBeNull();
-    expect(championshipSideBias("pf", 2025)).toBeNull();
+  it("reads the seed file: 2026 is synced for PF, LD and college, but not HS policy or older seasons", () => {
+    expect(championshipSideBias("pf", 2026, seeded)).toMatchObject({ rounds: 434, affWins: 219, elimRounds: 23, elimAffWins: 6 });
+    expect(championshipSideBias("ld", 2026, seeded)?.tabroomId).toBe(36156);
+    expect(championshipSideBias("college", 2026, seeded)?.tabroomId).toBe(39306);
+    expect(championshipSideBias("policy", 2026, seeded)).toBeNull();
+    expect(championshipSideBias("pf", 2025, seeded)).toBeNull();
   });
 });
 

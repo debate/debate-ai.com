@@ -4,14 +4,13 @@
  * rounds, per season — the Tournament of Champions for high school PF, LD and
  * Policy, the National Debate Tournament for college policy.
  *
- * The per-round counts live in `data/championship-side-bias.json`, written by
- * `sync/championship-side-bias-sync.ts` from Tabroom's published ballots. Only
+ * Per-round counts are seeded into D1 from `data/championship-side-bias.json`
+ * (`bun run db:seed:rankings`) and served at `/api/rankings/side-bias`. Only
  * counts are stored; every rate and average is derived here, so a season with
  * no synced ballots simply has no row and the UI hides it.
  * @module side-bias
  */
 
-import sideBiasData from "../data/championship-side-bias.json";
 import type { RankingDatasetId } from "./types";
 
 /** The formats with a championship side-bias series. */
@@ -176,7 +175,41 @@ export function sumCounts(rows: readonly SideBiasCounts[]): SideBiasCounts {
   );
 }
 
-const bundled = sideBiasData as SideBiasDataset;
+/** Same-origin route that serves championship side bias from D1. */
+export const SIDE_BIAS_PATH = "/api/rankings/side-bias";
+
+let datasetPromise: Promise<SideBiasDataset> | null = null;
+
+/**
+ * Loads the championship side-bias dataset once from D1 via
+ * {@link SIDE_BIAS_PATH}. There is no client-side JSON fallback — package
+ * tests stub `fetch`.
+ */
+export function loadSideBiasDataset(): Promise<SideBiasDataset> {
+  datasetPromise ??= (async () => {
+    try {
+      if (typeof fetch !== "function") {
+        throw new Error("Side bias requires fetch to /api/rankings/side-bias");
+      }
+      const response = await fetch(SIDE_BIAS_PATH);
+      if (!response.ok) {
+        throw new Error(`Side bias unavailable (${response.status}); seed D1 with bun run db:seed:rankings`);
+      }
+      const body = (await response.json()) as { dataset?: SideBiasDataset | null };
+      if (body.dataset && Array.isArray(body.dataset.records)) return body.dataset;
+      return { generatedAt: null, records: [] };
+    } catch (error) {
+      datasetPromise = null;
+      throw error;
+    }
+  })();
+  return datasetPromise;
+}
+
+/** Forgets a prior load so tests can swap the fetch. */
+export function resetSideBiasDatasetForTests(): void {
+  datasetPromise = null;
+}
 
 /** Seasons from `endYear - years + 1` to `endYear`, oldest first. */
 export function sideBiasYearRange(endYear: number, years = SIDE_BIAS_YEARS): number[] {
@@ -190,7 +223,7 @@ export function sideBiasYearRange(endYear: number, years = SIDE_BIAS_YEARS): num
 export function championshipSideBias(
   format: SideBiasFormat,
   year: number,
-  dataset: SideBiasDataset = bundled,
+  dataset: SideBiasDataset,
 ): (SideBiasRates & { year: number; tabroomId: number }) | null {
   const record = dataset.records.find((r) => r.format === format && r.year === year && r.rounds > 0);
   if (!record) return null;
@@ -218,7 +251,7 @@ export interface SideBiasSeries {
  */
 export function sideBiasSeries(
   endYear: number,
-  dataset: SideBiasDataset = bundled,
+  dataset: SideBiasDataset,
   years = SIDE_BIAS_YEARS,
 ): SideBiasSeries[] {
   const window = new Set(sideBiasYearRange(endYear, years));
@@ -240,7 +273,7 @@ export function hasSideBiasData(series: readonly SideBiasSeries[]): boolean {
   return series.some((s) => s.points.length > 0);
 }
 
-/** The bundled dataset (for the sync, which merges into it). */
-export function bundledSideBiasDataset(): SideBiasDataset {
-  return bundled;
+/** Empty dataset placeholder (sync CLIs load JSON from disk themselves). */
+export function emptySideBiasDataset(): SideBiasDataset {
+  return { generatedAt: null, records: [] };
 }

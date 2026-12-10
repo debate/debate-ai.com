@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { buildHeadToHeadNetwork } from "../src/leaderboard/network/headToHeadNetwork"
 import {
   decodeHeadToHeadSeason,
@@ -20,7 +20,12 @@ import {
   type HeadToHeadSeasonFile,
   type HeadToHeadSeasonIndex,
 } from "../src/leaderboard/network/headToHeadSeasons"
-import { headToHeadSeasonsWithData, loadHeadToHeadSeason } from "../src/leaderboard/network/loadHeadToHeadSeason"
+import {
+  headToHeadSeasonsWithDataFromIndex,
+  HEAD_TO_HEAD_PATH,
+  loadHeadToHeadSeason,
+  resetHeadToHeadSeasonCacheForTests,
+} from "../src/leaderboard/network/loadHeadToHeadSeason"
 
 const DATA = join(import.meta.dirname, "../data/head-to-head")
 
@@ -157,14 +162,42 @@ describe("bundled season files", () => {
   })
 
   it("load lazily by format and season, and the select knows which have rounds", async () => {
-    for (const path of files) {
-      const [format, name] = path.split("/") as [HeadToHeadSeasonFile["format"], string]
-      const season = Number(name.replace(".json", ""))
-      const file = await loadHeadToHeadSeason(format, season)
-      expect(file?.season).toBe(season)
-      expect(headToHeadSeasonsWithData(format).has(season)).toBe(file!.pairings.length > 0)
+    resetHeadToHeadSeasonCacheForTests()
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const parsed = new URL(String(input), "https://example.test")
+        expect(parsed.pathname).toContain(HEAD_TO_HEAD_PATH)
+        const format = parsed.searchParams.get("format")
+        const season = parsed.searchParams.get("season")
+        if (!format || !season) {
+          return Response.json({
+            source: "database",
+            index,
+            keys: files.map((f) => f.replace(/\.json$/, "")),
+          })
+        }
+        const path = join(DATA, format, `${season}.json`)
+        try {
+          return Response.json({ source: "database", file: JSON.parse(readFileSync(path, "utf8")) })
+        } catch {
+          return Response.json({ source: "database", file: null })
+        }
+      }),
+    )
+    try {
+      for (const path of files) {
+        const [format, name] = path.split("/") as [HeadToHeadSeasonFile["format"], string]
+        const season = Number(name.replace(".json", ""))
+        const file = await loadHeadToHeadSeason(format, season)
+        expect(file?.season).toBe(season)
+        expect(headToHeadSeasonsWithDataFromIndex(format, index).has(season)).toBe(file!.pairings.length > 0)
+      }
+      expect(await loadHeadToHeadSeason("pf", 1999)).toBeNull()
+    } finally {
+      resetHeadToHeadSeasonCacheForTests()
+      vi.unstubAllGlobals()
     }
-    expect(await loadHeadToHeadSeason("pf", 1999)).toBeNull()
   })
 
   it("index lists only files that exist", () => {

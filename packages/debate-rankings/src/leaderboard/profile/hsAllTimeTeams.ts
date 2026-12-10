@@ -616,14 +616,26 @@ let loading: Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> | null = null
  * college all-seasons table). Flat College Debate Results participation is not
  * scored.
  */
+/** Same-origin route that serves College Debate Results participants from D1. */
+export const COLLEGE_PARTICIPANTS_PATH = "/api/rankings/college-participants"
+
 export function loadHsAllTimeTeams(): Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> {
   loading ??= import("./ndtAllTimeRanks")
     .then(({ loadNdtAllSeasonsTable }) => loadNdtAllSeasonsTable())
-    .then(({ table }) =>
-      buildHsAllTimeTeams({
+    .then(async ({ table }) => {
+      let participants: CollegeParticipant[] = []
+      if (typeof fetch === "function") {
+        const response = await fetch(COLLEGE_PARTICIPANTS_PATH)
+        if (response.ok) {
+          const body = (await response.json()) as { participants?: CollegeParticipant[] }
+          participants = body.participants ?? []
+        }
+      }
+      return buildHsAllTimeTeams({
         college: collegeLookupFromNdt(table),
-      }),
-    )
+        participation: participationLookupFromResults(participants),
+      })
+    })
     .catch((error) => {
       loading = null
       throw error
