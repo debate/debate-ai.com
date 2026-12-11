@@ -3,8 +3,11 @@ import { drizzle } from "drizzle-orm/libsql"
 import { sql } from "drizzle-orm"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined, getDBFromContext: () => undefined })),
-  getCorpusDBFromContext: () => undefined }))
+vi.mock("@/lib/database/context", () => ({
+  getCloudflareContext: () => undefined,
+  getDBFromContext: () => undefined,
+  getCorpusDBFromContext: () => undefined,
+}))
 
 import {
   CaselistApiError,
