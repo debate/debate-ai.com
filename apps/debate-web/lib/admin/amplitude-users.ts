@@ -7,6 +7,8 @@
  * lookback still uses ~30-day months (`months * 30`) so a "12 months" window
  * spans about a year of daily points. Buckets follow the project's timezone,
  * so counts can differ slightly from a calendar chart inside Amplitude.
+ * A trailing today=0 point is dropped before caching — Amplitude includes the
+ * incomplete current day as zero, which would otherwise cliff the chart.
  * Results are cached per request URL for an hour in this isolate's memory —
  * best effort on Workers, where each isolate keeps its own copy. The key and
  * secret are only ever put in the outgoing `Authorization` header; they are
@@ -157,6 +159,23 @@ function parsePoints(payload: unknown): MonthlyUsersPoint[] | null {
   }));
 }
 
+/**
+ * Amplitude's `/api/2/users` end date includes the current (incomplete) day,
+ * which often arrives as a trailing 0 and draws a false cliff on the Daily
+ * users chart. Drop that point when it is today's UTC date and still zero;
+ * keep a non-zero today, and keep historical zeros.
+ */
+export function dropIncompleteTodayZero(
+  points: MonthlyUsersPoint[],
+  now = new Date(),
+): MonthlyUsersPoint[] {
+  if (points.length === 0) return points;
+  const last = points[points.length - 1]!;
+  const today = now.toISOString().slice(0, 10);
+  if (last.label === today && last.users === 0) return points.slice(0, -1);
+  return points;
+}
+
 export async function getMonthlyUsers(
   metric: AmplitudeMetric,
   months: number,
@@ -202,11 +221,12 @@ export async function getMonthlyUsers(
     };
   }
 
-  const points = parsePoints(await response.json().catch(() => null));
-  if (!points) {
+  const parsed = parsePoints(await response.json().catch(() => null));
+  if (!parsed) {
     return { ok: false, status: 502, error: "amplitude_bad_response", message: "Amplitude returned an unexpected response." };
   }
 
+  const points = dropIncompleteTodayZero(parsed, now);
   const body: MonthlyUsersResponse = { metric, points };
   if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value as string);
   cache.set(url, { expires: now.getTime() + CACHE_TTL_MS, body });
