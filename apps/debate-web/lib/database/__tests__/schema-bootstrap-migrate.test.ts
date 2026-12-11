@@ -9,7 +9,11 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { BENIGN_ALTER_ERROR, planMigration } from "../migration-sql";
-import { schemaBootstrapSteps } from "../schema-bootstrap";
+import {
+  SCHEMA_BOOTSTRAP_BATCH,
+  formatSchemaBootstrapBatches,
+  schemaBootstrapSteps,
+} from "../schema-bootstrap";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const REPO_ROOT = resolve(APP_ROOT, "../..");
@@ -56,11 +60,36 @@ describe("empty corpus D1 migrate path", () => {
     expect(trackedMigrations.some((m) => m.name === "debate-web/0001_auth_schema.sql")).toBe(true);
   });
 
-  it("bootstraps schema.ts then applies every tracked migration on an empty database", async () => {
+  // drizzle-kit ends every CREATE with `;`. Joining those with `;\n` for
+  // wrangler `--file` produced empty splits and remote D1 answered
+  // "SQL code did not contain a statement" on the first corpus bootstrap batch.
+  it("writes wrangler bootstrap batches without empty semicolon splits", async () => {
+    const steps = await schemaBootstrapSteps();
+    expect(steps.length).toBeGreaterThan(100);
+    for (const step of steps) {
+      expect(step, step.slice(0, 60)).not.toMatch(/;\s*$/);
+    }
+
+    const files = formatSchemaBootstrapBatches(steps, SCHEMA_BOOTSTRAP_BATCH);
+    expect(files.length).toBe(Math.ceil(steps.length / SCHEMA_BOOTSTRAP_BATCH));
+
+    let executed = 0;
+    for (const sql of files) {
+      const parts = sql.split(";").map((part) => part.trim());
+      const empty = parts.filter((part) => part.length === 0);
+      // A trailing empty from the final `;` is normal; mid-file empties are not.
+      expect(empty.length, sql.slice(0, 80)).toBe(1);
+      expect(empty.at(-1)).toBe("");
+      executed += parts.filter(Boolean).length;
+    }
+    expect(executed).toBe(steps.length);
+  });
+
+  it("applies wrangler-shaped bootstrap batches then every tracked migration", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
 
-    for (const sql of await schemaBootstrapSteps()) {
+    for (const sql of formatSchemaBootstrapBatches(await schemaBootstrapSteps())) {
       db.exec(sql);
     }
 
