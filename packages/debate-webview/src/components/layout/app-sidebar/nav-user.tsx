@@ -406,7 +406,7 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
             }}
           >
             <Gift />
-            Earn $10
+            Referral Earn $50
           </DropdownMenuItem>
           <NotificationsSubmenu feed={notifications} />
           <AccountSwitcherSubmenu
