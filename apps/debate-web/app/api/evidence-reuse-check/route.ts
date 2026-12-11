@@ -6,7 +6,7 @@ import {
   type CardReuseAnnotation,
   type ReuseCardDetails,
 } from "@debate-ai/research-evidence"
-import { getDBFromContext } from "@/lib/database/context"
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { debateCards, evidenceReuseIndex, reuseCheckLog } from "@/lib/database/schema"
 import { annotationCardHash, readSavedAnnotations } from "@/lib/evidence-reuse-check/card-annotation"
 import { hydrateCardText } from "@/lib/search/card-text-store"
@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "url must be non-empty after normalization." }, { status: 400 })
   }
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const rows = await db
     .select()
     .from(evidenceReuseIndex)
@@ -212,7 +212,7 @@ export async function POST(req: NextRequest) {
   const topic = typeof body.topic === "string" ? body.topic.slice(0, MAX_FIELD_LENGTH) : ""
   const contributorId = typeof body.contributorId === "string" ? body.contributorId.slice(0, MAX_FIELD_LENGTH) : ""
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const values = { id, sourceUrl, normalizedUrl, cite, argBlock, topic, contributorId }
 
   await db

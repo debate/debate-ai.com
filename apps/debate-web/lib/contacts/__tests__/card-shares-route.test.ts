@@ -28,6 +28,10 @@ vi.mock("@/lib/database/context", () => ({
     if (dbFails) throw dbFails;
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (dbFails) throw dbFails;
+    return db;
+  },
 }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () =>

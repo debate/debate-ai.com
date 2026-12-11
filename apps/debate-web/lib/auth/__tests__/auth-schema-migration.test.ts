@@ -97,6 +97,28 @@ describe("migrations/0001_auth_schema.sql", () => {
       expect.arrayContaining(["organization", "member", "invitation", "passkey", "two_factor"]),
     )
   })
+
+  // Fresh corpus D1: no drizzle history, so `user` / `session` must be created
+  // here before the ALTER ADD columns (and before member/invitation FK them).
+  it("applies to an empty database with no prior user or session table", async () => {
+    const client = createClient({ url: ":memory:" })
+    await applyMigration(client)
+    await applyMigration(client)
+    const tables = await client.execute(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+    expect(tables.rows.map((row) => row.name)).toEqual(
+      expect.arrayContaining(["user", "session", "organization", "member", "invitation", "passkey", "two_factor"]),
+    )
+    const userCols = (
+      await client.execute(`SELECT name FROM pragma_table_info('user')`)
+    ).rows.map((row) => row.name)
+    expect(userCols).toEqual(expect.arrayContaining(["is_anonymous", "role", "two_factor_enabled"]))
+    const sessionCols = (
+      await client.execute(`SELECT name FROM pragma_table_info('session')`)
+    ).rows.map((row) => row.name)
+    expect(sessionCols).toEqual(
+      expect.arrayContaining(["active_organization_id", "impersonated_by"]),
+    )
+  })
 })
 
 describe("runtime auth schema checks on a migrated database", () => {

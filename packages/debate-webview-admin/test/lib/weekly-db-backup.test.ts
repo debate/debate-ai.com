@@ -5,9 +5,10 @@ const mocks = vi.hoisted(() => ({
   getBackupKv: vi.fn(),
   createR2Backup: vi.fn(),
   getDBFromContext: vi.fn(),
+  getCorpusDBFromContext: vi.fn(),
 }))
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: mocks.getDBFromContext }))
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: mocks.getDBFromContext, getCorpusDBFromContext: mocks.getCorpusDBFromContext }))
 vi.mock("../../src/lib/db-backup-r2", () => ({
   getBackupBucket: mocks.getBackupBucket,
   getBackupKv: mocks.getBackupKv,
@@ -56,6 +57,7 @@ describe("runWeeklyDbBackup", () => {
     mocks.getBackupBucket.mockReturnValue(bucket)
     mocks.getBackupKv.mockReturnValue(kv)
     mocks.getDBFromContext.mockResolvedValue(db)
+    mocks.getCorpusDBFromContext.mockResolvedValue(db)
     mocks.createR2Backup.mockResolvedValue(result())
 
     expect(await runWeeklyDbBackup(now)).toEqual(result())
@@ -71,6 +73,7 @@ describe("runWeeklyDbBackup", () => {
     mocks.getBackupBucket.mockReturnValue({})
     mocks.getBackupKv.mockReturnValue({})
     mocks.getDBFromContext.mockResolvedValue({})
+    mocks.getCorpusDBFromContext.mockResolvedValue({})
     mocks.createR2Backup.mockResolvedValue(
       result({
         backup: { key: "k", size: 5, sevenZip: { key: "k.7z", size: 3 } },

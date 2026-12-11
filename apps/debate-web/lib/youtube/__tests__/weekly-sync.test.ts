@@ -22,6 +22,7 @@ vi.mock("../../videos/resync-view-counts", () => ({
 }));
 vi.mock("../../database/context", () => ({
   getDBFromContext: () => getDBFromContext(),
+  getCorpusDBFromContext: () => getDBFromContext(),
 }));
 
 const { CRON_TRIGGERED_BY, YOUTUBE_SCAN_CRON, dailyScanScope, runDailyYouTubeScan, runWeeklyYouTubeSync } =

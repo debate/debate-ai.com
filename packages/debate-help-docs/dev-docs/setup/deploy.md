@@ -37,7 +37,8 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
    cd apps/debate-web
    bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql
    bunx wrangler d1 execute debate-ai-db --local --file /tmp/debate-schema.sql
-   bun run db:migrate:d1 -- --local
+   bunx wrangler d1 execute debate-ai-db-corpus --local --file /tmp/debate-schema.sql
+   bun run db:migrate:d1 -- --local   # applies package migrations to both local D1s
    ```
 
 3. **Optionally seed data:**
@@ -79,7 +80,20 @@ for drizzle-kit (`db:push`, `db:studio`, `db:generate`) and for the Node scripts
 
 ## Create the schema
 
-The database is one D1 database. Its tables come from three places:
+The app uses **two** Cloudflare D1 databases that share the same schema:
+
+| Database | Binding | Role |
+| --- | --- | --- |
+| `debate-ai-db` | `debate_db` | App / account data (auth, settings, saved tools, forums, …) |
+| `debate-ai-db-corpus` | `debate_db_corpus` | Shared content corpus (videos, debate cards + FTS, caselist, sync/import history) |
+
+`debate-ai-db` is at Cloudflare's ~10GB D1 cap. The corpus DB adds another ~10GB of headroom.
+Content routes call `getCorpusDBFromContext()` (`lib/database/d1-roles.ts`); until the Worker
+var `D1_USE_CORPUS` is set they still hit `debate_db`, so you can provision and copy data before
+cutover. After cutover, DROP the moved tables from `debate-ai-db` to free space (see
+[Second D1 / corpus cutover](#second-d1--corpus-cutover)).
+
+Tables come from three places (applied to **both** databases):
 
 | Source | Tables | How they reach a database |
 | --- | --- | --- |
@@ -89,13 +103,22 @@ The database is one D1 database. Its tables come from three places:
 
 ### A fresh database
 
-Create the app tables first, then apply the package migrations:
+`bun run db:migrate:d1` bootstraps `schema.ts` onto any D1 that is missing the
+base `user` table (a new `debate-ai-db-corpus`, or empty Miniflare), then applies
+the tracked package migrations. A populated `debate-ai-db` skips bootstrap.
 
 ```bash
 cd apps/debate-web
-bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql   # CREATE statements for schema.ts
-bunx wrangler d1 execute debate-ai-db --remote --file /tmp/debate-schema.sql   # --local for the dev database
-bun run db:migrate:d1                                                         # add -- --local for the dev database
+bun run db:migrate:d1                         # both DBs; add -- --local for Miniflare
+```
+
+To apply the CREATE statements by hand (same SQL migrate-d1 generates):
+
+```bash
+bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql
+bunx wrangler d1 execute debate-ai-db --remote --file /tmp/debate-schema.sql
+bunx wrangler d1 execute debate-ai-db-corpus --remote --file /tmp/debate-schema.sql
+bun run db:migrate:d1
 ```
 
 `drizzle-kit export` only prints SQL; it needs no database or credentials.
@@ -104,23 +127,55 @@ bun run db:migrate:d1                                                         # 
 (`drizzle.config.ts` with `DRIZZLE_TARGET=d1`, which the script sets). It needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID` and
 `CLOUDFLARE_D1_TOKEN` (an API token with D1 edit rights). Use it only on an empty database:
 push compares the whole database against `schema.ts` and will offer to drop every table that
-is not in it, which includes all Tabroom and FTS tables.
+is not in it, which includes all Tabroom and FTS tables. Point `CLOUDFLARE_DATABASE_ID` at
+each database UUID in turn when bootstrapping both.
 
 ### How `db:migrate:d1` works
 
-`.github/scripts/migrate-d1.ts` applies each migration file once and records it in
-`_d1_applied_migrations`. It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates
-`ALTER TABLE … ADD COLUMN` so a partly migrated database still converges, and it exits non-zero
-on any other error so a deploy stops before shipping code whose schema did not land.
+`.github/scripts/migrate-d1.ts` applies each migration file once **per database** and records it in
+`_d1_applied_migrations`. When a database has no `user` table it first applies every
+`schema.ts` CREATE (`lib/database/schema-bootstrap.ts`) so ALTER / UPDATE migrations have
+tables to attach to — required for empty corpus D1, skipped on the already-populated app DB.
+It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates `ALTER TABLE … ADD COLUMN`
+so a partly migrated database still converges, and it exits non-zero on any other error so a
+deploy stops before shipping code whose schema did not land.
 
 | Flag / variable | Effect |
 | --- | --- |
-| `--local` | Target the Miniflare database instead of the remote one. |
+| `--local` | Target the Miniflare databases instead of the remote ones. |
 | `--dry-run` | Print what would run. |
-| `D1_DATABASE_NAME` | Database name to target (default `debate-ai-db`). |
+| `D1_DATABASE_NAMES` | Comma/space-separated names to migrate (default `debate-ai-db debate-ai-db-corpus`). |
+| `D1_DATABASE_NAME` | Single-database override (legacy); when set alone, only that name is migrated. |
 
 It also reads `apps/debate-web/drizzle/*.sql` when that folder exists locally. The folder is
 gitignored and must not be committed (see the repo's `AGENTS.md`).
+
+### Second D1 / corpus cutover
+
+Production already has `debate-ai-db-corpus`
+(`f38559f6-f76d-42bd-8db0-910e39e75267`) bound as `debate_db_corpus` in
+`apps/debate-web/wrangler.jsonc`. For a new account:
+
+```bash
+cd apps/debate-web
+bunx wrangler d1 create debate-ai-db-corpus   # copy database_id into wrangler.jsonc (top level + env.production)
+```
+
+Then:
+
+1. **Schema both DBs** — follow [A fresh database](#a-fresh-database) so corpus has the same
+   tables as the app DB (export + `db:migrate:d1`).
+2. **Copy content** from app → corpus while the app still reads the app DB (`D1_USE_CORPUS`
+   unset). Use the admin content backup (`/api/admin/db-backup`) or table export against
+   `debate-ai-db`, then `wrangler d1 execute debate-ai-db-corpus --remote --file=…`. Prefer
+   the videos/cards/history groups; rebuild FTS on corpus after import if needed (card search
+   maintenance cron / admin search-index).
+3. **Verify row counts** on corpus (`SELECT COUNT(*)` for `debate_cards`, `videos`, …).
+4. **Enable routing** — set Worker var `D1_USE_CORPUS=true` (dashboard or Admin → Environment).
+   Content code paths then use `debate_db_corpus`.
+5. **Free the app DB** — after a soak, `DROP TABLE` / `DROP` FTS objects listed in
+   `CORPUS_TABLES` (`lib/database/d1-roles.ts`) on `debate-ai-db` only. Do **not** drop auth or
+   user tables.
 
 ### Schema changes after the first deploy
 
@@ -167,7 +222,8 @@ in the dashboard. Secrets survive either way.
 ```bash
 cd apps/debate-web
 bunx wrangler login
-bunx wrangler d1 create debate-ai-db              # copy the database_id into wrangler.jsonc
+bunx wrangler d1 create debate-ai-db              # copy the database_id into wrangler.jsonc (binding debate_db)
+bunx wrangler d1 create debate-ai-db-corpus       # second ~10GB DB (binding debate_db_corpus); see corpus cutover
 bunx wrangler r2 bucket create debate-ai-db-backups   # optional: weekly backups
 ```
 

@@ -15,7 +15,8 @@ import { API_KEY_USER_AGENT, MAX_API_KEYS } from "@/lib/mcp/api-keys";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let current: { user: { id: string }; session: { userAgent?: string | null } } | null = null;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => current }));
 
 const route = await import("@/app/api/mcp/keys/route");

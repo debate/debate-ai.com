@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { asc, eq } from "drizzle-orm"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { topicStarterItems } from "@/lib/database/schema"
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes"
 import { findItemByRef } from "@debate-ai/reason-docs/lib/reason-docs/doc-path"
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Pass ?path=<file name>." }, { status: 400 })
   }
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   await ensureTopicStarterColumns(db)
   // Names and shape for the whole published tree, then the one row's content:
   // a path is resolved against ancestry, so the folders above the file have to

@@ -21,6 +21,10 @@ vi.mock("@/lib/database/context", () => ({
     if (dbFails) throw new Error("D1 unavailable");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (dbFails) throw new Error("D1 unavailable");
+    return db;
+  },
 }));
 
 const ballots = (votes: Record<string, string>) =>

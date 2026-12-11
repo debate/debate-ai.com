@@ -16,7 +16,8 @@ let me: string | null = "ana";
 
 const IDS = ["ana", "ben", "cy", "dee", "eli"];
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () =>
     me ? { user: { id: me, name: me, email: `${me}@example.com` }, session: { activeOrganizationId: null } } : null,

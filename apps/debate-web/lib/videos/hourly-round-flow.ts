@@ -24,7 +24,7 @@ import { isSharedVideoId, type SharedVideoAiItem } from "@debate-ai/videos/src/l
 import { precomputeRoundFlow, type RoundFlowResult } from "@debate-ai/videos/src/lib/round-flow-precompute";
 import type { PrecomputeVideo } from "@debate-ai/videos/src/lib/watch-ai-precompute";
 import { videoAiResults, videos } from "@/lib/database/schema";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { loadSharedVideoAi, saveSharedVideoAi } from "@/lib/video-ai-results/queries";
 import { getVideoDocuments } from "@/lib/videos/video-content";
@@ -313,7 +313,7 @@ export async function runRoundFlowOnce(
 
 /** The cron's entry point: one round an hour, unless paused or no key is set. */
 export async function runHourlyRoundFlow(): Promise<RoundFlowRunResult> {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   if (await isRoundFlowPaused(db)) return { runs: [], idle: "paused" };
   const providerKey = sharedProviderKey();
   if (!providerKey) {

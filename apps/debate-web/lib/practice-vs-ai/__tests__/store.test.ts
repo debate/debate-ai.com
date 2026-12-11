@@ -15,6 +15,7 @@ import { practiceVsAiDebates, userSettings } from "../../database/schema"
 const getDBFromContext = vi.fn()
 vi.mock("../../database/context", () => ({
   getDBFromContext: () => getDBFromContext(),
+  getCorpusDBFromContext: () => getDBFromContext(),
 }))
 
 const { createPracticeVsAiStore, dropMissingSavedDocs, formatDebateCursor, parseDebateCursor } = await import("../store")

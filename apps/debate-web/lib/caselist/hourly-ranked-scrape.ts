@@ -38,7 +38,7 @@
 
 import { sql } from "drizzle-orm"
 import { CaselistApiError, type CaselistClient } from "@debate-ai/research-evidence/src/caselist/caselist-api"
-import { getDBFromContext } from "@/lib/database/context"
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { describeError } from "@/lib/database/errors"
 import { getCardTextBucket } from "@/lib/search/card-text-store"
 import { MAX_OPPONENT_BATCH, planOpponentSync, syncOpponentRounds } from "./opponent-sync"
@@ -491,7 +491,7 @@ export async function runRankedScrape(options: RankedScrapeOptions): Promise<Scr
 
 /** The cron entry point: the live client and bucket, with the result logged. */
 export async function runHourlyRankedScrape(): Promise<ScrapeRunSummary | SkippedScrapeRun | null> {
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const client = await openCaselistClient()
   if (!client) {
     console.warn(

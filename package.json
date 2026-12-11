@@ -50,6 +50,7 @@
     "react-reason-editor-sidebar": "^0.1.373"
   },
   "overrides": {
+    "jsdom": "31.0.1",
     "framer-motion": "15.0.1",
     "@ricky0123/vad-web": "^0.0.31",
     "@ai-sdk/provider": "4.0.40",

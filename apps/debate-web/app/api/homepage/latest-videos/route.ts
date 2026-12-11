@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { videos } from "@/lib/database/schema";
 import { desc, eq, and } from "drizzle-orm";
 import {
@@ -38,7 +38,7 @@ function relativeTime(publishedAt: string): string {
 }
 
 export async function GET(request: NextRequest) {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { searchParams } = new URL(request.url);
   const limitParam = Number.parseInt(searchParams.get("limit") ?? "", 10);
   const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 10;

@@ -12,7 +12,8 @@ let email: string | null = null;
 const env: Record<string, string | undefined> = {};
 
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}), getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}), getCloudflareContext: () => undefined }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (email ? { user: { id: email, email, name: email }, session: {} } : null),
 }));
@@ -130,6 +131,56 @@ describe("success", () => {
       { label: "a", users: 0 },
       { label: "b", users: 0 },
     ]);
+  });
+
+  it("drops a trailing today=0 point so the incomplete day does not plot", async () => {
+    fetchMock.mockResolvedValueOnce(
+      amplitude({
+        data: {
+          xValues: ["2026-06-13", "2026-06-14", "2026-06-15"],
+          series: [[100, 110, 0]],
+        },
+      }),
+    );
+    expect((await (await call()).json()).points).toEqual([
+      { label: "2026-06-13", users: 100 },
+      { label: "2026-06-14", users: 110 },
+    ]);
+  });
+
+  it("keeps today's point when it already has users, and keeps historical zeros", async () => {
+    fetchMock.mockResolvedValueOnce(
+      amplitude({
+        data: {
+          xValues: ["2026-06-13", "2026-06-14", "2026-06-15"],
+          series: [[0, 110, 42]],
+        },
+      }),
+    );
+    expect((await (await call()).json()).points).toEqual([
+      { label: "2026-06-13", users: 0 },
+      { label: "2026-06-14", users: 110 },
+      { label: "2026-06-15", users: 42 },
+    ]);
+  });
+});
+
+describe("dropIncompleteTodayZero", () => {
+  it("only strips the last point when it is today and zero", () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    expect(lib.dropIncompleteTodayZero([], now)).toEqual([]);
+    expect(
+      lib.dropIncompleteTodayZero(
+        [
+          { label: "2026-06-14", users: 0 },
+          { label: "2026-06-15", users: 0 },
+        ],
+        now,
+      ),
+    ).toEqual([{ label: "2026-06-14", users: 0 }]);
+    expect(
+      lib.dropIncompleteTodayZero([{ label: "2026-06-14", users: 0 }], now),
+    ).toEqual([{ label: "2026-06-14", users: 0 }]);
   });
 });
 

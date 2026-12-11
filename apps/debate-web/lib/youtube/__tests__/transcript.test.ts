@@ -13,6 +13,8 @@ vi.mock("@/lib/database/context", () => ({
     if (workerEnv === null) throw new Error("no request context");
     return { env: workerEnv };
   },
+  getDBFromContext: async () => { throw new Error("getDBFromContext unused in this test"); },
+  getCorpusDBFromContext: async () => { throw new Error("getCorpusDBFromContext unused in this test"); },
 }));
 
 const { fetchYouTubeTranscript, TranscriptUnavailableError } = await import("../transcript");

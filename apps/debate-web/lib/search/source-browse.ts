@@ -18,7 +18,7 @@ import {
   type SourceBrowseTarget,
 } from "@debate-ai/research-evidence/src/lib/card-source-browse"
 import { buildCardsSearchHref } from "@debate-ai/research-evidence/src/lib/search-query"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { debateCards } from "@/lib/database/schema"
 import {
   buildCardSearchWhere,
@@ -120,7 +120,7 @@ export async function loadSourceBrowsePage(slug: string): Promise<SourceBrowsePa
   const target = resolveSourceBrowseTarget(slug)
   if (!target) return null
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const where =
     target.kind === "type"
       ? buildCardSearchWhere({ sourceType: target.sourceType })

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { fillTeamLongNames } from "@/lib/videos/fill-team-long-names";
 
 /**
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const season = typeof body?.season === "number" && Number.isInteger(body.season) ? body.season : null;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await fillTeamLongNames(db, { season, overwrite: body?.overwrite === true });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

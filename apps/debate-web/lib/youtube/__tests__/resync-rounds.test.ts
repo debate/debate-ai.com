@@ -33,7 +33,7 @@ import {
   getVideosForPlaylist,
   fetchFullDescriptions,
 } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
-import { getDBFromContext } from "../../database/context";
+import { getDBFromContext, getCorpusDBFromContext } from "../../database/context";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import {
@@ -56,6 +56,7 @@ vi.mock("@debate-ai/videos-admin/src/sync/youtube/youtube-api", () => ({
 
 vi.mock("../../database/context", () => ({
   getDBFromContext: vi.fn(),
+  getCorpusDBFromContext: vi.fn(),
   getCloudflareContext: vi.fn(),
   setCloudflareContext: vi.fn(),
   runWithContext: vi.fn(),
@@ -98,6 +99,7 @@ describe("resyncYouTubeRounds", () => {
 
     db = await freshDb();
     vi.mocked(getDBFromContext).mockResolvedValue(db as any);
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue(db as any);
 
     // Replace seeded channels with test channels that already have a
     // channel_id, so the function's resolve-and-write-back path is a no-op

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   countUnavailableVideos,
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit")) || 100, 1), 500);
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [videos, counts] = await Promise.all([
       listUnavailableVideos(db, limit),
       countUnavailableVideos(db),
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await markVideoAvailable(db, videoId);
     return NextResponse.json({ ok: true, videoId });
   } catch (error) {
@@ -116,7 +116,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const removed = await deleteUnavailableVideos(db, states, email);
     return NextResponse.json({ ok: true, removed: removed.length, videoIds: removed });
   } catch (error) {

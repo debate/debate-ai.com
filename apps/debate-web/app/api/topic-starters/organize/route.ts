@@ -21,7 +21,7 @@ import {
 } from "@debate-ai/reason-docs/lib/topic-starters/changes";
 import { resolveProviderKey } from "@/lib/ai/provider-key";
 import { getSession } from "@/lib/auth/session";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterItems } from "@/lib/database/schema";
 import { classifyTopicStarters } from "@/lib/topic-starters/organize";
 import { filterItemsByTopic, parseTopicStarterTopicCode } from "@debate-ai/reason-docs/lib/topic-starters/topic-scope";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { topicCode?: unknown } | null;
   const topicCode = parseTopicStarterTopicCode(body?.topicCode);
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTopicStarterColumns(db);
   const allRows: TopicTreeRow[] = await db
     .select({

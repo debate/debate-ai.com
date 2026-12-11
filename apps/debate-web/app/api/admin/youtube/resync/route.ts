@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { youtubeSyncRuns } from "@/lib/database/schema";
 import { resyncYouTubeRounds, type ChannelScanScope } from "@/lib/youtube/resync-rounds";
@@ -78,7 +78,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const runs = await db
     .select()
     .from(youtubeSyncRuns)

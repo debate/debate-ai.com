@@ -42,7 +42,7 @@ import {
   teamDebaters,
 } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { buildPathHash } from "@debate-ai/research-evidence/src/caselist/caselist-document-sql"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { chunkBoundParams } from "@/lib/database/bound-params"
 import { grantWikiTeamCardXp } from "@/lib/debater-level/grants"
 import {

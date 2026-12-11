@@ -26,7 +26,7 @@ import {
   writeDebateCardBatch,
 } from "@/lib/admin/debate-card-import";
 import { logImportEvent, newImportId } from "@debate-ai/webview/lib/admin/import-log";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getCardTextBucket } from "@/lib/search/card-text-store";
 import { debateCardImports, debateCards } from "@/lib/database/schema";
 
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
   const access = await authorizeCardImport(request);
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const [totals] = await db
     .select({
       cards: sql<number>`count(*)`,
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   const importId = String(payload.importId ?? "").trim().slice(0, 64) || newImportId();
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await writeDebateCardBatch(db, cards, fileName, getCardTextBucket());
     await recordCardImportBatch(db, {
       fileName,

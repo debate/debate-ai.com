@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { backupFileName, backupSqlStream, parseBackupGroups, type BackupDb } from "@/lib/admin/db-backup";
 import { zipSingleFileStream } from "@debate-ai/webview/lib/admin/zip";
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
   const params = new URL(request.url).searchParams;
   const groups = parseBackupGroups(params.get("groups"));
-  const db = (await getDBFromContext()) as unknown as BackupDb;
+  const db = (await getCorpusDBFromContext()) as unknown as BackupDb;
   const now = new Date();
   const sql = backupSqlStream(db, groups);
 

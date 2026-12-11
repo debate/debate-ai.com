@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCardImport } from "@/lib/admin/debate-card-import";
 import { moveCardTextPage, moveCaselistDocHtmlPage } from "@/lib/admin/card-text-migration";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getCardTextBucket } from "@/lib/search/card-text-store";
 
 const DEFAULT_PAGE_ROWS = 200;
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   );
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const page = docs
       ? await moveCaselistDocHtmlPage(db, bucket, afterId, limit)
       : await moveCardTextPage(db, bucket, afterId, limit);

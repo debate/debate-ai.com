@@ -23,7 +23,7 @@ import {
 } from "@debate-ai/videos";
 import type { VideoTuple } from "@debate-ai/videos/src/data/video-rows";
 import { videoDocuments, videoRelations } from "@/lib/database/schema";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getVideoPage } from "./video-repository";
 
 /** One video an editor tied to another, with the row it points at. */
@@ -39,7 +39,7 @@ const MAX_LINKED_VIDEOS = 24;
 /** Resolves the drizzle handle, or `null` where no database is reachable. */
 async function tryGetDb() {
   try {
-    return await getDBFromContext();
+    return await getCorpusDBFromContext();
   } catch {
     return null;
   }

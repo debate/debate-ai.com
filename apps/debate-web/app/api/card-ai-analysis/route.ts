@@ -6,7 +6,7 @@ import {
   normalizeForHash,
   sha256Hex,
 } from "@debate-ai/research-evidence"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { cardAiAnalyses } from "@/lib/database/schema"
 import { getSession } from "@/lib/auth/session"
 import { OPENROUTER_FREE_MODEL, keyExhaustedResponse, resolveProviderKey } from "@/lib/ai/provider-key"
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   if (prompt.length > MAX_PROMPT_CHARS) return error("Prompt is too long.", 413)
 
   const [cardHash, promptHash] = await Promise.all([sha256Hex(content), sha256Hex(prompt)])
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
 
   try {
     const [saved] = await db

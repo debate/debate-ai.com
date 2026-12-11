@@ -11,6 +11,7 @@ const env: Record<string, string | undefined> = {}
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }))
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}),
   getCloudflareContext: () => undefined,
 }))
 

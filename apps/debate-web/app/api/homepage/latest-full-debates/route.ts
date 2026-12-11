@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import {
   HOMEPAGE_FULL_DEBATES_LIMIT,
   listLatestStoredFullDebates,
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       ? Math.min(limitParam, 50)
       : HOMEPAGE_FULL_DEBATES_LIMIT
   try {
-    const db = await getDBFromContext()
+    const db = await getCorpusDBFromContext()
     const debates = await listLatestStoredFullDebates(db, { limit })
     const items = debates
       .map((debate) => {

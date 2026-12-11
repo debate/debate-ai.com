@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { latestOutlineFiles } from "@debate-ai/reason-docs/lib/topic-starters/latest-files";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes";
 import { getTopicStarterFileIndex } from "@/lib/topic-starters/file-index";
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const limitParam = Number.parseInt(new URL(request.url).searchParams.get("limit") ?? "", 10);
   const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 12;
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await ensureTopicStarterColumns(db);
     const index = await getTopicStarterFileIndex(db);
     return NextResponse.json(latestOutlineFiles(index.items, limit), {

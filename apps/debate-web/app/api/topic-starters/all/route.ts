@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { and, asc, eq, gt } from "drizzle-orm"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { topicStarterItems } from "@/lib/database/schema"
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes"
 import { withRouteErrors } from "@/lib/api/route-errors"
@@ -46,7 +46,7 @@ function afterId(raw: string | null): number {
 export const GET = withRouteErrors("GET /api/topic-starters/all", async (request: NextRequest) => {
   const after = afterId(request.nextUrl.searchParams.get("after"))
   const limit = pageLimit(request.nextUrl.searchParams.get("limit"))
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   await ensureTopicStarterColumns(db)
   const items = await db
     .select()

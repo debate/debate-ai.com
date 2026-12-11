@@ -40,7 +40,7 @@ import { docxToStoredCmir } from "@debate-ai/reason-docs/lib/topic-starters/impo
 import { parseTopicStarterTopicCode } from "@debate-ai/reason-docs/lib/topic-starters/topic-scope";
 import { findTopicByCode } from "@debate-ai/reason-docs/lib/reason-docs/topic-codes";
 import { getAdminAccess, getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterItems } from "@/lib/database/schema";
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes";
 import { refreshTopicStarterFileIndexQuietly } from "@/lib/topic-starters/file-index";
@@ -53,7 +53,7 @@ import { fileStatColumns } from "@/lib/file-stats/columns";
 export async function GET() {
   const { canEditContent } = await getStaffAccess();
   if (!canEditContent) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTopicStarterColumns(db);
   // The tree only — every row's `.cmir` would make this a multi-megabyte read.
   return NextResponse.json({
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
     }
 
     const importerName = (await getSession())?.user?.name?.trim() || null;
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     // A D1 made before `year` existed rejects every insert below without this.
     await ensureTopicStarterColumns(db);
     const [rootRow] = await db

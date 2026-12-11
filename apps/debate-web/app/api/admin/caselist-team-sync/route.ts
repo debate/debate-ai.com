@@ -58,7 +58,7 @@ import {
   syncTeamPages,
   type TeamSyncQuery,
 } from "@/lib/caselist/team-caselist-sync"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 const NOT_CONFIGURED =
@@ -80,7 +80,7 @@ function upstreamError(error: unknown) {
 export async function GET(request: NextRequest) {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   return NextResponse.json({
     configured: Boolean(await openCaselistClient()),
     bucket: Boolean(getCardTextBucket()),
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Expected a JSON body" }, { status: 400 })
   }
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "")
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
 
   if (body.action === "opponent-coverage") {
     if (!text("caselist")) return NextResponse.json({ caselists: await listCoverageCaselists(db) })

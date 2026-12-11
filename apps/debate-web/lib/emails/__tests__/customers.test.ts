@@ -12,7 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let db: ReturnType<typeof drizzle>;
 let isAdmin = true;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: isAdmin ? "admin@example.com" : null }) }));
 vi.mock("@/lib/env", () => ({ getEnv: () => undefined }));
 

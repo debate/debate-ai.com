@@ -10,7 +10,7 @@
  */
 import { NextResponse } from "next/server";
 import { and, asc, gte, ne, sql } from "drizzle-orm";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCards, type DebateCardRow } from "@/lib/database/schema";
 import { hydrateCardText } from "@/lib/search/card-text-store";
 import {
@@ -31,7 +31,7 @@ export async function GET() {
     return NextResponse.json({ cards: cache.cards });
   }
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [bounds] = await db
       .select({ min: sql<number>`min(${debateCards.id})`, max: sql<number>`max(${debateCards.id})` })
       .from(debateCards);

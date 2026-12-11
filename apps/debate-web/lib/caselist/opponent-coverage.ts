@@ -12,7 +12,7 @@
  */
 
 import { asc, count, eq, sql } from "drizzle-orm"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import {
   caselistTeamPages,
   caselistTeamRounds,

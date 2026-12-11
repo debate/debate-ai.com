@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   backfillVideoDurations,
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await backfillVideoDurations(db, {
       after: typeof body.after === "string" ? body.after : null,
       limit: typeof body.limit === "number" ? body.limit : undefined,
@@ -54,7 +54,7 @@ export async function GET() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(await getVideoDurationStatus(db));
   } catch (error) {
     console.error("Error reading video duration status:", describeError(error), error);

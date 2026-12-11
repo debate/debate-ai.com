@@ -3,7 +3,7 @@ import { and, desc, eq, type SQL } from "drizzle-orm";
 import { isLectureCategory } from "@debate-ai/videos/src/data/lecture-classifier";
 import { getAdminEmails, getStaffAccess } from "@/lib/auth/admin";
 import { getSession } from "@/lib/auth/session";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { videoIssues } from "@/lib/database/schema";
 import {
   MAX_CHANGE_REQUEST_LENGTH,
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await getSession();
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
 
     const row = {
       id: crypto.randomUUID(),
@@ -186,7 +186,7 @@ async function fileChangeRequest(
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const id = crypto.randomUUID();
     await db.insert(videoIssues).values({
       id,
@@ -259,7 +259,7 @@ async function fileSubmission(kind: SubmissionKind, body: Record<string, unknown
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const id = crypto.randomUUID();
     await db.insert(videoIssues).values({
       id,
@@ -306,7 +306,7 @@ export async function GET(request: NextRequest) {
   const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 100, 1), 500);
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
 
     const conditions: SQL[] = [];
     if (status !== "all") conditions.push(eq(videoIssues.status, status));
@@ -355,7 +355,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await db
       .update(videoIssues)
       .set({

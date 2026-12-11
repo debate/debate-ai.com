@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { UNSETTLED_STATUSES, fillTabroomResults, listTabroomResultRows } from "@/lib/videos/fill-tabroom-results";
 import { tabroomFetch } from "@/lib/judge-paradigms/tabroom";
 
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const requested = (new URL(request.url).searchParams.get("status") ?? "not_found").split(",").map((s) => s.trim());
   const statuses = requested.filter((s) => (UNSETTLED_STATUSES as readonly string[]).includes(s));
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(await listTabroomResultRows(db, statuses.length ? statuses : ["not_found"]));
   } catch (error) {
     console.error("Error listing Tabroom results:", error);
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   const since = typeof body?.since === "number" && Number.isFinite(body.since) ? body.since : 0;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await fillTabroomResults(db, { since, fetchImpl: tabroomFetch() });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

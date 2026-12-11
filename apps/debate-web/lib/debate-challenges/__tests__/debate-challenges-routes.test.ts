@@ -20,7 +20,8 @@ let signedInAs: string | null = "alice";
 let modelOnline = true;
 let judgeWinner: "aff" | "neg" = "neg";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/debate-challenges/ai")>();

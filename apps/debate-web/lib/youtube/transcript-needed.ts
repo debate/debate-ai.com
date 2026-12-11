@@ -15,7 +15,7 @@
  */
 
 import { and, eq } from "drizzle-orm";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { videoDocuments, videoIssues, videos } from "@/lib/database/schema";
 
 /** The `video_issues.kind` these reports are filed under. */
@@ -29,7 +29,7 @@ export const TRANSCRIPT_ISSUE_KIND = "transcript";
  */
 export async function flagMissingTranscript(videoId: string, reason: string): Promise<void> {
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     // One row per video, keyed so that two viewers opening it at once cannot
     // both file it.
     const id = `${TRANSCRIPT_ISSUE_KIND}:${videoId}`;

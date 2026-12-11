@@ -10,6 +10,9 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => {
     throw new Error("no D1 binding");
   },
+  getCorpusDBFromContext: async () => {
+    throw new Error("no D1 binding");
+  },
 }));
 vi.spyOn(console, "error").mockImplementation(() => {});
 

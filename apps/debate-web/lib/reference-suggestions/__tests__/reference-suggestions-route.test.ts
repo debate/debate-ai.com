@@ -16,7 +16,8 @@ const db = drizzle(createClient({ url: ":memory:" }), { schema });
 let signedInAs: string | null = null;
 let staff = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({
   getStaffAccess: async () => ({ canEditContent: staff, isAdmin: staff, email: staff ? "admin@debate-ai.com" : null }),

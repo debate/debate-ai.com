@@ -8,9 +8,10 @@ import { applySchema } from "@/lib/database/__tests__/schema-sql"
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: vi.fn(),
+  getCorpusDBFromContext: vi.fn(),
 }))
 
-import { getDBFromContext } from "@/lib/database/context"
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { loadSourceBrowsePage, listFeaturedSourceLinks } from "../source-browse"
 
 async function freshDb() {
@@ -60,6 +61,7 @@ describe("listFeaturedSourceLinks", () => {
 describe("loadSourceBrowsePage", () => {
   beforeEach(() => {
     vi.mocked(getDBFromContext).mockReset()
+    vi.mocked(getCorpusDBFromContext).mockReset()
   })
 
   it("returns null for an empty slug", async () => {
@@ -84,7 +86,7 @@ describe("loadSourceBrowsePage", () => {
         duplicateCount: 99,
       }),
     ])
-    vi.mocked(getDBFromContext).mockResolvedValue(db as never)
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue(db as never)
 
     const page = await loadSourceBrowsePage("nytimes")
     expect(page?.target).toMatchObject({ kind: "outlet", slug: "nytimes" })
@@ -117,7 +119,7 @@ describe("loadSourceBrowsePage", () => {
         duplicateCount: 50,
       }),
     ])
-    vi.mocked(getDBFromContext).mockResolvedValue(db as never)
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue(db as never)
 
     const page = await loadSourceBrowsePage("journals")
     expect(page?.target).toMatchObject({ kind: "type", slug: "journals" })
