@@ -11,6 +11,7 @@ import type { QwkSearchConnection } from "@debate-ai/qwksearch/lib/connect"
 const getDBFromContext = vi.fn()
 vi.mock("../../database/context", () => ({
   getDBFromContext: () => getDBFromContext(),
+  getCorpusDBFromContext: () => getDBFromContext(),
 }))
 
 const { loadConnection, resetEnsuredTable, saveConnection } = await import("../store")

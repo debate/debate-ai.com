@@ -15,7 +15,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = null;
 let sessionFails = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => {
     if (sessionFails) throw new Error("session lookup failed");

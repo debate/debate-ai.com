@@ -103,14 +103,22 @@ Tables come from three places (applied to **both** databases):
 
 ### A fresh database
 
-Create the app tables first, then apply the package migrations — on **each** D1 name:
+`bun run db:migrate:d1` bootstraps `schema.ts` onto any D1 that is missing the
+base `user` table (a new `debate-ai-db-corpus`, or empty Miniflare), then applies
+the tracked package migrations. A populated `debate-ai-db` skips bootstrap.
 
 ```bash
 cd apps/debate-web
-bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql   # CREATE statements for schema.ts
-bunx wrangler d1 execute debate-ai-db --remote --file /tmp/debate-schema.sql          # --local for the dev database
-bunx wrangler d1 execute debate-ai-db-corpus --remote --file /tmp/debate-schema.sql   # same schema on the corpus DB
-bun run db:migrate:d1                                                                  # migrates both DBs (add -- --local for Miniflare)
+bun run db:migrate:d1                         # both DBs; add -- --local for Miniflare
+```
+
+To apply the CREATE statements by hand (same SQL migrate-d1 generates):
+
+```bash
+bunx drizzle-kit export --config drizzle.config.ts > /tmp/debate-schema.sql
+bunx wrangler d1 execute debate-ai-db --remote --file /tmp/debate-schema.sql
+bunx wrangler d1 execute debate-ai-db-corpus --remote --file /tmp/debate-schema.sql
+bun run db:migrate:d1
 ```
 
 `drizzle-kit export` only prints SQL; it needs no database or credentials.
@@ -125,9 +133,12 @@ each database UUID in turn when bootstrapping both.
 ### How `db:migrate:d1` works
 
 `.github/scripts/migrate-d1.ts` applies each migration file once **per database** and records it in
-`_d1_applied_migrations`. It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates
-`ALTER TABLE … ADD COLUMN` so a partly migrated database still converges, and it exits non-zero
-on any other error so a deploy stops before shipping code whose schema did not land.
+`_d1_applied_migrations`. When a database has no `user` table it first applies every
+`schema.ts` CREATE (`lib/database/schema-bootstrap.ts`) so ALTER / UPDATE migrations have
+tables to attach to — required for empty corpus D1, skipped on the already-populated app DB.
+It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates `ALTER TABLE … ADD COLUMN`
+so a partly migrated database still converges, and it exits non-zero on any other error so a
+deploy stops before shipping code whose schema did not land.
 
 | Flag / variable | Effect |
 | --- | --- |

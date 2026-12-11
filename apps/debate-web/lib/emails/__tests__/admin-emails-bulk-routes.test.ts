@@ -18,7 +18,8 @@ const resend = vi.hoisted(() => ({
   batches: [] as Array<Array<{ to: string[]; html: string; headers: Record<string, string> }>>,
 }));
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => cloudflare.context }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => cloudflare.context }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: isAdmin ? "admin@example.com" : null }) }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/emails/render", () => ({

@@ -15,6 +15,7 @@ const db = drizzle(createClient({ url: ":memory:" }), { schema });
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
   getVisitorRequestMeta: () => undefined,
 }));
 

@@ -19,6 +19,7 @@ const NAMES: Record<string, string> = { ana: "Ana", ben: "Ben", cy: "Cy" };
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
 }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () =>

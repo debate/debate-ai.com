@@ -21,7 +21,15 @@ const bucket = {
 }
 
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }))
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => ({ env: { SPEECH_AUDIO: bucket } }) }))
+vi.mock("@/lib/database/context", () => ({
+  getCloudflareContext: () => ({ env: { SPEECH_AUDIO: bucket } }),
+  getDBFromContext: async () => {
+    throw new Error("getDBFromContext unused in this test")
+  },
+  getCorpusDBFromContext: async () => {
+    throw new Error("getCorpusDBFromContext unused in this test")
+  },
+}))
 
 const { GET, POST } = await import("@/app/api/tts/cache/route")
 

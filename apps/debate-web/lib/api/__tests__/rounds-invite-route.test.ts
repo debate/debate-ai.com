@@ -14,7 +14,8 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let session: { user: { id: string; name: string; email: string } } | null;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 vi.mock("@/lib/env", () => ({ getEnv: () => undefined }));
 

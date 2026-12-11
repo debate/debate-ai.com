@@ -28,6 +28,12 @@
  *  4. Applies the same migration set to every database in
  *     `D1_DATABASE_NAMES` (default: `debate-ai-db` and `debate-ai-db-corpus`)
  *     so the app DB and the content corpus stay schema-aligned.
+ *  5. On an empty database (no `user` table — the corpus D1 after create, or
+ *     any fresh Miniflare DB), bootstraps every `schema.ts` CREATE first.
+ *     `drizzle/` is gitignored, so CI cannot replay that history; without
+ *     this step tracked migrations that ALTER `user` / `prediction_markets`
+ *     / UPDATE `videos` fail with "no such table". A populated app DB skips
+ *     bootstrap and is unchanged.
  *
  * Usage: bun run .github/scripts/migrate-d1.ts [--local] [--dry-run]
  */
@@ -39,6 +45,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BENIGN_ALTER_ERROR, planMigration } from "../../apps/debate-web/lib/database/migration-sql";
 import { d1DatabaseNamesForMigrate } from "../../apps/debate-web/lib/database/d1-roles";
+import { schemaBootstrapSteps } from "../../apps/debate-web/lib/database/schema-bootstrap";
 
 // This script lives in `.github/scripts`, not in the app whose migrations it
 // applies, so the app root is named explicitly rather than derived from its
@@ -107,6 +114,16 @@ function failWrangler(label: string, output: string): never {
   fail(`${label}:\n${output}${authHint(output)}`);
 }
 
+/** Parse wrangler `--json` SELECT results into row objects. */
+function wranglerRows(output: string): Array<Record<string, unknown>> {
+  try {
+    const parsed = JSON.parse(output.slice(output.indexOf("[")));
+    return parsed[0]?.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** A tracked migration name → its file: `0001_x.sql` or `<package>/0001_x.sql`. */
 function migrationPath(name: string): string {
   const slash = name.indexOf("/");
@@ -131,7 +148,7 @@ const migrations = [
   ...Object.entries(PACKAGE_MIGRATION_DIRS).flatMap(([pkg, dir]) => sqlFiles(dir).map((file) => `${pkg}/${file}`)),
 ];
 
-function migrateDatabase(database: string): void {
+async function migrateDatabase(database: string): Promise<void> {
   /** Runs wrangler against this database. */
   function wrangler(extraArgs: string[]): Result {
     const argv = ["d1", "execute", database, TARGET, "--json", ...extraArgs];
@@ -159,13 +176,40 @@ function migrateDatabase(database: string): void {
     const listed = run(`SELECT name FROM ${TRACKING_TABLE}`);
     if (!listed.ok) failWrangler(`Could not read ${TRACKING_TABLE} on ${database}`, listed.output);
 
-    try {
-      const parsed = JSON.parse(listed.output.slice(listed.output.indexOf("[")));
-      return new Set<string>((parsed[0]?.results ?? []).map((row: { name: string }) => row.name));
-    } catch {
-      // A database that has never been migrated returns nothing parseable.
-      return new Set<string>();
+    return new Set<string>(wranglerRows(listed.output).map((row) => String(row.name)));
+  }
+
+  /** True when this D1 has never received the app schema (fresh corpus / empty local). */
+  function needsSchemaBootstrap(): boolean {
+    const listed = run(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user' LIMIT 1`,
+    );
+    if (!listed.ok) failWrangler(`Could not inspect schema on ${database}`, listed.output);
+    return wranglerRows(listed.output).length === 0;
+  }
+
+  /**
+   * Applies every `schema.ts` CREATE so tracked migrations that ALTER / UPDATE
+   * app tables have something to attach to. Statements are batched so a fresh
+   * corpus D1 is not one wrangler round-trip per CREATE, while each batch stays
+   * small enough for D1's per-request SQL size limits.
+   */
+  async function bootstrapSchema(): Promise<void> {
+    const steps = await schemaBootstrapSteps();
+    const BATCH = 40;
+    console.log(`  bootstrapping schema.ts (${steps.length} statements) …`);
+    for (let offset = 0; offset < steps.length; offset += BATCH) {
+      const batch = steps.slice(offset, offset + BATCH);
+      const sql = `${batch.join(";\n")};\n`;
+      const result = run(sql, `bootstrap-${String(offset).padStart(4, "0")}.sql`);
+      if (!result.ok) {
+        failWrangler(
+          `\n✗ ${database}: schema bootstrap failed on batch starting at statement ${offset}:\n  ${batch[0]?.slice(0, 300)}`,
+          result.output,
+        );
+      }
     }
+    console.log(`  bootstrapped ${steps.length} schema.ts statement(s).`);
   }
 
   function applyMigration(name: string): boolean {
@@ -189,15 +233,20 @@ function migrateDatabase(database: string): void {
 
   const applied = readApplied();
   const pending = migrations.filter((name) => !applied.has(name));
+  const bootstrap = needsSchemaBootstrap();
 
   console.log(
-    `${migrations.length} migrations, ${applied.size} already applied, ${pending.length} pending (${database} ${TARGET}).`,
+    `${migrations.length} migrations, ${applied.size} already applied, ${pending.length} pending` +
+      `${bootstrap ? ", schema bootstrap needed" : ""} (${database} ${TARGET}).`,
   );
 
   if (DRY_RUN) {
+    if (bootstrap) console.log(`  would bootstrap schema.ts`);
     for (const name of pending) console.log(`  would apply ${name}`);
     return;
   }
+
+  if (bootstrap) await bootstrapSchema();
 
   for (const name of pending) {
     process.stdout.write(`  ${name} … `);
@@ -219,5 +268,5 @@ function migrateDatabase(database: string): void {
 
 console.log(`Migrating ${DATABASES.length} D1 database(s): ${DATABASES.join(", ")}`);
 for (const database of DATABASES) {
-  migrateDatabase(database);
+  await migrateDatabase(database);
 }

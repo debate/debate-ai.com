@@ -13,7 +13,8 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "judge";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 
 const { GET } = await import("@/app/api/judge-pool/route");

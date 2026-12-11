@@ -18,7 +18,8 @@ let signedInAs: string | null = "judge";
 let modelOnline = true;
 const objects = new Map<string, { body: ArrayBuffer; type?: string }>();
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => null }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => null }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/round-recordings/storage", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/round-recordings/storage")>();

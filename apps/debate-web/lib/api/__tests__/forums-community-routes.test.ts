@@ -19,7 +19,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = null;
 const moderators = new Set<string>();
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({
   getAdminEmails: () => ["mod@example.com"],

@@ -18,6 +18,9 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => {
     throw new Error("not used")
   },
+  getCorpusDBFromContext: async () => {
+    throw new Error("not used")
+  },
 }))
 
 const ballots = await import("../judge-ballots")

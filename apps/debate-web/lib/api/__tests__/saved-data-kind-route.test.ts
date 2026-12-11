@@ -15,7 +15,8 @@ import { MAX_ITEMS, MAX_QUERY_LENGTH } from "@/lib/saved-data/saved-data-items";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 
 const route = await import("@/app/api/settings/saved-data/[kind]/route");

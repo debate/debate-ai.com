@@ -14,6 +14,9 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: () => {
     throw new Error("a guest round must not touch the database")
   },
+  getCorpusDBFromContext: () => {
+    throw new Error("a guest round must not touch the database")
+  },
 }))
 
 const { withVsBotBackend } = await import("../backend")

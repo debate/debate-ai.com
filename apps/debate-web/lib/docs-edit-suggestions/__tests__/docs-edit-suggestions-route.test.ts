@@ -15,7 +15,8 @@ let signedInAs: string | null = null;
 let staff = false;
 const emailed: Array<{ to: string[]; subject: string }> = [];
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({
   getStaffAccess: async () => ({

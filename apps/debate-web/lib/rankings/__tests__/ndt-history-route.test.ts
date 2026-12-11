@@ -20,6 +20,11 @@ vi.mock("@/lib/database/context", () => ({
     if (!db) throw new Error("no D1 binding");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (dbError) throw dbError;
+    if (!db) throw new Error("no D1 binding");
+    return db;
+  },
   getCloudflareContext: () => ({ env: {} }),
 }));
 

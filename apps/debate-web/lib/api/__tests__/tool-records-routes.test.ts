@@ -18,7 +18,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
 let sessionDown = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getUserIdOrUnavailable: async () => {
     if (sessionDown) {
