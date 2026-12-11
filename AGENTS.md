@@ -73,6 +73,8 @@ extension and a native wrapper.
    on purpose. Don't recreate them, `git checkout` them from history, or
    regenerate migrations into them — even if an older note, script or config
    still refers to them.
+11. **Before committing or opening a PR, run a build/CI dry-run and fix
+   failures first.** See [Before you open a PR](#before-you-open-a-pr).
 
 ## Where things live
 
@@ -125,14 +127,27 @@ bun run coverage               # merged coverage/lcov.info
 
 ## Before you open a PR
 
-- Run `bun run typecheck` and `bun run test` — that is exactly what CI runs.
-  Fix or update any failing tests in this PR so the suite stays green.
+- **Run a build/CI dry-run before every commit and before opening a PR; fix
+  failures before shipping.** Do not commit or open a PR with a red dry-run.
+  - **Tests CI (required for every change):**
+    `bun run typecheck && bun run coverage` — that is what
+    `.github/workflows/test-packages.yml` runs.
+  - **Build dry-run (when you touch the web app, packages it bundles, or
+    deploy/smoke scripts):** locally `bun run build` (root → `@debate-ai/web`).
+    Closest Actions equivalent: dispatch **Build**
+    (`.github/workflows/cloudflare-workers-deploy.yml`) with
+    `deploy_production` left unchecked — that builds and runs the critical
+    smoke checks and stops before D1 migrate / R2 upload / `wrangler deploy`.
+  - Skip production-only steps (`db:migrate:d1`, archive upload, deploy) in
+    the dry-run; those run only when shipping to production.
+  - If a check cannot run in the environment, say so in the PR and why.
 - Update `packages/README.md` when a package's purpose or dependencies change;
   it is the index everyone reads first, and the docs site publishes it.
-- Update the package's own note under `.claude/` when its boundaries change.
+- Update the package's own note under `.cursor/` (mirrored into
+  `.cursor/rules/`) when its boundaries change.
 - Commit style is **gitmoji + conventional commits**:
   `✨ feat(scope): what changed`. See
-  [`architecture/conventions.md`](.claude/architecture/conventions.md).
+  [`architecture/conventions.md`](.cursor/architecture/conventions.md).
 - Target `master`. Keep the PR focused; no drive-by refactors.
 
 ## Detailed notes

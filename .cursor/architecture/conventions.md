@@ -32,6 +32,14 @@ Scope is the package or surface name without its `debate-` prefix.
 ## Pull requests
 
 - Target `master`. One concern per PR; no drive-by refactors.
+- **Before every commit and before opening a PR, run a build/CI dry-run and
+  fix failures first.** Do not ship a red dry-run.
+  - Always: `bun run typecheck && bun run coverage` (Tests workflow).
+  - When the change can break the Workers build: also `bun run build`, or
+    dispatch **Build** (`cloudflare-workers-deploy.yml`) with
+    `deploy_production` unchecked (build + critical smoke, no migrate/deploy).
+  - Leave production-only steps (`db:migrate:d1`, archive, deploy) out of the
+    dry-run.
 - Say what changed, why, and which packages are affected — especially if you
   touched `debate-search-evidence` or `debate-round`, which several packages
   build on, or a `ui/` primitive several surfaces copy.
@@ -50,7 +58,9 @@ Scope is the package or surface name without its `debate-` prefix.
   `apps/debate-ai.com/lib/**/__tests__/`. Anywhere else and nothing runs them.
 - One Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`
   — see [monorepo.md](monorepo.md). Don't add another.
-- `bun run typecheck && bun run coverage` is exactly what CI runs.
+- `bun run typecheck && bun run coverage` is exactly what the Tests workflow
+  runs. The Build workflow's non-production dispatch is the Workers build
+  dry-run (build + smoke, no migrate/deploy).
 - Tests run under Node. Passing tests do **not** prove the code runs on a
   Cloudflare Worker; see [web-app.md](web-app.md).
 
@@ -58,12 +68,11 @@ Scope is the package or surface name without its `debate-` prefix.
 
 | Workflow | Trigger | What it guards |
 | --- | --- | --- |
-| `test.yml` | push to `master`, PR | `bun install --ignore-scripts`, `bun run typecheck`, `bun run coverage`, upload to Codecov |
-| `npm-release.yml` | manual (`workflow_dispatch`, with a dist-tag input) | Publishes **`debate-api-client`** (generates and builds first) |
-| `npm-publish-packages.yml` | manual (package directory + dist-tag) or a `<directory>@<version>` tag | Publishes any other `@debate-ai/*` package from `packages/` |
-| `native-wrapper-ci.yml` / `native-wrapper-release.yml` | — | `apps/debate-native-wrapper` (Tauri), which the root CI never touches |
+| `test-packages.yml` (`Tests`) | push to `master`, PR | `bun install --frozen-lockfile --ignore-scripts`, `bun run typecheck`, `bun run coverage`, upload to Codecov |
+| `cloudflare-workers-deploy.yml` (`Build`) | push to `master` (paths), or `workflow_dispatch` | Build + critical smoke; with `deploy_production` unchecked = dry-run (no migrate/deploy); production push also migrates D1 and deploys |
+| `npm-publish-packages.yml` | manual (package directory + dist-tag) or a `<directory>@<version>` tag | Publishes any `@debate-ai/*` package from `packages/` |
+| `build-native-app.yml` / `native-wrapper-updates.yml` | — | `apps/debate-native-wrapper` (Tauri), which the root Tests job never touches |
 | `auto-merge-claude.yml` | PR | Auto-merge/approve on Claude PRs |
-| `auto-merge-and-create-prs.yml` | schedule | Merges eligible PRs, opens PRs for branches without one |
 
 ## Publishing
 
