@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getVideoMeta, getVideoSuggestions } from "@/lib/videos/video-repository";
 import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
 import type { DebateHistory } from "@debate-ai/rankings/leaderboard";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { readDebateChampions, readDebateTopicYears } from "@/lib/rankings/rankings-catalog-store";
 
 /**
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       style: Number.isFinite(style) ? style : null,
       year: searchParams.get("year"),
     };
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [meta, suggestions, topics, champions] = await Promise.all([
       getVideoMeta(),
       getVideoSuggestions(suggestionScope),

@@ -15,6 +15,7 @@ const access = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("@/lib/database/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/database/context")>()),
   getDBFromContext: async () => access.db,
+  getCorpusDBFromContext: async () => access.db,
 }));
 
 const { GET } = await import("@/app/api/topic-starters/all/route");

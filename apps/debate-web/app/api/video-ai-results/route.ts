@@ -11,7 +11,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 import { getStaffAccess } from "@/lib/auth/admin"
 import { getUserId } from "@/lib/auth/session"
 import { isMissingTableError } from "@/lib/contacts/server"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { deleteSharedVideoAi, loadSharedVideoAi, saveSharedVideoAi } from "@/lib/video-ai-results/queries"
 
 /**
@@ -41,7 +41,7 @@ export const GET = withRouteErrors("GET /api/video-ai-results", async (req: Next
   if (!isSharedVideoId(videoId)) return NextResponse.json({ error: "Give ?videoId= a YouTube id." }, { status: 400 })
   let shared = EMPTY_SHARED_VIDEO_AI
   try {
-    shared = await loadSharedVideoAi(await getDBFromContext(), videoId)
+    shared = await loadSharedVideoAi(await getCorpusDBFromContext(), videoId)
   } catch (error) {
     // Before the migration lands, nothing is shared yet.
     if (!isMissingTableError(error)) throw error
@@ -59,7 +59,7 @@ export const POST = withRouteErrors("POST /api/video-ai-results", async (req: Ne
   const canReplace = parsed.value.replace
     ? isOpenVideoAiKind(parsed.value.kind) || (await getStaffAccess()).canEditContent
     : false
-  const saved = await saveSharedVideoAi(await getDBFromContext(), parsed.value, { userId, canReplace })
+  const saved = await saveSharedVideoAi(await getCorpusDBFromContext(), parsed.value, { userId, canReplace })
   if (!saved) return NextResponse.json({ error: "This video already holds as many AI results as it can." }, { status: 409 })
   return NextResponse.json(saved)
 })
@@ -76,7 +76,7 @@ export const DELETE = withRouteErrors("DELETE /api/video-ai-results", async (req
     return NextResponse.json({ error: "`kind` must be segmentation, summary, outcome, starts or flowchart." }, { status: 400 })
   }
   await deleteSharedVideoAi(
-    await getDBFromContext(),
+    await getCorpusDBFromContext(),
     videoId,
     kind ? { kind: kind as SharedVideoAiKind, key: params.get("key") ?? "" } : undefined,
   )

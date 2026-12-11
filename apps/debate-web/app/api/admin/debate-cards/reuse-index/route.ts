@@ -17,7 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc, gt } from "drizzle-orm";
 import { authorizeCardImport, buildReuseIndexStatements } from "@/lib/admin/debate-card-import";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCards } from "@/lib/database/schema";
 
 const DEFAULT_PAGE_ROWS = 1_000;
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   const afterId = Math.max(0, Math.trunc(Number(body.afterId) || 0));
   const limit = Math.min(MAX_PAGE_ROWS, Math.max(1, Math.trunc(Number(body.limit) || DEFAULT_PAGE_ROWS)));
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   // Only the cite columns — the card HTML is most of a row's size and the URL
   // lives in the citation.
   const cards = await db

@@ -28,7 +28,7 @@
  * @module lib/youtube/weekly-sync
  */
 
-import { getDBFromContext } from "../database/context";
+import { getCorpusDBFromContext } from "../database/context";
 import { describeError } from "../database/errors";
 import { resyncVideoViewCounts, type ViewCountResyncResult } from "../videos/resync-view-counts";
 import { resyncYouTubeRounds, type ChannelScanScope } from "./resync-rounds";
@@ -123,7 +123,7 @@ export async function runDailyYouTubeScan(now: Date = new Date()): Promise<Daily
  */
 export async function runWeeklyYouTubeSync(): Promise<WeeklyYouTubeSyncResult> {
   const viewCounts = await runStep("view count refresh", async () =>
-    resyncVideoViewCounts(await getDBFromContext()),
+    resyncVideoViewCounts(await getCorpusDBFromContext()),
   );
 
   return { viewCounts };

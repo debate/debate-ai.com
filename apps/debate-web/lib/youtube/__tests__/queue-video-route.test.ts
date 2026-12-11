@@ -19,7 +19,8 @@ let db: Db;
 let email: string | null = null;
 const env: Record<string, string | undefined> = {};
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => undefined }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (email ? { user: { id: email, email, name: email }, session: {} } : null),

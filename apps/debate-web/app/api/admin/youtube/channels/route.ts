@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import {
   addAdminChannel,
   deleteAdminChannel,
@@ -17,7 +17,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const page: AdminChannelPage = await listAdminChannels(db);
 
   return NextResponse.json(page);
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Request body must be JSON." }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { channel, error } = await addAdminChannel(db, input, email);
   if (error) {
     return NextResponse.json({ error }, { status: 409 });
@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Request body must be JSON." }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { channel, error } = await editAdminChannel(db, id, input);
   if (error) {
     return NextResponse.json({ error }, { status: 409 });
@@ -86,7 +86,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Channel id is required." }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { deleted, error } = await deleteAdminChannel(db, id);
   if (error) {
     return NextResponse.json({ error }, { status: 500 });

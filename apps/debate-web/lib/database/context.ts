@@ -5,13 +5,15 @@
 
 import { AsyncLocalStorage } from "async_hooks";
 import { getDB } from "./index";
+import {
+  type D1EnvBindings,
+  type D1Role,
+  resolveD1Binding,
+} from "./d1-roles";
 import type { VisitorRequestMeta } from "@/lib/http/visitor-request";
 
 interface CloudflareContext {
-  env: {
-    debate_db?: D1Database;
-    [key: string]: any;
-  };
+  env: D1EnvBindings;
   /** Set on interactive fetches; absent for cron / scheduled work. */
   visitor?: VisitorRequestMeta;
 }
@@ -45,13 +47,24 @@ export function getVisitorRequestMeta(): VisitorRequestMeta | undefined {
 }
 
 /**
- * Get database instance with automatic D1 binding detection
- * Checks Cloudflare context first, falls back to local libSQL
+ * Get database instance with automatic D1 binding detection.
+ *
+ * Pass `"corpus"` for shared content tables (videos, cards, caselist, …). Until
+ * `D1_USE_CORPUS` is set and `debate_db_corpus` is bound, corpus still resolves
+ * to the app DB — see ./d1-roles.ts.
  */
-export async function getDBFromContext() {
+export async function getDBFromContext(role: D1Role = "app") {
   const context = getCloudflareContext();
-  const d1 = context?.env?.debate_db;
-  return getDB(d1);
+  const d1 = resolveD1Binding(context?.env, role);
+  return getDB(d1, role);
+}
+
+/**
+ * Shared content corpus DB (videos, debate cards, caselist, sync history).
+ * Falls back to the app DB until corpus routing is enabled.
+ */
+export async function getCorpusDBFromContext() {
+  return getDBFromContext("corpus");
 }
 
 /**

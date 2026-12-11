@@ -7,7 +7,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ fail: false, items: [] as unknown[] }));
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}) }));
+vi.mock("@/lib/database/context", () => ({
+  getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}),
+}));
 vi.mock("@/lib/topic-starters/changes", () => ({ ensureTopicStarterColumns: async () => {} }));
 vi.mock("@/lib/topic-starters/file-index", () => ({
   getTopicStarterFileIndex: async () => {

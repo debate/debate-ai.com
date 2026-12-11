@@ -40,7 +40,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { hydrateCardText, hydrateCaselistDocHtml } from "@/lib/search/card-text-store";
 import { attachCardUrlChecks } from "@/lib/search/card-url-checks";
-import { getCloudflareContext, getDBFromContext } from "@/lib/database/context";
+import { getCloudflareContext, getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import {
   caselistDocuments,
   debateCards,
@@ -181,7 +181,7 @@ export async function GET(request: NextRequest) {
   if (Date.now() < busyUntil) return busyResponse();
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const userId = await getUserId();
     const tier = await getUserTier(db, userId);
     const limits = limitsFor(tier);

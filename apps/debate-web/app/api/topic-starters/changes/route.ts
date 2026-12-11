@@ -14,7 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseTopicStarterChange } from "@debate-ai/reason-docs/lib/topic-starters/changes";
 import { getAdminEmails, getStaffAccess } from "@/lib/auth/admin";
 import { getSession } from "@/lib/auth/session";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import {
   TopicStarterChangeError,
   applyTopicStarterChange,
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     parsed.change.author = session.user.name?.trim() || null;
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { canEditContent, email } = await getStaffAccess();
   try {
     if (canEditContent) {

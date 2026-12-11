@@ -9,7 +9,10 @@ import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 const dataset = snapshot as unknown as AuthorsDataset;
 
 let current: unknown;
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => current }));
+vi.mock("@/lib/database/context", () => ({
+  getDBFromContext: async () => current,
+  getCorpusDBFromContext: async () => current,
+}));
 
 async function repository() {
   const { resetEnsuredAuthorTables } = await import("../ensure-tables");

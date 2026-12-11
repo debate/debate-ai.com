@@ -23,7 +23,7 @@
 import { describeDocxImportError, docxBytesToHtml } from "@debate-ai/card-parser"
 import { docxToCmir } from "@debate-ai/editor/engine"
 import { eq, sql } from "drizzle-orm"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { caselistDocuments, type CaselistDocumentRow } from "@/lib/database/schema"
 import {
   caselistCmirKey,

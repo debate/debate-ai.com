@@ -20,7 +20,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, gt, ne } from "drizzle-orm";
 import { authorizeCardImport } from "@/lib/admin/debate-card-import";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCards } from "@/lib/database/schema";
 import { saveCardUrlChecks } from "@/lib/search/card-url-checks";
 
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   const limit = Math.min(MAX_PAGE_ROWS, Math.max(1, Math.trunc(Number(body.limit) || DEFAULT_PAGE_ROWS)));
   const timeoutMs = Math.min(MAX_TIMEOUT_MS, Math.max(1_000, Math.trunc(Number(body.timeoutMs) || DEFAULT_TIMEOUT_MS)));
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   // Only cards whose URL was already extracted into the column.
   const cards = await db
     .select({ id: debateCards.id, sourceUrl: debateCards.sourceUrl })

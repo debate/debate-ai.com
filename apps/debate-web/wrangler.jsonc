@@ -266,6 +266,14 @@
 					"binding": "debate_db",
 					"database_name": "debate-ai-db",
 					"database_id": "fedaf7ca-66e8-4f8c-9650-53ef56aa5979"
+				},
+				// Shared content corpus (videos, cards, caselist) — see
+				// lib/database/d1-roles.ts. Routing stays on debate_db until
+				// the Worker var D1_USE_CORPUS is set after data is copied.
+				{
+					"binding": "debate_db_corpus",
+					"database_name": "debate-ai-db-corpus",
+					"database_id": "f38559f6-f76d-42bd-8db0-910e39e75267"
 				}
 			]
 		}
@@ -298,6 +306,14 @@
 			"binding": "debate_db",
 			"database_name": "debate-ai-db",
 			"database_id": "fedaf7ca-66e8-4f8c-9650-53ef56aa5979"
+		},
+		// Shared content corpus (~10GB headroom beyond debate-ai-db). Same
+		// schema as the app DB; live traffic uses it only when D1_USE_CORPUS
+		// is set (lib/database/d1-roles.ts + deploy.md).
+		{
+			"binding": "debate_db_corpus",
+			"database_name": "debate-ai-db-corpus",
+			"database_id": "f38559f6-f76d-42bd-8db0-910e39e75267"
 		}
 	]
 }

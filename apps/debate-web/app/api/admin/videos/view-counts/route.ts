@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { count } from "drizzle-orm";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { videos, youtubeRoundVideos } from "@/lib/database/schema";
 import { resyncVideoViewCounts } from "@/lib/videos/resync-view-counts";
@@ -23,7 +23,7 @@ export async function POST() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await resyncVideoViewCounts(db);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
@@ -43,7 +43,7 @@ export async function GET() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [published] = await db.select({ rows: count() }).from(videos);
     const [queued] = await db.select({ rows: count() }).from(youtubeRoundVideos);
 

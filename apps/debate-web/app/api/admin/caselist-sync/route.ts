@@ -36,7 +36,7 @@ import {
 import { listArchives } from "@debate-ai/research-evidence/src/caselist/downloads-page-parser";
 import { authorizeCardImport } from "@/lib/admin/debate-card-import";
 import { openCaselistClient } from "@/lib/caselist/team-caselist";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCardImports } from "@/lib/database/schema";
 
 /**
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
   try {
     const downloads = await fetchCaselistDownloads(caselist.slug, { client });
 
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const imported = await db
       .select({ fileName: debateCardImports.fileName })
       .from(debateCardImports)

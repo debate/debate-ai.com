@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
 import { getUserId } from "@/lib/auth/session";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { resolveProviderKey } from "@/lib/ai/provider-key";
 import {
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json({
       ...(await getClosingSpeechSummariesStats(db)),
       ...keyStatus(req),
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
   const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(Number(body.limit) || DEFAULT_LIMIT)));
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(
       await processClosingSpeechSummariesPage(db, providerKey, userId, { afterId, limit }),
     );

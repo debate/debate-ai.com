@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { recomputeVideoStacks } from "@/lib/videos/recompute-video-stacks";
 
 /**
@@ -24,7 +24,7 @@ export async function POST() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await recomputeVideoStacks(db);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

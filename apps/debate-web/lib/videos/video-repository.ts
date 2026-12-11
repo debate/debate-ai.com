@@ -13,7 +13,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, notInArray, 
 import { videos } from "@/lib/database/schema";
 import { unsortedLectureCondition } from "./unsorted-lecture";
 import { MISCELLANEOUS_CATEGORY } from "@debate-ai/videos/src/data/lecture-classifier";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import {
   canonicalCategoryLabel,
@@ -215,7 +215,7 @@ let backendProbe: { ready: boolean; checkedAt: number } | null = null;
 async function tryGetDb() {
   let db;
   try {
-    db = await getDBFromContext();
+    db = await getCorpusDBFromContext();
   } catch {
     return null;
   }

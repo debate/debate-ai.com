@@ -22,7 +22,7 @@ import {
   parseTopicStarterFileIndex,
   type TopicStarterFileIndex,
 } from "@debate-ai/reason-docs/lib/topic-starters/file-index";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterItems } from "@/lib/database/schema";
 import { getCardTextBucket, type CardTextBucket } from "@/lib/search/card-text-store";
 

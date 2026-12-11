@@ -9,7 +9,7 @@
  * back to the common surnames list.
  */
 import { type NextRequest, NextResponse } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { TIMED_OUT, withinDeadline } from "@debate-ai/webview/lib/search/deadline";
 import {
   commonSurnamesStartingWith,
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   if (query.length < MIN_AUTHOR_PREFIX) return NextResponse.json({ query, authors: [] });
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     // Without the cite index the lookup scans and groups every card — work D1
     // finishes long after the deadline below, overloading it for other routes.
     if (!(await cardSortIndexes(db)).has(CITE_NOCASE_INDEX)) {

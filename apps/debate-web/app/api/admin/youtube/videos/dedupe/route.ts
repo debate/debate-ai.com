@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { dedupeRoundQueue } from "@/lib/videos/publish-round-video";
 
 /**
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const styleParam = searchParams.get("style");
   const style = styleParam ? Number(styleParam) : null;
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const removed = await dedupeRoundQueue(db, style != null && Number.isFinite(style) ? style : null);
 
   return NextResponse.json({ ok: true, removed: removed.length });

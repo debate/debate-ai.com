@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { desc, eq } from "drizzle-orm"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { reuseCheckLog } from "@/lib/database/schema"
 import { buildReuseCheckDashboard, type ReuseCheckLogRecord } from "@debate-ai/research-evidence"
 
@@ -22,7 +22,7 @@ const MAX_LOG_ROWS_SCANNED = 2000
 const DASHBOARD_LIMIT = 25
 
 export async function GET() {
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const rows = await db
     .select()
     .from(reuseCheckLog)

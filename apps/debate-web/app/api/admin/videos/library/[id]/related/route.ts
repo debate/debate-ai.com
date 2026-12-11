@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { VIDEO_RELATION_KINDS } from "@debate-ai/videos";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   addVideoRelation,
@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json({ relations: await listVideoRelations(db, id) });
   } catch (error) {
     console.error("Failed to list video relations:", describeError(error), error);
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const note = typeof payload?.note === "string" && payload.note.trim() ? payload.note.trim() : null;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const link = await addVideoRelation(db, id, relatedVideoId, relation, note, email);
     return NextResponse.json({ ok: true, relation: link });
   } catch (error) {
@@ -113,7 +113,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await reorderVideoRelations(db, id, order);
     return NextResponse.json({ ok: true, relations: await listVideoRelations(db, id) });
   } catch (error) {
@@ -142,7 +142,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const removed = await removeVideoRelation(db, id, relatedVideoId, relation);
     if (!removed) {
       return NextResponse.json({ error: "No such link" }, { status: 404 });

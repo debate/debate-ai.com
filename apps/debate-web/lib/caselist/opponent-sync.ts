@@ -30,7 +30,7 @@ import {
   schoolMatchScore,
   teamDebaters,
 } from "@debate-ai/research-evidence/src/caselist/caselist-api"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { chunkBoundParams } from "@/lib/database/bound-params"
 import {
   caselistTeamPages,

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { getStaffAccess } from "@/lib/auth/admin";
 import { chunkBoundParams } from "@/lib/database/bound-params";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureRoundVideosTable } from "@/lib/youtube/round-videos-table";
 import { chunkStatements } from "@/lib/database/query-budget";
 import { youtubeRoundVideos, type YoutubeRoundVideo } from "@/lib/database/schema";
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (Number.isFinite(style)) conditions.push(eq(youtubeRoundVideos.style, style));
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureRoundVideosTable(db);
   const rows = await db
     .select()

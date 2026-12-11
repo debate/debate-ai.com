@@ -16,6 +16,7 @@ type Db = Awaited<ReturnType<typeof freshSchemaDb>>;
 let db: Db;
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@debate-ai/videos", async (importActual) => ({
