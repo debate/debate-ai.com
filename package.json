@@ -34,7 +34,7 @@
   "devDependencies": {
     "@vinext/cloudflare": "^1.5.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^31.0.1",
+    "jsdom": "31.0.1",
     "turbo": "^2.11.14",
     "vinext": "1.4.8",
     "vite": "^8.4.2",
@@ -50,6 +50,7 @@
     "react-reason-editor-sidebar": "^0.1.373"
   },
   "overrides": {
+    "jsdom": "31.0.1",
     "framer-motion": "15.0.1",
     "@ricky0123/vad-web": "^0.0.31",
     "@ai-sdk/provider": "4.0.40",
