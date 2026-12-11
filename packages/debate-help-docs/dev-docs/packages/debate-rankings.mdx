@@ -121,9 +121,9 @@ LD and PF from the TOC, NDCA, Barkley, Cal and Glenbrooks top speakers plus the 
 `ndtTeamSpeakers` for College Policy from the NDT's published speaker awards), as year-and-tournament lists with a top
 speaker count. Debaters on a team are ordered by first-place awards, then speaker points, tournaments and recency;
 a team with no awards shows no line. Parli has no speaker data. High school greatest-teams college lines
-(`hsAllTimeTeams`) credit each matched debater at `HS_ALL_TIME_COLLEGE_SHARE` (0.35) of their NDT
-all-seasons points plus one College Debate Results / NDT participation point; on Policy/PF pairs, when
-either partner debated in college the other also gets that one participation point.
+(`hsAllTimeTeams`) credit real NDT championship/finish points at `HS_ALL_TIME_COLLEGE_SHARE` (1, full
+weight) — no flat College Debate Results participation point; on Policy/PF pairs, when either partner
+has those NDT points both partners get that same college total on the team.
 
 The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel
