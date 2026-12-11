@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined }))
+vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined , getDBFromContext: async () => { throw new Error("getDBFromContext unused in this test"); },
+  getCorpusDBFromContext: async () => { throw new Error("getCorpusDBFromContext unused in this test"); },}))
 
 import type { CaselistClient } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { isOpenSourcePath, lookupTeamCaselist, openSourceFileUrl } from "../team-caselist"

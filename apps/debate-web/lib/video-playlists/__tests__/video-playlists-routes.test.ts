@@ -16,7 +16,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let userId: string | null = "alice";
 let moderationReply: string | null = "PASS";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => userId }));
 vi.mock("@/lib/video-playlists/moderate-name", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/video-playlists/moderate-name")>();

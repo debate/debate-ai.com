@@ -13,7 +13,8 @@ const state = vi.hoisted(() => ({
   db: null as unknown,
 }));
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db,
+  getCorpusDBFromContext: async () => state.db }));
 vi.spyOn(console, "error").mockImplementation(() => {});
 
 const { GET } = await import("@/app/api/rankings/npdl/top-20/route");

@@ -13,6 +13,7 @@ const cloudflare = vi.hoisted(() => ({
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}),
   getCloudflareContext: () => cloudflare.context,
 }));
 vi.mock("@/lib/auth/admin", () => ({

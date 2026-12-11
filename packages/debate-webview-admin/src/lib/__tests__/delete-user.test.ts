@@ -30,6 +30,7 @@ vi.mock("@/lib/auth/admin", async (importOriginal) => {
 vi.mock("@/lib/database/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/database/context")>()),
   getDBFromContext: async () => access.db,
+  getCorpusDBFromContext: async () => access.db,
 }));
 
 const { DELETE } = await import("@/app/api/admin/users/[id]/route");

@@ -15,7 +15,8 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "user-1";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs,
   getSession: async () => (signedInAs ? { user: { id: signedInAs, name: "Ada" } } : null),

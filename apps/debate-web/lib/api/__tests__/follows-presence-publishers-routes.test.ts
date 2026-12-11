@@ -17,7 +17,8 @@ type Db = Awaited<ReturnType<typeof freshSchemaDb>>;
 let db: Db;
 let signedInAs: string | null = null;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => undefined }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 
 const follows = await import("@/app/api/follows/route");

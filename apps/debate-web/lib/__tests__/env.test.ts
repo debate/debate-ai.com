@@ -4,7 +4,8 @@ const { getCloudflareContext } = vi.hoisted(() => ({
   getCloudflareContext: vi.fn(() => undefined as { env?: Record<string, unknown> } | undefined),
 }));
 
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext }));
+vi.mock("@/lib/database/context", () => ({ getCloudflareContext, getDBFromContext: async () => { throw new Error("getDBFromContext unused in this test"); },
+  getCorpusDBFromContext: async () => { throw new Error("getCorpusDBFromContext unused in this test"); }, }));
 
 const { getEnv } = await import("../env");
 

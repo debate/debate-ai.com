@@ -16,7 +16,8 @@ import { RECORDING_RELEASE_VERSION } from "@debate-ai/webview/lib/privacy/record
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "user-1";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminEmails: () => ["admin@example.com"] }));
 

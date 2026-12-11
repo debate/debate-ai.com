@@ -15,7 +15,8 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let userId: string | null;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => userId }));
 
 const feedRoute = await import("@/app/api/organizations/blog/feed/route");

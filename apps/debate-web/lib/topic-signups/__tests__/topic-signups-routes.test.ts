@@ -15,7 +15,8 @@ import { TOPIC_SIGNUPS_DDL, resetEnsuredTopicSignupTables } from "@/lib/topic-si
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alice";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 
 const { GET, POST } = await import("@/app/api/topic-signups/route");

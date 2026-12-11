@@ -18,6 +18,7 @@ vi.mock("@/lib/auth/admin", () => ({
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => (key === "RESEND_API_KEY" ? "re_test" : undefined) }));
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}),
 }));
 vi.mock("@/lib/emails/notification-settings", () => ({
   filterEmailsForKind: async (_db: unknown, emails: string[]) => emails,

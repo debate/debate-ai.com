@@ -13,7 +13,15 @@ import * as schema from "@/lib/database/schema"
 import { freshDb, type DB } from "../helpers/db"
 
 let workerEnv: Record<string, unknown> | undefined
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => (workerEnv ? { env: workerEnv } : null) }))
+vi.mock("@/lib/database/context", () => ({
+  getCloudflareContext: () => (workerEnv ? { env: workerEnv } : null),
+  getDBFromContext: async () => {
+    throw new Error("getDBFromContext unused in this test")
+  },
+  getCorpusDBFromContext: async () => {
+    throw new Error("getCorpusDBFromContext unused in this test")
+  },
+}))
 
 const r2 = await import("../../src/lib/db-backup-r2")
 const { crc32 } = await import("../../src/lib/seven-zip")

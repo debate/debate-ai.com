@@ -16,7 +16,8 @@ let signedInAs: string | null = "judge";
 let isAdmin = false;
 let token: string | undefined = "site-session";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: isAdmin ? "admin@example.com" : null }) }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => (key === "TABROOM_SESSION_TOKEN" ? token : undefined) }));

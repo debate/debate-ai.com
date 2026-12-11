@@ -28,7 +28,8 @@ const bucket = {
 }
 let signedIn: { id: string; email: string } | null = null
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }))
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }))
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (signedIn ? { session: { id: "s", userId: signedIn.id }, user: { id: signedIn.id, name: "", email: signedIn.email } } : null),
 }))

@@ -15,7 +15,8 @@ import { openMatchToken } from "@debate-ai/practice-rounds/src/practice-partners
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "ana";
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/env", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/env")>()),
