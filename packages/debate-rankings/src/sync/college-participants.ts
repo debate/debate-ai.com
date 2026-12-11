@@ -1,8 +1,9 @@
 /**
  * @fileoverview College Debate Results (collegedebateresults.vercel.app) as a
- * source of who debated in college. The Greatest of All Time high school
- * lists give each debater one college point just for appearing there
- * (`hsAllTimeTeams`), whether or not they scored at the NDT.
+ * name-match catalog of who debated in college. High school GOAT scoring no
+ * longer awards a flat participation point from this list — college credit on
+ * those lists is real NDT championship/finish points only (`hsAllTimeTeams`).
+ * The catalog remains for sync/seed and D1 (`/api/rankings/college-participants`).
  *
  * The site's public JSON backend lists every debater it has results for
  * (2003-04 on, `GET /debaters`) and, per debater, the schools and seasons they
@@ -10,7 +11,7 @@
  * high school debater on each page load is not practical, so
  * `bun run sync-college-participants` queries it once and writes the debaters
  * whose name matches a high school debater to
- * `data/college-results-participants.json`, which the lists bundle.
+ * `data/college-results-participants.json`.
  * @module sync/college-participants
  */
 
