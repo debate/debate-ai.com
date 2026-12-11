@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { reclassifyUnsortedLectures } from "@/lib/videos/reclassify-unsorted-lectures";
 
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await reclassifyUnsortedLectures(db, {
       after: typeof body.after === "string" ? body.after : null,
       limit: typeof body.limit === "number" ? body.limit : undefined,

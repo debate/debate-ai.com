@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { busyResponse, isTransientRouteError } from "@/lib/api/route-errors";
 import {
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
   const styleParam = Number(searchParams.get("style"));
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const page = await listLibraryVideos(db, {
       q: searchParams.get("q"),
       style: searchParams.get("style") && Number.isFinite(styleParam) ? styleParam : null,
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await createLibraryVideo(db, videoId, patch);
     if (!result.ok) {
       return result.reason === "exists"

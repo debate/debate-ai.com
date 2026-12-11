@@ -95,6 +95,10 @@ vi.mock("@/lib/database/context", () => ({
     if (!dbAvailable) throw new Error("no binding");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (!dbAvailable) throw new Error("no binding");
+    return db;
+  },
 }));
 
 const { seedVideosIntoDb } = await import("../seed-videos-to-db");

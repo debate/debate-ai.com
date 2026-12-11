@@ -36,6 +36,7 @@ vi.mock("@/lib/auth/session", () => ({
 vi.mock("@/lib/database/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/database/context")>()),
   getDBFromContext: async () => access.db,
+  getCorpusDBFromContext: async () => access.db,
 }));
 
 const { POST: proposeChange } = await import("@/app/api/topic-starters/changes/route");

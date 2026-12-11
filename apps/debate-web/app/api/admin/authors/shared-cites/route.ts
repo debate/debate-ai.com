@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getCloudflareContext, getDBFromContext } from "@/lib/database/context";
+import { getCloudflareContext, getCorpusDBFromContext } from "@/lib/database/context";
 import {
   countAuthorsSharedCiteCards,
   ensureAuthorsSharedCitesSeeded,
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const textBucket = (getCloudflareContext()?.env?.CARD_TEXT as CardTextBucket | undefined) ?? null;
     const body = (await request.json().catch(() => ({}))) as { ensure?: boolean };
     const result = body.ensure
@@ -51,7 +51,7 @@ export async function GET() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const cards = await countAuthorsSharedCiteCards(db);
     return NextResponse.json({
       cards,

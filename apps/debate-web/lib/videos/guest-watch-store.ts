@@ -17,7 +17,7 @@
 import { sql } from "drizzle-orm";
 import { describeError } from "@/lib/database/errors";
 import { BENIGN_ALTER_ERROR } from "@/lib/database/migration-sql";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 

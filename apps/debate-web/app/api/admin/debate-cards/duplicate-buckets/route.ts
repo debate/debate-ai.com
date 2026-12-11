@@ -20,7 +20,7 @@ import {
   readDuplicateBucketStats,
   scanDuplicateBucketsPage,
 } from "@/lib/admin/card-duplicate-buckets";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getCardTextBucket } from "@/lib/search/card-text-store";
 
 export async function GET(request: NextRequest) {
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const stats = await readDuplicateBucketStats(db);
     return NextResponse.json(stats, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       : Number(body.threshold);
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const bucket = getCardTextBucket();
     const page = await scanDuplicateBucketsPage(db, bucket, afterId, limit, {
       reset,

@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { resolveProviderKey } from "@/lib/ai/provider-key";
 import {
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   const scope = isSpeechAnalysisScope(scopeParam) ? scopeParam : "goat";
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json({
       ...(await getSpeechAnalysisStats(db, scope)),
       ...keyStatus(req),
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     typeof body.videoId === "string" && body.videoId.trim() ? body.videoId.trim() : null;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await processSpeechAnalysisPage(db, providerKey, {
       scope,
       afterId,

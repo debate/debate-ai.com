@@ -34,7 +34,7 @@
  */
 
 import { type CardTextBucket, getCardTextBucket } from "@/lib/search/card-text-store";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { moveCardTextPage, moveCaselistDocHtmlPage } from "./card-text-migration";
 import { backfillCardBodyIndexPage } from "@/lib/search/card-body-fts";
 import { isD1Overloaded } from "@/lib/database/errors";
@@ -317,7 +317,7 @@ export async function runHourlyCardTextMove(): Promise<CardTextMoveRun | null> {
     console.warn("Hourly card text move skipped: no R2 bucket bound as CARD_TEXT.");
     return null;
   }
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const started = Date.now();
   const run = await runCardTextMove(db, bucket, { pauseMs: CRON_PAGE_PAUSE_MS });
   const left = DEFAULT_TIME_BUDGET_MS - (Date.now() - started);

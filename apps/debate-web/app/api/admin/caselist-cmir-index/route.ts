@@ -26,13 +26,13 @@ import {
   runCmirIndexBatch,
   setCmirIndexPaused,
 } from "@/lib/caselist/cmir-cache-index"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 export const GET = withRouteErrors("GET /api/admin/caselist-cmir-index", async (request: NextRequest) => {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  return NextResponse.json(await getCmirIndexStatus(await getDBFromContext()))
+  return NextResponse.json(await getCmirIndexStatus(await getCorpusDBFromContext()))
 })
 
 export const POST = withRouteErrors("POST /api/admin/caselist-cmir-index", async (request: NextRequest) => {
@@ -45,7 +45,7 @@ export const POST = withRouteErrors("POST /api/admin/caselist-cmir-index", async
     force?: unknown
   } | null
   const action = body?.action
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
 
   if (action === "batch") {
     const bucket = getCardTextBucket()

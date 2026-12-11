@@ -17,7 +17,10 @@ async function getUserTier(): Promise<never> {
 }
 
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => null }));
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}) }));
+vi.mock("@/lib/database/context", () => ({
+  getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}),
+}));
 vi.mock("@/lib/stripe/usage", () => ({
   getUserTier,
   consumeDailyUsage: async () => ({ allowed: true }),

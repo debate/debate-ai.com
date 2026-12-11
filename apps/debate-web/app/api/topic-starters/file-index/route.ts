@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes"
 import { getTopicStarterFileIndex } from "@/lib/topic-starters/file-index"
 import { withRouteErrors } from "@/lib/api/route-errors"
@@ -13,7 +13,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * @module app/api/topic-starters/file-index/route
  */
 export const GET = withRouteErrors("GET /api/topic-starters/file-index", async () => {
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   await ensureTopicStarterColumns(db)
   const index = await getTopicStarterFileIndex(db)
   return NextResponse.json(index, {

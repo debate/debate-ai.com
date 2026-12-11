@@ -13,7 +13,7 @@
  */
 
 import { and, eq } from "drizzle-orm";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { videoTranscripts } from "@/lib/database/schema";
 import type { TranscriptSnippet } from "@/lib/youtube/transcript";
 
@@ -23,7 +23,7 @@ export async function readCachedTranscript(
   lang: string,
 ): Promise<TranscriptSnippet[] | null> {
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [row] = await db
       .select({ snippets: videoTranscripts.snippets })
       .from(videoTranscripts)
@@ -56,7 +56,7 @@ export async function writeCachedTranscript(
   if (snippets.length === 0) return;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await db
       .insert(videoTranscripts)
       .values({ videoId, lang, snippets: JSON.stringify(snippets), fetchedAt: new Date() })

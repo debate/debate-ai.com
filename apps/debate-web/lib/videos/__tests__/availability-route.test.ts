@@ -23,6 +23,10 @@ vi.mock("@/lib/database/context", () => ({
     if (broken) throw new Error("d1 down");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (broken) throw new Error("d1 down");
+    return db;
+  },
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));

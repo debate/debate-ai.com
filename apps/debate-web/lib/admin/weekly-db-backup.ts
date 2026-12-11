@@ -14,7 +14,7 @@
  * @module lib/admin/weekly-db-backup
  */
 
-import { getDBFromContext } from "../database/context";
+import { getCorpusDBFromContext } from "../database/context";
 import { BACKUP_GROUPS, type BackupDb } from "./db-backup";
 import { createR2Backup, getBackupBucket, getBackupKv, type BackupResult } from "./db-backup-r2";
 
@@ -28,7 +28,7 @@ export async function runWeeklyDbBackup(now: Date = new Date()): Promise<BackupR
     console.warn("Weekly DB backup skipped: no R2 bucket bound as DB_BACKUPS.");
     return null;
   }
-  const db = (await getDBFromContext()) as unknown as BackupDb;
+  const db = (await getCorpusDBFromContext()) as unknown as BackupDb;
   const result = await createR2Backup(db, bucket, BACKUP_GROUPS, "weekly", now, getBackupKv());
   console.log(
     `Weekly DB backup stored ${result.backup.key} (${result.backup.size} bytes, ${result.stats.totalRows} rows` +

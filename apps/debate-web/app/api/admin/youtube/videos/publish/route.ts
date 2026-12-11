@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureRoundVideosTable } from "@/lib/youtube/round-videos-table";
 import { videos, youtubeRoundVideos } from "@/lib/database/schema";
 import { normalizeCategoryKey, publishedMsForDate, seasonYearForDate, stripTournamentYear } from "@debate-ai/videos/src/data/video-rows";
@@ -21,7 +21,7 @@ export async function POST() {
   const { canEditContent } = await getStaffAccess();
   if (!canEditContent) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureRoundVideosTable(db);
   const queued = await db.select().from(youtubeRoundVideos);
   let published = 0;

@@ -8,7 +8,7 @@
 import { NextResponse } from "next/server"
 import { isOpenSourcePath } from "@/lib/caselist/team-caselist"
 import { type CaselistFileBucket, readStoredTeamFileText } from "@/lib/caselist/team-caselist-sync"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { getCardTextBucket } from "@/lib/search/card-text-store"
 
 export async function GET(request: Request) {
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const bucket = getCardTextBucket() as unknown as CaselistFileBucket | null
   if (!bucket) return NextResponse.json({ error: "No R2 bucket bound" }, { status: 503 })
   try {
-    const stored = await readStoredTeamFileText(await getDBFromContext(), bucket, path)
+    const stored = await readStoredTeamFileText(await getCorpusDBFromContext(), bucket, path)
     if (!stored) return NextResponse.json({ error: "This file has not been synced" }, { status: 404 })
     return NextResponse.json(stored, { headers: { "Cache-Control": "public, max-age=3600" } })
   } catch (error) {

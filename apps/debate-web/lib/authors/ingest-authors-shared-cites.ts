@@ -12,7 +12,7 @@ import { like, sql } from "drizzle-orm";
 import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
 import { newImportId } from "@debate-ai/webview/lib/admin/import-log";
 import { recordCardImportBatch, writeDebateCardBatch } from "@/lib/admin/debate-card-import";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { debateCards } from "@/lib/database/schema";
 import type { CardTextBucket } from "@/lib/search/card-text-store";
 import { loadAuthorsSnapshot } from "./author-repository";

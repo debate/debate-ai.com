@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Applies `drizzle/*.sql` to the D1 database, once each, and fails the deploy
- * if any of them does not apply.
+ * Applies `drizzle/*.sql` and package migrations to each D1 database, once
+ * each, and fails the deploy if any of them does not apply.
  *
  * The shell loop this replaces —
  *
@@ -25,6 +25,9 @@
  *     apps/debate-web/lib/database/migration-sql.ts).
  *  3. Exits non-zero on any other error, stopping `npm run deploy` before it
  *     ships a build whose schema never landed.
+ *  4. Applies the same migration set to every database in
+ *     `D1_DATABASE_NAMES` (default: `debate-ai-db` and `debate-ai-db-corpus`)
+ *     so the app DB and the content corpus stay schema-aligned.
  *
  * Usage: bun run .github/scripts/migrate-d1.ts [--local] [--dry-run]
  */
@@ -35,6 +38,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BENIGN_ALTER_ERROR, planMigration } from "../../apps/debate-web/lib/database/migration-sql";
+import { d1DatabaseNamesForMigrate } from "../../apps/debate-web/lib/database/d1-roles";
 
 // This script lives in `.github/scripts`, not in the app whose migrations it
 // applies, so the app root is named explicitly rather than derived from its
@@ -62,12 +66,12 @@ const PACKAGE_MIGRATION_DIRS: Record<string, string> = {
   "debate-help-docs": join(REPO_ROOT, "packages/debate-help-docs/migrations"),
   "debate-rankings": join(REPO_ROOT, "packages/debate-rankings/migrations"),
 };
-const DATABASE = process.env.D1_DATABASE_NAME || "debate-ai-db";
 const TRACKING_TABLE = "_d1_applied_migrations";
 
 const args = new Set(process.argv.slice(2));
 const TARGET = args.has("--local") ? "--local" : "--remote";
 const DRY_RUN = args.has("--dry-run");
+const DATABASES = d1DatabaseNamesForMigrate();
 
 const scratch = mkdtempSync(join(tmpdir(), "d1-migrate-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
@@ -75,24 +79,6 @@ process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 interface Result {
   ok: boolean;
   output: string;
-}
-
-/** Runs wrangler, handing the failure back rather than throwing, for the caller to judge. */
-function wrangler(extraArgs: string[]): Result {
-  const argv = ["d1", "execute", DATABASE, TARGET, "--json", ...extraArgs];
-  try {
-    return { ok: true, output: execFileSync("wrangler", argv, { encoding: "utf8" }) };
-  } catch (error) {
-    const failure = error as { stdout?: string; stderr?: string };
-    return { ok: false, output: `${failure.stdout ?? ""}${failure.stderr ?? ""}` || String(error) };
-  }
-}
-
-function run(sql: string, file?: string): Result {
-  if (!file) return wrangler(["--command", sql]);
-  const path = join(scratch, file);
-  writeFileSync(path, sql);
-  return wrangler(["--file", path]);
 }
 
 function fail(message: string): never {
@@ -121,43 +107,6 @@ function failWrangler(label: string, output: string): never {
   fail(`${label}:\n${output}${authHint(output)}`);
 }
 
-function readApplied(): Set<string> {
-  const created = run(
-    `CREATE TABLE IF NOT EXISTS ${TRACKING_TABLE} (name text PRIMARY KEY NOT NULL, applied_at integer NOT NULL DEFAULT (unixepoch()))`,
-  );
-  if (!created.ok) failWrangler(`Could not create ${TRACKING_TABLE}`, created.output);
-
-  const listed = run(`SELECT name FROM ${TRACKING_TABLE}`);
-  if (!listed.ok) failWrangler(`Could not read ${TRACKING_TABLE}`, listed.output);
-
-  try {
-    const parsed = JSON.parse(listed.output.slice(listed.output.indexOf("[")));
-    return new Set<string>((parsed[0]?.results ?? []).map((row: { name: string }) => row.name));
-  } catch {
-    // A database that has never been migrated returns nothing parseable.
-    return new Set<string>();
-  }
-}
-
-function applyMigration(name: string): boolean {
-  const steps = planMigration(readFileSync(migrationPath(name), "utf8"));
-
-  for (const [index, step] of steps.entries()) {
-    // Batched runs go through a file; a lone column add through --command, so
-    // its "duplicate column name" can be judged on its own.
-    const result = step.tolerateDuplicateColumn
-      ? run(step.sql)
-      : run(`${step.sql};\n`, `${index}-${name.replace(/\//g, "__")}`);
-    if (result.ok) continue;
-    if (step.tolerateDuplicateColumn && BENIGN_ALTER_ERROR.test(result.output)) continue;
-
-    console.error(`\n✗ ${name} failed on:\n  ${step.sql.slice(0, 300)}\n${result.output}`);
-    return false;
-  }
-
-  return true;
-}
-
 /** A tracked migration name → its file: `0001_x.sql` or `<package>/0001_x.sql`. */
 function migrationPath(name: string): string {
   const slash = name.indexOf("/");
@@ -181,27 +130,94 @@ const migrations = [
   ...sqlFiles(MIGRATIONS_DIR),
   ...Object.entries(PACKAGE_MIGRATION_DIRS).flatMap(([pkg, dir]) => sqlFiles(dir).map((file) => `${pkg}/${file}`)),
 ];
-const applied = readApplied();
-const pending = migrations.filter((name) => !applied.has(name));
 
-console.log(
-  `${migrations.length} migrations, ${applied.size} already applied, ${pending.length} pending (${DATABASE} ${TARGET}).`,
-);
+function migrateDatabase(database: string): void {
+  /** Runs wrangler against this database. */
+  function wrangler(extraArgs: string[]): Result {
+    const argv = ["d1", "execute", database, TARGET, "--json", ...extraArgs];
+    try {
+      return { ok: true, output: execFileSync("wrangler", argv, { encoding: "utf8" }) };
+    } catch (error) {
+      const failure = error as { stdout?: string; stderr?: string };
+      return { ok: false, output: `${failure.stdout ?? ""}${failure.stderr ?? ""}` || String(error) };
+    }
+  }
 
-if (DRY_RUN) {
-  for (const name of pending) console.log(`  would apply ${name}`);
-  process.exit(0);
-}
+  function run(sql: string, file?: string): Result {
+    if (!file) return wrangler(["--command", sql]);
+    const path = join(scratch, `${database.replace(/[^\w.-]+/g, "_")}-${file}`);
+    writeFileSync(path, sql);
+    return wrangler(["--file", path]);
+  }
 
-for (const name of pending) {
-  process.stdout.write(`  ${name} … `);
-  if (!applyMigration(name)) process.exit(1);
+  function readApplied(): Set<string> {
+    const created = run(
+      `CREATE TABLE IF NOT EXISTS ${TRACKING_TABLE} (name text PRIMARY KEY NOT NULL, applied_at integer NOT NULL DEFAULT (unixepoch()))`,
+    );
+    if (!created.ok) failWrangler(`Could not create ${TRACKING_TABLE} on ${database}`, created.output);
 
-  const recorded = run(
-    `INSERT OR REPLACE INTO ${TRACKING_TABLE} (name, applied_at) VALUES ('${name}', unixepoch())`,
+    const listed = run(`SELECT name FROM ${TRACKING_TABLE}`);
+    if (!listed.ok) failWrangler(`Could not read ${TRACKING_TABLE} on ${database}`, listed.output);
+
+    try {
+      const parsed = JSON.parse(listed.output.slice(listed.output.indexOf("[")));
+      return new Set<string>((parsed[0]?.results ?? []).map((row: { name: string }) => row.name));
+    } catch {
+      // A database that has never been migrated returns nothing parseable.
+      return new Set<string>();
+    }
+  }
+
+  function applyMigration(name: string): boolean {
+    const steps = planMigration(readFileSync(migrationPath(name), "utf8"));
+
+    for (const [index, step] of steps.entries()) {
+      // Batched runs go through a file; a lone column add through --command, so
+      // its "duplicate column name" can be judged on its own.
+      const result = step.tolerateDuplicateColumn
+        ? run(step.sql)
+        : run(`${step.sql};\n`, `${index}-${name.replace(/\//g, "__")}`);
+      if (result.ok) continue;
+      if (step.tolerateDuplicateColumn && BENIGN_ALTER_ERROR.test(result.output)) continue;
+
+      console.error(`\n✗ ${database}: ${name} failed on:\n  ${step.sql.slice(0, 300)}\n${result.output}`);
+      return false;
+    }
+
+    return true;
+  }
+
+  const applied = readApplied();
+  const pending = migrations.filter((name) => !applied.has(name));
+
+  console.log(
+    `${migrations.length} migrations, ${applied.size} already applied, ${pending.length} pending (${database} ${TARGET}).`,
   );
-  if (!recorded.ok) failWrangler(`\n✗ applied ${name} but could not record it`, recorded.output);
-  console.log("ok");
+
+  if (DRY_RUN) {
+    for (const name of pending) console.log(`  would apply ${name}`);
+    return;
+  }
+
+  for (const name of pending) {
+    process.stdout.write(`  ${name} … `);
+    if (!applyMigration(name)) process.exit(1);
+
+    const recorded = run(
+      `INSERT OR REPLACE INTO ${TRACKING_TABLE} (name, applied_at) VALUES ('${name}', unixepoch())`,
+    );
+    if (!recorded.ok) failWrangler(`\n✗ applied ${name} on ${database} but could not record it`, recorded.output);
+    console.log("ok");
+  }
+
+  console.log(
+    pending.length
+      ? `Applied ${pending.length} migration(s) to ${database}.`
+      : `Schema up to date on ${database}.`,
+  );
 }
 
-console.log(pending.length ? `Applied ${pending.length} migration(s).` : "Schema up to date.");
+console.log(`Migrating ${DATABASES.length} D1 database(s): ${DATABASES.join(", ")}`);
+for (const database of DATABASES) {
+  migrateDatabase(database);
+}

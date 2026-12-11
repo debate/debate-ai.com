@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { stripTournamentYears } from "@/lib/videos/strip-tournament-years";
 
 /**
@@ -16,7 +16,7 @@ export async function POST() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await stripTournamentYears(db);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

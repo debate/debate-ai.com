@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getYouTubeStats } from "@/lib/videos/youtube-stats";
 
 /**
@@ -10,7 +10,7 @@ import { getYouTubeStats } from "@/lib/videos/youtube-stats";
  */
 export async function GET() {
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(await getYouTubeStats(db), {
       headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
     });

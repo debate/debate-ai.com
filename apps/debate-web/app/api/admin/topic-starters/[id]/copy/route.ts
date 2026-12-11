@@ -7,7 +7,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { TopicStarterChangeError, copyTopicStarterItem } from "@/lib/topic-starters/changes";
 
 /** Copies the item under `parentId` (a catalogue folder), or the top level when null. */
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
   const parentId = typeof body.parentId === "number" ? body.parentId : null;
   try {
-    const id = await copyTopicStarterItem(await getDBFromContext(), itemId, parentId);
+    const id = await copyTopicStarterItem(await getCorpusDBFromContext(), itemId, parentId);
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     if (error instanceof TopicStarterChangeError) {

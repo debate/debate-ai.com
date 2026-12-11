@@ -7,6 +7,9 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => {
     throw new Error("no database");
   },
+  getCorpusDBFromContext: async () => {
+    throw new Error("no database");
+  },
 }));
 
 async function repository() {

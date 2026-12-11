@@ -18,7 +18,7 @@ import {
   type ResponseAiCaselistEvidence,
   type ResponseAiCaselistHit,
 } from "@debate-ai/round/src/round/response-ai"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import {
   caselistTeamCites,
   caselistTeamPages,

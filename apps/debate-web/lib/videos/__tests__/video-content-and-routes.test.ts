@@ -24,6 +24,10 @@ vi.mock("@/lib/database/context", () => ({
     if (!db) throw new Error("no database");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (!db) throw new Error("no database");
+    return db;
+  },
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));

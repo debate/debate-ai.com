@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import {
   ensureGuestWatchTable,
   loadGuestWatchTotals,
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const limitParam = Number(new URL(request.url).searchParams.get("limit"));
   const limit = Number.isFinite(limitParam) ? limitParam : MAX_TOP_GUEST_IPS;
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureGuestWatchTable(db);
   const [totals, topGuests] = await Promise.all([
     loadGuestWatchTotals(db),

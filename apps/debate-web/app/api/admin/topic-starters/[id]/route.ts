@@ -15,7 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { parseTopicStarterChange, type TopicStarterChange } from "@debate-ai/reason-docs/lib/topic-starters/changes";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterItems } from "@/lib/database/schema";
 import { TopicStarterChangeError, applyTopicStarterChange } from "@/lib/topic-starters/changes";
 
@@ -32,7 +32,7 @@ async function staffItemId(params: Promise<{ id: string }>): Promise<number | Ne
 
 async function apply(change: TopicStarterChange): Promise<NextResponse | null> {
   try {
-    await applyTopicStarterChange(await getDBFromContext(), change);
+    await applyTopicStarterChange(await getCorpusDBFromContext(), change);
     return null;
   } catch (error) {
     if (error instanceof TopicStarterChangeError) {
@@ -76,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (failed) return failed;
   }
 
-  const [updated] = await (await getDBFromContext())
+  const [updated] = await (await getCorpusDBFromContext())
     .select()
     .from(topicStarterItems)
     .where(eq(topicStarterItems.id, itemId))

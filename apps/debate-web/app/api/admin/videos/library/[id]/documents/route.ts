@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isVideoDocumentKind } from "@debate-ai/videos";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   deleteVideoDocument,
@@ -79,7 +79,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const document = await saveVideoDocument(
       db,
       id,
@@ -120,7 +120,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const removed = await deleteVideoDocument(db, id, kind);
     if (!removed) {
       return NextResponse.json({ error: "No such document" }, { status: 404 });

@@ -1,6 +1,6 @@
 import { inArray, lt } from "drizzle-orm";
 import { getReuseCheckLogPurgeCutoff } from "@debate-ai/research-evidence";
-import { getDBFromContext } from "../database/context";
+import { getCorpusDBFromContext } from "../database/context";
 import { reuseCheckLog } from "../database/schema";
 
 /**
@@ -16,7 +16,7 @@ import { reuseCheckLog } from "../database/schema";
  * from the admin page via `POST /api/admin/evidence-reuse-check-log/purge`.
  */
 export async function purgeOldReuseCheckLogRows(nowMs: number = Date.now()) {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const cutoff = getReuseCheckLogPurgeCutoff(nowMs);
 
   const expired = await db
