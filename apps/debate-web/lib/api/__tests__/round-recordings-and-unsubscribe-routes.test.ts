@@ -44,6 +44,10 @@ vi.mock("@/lib/database/context", () => ({
     if (!db) throw new Error("no database");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (!db) throw new Error("no database");
+    return db;
+  },
 }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs,

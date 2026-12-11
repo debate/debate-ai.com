@@ -11,7 +11,8 @@ const resendState = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/env", () => ({ getEnv: () => undefined }));
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined, getDBFromContext: async () => ({}) }));
+vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined, getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}) }));
 vi.mock("resend", () => ({
   Resend: class {
     batch = {

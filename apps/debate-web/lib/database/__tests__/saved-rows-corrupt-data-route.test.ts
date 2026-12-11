@@ -27,6 +27,7 @@ const session = vi.hoisted(() => ({ userId: null as string | null }));
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@/lib/auth/session", () => ({

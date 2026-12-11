@@ -19,7 +19,8 @@ let sessionEmail = "alice@example.com";
 let sessionName = "Alice";
 let isAdmin = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs,
   getSession: async () =>

@@ -20,4 +20,5 @@ export const sessionMock = {
 
 export const contextMock = {
   getDBFromContext: async () => access.db,
+  getCorpusDBFromContext: async () => access.db,
 };

@@ -15,7 +15,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let session: { user: { id: string }; session: { activeOrganizationId: string | null } } | null;
 const addMember = vi.fn();
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 vi.mock("@/lib/auth", () => ({ getAuth: async () => ({ api: { addMember } }) }));
 

@@ -17,7 +17,8 @@ const state = vi.hoisted(() => ({
   fetchNpdlSeason: null as unknown as Mock<(season: string) => Promise<NpdlSeasonRankings>>,
 }));
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db,
+  getCorpusDBFromContext: async () => state.db }));
 vi.mock("@debate-ai/rankings/src/sync/sync-npdl-rankings", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   fetchNpdlSeason: (season: string) => state.fetchNpdlSeason(season),

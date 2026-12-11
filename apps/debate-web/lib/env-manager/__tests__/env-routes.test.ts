@@ -15,7 +15,8 @@ let db: ReturnType<typeof drizzle>;
 let isAdmin = true;
 const env: Record<string, string | undefined> = {};
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => undefined }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: isAdmin ? "admin@example.com" : null }) }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 

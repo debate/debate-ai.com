@@ -18,7 +18,8 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
 let sharedKeys: Record<string, string | undefined> = {};
 
-vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => null, getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => null, getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (signedInAs ? { user: { id: signedInAs } } : null),
 }));

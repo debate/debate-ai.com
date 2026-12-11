@@ -23,6 +23,10 @@ vi.mock("@/lib/database/context", () => ({
     if (dbBroken) throw new Error("D1 unavailable")
     return db
   },
+  getCorpusDBFromContext: async () => {
+    if (dbBroken) throw new Error("D1 unavailable")
+    return db
+  },
 }))
 vi.mock("@/lib/env", () => ({ getEnv: () => undefined }))
 vi.mock("@/lib/qwksearch/store", () => ({ loadConnection: async () => null }))

@@ -20,7 +20,8 @@ type Db = Awaited<ReturnType<typeof freshSchemaDb>>;
 let db: Db;
 const env: Record<string, string | undefined> = {};
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db, getCloudflareContext: () => undefined }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 
 const { POST } = await import("@/app/api/stripe/webhook/route");

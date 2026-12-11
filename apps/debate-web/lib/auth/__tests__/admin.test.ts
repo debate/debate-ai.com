@@ -10,14 +10,18 @@ vi.mock("../session", () => ({
     sessionEmail.value ? { user: { email: sessionEmail.value } } : null,
 }));
 
-vi.mock("../../database/context", () => ({
-  getCloudflareContext: () => undefined,
-  getDBFromContext: async () => ({
+vi.mock("../../database/context", () => {
+  const db = async () => ({
     select: () => ({
       from: () => ({ where: () => ({ limit: async () => moderatorRows.value }) }),
     }),
-  }),
-}));
+  });
+  return {
+    getCloudflareContext: () => undefined,
+    getDBFromContext: db,
+    getCorpusDBFromContext: db,
+  };
+});
 
 import { getAdminAccess, getAdminEmails, getStaffAccess, isAdminEmail, parseEmailList } from "../admin";
 

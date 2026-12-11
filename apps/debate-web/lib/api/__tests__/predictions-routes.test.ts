@@ -18,7 +18,8 @@ let signedInAs: string | null = "alex";
 let staff = false;
 let ratedTeam: { dataset: string; hash: string; name: string; school: string; rating: number } | null = null;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getStaffAccess: async () => ({ canEditContent: staff }) }));
 vi.mock("@debate-ai/webview/lib/predictions/ratings", () => ({ findRatedTeam: async () => ratedTeam }));

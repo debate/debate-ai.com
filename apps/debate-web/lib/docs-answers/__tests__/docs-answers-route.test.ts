@@ -15,7 +15,8 @@ const db = drizzle(createClient({ url: ":memory:" }), { schema });
 let signedInAs: string | null = null;
 let isStaff = false;
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getStaffAccess: async () => ({ canEditContent: isStaff }) }));
 
