@@ -17,7 +17,8 @@ const state = vi.hoisted(() => ({
   bucket: null as null | { get: (key: string) => Promise<{ arrayBuffer: () => Promise<ArrayBuffer> } | null> },
 }));
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}), getCloudflareContext: () => undefined }));
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => ({}),
+  getCorpusDBFromContext: async () => ({}), getCloudflareContext: () => undefined }));
 vi.mock("@/lib/caselist/team-caselist-sync", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/caselist/team-caselist-sync")>()),
   readStoredTeamCaselist: async () => {

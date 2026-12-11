@@ -36,6 +36,7 @@ let bucket = memoryBucket();
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => null }));
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
+  getCorpusDBFromContext: async () => db,
   getCloudflareContext: () => ({ env: { CARD_TEXT: bucket } }),
 }));
 // `/api/search` auto-seeds authors-ref Shared Cites when none exist; keep this

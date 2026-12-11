@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
 import { eq } from "drizzle-orm";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { videos } from "@/lib/database/schema";
 import { describeError } from "@/lib/database/errors";
@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await ensureTableColumns(db, videos);
     const [video] = await db.select().from(videos).where(eq(videos.videoId, id)).limit(1);
     if (!video) {
@@ -82,7 +82,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const previousHref = await watchPageHref(id);
     const video = await updateLibraryVideo(db, id, patch);
     if (!video) {
@@ -115,7 +115,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const removed = await deleteLibraryVideo(db, id, email);
     if (!removed) {
       return NextResponse.json({ error: "Video not found" }, { status: 404 });

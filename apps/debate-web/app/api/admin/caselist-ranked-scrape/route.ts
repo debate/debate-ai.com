@@ -18,13 +18,13 @@ import { openCaselistClient } from "@/lib/caselist/team-caselist"
 import { teamLookupKey } from "@/lib/caselist/team-caselist-sync"
 import { getRankedScrapeStatus, coolingTeamKeys, setRankedScrapePaused } from "@/lib/caselist/hourly-ranked-scrape"
 import { loadRankedScrapeQueue } from "@/lib/caselist/ranked-scrape-queue"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 
 export async function GET(request: NextRequest) {
   const access = await authorizeCardImport(request)
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const plan = await loadRankedScrapeQueue(db)
   const status = await getRankedScrapeStatus(db)
   const cooling = await coolingTeamKeys(db, Math.floor(Date.now() / 1000))
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   if (typeof body.paused !== "boolean") {
     return NextResponse.json({ error: "Send { paused: true | false }." }, { status: 400 })
   }
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   await setRankedScrapePaused(db, body.paused)
   return NextResponse.json({ paused: body.paused })
 }

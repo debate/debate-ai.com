@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm"
 import { CURRENT_SEASON } from "@debate-ai/research-evidence/src/caselist/caselist-config"
 import { loadRankingDataset, type RankingDatasetId } from "@debate-ai/rankings"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { caselistTeamPages } from "@/lib/database/schema"
 import { planRankedCaselistScrape, RANKED_SCRAPE_DATASETS, type RankedScrapePlan } from "./ranked-caselist-scrape"
 import { ensureCaselistTeamTables } from "./team-caselist-sync"

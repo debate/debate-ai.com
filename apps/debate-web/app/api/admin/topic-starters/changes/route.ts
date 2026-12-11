@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { listTopicStarterChanges } from "@/lib/topic-starters/changes";
 
 const STATUSES = ["pending", "approved", "rejected", "all"] as const;
@@ -16,6 +16,6 @@ export async function GET(request: NextRequest) {
   if (!canEditContent) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const raw = request.nextUrl.searchParams.get("status") ?? "pending";
   const status = (STATUSES as readonly string[]).includes(raw) ? (raw as (typeof STATUSES)[number]) : "pending";
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   return NextResponse.json({ changes: await listTopicStarterChanges(db, status) });
 }

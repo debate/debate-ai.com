@@ -17,7 +17,7 @@
  */
 import { type NextRequest, NextResponse } from "next/server";
 import { authorizeCardImport } from "@/lib/admin/debate-card-import";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   backfillCardFts,
@@ -37,7 +37,7 @@ const BODY_BACKFILL_MAX_ROWS = 500;
 export async function GET(request: NextRequest) {
   const access = await authorizeCardImport(request);
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   // `missingSortIndexes` names the sort/filter indexes the card search is
   // working around (see cardSortIndexes); empty once they are all built.
   return NextResponse.json({ ...(await cardFtsStatus(db)), missingSortIndexes: await missingCardSortIndexes(db) });
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Body must be JSON." }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   try {
     // Every index action also builds the sort indexes the search's
     // newest-first and "Most read" orders read from.

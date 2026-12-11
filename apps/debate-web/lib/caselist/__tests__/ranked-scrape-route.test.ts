@@ -13,7 +13,8 @@ const state = vi.hoisted(() => ({
   db: null as any,
 }))
 
-vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db, getCloudflareContext: () => undefined }))
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => state.db,
+  getCorpusDBFromContext: async () => state.db, getCloudflareContext: () => undefined }))
 vi.mock("@/lib/admin/debate-card-import", () => ({
   authorizeCardImport: async () => ({ allowed: state.allowed, actor: "admin" }),
 }))

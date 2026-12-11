@@ -16,7 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   getTranscriptScraperStats,
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(await getTranscriptScraperStats(db));
   } catch (error) {
     console.error("Failed to load transcript scraper stats:", describeError(error), error);
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
   const providerKey = generateSummaries ? resolveProviderKey(req) : null;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await scrapeTranscriptsPage(
       db,
       afterId,

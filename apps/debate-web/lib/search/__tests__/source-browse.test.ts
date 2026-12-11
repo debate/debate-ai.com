@@ -8,9 +8,10 @@ import { applySchema } from "@/lib/database/__tests__/schema-sql"
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: vi.fn(),
+  getCorpusDBFromContext: vi.fn(),
 }))
 
-import { getDBFromContext } from "@/lib/database/context"
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { loadSourceBrowsePage, listFeaturedSourceLinks } from "../source-browse"
 
 async function freshDb() {

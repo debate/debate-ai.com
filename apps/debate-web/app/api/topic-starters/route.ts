@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { asc, desc, eq } from "drizzle-orm"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { topicStarterItems } from "@/lib/database/schema"
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes"
 import { withRouteErrors } from "@/lib/api/route-errors"
@@ -21,7 +21,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * `indexOnly` so the client does not treat empty `content` as a loaded file.
  */
 export const GET = withRouteErrors("GET /api/topic-starters", async () => {
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   await ensureTopicStarterColumns(db)
   const rows = await db
     .select({

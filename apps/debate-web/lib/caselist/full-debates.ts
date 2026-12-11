@@ -8,7 +8,7 @@
  */
 
 import { inArray } from "drizzle-orm"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { caselistDocuments } from "@/lib/database/schema"
 import {
   datasetForCaselist,

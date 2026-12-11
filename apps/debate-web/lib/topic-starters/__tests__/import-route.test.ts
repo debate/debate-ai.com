@@ -23,6 +23,7 @@ vi.mock("@/lib/auth/admin", async (importOriginal) => ({
 vi.mock("@/lib/database/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/database/context")>()),
   getDBFromContext: async () => access.db,
+  getCorpusDBFromContext: async () => access.db,
 }));
 vi.mock("@debate-ai/reason-docs/lib/topic-starters/import", () => ({ docxToStoredCmir: async () => "H4sCMIR" }));
 vi.mock("@debate-ai/card-parser", async (importOriginal) => ({

@@ -25,7 +25,7 @@ import {
   qwkSearchClient,
   readCardSourceStats,
 } from "@/lib/admin/card-source-extraction";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getEnv } from "@/lib/env";
 import { getCardTextBucket } from "@/lib/search/card-text-store";
 
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const params = request.nextUrl.searchParams;
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const stats = await readCardSourceStats(db, parseFilter(params.get("year"), params.get("event")));
     return NextResponse.json(stats, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   const limit = Math.min(MAX_PAGE_ROWS, Math.max(1, Math.trunc(Number(body.limit) || DEFAULT_PAGE_ROWS)));
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const qwk = qwkSearchClient(qwksearchOrigin(getEnv("QWKSEARCH_ORIGIN")), {
       apiKey: getEnv("QWKSEARCH_API_KEY")?.trim() || undefined,
     });

@@ -7,7 +7,7 @@
  */
 import { NextResponse } from "next/server"
 import { extractResponseAiKeywords } from "@debate-ai/round/src/round/response-ai"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { lookupSimilarAffResponses } from "@/lib/caselist/similar-aff-responses"
 import { describeError } from "@/lib/database/errors"
 
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   const keywords = extractResponseAiKeywords(q, 10)
 
   try {
-    const db = await getDBFromContext()
+    const db = await getCorpusDBFromContext()
     const evidence = await lookupSimilarAffResponses(db, {
       keywords: keywords.length > 0 ? keywords : q.split(/\s+/).filter(Boolean),
       topN: Number.isFinite(topN) ? topN : 5,

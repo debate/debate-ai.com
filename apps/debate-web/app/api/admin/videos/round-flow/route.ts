@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
 import { getUserId } from "@/lib/auth/session";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import { sharedProviderKey } from "@/lib/videos/transcript-scraper";
 import { getRoundFlowStats, runRoundFlowOnce, setRoundFlowPaused } from "@/lib/videos/hourly-round-flow";
@@ -25,7 +25,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json({
       ...(await getRoundFlowStats(db)),
       aiConfigured: sharedProviderKey() !== null,
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   const action = body.action === "pause" || body.action === "resume" ? body.action : "run";
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     if (action !== "run") {
       await setRoundFlowPaused(db, action === "pause");
       return NextResponse.json({ ok: true, paused: action === "pause" });

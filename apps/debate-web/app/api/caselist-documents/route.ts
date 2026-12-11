@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { caselistDocuments } from "@/lib/database/schema";
 import { hydrateCaselistDocHtml } from "@/lib/search/card-text-store";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     if (!Number.isInteger(id) || id <= 0) {
       return NextResponse.json({ error: "Invalid document id" }, { status: 400 });
     }
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [row] = await db
       .select({
         id: caselistDocuments.id,
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     conditions.length === 0 ? undefined : conditions.length === 1 ? conditions[0] : and(...conditions);
   const pageSize = recent && conditions.length === 0 ? Math.min(Math.max(1, limit || 1), 20) : limit;
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
 
   const stored = await db
     .select({

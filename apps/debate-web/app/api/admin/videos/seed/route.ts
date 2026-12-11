@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { count, max } from "drizzle-orm";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { videos } from "@/lib/database/schema";
 import { seedVideosIntoDb } from "@/lib/videos/seed-videos-to-db";
 
@@ -25,7 +25,7 @@ export async function POST() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const result = await seedVideosIntoDb(db);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
@@ -54,7 +54,7 @@ export async function GET() {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     const [row] = await db
       .select({ rows: count(), lastSeededAt: max(videos.updatedAt) })
       .from(videos);

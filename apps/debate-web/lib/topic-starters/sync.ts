@@ -46,7 +46,7 @@ import { TOPIC_STARTER_FORMATS } from "@debate-ai/reason-docs/lib/topic-starters
 import { docxToStoredCmir } from "@debate-ai/reason-docs/lib/topic-starters/import";
 import { findTopicByCode } from "@debate-ai/reason-docs/lib/reason-docs/topic-codes";
 import { openCaselistClient } from "@/lib/caselist/team-caselist";
-import { getDBFromContext } from "@/lib/database/context";
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterImports, topicStarterItems, type TopicStarterImportRow } from "@/lib/database/schema";
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes";
 import { refreshTopicStarterFileIndexQuietly } from "@/lib/topic-starters/file-index";
@@ -187,7 +187,7 @@ export async function startTopicStarterSync(request: TopicStarterSyncRequest): P
     );
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTable(db);
 
   const key = topicStarterImportKey(caselist.slug, archive.fileName);
@@ -241,7 +241,7 @@ export async function startTopicStarterSync(request: TopicStarterSyncRequest): P
 
 /** Reads one job by id. */
 export async function getTopicStarterImport(id: string): Promise<TopicStarterImportRow | null> {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTable(db);
   const [row] = await db.select().from(topicStarterImports).where(eq(topicStarterImports.id, id)).limit(1);
   return row ?? null;
@@ -249,7 +249,7 @@ export async function getTopicStarterImport(id: string): Promise<TopicStarterImp
 
 /** Reads the newest jobs, for the panel when it does not know an id. */
 export async function listTopicStarterImports(limit = 10): Promise<TopicStarterImportRow[]> {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTable(db);
   return db.select().from(topicStarterImports).orderBy(desc(topicStarterImports.createdAt)).limit(limit);
 }
@@ -281,7 +281,7 @@ type JobPatch = Partial<Omit<TopicStarterImportRow, "failures">> & { failures?: 
  * @returns The job row after the pass.
  */
 export async function processTopicStarterImport(id: string): Promise<TopicStarterImportRow> {
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTable(db);
   const job = await getTopicStarterImport(id);
   if (!job) throw new Error(`Unknown Topic Starter sync ${id}.`);

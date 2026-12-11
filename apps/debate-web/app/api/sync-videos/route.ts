@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getAdminAccess } from "@/lib/auth/admin"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { resyncYouTubeRounds } from "@/lib/youtube/resync-rounds"
 import { resyncVideoViewCounts } from "@/lib/videos/resync-view-counts"
 
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const rounds = await resyncYouTubeRounds(email, publishedAfter)
     // Only after the queue is refreshed: the view-count pass reads both
     // tables, so running it second lets it cover anything just ingested.
-    const db = await getDBFromContext()
+    const db = await getCorpusDBFromContext()
     const viewCounts = await resyncVideoViewCounts(db)
 
     return NextResponse.json({ ok: true, rounds, viewCounts })

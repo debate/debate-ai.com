@@ -9,7 +9,7 @@
  * search box degrades to a plain input.
  */
 import { type NextRequest, NextResponse } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { autocompleteCardTerms, ensureCardFts } from "@/lib/search/card-fts";
 
 const DEFAULT_LIMIT = 8;
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_LIMIT) : DEFAULT_LIMIT;
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     if (!(await ensureCardFts(db))) return NextResponse.json({ query, suggestions: [] });
     const suggestions = await autocompleteCardTerms(db, query, limit);
     // The vocabulary only moves when cards are imported; a few minutes of

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { describeError } from "@/lib/database/errors";
 import {
   BACKUP_GROUP_LABELS,
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   const groups = parseBackupGroups(Array.isArray(body.groups) ? body.groups.map(String) : null);
 
   try {
-    const db = (await getDBFromContext()) as unknown as BackupDb;
+    const db = (await getCorpusDBFromContext()) as unknown as BackupDb;
     const result = await createR2Backup(db, bucket, groups, "manual", new Date(), getBackupKv());
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

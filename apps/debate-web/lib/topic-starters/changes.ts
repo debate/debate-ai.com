@@ -30,7 +30,7 @@ import {
 } from "@debate-ai/reason-docs/lib/topic-starters/changes";
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { effectiveTopicCodes, filterItemsByTopic } from "@debate-ai/reason-docs/lib/topic-starters/topic-scope";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 import { refreshTopicStarterFileIndexQuietly } from "@/lib/topic-starters/file-index";

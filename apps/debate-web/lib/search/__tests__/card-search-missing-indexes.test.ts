@@ -37,6 +37,7 @@ const state = vi.hoisted(() => ({ db: null as unknown, queries: [] as Array<{ qu
 vi.mock("@/lib/auth/session", () => ({ getUserId: async () => null }));
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => state.db,
+  getCorpusDBFromContext: async () => state.db,
   getCloudflareContext: () => undefined,
 }));
 vi.mock("@/lib/stripe/usage", () => ({

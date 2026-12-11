@@ -23,6 +23,10 @@ vi.mock("@/lib/database/context", () => ({
     if (dbFails) throw new Error("D1 unavailable");
     return db;
   },
+  getCorpusDBFromContext: async () => {
+    if (dbFails) throw new Error("D1 unavailable");
+    return db;
+  },
 }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (sessionEmail ? { user: { email: sessionEmail } } : null),

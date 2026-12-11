@@ -16,7 +16,7 @@ import { caselistDocumentToCardRows } from "@debate-ai/research-evidence/src/cas
 import { parseCaselistSlug } from "@debate-ai/research-evidence/src/caselist/caselist-config"
 import { inArray } from "drizzle-orm"
 import { recordCardImportBatch, writeDebateCardBatch } from "@/lib/admin/debate-card-import"
-import type { getDBFromContext } from "@/lib/database/context"
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
 import { caselistDocuments, type CaselistDocumentRow } from "@/lib/database/schema"
 import { hydrateCaselistDocHtml, type CardTextBucket } from "@/lib/search/card-text-store"
 import { newImportId } from "@debate-ai/webview/lib/admin/import-log"

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureRoundVideosTable } from "@/lib/youtube/round-videos-table";
 import { youtubeRoundVideos } from "@/lib/database/schema";
 import {
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Send at most ${MAX_DETECT_IDS} videos per request.` }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureRoundVideosTable(db);
   const rows: QueueVideo[] = await db
     .select({ id: youtubeRoundVideos.id, title: youtubeRoundVideos.title, channel: youtubeRoundVideos.channel, description: youtubeRoundVideos.description, style: youtubeRoundVideos.style, category: youtubeRoundVideos.category })

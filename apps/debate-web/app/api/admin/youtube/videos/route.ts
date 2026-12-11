@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { listPendingRoundVideos } from "@/lib/youtube/admin-round-videos";
 
 /**
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   const { searchParams } = new URL(req.url);
   const styleParam = Number(searchParams.get("style"));
 

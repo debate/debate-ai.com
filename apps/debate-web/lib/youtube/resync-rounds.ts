@@ -29,7 +29,7 @@ import {
   forcedLectureCategory,
   isMockTrialRound,
 } from "@debate-ai/videos/src/data/lecture-classifier";
-import { getDBFromContext } from "../database/context";
+import { getCorpusDBFromContext } from "../database/context";
 import { describeError, retryD1Transient } from "../database/errors";
 import { chunkStatements } from "../database/query-budget";
 import { findPublishedVideoIds } from "../videos/publish-round-video";
@@ -124,7 +124,7 @@ export async function resyncYouTubeRounds(
   // touching deployed code.
   const cutoff = publishedAfterDate ?? publishedAfter;
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   // `youtube_channels.title` postdates the table; add it before the select()
   // below names it. See lib/database/ensure-columns.ts.
   await ensureTableColumns(db, youtubeChannels);

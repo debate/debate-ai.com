@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { TopicStarterChangeError, reviewTopicStarterChange } from "@/lib/topic-starters/changes";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'decision must be "approve" or "reject".' }, { status: 400 });
   }
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   try {
     const change = await reviewTopicStarterChange(db, changeId, body.decision, email);
     return NextResponse.json({ change });

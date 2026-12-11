@@ -15,7 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format";
 import { getStaffAccess } from "@/lib/auth/admin";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { topicStarterItems } from "@/lib/database/schema";
 import { ensureTopicStarterColumns } from "@/lib/topic-starters/changes";
 import { getSession } from "@/lib/auth/session";
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   const title = body.title?.trim();
   if (!title) return NextResponse.json({ error: "A title is required." }, { status: 400 });
 
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   await ensureTopicStarterColumns(db);
   const parentId = typeof body.parentId === "number" ? body.parentId : null;
   if (parentId != null) {

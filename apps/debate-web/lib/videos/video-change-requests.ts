@@ -12,7 +12,7 @@
 import { inArray } from "drizzle-orm";
 import { isLectureCategory } from "@debate-ai/videos/src/data/lecture-classifier";
 import { notifications, staffRoles, user } from "@/lib/database/schema";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 import type { LibraryVideoPatch } from "./admin-library";
 
 /**

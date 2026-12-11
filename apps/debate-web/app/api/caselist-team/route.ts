@@ -14,7 +14,7 @@ import { NextResponse } from "next/server"
 import { CaselistApiError } from "@debate-ai/research-evidence/src/caselist/caselist-api"
 import { emptyPayload, lookupTeamCaselist, openCaselistClient } from "@/lib/caselist/team-caselist"
 import { readStoredTeamCaselist } from "@/lib/caselist/team-caselist-sync"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 
 const CACHE_SECONDS = 6 * 60 * 60
 
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "dataset, school and team are required" }, { status: 400 })
   }
 
-  const stored = await readStoredTeamCaselist(await getDBFromContext(), { dataset, school, team }).catch((error) => {
+  const stored = await readStoredTeamCaselist(await getCorpusDBFromContext(), { dataset, school, team }).catch((error) => {
     console.warn(`caselist-team stored lookup failed for ${school} ${team}:`, error)
     return null
   })

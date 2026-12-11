@@ -1,6 +1,6 @@
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getUserId } from "@/lib/auth/session";
-import { getDBFromContext, getVisitorRequestMeta } from "@/lib/database/context";
+import { getCorpusDBFromContext, getVisitorRequestMeta } from "@/lib/database/context";
 import { handleGuestWatchBeaconPost } from "@/lib/videos/guest-watch-beacon-handler";
 
 /**
@@ -22,7 +22,7 @@ import { handleGuestWatchBeaconPost } from "@/lib/videos/guest-watch-beacon-hand
  */
 export const POST = withRouteErrors("POST /api/videos/watch-beacon", async (request: Request) => {
   const userId = await getUserId().catch(() => null);
-  const db = await getDBFromContext();
+  const db = await getCorpusDBFromContext();
   return handleGuestWatchBeaconPost(request, {
     userId,
     db,

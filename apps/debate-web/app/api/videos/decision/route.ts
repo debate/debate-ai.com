@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { videos } from "@/lib/database/schema";
 import { tabroomFetch } from "@/lib/judge-paradigms/tabroom";
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   if (cached) return respond(cached, true);
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await ensureTableColumns(db, videos).catch(() => undefined);
     const [row] = await db
       .select({

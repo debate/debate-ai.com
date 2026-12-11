@@ -15,6 +15,9 @@ vi.mock("@/lib/database/context", () => ({
   getDBFromContext: () => {
     throw new Error("no database in tests");
   },
+  getCorpusDBFromContext: () => {
+    throw new Error("no database in tests");
+  },
 }));
 
 /** Copied from `rounds-college.json` (descriptions shortened). */

@@ -16,7 +16,7 @@ import {
   MAX_GUEST_WATCH_DELTA_SECONDS,
   recordGuestVideoWatch,
 } from "@/lib/videos/guest-watch-store";
-import type { getDBFromContext } from "@/lib/database/context";
+import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 

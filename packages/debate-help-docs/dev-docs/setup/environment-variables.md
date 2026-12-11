@@ -124,6 +124,7 @@ Opt-in and fail-open: with either key missing the gate never runs (`lib/turnstil
 | --- | --- | --- | --- |
 | `D1_SESSION_MODE` | D1 Sessions API mode: `auto` (default), `primary`, `unconstrained`, or `off` to bypass it. Can be changed in the dashboard without a redeploy. | `lib/database/d1-session.ts`, `worker/index.ts` | Optional |
 | `D1_SESSION_DEBUG` | When set, responses carry `x-d1-served-by-region` / `-primary` headers. | `worker/index.ts` | Optional |
+| `D1_USE_CORPUS` | When `true`/`1`/`yes`/`on`, content helpers (`getCorpusDBFromContext`) use binding `debate_db_corpus` (`debate-ai-db-corpus`) instead of `debate_db`. Leave unset until the corpus DB has schema + copied content. | `lib/database/d1-roles.ts`, `worker/index.ts` | Optional; required for ~20GB capacity after cutover |
 
 ## Analytics and docs (client, build-time)
 
@@ -145,7 +146,8 @@ Opt-in and fail-open: with either key missing the gate never runs (`lib/turnstil
 | `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_DATABASE_ID` / `CLOUDFLARE_D1_TOKEN` | Credentials for `db:push:d1` (`DRIZZLE_TARGET=d1`). | `drizzle.config.ts` |
 | `CLOUDFLARE_API_TOKEN` (preferred) or `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL`, plus `CLOUDFLARE_ACCOUNT_ID` | Wrangler auth in the deploy workflow (GitHub secrets). Token: API Token with D1 Edit + Workers Scripts Edit + R2 Edit. Legacy key: Global API Key (37 hex chars) + login email — never put an API Token in `CLOUDFLARE_API_KEY`. Locally, `wrangler login` replaces them. See [deploy.md](./deploy.md#6-continuous-deployment-optional). | `.github/workflows/cloudflare-workers-deploy.yml`, `.github/scripts/configure-cloudflare-auth.sh` |
 | `REQUIRE_TESTS_TO_DEPLOY` | GitHub repository *variable* (not a secret). `true` makes a failing test stop the deploy; unset or anything else lets the deploy continue with a warning. Default off. | `.github/workflows/cloudflare-workers-deploy.yml` |
-| `D1_DATABASE_NAME` | Database name for the migration and row-count scripts. Default `debate-ai-db`. | `.github/scripts/migrate-d1.ts`, `.github/scripts/watch-counts.ts` |
+| `D1_DATABASE_NAME` | Single-database override for migrate/seed scripts. | `.github/scripts/migrate-d1.ts`, `.github/scripts/watch-counts.ts` |
+| `D1_DATABASE_NAMES` | Comma/space-separated D1 names for `db:migrate:d1`. Default `debate-ai-db debate-ai-db-corpus`. | `.github/scripts/migrate-d1.ts` |
 | `DEPLOY_UPLOAD_ATTEMPTS` | Retry count for `deploy:upload` (`wrangler versions upload`). | `.github/scripts/deploy-upload.mjs` |
 | `DEBATE_CARDS_ENDPOINT` / `DEBATE_ADMIN_COOKIE` | Target endpoint and admin cookie for the `debate-cards-upload` CLI (with `CARD_IMPORT_TOKEN`). | `packages/debate-search-evidence/src/lib/parquet-upload-cli-options.ts` |
 | `GITHUB_TOKEN` | GitHub API access in release workflows; on the Worker, a fallback source for the "last updated" date in the page Info button on `/docs` pages when the build had no full Git history (normally the date comes from Git at build time, `lib/mdx/git-last-modified.ts`, which fetches the history itself when the build clone is shallow). | `.github/workflows/*`, `packages/debate-help-docs/routes/docs-page.tsx` |

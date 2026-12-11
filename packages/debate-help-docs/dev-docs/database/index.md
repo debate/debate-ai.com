@@ -1,12 +1,23 @@
 ---
 title: Database
-description: The tables in the app's D1 database, column by column
+description: The tables in the app's D1 databases, column by column
 ---
 
 # Database
 
-The app runs on one Cloudflare D1 database (`debate-ai-db`, binding `debate_db`); locally the
-same schema runs on SQLite through libSQL. Its tables are documented on two pages:
+The app runs on **two** Cloudflare D1 databases that share one schema:
+
+| Database | Binding | What lives there after cutover |
+| --- | --- | --- |
+| `debate-ai-db` | `debate_db` | Auth, accounts, settings, saved tools, forums, billing, … |
+| `debate-ai-db-corpus` | `debate_db_corpus` | Shared content: videos, debate cards (+ FTS), caselist, sync/import history |
+
+Locally the same schema runs on SQLite through libSQL / Miniflare. Until Worker var
+`D1_USE_CORPUS` is set, corpus helpers still resolve to `debate_db` — see
+[Deploy → Second D1 / corpus cutover](../setup/deploy.md#second-d1--corpus-cutover) and
+`apps/debate-web/lib/database/d1-roles.ts`.
+
+Tables are documented on two pages:
 
 | Page | What it covers |
 | --- | --- |
@@ -18,4 +29,5 @@ How the tables reach a database is in [Deploy](../setup/deploy.md#create-the-sch
 ## Keeping it current
 
 These pages are not regenerated from `schema.ts`. When you add or change a table in `schema.ts`
-or a package migration, update its entry here in the same change.
+or a package migration, update its entry here in the same change. If the table is shared content
+(videos/cards/caselist growth), add it to `CORPUS_TABLES` in `lib/database/d1-roles.ts` as well.

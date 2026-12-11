@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext } from "@/lib/database/context"
 import { debateCards } from "@/lib/database/schema"
 import { getSession } from "@/lib/auth/session"
 import { annotateCard, annotationCardHash, readSavedAnnotations } from "@/lib/evidence-reuse-check/card-annotation"
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   const cardId = Number(body.cardId)
   if (!Number.isSafeInteger(cardId) || cardId <= 0) return error("`cardId` must be a positive integer.", 400)
 
-  const db = await getDBFromContext()
+  const db = await getCorpusDBFromContext()
   const [stored] = await db
     .select({
       tag: debateCards.tag,

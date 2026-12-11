@@ -12,7 +12,7 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import type { ImageConfig } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
-import { getDBFromContext, runWithContext } from "../lib/database/context";
+import { getCorpusDBFromContext, getDBFromContext, runWithContext } from "../lib/database/context";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
 import { getUserId } from "../lib/auth/session";
 import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
@@ -72,6 +72,13 @@ interface Env extends TurnstileEnv {
     };
   };
   debate_db: D1Database;
+  // Shared content corpus (videos/cards/caselist). Bound in wrangler.jsonc;
+  // live routing waits on D1_USE_CORPUS — see lib/database/d1-roles.ts.
+  debate_db_corpus?: D1Database;
+  // When truthy, getCorpusDBFromContext() / getDBFromContext("corpus") use
+  // debate_db_corpus instead of debate_db. Set only after corpus schema + data
+  // copy are verified.
+  D1_USE_CORPUS?: string;
   // Content-table SQL backups (lib/admin/db-backup-r2.ts), bound in wrangler.jsonc.
   DB_BACKUPS?: unknown;
   // `.sql.7z` copies of those backups (lib/admin/db-backup-r2.ts).
@@ -527,7 +534,7 @@ const worker = {
     // request never builds for a large corpus (lib/search/card-search-maintenance.ts).
     ctx.waitUntil(
       runWithPrimaryD1Session(() =>
-        runWithContext(env, async () => maintainCardSearchIndexes(await getDBFromContext())),
+        runWithContext(env, async () => maintainCardSearchIndexes(await getCorpusDBFromContext())),
       ).catch((error) => {
         console.error("Scheduled card search index maintenance failed:", describeError(error), error);
       }),

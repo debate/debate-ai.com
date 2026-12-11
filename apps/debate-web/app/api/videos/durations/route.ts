@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDBFromContext } from "@/lib/database/context";
+import { getCorpusDBFromContext } from "@/lib/database/context";
 import { getVideoDurations, MAX_DURATION_IDS } from "@/lib/videos/backfill-video-durations";
 
 /**
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     return NextResponse.json(
       { durations: await getVideoDurations(db, ids) },
       { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=3600" } },

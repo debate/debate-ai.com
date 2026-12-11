@@ -13,7 +13,7 @@
  */
 import { and, asc, count, desc, eq, like, ne, or, sql, type SQL } from "drizzle-orm";
 import type { AuthorRecord, AuthorsDataset, CitationRecord } from "@debate-ai/help-docs/lib/authors/types";
-import { getCloudflareContext, getDBFromContext } from "@/lib/database/context";
+import { getCloudflareContext, getCorpusDBFromContext } from "@/lib/database/context";
 import { authors, citationAuthors, citations } from "@/lib/database/schema";
 import {
   compareCards,
@@ -227,7 +227,7 @@ async function profileFromDb(db: any, slug: string): Promise<AuthorProfile | nul
 /** Reads from SQL; `undefined` when the tables are unavailable, `null` when SQL answered "no such author". */
 async function fromSql<T>(read: (db: any) => Promise<T>): Promise<T | undefined> {
   try {
-    const db = await getDBFromContext();
+    const db = await getCorpusDBFromContext();
     await ensureAuthorTables(db);
     return await read(db);
   } catch (error) {
