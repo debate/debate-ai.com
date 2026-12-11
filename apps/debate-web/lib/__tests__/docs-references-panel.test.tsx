@@ -67,12 +67,42 @@ let root: Root
 let host: HTMLDivElement
 
 const originalWidth = window.innerWidth
+/** Viewport width the dock `matchMedia` and `innerWidth` shims share. */
+let viewportWidth = originalWidth
+const mediaListeners = new Set<() => void>()
+
 const setWindowWidth = (width: number) => {
+  viewportWidth = width
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width })
+  // jsdom 31.1+ evaluates CSS media queries against a fixed 1024px screen, so
+  // redefining innerWidth alone does not undock; drive matchMedia from this.
+  for (const listener of mediaListeners) listener()
 }
 
 beforeEach(() => {
   localStorage.clear()
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
+  mediaListeners.clear()
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const min = /\(min-width:\s*(\d+)px\)/.exec(query)
+    return {
+      get matches() {
+        return min ? viewportWidth >= Number(min[1]) : false
+      },
+      media: query,
+      addEventListener: (_type: string, listener: EventListener) => {
+        mediaListeners.add(listener as () => void)
+      },
+      removeEventListener: (_type: string, listener: EventListener) => {
+        mediaListeners.delete(listener as () => void)
+      },
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+      onchange: null,
+    }
+  })
   setWindowWidth(1440)
   container = document.createElement("div")
   container.className = "synergy-slayer-doc"
@@ -89,6 +119,8 @@ afterEach(() => {
   container.remove()
   host.remove()
   setWindowWidth(originalWidth)
+  mediaListeners.clear()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
@@ -186,7 +218,18 @@ describe("docked References panel", () => {
     })
   const pointer = async (type: string, clientX: number) =>
     act(async () => {
-      handle().dispatchEvent(new MouseEvent(type, { clientX, button: 0, bubbles: true, cancelable: true }))
+      // PointerEvent + pointerId 1: jsdom 31.1+ rejects setPointerCapture on
+      // MouseEvent's missing/0 id ("No active pointer with the given id").
+      handle().dispatchEvent(
+        new PointerEvent(type, {
+          clientX,
+          button: 0,
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: "mouse",
+        }),
+      )
     })
 
   it("docks beside the page on a wide window: no drawer, the page gets room and the outline is hidden", async () => {
