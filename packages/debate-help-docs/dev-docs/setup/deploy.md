@@ -136,9 +136,11 @@ each database UUID in turn when bootstrapping both.
 `_d1_applied_migrations`. When a database has no `user` table it first applies every
 `schema.ts` CREATE (`lib/database/schema-bootstrap.ts`) so ALTER / UPDATE migrations have
 tables to attach to — required for empty corpus D1, skipped on the already-populated app DB.
-It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates `ALTER TABLE … ADD COLUMN`
-so a partly migrated database still converges, and it exits non-zero on any other error so a
-deploy stops before shipping code whose schema did not land.
+drizzle-kit export ends each CREATE with `;`; bootstrap strips that before joining batches for
+wrangler `--file` (otherwise `;;` empty splits fail remote D1 with "SQL code did not contain a
+statement"). It rewrites `CREATE` statements to `IF NOT EXISTS` and isolates
+`ALTER TABLE … ADD COLUMN` so a partly migrated database still converges, and it exits
+non-zero on any other error so a deploy stops before shipping code whose schema did not land.
 
 | Flag / variable | Effect |
 | --- | --- |

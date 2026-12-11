@@ -45,7 +45,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BENIGN_ALTER_ERROR, planMigration } from "../../apps/debate-web/lib/database/migration-sql";
 import { d1DatabaseNamesForMigrate } from "../../apps/debate-web/lib/database/d1-roles";
-import { schemaBootstrapSteps } from "../../apps/debate-web/lib/database/schema-bootstrap";
+import {
+  SCHEMA_BOOTSTRAP_BATCH,
+  formatSchemaBootstrapBatches,
+  schemaBootstrapSteps,
+} from "../../apps/debate-web/lib/database/schema-bootstrap";
 
 // This script lives in `.github/scripts`, not in the app whose migrations it
 // applies, so the app root is named explicitly rather than derived from its
@@ -196,15 +200,16 @@ async function migrateDatabase(database: string): Promise<void> {
    */
   async function bootstrapSchema(): Promise<void> {
     const steps = await schemaBootstrapSteps();
-    const BATCH = 40;
-    console.log(`  bootstrapping schema.ts (${steps.length} statements) …`);
-    for (let offset = 0; offset < steps.length; offset += BATCH) {
-      const batch = steps.slice(offset, offset + BATCH);
-      const sql = `${batch.join(";\n")};\n`;
+    const files = formatSchemaBootstrapBatches(steps, SCHEMA_BOOTSTRAP_BATCH);
+    console.log(`  bootstrapping schema.ts (${steps.length} statements in ${files.length} batch(es)) …`);
+    for (const [index, sql] of files.entries()) {
+      const offset = index * SCHEMA_BOOTSTRAP_BATCH;
       const result = run(sql, `bootstrap-${String(offset).padStart(4, "0")}.sql`);
       if (!result.ok) {
+        // First non-empty line of the batch — full CREATE, not a mid-column slice.
+        const preview = sql.trimStart().split(/\n/)[0] ?? "";
         failWrangler(
-          `\n✗ ${database}: schema bootstrap failed on batch starting at statement ${offset}:\n  ${batch[0]?.slice(0, 300)}`,
+          `\n✗ ${database}: schema bootstrap failed on batch starting at statement ${offset}:\n  ${preview}`,
           result.output,
         );
       }

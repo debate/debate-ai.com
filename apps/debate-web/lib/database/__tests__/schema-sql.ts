@@ -5,7 +5,9 @@
  * the same CREATE set without importing from `__tests__/`.
  */
 export {
+  SCHEMA_BOOTSTRAP_BATCH,
   applySchema,
+  formatSchemaBootstrapBatches,
   freshSchemaClient,
   freshSchemaDb,
   schemaBootstrapSteps,
