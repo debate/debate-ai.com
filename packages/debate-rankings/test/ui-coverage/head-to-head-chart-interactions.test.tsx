@@ -47,7 +47,13 @@ const ROUNDS: HeadToHeadRound[] = [
 const NETWORK = buildHeadToHeadNetwork(ENTRIES, ROUNDS, { width: 400, height: 300, iterations: 30 })
 
 let view: Mounted | null = null
+const originalSetPointerCapture = Element.prototype.setPointerCapture
+const originalReleasePointerCapture = Element.prototype.releasePointerCapture
 beforeEach(() => {
+  // jsdom 31.1+ only treats pointerId 1 as active and throws NotFoundError from
+  // setPointerCapture for touch ids (e.g. 5), aborting the pan before setView.
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
     left: 0,
     top: 0,
@@ -65,6 +71,8 @@ afterEach(async () => {
   view = null
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  Element.prototype.setPointerCapture = originalSetPointerCapture
+  Element.prototype.releasePointerCapture = originalReleasePointerCapture
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
 })
 
@@ -86,14 +94,19 @@ const mouse = (el: Element, type: string) =>
   })
 const pointer = (el: Element, type: string, x: number, y: number, extra: { pointerType?: string; pointerId?: number } = {}) =>
   flush(() => {
-    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
-    Object.defineProperty(event, "pointerType", { value: extra.pointerType ?? "mouse" })
-    Object.defineProperty(event, "pointerId", { value: extra.pointerId ?? 1 })
-    el.dispatchEvent(event)
+    el.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        clientX: x,
+        clientY: y,
+        pointerType: extra.pointerType ?? "mouse",
+        pointerId: extra.pointerId ?? 1,
+      }),
+    )
   })
 const pointerOut = (el: Element) =>
   flush(() => {
-    el.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: null }))
+    el.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: null, pointerId: 1 }))
   })
 const hoverCard = (root: HTMLElement) => root.querySelector<HTMLElement>(".pointer-events-none.absolute")
 const pinnedCard = (root: HTMLElement) => root.querySelector<HTMLElement>(".absolute.left-2.top-2")
