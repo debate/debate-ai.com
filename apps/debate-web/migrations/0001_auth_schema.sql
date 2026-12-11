@@ -9,6 +9,35 @@
 -- runtime check only reads `sqlite_master` / `PRAGMA table_info` and finds
 -- nothing to do. Every statement is idempotent: creates are IF NOT EXISTS and
 -- the runner forgives "duplicate column name" on a column add.
+--
+-- `user` and `session` are created here (base columns only) before anything
+-- REFERENCES them or ALTERs them. Production already had those tables from
+-- the historical drizzle lineage; a fresh D1 (e.g. debate-ai-db-corpus) does
+-- not, and ALTER-first failed with "no such table: user". Plugin columns stay
+-- as ALTER ADD so a legacy base table still converges; CREATE IF NOT EXISTS
+-- is a no-op when migrate-d1's schema bootstrap already created the full
+-- tables.
+
+CREATE TABLE IF NOT EXISTS "user" (
+  "id" text PRIMARY KEY NOT NULL,
+  "name" text NOT NULL,
+  "email" text NOT NULL UNIQUE,
+  "email_verified" integer DEFAULT 0 NOT NULL,
+  "image" text,
+  "created_at" integer NOT NULL,
+  "updated_at" integer NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "session" (
+  "id" text PRIMARY KEY NOT NULL,
+  "expires_at" integer NOT NULL,
+  "token" text NOT NULL UNIQUE,
+  "created_at" integer NOT NULL,
+  "updated_at" integer NOT NULL,
+  "ip_address" text,
+  "user_agent" text,
+  "user_id" text NOT NULL REFERENCES "user"("id") ON DELETE cascade
+);
 
 CREATE TABLE IF NOT EXISTS "organization" (
   "id" text PRIMARY KEY NOT NULL,
