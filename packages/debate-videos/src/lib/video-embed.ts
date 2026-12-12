@@ -39,11 +39,22 @@ export function videoEmbedUrl(href: string): string {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
-/** Default iframe height — tall enough for the player plus speech tabs. */
-export const DEFAULT_EMBED_HEIGHT = 720
+/**
+ * Default iframe height attribute. Percentage alone needs a sized parent; the
+ * companion {@link DEFAULT_EMBED_STYLE} uses `100vh` so the frame fills the
+ * host viewport and chrome under the player stays reachable by scrolling.
+ */
+export const DEFAULT_EMBED_HEIGHT = "100%"
 
 /** Default iframe width attribute (responsive via `style`). */
 export const DEFAULT_EMBED_WIDTH = "100%"
+
+/**
+ * Inline style for pasteable embeds: full viewport height so the framed
+ * watch page can scroll titles, controls and speech tabs below the player.
+ */
+export const DEFAULT_EMBED_STYLE =
+  "border:0;width:100%;max-width:100%;height:100vh;min-height:100vh"
 
 /** What {@link buildVideoEmbedHtml} needs. */
 export interface VideoEmbedHtmlOptions {
@@ -55,6 +66,8 @@ export interface VideoEmbedHtmlOptions {
   width?: string | number
   /** iframe `height` attribute; defaults to {@link DEFAULT_EMBED_HEIGHT}. */
   height?: string | number
+  /** iframe `style` attribute; defaults to {@link DEFAULT_EMBED_STYLE}. */
+  style?: string
 }
 
 /**
@@ -66,13 +79,14 @@ export function buildVideoEmbedHtml({
   title,
   width = DEFAULT_EMBED_WIDTH,
   height = DEFAULT_EMBED_HEIGHT,
+  style = DEFAULT_EMBED_STYLE,
 }: VideoEmbedHtmlOptions): string {
   const attrs = [
     `src="${escapeAttr(src)}"`,
     `title="${escapeAttr(title)}"`,
     `width="${escapeAttr(String(width))}"`,
     `height="${escapeAttr(String(height))}"`,
-    `style="border:0;max-width:100%"`,
+    `style="${escapeAttr(style)}"`,
     `allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"`,
     `allowfullscreen`,
     `loading="lazy"`,

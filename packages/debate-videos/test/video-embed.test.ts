@@ -39,7 +39,7 @@ describe("videoEmbedUrl", () => {
 });
 
 describe("buildVideoEmbedHtml", () => {
-  it("builds an iframe with escaped attributes", () => {
+  it("builds an iframe with escaped attributes and viewport-tall height", () => {
     const html = buildVideoEmbedHtml({
       src: "https://debate-ai.com/videos/watch/x?embed=1",
       title: 'Finals: "Iowa" vs Emory',
@@ -47,6 +47,9 @@ describe("buildVideoEmbedHtml", () => {
     expect(html).toContain('src="https://debate-ai.com/videos/watch/x?embed=1"');
     expect(html).toContain('title="Finals: &quot;Iowa&quot; vs Emory"');
     expect(html).toContain("allowfullscreen");
-    expect(html).toContain('height="720"');
+    expect(html).toContain('height="100%"');
+    expect(html).toContain("height:100vh");
+    expect(html).toContain("min-height:100vh");
+    expect(html).not.toContain('height="720"');
   });
 });
