@@ -321,13 +321,34 @@ describe("computeLectureCategories", () => {
   it("returns one card per category, most popular first", () => {
     const categories = computeLectureCategories(ROWS);
     expect(categories.map((c) => c.key)).toEqual(["demo_debates", "critique___critical_theory"]);
-    expect(categories[0]).toMatchObject({ label: "Demo Debates", count: 1, maxViews: 900 });
+    expect(categories[0]).toMatchObject({ label: "Demo Debates", count: 1, newCount: 0, maxViews: 900 });
   });
 
   it("leaves out rounds and the hidden Awards category", () => {
     const labels = computeLectureCategories(ROWS).map((c) => c.label);
     expect(labels).not.toContain("Awards");
     expect(labels).toHaveLength(2);
+  });
+
+  it("counts videos published in the last two weeks as newCount", () => {
+    const now = Date.parse("2026-12-12T00:00:00Z");
+    const recent = row({
+      id: "demo-new",
+      date: "2026-12-05",
+      category: "Demo Debates",
+      views: 50,
+      title: "Fresh demo",
+    });
+    const older = row({
+      id: "demo-old",
+      date: "2026-11-01",
+      category: "Demo Debates",
+      views: 80,
+      title: "Older demo",
+    });
+    const cards = computeLectureCategories([...ROWS, recent, older], now);
+    const demos = cards.find((c) => c.key === "demo_debates");
+    expect(demos).toMatchObject({ count: 3, newCount: 1 });
   });
 });
 
@@ -356,7 +377,7 @@ describe("Miscellaneous (unsorted lectures)", () => {
 
   it("counts them in one Miscellaneous card", () => {
     const misc = computeLectureCategories(pool).find((c) => c.key === "miscellaneous");
-    expect(misc).toMatchObject({ label: "Miscellaneous", count: 3, maxViews: 60 });
+    expect(misc).toMatchObject({ label: "Miscellaneous", count: 3, newCount: 0, maxViews: 60 });
     expect(computeLectureCategories(pool).map((c) => c.label)).not.toContain("Brand New");
   });
 });
