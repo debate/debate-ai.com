@@ -51,19 +51,6 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: Statist
   return (
     <div className="min-h-screen bg-background p-3 sm:p-6 flex flex-col justify-between">
       <div>
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Link
-              href="/videos"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-background hover:bg-accent text-sm font-medium text-foreground transition-colors"
-              aria-label="Back to videos"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Link>
-          </div>
-        </div>
-
         <div className="mb-10">
           <DebateTopicsExplorer topics={allTopics} videoStatsByYear={videoStatsByYear} />
         </div>
