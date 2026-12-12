@@ -155,7 +155,11 @@ describe("the round list's columns", () => {
   it("prints no date on the season and tournament group rows", () => {
     const html = renderList([identifiableRound]);
     const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) => row);
-    const groupRows = rows.filter((row) => row.includes('aria-expanded="'));
+    // Group rows expand/collapse the tree; the playlist trigger also uses
+    // aria-expanded, so ignore that control when counting groups.
+    const groupRows = rows.filter(
+      (row) => row.includes('aria-expanded="') && !row.includes('aria-label="Add to playlist"'),
+    );
     expect(groupRows).toHaveLength(2);
     for (const row of groupRows) {
       expect(row).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
@@ -376,8 +380,10 @@ describe("the lecture list's columns", () => {
 
   it("lists lectures flat, with no group rows or collapse control", () => {
     const html = renderList([lecture]);
-    expect(html).not.toContain("aria-expanded");
+    // Playlist triggers use aria-expanded for their menu; assert flatness via
+    // the tree collapse control and row count instead.
     expect(html).not.toContain('aria-label="Collapse one level"');
+    expect(html).not.toMatch(/aria-label="(?:Collapse|Expand) (?:season|tournament|channel)/);
     // One header row and one video row — no season/channel/category rows.
     const bodyRows = html.slice(html.indexOf("<tbody")).match(/<tr[^>]*>/g) ?? [];
     expect(bodyRows).toHaveLength(1);
@@ -388,7 +394,8 @@ describe("the lecture list's columns", () => {
     // season → tournament → round tree; a lectures page says what it lists.
     const html = renderList([lecture, identifiableRound], "lecture");
     expect(headers(html)).toEqual(["Library", "Date", "Views"]);
-    expect(html).not.toContain("aria-expanded");
+    expect(html).not.toContain('aria-label="Collapse one level"');
+    expect(html).not.toMatch(/aria-label="(?:Collapse|Expand) (?:season|tournament|channel)/);
     const bodyRows = html.slice(html.indexOf("<tbody")).match(/<tr[^>]*>/g) ?? [];
     expect(bodyRows).toHaveLength(2);
   });
