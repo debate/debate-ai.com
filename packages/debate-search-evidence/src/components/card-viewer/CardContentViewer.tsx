@@ -1,10 +1,12 @@
 /**
  * @fileoverview Full content viewer for research evidence cards.
  *
- * Desktop (`layout="page"`) is a fumadocs-style article pane: tag, structured
- * cite, and card prose in the main column — action tools live in
- * {@link CardActionsSidebar}. Mobile (`layout="card"`, default) keeps a compact
- * header with Embiggen and {@link CardCopyMenu} because there is no actions rail.
+ * Desktop (`layout="page"`) is a fumadocs MDX article pane when the host has
+ * registered {@link getSharedCitesPageTools}.Viewer (same `@fumadocs/mdx-remote`
+ * path as Synergy): tag, structured cite, and compiled Markdown body — action
+ * tools live in {@link CardActionsSidebar}. Without a registered viewer (tests /
+ * unbound hosts), the body falls back to sanitized HTML. Mobile (`layout="card"`,
+ * default) keeps a compact header with Embiggen and {@link CardCopyMenu}.
  */
 
 "use client"
@@ -22,11 +24,17 @@ import {
   stripAuthorFromBody,
   structureCardCite,
 } from "../../lib/card-content"
+import { cardHtmlToMarkdown } from "../../lib/card-copy-format"
+import { htmlToPlainText } from "../../lib/card-ai-analysis"
 import { findCardSourceUrl } from "../../lib/card-source-url"
 import { describeSourceUrlStatus, type SourceUrlCheck } from "../../lib/source-url-status"
 import { SourceUrlStatusIcon } from "./SourceUrlStatusIcon"
 import { CardStarRating } from "./CardStarRating"
 import { CardCopyMenu } from "./CardCopyMenu"
+import {
+  getSharedCitesPageTools,
+  type SharedCitesOutlineItem,
+} from "./shared-cites-page-tools"
 
 /**
  * Type definition for search result data
@@ -105,7 +113,7 @@ interface CardContentViewerProps {
    */
   showSourceControls?: boolean
   /**
-   * `"page"` — fumadocs-style article main pane (desktop). `"card"` — bordered
+   * `"page"` — fumadocs MDX article main pane (desktop). `"card"` — bordered
    * card with compact header actions (mobile).
    */
   layout?: "card" | "page"
@@ -113,6 +121,8 @@ interface CardContentViewerProps {
   articleUrl?: string | null
   /** Setter for {@link articleUrl}. Required when the parent owns the panel. */
   onArticleUrlChange?: (url: string | null) => void
+  /** Receives the compiled MDX TOC for Navigation → On this page. */
+  onOutlineChange?: (outline: SharedCitesOutlineItem[]) => void
 }
 
 /**
@@ -132,11 +142,13 @@ export function CardContentViewer({
   layout = "card",
   articleUrl: articleUrlProp,
   onArticleUrlChange,
+  onOutlineChange,
 }: CardContentViewerProps) {
   const [articleUrlState, setArticleUrlState] = useState<string | null>(null)
   const articleControlled = onArticleUrlChange !== undefined
   const articleUrl = articleControlled ? (articleUrlProp ?? null) : articleUrlState
   const setArticleUrl = articleControlled ? onArticleUrlChange! : setArticleUrlState
+  const tools = getSharedCitesPageTools()
 
   if (!selectedResult) {
     return (
@@ -168,6 +180,10 @@ export function CardContentViewer({
     : countHighlightedWords(html) >= MIN_HIGHLIGHTED_WORDS
       ? "highlighted"
       : "underlined"
+  const bodyMarkdown =
+    cardHtmlToMarkdown(html) ||
+    htmlToPlainText(html).trim() ||
+    (selectedResult.summary ?? "").trim()
 
   const citeBlock = (
     <div className="space-y-1.5" data-testid="structured-cite" title={`${wordCount} words`}>
@@ -243,12 +259,24 @@ export function CardContentViewer({
     </div>
   )
 
-  const body = (
+  const htmlBody = (
     <div
       className={`prose prose-sm dark:prose-invert max-w-none editor ${contentMode}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
+
+  const mdxBody =
+    layout === "page" && tools?.Viewer ? (
+      <tools.Viewer
+        markdown={bodyMarkdown}
+        contentMode={contentMode}
+        onOutlineChange={onOutlineChange}
+        fallback={htmlBody}
+      />
+    ) : (
+      htmlBody
+    )
 
   const articlePane =
     showArticle && pageSourceUrl ? (
@@ -264,7 +292,8 @@ export function CardContentViewer({
         data-testid="card-page"
       >
         {/* `synergy-slayer-doc` is the content root Marks / Voice / References
-            menus query — same class as MDX docs pages. */}
+            menus query — same class as MDX docs pages. The fumadocs Viewer
+            nests another synergy wrapper around the compiled body. */}
         <article
           className="synergy-slayer-doc h-full min-h-0 overflow-y-auto p-6 max-w-full overflow-x-hidden"
           data-docs-zoom=""
@@ -273,7 +302,7 @@ export function CardContentViewer({
             <h1 className="text-2xl font-semibold leading-snug tracking-tight">{selectedResult.tag}</h1>
             {citeBlock}
           </header>
-          {body}
+          {mdxBody}
         </article>
         {articlePane}
       </div>
@@ -317,7 +346,7 @@ export function CardContentViewer({
               </div>
             </div>
             {citeBlock}
-            {body}
+            {htmlBody}
           </CardContent>
         </Card>
       </div>

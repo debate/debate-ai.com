@@ -3,8 +3,9 @@
  * round's real sides and stage (prelim = one judge, elims = 3, finals = 5),
  * its simulation is stable across renders, and it compares against the
  * recorded decision. A team no ranking names plays as a stand-in, and a
- * past college round uses debatedata's table. Also pins that the Team
- * rankings section shows it whenever either team is ranked.
+ * past college round uses debatedata's table. Also pins that Team rankings
+ * (section) and the watch-bar chrome (predicted winner + Details) show it
+ * whenever either team is ranked.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -188,14 +189,18 @@ describe("WatchTeamStats", () => {
     2, "Yale", "Octos", "Harker LL", "Gunn AB", true, "3-0", null, null, false, null, 2027,
   ];
 
-  it("shows the prediction when either team is ranked, with a stand-in for the other", async () => {
+  async function loadWatchTeamStats() {
     vi.resetModules();
     vi.doMock("@debate-ai/rankings/src/leaderboard/hooks/useAllRankingDatasets", () => ({
       useAllRankingDatasets: () => ({ datasets }),
     }));
     vi.doMock("../src/hooks/useVideoTeamRankings", () => ({ isRankedSeasonRound: () => true }));
     vi.doMock("@debate-ai/rankings/src/leaderboard/profile/TeamRadarChart", () => ({ TeamRadarChart: () => null }));
-    const { WatchTeamStats } = await import("../src/components/videos/watch/WatchTeamStats");
+    return import("../src/components/videos/watch/WatchTeamStats");
+  }
+
+  it("shows the prediction when either team is ranked, with a stand-in for the other", async () => {
+    const { WatchTeamStats } = await loadWatchTeamStats();
 
     const both = renderToStaticMarkup(createElement(WatchTeamStats, { video: round }));
     expect(both).toContain("Team rankings");
@@ -204,7 +209,7 @@ describe("WatchTeamStats", () => {
     // The actual decision waits for Reveal decision (watch-matchup-reveal.test.tsx).
     expect(both).toContain("Reveal decision");
     expect(both).not.toContain("the favorite won");
-    // Sidebar cards keep rank, rating and win rates — not deviation or match count.
+    // Team cards keep rank, rating and win rates — not deviation or match count.
     expect(both).toContain("Rating");
     expect(both).not.toContain("Deviation");
     expect(both).not.toContain(">Matches<");
@@ -220,6 +225,20 @@ describe("WatchTeamStats", () => {
     none[9] = "Nobody YY";
     none[10] = "Nobody ZZ";
     expect(renderToStaticMarkup(createElement(WatchTeamStats, { video: none }))).toBe("");
+  });
+
+  it("puts the predicted winner and a Details control in the watch-bar chrome", async () => {
+    const { WatchTeamStats } = await loadWatchTeamStats();
+    const html = renderToStaticMarkup(createElement(WatchTeamStats, { video: round, presentation: "bar" }));
+    expect(html).toContain('data-testid="watch-matchup-chrome"');
+    expect(html).toContain('data-testid="watch-predicted-winner"');
+    expect(html).toContain("Predicted:");
+    expect(html).toContain("(Aff)");
+    expect(html).toContain('data-testid="watch-matchup-details"');
+    expect(html).toContain("Details");
+    // Full sim + team cards stay out of the closed chrome (open in the modal).
+    expect(html).not.toContain("Team rankings");
+    expect(html).not.toContain("Simulated matchup");
   });
 
   it("puts a college team's mascot on top of its card", async () => {
