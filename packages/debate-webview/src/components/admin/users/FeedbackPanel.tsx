@@ -121,6 +121,16 @@ export function FeedbackPanel() {
                   </Button>
                 </div>
                 <p className="whitespace-pre-wrap break-words">{row.message}</p>
+                {row.recordingKey && (
+                  <p>
+                    <a
+                      href={`/api/admin/feedback/recording?id=${row.id}`}
+                      className="text-primary text-xs font-medium hover:underline"
+                    >
+                      Download screen recording
+                    </a>
+                  </p>
+                )}
               </li>
             ))}
           </ul>
