@@ -29,7 +29,6 @@ import {
   Play,
   Scale,
   SkipForward,
-  X,
 } from "lucide-react"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
 import { PlayerIconButton, PlayerIconLink } from "../player/PlayerIconButton"
@@ -100,8 +99,6 @@ interface WatchToolbarProps {
   onOpenMiniWindow?: () => void
   /** Leave the page and hand playback to the floating popout player. */
   onPopOut: () => void
-  /** Stop playback and return to the video library. */
-  onClose: () => void
 }
 
 export function WatchToolbar({
@@ -130,7 +127,6 @@ export function WatchToolbar({
   onOpenEmbedCode,
   onOpenMiniWindow,
   onPopOut,
-  onClose,
 }: WatchToolbarProps) {
   return (
     <TooltipProvider delayDuration={300}>
@@ -208,16 +204,6 @@ export function WatchToolbar({
         />
 
         {followChannelControl}
-
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-        <PlayerIconButton
-          size="md"
-          icon={X}
-          label="Close video"
-          tooltip="Close and return to the library"
-          onClick={onClose}
-        />
       </div>
     </TooltipProvider>
   )

@@ -426,7 +426,6 @@ export function VideoWatchPage({
   const setIsPlaying = useVideoPlayerStore((state) => state.setIsPlaying)
   const addToQueue = useVideoPlayerStore((state) => state.addToQueue)
   const playNextInQueue = useVideoPlayerStore((state) => state.playNextInQueue)
-  const clearActiveVideo = useVideoPlayerStore((state) => state.clearActiveVideo)
 
   const { state: viewState, actions: viewActions } = useVideoState()
   // The decision and the winner's gold border stay hidden until the viewer
@@ -532,7 +531,6 @@ export function VideoWatchPage({
     isActive: isPipActive,
     pipWindow,
     toggle: togglePip,
-    exit: exitPip,
   } = useDocumentPictureInPicture(videoWrapperRef)
 
   const { snippets: cues, loading: transcriptLoading } = useTranscript(videoId, true)
@@ -1060,13 +1058,6 @@ export function VideoWatchPage({
   // unmount effect above carries the position across.
   const handlePopOut = useCallback(() => router.push("/videos"), [router])
 
-  const handleClose = useCallback(() => {
-    exitPip()
-    currentTimeRef.current = 0
-    clearActiveVideo()
-    router.push("/videos")
-  }, [clearActiveVideo, exitPip, router])
-
   // The library seeds its search box from `?q=` on mount, so a click on a
   // tournament or channel here lands on that search rather than on an
   // unfiltered grid. A team name goes to its team page instead (see
@@ -1452,7 +1443,6 @@ export function VideoWatchPage({
                  onOpenEmbedCode={() => setEmbedDialogOpen(true)}
                  onOpenMiniWindow={isEmbed ? undefined : handleOpenMiniWindow}
                  onPopOut={handlePopOut}
-                 onClose={handleClose}
                />
             </div>
             </WatchMatchupBarProvider>
