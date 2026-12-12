@@ -12,12 +12,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import grab from "grab-url";
 import type { VideoQueryParams } from "../data/video-query";
+import { applyWatchedClearsToNewBadgeCounts } from "../data/video-query";
 import {
   VIDEO_INDEX_STORAGE_KEY,
+  getVideoIndexRows,
   queryVideoIndex,
   queryVideoIndexMeta,
 } from "../state/videoIndexCache";
+import { watchedIdsClearingNewBadges } from "../state/videoWatchHistory";
 import { useVideoIndexReady } from "./useVideoIndex";
+import { useWatchHistory } from "./useWatchHistory";
 import type {
   LectureCategoryFacet,
   VideoFacets,
@@ -461,6 +465,7 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
   const [meta, setMeta] = useState<VideoMetaResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const indexReady = useVideoIndexReady();
+  const watchHistory = useWatchHistory();
 
   const suggestionParams = useMemo(() => {
     const params = new URLSearchParams();
@@ -522,12 +527,26 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
     };
   }, [suggestionParams]);
 
-  const lectureCategories = useMemo(() => meta?.lectureCategories ?? [], [meta]);
+  // Yellow "new" badges shrink as the viewer watches those uploads. The raw
+  // meta from `/api/videos/meta` / the index is library-wide; watch history
+  // (localStorage for guests, synced for signed-in users) clears each id.
+  const { counts, lectureCategories } = useMemo(() => {
+    const baseCounts = meta?.counts ?? EMPTY_COUNTS;
+    const baseCategories = meta?.lectureCategories ?? [];
+    const rows = indexReady ? getVideoIndexRows() : null;
+    return applyWatchedClearsToNewBadgeCounts(
+      baseCounts,
+      baseCategories,
+      rows,
+      watchedIdsClearingNewBadges(watchHistory),
+    );
+  }, [meta, indexReady, watchHistory]);
+
   const suggestions = useMemo(() => meta?.suggestions ?? EMPTY_SUGGESTIONS, [meta]);
 
   return {
     meta,
-    counts: meta?.counts ?? EMPTY_COUNTS,
+    counts,
     lectureCategories,
     suggestions,
     isLoading,

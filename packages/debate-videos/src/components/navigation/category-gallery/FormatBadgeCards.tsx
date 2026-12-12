@@ -54,7 +54,7 @@ interface FormatBadgeCardsProps {
   /** Video totals keyed by card id (`college`, `policy`, `pf`, `ld`, `topPicks`). */
   counts?: Record<string, number | undefined>;
   /**
-   * Videos published in the last two weeks, keyed like {@link counts}.
+   * Unwatched videos published in the last month, keyed like {@link counts}.
    * Drawn as a yellow number badge beside the total when greater than zero.
    */
   newCounts?: Record<string, number | undefined>;

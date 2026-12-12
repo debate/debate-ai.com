@@ -4,8 +4,10 @@ import {
   canonicalCategoryLabel,
   categoryKeyAliases,
   formatSeasonLabel,
+  isRecentlyPublished,
   seasonYearDigits,
   normalizeCategoryKey,
+  NEW_VIDEO_WINDOW_MS,
   publishedMsForDate,
   seasonYearForDate,
   stripTournamentYear,
@@ -259,6 +261,17 @@ describe("buildVideoRows", () => {
   it("applies the top-picks list", () => {
     const rows = buildVideoRows(assets);
     expect(rows.find((r) => r.videoId === "vid-lecture")?.isTopPick).toBe(true);
+  });
+});
+
+describe("isRecentlyPublished", () => {
+  const now = Date.parse("2026-12-12T00:00:00Z");
+
+  it("uses a one-month window", () => {
+    expect(NEW_VIDEO_WINDOW_MS).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(isRecentlyPublished(publishedMsForDate("2026-11-20"), now)).toBe(true);
+    expect(isRecentlyPublished(publishedMsForDate("2026-11-01"), now)).toBe(false);
+    expect(isRecentlyPublished(0, now)).toBe(false);
   });
 });
 
