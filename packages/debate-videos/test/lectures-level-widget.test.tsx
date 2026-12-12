@@ -88,7 +88,6 @@ function gridProps(overrides: Record<string, unknown> = {}) {
     selectedCategory: "all",
     selectedStyle: 1,
     youtubeStats: null,
-    statsModalOpen: false,
     onSearchChange: noop,
     onSearchFocus: noop,
     onSearchBlur: noop,
@@ -102,7 +101,6 @@ function gridProps(overrides: Record<string, unknown> = {}) {
     onToggleFavorite: noop,
     onHideVideo: noop,
     onUnhideVideo: noop,
-    onStatsModalOpenChange: noop,
     onStyleChange: noop,
     ...overrides,
   }

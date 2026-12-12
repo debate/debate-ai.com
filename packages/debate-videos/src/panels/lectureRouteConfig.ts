@@ -1,7 +1,7 @@
 /**
  * @fileoverview Route configuration for /videos/[category] path slugs.
  * Maps URL path segments to panel state overrides (style filter, active view,
- * favorites flag, stats modal).
+ * favorites flag).
  * @module components/debate/DebateVideos/panels/lectureRouteConfig
  */
 
@@ -18,8 +18,6 @@ export interface SlugState {
   view?: CategoryType
   /** When `true`, enables the favorites-only filter. */
   favorites?: boolean
-  /** When `true`, auto-opens the YouTube stats modal. */
-  stats?: boolean
   /**
    * When `true`, the listing is limited to lectures even though the route is a
    * favorites one. Favorites routes otherwise list rounds and lectures alike.

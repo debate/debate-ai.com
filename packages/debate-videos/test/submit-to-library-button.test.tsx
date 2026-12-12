@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview The plus button beside the library search bar opens a dialog
- * that files a video or channel to the moderators' queue (`/api/video-issues`)
- * rather than publishing anything itself.
+ * @fileoverview The submit dialog (opened from results controls) files a
+ * video or channel to the moderators' queue (`/api/video-issues`) rather than
+ * publishing anything itself.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SubmitToLibraryButton } from "../src/components/videos/search/SubmitToLibraryButton";
-import { click, flush, mount, type, type Mounted } from "./helpers/mount";
+import { SubmitToLibraryDialog } from "../src/components/videos/search/SubmitToLibraryDialog";
+import { flush, mount, type, type Mounted } from "./helpers/mount";
 
 let mounted: Mounted | null = null;
 
@@ -18,15 +18,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-/** Finds a button anywhere in the document (the dialog portals to body). */
-function button(label: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll("button")].find(
-    (b) => b.textContent?.trim() === label || b.getAttribute("aria-label") === label,
-  );
-  if (!found) throw new Error(`No button ${label}`);
-  return found as HTMLButtonElement;
-}
-
 async function submit() {
   const form = document.querySelector("form")!;
   await flush(() => {
@@ -34,13 +25,12 @@ async function submit() {
   });
 }
 
-describe("SubmitToLibraryButton", () => {
+describe("SubmitToLibraryDialog", () => {
   it("submits a video link to the moderators' queue", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true })));
     vi.stubGlobal("fetch", fetchMock);
-    mounted = await mount(<SubmitToLibraryButton />);
+    mounted = await mount(<SubmitToLibraryDialog open onOpenChange={() => {}} />);
 
-    await click(button("Submit a video or channel"));
     expect(document.body.textContent).toContain("Add to the library");
 
     const [url, title] = [...document.querySelectorAll("input")] as HTMLInputElement[];
@@ -66,8 +56,7 @@ describe("SubmitToLibraryButton", () => {
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ error: "Sign in to submit to the library" }), { status: 401 })),
     );
-    mounted = await mount(<SubmitToLibraryButton />);
-    await click(button("Submit a video or channel"));
+    mounted = await mount(<SubmitToLibraryDialog open onOpenChange={() => {}} />);
     await type(document.querySelector("input")!, "https://youtu.be/dQw4w9WgXcQ");
     await submit();
     expect(document.body.textContent).toContain("Sign in to submit to the library");

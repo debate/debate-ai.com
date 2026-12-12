@@ -13,6 +13,7 @@ import {
 import { DEBATE_STYLE_LABELS, DEBATE_STYLE_ORDER } from "../../../types/videos"
 import type { DebateStyle } from "../../../types/videos"
 import { STYLE_COLORS } from "../card/videoCardUtils"
+import { useVideoResultsPreferences } from "../../../hooks/useVideoResultsPreferences"
 
 /** Props for the {@link StyleDropdown} component. */
 interface StyleDropdownProps {
@@ -37,6 +38,9 @@ interface StyleDropdownProps {
  * @param props - See {@link StyleDropdownProps}.
  */
 export function StyleDropdown({ selectedStyle, onStyleChange, styleCounts }: StyleDropdownProps) {
+  const { hiddenStyles } = useVideoResultsPreferences()
+  const visibleStyles = DEBATE_STYLE_ORDER.filter((styleNum) => !hiddenStyles.has(styleNum))
+
   return (
     <div className="w-[80px] shrink-0">
       <Select
@@ -50,22 +54,20 @@ export function StyleDropdown({ selectedStyle, onStyleChange, styleCounts }: Sty
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All</SelectItem>
-          {DEBATE_STYLE_ORDER.map(
-            (styleNum) => {
-              const styleStr = String(styleNum)
-              const label = DEBATE_STYLE_LABELS[styleNum]
-              const count = styleCounts[styleNum]
-              return (
-                <SelectItem
-                  key={styleStr}
-                  value={styleStr}
-                  className={STYLE_COLORS[styleNum]}
-                >
-                  {label} {count ? `(${count})` : ""}
-                </SelectItem>
-              )
-            },
-          )}
+          {visibleStyles.map((styleNum) => {
+            const styleStr = String(styleNum)
+            const label = DEBATE_STYLE_LABELS[styleNum]
+            const count = styleCounts[styleNum]
+            return (
+              <SelectItem
+                key={styleStr}
+                value={styleStr}
+                className={STYLE_COLORS[styleNum]}
+              >
+                {label} {count ? `(${count})` : ""}
+              </SelectItem>
+            )
+          })}
         </SelectContent>
       </Select>
     </div>

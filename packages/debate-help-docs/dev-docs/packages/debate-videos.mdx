@@ -212,10 +212,13 @@ when the video is still unwatched and not in `debateVideosClearedNew`.
 `LibraryResultsControls` (sliders icon in the sticky toolbar) offers Clear all new
 (dismiss every recent id from the local index, or the visible page as fallback),
 Hide categories (persist `hiddenStyles` under `debate-videos:results-preferences`,
-applied as `excludeStyles` on the feed when no single style filter is active), and
-Reset all to default. Known gaps: the sidebar tree still shows only the total, not
-the yellow new badge; badge clears need the in-browser video index loaded so a
-watched/dismissed id can be mapped back to its category.
+applied as `excludeStyles` on the feed when no single style filter is active, and
+also omit matching format/collection labels from the results gallery and style
+dropdown), Reset all hidden, YouTube Channel Statistics (modal with
+`YouTubeStatsCharts` when `/api/youtube-stats` resolved — not on `/topics`), and
+Add to the library (`SubmitToLibraryDialog`). Known gaps: the sidebar tree still
+shows only the total, not the yellow new badge; badge clears need the in-browser
+video index loaded so a watched/dismissed id can be mapped back to its category.
 
 ## All Time Greatest Legends banner
 
