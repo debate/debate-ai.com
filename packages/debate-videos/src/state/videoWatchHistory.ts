@@ -111,6 +111,26 @@ export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
 };
 
 /**
+ * Video ids that should no longer inflate a category's yellow "new" badge.
+ *
+ * Anything past a click-away (`watchStatus` other than `"unwatched"`) counts —
+ * the same threshold the grid uses for a progress badge. Guests keep this in
+ * `localStorage` via the watch history; signed-in users sync the same store.
+ *
+ * @param history - Map or list of watch records.
+ */
+export function watchedIdsClearingNewBadges(
+  history: Iterable<WatchHistoryEntry> | ReadonlyMap<string, WatchHistoryEntry>,
+): Set<string> {
+  const ids = new Set<string>();
+  const entries = history instanceof Map ? history.values() : history;
+  for (const entry of entries) {
+    if (watchStatus(entry) !== "unwatched") ids.add(entry.videoId);
+  }
+  return ids;
+}
+
+/**
  * Reads and normalizes every stored record, tolerating anything a browser or
  * an older version of this store hands back.
  *

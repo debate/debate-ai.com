@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { tupleToVideoRow, type VideoRow } from "../src/data/video-rows";
 import {
+  applyWatchedClearsToNewBadgeCounts,
   clampPageSize,
   computeLectureCategories,
   computeVideoFacets,
   computeVideoSuggestions,
+  countNewVideoBadgeFields,
   normalizeTournamentName,
   rankKeywordSuggestions,
   rankTournamentSuggestions,
@@ -330,7 +332,7 @@ describe("computeLectureCategories", () => {
     expect(labels).toHaveLength(2);
   });
 
-  it("counts videos published in the last two weeks as newCount", () => {
+  it("counts videos published in the last month as newCount", () => {
     const now = Date.parse("2026-12-12T00:00:00Z");
     const recent = row({
       id: "demo-new",
@@ -339,6 +341,14 @@ describe("computeLectureCategories", () => {
       views: 50,
       title: "Fresh demo",
     });
+    // 22 days ago — inside the month window, outside the old 2-week window.
+    const midMonth = row({
+      id: "demo-mid",
+      date: "2026-11-20",
+      category: "Demo Debates",
+      views: 60,
+      title: "Mid-month demo",
+    });
     const older = row({
       id: "demo-old",
       date: "2026-11-01",
@@ -346,9 +356,102 @@ describe("computeLectureCategories", () => {
       views: 80,
       title: "Older demo",
     });
-    const cards = computeLectureCategories([...ROWS, recent, older], now);
+    const cards = computeLectureCategories([...ROWS, recent, midMonth, older], now);
+    const demos = cards.find((c) => c.key === "demo_debates");
+    expect(demos).toMatchObject({ count: 4, newCount: 2 });
+  });
+
+  it("drops watched videos from newCount while keeping the total", () => {
+    const now = Date.parse("2026-12-12T00:00:00Z");
+    const recent = row({
+      id: "demo-new",
+      date: "2026-12-05",
+      category: "Demo Debates",
+      views: 50,
+      title: "Fresh demo",
+    });
+    const alsoRecent = row({
+      id: "demo-new-2",
+      date: "2026-12-01",
+      category: "Demo Debates",
+      views: 40,
+      title: "Also fresh",
+    });
+    const cards = computeLectureCategories([...ROWS, recent, alsoRecent], now, {
+      excludeVideoIds: new Set(["demo-new"]),
+    });
     const demos = cards.find((c) => c.key === "demo_debates");
     expect(demos).toMatchObject({ count: 3, newCount: 1 });
+  });
+});
+
+describe("applyWatchedClearsToNewBadgeCounts", () => {
+  it("reduces newTopPicks and category newCount for watched recent videos", () => {
+    const now = Date.parse("2026-12-12T00:00:00Z");
+    const freshTop = row({
+      id: "goat-new",
+      date: "2026-12-01",
+      style: 1,
+      topPick: true,
+      views: 100,
+      title: "Fresh GOAT",
+      source: "round",
+    });
+    const freshDemo = row({
+      id: "demo-new",
+      date: "2026-12-05",
+      category: "Demo Debates",
+      views: 50,
+      title: "Fresh demo",
+    });
+    const pool = [...ROWS, freshTop, freshDemo];
+    const baseCategories = computeLectureCategories(pool, now);
+    const baseNew = countNewVideoBadgeFields(pool, now);
+    expect(baseNew.newTopPicks).toBeGreaterThanOrEqual(1);
+    expect(baseCategories.find((c) => c.key === "demo_debates")?.newCount).toBeGreaterThanOrEqual(1);
+
+    const cleared = applyWatchedClearsToNewBadgeCounts(
+      {
+        total: pool.length,
+        rounds: 0,
+        lectures: 0,
+        lecturesOnly: 0,
+        topPicks: 1,
+        byStyle: {},
+        newTopPicks: baseNew.newTopPicks,
+        newByStyle: baseNew.newByStyle,
+      },
+      baseCategories,
+      pool,
+      new Set(["goat-new", "demo-new"]),
+      now,
+    );
+
+    expect(cleared.counts.newTopPicks).toBe(baseNew.newTopPicks - 1);
+    expect(cleared.lectureCategories.find((c) => c.key === "demo_debates")?.newCount).toBe(
+      (baseCategories.find((c) => c.key === "demo_debates")?.newCount ?? 0) - 1,
+    );
+    expect(cleared.lectureCategories.find((c) => c.key === "demo_debates")?.count).toBe(
+      baseCategories.find((c) => c.key === "demo_debates")?.count,
+    );
+  });
+
+  it("leaves counts alone when the library rows are unavailable", () => {
+    const counts = {
+      total: 10,
+      rounds: 5,
+      lectures: 5,
+      lecturesOnly: 1,
+      topPicks: 2,
+      byStyle: { 1: 3 },
+      newTopPicks: 2,
+      newByStyle: { 1: 1 },
+    };
+    const categories = [{ key: "demo_debates", label: "Demo Debates", count: 3, newCount: 2, maxViews: 1 }];
+    expect(applyWatchedClearsToNewBadgeCounts(counts, categories, null, new Set(["x"]))).toEqual({
+      counts,
+      lectureCategories: categories,
+    });
   });
 });
 

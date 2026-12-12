@@ -78,7 +78,7 @@ interface LectureCategoryGridGalleryProps {
    */
   formatCounts?: Record<string, number | undefined>;
   /**
-   * Videos published in the last two weeks, keyed like {@link formatCounts}.
+   * Unwatched videos published in the last month, keyed like {@link formatCounts}.
    * Drawn as a yellow number badge beside each total when greater than zero.
    */
   formatNewCounts?: Record<string, number | undefined>;
@@ -107,7 +107,7 @@ export interface LectureGalleryExtraLink {
   title: string;
   href: string;
   count: number;
-  /** Videos published in the last two weeks; yellow badge when greater than zero. */
+  /** Unwatched videos published in the last month; yellow badge when greater than zero. */
   newCount?: number;
   icon: React.ReactNode;
   description?: string;

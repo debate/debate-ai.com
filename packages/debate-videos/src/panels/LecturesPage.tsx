@@ -387,8 +387,8 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
      [counts, playlists.favoriteIds, watchHistory, lectureCategories],
   )
 
-  // Same keys as {@link quickLinkCounts}, for the yellow "new in 2 weeks" badges
-  // on GOAT / format / Formats category links.
+  // Same keys as {@link quickLinkCounts}, for the yellow "new in the last month"
+  // badges on GOAT / format / Formats category links (cleared as each is watched).
   const quickLinkNewCounts = useMemo(
     () =>
       ({
