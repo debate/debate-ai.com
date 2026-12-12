@@ -1,3 +1,44 @@
+# Account data & tool integration (scheduled run, 2026-12-12 b, prefix-built stores)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the "every tool store reaches the user's account" rule (`storage-key-coverage.test.ts`, the audit the 2026-12-06 h
+run made of the 2026-12-05 follow-up) and closes a hole in it. Stores whose keys are built from a `*_PREFIX` constant
+(`CLIP_STORAGE_PREFIX + speechKey`, `` `${MANIFEST_PREFIX}${roundId}` ``) had no literal for the scan to read. Six
+stores were never audited, including Select YouTube Start clips and video speech redos, which the user made and which
+never leave the browser. (Tracker sync: #2617 has merged; #2865, the combined tool downloads, is open and owns the
+saved-data export files, so this run stays out of them. #2577 was closed unmerged; its follow-up is covered by
+dev-docs `setup/deploy.md` step 1.)
+
+- [ ] **The storage guard audits keys built from a `*_PREFIX` constant** (branch `claude/gifted-babbage-5qoeq7`,
+      started 2026-12-12)
+      - Goal: a new per-item browser store can't slip past the account-sync guard just because its key is built at run
+        time; each one is synced, or listed with a reason.
+      - Scope: `prefixStoreKeysIn` in `packages/debate-search-evidence/test/account-sync/storage-key-coverage.test.ts`.
+        A `*_PREFIX = "…"` constant that builds a string (`PREFIX +`, `${PREFIX}`) in a file making Web Storage calls is
+        audited as `prefix*`. It found six stores, now classified: `debate-round-recording-*` (SYNCED_ELSEWHERE: the
+        manifest goes to R2 on the Join dialog's save), `debate-editor-zoom*` (DEVICE_LOCAL, EDITOR_ONLY),
+        `debate-ai:flow-chart:*` / `debate-ai:page-flow-chart:*` (MIGRATED_LEGACY into the synced chart collections),
+        `debate-youtube-speech-*` and `debate-videos:speech-redo:*` (AWAITING_DECISION, see follow-ups).
+      - Non-goals: syncing the clips or redos (product calls below); following imports or other constant names.
+      - [x] Acceptance: the guard fails on each of the six until it is classified, and passes once they are; a prefix
+            that is only compared (`startsWith`) or sits in a file with no storage calls is not counted.
+      - [x] Tests: the same file, 2 new cases (the prefix rule on a fixture, including both negatives; the codebase's
+            clip, manifest and redo stores are audited), 16/16. Without the classifications, "classifies every *_KEY
+            store" fails listing exactly the six keys.
+      - [x] Docs: dev-docs `packages/debate-search-evidence.mdx` gets a new "Account sync coverage guard" section with
+            Known gaps. The guard's stale pointer to the removed `internals/tool-data-sync.mdx` now points there.
+            User-facing docs already say clips are saved in this browser (`features/rounds.mdx`).
+      - [ ] Verification and PR review.
+- [ ] Follow-up (product call): sync **Select YouTube Start** clips (`debate-youtube-speech-*`,
+      `youtube-speech-segments.ts`). They are keyed by speech name only, so the same speech in two rounds shares a clip.
+      An `audio` source URL may play only in this browser. They need a round-scoped key and one array store (the
+      `TOOL_RECORD_COLLECTIONS` shape) before they can join the generic sync.
+- [ ] Follow-up (product call): sync video **speech redos** (`debate-videos:speech-redo:*`, `speech-redo.ts`). Each is a
+      whole speech of HTML, capped at 40 per browser. Decide whether they belong in `saved_tool_records` (size) and
+      whether a redo belongs to the reader or the shared video.
+- [x] Follow-up closed: "`bun run test` needs `git submodule update --init` … worth a note in the dev-docs setup page"
+      (2026-12-07 entry). Dev-docs `setup/deploy.md` step 1 now says it; PR #2577 was closed unmerged.
+
 # Account data & tool integration (scheduled run, 2026-12-07 i, work-kind downloads)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -324,7 +365,7 @@ PR #2528 has `CoachMaterialsPanel`, and PR #2529 the deleted-doc follow-up.
 - [x] Follow-up (done by PR #2536, see the 2026-12-07 c entry): `VulnerabilityChartsPanel` (`?outcomeRound=`) and `FlowSummariesPanel` (`/summaries?round=`) still
       show their note before the shared tool-record sync (`debate-search-evidence` `account-sync`) settles — it has
       no completion signal a panel can read. Needs that sync to expose a "first pull finished" event or promise.
-- [ ] Follow-up (open as PR #2577): `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
+- [x] Follow-up (PR #2577 closed unmerged; covered by dev-docs `setup/deploy.md` step 1, see the 2026-12-12 b entry): `bun run test` needs `git submodule update --init` (`packages/debate-rankings-sync-data`), else
       ~280 more files fail to resolve `debate-rankings` imports; worth a note in the dev-docs setup page.
 
 # Account data & tool integration (scheduled run, 2026-12-06 o)
