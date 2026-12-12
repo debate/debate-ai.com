@@ -327,6 +327,16 @@ describe("video library routes and the category-path redirects", () => {
     expect(isRoundCollection("wsd")).toBe(false);
     expect(canonicalCategoryPathname("/videos/wsd")).toBe("/lectures/wsd");
   });
+
+  it("keeps Mock Trial rounds under /videos and lectures under /lectures", async () => {
+    const { lectureCategoryHref } = await import("../src/panels/lectureRouteConfig");
+    const { canonicalCategoryPathname } = await import(
+      "@debate-ai/research-evidence/src/routes/category-paths"
+    );
+    expect(canonicalCategoryPathname("/videos/mock_trial")).toBeNull();
+    expect(canonicalCategoryPathname("/lectures/mock_trial")).toBeNull();
+    expect(lectureCategoryHref("mock_trial")).toBe("/lectures/mock_trial");
+  });
 });
 
 describe("the REASON docs workspace", () => {

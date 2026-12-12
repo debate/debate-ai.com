@@ -171,6 +171,36 @@ describe("filterVideoRows", () => {
     expect(keys("demo_debates")).toEqual([]);
   });
 
+  it("keeps Mock Trial lectures and style-10 rounds on separate shelves", () => {
+    const mtRound = row({ id: "mt-round", date: "2025-09-01", style: 10 });
+    const mtLecture = row({ id: "mt-lecture", date: "2025-09-02", category: "Mock Trial" });
+    // Legacy dual-shelf rows kept style 10 and category Mock Trial together.
+    const legacy = {
+      ...mtRound,
+      videoId: "mt-round-with-old-category",
+      category: "Mock Trial",
+      categoryKey: "mock_trial",
+    };
+    const rows = [mtRound, mtLecture, legacy];
+    // Without lecturesOnly, a legacy row still matches the category key — the
+    // `/lectures/mock_trial` page forces lecturesOnly so those drop out.
+    expect(filterVideoRows(rows, { categoryKey: "mock_trial" }).map((r) => r.videoId)).toEqual([
+      "mt-lecture",
+      "mt-round-with-old-category",
+    ]);
+    // `/videos/mock_trial` filters by style 10 only (no dual-shelf lecture OR).
+    expect(filterVideoRows(rows, { style: 10 }).map((r) => r.videoId)).toEqual([
+      "mt-round",
+      "mt-round-with-old-category",
+    ]);
+    expect(filterVideoRows(rows, { categoryKey: "mock_trial" }).map((r) => r.videoId)).not.toContain(
+      "mt-round",
+    );
+    expect(
+      filterVideoRows(rows, { categoryKey: "mock_trial", lecturesOnly: true }).map((r) => r.videoId),
+    ).toEqual(["mt-lecture"]);
+  });
+
   it("requires every search token to match", () => {
     expect(ids({ q: "pf" })).toEqual(["pf-new", "pf-old"]);
     expect(ids({ q: "pf classic" })).toEqual(["pf-old"]);

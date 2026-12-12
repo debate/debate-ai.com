@@ -31,7 +31,13 @@ import type { Division, LeaderboardView } from "@debate-ai/rankings/src/leaderbo
 import { VALID_DIVISIONS, VALID_LEADERBOARD_VIEWS, currentSeasonYear, seasonYears } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
 import { setStateInURL } from "../ui/lib/utils"
 import { StickyHeader } from "../components/layout/StickyHeader"
-import { SLUG_MAP, isLecturesOnlyListing, isRoundsListing, librarySlug } from "./lectureRouteConfig"
+import {
+  SLUG_MAP,
+  isLecturesOnlyListing,
+  isMockTrialRoundsPath,
+  isRoundsListing,
+  librarySlug,
+} from "./lectureRouteConfig"
 import { LecturesDictionaryView } from "./dictionary/LecturesDictionaryView"
 import { LecturesSidebarShell } from "./LecturesSidebarShell"
 import { LecturesVideoGridView } from "./LecturesVideoGridView"
@@ -208,6 +214,15 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       actions.setCurrentCategory(nextView)
       setSelectedCategory("all")
       scrollToVideos()
+    } else if (isMockTrialRoundsPath(slug, pathname)) {
+      // `/videos/mock_trial` → style 10 rounds only. `/lectures/mock_trial` is
+      // the lecture shelf of the same slug (handled as a category below).
+      actions.setSelectedStyle(10)
+      actions.setShowFavoritesOnly(false)
+      setStatsModalOpen(false)
+      actions.setCurrentCategory("lectures")
+      setSelectedCategory("all")
+      scrollToVideos()
     } else if (slug) {
       // Unknown slug → treat as lecture-category id
       actions.setSelectedStyle("")
@@ -222,7 +237,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       if (!isFirstRun) actions.setCurrentCategory("lectures")
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug])
+  }, [slug, pathname])
 
   // Sync ?category= from URL (legacy query-string form)
   useEffect(() => {
@@ -387,7 +402,8 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
          // Congress rounds (style 9) and Congress lectures share the one shelf.
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
-         mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.count ?? 0,
+         // All Videos card → `/videos/mock_trial` (style 10 rounds only).
+         mock_trial: counts.byStyle[10] ?? 0,
       }) as Record<string, number>,
      [counts, playlists.favoriteIds, watchHistory, lectureCategories],
   )
@@ -409,7 +425,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
           (lectureCategories.find((cat) => cat.label === "Congress")?.newCount ?? 0) +
           (counts.newByStyle[9] ?? 0),
         speech: lectureCategories.find((cat) => cat.label === "Speech")?.newCount ?? 0,
-        mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.newCount ?? 0,
+        mock_trial: counts.newByStyle[10] ?? 0,
       }) as Record<string, number>,
     [counts, lectureCategories],
   )

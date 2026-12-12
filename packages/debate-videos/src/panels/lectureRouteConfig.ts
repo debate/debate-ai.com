@@ -12,7 +12,7 @@ import type { CategoryType, DebateStyle } from "../types/videos"
  * `/videos/<slug>`.1
  */
 export interface SlugState {
-  /** DebateStyle filter to apply (1=Policy, 2=PF, 3=LD, 4=College, 5=WSD, 6=ACC, 7=Misc, 8=Parli, 9=Congress). */
+  /** DebateStyle filter to apply (1=Policy, 2=PF, 3=LD, 4=College, 5=WSD, 6=ACC, 7=Misc, 8=Parli, 9=Congress, 10=Mock Trial). */
   style?: DebateStyle
   /** Active category view override. */
   view?: CategoryType
@@ -121,6 +121,10 @@ export function lectureCategoryHref(categoryId: string): string {
  * filter and the category tabs instead. Bare `/videos` (no slug) is "All
  * Videos", rounds and lectures.
  *
+ * Mock Trial practice lectures (`/lectures/mock_trial`) are lectures-only so
+ * style-10 courtroom rounds never appear there — including rows that still
+ * carry a legacy `mock_trial` category key before migration 0012.
+ *
  * The favorites routes share the lectures view internally but list both
  * libraries — My Favorites has a Lectures and a Rounds table — unless the slug
  * itself asks for lectures only (`/videos/favoritelectures`).
@@ -131,11 +135,28 @@ export function isLecturesOnlyListing(
   selectedCategory: string,
   style: DebateStyle | "" | null | undefined,
 ): boolean {
-  if (slug === undefined || view !== "lectures" || selectedCategory !== "all" || style) return false
+  if (view !== "lectures" || style) return false
+  // Pure Mock Trial lecture shelf — never dual-shelf with style 10.
+  if (selectedCategory.toLowerCase() === "mock_trial") return true
+  if (slug === undefined || selectedCategory !== "all") return false
   const slugState = SLUG_MAP[slug]
   if (slugState?.roundsOnly) return false
   if (slugState?.favorites) return slugState.lecturesOnly === true
   return true
+}
+
+/**
+ * Whether `/videos/mock_trial` should list competitive Mock Trial rounds
+ * (style 10) rather than the lecture category of the same slug. `/lectures/mock_trial`
+ * stays a lecture shelf; both routes share the category param.
+ */
+export function isMockTrialRoundsPath(
+  slug: string | undefined,
+  pathname: string | null | undefined,
+): boolean {
+  if (slug?.toLowerCase() !== "mock_trial") return false
+  const path = pathname?.replace(/\/+$/, "") ?? ""
+  return path === "/videos/mock_trial" || path.startsWith("/videos/mock_trial/")
 }
 
 /**
