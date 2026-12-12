@@ -343,7 +343,7 @@ export interface ComputeLectureCategoriesOptions {
  * New-upload tallies for GOAT / style category badges.
  *
  * @param rows - Library rows.
- * @param nowMs - Clock for the one-month "new" window.
+ * @param nowMs - Clock for the two-week "new" window.
  * @param excludeVideoIds - Watched ids that no longer count as new.
  */
 export function countNewVideoBadgeFields(
@@ -372,7 +372,7 @@ export function countNewVideoBadgeFields(
  * @param lectureCategories - Category cards whose `newCount` is replaced.
  * @param rows - Cached library rows; when missing, inputs are returned unchanged.
  * @param excludeVideoIds - Watched video ids that clear the new badge.
- * @param nowMs - Clock for the one-month window.
+ * @param nowMs - Clock for the two-week window.
  */
 export function applyWatchedClearsToNewBadgeCounts(
   counts: VideoCounts,
@@ -403,7 +403,7 @@ export function applyWatchedClearsToNewBadgeCounts(
  * Builds the lecture-category cards (label, slug, size, popularity).
  *
  * @param rows - All video rows.
- * @param nowMs - Clock for the one-month "new" window; defaults to now.
+ * @param nowMs - Clock for the two-week "new" window; defaults to now.
  * @param options - Optional watched-id exclusions for `newCount` only.
  * @returns One entry per lecture category, most popular first.
  */

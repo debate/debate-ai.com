@@ -286,7 +286,7 @@ describe("lecture category sections", () => {
     expect(sectionOf(html, "More")).not.toContain("Open Public");
   });
 
-  it("keeps the total count and adds a yellow badge for videos new in the last month", () => {
+  it("keeps the total count and adds a yellow badge for videos new in the last 2 weeks", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, {
         categories: [
@@ -301,7 +301,7 @@ describe("lecture category sections", () => {
     expect(goat).toContain(">256<");
     expect(goat).toContain(">3<");
     expect(goat).toContain("bg-amber-400");
-    expect(goat).toContain('aria-label="3 new in the last month"');
+    expect(goat).toContain('aria-label="3 new in the last 2 weeks"');
     const college = html.slice(
       html.indexOf('href="/videos/college"'),
       html.indexOf("</a>", html.indexOf('href="/videos/college"')),
@@ -314,7 +314,7 @@ describe("lecture category sections", () => {
     expect(formats).toContain(">4<");
     expect(formats).toContain(">15<");
     expect(formats).toContain(">1<");
-    expect(formats).toContain('aria-label="4 new in the last month"');
+    expect(formats).toContain('aria-label="4 new in the last 2 weeks"');
   });
 
   it("hides the yellow new badge when a category has no recent uploads", () => {
@@ -328,7 +328,7 @@ describe("lecture category sections", () => {
     const goat = html.slice(html.indexOf('href="/videos/goat"'), html.indexOf("</a>", html.indexOf('href="/videos/goat"')));
     expect(goat).toContain(">256<");
     expect(goat).not.toContain("bg-amber-400");
-    expect(goat).not.toContain("new in the last month");
+    expect(goat).not.toContain("new in the last 2 weeks");
   });
 
   it("draws Open Public with its Super Debate badge instead of a lucide glyph", () => {
