@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Research",
+  title: "Prep Tools",
   description:
-    "Squad research workspace: topic coverage, task routing, quests, leaderboards and peer review",
+    "Squad research, round prep and coaching: topic coverage, briefings, AI coach, programs, task routing, quests and peer review",
 }
 
 export { default } from "@debate-ai/webview/routes/research/page"

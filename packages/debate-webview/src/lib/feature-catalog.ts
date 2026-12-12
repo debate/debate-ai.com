@@ -153,10 +153,10 @@ export const APP_FEATURES: FeatureEntry[] = [
     id: "research-workspace",
     title: "Prep Tools",
     description:
-      "Squad research and round-prep hub in labelled tab groups: coverage, pre-round briefings, scout-to-strategy, opponent and judge profiles, task routing, quests, leaderboards, and peer review",
+      "Squad research, round-prep, and coaching hub in labelled tab groups: coverage, briefings, scout-to-strategy, AI coach mode, coaching programs, team calendar, coach materials, task routing, quests, leaderboards, and peer review",
     href: "/research",
     category: "workspaces",
-    tags: ["hub", "squad", "crowdsourcing", "briefings", "scouting", "opponents", "judges", "case choice", "matchup"],
+    tags: ["hub", "squad", "crowdsourcing", "briefings", "scouting", "opponents", "judges", "case choice", "matchup", "coach"],
   },
   {
     id: "research-agents",
@@ -166,15 +166,6 @@ export const APP_FEATURES: FeatureEntry[] = [
     href: "/research/agents",
     category: "workspaces",
     tags: ["research", "chat", "agents", "quick search", "ai"],
-  },
-  {
-    id: "coach-workspace",
-    title: "Coach Workspace",
-    description:
-      "Round coaching hub tabbed across the argument tree, flow summaries, coaching prompts, drills, scouting, briefings, and practice rounds",
-    href: "/coaching",
-    category: "workspaces",
-    tags: ["hub", "coach", "flow sync"],
   },
   // ── Evidence & research ────────────────────────────────────────────────
   {
@@ -261,7 +252,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     title: "Coaching Programs",
     description:
       "Group coaching spaces scoped to a squad roster, each with its topic sprint, challenge standings, and generated drills",
-    href: "/coaching?section=programs",
+    href: "/research?section=programs",
     category: "collaboration",
     doc: "coaching-programs.md",
     tags: ["squad", "roster", "program", "board"],
@@ -271,7 +262,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     title: "Team Calendar",
     description:
       "A month calendar per coaching group: research tasks and assignments with deadlines and assignees, plus virtual tournaments only that group enters",
-    href: "/coaching?section=calendar",
+    href: "/research?section=calendar",
     category: "collaboration",
     doc: "team-calendar.md",
     tags: ["calendar", "deadlines", "todo", "assignments", "schedule", "tournament"],
@@ -280,7 +271,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     id: "coach-materials",
     title: "Coach Materials",
     description: "Upload grounding materials for the team coach AI and preview which ones answer a question",
-    href: "/coaching?section=materials",
+    href: "/research?section=materials",
     category: "collaboration",
     doc: "coach-materials.md",
     tags: ["lectures", "camp", "docx", "rag", "q&a"],
@@ -358,7 +349,7 @@ export const APP_FEATURES: FeatureEntry[] = [
     id: "ai-coach-mode",
     title: "AI Coach Mode",
     description: "Extension, refutation, collapse, and weighing prompts generated from each round's flow",
-    href: "/coaching?section=ai-coach",
+    href: "/research?section=ai-coach",
     category: "practice",
     doc: "coaching-sessions.md",
     tags: ["feedback", "prompts", "weighing"],

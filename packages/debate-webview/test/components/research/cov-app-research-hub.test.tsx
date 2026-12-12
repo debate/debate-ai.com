@@ -28,6 +28,9 @@ vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) =>
   ...(await importOriginal<typeof import("../../../src/components/research/PrepPanels")>()),
   PrepSectionPanels: ({ section }: { section: string }) => <div data-stub={`Prep:${section}`} />,
 }));
+vi.mock("../../../src/components/research/CoachPanels", () => ({
+  CoachingSectionPanels: ({ section }: { section: string }) => <div data-stub={`Coach:${section}`} />,
+}));
 vi.mock("../../../src/components/research/identity/TaskInboxWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["TaskInboxWithIdentity"]),
 );
@@ -114,13 +117,25 @@ describe("ResearchHub", () => {
     expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
   });
 
-  it("lists the research tabs and the round-prep tabs in labelled groups", () => {
+  it("lists the research, round-prep, and coaching tabs in labelled groups", () => {
     mount(<ResearchHub />);
     const groups = [...document.querySelectorAll("[data-tab-group]")].map((el) => el.getAttribute("data-tab-group"));
     expect(groups).toEqual([...new Set(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.group))]);
     expect(groups).toContain("Round Prep");
+    expect(groups).toContain("Coaching");
     const prepGroup = document.querySelector('[data-tab-group="Round Prep"]')!;
     expect([...prepGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual(PREP_SECTIONS.map((s) => s.label));
+    const coachingGroup = document.querySelector('[data-tab-group="Coaching"]')!;
+    expect([...coachingGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+      "Coach Workspace",
+      "AI Coach Mode",
+      "Coaching Programs",
+      "Team Calendar",
+      "Coach Materials",
+      "Prediction Markets",
+      "Laptop-less Debating",
+      "Debate Institute",
+    ]);
   });
 
   it("opens a round-prep tab from the URL and hides the research sample bar there", () => {
@@ -210,13 +225,21 @@ describe("ResearchHub", () => {
     expect(stubs()).toEqual(["ContributorAwardsPanel", "ContributionsFeedWithIdentity", "DailyBestCardWithIdentity", "RevisionIncentivesPanel"]);
   });
 
-  it("mounts every tab's panels in its own anchors", () => {
+  it("mounts every research tab's panels in its own anchors", () => {
     mount(<ResearchHub />);
-    for (const section of RESEARCH_WORKSPACE_SECTIONS.filter((s) => !PREP_SECTIONS.some((p) => p.id === s.id))) {
+    for (const section of RESEARCH_SECTIONS) {
       click(tab(section.label));
       const anchors = [...document.querySelectorAll("[data-stub]")].map((el) => el.parentElement!.id);
       expect(anchors).toEqual(section.panels.map((p) => p.anchor));
     }
+  });
+
+  it("opens a coaching tab from the URL and hides the research sample bar there", () => {
+    window.history.replaceState({}, "", "/research?section=ai-coach");
+    mocks.search = new URLSearchParams({ section: "ai-coach" });
+    mount(<ResearchHub />);
+    expect(stubs()).toEqual(["Coach:ai-coach"]);
+    expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
   });
 
   it("describes the active tab in its intro", () => {

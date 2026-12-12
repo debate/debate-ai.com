@@ -76,7 +76,7 @@ describe("toolDataExportHref", () => {
       ...TOOLS_WITH_UNEXPORTED_SQL,
       "/research?section=level",
       "/research/agents",
-      "/coaching?section=ai-coach",
+      "/research?section=ai-coach",
       "/coaching/outcomes",
       "/research/cards/scoring",
     ]) {
