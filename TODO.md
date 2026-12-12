@@ -28,7 +28,9 @@ dev-docs `setup/deploy.md` step 1.)
       - [x] Docs: dev-docs `packages/debate-search-evidence.mdx` gets a new "Account sync coverage guard" section with
             Known gaps. The guard's stale pointer to the removed `internals/tool-data-sync.mdx` now points there.
             User-facing docs already say clips are saved in this browser (`features/rounds.mdx`).
-      - [ ] Verification and PR review.
+      - [x] `bun run typecheck` and `bun run build` (4/4) pass. `bun run test` (after `git submodule update --init`):
+            31698 passed, 0 failed (2440 files). No lint script is configured.
+      - [ ] PR review.
 - [ ] Follow-up (product call): sync **Select YouTube Start** clips (`debate-youtube-speech-*`,
       `youtube-speech-segments.ts`). They are keyed by speech name only, so the same speech in two rounds shares a clip.
       An `audio` source URL may play only in this browser. They need a round-scoped key and one array store (the
