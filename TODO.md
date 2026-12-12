@@ -81,8 +81,8 @@ Takes the `/debate` half of the 2026-12-12 follow-up "the Reason Editor and `/de
 already holds New flow / New round / All rounds and lists the flows and rounds the file holds. The open round's top
 bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync: #2867 has merged; no PRs were open.)
 
-- [ ] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
-      started 2026-12-12)
+- [x] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
+      started 2026-12-12, merged 2026-12-12 as `7c364826`)
       - Goal: a signed-in debater can download everything `/debate` keeps (saved flows and rounds in SQL, plus its
         synced collections: flow history, pinned debates, speech links, AI outcome responses, flow editor settings) in
         one click from the round workspace itself.
@@ -100,7 +100,7 @@ bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync:
             (Known gaps: both header-less bundles now say where they are shown).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
             `git submodule update --init`): 31722 passed, 0 failed (2440 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2868).
 
 # Account data & tool integration (scheduled run, 2026-12-12 c, Reason Editor download)
 
@@ -207,9 +207,9 @@ request now builds a single file with the tool's synced collections, its work ki
             `removed-settings-sections.test.ts` was reworded (that file re-run: 95/95).
       - [x] Reviewed and merged (PR #2865).
 
-- [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
+- [x] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
       nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
-      (Reason Editor: done, PR #2867; `/debate`: in progress, see the 2026-12-12 d entry.)
+      (Done: Reason Editor by PR #2867, `/debate` by PR #2868.)
 - [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
       server-side tool key would keep them short.
 
