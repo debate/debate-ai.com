@@ -124,10 +124,10 @@ describe("critique and policy resolutions from the docs pages", () => {
 })
 
 describe("topic-area resolutions in the combined list", () => {
-  it("keeps all 636 topic-area resolutions, grouped under their research domain", () => {
-    expect(TOPIC_RESOLUTIONS).toHaveLength(636)
+  it("keeps all 642 topic-area resolutions, grouped under their research domain", () => {
+    expect(TOPIC_RESOLUTIONS).toHaveLength(642)
     const groups = groupTopicResolutions(TOPIC_RESOLUTIONS)
-    expect(groups.reduce((n, g) => n + g.resolutions.length, 0)).toBe(636)
+    expect(groups.reduce((n, g) => n + g.resolutions.length, 0)).toBe(642)
     for (const g of groups) {
       expect(g.resolutions.every((r) => r.area === g.area.name)).toBe(true)
       const years = g.resolutions.map((r) => r.year)
