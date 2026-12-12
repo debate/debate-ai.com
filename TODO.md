@@ -41,6 +41,46 @@ dev-docs `setup/deploy.md` step 1.)
 - [x] Follow-up closed: "`bun run test` needs `git submodule update --init` … worth a note in the dev-docs setup page"
       (2026-12-07 entry). Dev-docs `setup/deploy.md` step 1 now says it; PR #2577 was closed unmerged.
 
+# Account data & tool integration (scheduled run, 2026-12-12, combined tool downloads)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 h follow-up "tools with SQL rows besides their synced collections have no header download".
+The Reason Editor, the round workspace (`/debate`), Practice vs AI, AI Judge Decision, Prep (`/research` and the
+pages sharing its collections), Coaching's outcome charts and the shared cards hub (best-card comments) keep their
+main items, or a "More saved work" table, in SQL linked to the user, so their header showed no **Download**. One
+request now builds a single file with the tool's synced collections, its work kinds and its tables.
+(Tracker sync: #2617 has merged; #2866 merged into this branch from master.)
+
+- [ ] **Tools with SQL rows offer one header Download of everything they keep** (branch
+      `claude/gifted-babbage-822bs7`, PR #2865, started 2026-12-12)
+      - Goal: every tool page whose saved data is split between synced collections and SQL rows links one file holding
+        all of it, so the header Download never holds only part of a tool's data.
+      - Scope: `GET /api/settings/saved-data?export=tool` also takes repeated `kind=<ItemKind>` and
+        `table=<SAVED_SQL_TOOLS key>` (new `exportOwnToolBundle` in `saved-data-items.ts`; 400 for any unknown key or an
+        empty request). `debate-webview`'s new `TOOL_SQL_BUNDLE_KEYS` maps each such tool to its kinds and tables;
+        `toolDataExportHref` adds them to the link (pages sharing a tool's collections get the same bundle).
+      - Non-goals: contacts, notifications, predictions, the file market, `/practice/debates` (no exporter yet);
+        opponent personas (`/practice` has no tool page with storage); topic notes and rebuttal drills (`/practice/debates`).
+      - [x] Acceptance: signed in, those headers link one `download` with the tool's collections, kinds and tables; the
+            file holds only the caller's rows, matches Export all's lists, flags cut-off lists and restores through
+            `POST`; an unknown kind or table is a 400; a collection-only link is unchanged.
+      - [x] Tests: `saved-data-items.test.ts` (`exportOwnToolBundle`, 4), `settings-saved-data-tool-export-route.test.ts`
+            (3: kinds and tables with restore, 400s, kinds alone), `tool-data-export.test.ts` (4 replace the two "offers
+            nothing" cases), `tool-data-download-link.test.tsx` (1 new, 1 updated), `saved-data-tool-storage.test.ts` (every
+            SQL list a tool page owns must be in its link; bundles name only that page's lists). Dropping `learnCards` from
+            the Reason Editor bundle fails 4 guard cases.
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            ("Tool page downloads" paragraph and Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured. `bun run test`
+            (after `git submodule update --init`): 31712 passed, 0 failed, once a dev-doc phrase that tripped
+            `removed-settings-sections.test.ts` was reworded (that file re-run: 95/95).
+      - [ ] PR review.
+
+- [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
+      nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
+- [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
+      server-side tool key would keep them short.
+
 # Account data & tool integration (scheduled run, 2026-12-07 i, work-kind downloads)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
