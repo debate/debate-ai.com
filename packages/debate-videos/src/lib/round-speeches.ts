@@ -125,7 +125,7 @@ export function identifySpeech(heading: string): SpeechIdentity {
     if (speechType === "constructive") label = side === "aff" ? "C1" : "C2";
     else if (speechType === "rebuttal") label = side === "aff" ? "R1" : "R2";
     else if (speechType === "summary") label = side === "aff" ? "S1" : "S2";
-    else if (speechType === "final focus") label = side === "aff" ? "FF1" : "FF2";
+    else if (speechType === "final focus") label = side === "aff" ? "F1" : "F2";
     else label = titleCase(`${pf[1]} ${pf[2].replace(/\s+/g, " ")}`);
     return { base: label, label, side, isSpeech: true };
   }

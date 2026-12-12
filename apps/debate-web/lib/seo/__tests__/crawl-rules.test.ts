@@ -47,6 +47,7 @@ describe("DISALLOWED_PATHS", () => {
       "/practice/versus-ai",
       "/practice/forums",
       "/docs/debate-basics/formats-rules",
+      "/docs/debate-basics/glossary",
       "/topics",
       "/coaching",
       "/news",
