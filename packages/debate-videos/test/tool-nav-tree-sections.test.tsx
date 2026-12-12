@@ -176,7 +176,7 @@ describe("Learning links", () => {
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(LEARNING_LINKS.map((link) => [link.href, link.title])).toEqual([
-      ["/news", "News"],
+      ["/news", "Forums"],
       ["/lectures", "Lectures"],
       ["/practice/features", "Homepage"],
     ]);
@@ -250,7 +250,7 @@ describe("the Research section", () => {
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
     expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);
-    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "News" });
+    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "Forums" });
     const prep = research?.tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toEqual(
       expect.arrayContaining(["/coaching", "/practice/prep-notes", "/practice/predictions"]),

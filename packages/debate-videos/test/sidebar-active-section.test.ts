@@ -77,7 +77,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/coaching")).toBe("research");
     expect(sidebarSectionForPath("/topics")).toBe("research");
     expect(sidebarSectionForPath("/practice/statistics")).toBe("research");
-    // News, Rules & Glossary and Homepage sit in Learning, which
+    // Forums, Rules & Glossary and Homepage sit in Learning, which
     // is the docs tree rather than a tool section, so this map does not claim
     // them (`DocsNavTree` / `railSectionForPath` open Learning instead).
     expect(sidebarSectionForPath("/news")).toBeNull();

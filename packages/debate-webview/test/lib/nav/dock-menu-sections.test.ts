@@ -40,10 +40,10 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
-  it("lists News, Lectures, Homepage, Formats & Rules and Glossary under Learn, in that order", () => {
+  it("lists Forums, Lectures, Homepage, Formats & Rules and Glossary under Learn, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
-      ["News", "/news"],
+      ["Forums", "/news"],
       ["Lectures", "/lectures"],
       ["Homepage", "/practice/features"],
       ["Formats & Rules", "/docs/debate-basics/formats-rules"],
