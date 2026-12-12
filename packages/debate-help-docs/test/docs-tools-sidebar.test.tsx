@@ -5,7 +5,7 @@
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   DocsToolsSidebarHost,
   DocsToolsSidebarPanel,
@@ -101,5 +101,30 @@ describe("docs tools sidebar", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
     })
     expect(container.querySelector('[data-docs-tools-sidebar-panel="marks"]')).toBeNull()
+  })
+
+  it("scrolls the open panel on host wheel instead of leaving the gesture to the page", () => {
+    act(() => {
+      root.render(
+        <>
+          <DocsToolsSidebarHost />
+          <Probe id="marks" startOpen />
+        </>,
+      )
+    })
+    const host = container.querySelector<HTMLElement>("[data-docs-tools-sidebar]")!
+    const panel = host.querySelector<HTMLElement>('[data-docs-tools-sidebar-panel="marks"]')!
+    Object.defineProperty(panel, "clientHeight", { configurable: true, get: () => 100 })
+    Object.defineProperty(panel, "scrollHeight", { configurable: true, get: () => 400 })
+    panel.scrollTop = 0
+
+    const event = new WheelEvent("wheel", { deltaY: 30, cancelable: true, bubbles: true })
+    const prevent = vi.spyOn(event, "preventDefault")
+    act(() => {
+      host.dispatchEvent(event)
+    })
+
+    expect(panel.scrollTop).toBe(30)
+    expect(prevent).toHaveBeenCalled()
   })
 })
