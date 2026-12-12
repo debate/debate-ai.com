@@ -56,6 +56,13 @@ describe("NewVideoBadge", () => {
   });
 });
 
+const SAMPLE_STATS = {
+  summary: { totalViews: 100, totalVideos: 10, totalChannels: 2, totalDebateStyles: 4 },
+  byChannel: [{ channel: "Test Channel", totalViews: 100, videoCount: 10, avgViewsPerVideo: 10 }],
+  byDebateStyle: [],
+  byYear: [{ year: "2024", totalViews: 100, videoCount: 10, avgViewsPerVideo: 10 }],
+};
+
 describe("LibraryResultsControls", () => {
   it("clears visible new ids, hides a category, and resets", async () => {
     view = await mount(
@@ -84,5 +91,42 @@ describe("LibraryResultsControls", () => {
     await click(view.container.querySelector('[data-testid="reset-results-defaults"]')!);
     expect(clearedNewVideoIds().size).toBe(0);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([]);
+  });
+
+  it("opens YouTube stats and Add to the library after Reset all hidden", async () => {
+    view = await mount(
+      <TooltipProvider>
+        <LibraryResultsControls youtubeStats={SAMPLE_STATS} />
+      </TooltipProvider>,
+    );
+
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    const menu = view.container.querySelector('[role="menu"]')!;
+    const labels = [...menu.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent?.trim());
+    expect(labels).toEqual([
+      "Clear all new",
+      "Hide categories…",
+      "Reset all hidden",
+      "YouTube Channel Statistics",
+      "Add to the library",
+    ]);
+
+    await click(view.container.querySelector('[data-testid="youtube-channel-statistics"]')!);
+    expect(document.body.textContent).toContain("YouTube Channel Statistics");
+
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    await click(view.container.querySelector('[data-testid="add-to-library"]')!);
+    expect(document.body.textContent).toContain("Submissions go to the moderators");
+  });
+
+  it("omits the stats entry when youtube stats are unavailable", async () => {
+    view = await mount(
+      <TooltipProvider>
+        <LibraryResultsControls />
+      </TooltipProvider>,
+    );
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    expect(view.container.querySelector('[data-testid="youtube-channel-statistics"]')).toBeNull();
+    expect(view.container.querySelector('[data-testid="add-to-library"]')).toBeTruthy();
   });
 });

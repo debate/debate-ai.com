@@ -92,7 +92,6 @@ function render(
     showLectureCategories: false,
     selectedCategory: "all",
     youtubeStats: null,
-    statsModalOpen: false,
     onSearchChange: noop,
     onSearchFocus: noop,
     onSearchBlur: noop,
@@ -106,7 +105,6 @@ function render(
     onToggleLectureCategories: noop,
     onHideVideo: noop,
     onUnhideVideo: noop,
-    onStatsModalOpenChange: noop,
     onStyleChange: noop,
     headerActionsSlot,
   };
@@ -144,22 +142,23 @@ describe("LecturesVideoGridView sticky search row", () => {
     expect(tail.indexOf('placeholder="Search..."')).toBeGreaterThan(-1);
   });
 
-  it("puts icon-only Watch history and Playlists beside Add to the library", () => {
+  it("puts icon-only Watch history, Playlists and results controls on the sticky row", () => {
     const html = render();
-    expect(html).toContain('aria-label="Submit a video or channel"');
+    expect(html).not.toContain('aria-label="Submit a video or channel"');
     expect(html).toContain('data-testid="watch-history-toolbar"');
     expect(html).toContain('aria-label="Watch history"');
     expect(html).toContain('data-testid="playlists-toolbar-select"');
     expect(html).toContain('aria-label="Playlists"');
+    expect(html).toContain('data-testid="library-results-controls"');
     expect(html).not.toMatch(/>Watch history</);
     // Search flexes so these stay on the sticky row with the other controls.
     expect(html).toContain("min-w-0 flex-1 max-w-2xl");
-    // Order in the sticky row: submit, then history, then playlists.
-    expect(html.indexOf('aria-label="Submit a video or channel"')).toBeLessThan(
-      html.indexOf('data-testid="watch-history-toolbar"'),
-    );
+    // Order in the sticky row: history, playlists, then results controls.
     expect(html.indexOf('data-testid="watch-history-toolbar"')).toBeLessThan(
       html.indexOf('data-testid="playlists-toolbar-select"'),
+    );
+    expect(html.indexOf('data-testid="playlists-toolbar-select"')).toBeLessThan(
+      html.indexOf('data-testid="library-results-controls"'),
     );
   });
 });

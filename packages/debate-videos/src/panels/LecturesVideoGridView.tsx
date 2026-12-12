@@ -16,9 +16,11 @@ import type { LectureCategoryFacet, VideoType } from "../types/videos"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
 import { VideoSearchBar } from "../components/videos/search/VideoSearchBar"
-import { SubmitToLibraryButton } from "../components/videos/search/SubmitToLibraryButton"
 import { LibraryToolbarControls } from "../components/videos/search/LibraryToolbarControls"
 import { LibraryResultsControls } from "../components/videos/search/LibraryResultsControls"
+import { isResultsLabelHidden } from "../lib/hidden-style-labels"
+import { useVideoResultsPreferences } from "../hooks/useVideoResultsPreferences"
+import type { YouTubeStats } from "../components/videos/youtube-stats/YouTubeStatsCharts"
 import { isRecentlyPublished, publishedMsForDate } from "../data/video-rows"
 import { useClearedNewVideoIds } from "../hooks/useVideoNewBadge"
 import { useWatchHistory } from "../hooks/useWatchHistory"
@@ -120,9 +122,7 @@ interface LecturesVideoGridViewProps {
 
   // ---- Stats modal ----
   /** YouTube channel stats object, or `null` before data loads. */
-  youtubeStats: any
-  /** Whether the YouTube stats modal is open. */
-  statsModalOpen: boolean
+  youtubeStats: YouTubeStats | null
 
   // ---- Handlers ----
   /** Called when the search input value changes. */
@@ -153,8 +153,6 @@ interface LecturesVideoGridViewProps {
   onHideVideo: (id: string) => void
   /** Restores a previously hidden video. */
   onUnhideVideo: (id: string) => void
-  /** Called when the YouTube stats modal open state changes. */
-  onStatsModalOpenChange: (open: boolean) => void
   /** Currently selected debate-style filter. */
   selectedStyle?: DebateStyle | ""
   /** Called when the style filter changes. */
@@ -212,6 +210,7 @@ export function LecturesVideoGridView({
   quickLinkCounts,
   quickLinkNewCounts = {},
   selectedCategory,
+  youtubeStats,
   onSearchChange,
   onSearchFocus,
   onSearchBlur,
@@ -233,6 +232,7 @@ export function LecturesVideoGridView({
 }: LecturesVideoGridViewProps) {
   const params = useParams()
   const pathname = usePathname()
+  const { hiddenStyles } = useVideoResultsPreferences()
   const slug = useMemo(
     () => librarySlug(params?.category, pathname),
     [params, pathname],
@@ -357,11 +357,22 @@ export function LecturesVideoGridView({
     if (!links) return links
     // Congress always keeps its card: it is a format in its own right, so it
     // is offered even before any video is filed under it.
-    const nonEmpty = links.filter((link) => link.id === "congress" || quickLinkCounts?.[link.id] !== 0)
+    const nonEmpty = links.filter((link) => {
+      if (isResultsLabelHidden(link.id, hiddenStyles)) return false
+      return link.id === "congress" || quickLinkCounts?.[link.id] !== 0
+    })
     if (!showLectureGallery && !showFormatsList) return nonEmpty
     const inGallery = new Set(galleryCategories.map((category) => category.key.toLowerCase()))
     return nonEmpty.filter((link) => !inGallery.has(link.id))
-  }, [showsCollections, showFormatsList, browsingCollege, showLectureGallery, galleryCategories, quickLinkCounts])
+  }, [
+    showsCollections,
+    showFormatsList,
+    browsingCollege,
+    showLectureGallery,
+    galleryCategories,
+    quickLinkCounts,
+    hiddenStyles,
+  ])
 
   // On All Videos the collections join the category bar's Formats section,
   // so the whole list reads as one set of labeled sections.
@@ -635,14 +646,15 @@ export function LecturesVideoGridView({
               : "border-transparent bg-transparent",
           )}
         >
-          {/* flex-1 (not w-full) so Submit / history / playlists stay on this
-              row with the search bar instead of wrapping under it. */}
+          {/* flex-1 (not w-full) so history / playlists / results controls stay
+              on this row with the search bar instead of wrapping under it. */}
           <div className="min-w-0 flex-1 max-w-2xl">{searchBarNode}</div>
-          {/* Submit a video or channel to the moderators' review queue. */}
-          <SubmitToLibraryButton />
           {/* Watch history + playlist picker — moved here from the Videos sidebar. */}
           <LibraryToolbarControls />
-          <LibraryResultsControls visibleNewVideoIds={visibleNewVideoIds} />
+          <LibraryResultsControls
+            visibleNewVideoIds={visibleNewVideoIds}
+            youtubeStats={youtubeStats}
+          />
           {headerActionsSlot}
         </div>
 

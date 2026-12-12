@@ -58,6 +58,9 @@ When a row is newly inserted, the client fires Amplitude **"Download Clicked"**
 (`download_target`, `is_unique_ip: true`) through `trackAmplitudeEvent` (the
 SDK is registered from `apps/debate-web/app/amplitude.tsx`). `GET` of the same
 route feeds the per-button unique counters shown under each badge.
+`StoreBadgeFrame` keeps black store artwork (`chrome-extension`, not
+`chrome-extension-white`) and applies `hover:` / `focus-within:` `invert` so
+badges flip to white without swapping assets.
 
 Known gaps:
 

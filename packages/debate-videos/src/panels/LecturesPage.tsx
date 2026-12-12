@@ -139,7 +139,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
 
   const [dictSearchTerm, setDictSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
-  const [statsModalOpen, setStatsModalOpen] = useState(false)
   const youtubeStats = useYouTubeStats()
 
   // Leaderboard states managed at page level for top-bar sticky header integration
@@ -182,14 +181,13 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   useEffect(() => {
     const urlState = setStateInURL<{
       q?: string; category?: string; favorites?: string
-      style?: string; stats?: string; sort?: string; year?: string
+      style?: string; sort?: string; year?: string
     }>()
     if (urlState) {
       if (urlState.q) actions.setSearchTerm(urlState.q)
       if (urlState.category) setSelectedCategory(urlState.category)
       if (urlState.favorites === "1") actions.setShowFavoritesOnly(true)
       if (urlState.style) actions.setSelectedStyle(Number(urlState.style) as DebateStyle)
-      if (urlState.stats === "1") setStatsModalOpen(true)
       if (urlState.sort) actions.setSortOrder(urlState.sort)
       if (urlState.year) actions.setSelectedYear(urlState.year)
     }
@@ -212,7 +210,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     if (slugState) {
       actions.setSelectedStyle(slugState.style ?? "")
       actions.setShowFavoritesOnly(!!slugState.favorites)
-      setStatsModalOpen(!!slugState.stats)
       const nextView: CategoryType = slugState.view ?? "lectures"
       actions.setCurrentCategory(nextView)
       setSelectedCategory("all")
@@ -230,14 +227,12 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       // Unknown slug → treat as lecture-category id
       actions.setSelectedStyle("")
       actions.setShowFavoritesOnly(false)
-      setStatsModalOpen(false)
       actions.setCurrentCategory("lectures")
       setSelectedCategory(slug)
       scrollToVideos()
     } else {
       actions.setSelectedStyle("")
       actions.setShowFavoritesOnly(false)
-      setStatsModalOpen(false)
       setSelectedCategory("all")
       if (!isFirstRun) actions.setCurrentCategory("lectures")
     }
@@ -692,7 +687,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       quickLinkNewCounts={quickLinkNewCounts}
       selectedCategory={selectedCategory}
       youtubeStats={youtubeStats}
-      statsModalOpen={statsModalOpen}
       onSearchChange={handleSearchChange}
       onSearchFocus={() => actions.setIsSearchFocused(true)}
       onSearchBlur={() => actions.setIsSearchFocused(false)}
@@ -705,7 +699,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       onToggleStackedPlaylists={() => actions.setStackedPlaylists(!state.stackedPlaylists)}
       onHideVideo={actions.hideVideo}
       onUnhideVideo={actions.unhideVideo}
-      onStatsModalOpenChange={setStatsModalOpen}
       selectedStyle={state.selectedStyle}
       onStyleChange={(style) => {
         actions.setSelectedStyle(style)

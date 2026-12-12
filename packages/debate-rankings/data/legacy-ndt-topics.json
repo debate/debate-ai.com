@@ -1,5 +1,5 @@
 {
-  "_comment": "National Debate Tournament (college policy) resolutions before 2000, 1927-28 through 1998-99. `year` is the season's ending year, matching debate-topics.json (1999-2000 onward lives there). Text normalized from provided NDT topic history; every row carries a short name and emoji.",
+  "_comment": "National Debate Tournament (college policy) resolutions before 2000, 1921-22 through 1998-99. `year` is the season's ending year, matching debate-topics.json (1999-2000 onward lives there). Text normalized from provided NDT topic history; every row carries a short name and emoji. 1925-26 also records the women's circuit resolution.",
   "data": [
     {
       "year": 1999,
@@ -576,6 +576,54 @@
       "ndt_topic_emoji": "🌎",
       "ndt_topic_category": "Latin America & Africa",
       "ndt_topic": "That the foreign policy of the United States in Latin America should be changed."
+    },
+    {
+      "year": 1927,
+      "season": "1926-1927",
+      "ndt_topic_name": "McNary-Haugen",
+      "ndt_topic_emoji": "🚜",
+      "ndt_topic_category": "Infrastructure, Transport & Agriculture",
+      "ndt_topic": "That the essential features of the McNary-Haugen bill be enacted into law."
+    },
+    {
+      "year": 1926,
+      "season": "1925-1926",
+      "ndt_topic_name": "Child Labor",
+      "ndt_topic_emoji": "🧒",
+      "ndt_topic_category": "Labor, Wages & Unions",
+      "ndt_topic": "That the constitution of the United States should be amended to give Congress power to regulate child labor. (Women) That the United States should adopt a uniform marriage and divorce law."
+    },
+    {
+      "year": 1925,
+      "season": "1924-1925",
+      "ndt_topic_name": "Court Review",
+      "ndt_topic_emoji": "⚖️",
+      "ndt_topic_category": "Courts, Rights & Constitutional Law",
+      "ndt_topic": "That Congress should be empowered to override, by a two-thirds vote, decisions of the Supreme Court which declare acts of Congress unconstitutional."
+    },
+    {
+      "year": 1924,
+      "season": "1923-1924",
+      "ndt_topic_name": "World Court",
+      "ndt_topic_emoji": "🌐",
+      "ndt_topic_category": "International Institutions & Law",
+      "ndt_topic": "That the United States should enter the World Court of the League of Nations as proposed by President Harding."
+    },
+    {
+      "year": 1923,
+      "season": "1922-1923",
+      "ndt_topic_name": "Cabinet Government",
+      "ndt_topic_emoji": "🏛️",
+      "ndt_topic_category": "Democratic Institutions & Participation",
+      "ndt_topic": "That the United States should adopt the cabinet-parliamentary form of government."
+    },
+    {
+      "year": 1922,
+      "season": "1921-1922",
+      "ndt_topic_name": "Closed Shop",
+      "ndt_topic_emoji": "🏭",
+      "ndt_topic_category": "Labor, Wages & Unions",
+      "ndt_topic": "That the principle of the \"closed shop\" is justifiable."
     }
   ]
 }
