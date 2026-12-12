@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview The "add to playlist" dialog now carries My Favorites, since
- * the standalone star is gone: Favorites is the first, default row with a
- * star that fills while the video is in it; ticking it writes the very same
- * favorites list as before (existing data untouched); and the trigger shows
- * whether the video is in any playlist, Favorites included.
+ * @fileoverview The "add to playlist" control is a dropdown (not a dialog):
+ * Favorites is the first, default row with a star that fills while the video
+ * is in it; ticking it writes the very same favorites list as before
+ * (existing data untouched); and the trigger shows whether the video is in
+ * any playlist, Favorites included. When queue props are wired, Add to queue
+ * leads the menu.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AddToPlaylistButton, addToPlaylistLabel } from "../src/components/videos/playlists/AddToPlaylistButton";
+import {
+  AddToPlaylistButton,
+  AUTOPLAY_NEXT_LABEL,
+  addToPlaylistLabel,
+} from "../src/components/videos/playlists/AddToPlaylistButton";
 import {
   FAVORITES_PLAYLIST_ID,
   createVideoPlaylist,
@@ -16,6 +21,7 @@ import {
   setVideoInPlaylist,
 } from "../src/state/videoPlaylists";
 import { VIDEO_FAVORITES_KEY, listVideoFavorites } from "../src/state/videoLibrary";
+import { useVideoPlayerStore } from "../src/state/videoPlayerStore";
 import { resetSignInPrompts, subscribeToSignInPrompts } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt";
 import { setToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
@@ -24,6 +30,7 @@ let mounted: Mounted | null = null;
 
 beforeEach(() => {
   localStorage.clear();
+  useVideoPlayerStore.setState({ autoplay: true, queue: [] });
   vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
   resetSignInPrompts();
   subscribeToSignInPrompts(() => {});
@@ -38,13 +45,26 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-function renderButton(videoId = "vid1") {
+function renderButton(
+  videoId = "vid1",
+  queue?: { isInQueue: boolean; onAddToQueue: () => void },
+) {
   return (
     <AddToPlaylistButton
       videoId={videoId}
       videoTitle="TOC Finals"
-      renderTrigger={(open, { inPlaylist }) => (
-        <button type="button" onClick={open} aria-label={addToPlaylistLabel(inPlaylist)} data-in-playlist={inPlaylist}>
+      isInQueue={queue?.isInQueue}
+      onAddToQueue={queue?.onAddToQueue}
+      renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={addToPlaylistLabel(inPlaylist)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          data-in-playlist={inPlaylist}
+        >
           trigger
         </button>
       )}
@@ -53,30 +73,31 @@ function renderButton(videoId = "vid1") {
 }
 
 const trigger = () => document.querySelector<HTMLButtonElement>("button[data-in-playlist]")!;
-const dialog = () => document.querySelector('[role="dialog"]')!;
-const rows = () => [...dialog().querySelectorAll<HTMLLabelElement>("label")].filter((l) => l.querySelector('input[type="checkbox"]'));
+const menu = () => document.querySelector('[role="menu"]')!;
+const rows = () =>
+  [...menu().querySelectorAll<HTMLLabelElement>("label")].filter((l) => l.querySelector('input[type="checkbox"]'));
 const checkbox = (name: string) => rows().find((row) => row.textContent?.trim() === name)!.querySelector("input")!;
 const favoriteIds = () => listVideoFavorites().map((favorite) => favorite.videoId);
 
-async function openDialog() {
+async function openMenu() {
   await click(trigger());
-  expect(dialog()).not.toBeNull();
+  expect(menu()).not.toBeNull();
 }
 
-describe("Favorites in the add to playlist dialog", () => {
+describe("Favorites in the add to playlist dropdown", () => {
   it("is the first row, ahead of the user's own playlists", async () => {
     createVideoPlaylist("Finals");
     createVideoPlaylist("Case ideas");
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     expect(rows().map((row) => row.textContent?.trim())).toEqual(["Favorites", "Finals", "Case ideas"]);
-    expect(dialog().textContent).toContain("Your default playlist");
+    expect(menu().textContent).toContain("Your default playlist");
   });
 
   it("describes the Favorites checkbox by its default-playlist hint", async () => {
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     const box = checkbox("Favorites");
     expect(box.type).toBe("checkbox");
@@ -87,7 +108,7 @@ describe("Favorites in the add to playlist dialog", () => {
 
   it("shows the current state: unchecked with a hollow star, then checked with a filled one", async () => {
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     const star = () => checkbox("Favorites").closest("label")!.querySelector("svg")!;
     expect(checkbox("Favorites").checked).toBe(false);
@@ -96,7 +117,7 @@ describe("Favorites in the add to playlist dialog", () => {
     await click(checkbox("Favorites"));
     expect(checkbox("Favorites").checked).toBe(true);
     expect(star().getAttribute("data-favorite")).toBe("true");
-    expect(dialog().textContent).toContain("In My Favorites");
+    expect(menu().textContent).toContain("In My Favorites");
 
     await click(checkbox("Favorites"));
     expect(checkbox("Favorites").checked).toBe(false);
@@ -105,7 +126,7 @@ describe("Favorites in the add to playlist dialog", () => {
 
   it("writes the same favorites list the star did, and removes from it", async () => {
     mounted = await mount(renderButton("vid1"));
-    await openDialog();
+    await openMenu();
 
     await click(checkbox("Favorites"));
     expect(favoriteIds()).toEqual(["vid1"]);
@@ -118,7 +139,7 @@ describe("Favorites in the add to playlist dialog", () => {
   it("shows a video already in existing favorites data as checked, with no migration", async () => {
     localStorage.setItem(VIDEO_FAVORITES_KEY, JSON.stringify(["vid1", "other"]));
     mounted = await mount(renderButton("vid1"));
-    await openDialog();
+    await openMenu();
 
     expect(checkbox("Favorites").checked).toBe(true);
     await click(checkbox("Favorites"));
@@ -128,7 +149,7 @@ describe("Favorites in the add to playlist dialog", () => {
 
   it("toggles from the keyboard", async () => {
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     const box = checkbox("Favorites");
     box.focus();
@@ -136,6 +157,62 @@ describe("Favorites in the add to playlist dialog", () => {
     // A native checkbox turns a Space press into a click.
     await click(box);
     expect(favoriteIds()).toEqual(["vid1"]);
+  });
+});
+
+describe("Add to queue in the same dropdown", () => {
+  it("leads the menu when the caller wires queue props", async () => {
+    const onAddToQueue = vi.fn();
+    mounted = await mount(renderButton("vid1", { isInQueue: false, onAddToQueue }));
+    await openMenu();
+
+    const queueItem = [...menu().querySelectorAll('[role="menuitem"]')].find((el) =>
+      el.textContent?.includes("Add to queue"),
+    ) as HTMLButtonElement;
+    expect(queueItem).toBeTruthy();
+    expect(queueItem.disabled).toBe(false);
+
+    await click(queueItem);
+    expect(onAddToQueue).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("shows In queue as disabled when the video is already queued", async () => {
+    mounted = await mount(renderButton("vid1", { isInQueue: true, onAddToQueue: vi.fn() }));
+    await openMenu();
+
+    const queueItem = [...menu().querySelectorAll('[role="menuitem"]')].find((el) =>
+      el.textContent?.includes("In queue"),
+    ) as HTMLButtonElement;
+    expect(queueItem.disabled).toBe(true);
+  });
+
+  it("omits the queue row when queue props are not given", async () => {
+    mounted = await mount(renderButton());
+    await openMenu();
+    expect(menu().textContent).not.toContain("Add to queue");
+    expect(menu().textContent).not.toContain("In queue");
+  });
+});
+
+describe("Autoplay next in the same dropdown", () => {
+  it("always offers the autoplay-next toggle and flips the player store", async () => {
+    mounted = await mount(renderButton());
+    await openMenu();
+
+    const autoplayItem = [...menu().querySelectorAll('[role="menuitemcheckbox"]')].find((el) =>
+      el.textContent?.includes(AUTOPLAY_NEXT_LABEL),
+    ) as HTMLButtonElement;
+    expect(autoplayItem).toBeTruthy();
+    expect(autoplayItem.getAttribute("aria-checked")).toBe("true");
+    expect(useVideoPlayerStore.getState().autoplay).toBe(true);
+
+    await click(autoplayItem);
+    expect(useVideoPlayerStore.getState().autoplay).toBe(false);
+    expect(autoplayItem.getAttribute("aria-checked")).toBe("false");
+
+    await click(autoplayItem);
+    expect(useVideoPlayerStore.getState().autoplay).toBe(true);
   });
 });
 
@@ -148,7 +225,7 @@ describe("the add to playlist trigger's indicator", () => {
 
   it("turns on when the video is only in Favorites, and off again when removed", async () => {
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     await click(checkbox("Favorites"));
     expect(trigger().dataset.inPlaylist).toBe("true");
@@ -161,7 +238,7 @@ describe("the add to playlist trigger's indicator", () => {
   it("turns on when the video is only in a user playlist", async () => {
     createVideoPlaylist("Finals");
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     await click(checkbox("Finals"));
     expect(trigger().dataset.inPlaylist).toBe("true");
@@ -170,7 +247,7 @@ describe("the add to playlist trigger's indicator", () => {
   it("stays on while any playlist still holds the video", async () => {
     createVideoPlaylist("Finals");
     mounted = await mount(renderButton());
-    await openDialog();
+    await openMenu();
 
     await click(checkbox("Favorites"));
     await click(checkbox("Finals"));

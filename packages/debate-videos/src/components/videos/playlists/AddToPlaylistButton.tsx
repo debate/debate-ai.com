@@ -1,33 +1,30 @@
 /**
  * @fileoverview "Add to playlist" for one video: a trigger (drawn by the
- * caller, so each surface keeps its own button look) that opens a dialog with
- * a checkbox per playlist — Favorites first, then the user's own — plus a way
+ * caller, so each surface keeps its own button look) that opens a dropdown
+ * listing Favorites and the user's own playlists — plus "Add to queue" and
+ * "Autoplay next video when this ends" when the caller wires them — and a way
  * to make a new playlist and put the video straight into it.
  *
  * Favorites is the default playlist and the only way to star a video: it is the
- * first row, marked with a star that fills while the video is in it, and its
- * checkbox writes the same favorites list the old standalone star did. Pre-made
- * playlists are not listed because they are read-only.
+ * first playlist row, marked with a star that fills while the video is in it,
+ * and its checkbox writes the same favorites list the old standalone star did.
+ * Pre-made playlists are not listed because they are read-only.
+ *
+ * A hand-rolled menu rather than a Dialog: the package has no menu primitive,
+ * and the same pattern already powers the watch toolbar's copy-format control.
  *
  * @module components/playlists/AddToPlaylistButton
  */
 
 "use client"
 
-import { useId, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "../../../ui/primitives/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../../ui/primitives/dialog"
 import { Input } from "../../../ui/primitives/input"
-import { Star } from "lucide-react"
+import { Check, ListVideo, RotateCcw, Star } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
 import { useIsVideoInAnyPlaylist, useVideoPlaylists } from "../../../hooks/useVideoPlaylists"
+import { useVideoPlayerStore } from "../../../state/videoPlayerStore"
 import {
   FAVORITES_PLAYLIST_ID,
   FAVORITES_PLAYLIST_NAME,
@@ -35,22 +32,40 @@ import {
   PLAYLIST_LIMIT_MESSAGE,
 } from "../../../state/videoPlaylists"
 
+/** Label shared by the menu row and the old toolbar tooltip. */
+export const AUTOPLAY_NEXT_LABEL = "Autoplay next video when this ends"
+
 /** The trigger's accessible name and tooltip, which also say whether the video is saved. */
 export function addToPlaylistLabel(inPlaylist: boolean): string {
   return inPlaylist ? "Add to playlist (in a playlist)" : "Add to playlist"
 }
 
-/** Props for {@link AddToPlaylistDialog}. */
-interface AddToPlaylistDialogProps {
+/** Props for {@link AddToPlaylistMenu}. */
+interface AddToPlaylistMenuProps {
   videoId: string
   videoTitle?: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  menuId: string
+  /** When given with {@link AddToPlaylistMenuProps.onAddToQueue}, the menu leads with the queue action. */
+  isInQueue?: boolean
+  onAddToQueue?: () => void
+  onRequestClose: () => void
 }
 
-/** The checkbox dialog; mounted only while open so closed rows cost nothing. */
-export function AddToPlaylistDialog({ videoId, videoTitle, open, onOpenChange }: AddToPlaylistDialogProps) {
+/**
+ * The dropdown body: optional queue row, autoplay-next toggle, checkbox per
+ * playlist, and create form. Mounted only while open so closed rows cost nothing.
+ */
+export function AddToPlaylistMenu({
+  videoId,
+  videoTitle,
+  menuId,
+  isInQueue = false,
+  onAddToQueue,
+  onRequestClose,
+}: AddToPlaylistMenuProps) {
   const playlists = useVideoPlaylists()
+  const autoplay = useVideoPlayerStore((state) => state.autoplay)
+  const setAutoplay = useVideoPlayerStore((state) => state.setAutoplay)
   const [newName, setNewName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const inputId = useId()
@@ -88,96 +103,132 @@ export function AddToPlaylistDialog({ videoId, videoTitle, open, onOpenChange }:
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add to playlist</DialogTitle>
-          <DialogDescription>
-            {videoTitle ? `Choose the playlists for “${videoTitle}”.` : "Choose the playlists for this video."}
-          </DialogDescription>
-        </DialogHeader>
+    <div
+      id={menuId}
+      role="menu"
+      aria-label={videoTitle ? `Add “${videoTitle}” to playlist` : "Add to playlist"}
+      className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+    >
+      {onAddToQueue && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={isInQueue}
+          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            if (isInQueue) return
+            onAddToQueue()
+            onRequestClose()
+          }}
+        >
+          <ListVideo className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1 truncate">{isInQueue ? "In queue" : "Add to queue"}</span>
+          {isInQueue && <Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+        </button>
+      )}
 
-        <fieldset className="grid max-h-60 gap-1 overflow-y-auto">
-          <legend className="sr-only">Playlists</legend>
-          {choices.map((choice) => {
-            const isFavorites = choice.id === FAVORITES_PLAYLIST_ID
-            const hintId = `${inputId}-favorites-hint`
-            return (
-              <div key={choice.id} className={cn(isFavorites && "mb-1 border-b pb-1")}>
-                <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-primary"
-                    checked={choice.member}
-                    aria-describedby={isFavorites ? hintId : undefined}
-                    onChange={(event) => toggle(choice.id, event.target.checked)}
-                  />
-                  {isFavorites && (
-                    <Star
-                      aria-hidden="true"
-                      data-favorite={choice.member ? "true" : "false"}
-                      className={cn(
-                        "h-4 w-4 shrink-0",
-                        choice.member ? "fill-current text-amber-600 dark:text-amber-400" : "text-muted-foreground",
-                      )}
-                    />
-                  )}
-                  <span className="truncate">{choice.name}</span>
-                </label>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={autoplay}
+        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+        onClick={() => setAutoplay(!autoplay)}
+      >
+        <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-left leading-snug">{AUTOPLAY_NEXT_LABEL}</span>
+        <span
+          aria-hidden="true"
+          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground/50"
+        >
+          {autoplay && <Check className="h-3 w-3" />}
+        </span>
+      </button>
+
+      <div role="separator" className="my-1 h-px bg-border" />
+
+      <fieldset className="grid max-h-60 gap-0.5 overflow-y-auto">        <legend className="sr-only">Playlists</legend>
+        {choices.map((choice) => {
+          const isFavorites = choice.id === FAVORITES_PLAYLIST_ID
+          const hintId = `${inputId}-favorites-hint`
+          return (
+            <div key={choice.id} className={cn(isFavorites && "mb-0.5 border-b pb-0.5")}>
+              <label
+                role="menuitemcheckbox"
+                aria-checked={choice.member}
+                className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              >
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={choice.member}
+                  aria-describedby={isFavorites ? hintId : undefined}
+                  onChange={(event) => toggle(choice.id, event.target.checked)}
+                />
                 {isFavorites && (
-                  <p id={hintId} className="pl-[2.375rem] pr-2 text-xs text-muted-foreground">
-                    {choice.member ? "In My Favorites. " : "Star to add to My Favorites. "}
-                    Your default playlist.
-                  </p>
+                  <Star
+                    aria-hidden="true"
+                    data-favorite={choice.member ? "true" : "false"}
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      choice.member ? "fill-current text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+                    )}
+                  />
                 )}
-              </div>
-            )
-          })}
-        </fieldset>
-
-        {playlists.atLimit ? (
-          <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
-            {PLAYLIST_LIMIT_MESSAGE}
-          </p>
-        ) : (
-          <form onSubmit={createAndAdd} className="grid gap-1.5" noValidate>
-            <label htmlFor={inputId} className="text-sm font-medium">
-              New playlist
-            </label>
-            <div className="flex gap-2">
-              <Input
-                id={inputId}
-                value={newName}
-                maxLength={MAX_PLAYLIST_NAME_LENGTH}
-                placeholder="Playlist name"
-                autoComplete="off"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errorId : undefined}
-                onChange={(event) => {
-                  setNewName(event.target.value)
-                  if (error) setError(null)
-                }}
-              />
-              <Button type="submit" variant="outline">
-                Create and add
-              </Button>
+                <span className="truncate">{choice.name}</span>
+              </label>
+              {isFavorites && (
+                <p id={hintId} className="pl-[2.375rem] pr-2 pb-1 text-xs text-muted-foreground">
+                  {choice.member ? "In My Favorites. " : "Star to add to My Favorites. "}
+                  Your default playlist.
+                </p>
+              )}
             </div>
-          </form>
-        )}
+          )
+        })}
+      </fieldset>
 
-        {error && (
-          <p id={errorId} role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+      <div role="separator" className="my-1 h-px bg-border" />
 
-        <DialogFooter>
-          <Button type="button" onClick={() => onOpenChange(false)}>
-            Done
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {playlists.atLimit ? (
+        <p role="status" className="px-2 py-1.5 text-sm text-amber-700 dark:text-amber-400">
+          {PLAYLIST_LIMIT_MESSAGE}
+        </p>
+      ) : (
+        <form onSubmit={createAndAdd} className="grid gap-1.5 px-2 py-1.5" noValidate>
+          <label htmlFor={inputId} className="text-sm font-medium">
+            New playlist
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id={inputId}
+              value={newName}
+              maxLength={MAX_PLAYLIST_NAME_LENGTH}
+              placeholder="Playlist name"
+              autoComplete="off"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onChange={(event) => {
+                setNewName(event.target.value)
+                if (error) setError(null)
+              }}
+              onKeyDown={(event) => {
+                // Keep typing from closing the menu via document listeners.
+                event.stopPropagation()
+              }}
+            />
+            <Button type="submit" variant="outline" size="sm">
+              Create and add
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <p id={errorId} role="alert" className="px-2 pb-1.5 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -186,32 +237,75 @@ interface AddToPlaylistButtonProps {
   videoId: string
   videoTitle?: string
   /**
-   * Draws the trigger; `open` opens the dialog and `inPlaylist` says whether
-   * the video is already in Favorites or any other playlist, so the button can
-   * show it.
+   * When given with {@link AddToPlaylistButtonProps.onAddToQueue}, the dropdown
+   * leads with an Add to queue / In queue row so the queue control shares this
+   * icon instead of sitting beside it.
    */
-  renderTrigger: (open: () => void, state: { inPlaylist: boolean }) => ReactNode
+  isInQueue?: boolean
+  onAddToQueue?: () => void
+  /**
+   * Draws the trigger; `toggle` opens or closes the menu and `inPlaylist` says
+   * whether the video is already in Favorites or any other playlist, so the
+   * button can show it. `open` is the current menu state for `aria-expanded`.
+   */
+  renderTrigger: (
+    toggle: () => void,
+    state: { inPlaylist: boolean; open: boolean; menuId: string },
+  ) => ReactNode
 }
 
 /**
- * A caller-styled trigger plus the dialog it opens.
+ * A caller-styled trigger plus the dropdown it opens.
  *
  * @param props - See {@link AddToPlaylistButtonProps}.
  */
-export function AddToPlaylistButton({ videoId, videoTitle, renderTrigger }: AddToPlaylistButtonProps) {
+export function AddToPlaylistButton({
+  videoId,
+  videoTitle,
+  isInQueue,
+  onAddToQueue,
+  renderTrigger,
+}: AddToPlaylistButtonProps) {
   const [open, setOpen] = useState(false)
   const inPlaylist = useIsVideoInAnyPlaylist(videoId)
-  // The dialog portals out of the row but React still bubbles its events to
-  // the row's own click handlers, so they are stopped here.
+  const containerRef = useRef<HTMLSpanElement>(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const handlePointer = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("pointerdown", handlePointer)
+    document.addEventListener("keydown", handleKey)
+    return () => {
+      document.removeEventListener("pointerdown", handlePointer)
+      document.removeEventListener("keydown", handleKey)
+    }
+  }, [open])
+
+  // The menu portals nowhere but React still bubbles its events to a
+  // surrounding row's click handlers, so they are stopped here.
   return (
     <span
-      className="contents"
+      ref={containerRef}
+      className="relative inline-flex"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      {renderTrigger(() => setOpen(true), { inPlaylist })}
+      {renderTrigger(() => setOpen((value) => !value), { inPlaylist, open, menuId })}
       {open && (
-        <AddToPlaylistDialog videoId={videoId} videoTitle={videoTitle} open={open} onOpenChange={setOpen} />
+        <AddToPlaylistMenu
+          videoId={videoId}
+          videoTitle={videoTitle}
+          menuId={menuId}
+          isInQueue={isInQueue}
+          onAddToQueue={onAddToQueue}
+          onRequestClose={() => setOpen(false)}
+        />
       )}
     </span>
   )

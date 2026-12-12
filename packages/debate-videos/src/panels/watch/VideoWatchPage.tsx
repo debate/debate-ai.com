@@ -947,10 +947,6 @@ export function VideoWatchPage({
     setIsPlaying(!isPlaying)
   }, [isPlaying, setIsPlaying])
 
-  const handleToggleAutoplay = useCallback(() => {
-    setAutoplay(!autoplay)
-  }, [autoplay, setAutoplay])
-
   const handleTogglePip = useCallback(() => {
     setResumeSeconds(currentTimeRef.current)
     // The embed reloads either way; keep it playing if it was.
@@ -1362,19 +1358,23 @@ export function VideoWatchPage({
                    <AddToPlaylistButton
                      videoId={videoId}
                      videoTitle={title}
-                     renderTrigger={(open, { inPlaylist }) => (
+                     isInQueue={isInQueue}
+                     onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
+                     renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
                        <PlayerIconButton
                          size="md"
                          icon={inPlaylist ? ListChecks : ListPlus}
                          label={addToPlaylistLabel(inPlaylist)}
-                         active={inPlaylist}
+                         active={inPlaylist || open}
                          className={inPlaylist ? "text-amber-600 dark:text-amber-400 bg-transparent" : undefined}
-                         onClick={open}
+                         aria-haspopup="menu"
+                         aria-expanded={open}
+                         aria-controls={open ? menuId : undefined}
+                         onClick={toggle}
                        />
                      )}
                    />
                  }
-                 isInQueue={isInQueue}
                  isLinkCopied={isLinkCopied}
                  canCopyLink={canCopyLink}
                  copyFormat={copyFormat}
@@ -1399,14 +1399,11 @@ export function VideoWatchPage({
                      )}
                    </>
                  }
-                 autoplay={autoplay}
                  onPlayPause={handlePlayPause}
-                 onToggleAutoplay={handleToggleAutoplay}
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
                  onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
-                 onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
                  onOpenEmbedCode={() => setEmbedDialogOpen(true)}
