@@ -6,8 +6,8 @@ sets, practice profiles, judge pool) still has no header download". PR #2869 put
 listing in Download everything, so every list that page keeps in SQL now has an exporter; one file can hold all of
 them. (Tracker sync: #2869, #2870 and #2871 have merged; no PRs were open.)
 
-- [ ] **Practice Debates downloads everything its tabs keep** (branch `claude/gifted-babbage-y0o9z9`, started
-      2026-12-12)
+- [ ] **Practice Debates downloads everything its tabs keep** (branch `claude/gifted-babbage-y0o9z9`, PR #2873,
+      started 2026-12-12)
       - Goal: a signed-in debater can download their drill sets, online debates, topic notes, rebuttal drills, partner
         profile and judge pool listing from the Practice Debates header, as one file.
       - Scope: new `exportOwnPracticeDebates` and `PRACTICE_DEBATES_PARTS` in `saved-data-items.ts` (Export all's shape
