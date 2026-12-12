@@ -78,7 +78,6 @@ import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
 import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
-import { WatchRankingsPrediction } from "../../components/videos/watch/WatchRankingsPrediction"
 import type { SpeechFocusRequest } from "../../components/videos/watch/WatchRoundPanel"
 import { useDocumentPictureInPicture } from "../../components/videos/player/useDocumentPictureInPicture"
 import {
@@ -1152,12 +1151,7 @@ export function VideoWatchPage({
 
   const page = (
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
-        <div
-          className={cn(
-            "grid grid-cols-1 gap-4 items-start",
-            !isEmbed && "lg:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:has-[>aside:empty]:grid-cols-1",
-          )}
-        >
+        <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
@@ -1349,6 +1343,9 @@ export function VideoWatchPage({
                     </TeamNameLink>
                   </TeamWithArgument>
                 )}
+                {/* Predicted winner + Details modal (sim, team cards, judges) —
+                    replaces the old rankings sidebar beside the player. */}
+                {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
 
 <WatchToolbar
@@ -1561,16 +1558,6 @@ export function VideoWatchPage({
               </div>
             )}
           </div>
-
-          {/* The two teams' rankings, small and stacked Aff above Neg beside
-              the player; empty (and the column dropped) when the rankings
-              know neither team. Omitted in embed mode. */}
-          {!isEmbed && (
-            <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-              <WatchRankingsPrediction video={video} />
-              <WatchTeamStats video={video} compact />
-            </aside>
-          )}
         </div>
 
         {/* Above the related videos, and it drives them: a search replaces
