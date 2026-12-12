@@ -3,9 +3,10 @@
  *
  * Deliberately the same play/queue/captions controls as the floating popout
  * player's strip — they are the same {@link PlayerIconButton}s, one size up —
- * plus page-only affordances: a permalink to copy, and an Open menu that
- * gathers YouTube, the floating popout, picture-in-picture, fullscreen and
- * (when offered) the mini player.
+ * plus page-only affordances: a permalink to copy, an Open menu that gathers
+ * YouTube, the floating popout, picture-in-picture, fullscreen and (when
+ * offered) the mini player, and an add-to-playlist dropdown that also holds
+ * Follow channel.
  *
  * The back arrow leaves the page for the library and hands playback to the
  * floating player; that handoff is also "Open in popout" in the Open menu.
@@ -29,7 +30,6 @@ import {
   Play,
   Scale,
   SkipForward,
-  X,
 } from "lucide-react"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
 import { PlayerIconButton, PlayerIconLink } from "../player/PlayerIconButton"
@@ -54,8 +54,8 @@ interface WatchToolbarProps {
   isFullscreen: boolean
   /**
    * The "add to playlist" control: one icon whose dropdown lists playlists,
-   * create-new, Add to queue, and autoplay-next. Favorites lives there too.
-   * Left out when not given.
+   * create-new, Add to queue, autoplay-next, and (on the watch page) Follow
+   * channel. Favorites lives there too. Left out when not given.
    */
   playlistControl?: ReactNode
   /** Shows the "copied" tick for a moment after the permalink is copied. */
@@ -65,11 +65,6 @@ interface WatchToolbarProps {
   /** What the copy button puts on the clipboard; see `lib/copy-format`. */
   copyFormat: CopyFormat
   youtubeUrl: string
-  /**
-   * Follow / unfollow the video's channel. Rendered right after the Open
-   * menu. Left out when the channel name is empty.
-   */
-  followChannelControl?: ReactNode
   /** Host-supplied buttons, rendered right after play/pause — see `SlowSpreadButton`. */
   extraControls?: ReactNode
   /**
@@ -100,8 +95,6 @@ interface WatchToolbarProps {
   onOpenMiniWindow?: () => void
   /** Leave the page and hand playback to the floating popout player. */
   onPopOut: () => void
-  /** Stop playback and return to the video library. */
-  onClose: () => void
 }
 
 export function WatchToolbar({
@@ -117,7 +110,6 @@ export function WatchToolbar({
   canCopyLink,
   copyFormat,
   youtubeUrl,
-  followChannelControl,
   extraControls,
   onRevealDecision,
   isDecisionRevealed = false,
@@ -130,7 +122,6 @@ export function WatchToolbar({
   onOpenEmbedCode,
   onOpenMiniWindow,
   onPopOut,
-  onClose,
 }: WatchToolbarProps) {
   return (
     <TooltipProvider delayDuration={300}>
@@ -182,8 +173,6 @@ export function WatchToolbar({
           />
         )}
 
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
         {playlistControl}
 
         {canCopyLink && (
@@ -206,10 +195,6 @@ export function WatchToolbar({
           onToggleFullscreen={onToggleFullscreen}
           onOpenMiniWindow={onOpenMiniWindow}
         />
-
-        {followChannelControl}
-
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
 
         <PlayerIconButton
           size="md"
