@@ -152,6 +152,7 @@ import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-dril
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-listings";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
+import { NOTIFICATIONS_KEY } from "./saved-notifications";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -255,6 +256,11 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
     // Prediction Markets bets and wallet (`predictions`, `saved-predictions.ts`) are exported but never written back.
     if (hasPredictionData(value[PREDICTIONS_KEY])) {
       return { ok: false, error: "Prediction bets and points can't be restored; they stay in the file." };
+    }
+    // Account notifications (`notifications`, `saved-notifications.ts`) are exported but never written back.
+    const notices = value[NOTIFICATIONS_KEY];
+    if (Array.isArray(notices) && notices.length > 0) {
+      return { ok: false, error: "Notifications can't be restored; they stay in the file." };
     }
     return { ok: false, error: "This export file has nothing to restore." };
   }

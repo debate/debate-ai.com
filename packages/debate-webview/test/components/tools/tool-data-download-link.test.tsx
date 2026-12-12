@@ -60,7 +60,7 @@ describe("ToolPageHeader Download link", () => {
 
   it("is absent for tools no single export covers, even signed in", async () => {
     signIn()
-    for (const href of ["/contacts", "/rank", "/notifications"]) {
+    for (const href of ["/contacts", "/rank", "/practice/debates"]) {
       expect(download(await mount(href)), href).toBeNull()
     }
   })
@@ -84,6 +84,14 @@ describe("ToolPageHeader Download link", () => {
     expect(download(await mount("/speech-documents", "Speech Documents"))!.getAttribute("href")).toBe(
       "/api/settings/saved-data?export=kind&kind=speeches",
     )
+  })
+
+  it("links the Notifications page's own export mode", async () => {
+    signIn()
+    const link = download(await mount("/notifications", "Notifications"))
+    expect(link).not.toBeNull()
+    expect(link!.getAttribute("href")).toBe("/api/settings/saved-data?export=notifications")
+    expect(link!.hasAttribute("download")).toBe(true)
   })
 })
 

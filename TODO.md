@@ -1,3 +1,39 @@
+# Account data & tool integration (scheduled run, 2026-12-12 g, notifications download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the notifications part of the 2026-12-07 i follow-up "contacts, notifications, predictions, the file market and
+`/practice/debates` still have no header download". Every account notification is a SQL row linked to the user, yet
+`notifications` was in no download, and the `/notifications` header (a `ToolPageHeader`) showed no **Download**.
+Contacts (blocks need a product call) and the file market (what of a sale is the buyer's) stay out. (Tracker sync:
+#2870 has merged; #2869, open, owns `/practice/debates`, so this run stays out of its lines.)
+
+- [ ] **Notifications downloads your account notifications** (branch `claude/gifted-babbage-7aecro`, PR #2871, started
+      2026-12-12)
+      - Goal: a signed-in user can download every notification their account has from the Notifications header, and
+        Download everything holds the same list.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-notifications.ts` (`exportOwnNotificationRows`,
+        `exportOwnNotifications`; owner-only, keyset pages oldest first, never `user_id`, hidden-by-switch types
+        included; a missing table reads as nothing saved). `GET /api/settings/saved-data?export=notifications`; Export
+        all gains a `notifications` list and a `notifications` entry in `truncated` when cut off. Restore never writes
+        them back; a notifications-only file says so. `TOOL_EXPORT_MODES` links `/notifications`.
+      - Non-goals: restoring notifications; browser-only prep-note notices; contacts; the file market;
+        `/practice/debates` (#2869).
+      - [x] Acceptance: signed in, the Notifications header links `?export=notifications` as a `download`; the file
+            holds only the caller's notifications, flags a cut-off list, and someone with none still gets a file;
+            signed out, 401; Download everything carries the same list; Restore of a notifications-only file answers
+            "can't be restored".
+      - [x] Tests: new `saved-notifications.test.ts` (8: owner scope and fields, empty, cap, same-second order, missing
+            table and rethrow, the file, Export all, Restore), new
+            `settings-saved-data-notifications-export-route.test.ts` (3), `tool-data-export.test.ts` (1 new, 1 updated;
+            the predictions route test's `TOOL_EXPORT_MODES` case now covers `/notifications` too),
+            `tool-data-download-link.test.tsx` (1 new: the header links it; "absent" case now uses `/practice/debates`),
+            `storage-key-coverage.test.ts` (`notifications` classified as `NOT_LOCAL_STORAGE`).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            ("Tool page downloads" and Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31751 passed, 0 failed (2444 files). No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-12 f, prediction markets download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -211,6 +247,7 @@ have no single-table export to link". Both tools keep exactly one SQL work kind 
 - [ ] Follow-up: contacts, notifications, predictions, the file market and `/practice/debates` (several lists:
       online challenges, drill sets, practice profiles, judge pool) still have no header download; each needs an
       exporter (or a multi-list file) first, and contacts / blocks may need a product call on what belongs in a file.
+      (Predictions: PR #2870, merged; notifications: the 2026-12-12 g entry; `/practice/debates`: PR #2869.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h, per-tool downloads)
 
