@@ -185,7 +185,7 @@ export function restoreNewBadgeForVideo(videoId: string): ClearedNewVideo[] {
   return next;
 }
 
-/** Clears every dismissed New badge (Reset all to default). */
+/** Clears every dismissed New badge (Reset all hidden). */
 export function clearAllNewBadgeDismissals(): void {
   writeLocalRecords(VIDEO_CLEARED_NEW_KEY, []);
   mirrorToolRecordsClear(VIDEO_CLEARED_NEW_KEY);

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Reusable YouTube statistics charts, extracted from
- * `YouTubeStatsModal` so they can render on a standalone page.
+ * @fileoverview YouTube channel tables and view/video charts for the stats
+ * modal on the video results page.
  * @module components/youtube-stats/YouTubeStatsCharts
  */
 
@@ -28,7 +28,8 @@ import type { ChartConfig } from "../../../ui/charts/chart";
 import { formatCount } from "@debate-ai/rankings/src/format-count"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
-interface YouTubeStats {
+/** `/api/youtube-stats` body consumed by the charts and modal. */
+export interface YouTubeStats {
   summary: {
     totalViews: number;
     totalVideos: number;

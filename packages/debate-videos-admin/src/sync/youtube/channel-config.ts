@@ -107,7 +107,7 @@ export const channels = [
   // Mock Trial Masterclass (practice lectures on /lectures/mock_trial). Also
   // added to `youtube_channels` at the start of every resync by
   // `MOCK_TRIAL_CHANNELS` below. Channel id: UCK0SDouUHlod9CIk43RfUhQ.
-  // Competitive AMTA courtroom rounds are style 10 on /videos/mock_trial.
+  // Competitive AMTA courtroom rounds are style 10 on /videos/mock_trial only.
   "mocktrialmasterclass",
 ];
 

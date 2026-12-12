@@ -88,9 +88,8 @@ describe("Mock Trial channel detection", () => {
     expect(isMockTrialRound("One Last Time - Opening Ceremonies", "American Mock Trial Association (AMTA)")).toBe(false)
     expect(isMockTrialRound("Opening statement tips for mock trial", "OJEN")).toBe(false)
     expect(forcedLectureCategory("OLT - R3 - Courtroom S", "American Mock Trial Association (AMTA)")).toBeNull()
-    expect(classifyRoundCollection("OLT - R2 - Courtroom B", "American Mock Trial Association (AMTA)")).toBe(
-      MOCK_TRIAL_LECTURE_CATEGORY,
-    )
+    // Rounds use style 10 only — no lecture category, so they stay off `/lectures/mock_trial`.
+    expect(classifyRoundCollection("OLT - R2 - Courtroom B", "American Mock Trial Association (AMTA)")).toBeNull()
     expect(MOCK_TRIAL_STYLE).toBe(10)
   })
 })

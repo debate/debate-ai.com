@@ -50,6 +50,11 @@ import { cn } from "../../../ui/lib/utils";
 import { lectureCategoryHref } from "../../../panels/lectureRouteConfig";
 import { lectureCategoryDisplayLabel, type LectureCategoryFacet } from "../../../types/videos";
 import categoryDescriptions from "../../../data/category-descriptions.json";
+import { useVideoResultsPreferences } from "../../../hooks/useVideoResultsPreferences";
+import {
+  isFormatsCategoryLabelHidden,
+  isResultsLabelHidden,
+} from "../../../lib/hidden-style-labels";
 
 interface LectureCategoryGridGalleryProps {
   /** Slug of the category currently being browsed. */
@@ -240,6 +245,7 @@ export function LectureCategoryGridGallery({
   scope = "all",
   activeFormatId,
 }: LectureCategoryGridGalleryProps) {
+  const { hiddenStyles } = useVideoResultsPreferences();
   // Build category cards from the server-computed facets, most popular first.
   const selectedId = selectedCategory ?? "all";
   const cards = useMemo(() => {
@@ -273,6 +279,12 @@ export function LectureCategoryGridGallery({
       (section) => {
         const items: GallerySectionItem[] = [];
         for (const label of section.labels) {
+          if (
+            section.title === FORMATS_SECTION_TITLE &&
+            isFormatsCategoryLabelHidden(label, hiddenStyles)
+          ) {
+            continue;
+          }
           const card = byLabel.get(label);
           if (!card) continue;
           placed.add(label);
@@ -298,7 +310,10 @@ export function LectureCategoryGridGallery({
       grouped.push(formats);
     }
     const links = extraLinks ?? [];
-    if (!links.some((link) => link.id === PARLI_LINK.id)) {
+    if (
+      !isResultsLabelHidden(PARLI_LINK.id, hiddenStyles) &&
+      !links.some((link) => link.id === PARLI_LINK.id)
+    ) {
       formats.items.push({
         ...PARLI_LINK,
         description: "Parliamentary debate rounds",
@@ -309,6 +324,7 @@ export function LectureCategoryGridGallery({
       });
     }
     for (const link of links) {
+      if (isResultsLabelHidden(link.id, hiddenStyles)) continue;
       formats.items.push({
         id: link.id,
         title: link.title,
@@ -325,7 +341,7 @@ export function LectureCategoryGridGallery({
       if (scope === "all") return true;
       return (section.title === FORMATS_SECTION_TITLE) === (scope === "rounds");
     });
-  }, [cards, extraLinks, formatCounts, formatNewCounts, selectedId, scope]);
+  }, [cards, extraLinks, formatCounts, formatNewCounts, selectedId, scope, hiddenStyles]);
 
   if (scope === "formats") {
     return (

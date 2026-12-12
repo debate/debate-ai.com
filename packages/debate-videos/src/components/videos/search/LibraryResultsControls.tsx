@@ -1,7 +1,7 @@
 /**
  * @fileoverview Results listing controls: clear New badges, hide debate-style
- * categories, and reset those preferences. Icon-only trigger matching the
- * sticky toolbar's other buttons.
+ * categories, YouTube channel stats, add-to-library, and reset those
+ * preferences. Icon-only trigger matching the sticky toolbar's other buttons.
  *
  * @module components/videos/search/LibraryResultsControls
  */
@@ -33,6 +33,9 @@ import {
 import { getVideoIndexRows } from "../../../state/videoIndexCache"
 import { isRecentlyPublished } from "../../../data/video-rows"
 import { cn } from "../../../ui/lib/utils"
+import { SubmitToLibraryDialog } from "./SubmitToLibraryDialog"
+import { YouTubeStatsModal } from "../youtube-stats/YouTubeStatsModal"
+import type { YouTubeStats } from "../youtube-stats/YouTubeStatsCharts"
 
 /** Props for {@link LibraryResultsControls}. */
 export interface LibraryResultsControlsProps {
@@ -41,6 +44,11 @@ export interface LibraryResultsControlsProps {
    * Used when the in-browser index is not ready yet for "Clear all new".
    */
   visibleNewVideoIds?: readonly string[]
+  /**
+   * `/api/youtube-stats` payload. When null/unavailable the Channel Statistics
+   * menu entry is omitted (same rule as the old standalone modal button).
+   */
+  youtubeStats?: YouTubeStats | null
 }
 
 /**
@@ -59,11 +67,17 @@ export function collectClearableNewVideoIds(
 }
 
 /**
- * SlidersHorizontal menu for clearing New badges and hiding style categories.
+ * SlidersHorizontal menu for clearing New badges, hiding style categories,
+ * channel stats, and submitting to the library.
  */
-export function LibraryResultsControls({ visibleNewVideoIds = [] }: LibraryResultsControlsProps) {
+export function LibraryResultsControls({
+  visibleNewVideoIds = [],
+  youtubeStats = null,
+}: LibraryResultsControlsProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
+  const [submitOpen, setSubmitOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const { hiddenStyles, setHidden, reset } = useVideoResultsPreferences()
 
@@ -149,7 +163,33 @@ export function LibraryResultsControls({ visibleNewVideoIds = [] }: LibraryResul
             className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
             onClick={resetAll}
           >
-            Reset all to default
+            Reset all hidden
+          </button>
+          {youtubeStats ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="youtube-channel-statistics"
+              className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+              onClick={() => {
+                setMenuOpen(false)
+                setStatsOpen(true)
+              }}
+            >
+              YouTube Channel Statistics
+            </button>
+          ) : null}
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="add-to-library"
+            className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+            onClick={() => {
+              setMenuOpen(false)
+              setSubmitOpen(true)
+            }}
+          >
+            Add to the library
           </button>
         </div>
       )}
@@ -160,8 +200,8 @@ export function LibraryResultsControls({ visibleNewVideoIds = [] }: LibraryResul
             <DialogTitle>Hide categories</DialogTitle>
             <DialogDescription>
               Choose which debate formats to leave out of All Videos results. Lectures without a
-              format stay visible. You can still open a hidden format from its own page or the
-              style dropdown.
+              format stay visible. Hidden formats also drop their labels from the results gallery
+              and style filter; you can still open a format from its own page.
             </DialogDescription>
           </DialogHeader>
           <ul className="grid max-h-72 gap-1 overflow-y-auto py-2" data-testid="hide-categories-list">
@@ -194,6 +234,11 @@ export function LibraryResultsControls({ visibleNewVideoIds = [] }: LibraryResul
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {youtubeStats ? (
+        <YouTubeStatsModal stats={youtubeStats} open={statsOpen} onOpenChange={setStatsOpen} />
+      ) : null}
+      <SubmitToLibraryDialog open={submitOpen} onOpenChange={setSubmitOpen} />
     </div>
   )
 }
