@@ -62,7 +62,7 @@ export type ThemeSettingsPayload = {
 
 /** Mirrors `app/layout.tsx`'s `<ThemeProvider defaultTheme="light">` and `ThemeDropdown.tsx`'s guest/local-storage fallback. */
 export const DEFAULT_THEME_SETTINGS: ThemeSettingsPayload = {
-  colorTheme: "new-york",
+  colorTheme: "nature",
   themeMode: "light",
 };
 

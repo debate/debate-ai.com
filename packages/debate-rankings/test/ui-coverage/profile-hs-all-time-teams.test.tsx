@@ -133,7 +133,7 @@ describe("HsAllTimeTeamsRankings", () => {
           collegeCredit: 4,
           nationals: 46,
           college: [
-            { debater: "Ann Lee", school: "Harvard University", collegePoints: 12, participationPoints: 0, participation: "ndt" } as never,
+            { debater: "Ann Lee", school: "Harvard University", collegePoints: 12, participationPoints: 1, participation: "ndt" } as never,
             { debater: "Bo Kim", school: "Harvard University", collegePoints: 12, participationPoints: 0, participation: "partner" } as never,
           ],
           notes: ["2005 Glenbrooks Champion — with Josh McLaurin"],
