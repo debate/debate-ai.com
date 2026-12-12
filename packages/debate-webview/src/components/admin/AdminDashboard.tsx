@@ -61,6 +61,7 @@ import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
 import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
 import { TopicStartersAdminPanel } from "./topic-starters/TopicStartersAdminPanel";
+import { TopicsDiscoveryPanel } from "./topics/TopicsDiscoveryPanel";
 import { UsersTable } from "./users/UsersTable";
 import {
   ClosingSpeechSummariesPanel,
@@ -85,7 +86,7 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "topics" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
 type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
@@ -144,6 +145,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
       { key: "imports", name: "Imports", description: "Parquet shards, openCaselist scrape, Tabroom history, Aff/Neg/Elim win-rate sync, HS class-year inference, full-debate reconstruct and card import", adminOnly: true },
       { key: "service-logins", name: "Service logins", description: "The Tabroom and openCaselist accounts the site signs in as: saved encrypted, signed in again only when a session is rejected", adminOnly: true },
       { key: "topic-starters", name: "Topic starters", description: "The public topic starter files, readers' edits and submissions waiting on approval, and the openCaselist sync", adminOnly: false },
+      { key: "topics", name: "Topics", description: "Find newly released LD, PF and Policy resolutions (HS and college) with QwkSearch + LLM research, then approve them into the live /topics catalog", adminOnly: true },
       { key: "reference-text", name: "Reference text", description: "Card text readers suggested for journal References entries with a red X or an ellipsis, to approve, dismiss or delete", adminOnly: false },
       { key: "docs-edits", name: "Docs edits", description: "Page text readers suggested from the docs toolbar Edit button, to approve, dismiss or delete", adminOnly: false },
       { key: "synergy-mdx", name: "Synergy MDX", description: "Synergy Slayer journal pages stored in SQL and compiled at request time — seed, edit or delete", adminOnly: false },
@@ -872,6 +874,8 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
       )}
 
       {key === "topic-starters" && <TopicStartersAdminPanel canUpload={isAdmin} />}
+
+      {key === "topics" && <TopicsDiscoveryPanel />}
 
       {key === "imports" && (
         <>

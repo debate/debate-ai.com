@@ -135,6 +135,24 @@ export async function readAllDebateTopics(db: Database): Promise<{
   return { modern, legacyLd, legacyNdt, legacyPolicy };
 }
 
+/**
+ * Writes one modern season row into `debate_topic_years` (the same table
+ * `GET /api/rankings/topics` reads). Used when an admin approves discovered
+ * topics — seed JSON under `packages/debate-rankings/data/` is not updated.
+ */
+export async function upsertModernDebateTopicYear(
+  db: Database,
+  year: number,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  if (!Number.isFinite(year)) throw new Error("rankings catalog: topic year must be a number");
+  const body = JSON.stringify({ ...payload, year });
+  await ensureTables(db);
+  await db.run(
+    sql`INSERT OR REPLACE INTO debate_topic_years (year, source, payload) VALUES (${year}, 'modern', ${body})`,
+  );
+}
+
 /** Champion year rows, newest first. */
 export async function readDebateChampions(db: Database): Promise<Record<string, unknown>[] | null> {
   await ensureTables(db);
