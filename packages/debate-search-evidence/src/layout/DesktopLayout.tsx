@@ -3,7 +3,7 @@
  *
  * Renders a horizontal {@link ResizablePanelGroup} with:
  * - **Left panel**: Search sidebar with filters and result list
- * - **Center panel**: fumadocs-style card article (`layout="page"`)
+ * - **Center panel**: fumadocs MDX card article (`layout="page"`)
  * - **Right panel** (collapsible): MDX docs page-tool Actions rail
  *
  * Each panel is separated by a draggable {@link ResizableHandle}.
@@ -19,7 +19,10 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "../ui/prim
 import { ResearchSearchSidebar, type SearchFilters } from "../components/search/ResearchSearchSidebar"
 import { CardContentViewer } from "../components/card-viewer/CardContentViewer"
 import { CardActionsSidebar } from "../components/card-viewer/CardActionsSidebar"
-import { getSharedCitesPageTools } from "../components/card-viewer/shared-cites-page-tools"
+import {
+  getSharedCitesPageTools,
+  type SharedCitesOutlineItem,
+} from "../components/card-viewer/shared-cites-page-tools"
 import {
   buildSharedCitesActionsContext,
   sharedCitesCardMarkdown,
@@ -109,10 +112,12 @@ export function DesktopLayout(props: DesktopLayoutProps) {
 
   const [articleUrl, setArticleUrl] = useState<string | null>(null)
   const [markdownUrl, setMarkdownUrl] = useState<string | null>(null)
+  const [outline, setOutline] = useState<SharedCitesOutlineItem[]>([])
   const tools = getSharedCitesPageTools()
 
   useEffect(() => {
     setArticleUrl(null)
+    setOutline([])
   }, [selectedResult?.id])
 
   const markdown = useMemo(
@@ -137,8 +142,9 @@ export function DesktopLayout(props: DesktopLayoutProps) {
         searchResults,
         selectedIndex,
         markdownUrl,
+        outline,
       }),
-    [selectedResult, searchResults, selectedIndex, markdownUrl],
+    [selectedResult, searchResults, selectedIndex, markdownUrl, outline],
   )
 
   const cardPane = (
@@ -150,6 +156,7 @@ export function DesktopLayout(props: DesktopLayoutProps) {
       wordCount={selectedResult?.word_count || 0}
       articleUrl={articleUrl}
       onArticleUrlChange={setArticleUrl}
+      onOutlineChange={setOutline}
     />
   )
 

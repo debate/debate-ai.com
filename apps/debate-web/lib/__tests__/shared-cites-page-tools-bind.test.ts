@@ -12,7 +12,7 @@ vi.mock("@debate-ai/research-evidence", () => ({
 }))
 
 vi.mock("@debate-ai/help-docs/shared-cites-page-tools", () => ({
-  sharedCitesPageTools: { Root: "Root", Surface: "Surface", Toolbar: "Toolbar" },
+  sharedCitesPageTools: { Root: "Root", Surface: "Surface", Toolbar: "Toolbar", Viewer: "Viewer" },
 }))
 
 afterEach(() => {
@@ -28,6 +28,7 @@ describe("shared cites page tools bind", () => {
       Root: "Root",
       Surface: "Surface",
       Toolbar: "Toolbar",
+      Viewer: "Viewer",
     })
   })
 })

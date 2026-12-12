@@ -1,8 +1,14 @@
-import React from "react"
+import React, { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 
 import { CardContentViewer } from "../src/components/card-viewer/CardContentViewer"
+import {
+  clearSharedCitesPageTools,
+  registerSharedCitesPageTools,
+  type SharedCitesActionsContext,
+  type SharedCitesPageToolsModule,
+} from "../src/components/card-viewer/shared-cites-page-tools"
 
 /** A result shaped like the search API's mapping of a stored card. */
 function result(overrides: Record<string, unknown> = {}) {
@@ -36,6 +42,23 @@ function render(selectedResult: ReturnType<typeof result>) {
     <CardContentViewer selectedResult={selectedResult} viewMode="read" setViewMode={() => {}} wordCount={80} />,
   )
 }
+
+const stubViewerTools: SharedCitesPageToolsModule = {
+  Root: ({ children }: { context: SharedCitesActionsContext; children: ReactNode }) =>
+    createElement("div", null, children),
+  Surface: ({ children }: { children: ReactNode }) => createElement("div", null, children),
+  Toolbar: () => createElement("div"),
+  Viewer: ({ markdown, contentMode }: { markdown: string; contentMode?: string }) =>
+    createElement(
+      "div",
+      { "data-testid": "shared-cites-mdx-body", "data-content-mode": contentMode ?? "show-all" },
+      markdown,
+    ),
+}
+
+afterEach(() => {
+  clearSharedCitesPageTools()
+})
 
 describe("CardContentViewer", () => {
   it("shows the tag and citation without repeating the full summary at the top", () => {
@@ -76,6 +99,25 @@ describe("CardContentViewer", () => {
     expect(markup).not.toContain('data-testid="card-copy-menu"')
     expect(markup).not.toContain("Embiggen")
     expect(markup).not.toContain("card-star-rating")
+  })
+
+  it("uses the registered fumadocs MDX viewer for the page body when bound", () => {
+    registerSharedCitesPageTools(stubViewerTools)
+    const markup = renderToStaticMarkup(
+      <CardContentViewer
+        layout="page"
+        selectedResult={result({ html: "<p><mark>key claim</mark> here</p>" })}
+        viewMode="read"
+        setViewMode={() => {}}
+        wordCount={80}
+        articleUrl={null}
+        onArticleUrlChange={() => {}}
+      />,
+    )
+
+    expect(markup).toContain('data-testid="shared-cites-mdx-body"')
+    expect(markup).toContain("==key claim==")
+    expect(markup).toContain('data-content-mode="show-all"')
   })
 
   it("shows the tag once when the card body opens with its own tag heading", () => {
