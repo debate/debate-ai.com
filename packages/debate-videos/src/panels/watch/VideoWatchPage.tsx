@@ -82,6 +82,7 @@ import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
 import {
   WatchMatchupBarProvider,
   WatchMatchupDetailsButton,
+  WatchPredictedWinPct,
 } from "../../components/videos/watch/WatchMatchupBarContext"
 import type { SpeechFocusRequest } from "../../components/videos/watch/WatchRoundPanel"
 import { useDocumentPictureInPicture } from "../../components/videos/player/useDocumentPictureInPicture"
@@ -190,7 +191,11 @@ const NO_VIDEOS: VideoType[] = []
 /** How many search results the list under the player shows at once. */
 const RELATED_SEARCH_PAGE_SIZE = 40
 
-/** A team badge with its argument in small type underneath, when recorded. */
+/**
+ * A team badge in a column so argument text, the predicted win %, and
+ * revealed judges can stack under the Aff/Neg box without joining the
+ * header's horizontal flex row as siblings of the badge.
+ */
 function TeamWithArgument({
   argument,
   side,
@@ -205,7 +210,6 @@ function TeamWithArgument({
 }) {
   const label = argument?.trim()
   const sideJudges = judges ?? []
-  if (!label && sideJudges.length === 0) return <>{children}</>
   return (
     <span className="inline-flex max-w-[16rem] flex-col items-start gap-0.5">
       {children}
@@ -1358,6 +1362,8 @@ export function VideoWatchPage({
                     >
                       <TeamCodeLabel label={affTeam} ranking={affRanking} side="aff" year={year} bare showRank />
                     </TeamNameLink>
+                    {/* Season-ratings win % under the Aff box when Aff is favored. */}
+                    {!isEmbed && <WatchPredictedWinPct side="aff" />}
                   </TeamWithArgument>
                 )}
                 {negTeam && (
@@ -1381,10 +1387,12 @@ export function VideoWatchPage({
                     >
                       <TeamCodeLabel label={negTeam} ranking={negRanking} side="neg" year={year} bare showRank />
                     </TeamNameLink>
+                    {/* Season-ratings win % under the Neg box when Neg is favored. */}
+                    {!isEmbed && <WatchPredictedWinPct side="neg" />}
                   </TeamWithArgument>
                 )}
-                {/* Predicted winner (name + rounded %); Details lives in the
-                    toolbar and opens the sim / team cards / judges modal. */}
+                {/* Registers Details modal + predicted % for under Aff/Neg; no
+                    separate team-name chip in the header row. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
               )}
