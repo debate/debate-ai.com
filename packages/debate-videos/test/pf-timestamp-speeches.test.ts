@@ -5,7 +5,7 @@ import { standardRoundSpeeches } from "../src/lib/round-formats";
 describe("PF speech names", () => {
   it("labels the crossfires CF1, CF2 and CF3", () => {
     expect(standardRoundSpeeches(2).map((speech) => speech.label)).toEqual([
-      "C1", "C2", "CF1", "R1", "R2", "CF2", "S1", "S2", "CF3", "FF1", "FF2",
+      "C1", "C2", "CF1", "R1", "R2", "CF2", "S1", "S2", "CF3", "F1", "F2",
     ]);
   });
 
@@ -20,8 +20,8 @@ describe("PF speech names", () => {
       ["Aff Summary (1AR)", "S1", "aff"],
       ["Neg Summary (1NR)", "S2", "neg"],
       ["Grand Cross 3CF", "Grand Crossfire", "cx"],
-      ["Aff Final (2AR)", "FF1", "aff"],
-      ["Neg Final (2NR)", "FF2", "neg"],
+      ["Aff Final (2AR)", "F1", "aff"],
+      ["Neg Final (2NR)", "F2", "neg"],
       ["CF3", "Grand Crossfire", "cx"],
     ];
     for (const [heading, label, side] of cases) {
