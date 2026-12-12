@@ -8,9 +8,8 @@
  * resolutions newest first and draws its year-by-year trend.
  *
  * Shown inside the combined resolutions section of the Topics & Statistics
- * page (`/topics`), below {@link ResolutionsSummary} (which holds
- * the totals and intro) and the shared resolutions list. It used to be a
- * standalone page at `/research/topics`, now a redirect.
+ * page (`/topics`), below the shared research-domain resolutions list. It
+ * used to be a standalone page at `/research/topics`, now a redirect.
  *
  * Each format is its own collapsible panel with its own selection, so
  * comparing an area's Policy history against its PF history is two clicks
