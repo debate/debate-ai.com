@@ -153,8 +153,11 @@ describe("the surfaces that render them", () => {
       expect(hrefs).toContain(link.href);
       expect(html).toContain(htmlEscaped(link.title));
     }
+    // Topics is a Research row now, still rendered by VideoSidebarTree via
+    // ToolNavTree; library tiles keep filtering the reference pair out.
     for (const link of VIDEO_REFERENCE_LINKS) {
       expect(hrefs).toContain(link.href);
+      expect(VIDEOS_SECTION_DEBATE_LINKS.some((row) => row.href === link.href)).toBe(false);
       expect(tiles).not.toContain(link.href);
     }
     expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
