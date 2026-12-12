@@ -59,6 +59,7 @@ describe("SiteFooter", () => {
   it("omits Formats & Rules and the Glossary, which live in the docs tree", () => {
     expect(html).not.toContain(`href="/practice/rules"`);
     expect(html).not.toContain(`href="/practice/glossary"`);
+    expect(html).not.toContain(`href="/docs/debate-basics/glossary"`);
     expect(html).not.toContain("Rules &amp; Glossary");
   });
 

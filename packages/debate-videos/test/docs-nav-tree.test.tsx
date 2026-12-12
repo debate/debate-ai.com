@@ -35,7 +35,7 @@ const TREE = [
     children: [
       { type: "page", name: "Disadvantages", url: "/docs/debate-basics/da" },
       { type: "page", name: "Formats & Rules", url: "/docs/debate-basics/formats-rules" },
-      { type: "page", name: "Glossary", url: "/practice/glossary" },
+      { type: "page", name: "Glossary", url: "/docs/debate-basics/glossary" },
     ],
   },
   {
@@ -111,7 +111,7 @@ describe("DocsNavTree", () => {
     const expand = view.container.querySelector<HTMLElement>('button[aria-label="Expand Argument Overviews"]');
     await flush(() => expand!.click());
     const rules = view.container.querySelector('a[href="/docs/debate-basics/formats-rules"]');
-    const glossary = view.container.querySelector('a[href="/practice/glossary"]');
+    const glossary = view.container.querySelector('a[href="/docs/debate-basics/glossary"]');
     expect(rules?.textContent).toContain("Formats & Rules");
     expect(glossary?.textContent).toContain("Glossary");
   });

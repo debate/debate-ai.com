@@ -96,7 +96,7 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
   // `/docs` (and `/journal`) use the docs layout, not the tool sidebar — keep
-  // only in-app Learning rows (Glossary, Strategy Lectures, Overview Home).
+  // only in-app Learning rows (Strategy Lectures, Overview Home).
   ...ALL_LEARNING_LINKS.filter(
     (link) =>
       !link.exact &&
@@ -141,8 +141,8 @@ export const OWN_SIDEBAR_DOCK_HREFS: readonly string[] = ["/doc", "/research/doc
  * Routes that render the video library page (`LecturesPage`), which draws
  * its own full sidebar, dock included: the round archive under `/videos`,
  * the lecture library under `/lectures`, and the statistics page listed under
- * the merged Debates section. (The glossary used to be here too; it is its
- * own page, `/practice/glossary`, now.)
+ * the merged Debates section. (The glossary used to be here too; it is MDX
+ * under `/docs/debate-basics/glossary` now.)
  */
 export const VIDEO_LIBRARY_HREFS: readonly string[] = [
   "/videos",

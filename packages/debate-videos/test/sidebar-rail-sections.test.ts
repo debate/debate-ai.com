@@ -89,6 +89,7 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/lectures/topic_lectures")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/docs/debate-basics/formats-rules")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/rules")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/docs/debate-basics/glossary")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
   });
 

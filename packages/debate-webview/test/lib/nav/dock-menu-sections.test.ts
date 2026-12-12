@@ -46,9 +46,10 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
       ["Strategy Lectures", "/lectures"],
       ["Overview Home", "/practice/features"],
       ["Formats & Rules", "/docs/debate-basics/formats-rules"],
-      ["Glossary", "/practice/glossary"],
+      ["Glossary", "/docs/debate-basics/glossary"],
     ])
     expect(learning.links.find((link) => link.href === "/docs/debate-basics/formats-rules")?.hardNavigate).toBe(true)
+    expect(learning.links.find((link) => link.href === "/docs/debate-basics/glossary")?.hardNavigate).toBe(true)
     expect(learning.links.some((link) => link.title === "Introduction" || link.href === "/docs")).toBe(false)
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
     expect(videos.links.map((link) => link.href)).not.toContain("/docs/debate-basics/formats-rules")

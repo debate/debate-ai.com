@@ -3,7 +3,7 @@
   "icon": "GraduationCap",
   "pages": [
     "formats-rules",
-    "[Glossary](/practice/glossary)",
+    "glossary",
     "..."
   ]
 }
