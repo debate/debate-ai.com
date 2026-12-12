@@ -53,6 +53,8 @@ describe("HS Top 20 chart", () => {
   })
 
   it("requests the chart under a URL that carries the count and years", () => {
-    expect(schoolEliteUrl("Policy")).toBe("/api/rankings/school-elite?event=Policy&top=20&years=20")
+    expect(schoolEliteUrl("Policy")).toBe(
+      "/api/rankings/school-elite?event=Policy&top=20&years=20&list=all",
+    )
   })
 })
