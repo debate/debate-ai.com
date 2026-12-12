@@ -28,7 +28,12 @@ export async function GET(req: NextRequest) {
   try {
     const { seasons, pending, ranks, failures } = await getSchoolSeasons(db, school);
     const body: SchoolSeasonsResponse = { school, seasons, pending, ranks, failures };
-    return NextResponse.json(body, { headers: { "Cache-Control": pending ? "no-store" : DONE_CACHE } });
+    // Never CDN-cache an empty byEvent when the school has seasons — that was
+    // freezing "no results" on LD/PF tiles after a truncated ranks refresh.
+    const ranksMissing = seasons.length > 0 && Object.keys(ranks?.byEvent ?? {}).length === 0;
+    return NextResponse.json(body, {
+      headers: { "Cache-Control": pending || ranksMissing ? "no-store" : DONE_CACHE },
+    });
   } catch (error) {
     console.error("[school-seasons] failed:", error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: "School seasons unavailable" }, { status: 502 });

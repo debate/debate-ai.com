@@ -79,7 +79,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/news")).toBe("research");
     expect(sidebarSectionForPath("/practice/forums/t1")).toBe("research");
     // Team & School Rank and the other former Debates links open Videos.
-    // Rules & Glossary and Overview Home sit in Learning, which is the docs
+    // Rules & Glossary and Homepage sit in Learning, which is the docs
     // tree rather than a tool section, so this map does not claim them.
     expect(sidebarSectionForPath("/rank")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
