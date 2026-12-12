@@ -16,7 +16,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import {
   ArrowLeft,
-  Captions,
   Check,
   ChevronDown,
   ExternalLink,
@@ -53,9 +52,6 @@ interface WatchToolbarProps {
   isPipSupported: boolean
   isPipActive: boolean
   isFullscreen: boolean
-  isTranscriptOpen: boolean
-  /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
-  hasTranscript: boolean
   /**
    * The "add to playlist" control: one icon whose dropdown lists playlists,
    * create-new, Add to queue, and autoplay-next. Favorites lives there too.
@@ -117,8 +113,6 @@ export function WatchToolbar({
   isPipSupported,
   isPipActive,
   isFullscreen,
-  isTranscriptOpen,
-  hasTranscript,
   playlistControl,
   isLinkCopied,
   canCopyLink,
@@ -187,16 +181,6 @@ export function WatchToolbar({
             tooltip={`Skip to next (${queue.length} in queue)`}
             onClick={onPlayNext}
             badge={<span className="text-[10px] tabular-nums">{queue.length}</span>}
-          />
-        )}
-
-        {hasTranscript && (
-          <PlayerIconButton
-            size="md"
-            icon={Captions}
-            label={isTranscriptOpen ? "Hide transcript" : "Show transcript"}
-            active={isTranscriptOpen}
-            onClick={onToggleTranscript}
           />
         )}
 
