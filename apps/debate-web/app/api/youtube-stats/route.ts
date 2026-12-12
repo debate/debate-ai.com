@@ -5,8 +5,8 @@ import { getYouTubeStats } from "@/lib/videos/youtube-stats";
 /**
  * YouTube view statistics for the video library — totals by channel, debate
  * style, year and elimination round — computed in SQL from the `videos` table
- * (see `lib/videos/youtube-stats.ts`). Read by the `/topics`
- * charts and the videos-page stats modal.
+ * (see `lib/videos/youtube-stats.ts`). Read by the videos-page results
+ * controls stats modal and the `/topics` year timeline counts.
  */
 export async function GET() {
   try {

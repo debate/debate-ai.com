@@ -1,7 +1,7 @@
 /**
  * @fileoverview The resolutions behind the Topic Areas explorer, the middle
  * section of the Topics & Statistics page (`/topics`): every
- * NDT, Policy, LD and PF resolution since 1927-28, each filed under a
+ * NDT, Policy, LD and PF resolution since 1921-22, each filed under a
  * research-domain "topic area", plus the counting the explorer's bar chart
  * and year-by-year trend line need. Philosophical, critique and public-policy
  * resolutions map onto the same domains via `research-domain-map.ts`.

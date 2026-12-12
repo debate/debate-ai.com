@@ -55,6 +55,7 @@ describe("canonicalCategoryPathname", () => {
     "/videos/pf",
     "/videos/goat",
     "/videos/congress",
+    "/videos/mock_trial",
     "/videos/watch/some-slug",
     "/videos/college/2024/finals",
     "/research",

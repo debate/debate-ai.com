@@ -30,6 +30,21 @@ describe("isLecturesOnlyListing", () => {
     expect(isLecturesOnlyListing("topic_lectures", "lectures", "topic_lectures", "")).toBe(false);
     expect(isLecturesOnlyListing("history", "history", "all", "")).toBe(false);
   });
+
+  it("keeps Mock Trial lectures lectures-only so style-10 rounds stay off that shelf", () => {
+    expect(isLecturesOnlyListing("mock_trial", "lectures", "mock_trial", "")).toBe(true);
+    expect(isLecturesOnlyListing("mock_trial", "lectures", "all", 10)).toBe(false);
+  });
+});
+
+describe("isMockTrialRoundsPath", () => {
+  it("recognises only the watch-videos Mock Trial route", async () => {
+    const { isMockTrialRoundsPath } = await import("../src/panels/lectureRouteConfig");
+    expect(isMockTrialRoundsPath("mock_trial", "/videos/mock_trial")).toBe(true);
+    expect(isMockTrialRoundsPath("mock_trial", "/lectures/mock_trial")).toBe(false);
+    expect(isMockTrialRoundsPath("congress", "/videos/congress")).toBe(false);
+    expect(isMockTrialRoundsPath(undefined, "/videos/mock_trial")).toBe(false);
+  });
 });
 
 describe("isRoundsListing", () => {

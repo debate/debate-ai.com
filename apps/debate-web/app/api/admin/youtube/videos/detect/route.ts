@@ -15,7 +15,6 @@ import {
   LECTURE_CATEGORIES,
   LECTURE_CATEGORY_GUIDANCE,
   MISCELLANEOUS_CATEGORY,
-  MOCK_TRIAL_LECTURE_CATEGORY,
   MOCK_TRIAL_STYLE,
   ruleLectureCategory,
 } from "@debate-ai/videos/src/data/lecture-classifier";
@@ -66,12 +65,13 @@ const DETECT_TIMEOUT_MS = 20_000;
  * nor the model can place goes to Miscellaneous rather than staying unfiled.
  */
 async function detectOne(db: DB, keys: ProviderKey[], video: QueueVideo): Promise<{ style: number | null; category: string | null }> {
+  // Style 10 rounds only — practice lectures keep the Mock Trial category.
   if (isMockTrialRound(video.title, video.channel)) {
     await db
       .update(youtubeRoundVideos)
-      .set({ style: MOCK_TRIAL_STYLE, category: MOCK_TRIAL_LECTURE_CATEGORY, updatedAt: new Date() })
+      .set({ style: MOCK_TRIAL_STYLE, category: null, updatedAt: new Date() })
       .where(eq(youtubeRoundVideos.id, video.id));
-    return { style: MOCK_TRIAL_STYLE, category: MOCK_TRIAL_LECTURE_CATEGORY };
+    return { style: MOCK_TRIAL_STYLE, category: null };
   }
   const forced = ruleLectureCategory(video.title, video.description, video.channel);
   if (forced && video.style == null) {
