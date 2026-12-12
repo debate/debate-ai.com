@@ -4,13 +4,14 @@
  * paper cards and issue contents. Everything authors need lives on
  * /journal/call-for-papers: the call for papers, Scope and article types,
  * Contributor notes, Site format, How to submit, Submissions, Peer review,
- * Licensing and Fees (anchors #scope-and-article-types, #how-to-submit,
- * #peer-review, #licensing, #fees, ...). The former Editorial board section
- * and its placeholder copy are gone; old /editorial-board addresses 308 to
- * the Call for Papers page. The other former policy pages are gone from the
- * content, sidebar order and sitemap, their old addresses 308 to the section
- * anchors on the Call for Papers page, the masthead links to those anchors,
- * and old fragments on /journal are forwarded to the Call for Papers page.
+ * Licensing, Fees and Reading tools (anchors #scope-and-article-types,
+ * #how-to-submit, #peer-review, #licensing, #fees, #reading-tools, ...).
+ * The former Editorial board section and its placeholder copy are gone; old
+ * /editorial-board addresses 308 to the Call for Papers page. The other
+ * former policy pages are gone from the content, sidebar order and sitemap,
+ * their old addresses 308 to the section anchors on the Call for Papers
+ * page, the masthead links to those anchors, and old fragments on /journal
+ * (including #reading-tools) are forwarded to the Call for Papers page.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
@@ -52,6 +53,7 @@ const MOVED_IDS = [
   "licensing",
   "fees",
   "editorial-board",
+  "reading-tools",
 ] as const
 const frontmatter = (mdx: string, key: string) => mdx.match(new RegExp(`^${key}: (.+)$`, "m"))?.[1]
 
@@ -125,10 +127,10 @@ describe("About Journal page", () => {
     for (const id of MOVED_IDS) expect(page).not.toContain(`](#${id})`)
   })
 
-  it("keeps the issue contents, papers index and reading tools", () => {
+  it("keeps the issue contents and papers index, and no longer carries Reading tools", () => {
     expect(page).toMatch(/^## Synergy Slayer$/m)
     expect(page).toMatch(/^## Issue contents$/m)
-    expect(page).toMatch(/^## Reading tools$/m)
+    expect(page).not.toMatch(/^## Reading tools$/m)
   })
 
   it("no longer carries the How the papers fit together section or its table", () => {
@@ -169,7 +171,7 @@ describe("Call for Papers page", () => {
     expect(page).not.toMatch(/^## Editorial board$/m)
   })
 
-  it("orders the sections: call, scope, notes, format, how to submit, submissions, then the policies", () => {
+  it("orders the sections: call, scope, notes, format, how to submit, submissions, policies, then reading tools", () => {
     const order = [...page.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     expect(order).toEqual([
       "Call for Papers",
@@ -181,7 +183,27 @@ describe("Call for Papers page", () => {
       "Peer review",
       "Licensing",
       "Fees",
+      "Reading tools",
     ])
+  })
+
+  it("holds Reading tools with the marks menu, header-bar tools and key shortcuts", () => {
+    const tools = section(page, "Reading tools")
+    expect(tools).toMatch(/Each paper's pages carry the same reading tools/)
+    expect(tools).toMatch(/\*\*Marks\*\* menu/)
+    expect(tools).toMatch(/\*\*Underline\*\*/)
+    expect(tools).toMatch(/\*\*Highlight\*\*/)
+    expect(tools).toMatch(/\*\*Lowlight\*\*/)
+    expect(tools).toMatch(/\*\*Emphasize words\*\*/)
+    expect(tools).toMatch(/\*\*Minimize unread\*\*/)
+    expect(tools).toMatch(/\*\*AI highlight & underline\*\*/)
+    expect(tools).toMatch(/\*\*Reset to default highlighting\*\*/)
+    expect(tools).toMatch(/\*\*Remove all marks\*\*/)
+    expect(tools).toMatch(/\*\*Read aloud\*\*/)
+    expect(tools).toMatch(/\*\*Hover citation cards\*\*/)
+    expect(tools).toMatch(/\*\*References\*\*/)
+    expect(tools).toMatch(/\*\*Info\*\*/)
+    expect(tools).toMatch(/The tools sit in the header bar/)
   })
 
   it("overviews scope, article types and submission instructions", () => {
@@ -541,7 +563,7 @@ describe("old Call for Papers addresses", () => {
   })
 
   it("keeps the anchors the redirects and masthead point at", () => {
-    for (const id of ["Call for Papers", "Contributor notes", "Site format", "Submissions", ...MOVED_HEADINGS]) {
+    for (const id of ["Call for Papers", "Contributor notes", "Site format", "Submissions", ...MOVED_HEADINGS, "Reading tools"]) {
       expect(read("call-for-papers.mdx")).toMatch(new RegExp(`^## ${id}$`, "m"))
     }
     expect(read("call-for-papers.mdx")).not.toMatch(/^## Editorial board$/m)
