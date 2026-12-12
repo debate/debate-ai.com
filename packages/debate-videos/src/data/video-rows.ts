@@ -215,6 +215,21 @@ export function publishedMsForDate(date: string): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
+/** How long a video stays "new" on category links: two weeks. */
+export const NEW_VIDEO_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a video's publish time falls in the last two weeks.
+ *
+ * Unparseable dates (`publishedMs` of `0`) never count as new.
+ *
+ * @param publishedMs - Epoch ms from {@link publishedMsForDate} / the `videos` row.
+ * @param nowMs - Clock to measure against; defaults to now (tests pass a fixed value).
+ */
+export function isRecentlyPublished(publishedMs: number, nowMs: number = Date.now()): boolean {
+  return publishedMs > 0 && publishedMs >= nowMs - NEW_VIDEO_WINDOW_MS;
+}
+
 /**
  * Maps a publish date onto its competition season.
  *

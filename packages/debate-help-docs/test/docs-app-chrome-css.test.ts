@@ -42,6 +42,18 @@ describe("docs.css app chrome", () => {
     expect(css).not.toMatch(/max-height:\s*min\(70vh,\s*40rem\)/)
   })
 
+  it("keeps wheel/touch over the tools sidepane from chaining to the page", () => {
+    expect(css).toMatch(
+      /\.docs-tools-sidebar-panel\s*\{[\s\S]*?overscroll-behavior:\s*contain/,
+    )
+    expect(css).toMatch(
+      /#nd-notebook-layout:has\(\[data-docs-tools-sidebar-panel\]:not\(\[hidden\]\)\)\s*>\s*#nd-subnav\s*\{[\s\S]*?overscroll-behavior:\s*contain/,
+    )
+    expect(css).toMatch(
+      /\.docs-tools-sidebar[\s\S]*?overscroll-behavior:\s*contain/,
+    )
+  })
+
   it("keeps MDX topbar menus from clipping inside the parked header", () => {
     expect(css).toMatch(
       /#nd-notebook-layout:has\(>\s*#nd-toc\)[\s\S]*?>\s*#nd-subnav\s*\[data-header-body\][\s\S]*?overflow:\s*visible/,

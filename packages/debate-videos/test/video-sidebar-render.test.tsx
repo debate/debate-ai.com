@@ -144,7 +144,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).toContain("Strategy Lectures");
     expect(html.indexOf(">Debates<")).toBeLessThan(html.indexOf(">Round Videos<"));
     expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
-    expect(html.indexOf("Strategy Lectures")).toBeLessThan(html.indexOf("Overview Home"));
+    expect(html.indexOf("Strategy Lectures")).toBeLessThan(html.indexOf("Homepage"));
     // My Playlists / Watch History moved to the library toolbar.
     expect(html).not.toContain("My Playlists");
     expect(html).not.toContain("Watch History");
@@ -257,7 +257,7 @@ describe("the sidebar's heading structure", () => {
     const statistics = html.indexOf(">Topics<");
     const learning = html.indexOf(">Learning<");
     const lectures = html.indexOf("Strategy Lectures");
-    const features = html.indexOf("Overview Home");
+    const features = html.indexOf("Homepage");
     expect(videos).toBeGreaterThan(-1);
     expect(rounds).toBeGreaterThan(videos);
     expect(rank).toBeGreaterThan(rounds);
