@@ -8,7 +8,7 @@ import { FeedbackDialog } from "../../../src/components/settings/FeedbackDialog"
 import { MAX_FEEDBACK_LENGTH } from "../../../src/lib/feedback/feedback";
 import { bodyText, button, change, click, cleanup, flush, installDomShims, jsonResponse, mockFetch, mount, submit } from "../../helpers/dom";
 
-const email = () => document.querySelector<HTMLInputElement>("#feedback-email")!;
+const email = () => document.querySelector<HTMLInputElement>("#feedback-email");
 const message = () => document.querySelector<HTMLTextAreaElement>("#feedback-message")!;
 const send = () => button("Send feedback", document.querySelector("form")!);
 const form = () => document.querySelector("form")!;
@@ -37,22 +37,22 @@ describe("FeedbackDialog", () => {
   it("starts with Send disabled until there is a valid email and a message", () => {
     render();
     expect(send().disabled).toBe(true);
-    change(email(), "not-an-email");
+    change(email()!, "not-an-email");
     change(message(), "hello");
     expect(send().disabled).toBe(true);
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     expect(send().disabled).toBe(false);
     change(message(), "   ");
     expect(send().disabled).toBe(true);
   });
 
-  it("prefills a signed-in reader's address without overwriting what they typed", () => {
+  it("hides the email field for a signed-in reader and enables Send from the message alone", () => {
     mocks.session = { user: { email: "ada@example.com" } };
-    const { view } = render();
-    expect(email().value).toBe("ada@example.com");
-    change(email(), "other@example.com");
-    view.rerender(<FeedbackDialog open onOpenChange={() => {}} />);
-    expect(email().value).toBe("other@example.com");
+    render();
+    expect(email()).toBeNull();
+    expect(send().disabled).toBe(true);
+    change(message(), "hello");
+    expect(send().disabled).toBe(false);
   });
 
   it("caps the message at the server's maximum length", () => {
@@ -67,7 +67,7 @@ describe("FeedbackDialog", () => {
     expect(bodyText()).toContain("Customer Support");
     expect(bodyText()).toContain("Tech Error");
     click(button("Tech Error"));
-    change(email(), "  me@example.com ");
+    change(email()!, "  me@example.com ");
     change(message(), "  love it\nmore  ");
     submit(form());
     await flush();
@@ -84,11 +84,25 @@ describe("FeedbackDialog", () => {
     expect(bodyText()).toContain("You can send more in an hour.");
   });
 
+  it("omits email from the body when the reader is signed in", async () => {
+    mocks.session = { user: { email: "ada@example.com" } };
+    const { calls } = mockFetch([{ method: "POST", match: "/api/feedback", respond: { ok: true } }]);
+    render();
+    change(message(), "signed in note");
+    submit(form());
+    await flush();
+    expect(calls[0].body).toEqual({
+      message: "signed in note",
+      type: "feedback",
+      page: "/practice/features",
+    });
+  });
+
   it("shows 'Sending…' and ignores a second submit while the request is out", async () => {
     let finish!: (r: Response) => void;
     const { fn } = mockFetch([{ match: "/api/feedback", respond: () => new Promise<Response>((r) => (finish = r)) }]);
     render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "hi");
     submit(form());
     await flush(1);
@@ -103,7 +117,7 @@ describe("FeedbackDialog", () => {
   it("does not submit an invalid form", async () => {
     const { fn } = mockFetch([]);
     render();
-    change(email(), "bad");
+    change(email()!, "bad");
     change(message(), "hi");
     submit(form());
     await flush();
@@ -113,7 +127,7 @@ describe("FeedbackDialog", () => {
   it("surfaces the server's error (such as the hourly limit) and keeps the draft for another try", async () => {
     mockFetch([{ match: "/api/feedback", respond: { error: "Please wait 59 minutes." }, status: 429 }]);
     render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "draft text");
     submit(form());
     await flush();
@@ -125,7 +139,7 @@ describe("FeedbackDialog", () => {
   it("uses a generic message when the server gives no reason or a non-JSON body", async () => {
     mockFetch([{ match: "/api/feedback", respond: () => new Response("oops", { status: 500 }) }]);
     render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "x");
     submit(form());
     await flush();
@@ -135,7 +149,7 @@ describe("FeedbackDialog", () => {
   it("reports a network failure", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("Failed to fetch")) as unknown as typeof fetch;
     render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "x");
     submit(form());
     await flush();
@@ -147,7 +161,7 @@ describe("FeedbackDialog", () => {
     const { onOpenChange } = render();
     click(button("Cancel"));
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "x");
     submit(form());
     await flush();
@@ -155,10 +169,10 @@ describe("FeedbackDialog", () => {
     expect(onOpenChange).toHaveBeenCalledTimes(2);
   });
 
-  it("opens with a fresh form after a successful send, but keeps the email", async () => {
+  it("opens with a fresh form after a successful send, but keeps the guest email", async () => {
     mockFetch([{ match: "/api/feedback", respond: { ok: true } }]);
     const { view, onOpenChange } = render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "first");
     submit(form());
     await flush();
@@ -167,13 +181,13 @@ describe("FeedbackDialog", () => {
     await flush();
     expect(bodyText()).toContain("Send feedback");
     expect(message().value).toBe("");
-    expect(email().value).toBe("me@example.com");
+    expect(email()!.value).toBe("me@example.com");
   });
 
   it("clears a previous error when reopened", async () => {
     mockFetch([{ match: "/api/feedback", respond: { error: "nope" }, status: 400 }]);
     const { view, onOpenChange } = render();
-    change(email(), "me@example.com");
+    change(email()!, "me@example.com");
     change(message(), "x");
     submit(form());
     await flush();

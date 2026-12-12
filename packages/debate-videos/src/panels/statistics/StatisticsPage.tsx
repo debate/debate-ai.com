@@ -4,9 +4,9 @@
  * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
  * section, and the YouTube channel statistics charts (the totals charts four
  * to a row), replacing the previously-modal-only stats display. The combined
- * section is a research-domain summary and one searchable list of philosophical,
- * critique, public-policy and historical topic resolutions filed under those
- * domains, plus the by-format research-domain panels.
+ * section is a heading with the live resolution count, one searchable list of
+ * philosophical, critique, public-policy and historical topic resolutions
+ * filed under research domains, plus the by-format research-domain panels.
  * @module panels/statistics/StatisticsPage
  */
 
@@ -19,7 +19,6 @@ import { YouTubeStatsCharts } from "../../components/videos/youtube-stats/YouTub
 import { DebateTopicsExplorer, type YearVideoStats } from "../../components/topic-explorer/DebateTopicsExplorer";
 import { TopicAreasExplorer } from "../../components/topic-explorer/TopicAreasExplorer";
 import { ValueResolutionsExplorer } from "../../components/topic-explorer/ValueResolutionsExplorer";
-import { ResolutionsSummary } from "../../components/topic-explorer/ResolutionsSummary";
 import { CRITIQUE_RESOLUTIONS } from "../../lib/critique-resolutions/critique-resolutions";
 import { POLICY_RESOLUTIONS } from "../../lib/policy-resolutions/policy-resolutions";
 import { TOPIC_RESOLUTIONS } from "../../lib/topic-areas/topic-areas";
@@ -82,7 +81,6 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: Statist
             {`Resolutions by Research Domain (${VALUE_RESOLUTIONS.length + CRITIQUE_RESOLUTIONS.length + POLICY_RESOLUTIONS.length + TOPIC_RESOLUTIONS.length})`}
           </h2>
           <div className="flex flex-col gap-6">
-            <ResolutionsSummary />
             <ValueResolutionsExplorer />
             <TopicAreasExplorer />
           </div>

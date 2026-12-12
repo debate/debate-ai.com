@@ -1,9 +1,11 @@
 "use client"
 
 /**
- * @fileoverview The Settings footer's Feedback dialog: an email and a
- * free-length message, sent to `POST /api/feedback` and read on the admin
- * page's Feedback tab. The server allows one submission an hour.
+ * @fileoverview The Settings footer's Feedback dialog: a free-length message
+ * (and an email only for guests), sent to `POST /api/feedback` and read on the
+ * admin page's Feedback tab. Signed-in readers never see the email field — the
+ * route uses their account address when a reply needs one. The server allows
+ * one submission an hour.
  */
 
 import { useEffect, useState, type FormEvent } from "react"
@@ -31,16 +33,12 @@ import {
 
 export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user } = useSession()
+  const isGuest = !user
   const [email, setEmail] = useState("")
   const [message, setMessage] = useState("")
   const [type, setType] = useState<FeedbackType>("feedback")
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle")
   const [error, setError] = useState<string | null>(null)
-
-  // Fill in a signed-in reader's address, without overwriting what they typed.
-  useEffect(() => {
-    if (open && !email && user?.email) setEmail(user.email)
-  }, [open, email, user?.email])
 
   // A fresh form each time the dialog opens after a send.
   useEffect(() => {
@@ -53,7 +51,10 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     // Runs on open only: resetting on a status change would hide the thank-you.
   }, [open])
 
-  const canSend = isFeedbackEmail(email.trim()) && message.trim().length > 0 && status !== "sending"
+  const canSend =
+    message.trim().length > 0 &&
+    status !== "sending" &&
+    (isGuest ? isFeedbackEmail(email.trim()) : true)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -61,11 +62,19 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     setStatus("sending")
     setError(null)
     try {
+      const body: Record<string, string> = {
+        message,
+        type,
+        page: window.location.pathname,
+      }
+      // Guests supply a reply address; signed-in posts omit it so the server
+      // uses the account email and clients cannot spoof another address.
+      if (isGuest) body.email = email.trim()
       const res = await fetch("/api/feedback", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), message, type, page: window.location.pathname }),
+        body: JSON.stringify(body),
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) throw new Error(data.error || "Could not send your feedback. Please try again.")
@@ -126,18 +135,20 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 })}
               </div>
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="feedback-email">Email</Label>
-              <Input
-                id="feedback-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </div>
+            {isGuest && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="feedback-email">Email</Label>
+                <Input
+                  id="feedback-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </div>
+            )}
             <div className="flex flex-col gap-2">
               <Label htmlFor="feedback-message">Feedback</Label>
               <textarea
