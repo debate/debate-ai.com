@@ -117,7 +117,16 @@ Lost | Cancelled>[ vs AI]`, every row opens that drill on the board
 and an export row carries only the caller's seat (`yourSide`, `yourText`,
 `yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
 debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
-Manage has no Delete (a waiting drill is cancelled on the board). Each `tools` list entry (one `saved_tool_records`
+Manage has no Delete (a waiting drill is cancelled on the board). The Practice
+Partners profile (`practice_profiles`) and Judge Pool listing
+(`judge_pool_listings`) — one row per account at most — aren't listed or counted,
+but **Export all** writes them as `moreSavedWork.practiceProfile` /
+`moreSavedWork.judgePoolListing` (a one-row list, or `[]`) and the per-table
+export serves each by that key (`lib/saved-data/saved-practice-listings.ts`):
+no `user_id`, JSON columns parsed (kept as text when they don't parse), past
+weekends kept. Known gaps: Restore skips both with a reason (they are edited on
+the board), and judge hire requests (`judge_hire_requests`, two accounts per
+row) are in no export. Each `tools` list entry (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
@@ -986,6 +995,9 @@ _Drizzle export `practiceProfiles`, `schema.ts:2328`._
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
 - Indexes: `idx_practice_profiles_updated` on (updated_at)
+
+The owner's row is in **Export all** as `moreSavedWork.practiceProfile`
+(`lib/saved-data/saved-practice-listings.ts`); Restore skips it.
 
 ### practice_challenges
 

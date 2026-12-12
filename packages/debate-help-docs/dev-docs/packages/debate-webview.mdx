@@ -163,10 +163,16 @@ kind or table another page owns.
 
 Known gaps:
 
-- Restore doesn't write topic-board notes, rebuttal drills or online debates
+- Restore doesn't write topic-board notes, rebuttal drills, online debates or
+  the practice-board listings (Practice Partners profile, Judge Pool listing)
   back (shared/live records; the server skips them).
 - No header download for SQL tools with several lists or no exporter
   (`/practice/debates`, contacts, notifications, predictions, the file market).
+  `/practice/debates` now has an exporter for every list but judge hire
+  requests (online debates, drill sets, topic notes, rebuttal drills, and the
+  practice profile and judge listing added to Export all), but the
+  `?export=tool` bundle doesn't take `onlineDebates` or those `moreSavedWork`
+  keys yet.
   Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
   with storage, so they are only in Export all.
 - Two bundled tools have no `ToolPageHeader`, so they show their Download

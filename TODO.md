@@ -1,3 +1,36 @@
+# Account data & tool integration (scheduled run, 2026-12-12 e, practice-board listings)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the first slice of the 2026-12-07 i follow-up "`/practice/debates` … still has no header download; each needs an
+exporter first". Of its lists, the Practice Partners profile (`practice_profiles`) and the Judge Pool listing
+(`judge_pool_listings`) had no exporter at all, so **Download everything** left them out although both are the user's
+own words. This run adds them; the header Download itself is the follow-up below. (Tracker sync: #2868 has merged; no
+PRs were open.)
+
+- [ ] **Download everything includes the practice profile and judge pool listing** (branch
+      `claude/gifted-babbage-9y57tc`, started 2026-12-12)
+      - Goal: a signed-in debater's account download holds their practice-board profile and judge listing, so
+        `/practice/debates` has an exporter for every list but judge hire requests.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-practice-listings.ts` (owner-scoped, one row each at most,
+        JSON columns parsed, past weekends kept, missing table → nothing saved). `exportAllOwnSavedData` writes
+        `moreSavedWork.practiceProfile` / `.judgePoolListing`; `exportOwnSqlTool` (`?export=sql&key=`) serves each;
+        Restore skips both with a reason.
+      - Non-goals: the `/practice/debates` header Download; judge hire requests (two accounts per row); listing or
+        counting them in Settings; restoring them.
+      - [x] Acceptance: Export all and `?export=sql&key=practiceProfile|judgePoolListing` hold only the caller's row
+            (or `[]`), no `user_id`; a missing table answers empty; Restore skips both and leaves the live rows alone.
+      - [x] Tests: new `saved-practice-listings.test.ts` (11), `saved-data-items.test.ts` (1 updated: the archive's
+            `moreSavedWork` keys), `settings-saved-data-sql-export-route.test.ts` (1 new).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download your data), dev-docs `database/app-schema.md` (More saved
+            work paragraph, `practice_profiles`), `packages/debate-webview.mdx` (Known gaps).
+      - [ ] Verification and PR.
+- [ ] Follow-up: `/practice/debates` header Download — let the `?export=tool` bundle take `onlineDebates` (not an
+      `ITEM_KINDS` kind) and the non-`SAVED_SQL_TOOLS` `moreSavedWork` keys (`topicNotes`, `rebuttalDrills`,
+      `practiceProfile`, `judgePoolListing`), add the page to `TOOL_SQL_BUNDLE_KEYS` with `drills`, and teach
+      `saved-data-tool-storage.test.ts` about those lists.
+- [ ] Follow-up (product call): should judge hire requests (`judge_hire_requests`, organizer and judge on one row) be
+      exported, and with which seat's fields, as online debates export only the caller's seat?
+
 # Account data & tool integration (scheduled run, 2026-12-12 d, round workspace download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,8 +39,8 @@ Takes the `/debate` half of the 2026-12-12 follow-up "the Reason Editor and `/de
 already holds New flow / New round / All rounds and lists the flows and rounds the file holds. The open round's top
 bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync: #2867 has merged; no PRs were open.)
 
-- [ ] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
-      started 2026-12-12)
+- [x] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
+      started 2026-12-12, merged 2026-12-12 as `7c364826`)
       - Goal: a signed-in debater can download everything `/debate` keeps (saved flows and rounds in SQL, plus its
         synced collections: flow history, pinned debates, speech links, AI outcome responses, flow editor settings) in
         one click from the round workspace itself.
@@ -25,7 +58,7 @@ bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync:
             (Known gaps: both header-less bundles now say where they are shown).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
             `git submodule update --init`): 31722 passed, 0 failed (2440 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2868).
 
 # Account data & tool integration (scheduled run, 2026-12-12 c, Reason Editor download)
 
@@ -132,9 +165,9 @@ request now builds a single file with the tool's synced collections, its work ki
             `removed-settings-sections.test.ts` was reworded (that file re-run: 95/95).
       - [x] Reviewed and merged (PR #2865).
 
-- [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
+- [x] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
       nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
-      (Reason Editor: done, PR #2867; `/debate`: in progress, see the 2026-12-12 d entry.)
+      (Done: Reason Editor by PR #2867, `/debate` by PR #2868.)
 - [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
       server-side tool key would keep them short.
 

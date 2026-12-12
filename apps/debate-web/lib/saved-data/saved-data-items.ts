@@ -5,6 +5,7 @@ import { findToolRecordCollection } from "@debate-ai/research-evidence/src/accou
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { exportOwnRebuttalDrillRows, exportOwnRebuttalDrills, REBUTTAL_DRILLS_KEY } from "./saved-rebuttal-drills";
 import { exportOwnOnlineDebateRows, ONLINE_DEBATES_KEY } from "./saved-online-debates";
+import { exportOwnPracticeListing, exportOwnPracticeListingRows, isPracticeListingKey } from "./saved-practice-listings";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
@@ -722,8 +723,9 @@ export async function exportOwnSqlTools(
  * (`{ exportedAt, moreSavedWork: { <key>: [...] }, moreSavedWorkTruncated }`)
  * with only that table, owner-scoped and oldest first. Returns `null` for a
  * key that is not in `SAVED_SQL_TOOLS`, `topicNotes` (topic-board notes,
- * `exportOwnTopicNotes`) or `rebuttalDrills` (`exportOwnRebuttalDrills`); Restore
- * doesn't read those two back yet. A table with no rows still gets a
+ * `exportOwnTopicNotes`), `rebuttalDrills` (`exportOwnRebuttalDrills`),
+ * `practiceProfile` or `judgePoolListing` (`exportOwnPracticeListing`); Restore
+ * doesn't read those four back yet. A table with no rows still gets a
  * file, with an empty list. Coach materials carry their earlier versions
  * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
  * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
@@ -737,6 +739,7 @@ export async function exportOwnSqlTool(
 ): Promise<SavedDataArchive | null> {
   if (key === TOPIC_NOTES_KEY) return exportOwnTopicNotes(db, userId, now, maxRows);
   if (key === REBUTTAL_DRILLS_KEY) return exportOwnRebuttalDrills(db, userId, now, maxRows);
+  if (isPracticeListingKey(key)) return exportOwnPracticeListing(db, userId, key, now);
   if (!SAVED_SQL_TOOLS.some((tool) => tool.key === key)) return null;
   const { moreSavedWork, truncated } = await exportOwnSqlTools(db, userId, maxRows, key);
   const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: moreSavedWork[key] ?? [] }, moreSavedWorkTruncated: truncated };
@@ -858,10 +861,13 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   archive.toolRecordsTruncated = tools.truncated;
   const sqlTools = await exportOwnSqlTools(db, userId, maxPerKind);
   // Topic-board notes and rebuttal drills ride along under `moreSavedWork.topicNotes` /
-  // `moreSavedWork.rebuttalDrills` (`saved-topic-notes.ts`, `saved-rebuttal-drills.ts`); Restore skips them for now.
+  // `moreSavedWork.rebuttalDrills` (`saved-topic-notes.ts`, `saved-rebuttal-drills.ts`), and the
+  // Practice Partners profile and Judge Pool listing (one row each at most) under
+  // `moreSavedWork.practiceProfile` / `.judgePoolListing` (`saved-practice-listings.ts`); Restore skips them for now.
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
   const drills = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
-  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows };
+  const listings = await exportOwnPracticeListingRows(db, userId);
+  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows, ...listings };
   archive.moreSavedWorkTruncated = [
     ...sqlTools.truncated,
     ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
