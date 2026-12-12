@@ -16,7 +16,9 @@
  *   {@link TOOL_SQL_EXPORT_KEYS} → `?export=sql&key=<key>`;
  * - a SQL tool whose items are a single work kind (Word Count's rounds,
  *   Speech Documents' sent speeches), listed in {@link TOOL_KIND_EXPORT_KEYS}
- *   → `?export=kind&kind=<kind>`.
+ *   → `?export=kind&kind=<kind>`;
+ * - a SQL tool whose data has its own exporter (Prediction Markets' wallet
+ *   and bets), listed in {@link TOOL_EXPORT_MODES} → `?export=<mode>`.
  *
  * - a synced tool that also keeps SQL rows (the main items of a
  *   `TOOL_SQL_ALONGSIDE` tool — Reason Editor documents, practice debates vs
@@ -57,6 +59,18 @@ export const TOOL_SQL_EXPORT_KEYS: Readonly<Record<string, string>> = {
 export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
   "/word-count": "wordCountRounds",
   "/speech-documents": "speeches",
+}
+
+/**
+ * SQL tools whose data has its own export mode on the account endpoint (not a
+ * work kind or a "More saved work" table), keyed by exact path; the value is
+ * the `export` parameter. `/practice/predictions` → the caller's play-money
+ * wallet and bets (`saved-predictions.ts` in the app). The app's
+ * `settings-saved-data-predictions-export-route.test.ts` checks the route
+ * answers each mode.
+ */
+export const TOOL_EXPORT_MODES: Readonly<Record<string, string>> = {
+  "/practice/predictions": "predictions",
 }
 
 /** The SQL lists a synced tool keeps besides its collections: work kinds (`ITEM_KINDS`) and "More saved work" tables (`SAVED_SQL_TOOLS` keys). */
@@ -125,7 +139,9 @@ export function toolDataExportHref(href: string, name?: string): string | null {
     const key = TOOL_SQL_EXPORT_KEYS[target]
     if (key) return `${SAVED_DATA_EXPORT_PATH}?export=sql&key=${encodeURIComponent(key)}`
     const kind = TOOL_KIND_EXPORT_KEYS[target]
-    return kind ? `${SAVED_DATA_EXPORT_PATH}?export=kind&kind=${encodeURIComponent(kind)}` : null
+    if (kind) return `${SAVED_DATA_EXPORT_PATH}?export=kind&kind=${encodeURIComponent(kind)}`
+    const mode = TOOL_EXPORT_MODES[target]
+    return mode ? `${SAVED_DATA_EXPORT_PATH}?export=${encodeURIComponent(mode)}` : null
   }
   if (storage.kind !== "synced" || storage.collections.length === 0) return null
   const first = storage.collections[0]

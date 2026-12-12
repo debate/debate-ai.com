@@ -1,3 +1,41 @@
+# Account data & tool integration (scheduled run, 2026-12-12 f, prediction markets download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the predictions part of the 2026-12-07 i follow-up "contacts, notifications, predictions, the file market and
+`/practice/debates` still have no header download; each needs an exporter first". Every bet is a SQL row linked to the
+user, yet `prediction_wallets` / `prediction_bets` were in no download at all, while the user docs said to use
+**Download everything** for predictions. (Tracker sync: #2868 has merged; #2869, open, owns the `/practice/debates`
+slice and the Export all `moreSavedWork` lines, so this run adds predictions as their own top-level part and stays out
+of those lines and of the 2026-12-12 d entry, which #2869 marks merged.)
+
+- [ ] **Prediction Markets downloads your points and bets** (branch `claude/gifted-babbage-0dpz0d`, started 2026-12-12)
+      - Goal: a signed-in bettor can download their play-money balance and every bet (market, pick, stake, payout) from
+        the Prediction Markets header, and Download everything holds the same data.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-predictions.ts` (`exportOwnPredictionRows`,
+        `exportOwnPredictions`; owner-only, keyset pages oldest first, each bet with its market's public fields and
+        outcome label, never `user_id`; a missing table reads as nothing saved). `GET /api/settings/saved-data
+        ?export=predictions`; Export all gains `predictions: { wallet, bets }` and a `predictions` entry in
+        `truncated` when cut off. Restore never writes them back; a predictions-only file says so. `debate-webview`'s
+        new `TOOL_EXPORT_MODES` links `/practice/predictions` → `?export=predictions`.
+      - Non-goals: restoring bets or points (would mint points); the file-market `wallets` (usd) balance; contacts,
+        notifications, the file market, `/practice/debates` (#2869).
+      - [x] Acceptance: signed in, the Prediction Markets header links `?export=predictions` as a `download`; the file
+            holds only the caller's wallet and bets, flags a cut-off list, and someone with nothing saved still gets a
+            file; signed out, 401; Download everything carries the same part; Restore of a predictions-only file
+            answers "can't be restored".
+      - [x] Tests: new `saved-predictions.test.ts` (10: labels, owner scope, empty, cap across pages, same-second order,
+            missing tables, the file, Export all, Restore, `hasPredictionData`), new
+            `settings-saved-data-predictions-export-route.test.ts` (4, including every `TOOL_EXPORT_MODES` link answered
+            by the route), `tool-data-export.test.ts` (1 new, 2 updated), `storage-key-coverage.test.ts` (`predictions`
+            classified as `NOT_LOCAL_STORAGE`, like `onlineDebates`).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), `features/ai-coach.mdx` (Prediction
+            Markets: Good to know), dev-docs `packages/debate-webview.mdx` ("Tool page downloads" and Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31737 passed, 0 failed (2442 files).
+      - [ ] PR review.
+- [ ] Follow-up: the file market (`wallets`, purchases, listings) has no header download or Export all part; the usd
+      bets in the predictions file debit that balance. Needs an exporter and a call on what of a sale belongs to the buyer.
+
 # Account data & tool integration (scheduled run, 2026-12-12 d, round workspace download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
