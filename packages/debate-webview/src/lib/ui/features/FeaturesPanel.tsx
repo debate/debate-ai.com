@@ -195,20 +195,32 @@ function DocumentsFolder() {
 }
 
 /**
- * Practice & Coaching tab callout: the Alternatives / rebuttal-redos promo as a
- * plain text link. Kept out of `APP_FEATURES` because `/videos` is already the
- * Core Workspaces Video Archive card (hrefs must stay unique).
+ * Practice & Coaching tab callout: Alternatives / rebuttal-redos thumbnail +
+ * caption. Kept out of `APP_FEATURES` because `/videos` is already the Core
+ * Workspaces Video Archive card (hrefs must stay unique). Rendered only while
+ * that tab is selected — other catalog tabs must not show it.
  */
-function PracticeOutcomesLink() {
+function PracticeOutcomesPromo() {
   return (
-    <p className="text-sm leading-relaxed text-pretty" data-testid="practice-outcomes-link">
-      <a
-        href={PRACTICE_OUTCOMES_HREF}
-        className="text-foreground underline-offset-4 transition-colors hover:text-[var(--da-accent)] hover:underline"
-      >
+    <a
+      href={PRACTICE_OUTCOMES_HREF}
+      className="group mx-auto flex w-full max-w-[22rem] flex-col gap-3 text-left transition-opacity hover:opacity-90 sm:max-w-[25rem]"
+      data-testid="outcomes-promo"
+      aria-label="Alternative video outcomes"
+    >
+      <img
+        src={OUTCOMES_PROMO_IMAGE}
+        alt={OUTCOMES_PROMO_ALT}
+        loading="lazy"
+        decoding="async"
+        width={400}
+        height={360}
+        className="aspect-[10/9] w-full rounded-lg border border-border bg-card object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
+      />
+      <span className="text-sm leading-snug text-pretty text-muted-foreground" data-testid="practice-outcomes-link">
         {OUTCOMES_PROMO_CAPTION}
-      </a>
-    </p>
+      </span>
+    </a>
   );
 }
 
@@ -1070,34 +1082,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         </div>
       </section>
 
-      {/* Below hero + workspace showcase: larger Alternatives / rebuttal-redos promo. */}
-      <section
-        className="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6 lg:px-8"
-        aria-label="Alternative video outcomes"
-        data-testid="outcomes-promo-section"
-      >
-        <Reveal>
-          <a
-            href="/videos"
-            className="group mx-auto flex w-full max-w-[22rem] flex-col gap-3 text-left transition-opacity hover:opacity-90 sm:max-w-[25rem]"
-            data-testid="outcomes-promo"
-          >
-            <img
-              src={OUTCOMES_PROMO_IMAGE}
-              alt={OUTCOMES_PROMO_ALT}
-              loading="lazy"
-              decoding="async"
-              width={400}
-              height={360}
-              className="aspect-[10/9] w-full rounded-lg border border-border bg-card object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
-            />
-            <span className="text-sm leading-snug text-pretty text-muted-foreground">
-              {OUTCOMES_PROMO_CAPTION}
-            </span>
-          </a>
-        </Reveal>
-      </section>
-
       <section id="catalog" className="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6 lg:px-8">
         <Reveal delay={220}>
           <div className="relative mx-auto mb-10 max-w-xl">
@@ -1269,7 +1253,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
             {activeSection.category === "practice" ? (
               <Reveal className="mt-10">
-                <PracticeOutcomesLink />
+                <div data-testid="outcomes-promo-section">
+                  <PracticeOutcomesPromo />
+                </div>
               </Reveal>
             ) : null}
 

@@ -57,10 +57,10 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(
       /id="showcase"[^>]*class="[^"]*pt-12[^"]*pb-24[^"]*"/,
     );
-    expect(html).toMatch(
-      /class="[^"]*pt-8[^"]*pb-24[^"]*"[^>]*data-testid="outcomes-promo-section"/,
-    );
     expect(html).toMatch(/id="catalog"[^>]*class="[^"]*pt-8[^"]*pb-24[^"]*"/);
+    // Outcomes thumbnail lives inside the Practice & Coaching catalog tab, not
+    // as its own section between showcase and catalog.
+    expect(html).not.toContain('data-testid="outcomes-promo-section"');
   });
 
   it("hides the videos label visually but keeps it for screen readers", () => {
@@ -192,20 +192,35 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain('id="features-tab-intelligence"');
   });
 
-  it("links alternative video outcomes under the Practice & Coaching tab only", () => {
+  it("shows the outcomes thumbnail under the Practice & Coaching tab only", () => {
     expect(html).not.toContain('data-testid="practice-outcomes-link"');
+    expect(html).not.toContain('data-testid="outcomes-promo"');
+    expect(html).not.toContain('data-testid="outcomes-promo-section"');
+
     const practice = APP_FEATURES.filter((feature) => feature.category === "practice");
     const single = renderToStaticMarkup(<FeaturesPanel entries={practice} cards={false} />);
     expect(single).toContain('data-testid="features-tabpanel-practice"');
+    expect(single).toContain('data-testid="outcomes-promo-section"');
+    expect(single).toContain('data-testid="outcomes-promo"');
     expect(single).toContain('data-testid="practice-outcomes-link"');
     expect(single).toContain('href="https://debate-ai.com/videos"');
+    expect(single).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
+    expect(single).toContain(
+      'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
+    );
     expect(single).toContain(
       "Alternative video outcomes and rebuttal redos — see how different responses swing the ballot.",
     );
     const panel = single.slice(single.indexOf('data-testid="features-tabpanel-practice"'));
-    expect(panel.indexOf('data-testid="practice-outcomes-link"')).toBeGreaterThan(
+    expect(panel.indexOf('data-testid="outcomes-promo"')).toBeGreaterThan(
       panel.indexOf('data-testid="features-subgroup-intelligence"'),
     );
+
+    const evidence = APP_FEATURES.filter((feature) => feature.category === "evidence");
+    const other = renderToStaticMarkup(<FeaturesPanel entries={evidence} cards={false} />);
+    expect(other).toContain('data-testid="features-tabpanel-evidence"');
+    expect(other).not.toContain('data-testid="outcomes-promo"');
+    expect(other).not.toContain('data-testid="outcomes-promo-section"');
   });
 
   it("has no documentation link on the feature cards", () => {
@@ -467,29 +482,15 @@ describe("FeaturesPanel hero layout", () => {
     expect(media).not.toContain('data-testid="outcomes-promo"');
   });
 
-  it("places a larger outcomes / rebuttal-redos promo below the workspace showcase with a caption", () => {
+  it("keeps the outcomes / rebuttal-redos thumbnail out of the showcase→catalog gap", () => {
     const showcase = html.indexOf('id="showcase"');
     const catalog = html.indexOf('id="catalog"');
-    const section = html.indexOf('data-testid="outcomes-promo-section"');
-    const promo = html.indexOf('data-testid="outcomes-promo"');
     expect(showcase).toBeGreaterThan(-1);
-    expect(catalog).toBeGreaterThan(-1);
-    expect(section).toBeGreaterThan(showcase);
-    expect(section).toBeLessThan(catalog);
-    expect(promo).toBeGreaterThan(section);
-    expect(promo).toBeLessThan(catalog);
-    // The opening <a> puts href/class before data-testid; include a little headroom.
-    const block = html.slice(Math.max(0, promo - 220), promo + 900);
-    expect(block).toContain('href="/videos"');
-    expect(block).toContain('src="https://i.imgur.com/mT2umOx.jpeg"');
-    expect(block).toContain(
-      'alt="Alternatives tab: Aff win chance for the speech as given versus three rebuttal redos"',
-    );
-    expect(block).toContain("Alternative video outcomes and rebuttal redos");
-    expect(block).toMatch(/class="[^"]*max-w-\[22rem\][^"]*"/);
-    expect(block).toMatch(/width="400"/);
-    expect(block).toMatch(/height="360"/);
-    expect(block).toMatch(/<span class="[^"]*text-sm[^"]*"[^>]*>\s*Alternative video outcomes/);
+    expect(catalog).toBeGreaterThan(showcase);
+    const between = html.slice(showcase, catalog);
+    expect(between).not.toContain('data-testid="outcomes-promo-section"');
+    expect(between).not.toContain('data-testid="outcomes-promo"');
+    expect(between).not.toContain("https://i.imgur.com/mT2umOx.jpeg");
   });
 
   it("places the README badges under the video in the media column", () => {
