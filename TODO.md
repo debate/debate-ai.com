@@ -6,7 +6,8 @@ Takes the Reason Editor half of the 2026-12-12 follow-up "the Reason Editor and 
 header, which already holds New document / New folder / Upload, so every file action stays in one row.
 (Tracker sync: #2865 and #2866 have merged; no PRs were open.)
 
-- [ ] **The Reason Editor shows its whole-tool Download** (branch `claude/gifted-babbage-0j6wlb`, started 2026-12-12)
+- [ ] **The Reason Editor shows its whole-tool Download** (branch `claude/gifted-babbage-0j6wlb`, PR #2867,
+      started 2026-12-12)
       - Goal: a signed-in writer can download everything the Reason Editor keeps (synced collections, documents, quick
         cards, flashcard decks, flashcards) in one click from the editor itself.
       - Scope: `ReasonSession` (`debate-reason-docs/src/session.tsx`) gains optional `accountExportHref`;
