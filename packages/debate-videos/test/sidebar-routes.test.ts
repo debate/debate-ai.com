@@ -136,10 +136,11 @@ describe("the features catalog", () => {
     expect(hasEmbeddedDock("/practice/features")).toBe(true);
   });
 
-  it("keeps the Glossary as a tool-sidebar route; Formats & Rules is docs chrome", () => {
-    expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(true);
-    expect(isGenericToolSidebarRoute("/practice/glossary")).toBe(true);
-    expect(hasEmbeddedDock("/practice/glossary")).toBe(true);
+  it("leaves Formats & Rules and Glossary as docs chrome, not tool-sidebar routes", () => {
+    expect(TOOL_SIDEBAR_HREFS.has("/practice/glossary")).toBe(false);
+    expect(TOOL_SIDEBAR_HREFS.has("/docs/debate-basics/glossary")).toBe(false);
+    expect(isGenericToolSidebarRoute("/docs/debate-basics/glossary")).toBe(false);
+    expect(hasEmbeddedDock("/docs/debate-basics/glossary")).toBe(false);
     expect(TOOL_SIDEBAR_HREFS.has("/practice/rules")).toBe(false);
     expect(TOOL_SIDEBAR_HREFS.has("/docs/debate-basics/formats-rules")).toBe(false);
     expect(isGenericToolSidebarRoute("/docs/debate-basics/formats-rules")).toBe(false);

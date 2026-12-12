@@ -244,9 +244,8 @@ export const LEARNING_LINKS: readonly SidebarToolLink[] = [
  * the docs tree's "Learning Resources" folder (its `meta.json` lists them),
  * rather than being pinned above the tree. The tree is fetched at runtime, so
  * the surfaces that cannot render it (the icon rail's flyout, the dock's
- * Learning menu on a phone) list these two directly. Formats & Rules is MDX
- * under `/docs`; Glossary stays an app page. `sidebar-routes` keeps only the
- * Glossary inside the tool sidebar.
+ * Learning menu on a phone) list these two directly. Both are MDX under
+ * `/docs`, so `sidebar-routes` leaves them out of the tool sidebar.
  */
 export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
   {
@@ -256,7 +255,13 @@ export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
     aliases: ["/practice/rules"],
     reloadDocument: true,
   },
-  { href: "/practice/glossary", title: "Glossary", icon: BookOpen },
+  {
+    href: "/docs/debate-basics/glossary",
+    title: "Glossary",
+    icon: BookOpen,
+    aliases: ["/practice/glossary"],
+    reloadDocument: true,
+  },
 ];
 
 /** Every Learning destination, pinned or in the "Argument Overviews" folder. */

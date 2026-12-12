@@ -80,7 +80,7 @@ describe("/practice/rules redirect", () => {
     const rules = redirects.find(
       (r) => r.source === "/practice/rules" && r.destination === "/docs/debate-basics/formats-rules",
     )
-    expect(glossary?.destination).toBe("/practice/glossary")
+    expect(glossary?.destination).toBe("/docs/debate-basics/glossary")
     expect(rules).toMatchObject({ permanent: true })
     expect(redirects.indexOf(glossary!)).toBeLessThan(redirects.indexOf(rules!))
   })

@@ -195,17 +195,19 @@ describe("Learning links", () => {
     );
     expect(REFERENCE_DOC_LINKS.map((link) => [link.href, link.title])).toEqual([
       ["/docs/debate-basics/formats-rules", "Formats & Rules"],
-      ["/practice/glossary", "Glossary"],
+      ["/docs/debate-basics/glossary", "Glossary"],
     ]);
     expect(REFERENCE_DOC_LINKS[0]?.reloadDocument).toBe(true);
     expect(REFERENCE_DOC_LINKS[0]?.aliases).toEqual(["/practice/rules"]);
+    expect(REFERENCE_DOC_LINKS[1]?.reloadDocument).toBe(true);
+    expect(REFERENCE_DOC_LINKS[1]?.aliases).toEqual(["/practice/glossary"]);
     expect(LEARNING_LINKS.some((link) => REFERENCE_DOC_LINKS.some((ref) => ref.href === link.href))).toBe(false);
     expect(ALL_LEARNING_LINKS.map((link) => link.href)).toEqual([
       "/news",
       "/lectures",
       "/practice/features",
       "/docs/debate-basics/formats-rules",
-      "/practice/glossary",
+      "/docs/debate-basics/glossary",
     ]);
   });
 
@@ -227,6 +229,7 @@ describe("Learning links", () => {
     expect(matchesLearningLink("/docs/features", exact)).toBe(false);
     expect(matchesLearningLink("/docs/debate-basics/formats-rules", REFERENCE_DOC_LINKS[0]!)).toBe(true);
     expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[0]!)).toBe(true);
+    expect(matchesLearningLink("/docs/debate-basics/glossary", REFERENCE_DOC_LINKS[1]!)).toBe(true);
     expect(matchesLearningLink("/practice/glossary", REFERENCE_DOC_LINKS[1]!)).toBe(true);
     expect(matchesLearningLink("/practice/rules", REFERENCE_DOC_LINKS[1]!)).toBe(false);
   });
