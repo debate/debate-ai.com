@@ -84,7 +84,6 @@ interface WatchToolbarProps {
   onPlayNext: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
-  onToggleTranscript: () => void
   onCopyLink: () => void
   /** Saves a new copy format and copies in it straight away. */
   onCopyFormatChange: (format: CopyFormat) => void
@@ -126,7 +125,6 @@ export function WatchToolbar({
   onPlayNext,
   onTogglePip,
   onToggleFullscreen,
-  onToggleTranscript,
   onCopyLink,
   onCopyFormatChange,
   onOpenEmbedCode,

@@ -1439,7 +1439,6 @@ export function VideoWatchPage({
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
-                 onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
                  onOpenEmbedCode={() => setEmbedDialogOpen(true)}
