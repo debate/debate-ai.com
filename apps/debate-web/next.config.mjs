@@ -263,12 +263,12 @@ const nextConfig = {
       // `/coaching/outcomes`, `/coaching/progress`, `/coaching/standings`)
       // are not matched by this exact-path redirect.
       { source: "/coaching", destination: "/research", permanent: true },
-      // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
-      // it became its own page.
+      // The Glossary was a tab of Formats & Rules (`?section=glossary`), then
+      // its own app page, then debate-basics MDX.
       {
         source: "/practice/rules",
         has: [{ type: "query", key: "section", value: "glossary" }],
-        destination: "/practice/glossary",
+        destination: "/docs/debate-basics/glossary",
         permanent: true,
       },
       // Formats & Rules moved from the React tool page into the debate-basics
@@ -276,6 +276,13 @@ const nextConfig = {
       {
         source: "/practice/rules",
         destination: "/docs/debate-basics/formats-rules",
+        permanent: true,
+      },
+      // Glossary moved from the React tool page into the debate-basics MDX docs
+      // (`content/docs/debate-basics/glossary.mdx`), same pattern as Formats & Rules.
+      {
+        source: "/practice/glossary",
+        destination: "/docs/debate-basics/glossary",
         permanent: true,
       },
       {

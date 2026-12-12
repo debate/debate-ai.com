@@ -101,6 +101,14 @@ const GEAR: {
     blurb:
       "Unlimited data, talk, and text on Verizon's network, starting at $25/month with taxes included. If you're setting up a phone just for debate, this is one option for service. Our referral code 69PFJG2 takes $20 off a service payment.",
   },
+  {
+    name: "Baseus 25000mAh Power Bank, CCC Certified 145W Laptop Portable Charger",
+    role: "145W charger for phone & laptop",
+    href: "https://link.amazon/B07Yd2JlS",
+    image: "https://i.imgur.com/SdbNFAx.jpeg",
+    blurb:
+      "A 25,000 mAh power bank that can deliver up to 145W — enough to top up a laptop as well as a phone and keyboard on long tournament days. CCC certified, with USB-C PD output so one pack covers the whole laptop-less kit when outlets are scarce.",
+  },
 ]
 
 const STEPS: { icon: typeof Smartphone; title: string; body: ReactNode }[] = [

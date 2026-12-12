@@ -225,7 +225,7 @@ function fallbackMinutes(speech: RoundSpeech): number {
   const label = `${speech.label} ${speech.heading}`.toLowerCase();
   const tokens = label.split(/\s+/);
   if (speech.side === "cx" || /cross|crossfire|\bcx\b/.test(label)) return 3;
-  if (/final focus|\bff\b/.test(label) || tokens.some((t) => /^ff[12]$/.test(t))) return 2;
+  if (/final focus|\bff\b/.test(label) || tokens.some((t) => /^(?:ff?[12])$/.test(t))) return 2;
   if (/summary/.test(label) || tokens.some((t) => /^s[12]$/.test(t))) return 3;
   if (/rebuttal/.test(label) || tokens.some((t) => /^r[12]$/.test(t))) return 4;
   if (/constructive/.test(label) || tokens.some((t) => /^c[12]$/.test(t))) return 4;

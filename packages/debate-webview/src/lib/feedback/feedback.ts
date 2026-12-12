@@ -65,6 +65,12 @@ export interface AdminFeedbackRow {
   userId: string | null;
   userName: string | null;
   createdAt: string;
+  /**
+   * R2 object key for an optional screen recording (`site-feedback/…`), when
+   * the sender attached one. Admins fetch bytes from
+   * `GET /api/admin/feedback/recording?id=…`.
+   */
+  recordingKey: string | null;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

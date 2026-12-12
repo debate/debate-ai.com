@@ -24,6 +24,8 @@ import {
   listWatchHistory,
   recordWatchProgress,
   resetWatchHistoryCache,
+  watchedIdsClearingNewBadges,
+  watchHistoryById,
   watchPercent,
   watchStatus,
 } from "../src/state/videoWatchHistory";
@@ -178,6 +180,15 @@ describe("recording playback", () => {
     expect(forgetWatchedVideo("abc").map((entry) => entry.videoId)).toEqual(["def"]);
     clearWatchHistory();
     expect(listWatchHistory()).toEqual([]);
+  });
+
+  it("lists watched ids that should clear category new badges", () => {
+    recordWatchProgress({ videoId: "abc", positionSeconds: 100, durationSeconds: 1000 }, AT);
+    // Below MIN_TRACKED_SECONDS — a click-away, not a watch.
+    recordWatchProgress({ videoId: "click", positionSeconds: 2, durationSeconds: 1000 }, AT);
+
+    expect([...watchedIdsClearingNewBadges(listWatchHistory())].sort()).toEqual(["abc"]);
+    expect([...watchedIdsClearingNewBadges(watchHistoryById())].sort()).toEqual(["abc"]);
   });
 });
 

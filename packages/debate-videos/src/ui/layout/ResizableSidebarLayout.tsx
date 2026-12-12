@@ -471,7 +471,7 @@ export function ResizableSidebarLayout({
               : "sticky w-full bg-background/40",
           )}
         >
-          <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3", sidebarClassName)}>
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3", sidebarClassName)}>
             {sidebar}
           </div>
           {/* Persistent video player docks here when not popped out — width
