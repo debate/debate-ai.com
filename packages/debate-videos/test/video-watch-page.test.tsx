@@ -203,27 +203,6 @@ describe("VideoWatchPage playback handoff", () => {
     Reflect.deleteProperty(window, "documentPictureInPicture")
   })
 
-  it("hands nothing back when the video was closed rather than left", () => {
-    mount()
-    reportPlaybackTime(96.5)
-
-    const closeButton = container.querySelector<HTMLButtonElement>(
-      '[aria-label="Close video"]',
-    )
-    expect(closeButton).not.toBeNull()
-    act(() => {
-      closeButton!.click()
-    })
-
-    expect(store().activeVideoId).toBeNull()
-    expect(push).toHaveBeenCalledWith("/videos")
-
-    unmount()
-    // The claim is always released, even on the close path.
-    expect(store().theaterVideoId).toBeNull()
-    expect(store().startTime).toBe(0)
-  })
-
   it("navigates when something else makes a different video active", async () => {
     mount()
 

@@ -30,7 +30,6 @@ import {
   Play,
   Scale,
   SkipForward,
-  X,
 } from "lucide-react"
 import { TooltipProvider } from "../../../ui/primitives/tooltip"
 import { PlayerIconButton, PlayerIconLink } from "../player/PlayerIconButton"
@@ -96,8 +95,6 @@ interface WatchToolbarProps {
   onOpenMiniWindow?: () => void
   /** Leave the page and hand playback to the floating popout player. */
   onPopOut: () => void
-  /** Stop playback and return to the video library. */
-  onClose: () => void
 }
 
 export function WatchToolbar({
@@ -125,7 +122,6 @@ export function WatchToolbar({
   onOpenEmbedCode,
   onOpenMiniWindow,
   onPopOut,
-  onClose,
 }: WatchToolbarProps) {
   return (
     <TooltipProvider delayDuration={300}>

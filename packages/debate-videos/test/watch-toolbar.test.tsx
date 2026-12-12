@@ -42,7 +42,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       onCopyLink: noop,
       onCopyFormatChange: noop,
       onPopOut: noop,
-      onClose: noop,
       ...overrides,
     } as never),
   );
@@ -95,7 +94,6 @@ async function mountWatchToolbar(overrides: Record<string, unknown> = {}) {
         onCopyLink: noop,
         onCopyFormatChange: noop,
         onPopOut: noop,
-        onClose: noop,
         ...overrides,
       } as never),
     );
@@ -111,14 +109,15 @@ afterEach(async () => {
 });
 
 describe("WatchToolbar", () => {
-  it("shares play and close with the popout player; Open destinations are watch-page only", () => {
+  it("shares play with the popout player; Open destinations are watch-page only", () => {
     const watch = labels(renderWatchToolbar());
     const popout = labels(renderPlayerControls());
 
-    for (const shared of ["Play video", "Close video"]) {
-      expect(popout).toContain(shared);
-      expect(watch).toContain(shared);
-    }
+    expect(popout).toContain("Play video");
+    expect(watch).toContain("Play video");
+    // Close stays on the floating popout only; the watch page uses the back arrow.
+    expect(popout).toContain("Close video");
+    expect(watch).not.toContain("Close video");
     expect(watch).toContain("Copy link to this video");
     expect(watch).toContain("Open");
     expect(watch).not.toContain("Watch on YouTube");
