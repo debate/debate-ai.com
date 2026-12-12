@@ -1,8 +1,8 @@
 "use client"
 
 /**
- * @fileoverview Research Workspace — one tabbed app surface over every
- * crowdsourcing panel and every pre-round prep panel, at `/research`.
+ * @fileoverview Prep Tools — one tabbed app surface over every crowdsourcing
+ * panel, every pre-round prep panel, and every coaching panel, at `/research`.
  *
  * Tabs are split into labelled groups so a long strip reads as a few sets:
  *
@@ -12,6 +12,10 @@
  *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
  *   These were the Prep Workspace (`/practice/prep`); it and its old
  *   standalone routes redirect to the matching tab.
+ * - **Coaching** — coach tools that used to be the Coaching page
+ *   (`/coaching`): AI Coach Mode, Coaching Programs, Team Calendar, Coach
+ *   Materials, Prediction Markets, Laptop-less Debating, Debate Institute,
+ *   and the Coach Workspace hub for stage / Prep Notes deep links.
  * - **Team Collaboration** and **Progress & Rewards** — working the evidence
  *   with the squad and tracking the squad's contributions.
  *
@@ -20,8 +24,8 @@
  * wrap the research tabs, and `?section=` URL sync
  * (`components/hubs/HubSectionNav.tsx`).
  *
- * Team Research (`/research/team`) and the old `/research/cards/*` routes also
- * redirect to a tab here (`research-section-ids.ts`).
+ * Team Research (`/research/team`), the old `/research/cards/*` routes, and
+ * `/coaching` also redirect to a tab here.
  */
 
 import { useEffect } from "react"
@@ -36,27 +40,35 @@ import {
   useResearchWorkspace,
 } from "./ResearchPanels"
 import { PREP_SECTIONS, PrepSectionPanels, isPrepSectionId } from "./PrepPanels"
+import { CoachingSectionPanels } from "./CoachPanels"
+import { COACHING_SECTIONS, isCoachingSectionId } from "./coaching-sections"
+import { preferredCoachingSection } from "./coaching-preferred-section"
 import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
+import type { CoachingSectionId } from "./coaching-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "researchHubSection"
 
+/** Former Coaching page key — migrated once into {@link SECTION_KEY}. */
+const LEGACY_COACHING_SECTION_KEY = "coachingSection"
+
 /** Ids of tabs that no longer exist; old links and remembered tabs naming one open the default tab. */
 const REMOVED_SECTION_IDS: readonly string[] = ["library", "evidence"]
 
 /** Every tab of the workspace: its `?section=` URL value. */
-export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId
+export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId | CoachingSectionId
 
 /**
  * The workspace's tabs, in strip order. Round Prep sits right after the
- * evidence tabs it draws on, ahead of the team tabs.
+ * evidence tabs it draws on; Coaching follows Round Prep; team tabs close.
  */
 export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceSectionId>[] = [
   ...RESEARCH_SECTIONS.filter((section) => section.group === RESEARCH_SECTIONS[0].group),
   ...PREP_SECTIONS,
+  ...COACHING_SECTIONS,
   ...RESEARCH_SECTIONS.filter((section) => section.group !== RESEARCH_SECTIONS[0].group),
 ]
 
@@ -67,27 +79,43 @@ export interface ResearchHubProps {
 }
 
 /**
- * Tabbed hub over the research and round-prep panels.
+ * Tabbed hub over the research, round-prep, and coaching panels.
  *
  * @param props - See {@link ResearchHubProps}.
  * @returns The research hub element.
  */
 export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
-  const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, initialSection)
-  const research = useResearchWorkspace()
   const searchParams = useSearchParams()
   const urlSection = searchParams?.get("section") ?? null
+  const coachingPreferred = preferredCoachingSection(
+    searchParams,
+    initialSection && isCoachingSectionId(initialSection) ? initialSection : undefined,
+  )
+  const preferred = coachingPreferred ?? initialSection
+
+  const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, preferred)
+  const research = useResearchWorkspace()
 
   // A removed tab id in the URL or in storage opens the default tab, and the
-  // stale value is overwritten so it stops resurfacing.
+  // stale value is overwritten so it stops resurfacing. Also fold the former
+  // Coaching page's remembered tab into this hub once.
   useEffect(() => {
     let remembered: string | null = null
+    let legacyCoaching: string | null = null
     try {
       remembered = localStorage.getItem(SECTION_KEY)
+      legacyCoaching = localStorage.getItem(LEGACY_COACHING_SECTION_KEY)
+      if (!remembered && legacyCoaching && isCoachingSectionId(legacyCoaching)) {
+        localStorage.setItem(SECTION_KEY, legacyCoaching)
+        remembered = legacyCoaching
+        if (!urlSection && !preferred) setSection(legacyCoaching)
+      }
+      if (legacyCoaching != null) localStorage.removeItem(LEGACY_COACHING_SECTION_KEY)
     } catch {
       // Blocked storage: only the URL can name a removed tab.
     }
-    const stale = (urlSection !== null && REMOVED_SECTION_IDS.includes(urlSection)) ||
+    const stale =
+      (urlSection !== null && REMOVED_SECTION_IDS.includes(urlSection)) ||
       (remembered !== null && REMOVED_SECTION_IDS.includes(remembered))
     if (stale) setSection(RESEARCH_WORKSPACE_SECTIONS[0].id)
     // Run once on mount.
@@ -100,6 +128,7 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_WORKSPACE_SECTIONS[0]
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
+  const coachingSection = isCoachingSectionId(active.id) ? active.id : null
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,13 +143,14 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
       />
       {researchSection ? <ResearchSampleBar state={research} /> : null}
       {researchSection ? <ResearchIdentityCard state={research} /> : null}
-      <HubSectionIntro section={active} />
+      {coachingSection === "workspace" ? null : <HubSectionIntro section={active} />}
 
       <HubSectionPanel key={researchSection ? research.sampleVersion : active.id} id={active.id}>
         {researchSection ? (
           <ResearchSectionPanels section={researchSection} state={research} linkedSprintSessionId={linkedSprintSessionId} />
         ) : null}
         {prepSection ? <PrepSectionPanels section={prepSection} /> : null}
+        {coachingSection ? <CoachingSectionPanels section={coachingSection} /> : null}
       </HubSectionPanel>
     </div>
   )

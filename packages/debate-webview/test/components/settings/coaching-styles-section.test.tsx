@@ -59,7 +59,7 @@ describe("CoachingStylesSection", () => {
   it("links each row to the tool that owns the picker", async () => {
     const host = await mount()
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
-    expect(hrefs).toEqual(["/coaching/ai-coach", "/coaching/materials", "/practice/versus-ai", "/practice/versus-ai"])
+    expect(hrefs).toEqual(["/research?section=ai-coach", "/research?section=materials", "/practice/versus-ai", "/practice/versus-ai"])
   })
 
   it("shows each surface's stored style and ignores unusable records", async () => {

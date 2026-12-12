@@ -358,17 +358,29 @@ describe("Research Agents and Prep Tools", () => {
     expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
   });
 
-  it("keeps the old prep addresses under the Prep Tools row", () => {
+  it("keeps the old prep and coaching addresses under the Prep Tools row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
-    for (const alias of ["/practice/prep", "/practice/briefings", "/practice/strategy", "/practice/opponents", "/practice/judges"]) {
+    for (const alias of [
+      "/practice/prep",
+      "/practice/briefings",
+      "/practice/strategy",
+      "/practice/opponents",
+      "/practice/judges",
+      "/practice/prep-notes",
+      "/coaching",
+      "/practice/predictions",
+    ]) {
       expect(row?.aliases, alias).toContain(alias);
     }
-    expect(row?.aliases).not.toContain("/practice/prep-notes");
   });
 
-  it("files the old Prep Notes address under Coach Workspace, where its panel lives", () => {
+  it("files the old Prep Notes and Coaching addresses under Prep Tools", () => {
     const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
-    expect(tools.find((tool) => tool.href === "/coaching")?.aliases).toContain("/practice/prep-notes");
+    const prep = tools.find((tool) => tool.href === "/research");
+    expect(prep?.aliases).toEqual(
+      expect.arrayContaining(["/practice/prep-notes", "/coaching", "/practice/predictions"]),
+    );
+    expect(tools.some((tool) => tool.href === "/coaching")).toBe(false);
   });
 
   it("opens the agents inside the main sidebar layout, not the docs workspace's own", () => {
@@ -425,10 +437,10 @@ describe("former Debates rows under Debates", () => {
       ]),
     );
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");
-    const coach = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools.find(
-      (tool) => tool.href === "/coaching",
+    const prep = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools.find(
+      (tool) => tool.href === "/research",
     );
-    expect(coach?.aliases).toContain("/practice/predictions");
+    expect(prep?.aliases).toContain("/practice/predictions");
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("insights");
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("coaching");
   });

@@ -126,7 +126,7 @@
  * discoverable only from inside the editor's own quick-card search/manage UI.
  *
  * An eighteenth kind, Prep Notes' live per-argument notes (the Coach Workspace's
- * Prep stage, `/coaching?section=workspace&stage=prep`),
+ * Prep stage, `/research?section=workspace&stage=prep`),
  * joined next: `PrepNote`s (`debate-round`'s own
  * `flow/strategy-sync-notes.ts`, persisted by `debate-team-collaboration`'s
  * `state/prepNotes.ts`) already synced a signed-in user's notes via
@@ -646,10 +646,10 @@ export function buildRecentCloudItems(
     customOpponentPersonaHref = "/practice",
     flowAnnotationHref = "/annotations",
     quickCardHref = "/reason-editor",
-    prepNoteHref = "/coaching?section=workspace&stage=prep",
+    prepNoteHref = "/research?section=workspace&stage=prep",
     evidenceLibraryEntryHref = "/research/cards/library",
     practiceRoundHref = "/practice",
-    coachMaterialHref = "/coaching?section=materials",
+    coachMaterialHref = "/research?section=materials",
   } = opts;
 
   const documentItems: CloudLibraryItem[] = (input.documents ?? []).slice(0, perKindLimit).map((doc) => ({
