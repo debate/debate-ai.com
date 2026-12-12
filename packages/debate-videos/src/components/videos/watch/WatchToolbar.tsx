@@ -195,14 +195,6 @@ export function WatchToolbar({
           onToggleFullscreen={onToggleFullscreen}
           onOpenMiniWindow={onOpenMiniWindow}
         />
-
-        <PlayerIconButton
-          size="md"
-          icon={X}
-          label="Close video"
-          tooltip="Close and return to the library"
-          onClick={onClose}
-        />
       </div>
     </TooltipProvider>
   )
