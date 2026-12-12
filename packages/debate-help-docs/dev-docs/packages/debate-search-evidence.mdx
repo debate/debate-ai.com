@@ -5,8 +5,12 @@ title: "debate-search-evidence"
 # debate-research-evidence
 
 Research & Evidence — the evidence card search interface (search bar, result list, card
-content viewer as a fumadocs-style page with an Actions sidebar that mounts the docs MDX page-tool menus themselves — Navigation, Ask AI, Edit, Marks, Voice, References, Info, Flow chart — via a host registration seam, plus research sidebar) plus the shared evidence/argument
-library, LLM card scoring, revision incentives, review queue and topic coverage dashboard.
+content viewer as a fumadocs MDX page: host-registered Viewer compiles card Markdown through
+`/api/shared-cites/compile` + `@fumadocs/mdx-remote`, with an Actions sidebar that mounts the
+docs MDX page-tool menus themselves — Navigation (with outline), Ask AI, Edit / reason-editor,
+Marks, Voice, References, Info, Flow chart — via a host registration seam, plus research sidebar)
+plus the shared evidence/argument library, LLM card scoring, revision incentives, review queue
+and topic coverage dashboard.
 
 ```tsx
 import { SearchInterface, EvidenceLibraryPanel, ArgumentLibraryPanel, ContributionsFeedPanel, CardScoringPanel, RevisionIncentivesPanel, ReviewQueuePanel, TopicCoverageDashboardPanel } from "debate-research-evidence"
