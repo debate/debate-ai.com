@@ -2,9 +2,11 @@
  * @fileoverview Site feedback: the rules the Settings footer's Feedback
  * dialog and `POST /api/feedback` share.
  *
- * Anyone (signed in or not) can send one message an hour. The message has no
- * practical length limit — {@link MAX_FEEDBACK_LENGTH} only keeps one row
- * well inside a D1 row — and lands in the admin page's Feedback tab.
+ * Anyone (signed in or not) can send one message an hour. Guests include an
+ * email; signed-in callers omit it and the route stores the account address.
+ * The message has no practical length limit — {@link MAX_FEEDBACK_LENGTH}
+ * only keeps one row well inside a D1 row — and lands in the admin page's
+ * Feedback tab.
  *
  * @module lib/feedback/feedback
  */
@@ -41,7 +43,11 @@ export function isFeedbackType(value: unknown): value is FeedbackType {
 
 /** A validated submission. */
 export interface FeedbackSubmission {
-  email: string;
+  /**
+   * Reply address from the form. `null` when omitted — signed-in clients leave
+   * it out and `POST /api/feedback` fills the account email instead.
+   */
+  email: string | null;
   message: string;
   /** Dialog choice: Feedback, Customer Support, or Tech Error. */
   type: FeedbackType;
@@ -72,11 +78,17 @@ export function isFeedbackEmail(value: string): boolean {
 export function parseFeedback(
   body: unknown,
 ): { ok: true; value: FeedbackSubmission } | { ok: false; error: string } {
-  if (!body || typeof body !== "object") return { ok: false, error: "Send your email and feedback." };
+  if (!body || typeof body !== "object") return { ok: false, error: "Send your feedback." };
   const raw = body as Record<string, unknown>;
-  const email = typeof raw.email === "string" ? raw.email.trim() : "";
+  const emailRaw = typeof raw.email === "string" ? raw.email.trim() : "";
   const message = typeof raw.message === "string" ? raw.message.trim() : "";
-  if (!isFeedbackEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  // Guests must send an email; signed-in clients omit it and the route fills
+  // the account address. A non-empty value still has to look like an email.
+  let email: string | null = null;
+  if (emailRaw) {
+    if (!isFeedbackEmail(emailRaw)) return { ok: false, error: "Enter a valid email address." };
+    email = emailRaw.toLowerCase();
+  }
   if (!message) return { ok: false, error: "Write some feedback first." };
   if (message.length > MAX_FEEDBACK_LENGTH) {
     return { ok: false, error: `Feedback is limited to ${MAX_FEEDBACK_LENGTH.toLocaleString("en-US")} characters.` };
@@ -93,7 +105,7 @@ export function parseFeedback(
     typeof raw.page === "string" && raw.page.startsWith("/") && !raw.page.startsWith("//")
       ? raw.page.slice(0, 500)
       : null;
-  return { ok: true, value: { email: email.toLowerCase(), message, type, page } };
+  return { ok: true, value: { email, message, type, page } };
 }
 
 /** "in 1 hour" / "in 12 minutes" / "in a minute" for a wait of `seconds`. */
