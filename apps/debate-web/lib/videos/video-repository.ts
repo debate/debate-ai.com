@@ -18,8 +18,10 @@ import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import {
   canonicalCategoryLabel,
   categoryKeyAliases,
+  isRecentlyPublished,
   KNOWN_LECTURE_CATEGORY_KEYS,
   MISCELLANEOUS_CATEGORY_KEY,
+  NEW_VIDEO_WINDOW_MS,
   normalizeCategoryKey,
   stripTournamentYear,
   videoRowToTuple,
@@ -191,6 +193,10 @@ export interface VideoCounts {
   topPicks: number;
   /** Count per numeric debate style (1–10). */
   byStyle: Record<number, number>;
+  /** Top picks published in the last two weeks. */
+  newTopPicks: number;
+  /** Per-style count of videos published in the last two weeks. */
+  newByStyle: Record<number, number>;
 }
 
 /** Metadata payload backing the page chrome (counts, category cards, suggestions). */
@@ -616,6 +622,10 @@ export async function getVideoSuggestions(params: VideoQueryParams = {}): Promis
  */
 export async function getVideoMeta(): Promise<VideoMeta> {
   const db = await tryGetDb();
+  const nowMs = Date.now();
+  const newCutoffMs = nowMs - NEW_VIDEO_WINDOW_MS;
+  /** Videos published in the last two weeks, for the yellow category badges. */
+  const newCountSql = sql<number>`coalesce(sum(case when ${videos.publishedMs} >= ${newCutoffMs} then 1 else 0 end), 0)`;
   if (db && (await isTableSeeded(db))) {
     try {
       const [
@@ -631,14 +641,21 @@ export async function getVideoMeta(): Promise<VideoMeta> {
       ] = await Promise.all([
           db.select({ value: count() }).from(videos),
           db.select({ source: videos.source, value: count() }).from(videos).groupBy(videos.source),
-          db.select({ style: videos.style, value: count() }).from(videos).groupBy(videos.style),
+          db
+            .select({ style: videos.style, value: count(), newValue: newCountSql })
+            .from(videos)
+            .groupBy(videos.style),
           db.select({ value: count() }).from(videos).where(isNull(videos.style)),
-          db.select({ value: count() }).from(videos).where(eq(videos.isTopPick, true)),
+          db
+            .select({ value: count(), newValue: newCountSql })
+            .from(videos)
+            .where(eq(videos.isTopPick, true)),
           db
             .select({
               key: videos.categoryKey,
               label: videos.category,
               value: count(),
+              newValue: newCountSql,
               maxViews: sql<number>`max(${videos.viewCount})`,
             })
             .from(videos)
@@ -648,20 +665,31 @@ export async function getVideoMeta(): Promise<VideoMeta> {
             .where(isNotNull(videos.categoryKey))
             .groupBy(videos.categoryKey, videos.category),
           db
-            .select({ value: count(), maxViews: sql<number>`max(${videos.viewCount})` })
+            .select({
+              value: count(),
+              newValue: newCountSql,
+              maxViews: sql<number>`max(${videos.viewCount})`,
+            })
             .from(videos)
             .where(unsortedLectureCondition()),
           db
-            .select({ value: count(), maxViews: sql<number>`max(${videos.viewCount})` })
+            .select({
+              value: count(),
+              newValue: newCountSql,
+              maxViews: sql<number>`max(${videos.viewCount})`,
+            })
             .from(videos)
             .where(openPublicCondition()),
           suggestionsFromSql(db),
         ]);
 
       const byStyle: Record<number, number> = {};
+      const newByStyle: Record<number, number> = {};
       for (const row of styleRows) {
         if (row.style == null) continue;
         byStyle[row.style] = row.value;
+        const recent = Number(row.newValue) || 0;
+        if (recent > 0) newByStyle[row.style] = recent;
       }
 
       const bySource: Record<string, number> = {};
@@ -673,19 +701,28 @@ export async function getVideoMeta(): Promise<VideoMeta> {
       // Lectures with no category or an unknown one count as Miscellaneous,
       // whatever label they carry, so their own label gets no card.
       const unsortedCount = unsortedRow?.value ?? 0;
+      const unsortedNew = Number(unsortedRow?.newValue) || 0;
       const knownKeys = new Set<string>(KNOWN_LECTURE_CATEGORY_KEYS);
       for (const row of categoryRows as any[]) {
         if (!row.key || !row.label || row.label === "Awards") continue;
         if (!knownKeys.has(normalizeCategoryKey(row.key as string))) continue;
         const key = normalizeCategoryKey(row.key as string);
         const count = row.value as number;
+        const newCount = Number(row.newValue) || 0;
         const maxViews = (row.maxViews as number) ?? 0;
         const existing = byKey.get(key);
         if (existing) {
           existing.count += count;
+          existing.newCount += newCount;
           existing.maxViews = Math.max(existing.maxViews, maxViews);
         } else {
-          byKey.set(key, { key, label: canonicalCategoryLabel(row.label as string), count, maxViews });
+          byKey.set(key, {
+            key,
+            label: canonicalCategoryLabel(row.label as string),
+            count,
+            newCount,
+            maxViews,
+          });
         }
       }
       if (unsortedCount > 0) {
@@ -693,12 +730,14 @@ export async function getVideoMeta(): Promise<VideoMeta> {
         const maxViews = (unsortedRow?.maxViews as number) ?? 0;
         if (misc) {
           misc.count += unsortedCount;
+          misc.newCount += unsortedNew;
           misc.maxViews = Math.max(misc.maxViews, maxViews);
         } else {
           byKey.set(MISCELLANEOUS_CATEGORY_KEY, {
             key: MISCELLANEOUS_CATEGORY_KEY,
             label: MISCELLANEOUS_CATEGORY,
             count: unsortedCount,
+            newCount: unsortedNew,
             maxViews,
           });
         }
@@ -710,6 +749,7 @@ export async function getVideoMeta(): Promise<VideoMeta> {
           key: OPEN_PUBLIC_CATEGORY_KEY,
           label: OPEN_PUBLIC_CATEGORY_LABEL,
           count: openPublicRow.value,
+          newCount: Number(openPublicRow.newValue) || 0,
           maxViews: (openPublicRow.maxViews as number) ?? 0,
         });
       }
@@ -725,6 +765,8 @@ export async function getVideoMeta(): Promise<VideoMeta> {
           lecturesOnly: lecturesOnlyRow?.value ?? 0,
           topPicks: topPicksRow?.value ?? 0,
           byStyle,
+          newTopPicks: Number(topPicksRow?.newValue) || 0,
+          newByStyle,
         },
         lectureCategories,
         suggestions,
@@ -738,9 +780,16 @@ export async function getVideoMeta(): Promise<VideoMeta> {
 
   const allRows = await getVideoRowsFromJson();
   const byStyle: Record<number, number> = {};
+  const newByStyle: Record<number, number> = {};
+  let newTopPicks = 0;
   for (const row of allRows) {
-    if (row.style == null) continue;
-    byStyle[row.style] = (byStyle[row.style] ?? 0) + 1;
+    if (row.style != null) {
+      byStyle[row.style] = (byStyle[row.style] ?? 0) + 1;
+      if (isRecentlyPublished(row.publishedMs, nowMs)) {
+        newByStyle[row.style] = (newByStyle[row.style] ?? 0) + 1;
+      }
+    }
+    if (row.isTopPick && isRecentlyPublished(row.publishedMs, nowMs)) newTopPicks += 1;
   }
 
   return {
@@ -751,8 +800,10 @@ export async function getVideoMeta(): Promise<VideoMeta> {
       lecturesOnly: filterVideoRows(allRows, { lecturesOnly: true }).length,
       topPicks: allRows.filter((r) => r.isTopPick).length,
       byStyle,
+      newTopPicks,
+      newByStyle,
     },
-    lectureCategories: computeLectureCategories(allRows),
+    lectureCategories: computeLectureCategories(allRows, nowMs),
     suggestions: computeVideoSuggestions(allRows),
     backend: "json",
   };

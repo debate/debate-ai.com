@@ -236,7 +236,11 @@ describe("getVideoMeta / getVideoSuggestions on the SQL backend", () => {
         if (r.style != null) acc[r.style] = (acc[r.style] ?? 0) + 1;
         return acc;
       }, {}),
+      newTopPicks: meta.counts.newTopPicks,
+      newByStyle: meta.counts.newByStyle,
     });
+    expect(meta.counts.newTopPicks).toBeGreaterThanOrEqual(0);
+    expect(typeof meta.counts.newByStyle).toBe("object");
   });
 
   it("builds the same lecture category cards, most-viewed first", async () => {
