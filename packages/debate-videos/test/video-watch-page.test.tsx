@@ -559,14 +559,42 @@ describe("VideoWatchPage lecture meta", () => {
     unmount()
   })
 
-  it("left-aligns the control strip when there are no round badges", () => {
+  it("left-aligns the control strip when there are no round badges, without a play/pause button", () => {
     mount(createElement(VideoWatchPage, { video: lecture }))
 
     const row = container.querySelector('[data-testid="watch-toolbar-row"]')
     expect(row).toBeTruthy()
     expect(row!.className).toContain("justify-start")
     expect(row!.className).not.toContain("justify-between")
-    expect(row!.querySelector('[aria-label="Play video"], [aria-label="Pause video"]')).toBeTruthy()
+    expect(row!.querySelector('[aria-label="Play video"], [aria-label="Pause video"]')).toBeNull()
+
+    unmount()
+  })
+
+  it("toggles play/pause with Space, but not while typing in a field", () => {
+    mount()
+    // Mount may autoplay; pin a known starting state for the shortcut.
+    act(() => {
+      store().setIsPlaying(false)
+    })
+    expect(store().isPlaying).toBe(false)
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }))
+    })
+    expect(store().isPlaying).toBe(true)
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }))
+    })
+    expect(store().isPlaying).toBe(false)
+
+    const input = document.createElement("input")
+    container.appendChild(input)
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }))
+    })
+    expect(store().isPlaying).toBe(false)
 
     unmount()
   })

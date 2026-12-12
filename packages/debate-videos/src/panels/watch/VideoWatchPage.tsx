@@ -63,6 +63,7 @@ import { CommentSection } from "@debate-ai/comments"
 import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/timer"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
+import { isWatchTextEntryTarget } from "../../lib/watch-keyboard"
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
@@ -975,6 +976,20 @@ export function VideoWatchPage({
     setIsPlaying(!isPlaying)
   }, [isPlaying, setIsPlaying])
 
+  // Space toggles play/pause anywhere on the watch page except text entry —
+  // the toolbar no longer carries a play/pause button.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.code !== "Space") return
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isWatchTextEntryTarget(event.target)) return
+      event.preventDefault()
+      handlePlayPause()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [handlePlayPause])
+
   const handleTogglePip = useCallback(() => {
     setResumeSeconds(currentTimeRef.current)
     // The embed reloads either way; keep it playing if it was.
@@ -1392,7 +1407,6 @@ export function VideoWatchPage({
               <WatchToolbar
                  backHref="/videos"
                  onBack={handlePopOut}
-                 isPlaying={isPlaying}
                  queue={queue}
                  isPipSupported={isPipSupported}
                  isPipActive={isPipActive}
@@ -1443,7 +1457,6 @@ export function VideoWatchPage({
                      )}
                    </>
                  }
-                 onPlayPause={handlePlayPause}
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}

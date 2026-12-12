@@ -46,7 +46,6 @@ export function SlowSpreadButton({ size = "sm" }: SlowSpreadButtonProps = {}) {
       label={isSlowed ? "Normal speed" : "Slow down speech rate"}
       tooltip={isSlowed ? "Back to normal speed (1x)" : "Slow down speech rate to 75%"}
       active={isSlowed}
-      className={isSlowed ? "text-red-300" : "text-red-600 hover:text-foreground"}
       onClick={toggle}
     />
   )

@@ -1,11 +1,12 @@
 /**
  * @fileoverview The control strip above the video on the watch page.
  *
- * Deliberately the same play/queue/captions controls as the floating popout
- * player's strip — they are the same {@link PlayerIconButton}s, one size up —
- * plus page-only affordances: a permalink to copy, and an Open menu that
- * gathers YouTube, the floating popout, picture-in-picture, fullscreen and
- * (when offered) the mini player.
+ * Deliberately the same queue / decision / Open controls as the floating
+ * popout player's strip — they are the same {@link PlayerIconButton}s, one
+ * size up — plus page-only affordances: a permalink to copy, and an Open menu
+ * that gathers YouTube, the floating popout, picture-in-picture, fullscreen
+ * and (when offered) the mini player. Play/pause is not in this row: Space
+ * (anywhere on the page outside text entry) toggles it on the watch page.
  *
  * The back arrow leaves the page for the library and hands playback to the
  * floating player; that handoff is also "Open in popout" in the Open menu.
@@ -23,10 +24,8 @@ import {
   Link2,
   Maximize,
   Minimize,
-  Pause,
   PictureInPicture2,
   PictureInPicture,
-  Play,
   Scale,
   SkipForward,
   X,
@@ -47,7 +46,6 @@ interface WatchToolbarProps {
    * clicks (new tab, new window) still follow `backHref` natively.
    */
   onBack?: () => void
-  isPlaying: boolean
   queue: QueueItem[]
   isPipSupported: boolean
   isPipActive: boolean
@@ -70,7 +68,7 @@ interface WatchToolbarProps {
    * menu. Left out when the channel name is empty.
    */
   followChannelControl?: ReactNode
-  /** Host-supplied buttons, rendered right after play/pause — see `SlowSpreadButton`. */
+  /** Host-supplied buttons at the start of the strip — see `SlowSpreadButton`. */
   extraControls?: ReactNode
   /**
    * Reveals the round's decision. Given for every round video — also those
@@ -80,7 +78,6 @@ interface WatchToolbarProps {
   onRevealDecision?: () => void
   /** Whether the decision has been revealed; the scales button shows as pressed. */
   isDecisionRevealed?: boolean
-  onPlayPause: () => void
   onPlayNext: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
@@ -107,7 +104,6 @@ interface WatchToolbarProps {
 export function WatchToolbar({
   backHref,
   onBack,
-  isPlaying,
   queue,
   isPipSupported,
   isPipActive,
@@ -121,7 +117,6 @@ export function WatchToolbar({
   extraControls,
   onRevealDecision,
   isDecisionRevealed = false,
-  onPlayPause,
   onPlayNext,
   onTogglePip,
   onToggleFullscreen,
@@ -149,14 +144,6 @@ export function WatchToolbar({
             }}
           />
         )}
-
-        <PlayerIconButton
-          size="md"
-          icon={isPlaying ? Pause : Play}
-          label={isPlaying ? "Pause video" : "Play video"}
-          tooltip={isPlaying ? "Pause" : "Play"}
-          onClick={onPlayPause}
-        />
 
         {extraControls}
 
