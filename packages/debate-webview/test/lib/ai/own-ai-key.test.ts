@@ -49,6 +49,7 @@ describe("isOwnAiKeyRoute", () => {
     expect(isOwnAiKeyRoute("/api/admin/videos/speech-analysis")).toBe(true);
     expect(isOwnAiKeyRoute("/api/admin/videos/detect-speeches")).toBe(true);
     expect(isOwnAiKeyRoute("/api/admin/videos/transcripts")).toBe(true);
+    expect(isOwnAiKeyRoute("/api/admin/topics/discover")).toBe(true);
     expect(isOwnAiKeyRoute("/api/admin/youtube/videos/detect")).toBe(true);
     expect(isOwnAiKeyRoute("https://evil.example/api/reason-ai")).toBe(false);
     expect(isOwnAiKeyRoute("https://debate-ai.com/api/reason-ai", "https://debate-ai.com")).toBe(true);
