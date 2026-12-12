@@ -13,6 +13,13 @@ describe("parseFeedback", () => {
     });
   });
 
+  it("allows a missing email so the route can fill a signed-in account address", () => {
+    expect(parseFeedback({ message: "hi" })).toEqual({
+      ok: true,
+      value: { email: null, message: "hi", type: "feedback", page: null },
+    });
+  });
+
   it("keeps a valid type and defaults a missing one to feedback", () => {
     expect(parseFeedback({ email: "a@b.co", message: "hi", type: "tech_error" })).toEqual({
       ok: true,
@@ -31,8 +38,8 @@ describe("parseFeedback", () => {
     expect(parsed.ok && parsed.value.page).toBeNull();
   });
 
-  it("rejects a missing email, an empty message and an oversized one", () => {
-    expect(parseFeedback({ message: "hi" }).ok).toBe(false);
+  it("rejects a bad email, an empty message and an oversized one", () => {
+    expect(parseFeedback({ email: "nope", message: "hi" }).ok).toBe(false);
     expect(parseFeedback({ email: "a@b.co", message: "" }).ok).toBe(false);
     expect(parseFeedback({ email: "a@b.co", message: "x".repeat(MAX_FEEDBACK_LENGTH + 1) }).ok).toBe(false);
     expect(parseFeedback({ email: "a@b.co", message: "x".repeat(MAX_FEEDBACK_LENGTH) }).ok).toBe(true);
