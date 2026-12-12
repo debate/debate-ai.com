@@ -46,6 +46,8 @@ export const OWN_AI_KEY_ROUTES: readonly string[] = [
   "/api/admin/videos/watch-ai",
   "/api/admin/videos/detect-speeches",
   "/api/admin/videos/transcripts",
+  // Admin Topics catalog: research new LD/PF/Policy resolutions.
+  "/api/admin/topics/discover",
 ];
 
 /** Where a user creates a key and sets its spending limit. */

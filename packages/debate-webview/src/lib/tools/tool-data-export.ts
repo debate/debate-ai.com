@@ -18,7 +18,7 @@
  *   Speech Documents' sent speeches), listed in {@link TOOL_KIND_EXPORT_KEYS}
  *   → `?export=kind&kind=<kind>`;
  * - a SQL tool whose data has its own exporter (Prediction Markets' wallet
- *   and bets, account notifications), listed in {@link TOOL_EXPORT_MODES} →
+ *   and bets, account notifications, Practice Debates' several lists), listed in {@link TOOL_EXPORT_MODES} →
  *   `?export=<mode>`.
  *
  * - a synced tool that also keeps SQL rows (the main items of a
@@ -67,13 +67,17 @@ export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
  * work kind or a "More saved work" table), keyed by exact path; the value is
  * the `export` parameter. `/practice/predictions` → the caller's play-money
  * wallet and bets (`saved-predictions.ts` in the app); `/notifications` → the
- * caller's account notifications (`saved-notifications.ts`). The app's
+ * caller's account notifications (`saved-notifications.ts`);
+ * `/practice/debates` → everything Practice Debates keeps (drill sets, online
+ * debates, topic notes, rebuttal drills, partner profile, judge pool listing;
+ * `exportOwnPracticeDebates` in `saved-data-items.ts`). The app's
  * `settings-saved-data-predictions-export-route.test.ts` checks the route
  * answers each mode.
  */
 export const TOOL_EXPORT_MODES: Readonly<Record<string, string>> = {
   "/practice/predictions": "predictions",
   "/notifications": "notifications",
+  "/practice/debates": "practiceDebates",
 }
 
 /** The SQL lists a synced tool keeps besides its collections: work kinds (`ITEM_KINDS`) and "More saved work" tables (`SAVED_SQL_TOOLS` keys). */
