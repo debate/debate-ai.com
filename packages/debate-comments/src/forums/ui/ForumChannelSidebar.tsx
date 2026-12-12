@@ -28,6 +28,8 @@ import {
   Megaphone,
   MessagesSquare,
   Mic,
+  Newspaper,
+  Rss,
   Scale,
   ShieldCheck,
   Trophy,
@@ -36,7 +38,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "../../cn";
-import { forumFeedHref } from "../format";
+import { forumFeedHref, newsAreaHref, type NewsAreaSection } from "../format";
 import {
   FORUM_CATEGORIES,
   FORUM_CHANNEL_GROUPS,
@@ -45,6 +47,17 @@ import {
 } from "../types";
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+
+/** Top of the `/news` sidebar: News stream, caselist Newsfeed, then Forums. */
+const NEWS_AREA_NAV: readonly {
+  id: NewsAreaSection;
+  label: string;
+  icon: IconComponent;
+}[] = [
+  { id: "news", label: "News", icon: Rss },
+  { id: "newsfeed", label: "Newsfeed", icon: Newspaper },
+  { id: "forums", label: "Forums", icon: MessagesSquare },
+];
 
 const CHANNEL_ICONS: Record<ForumChannelIcon, IconComponent> = {
   megaphone: Megaphone,
@@ -69,6 +82,16 @@ export function ForumChannelGlyph({ icon, className }: { icon: ForumChannelIcon;
 }
 
 export interface ForumChannelSidebarProps {
+  /**
+   * Which top-level `/news` view is open. Channels only highlight when this is
+   * `"forums"` (the default), so News / Newsfeed do not look like a channel.
+   */
+  activeSection?: NewsAreaSection;
+  /**
+   * Switch News / Newsfeed / Forums in place (the `/news` shell). Without it,
+   * each section is a plain link — what the thread page needs.
+   */
+  onSelectSection?: (section: NewsAreaSection) => void;
   /** The channel being read, `null` for every channel. */
   category: ForumCategoryId | null;
   /** Threads with unread activity per channel. */
@@ -88,21 +111,25 @@ export interface ForumChannelSidebarProps {
 function ChannelLink({
   href,
   active,
+  /** When set, overrides whether `aria-current` follows `active` (Forums shares the highlight with a channel leaf). */
+  ariaCurrent,
   onClick,
   children,
   label,
 }: {
   href: string;
   active: boolean;
+  ariaCurrent?: boolean;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   children: ReactNode;
   label?: string;
 }) {
+  const current = ariaCurrent ?? active;
   return (
     <a
       href={href}
       onClick={onClick}
-      aria-current={active ? "page" : undefined}
+      aria-current={current ? "page" : undefined}
       title={label}
       className={cn(
         "group flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
@@ -122,6 +149,8 @@ function isPlainClick(event: MouseEvent) {
 }
 
 export function ForumChannelSidebar({
+  activeSection = "forums",
+  onSelectSection,
   category,
   unreadByCategory = {},
   onSelect,
@@ -132,6 +161,7 @@ export function ForumChannelSidebar({
   className,
 }: ForumChannelSidebarProps) {
   const totalUnread = Object.values(unreadByCategory).reduce((sum, count) => sum + (count ?? 0), 0);
+  const forumsOpen = activeSection === "forums";
 
   const select = (next: ForumCategoryId | null) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (!onSelect || !isPlainClick(event)) return;
@@ -139,11 +169,46 @@ export function ForumChannelSidebar({
     onSelect(next);
   };
 
+  const selectSection = (section: NewsAreaSection) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onSelectSection || !isPlainClick(event)) return;
+    event.preventDefault();
+    onSelectSection(section);
+  };
+
   return (
     <nav aria-label="Forum channels" className={cn("flex flex-col gap-4 text-sm", className)}>
       <div className="flex flex-col gap-0.5">
-        <ChannelLink href={forumFeedHref(null)} active={category === null && !reportsActive} onClick={select(null)}>
-          <MessagesSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {NEWS_AREA_NAV.map((entry) => {
+          const Icon = entry.icon;
+          const sectionActive = activeSection === entry.id && !reportsActive;
+          // Forums shares the sidebar with channel leaves — only News / Newsfeed
+          // (and All channels / a channel when Forums is open) own aria-current.
+          const sectionCurrent = sectionActive && entry.id !== "forums";
+          return (
+            <ChannelLink
+              key={entry.id}
+              href={newsAreaHref(entry.id)}
+              active={sectionActive}
+              ariaCurrent={sectionCurrent}
+              onClick={selectSection(entry.id)}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+            </ChannelLink>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-col gap-0.5">
+        <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Channels
+        </h3>
+        <ChannelLink
+          href={forumFeedHref(null)}
+          active={forumsOpen && category === null && !reportsActive}
+          onClick={select(null)}
+        >
+          <Hash className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">All channels</span>
           {totalUnread > 0 ? <UnreadCount count={totalUnread} /> : null}
         </ChannelLink>
@@ -169,7 +234,7 @@ export function ForumChannelSidebar({
             <ul className="flex flex-col gap-0.5">
               {channels.map((entry) => {
                 const unread = unreadByCategory[entry.id] ?? 0;
-                const active = category === entry.id && !reportsActive;
+                const active = forumsOpen && category === entry.id && !reportsActive;
                 return (
                   <li key={entry.id}>
                     <ChannelLink
