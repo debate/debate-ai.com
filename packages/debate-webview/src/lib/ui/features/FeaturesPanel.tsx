@@ -81,6 +81,7 @@ import {
   OUTCOMES_PROMO_ALT,
   OUTCOMES_PROMO_CAPTION,
   OUTCOMES_PROMO_IMAGE,
+  PRACTICE_OUTCOMES_HREF,
   README_BANNER,
   README_SHOWCASE,
   README_VIDEO,
@@ -190,6 +191,24 @@ function DocumentsFolder() {
         <ExternalLink className="size-3.5" />
       </a>
     </div>
+  );
+}
+
+/**
+ * Practice & Coaching tab callout: the Alternatives / rebuttal-redos promo as a
+ * plain text link. Kept out of `APP_FEATURES` because `/videos` is already the
+ * Core Workspaces Video Archive card (hrefs must stay unique).
+ */
+function PracticeOutcomesLink() {
+  return (
+    <p className="text-sm leading-relaxed text-pretty" data-testid="practice-outcomes-link">
+      <a
+        href={PRACTICE_OUTCOMES_HREF}
+        className="text-foreground underline-offset-4 transition-colors hover:text-[var(--da-accent)] hover:underline"
+      >
+        {OUTCOMES_PROMO_CAPTION}
+      </a>
+    </p>
   );
 }
 
@@ -1247,6 +1266,12 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                 {renderNestedItems(group.entries)}
               </div>
             ))}
+
+            {activeSection.category === "practice" ? (
+              <Reveal className="mt-10">
+                <PracticeOutcomesLink />
+              </Reveal>
+            ) : null}
 
             {activeSection.category === "documents" ? (
               <Reveal className="mt-10">
