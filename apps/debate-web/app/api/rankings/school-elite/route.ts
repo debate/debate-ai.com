@@ -9,9 +9,10 @@ import { getSchoolElite } from "@/lib/rankings/school-season-store";
  * the twenty programs with the most points in that event over the last twenty
  * years (ordered by them, so #1 leads that window) and where each ranked
  * season by season over those same twenty years (`buildHsEliteSchools`), plus
- * the event's top 100 programs of all time (`allTime`, `buildHsAllTimeSchools`)
- * for the rankings page's All time Schools view, and the top 100 over the
- * school-page last-decade window (`decade` / `decadeFrom`, `buildHsDecadeSchools`).
+ * every program of all time that scored (`allTime`, `buildHsAllTimeSchools`)
+ * for the rankings page's All time Schools view, every program over the
+ * school-page last-decade window (`decade` / `decadeFrom`, `buildHsDecadeSchools`),
+ * and every program over the last three seasons (`last3` / `last3From`).
  *
  * Built from the stored season rows (`lib/rankings/school-season-store.ts`);
  * while seasons are still unbuilt the response says how many (`pending`) and

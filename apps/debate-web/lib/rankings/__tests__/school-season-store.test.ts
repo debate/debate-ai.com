@@ -140,6 +140,44 @@ describe("school season store", () => {
     expect(again.ranks?.byEvent.Policy?.allTime?.of).toBeGreaterThan(2);
   });
 
+  it("heals a missing ranks row so LD/PF (and Policy) tiles are not empty", async () => {
+    const later = new Date("2019-09-01T00:00:00Z");
+    const fetchFile = vi.fn(async (kind: string) =>
+      kind === "teams" ? { status: 200, body: teams("Zed Test") } : { status: 404, body: "" },
+    );
+    await runDailySchoolSeasonsRefresh(db, { now: later, fetchFile });
+    const before = await getSchoolSeasons(db, "zed-test", { now: later, fetchFile });
+    expect(Object.keys(before.ranks?.byEvent ?? {})).toEqual(
+      expect.arrayContaining(["Policy", "Lincoln-Douglas", "Public Forum"]),
+    );
+
+    // Truncated refresh: other schools keep a fresh stamp, this program's row is gone.
+    await db.run(sql`DELETE FROM school_strength_ranks WHERE school = ${"zed-test"}`);
+    const stamp = (await db.all(sql`SELECT builds, ranks FROM school_strength_ranks LIMIT 1`)) as {
+      builds: number;
+      ranks: string;
+    }[];
+    expect(stamp.length).toBeGreaterThan(0);
+    expect(String(stamp[0]!.ranks)).toContain(`"version":`);
+
+    const healed = await getSchoolSeasons(db, "zed-test", { now: later, fetchFile });
+    for (const { event } of SCHOOL_SEASON_FORMATS) {
+      expect(healed.ranks?.byEvent[event]?.allTime, event).toMatchObject({
+        score: before.ranks?.byEvent[event]?.allTime?.score,
+      });
+      expect(healed.ranks?.byEvent[event]?.decade, event).toBeTruthy();
+      expect(healed.ranks?.byEvent[event]?.last3, event).toBeTruthy();
+    }
+    // Row is restored for later requests.
+    const stored = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${"zed-test"}`)) as {
+      ranks: string;
+    }[];
+    expect(stored.length).toBe(1);
+    expect(JSON.parse(stored[0]!.ranks).byEvent["Lincoln-Douglas"].allTime.score).toBe(
+      before.ranks?.byEvent["Lincoln-Douglas"]?.allTime?.score,
+    );
+  });
+
   it("serves each event's Top 20 from the stored seasons and the TOC history", async () => {
     const later = new Date("2019-09-01T00:00:00Z");
     const fetchFile = vi.fn(async (kind: string) =>

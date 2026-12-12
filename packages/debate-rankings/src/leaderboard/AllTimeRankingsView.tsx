@@ -6,7 +6,7 @@
  * debaters' top speaker awards inline ({@link TeamSpeakerAwards}). For College Policy (NDT)
  * both are the all-seasons NDT points ranking ({@link NdtAllSeasonsRankings});
  * for the high school events Teams is the top 100 high school teams of that
- * event ({@link HsAllTimeTeamsRankings}) and Schools the top 100 programs of
+ * event ({@link HsAllTimeTeamsRankings}) and Schools every program of
  * all time by the same program points the Top 20 chart and school pages use
  * ({@link HsAllTimeSchoolsList}). No school is highlighted.
  *

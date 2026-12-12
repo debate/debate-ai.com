@@ -94,6 +94,7 @@ describe("Open Public leaves its source categories alone", () => {
       key: "open_public",
       label: "Open Public",
       count: 5,
+      newCount: 0,
       maxViews: 640,
     });
     expect(cards.find((card) => card.key === "demo_debates")?.count).toBe(6);

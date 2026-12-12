@@ -83,10 +83,12 @@ vi.mock("../src/hooks/useVideoFeed", async (importOriginal) => ({
         lecturesOnly: 40,
         topPicks: 5,
         byStyle: { 1: 10, 2: 20, 3: 30, 4: 40 },
+        newTopPicks: 0,
+        newByStyle: {},
       },
       lectureCategories: [
-        { label: "WSD", count: 7 },
-        { label: "Speech", count: 3 },
+        { label: "WSD", count: 7, newCount: 0 },
+        { label: "Speech", count: 3, newCount: 0 },
       ],
       suggestions: { keywords: [], tournaments: [] },
       isLoading: false,
@@ -196,6 +198,12 @@ describe("LecturesPage branches", () => {
       speech: 3,
       statistics: 100,
       dictionary: 203,
+    })
+    expect(captured.grid?.quickLinkNewCounts).toMatchObject({
+      policy: 0,
+      topPicks: 0,
+      wsd: 0,
+      speech: 0,
     })
     expect(lastFilters()).toMatchObject({ source: "all", enabled: true, withFacets: true, topPicksOnly: false })
     await page.unmount()

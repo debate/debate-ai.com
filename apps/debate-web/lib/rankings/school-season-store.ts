@@ -332,6 +332,11 @@ const RANKS_VERSION_MARK = `"version":"${SCHOOL_STRENGTH_RANKS_VERSION}"`;
  * school's page shows its place on that list; TOC-only programs count in
  * every rank and field size but get no row, since no school page reads one.
  *
+ * Writes upsert first, then deletes rows from an older pass — never
+ * `DELETE` then insert. A mid-write failure used to leave the table truncated
+ * (Policy schools present, many LD/PF programs missing) while the stamp still
+ * looked fresh, so school pages showed "no results" for LD/PF tiles.
+ *
  * @returns How many schools were ranked.
  */
 export async function refreshSchoolStrengthRanks(db: Database, builds: number, now?: Date): Promise<number> {
@@ -351,15 +356,55 @@ export async function refreshSchoolStrengthRanks(db: Database, builds: number, n
     s: school,
     r: JSON.stringify({ byEvent: ranks, decadeFrom, last3From, version: SCHOOL_STRENGTH_RANKS_VERSION }),
   }));
-  await db.run(sql`DELETE FROM school_strength_ranks`);
+  // One second resolution is enough to mark this pass; chunks share the stamp.
+  const computedAt = Math.floor(Date.now() / 1000);
   for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
     const chunk = JSON.stringify(rows.slice(i, i + INSERT_CHUNK));
     await db.run(
-      sql`INSERT OR REPLACE INTO school_strength_ranks (school, ranks, builds)
-          SELECT json_extract(value, '$.s'), json_extract(value, '$.r'), ${builds} FROM json_each(${chunk})`,
+      sql`INSERT OR REPLACE INTO school_strength_ranks (school, ranks, builds, computed_at)
+          SELECT json_extract(value, '$.s'), json_extract(value, '$.r'), ${builds}, ${computedAt}
+          FROM json_each(${chunk})`,
     );
   }
+  await db.run(sql`DELETE FROM school_strength_ranks WHERE computed_at < ${computedAt}`);
   return rows.length;
+}
+
+/** One school's event ranks from the live points table (when the stored row is missing). */
+function ranksFromPoints(
+  points: SchoolSeasonPoints[],
+  programKey: string,
+  now?: Date,
+): NonNullable<SchoolSeasonsResponse["ranks"]> {
+  const { last, decadeFrom, last3From } = rankSpans(now);
+  const byEvent: NonNullable<SchoolSeasonsResponse["ranks"]>["byEvent"] = {};
+  for (const { event } of SCHOOL_SEASON_FORMATS) {
+    const own = hsProgramStrength(points, event, last, { decadeFrom, last3From }).ranks.get(programKey);
+    if (own) byEvent[event] = own;
+  }
+  return { byEvent, decadeFrom, last3From };
+}
+
+function parseStoredSchoolRanks(
+  raw: string | undefined,
+  spans: { decadeFrom: number; last3From: number },
+): NonNullable<SchoolSeasonsResponse["ranks"]> {
+  const empty: NonNullable<SchoolSeasonsResponse["ranks"]> = {
+    byEvent: {},
+    decadeFrom: spans.decadeFrom,
+    last3From: spans.last3From,
+  };
+  if (!raw) return empty;
+  try {
+    const parsed = JSON.parse(raw) as NonNullable<SchoolSeasonsResponse["ranks"]>;
+    return {
+      byEvent: parsed.byEvent ?? {},
+      decadeFrom: parsed.decadeFrom ?? spans.decadeFrom,
+      last3From: parsed.last3From ?? spans.last3From,
+    };
+  } catch {
+    return empty;
+  }
 }
 
 /**
@@ -431,26 +476,28 @@ export async function getSchoolSeasons(
     builds: number;
     ranks: string;
   }[];
-  if (!stamp.length || Number(stamp[0]!.builds) !== builds || !String(stamp[0]!.ranks).includes(RANKS_VERSION_MARK)) {
+  let refreshed =
+    !stamp.length || Number(stamp[0]!.builds) !== builds || !String(stamp[0]!.ranks).includes(RANKS_VERSION_MARK);
+  if (refreshed) {
     await refreshSchoolStrengthRanks(db, builds, options.now);
   }
-  const own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${programKey}`)) as { ranks: string }[];
   const spans = rankSpans(options.now);
-  let ranks: SchoolSeasonsResponse["ranks"] = {
-    byEvent: {},
-    decadeFrom: spans.decadeFrom,
-    last3From: spans.last3From,
-  };
-  if (own.length) {
-    try {
-      const parsed = JSON.parse(own[0]!.ranks) as NonNullable<SchoolSeasonsResponse["ranks"]>;
-      ranks = {
-        byEvent: parsed.byEvent,
-        decadeFrom: parsed.decadeFrom,
-        last3From: parsed.last3From ?? spans.last3From,
-      };
-    } catch {
-      // Recomputed on the next build.
+  let own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${programKey}`)) as {
+    ranks: string;
+  }[];
+  let ranks = parseStoredSchoolRanks(own[0]?.ranks, spans);
+  // A truncated older refresh left some programs (often LD/PF-heavy) without a
+  // row while other schools' stamp still looked current — heal and fall back.
+  if (seasons.length > 0 && Object.keys(ranks.byEvent).length === 0) {
+    if (!refreshed) {
+      await refreshSchoolStrengthRanks(db, builds, options.now);
+    }
+    own = (await db.all(sql`SELECT ranks FROM school_strength_ranks WHERE school = ${programKey}`)) as {
+      ranks: string;
+    }[];
+    ranks = parseStoredSchoolRanks(own[0]?.ranks, spans);
+    if (Object.keys(ranks.byEvent).length === 0) {
+      ranks = ranksFromPoints(await loadStrengthPoints(db), programKey, options.now);
     }
   }
   return { seasons, pending, ranks, failures };

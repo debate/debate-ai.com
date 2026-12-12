@@ -105,6 +105,11 @@ interface LecturesVideoGridViewProps {
   // ---- Lecture-specific state ----
   /** Per-category video counts shown on the quick-link cards. */
   quickLinkCounts: Record<string, number>
+  /**
+   * Videos published in the last two weeks, keyed like {@link quickLinkCounts}.
+   * Drawn as yellow number badges beside category totals.
+   */
+  quickLinkNewCounts?: Record<string, number>
   /** The active lecture category filter key, or `"all"`. */
   selectedCategory: string
 
@@ -200,6 +205,7 @@ export function LecturesVideoGridView({
   videoContainerRef,
   videosSectionRef,
   quickLinkCounts,
+  quickLinkNewCounts = {},
   selectedCategory,
   onSearchChange,
   onSearchFocus,
@@ -347,10 +353,18 @@ export function LecturesVideoGridView({
       title: link.title,
       href: link.href,
       count: quickLinkCounts?.[link.id] ?? 0,
+      newCount: quickLinkNewCounts?.[link.id] ?? 0,
       icon: <link.glyph className="h-4 w-4" />,
       description: "Debate videos",
     }))
-  }, [showsCollections, showLectureGallery, showFormatsList, collectionLinks, quickLinkCounts])
+  }, [
+    showsCollections,
+    showLectureGallery,
+    showFormatsList,
+    collectionLinks,
+    quickLinkCounts,
+    quickLinkNewCounts,
+  ])
   const collectionRowLinks = galleryExtraLinks ? null : collectionLinks
 
   /** The watch-history listing, which is neither a category nor a filter. */
@@ -519,6 +533,7 @@ export function LecturesVideoGridView({
               selectedCategory={selectedCategory}
               extraLinks={galleryExtraLinks}
               formatCounts={quickLinkCounts}
+              formatNewCounts={quickLinkNewCounts}
               scope={gallery}
             />
           </nav>
@@ -530,6 +545,7 @@ export function LecturesVideoGridView({
               categories={showFormatsList ? galleryCategories : undefined}
               extraLinks={showFormatsList ? galleryExtraLinks : undefined}
               formatCounts={quickLinkCounts}
+              formatNewCounts={quickLinkNewCounts}
               activeFormatId={activeFormatId}
             />
           </nav>
@@ -567,6 +583,7 @@ export function LecturesVideoGridView({
                           : "ACC Debate Tournament rounds"
                     }
                     videoCount={quickLinkCounts?.[link.id] ?? 0}
+                    newCount={quickLinkNewCounts?.[link.id] ?? 0}
                     isSelected={activeQuickLinkId === link.id}
                     href={link.href}
                   />

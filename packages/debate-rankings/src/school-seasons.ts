@@ -462,7 +462,7 @@ export const SCHOOL_SEASONS_PATH = "/api/rankings/school-seasons";
  * ranks from another version, and the page asks with it so responses cached
  * before a change are never served. Bump it whenever the ranking changes.
  */
-export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-3";
+export const SCHOOL_STRENGTH_RANKS_VERSION = "goat-4";
 
 /** Body of {@link SCHOOL_SEASONS_PATH}. */
 export interface SchoolSeasonsResponse {
