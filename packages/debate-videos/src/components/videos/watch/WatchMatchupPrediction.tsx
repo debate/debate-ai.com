@@ -6,7 +6,7 @@
  * the favorite won (hidden until the viewer clicks "Reveal decision", like
  * every other place that names the winner). Once revealed it also loads the
  * round's judges from `/api/videos/decision` (shared with the scales button
- * above the player) so the team-rankings sidebar lists the panel too. A team
+ * above the player) so the matchup Details modal lists the panel too. A team
  * no ranking names plays as a stand-in, said under the bar. Math in
  * `lib/watch-matchup-prediction`.
  * @module components/watch/WatchMatchupPrediction
@@ -83,7 +83,7 @@ export function WatchMatchupPrediction({
 }) {
   const [revealed, reveal] = useDecisionReveal(videoId)
   // Same `/api/videos/decision` fetch as WatchDecision — one request per video
-  // for the tab, so the sidebar judges arrive with (or reuse) the header panel.
+  // for the tab, so the Details-modal judges arrive with (or reuse) the header panel.
   const roundDecision = useRoundDecision(videoId, revealed)
   const panel = panelFromDecision(roundDecision.decision)
   const waitingForJudges = revealed && roundDecision.loading && panel.judges === null

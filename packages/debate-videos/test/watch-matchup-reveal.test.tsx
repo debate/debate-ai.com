@@ -3,7 +3,7 @@
  * @fileoverview The watch page's "Simulated matchup" card keeps the actual
  * decision (who won and whether it was an upset) hidden until "Reveal
  * decision" is clicked, while the simulation itself stays visible. After the
- * reveal it also fetches `/api/videos/decision` so the team-rankings sidebar
+ * reveal it also fetches `/api/videos/decision` so the matchup Details modal
  * lists the judges with the ballots.
  */
 
