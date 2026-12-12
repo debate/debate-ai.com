@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolCollections, isItemKind } from "@/lib/saved-data/saved-data-items"
+import { exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 
@@ -17,6 +17,11 @@ import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
  *     `collection` for a tool that owns several (one file, one list each);
  *     `&name=<tool>` names the file. 400 when any key is not a synced tool
  *     collection. A tool page's header links here (`ToolDataDownloadLink`).
+ *     A tool that also keeps SQL rows adds repeated `kind=<kind>` (`ITEM_KINDS`)
+ *     and `table=<key>` (`SAVED_SQL_TOOLS`): one file with Export all's
+ *     `toolRecords`, kind lists and `moreSavedWork` parts for just those keys
+ *     (`exportOwnToolBundle`, `TOOL_SQL_BUNDLE_KEYS` in `debate-webview`).
+ *     400 when any kind or table is unknown.
  *     ?export=kind&kind=<kind> — downloads every item of one work kind
  *     (`ITEM_KINDS`: word-count rounds, sent speeches…), only the caller's,
  *     in Export all's shape with just that list, so Restore reads it back.
@@ -54,7 +59,13 @@ export async function GET(req: NextRequest) {
   }
   if (req.nextUrl.searchParams.get("export") === "tool") {
     const params = req.nextUrl.searchParams
-    const file = await exportOwnToolCollections(db, userId, params.getAll("collection"), undefined, undefined, params.get("name") ?? undefined)
+    const file = await exportOwnToolBundle(
+      db,
+      userId,
+      { collections: params.getAll("collection"), kinds: params.getAll("kind"), tables: params.getAll("table") },
+      undefined,
+      params.get("name") ?? undefined,
+    )
     if (!file) return NextResponse.json({ error: "That isn't a tool that saves to your account." }, { status: 400 })
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },

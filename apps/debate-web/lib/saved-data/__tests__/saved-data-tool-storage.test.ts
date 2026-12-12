@@ -16,7 +16,7 @@ import {
   describeToolStorage,
   resolveToolStorage,
 } from "@debate-ai/webview/lib/tools/tool-storage";
-import { TOOL_KIND_EXPORT_KEYS, TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
+import { TOOL_KIND_EXPORT_KEYS, TOOL_SQL_BUNDLE_KEYS, TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
 import { SAVED_DATA_KINDS, SAVED_SQL_TOOLS } from "../saved-data";
 import { isItemKind } from "../saved-data-items";
 
@@ -48,26 +48,44 @@ describe("SAVED_DATA_KINDS vs the tool storage map", () => {
 /**
  * A tool page's header **Download** (`toolDataExportHref`) must hold all of
  * the tool's data. A tool that owns an SQL work kind or a "More saved work"
- * table gets a link only when that link is the table's own export.
+ * table gets a link only when it carries every SQL list of that page: its own
+ * single export (`?export=kind` / `?export=sql`) when that is the page's only
+ * list, else a `?export=tool` bundle naming each one (`TOOL_SQL_BUNDLE_KEYS`).
  */
 describe("tool header downloads vs SQL-backed tools", () => {
   const path = (href: string) => href.split("?")[0];
   const sqlOwners = [
-    ...SAVED_DATA_KINDS.map((kind) => ({ key: kind.key as string, href: kind.href, link: `/api/settings/saved-data?export=kind&kind=${kind.key}` })),
-    ...SAVED_SQL_TOOLS.map((tool) => ({ key: tool.key, href: tool.href, link: `/api/settings/saved-data?export=sql&key=${tool.key}` })),
+    ...SAVED_DATA_KINDS.map((kind) => ({ key: kind.key as string, param: "kind", href: kind.href, link: `/api/settings/saved-data?export=kind&kind=${kind.key}` })),
+    ...SAVED_SQL_TOOLS.map((tool) => ({ key: tool.key, param: "table", href: tool.href, link: `/api/settings/saved-data?export=sql&key=${tool.key}` })),
   ];
 
-  it.each(sqlOwners.map((owner) => [owner.key, owner.href, owner.link] as const))(
-    "%s (%s) gets no download that leaves its SQL rows out",
-    (key, href, ownExport) => {
+  it.each(sqlOwners.map((owner) => [owner.key, owner.href] as const))(
+    "%s (%s) gets no download that leaves its page's SQL rows out",
+    (key, href) => {
       const link = toolDataExportHref(href, "Tool");
       if (link === null) return;
-      expect(link, `add ${path(href)} to TOOLS_WITH_UNEXPORTED_SQL`).toBe(ownExport);
-      // The tool's link is its only SQL list: no other kind or table belongs to the same page.
-      const others = sqlOwners.filter((owner) => owner.key !== key && path(owner.href) === path(href));
-      expect(others.map((owner) => owner.key), `${path(href)} keeps more than ${key}`).toEqual([]);
+      const samePage = sqlOwners.filter((owner) => path(owner.href) === path(href));
+      const params = new URL(link, "http://localhost").searchParams;
+      if (params.get("export") === "tool") {
+        for (const owner of samePage) {
+          expect(params.getAll(owner.param), `add ${owner.key} to TOOL_SQL_BUNDLE_KEYS["${path(href)}"]`).toContain(owner.key);
+        }
+        return;
+      }
+      expect(link, `add ${path(href)} to TOOL_SQL_BUNDLE_KEYS`).toBe(sqlOwners.find((owner) => owner.key === key)!.link);
+      expect(samePage.map((owner) => owner.key), `${path(href)} keeps more than ${key}`).toEqual([key]);
     },
   );
+
+  it.each(Object.entries(TOOL_SQL_BUNDLE_KEYS))("%s bundles only kinds and tables that page owns", (href, bundle) => {
+    for (const kind of bundle.kinds ?? []) {
+      expect(isItemKind(kind), `${kind} has no export`).toBe(true);
+      expect(SAVED_DATA_KINDS.find((entry) => entry.key === kind)?.href.split("?")[0], kind).toBe(href);
+    }
+    for (const table of bundle.tables ?? []) {
+      expect(SAVED_SQL_TOOLS.find((entry) => entry.key === table)?.href.split("?")[0], table).toBe(href);
+    }
+  });
 
   it.each(Object.entries(TOOL_KIND_EXPORT_KEYS))("%s exports %s, a saved work kind of that tool", (href, key) => {
     const kind = SAVED_DATA_KINDS.find((entry) => entry.key === key);

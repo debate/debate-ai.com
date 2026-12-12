@@ -41,6 +41,46 @@ dev-docs `setup/deploy.md` step 1.)
 - [x] Follow-up closed: "`bun run test` needs `git submodule update --init` … worth a note in the dev-docs setup page"
       (2026-12-07 entry). Dev-docs `setup/deploy.md` step 1 now says it; PR #2577 was closed unmerged.
 
+# Account data & tool integration (scheduled run, 2026-12-12, combined tool downloads)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-07 h follow-up "tools with SQL rows besides their synced collections have no header download".
+The Reason Editor, the round workspace (`/debate`), Practice vs AI, AI Judge Decision, Prep (`/research` and the
+pages sharing its collections), Coaching's outcome charts and the shared cards hub (best-card comments) keep their
+main items, or a "More saved work" table, in SQL linked to the user, so their header showed no **Download**. One
+request now builds a single file with the tool's synced collections, its work kinds and its tables.
+(Tracker sync: #2617 has merged; #2866 merged into this branch from master.)
+
+- [ ] **Tools with SQL rows offer one header Download of everything they keep** (branch
+      `claude/gifted-babbage-822bs7`, PR #2865, started 2026-12-12)
+      - Goal: every tool page whose saved data is split between synced collections and SQL rows links one file holding
+        all of it, so the header Download never holds only part of a tool's data.
+      - Scope: `GET /api/settings/saved-data?export=tool` also takes repeated `kind=<ItemKind>` and
+        `table=<SAVED_SQL_TOOLS key>` (new `exportOwnToolBundle` in `saved-data-items.ts`; 400 for any unknown key or an
+        empty request). `debate-webview`'s new `TOOL_SQL_BUNDLE_KEYS` maps each such tool to its kinds and tables;
+        `toolDataExportHref` adds them to the link (pages sharing a tool's collections get the same bundle).
+      - Non-goals: contacts, notifications, predictions, the file market, `/practice/debates` (no exporter yet);
+        opponent personas (`/practice` has no tool page with storage); topic notes and rebuttal drills (`/practice/debates`).
+      - [x] Acceptance: signed in, those headers link one `download` with the tool's collections, kinds and tables; the
+            file holds only the caller's rows, matches Export all's lists, flags cut-off lists and restores through
+            `POST`; an unknown kind or table is a 400; a collection-only link is unchanged.
+      - [x] Tests: `saved-data-items.test.ts` (`exportOwnToolBundle`, 4), `settings-saved-data-tool-export-route.test.ts`
+            (3: kinds and tables with restore, 400s, kinds alone), `tool-data-export.test.ts` (4 replace the two "offers
+            nothing" cases), `tool-data-download-link.test.tsx` (1 new, 1 updated), `saved-data-tool-storage.test.ts` (every
+            SQL list a tool page owns must be in its link; bundles name only that page's lists). Dropping `learnCards` from
+            the Reason Editor bundle fails 4 guard cases.
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            ("Tool page downloads" paragraph and Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured. `bun run test`
+            (after `git submodule update --init`): 31712 passed, 0 failed, once a dev-doc phrase that tripped
+            `removed-settings-sections.test.ts` was reworded (that file re-run: 95/95).
+      - [ ] PR review.
+
+- [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
+      nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
+- [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
+      server-side tool key would keep them short.
+
 # Account data & tool integration (scheduled run, 2026-12-07 i, work-kind downloads)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -49,8 +89,8 @@ have no single-table export to link". Both tools keep exactly one SQL work kind 
 `saved_speech_send_log`) that Export all already writes, so their headers can offer the same list on its own.
 (Tracker sync: #2595, #2596, #2597, #2601, #2602 and #2609 have merged; #2577 and #2608 are still open.)
 
-- [ ] **Word Count and Speech Documents offer a header Download** (branch `claude/gifted-babbage-2tt0ol`, started
-      2026-12-07): new `exportOwnSavedKind` in `apps/debate-web/lib/saved-data/saved-data-items.ts` (Export all's
+- [x] **Word Count and Speech Documents offer a header Download** (branch `claude/gifted-babbage-2tt0ol`, PR #2617,
+      started 2026-12-07, merged 2026-12-08 as `b7413b07`): new `exportOwnSavedKind` in `apps/debate-web/lib/saved-data/saved-data-items.ts` (Export all's
       per-kind loop moved into `collectKindDocs`, so both write identical lists) behind
       `GET /api/settings/saved-data?export=kind&kind=<ItemKind>` (400 for anything not in `ITEM_KINDS`). The file is
       `{ exportedAt, <kind>: [...], truncated, limitPerKind }`, which Restore already reads. `debate-webview`'s
@@ -71,7 +111,7 @@ have no single-table export to link". Both tools keep exactly one SQL work kind 
             29 failed tests in 22 files (down from 31 in 24 on the last run), none in the changed files: the known
             missing `content/journal` / `ld-ethics.mdx` docs tests (app and help-docs), `workspace-imports` (PR #2608),
             rankings `profile-program-strength`, videos `team-label` and webview `readme-media`.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2617).
 - [ ] Follow-up: contacts, notifications, predictions, the file market and `/practice/debates` (several lists:
       online challenges, drill sets, practice profiles, judge pool) still have no header download; each needs an
       exporter (or a multi-list file) first, and contacts / blocks may need a product call on what belongs in a file.
@@ -110,13 +150,13 @@ this run doesn't touch the files it changes.)
             commit: same 8 failures. No lint script is configured.
       - [x] Reviewed and merged (PR #2595).
 - [ ] Follow-up: tools with SQL rows besides their synced collections (see `TOOLS_WITH_UNEXPORTED_SQL` /
-      `TOOL_SQL_ALONGSIDE`) have no header download. One file would need an export that mixes `toolRecords` with
+      `TOOL_SQL_ALONGSIDE`) have no header download. (In progress, see the 2026-12-12 entry.) One file would need an export that mixes `toolRecords` with
       `moreSavedWork` tables and work kinds (documents, practice debates, judge decisions), which Restore already
       reads from Export all; needs the route to take both in one request.
 - [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
       predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
       reuse the work-kind export Export all already builds. (Word Count and Speech Documents: in progress, see the
-      2026-12-07 i entry; contacts, notifications, predictions and `/practice/debates` remain.)
+      2026-12-07 i entry, merged as PR #2617; contacts, notifications, predictions and `/practice/debates` remain.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h)
 

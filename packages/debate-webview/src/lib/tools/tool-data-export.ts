@@ -18,12 +18,17 @@
  *   Speech Documents' sent speeches), listed in {@link TOOL_KIND_EXPORT_KEYS}
  *   → `?export=kind&kind=<kind>`.
  *
- * Tools that also keep data in an SQL table the link can't add get none: the
- * main items of a `TOOL_SQL_ALONGSIDE` tool (Reason Editor documents, practice
- * debates vs AI, judge decisions) or a "More saved work" table
- * ({@link TOOLS_WITH_UNEXPORTED_SQL}: Prep's briefings, Coaching's materials, outcome charts…).
- * A file with only part of a tool's data would read as the whole of it;
- * Settings → Privacy → Download everything covers those tools.
+ * - a synced tool that also keeps SQL rows (the main items of a
+ *   `TOOL_SQL_ALONGSIDE` tool — Reason Editor documents, practice debates vs
+ *   AI, judge decisions, flows and rounds — or a "More saved work" table —
+ *   Prep's briefings, outcome charts, best-card comments…), listed in
+ *   {@link TOOL_SQL_BUNDLE_KEYS} → the collections plus `&kind=<kind>` and
+ *   `&table=<key>` for each SQL list, all in one file.
+ *
+ * A tool that keeps data in SQL the link can't add ({@link TOOLS_WITH_UNEXPORTED_SQL},
+ * or a `TOOL_SQL_ALONGSIDE` tool with no bundle) gets none: a file with only
+ * part of a tool's data would read as the whole of it, and Settings → Privacy
+ * → Download everything covers it.
  *
  * @module lib/tools/tool-data-export
  */
@@ -54,33 +59,57 @@ export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
   "/speech-documents": "speeches",
 }
 
+/** The SQL lists a synced tool keeps besides its collections: work kinds (`ITEM_KINDS`) and "More saved work" tables (`SAVED_SQL_TOOLS` keys). */
+export interface ToolSqlBundle {
+  kinds?: readonly string[]
+  tables?: readonly string[]
+}
+
 /**
- * Synced tools (paths) that also own a `SAVED_SQL_TOOLS` table, so their
- * synced collections alone are not everything they keep. Every page showing
- * the same collections (`/research?section=level`, `/research/agents`, the
- * shared cards hub's pages) is left out with them. The app's
- * `saved-data-tool-storage.test.ts` fails when a `SAVED_SQL_TOOLS` table's
- * tool is missing here and not covered another way.
+ * Synced tools that also keep SQL rows linked to the user, keyed by exact
+ * path; the value names every work kind and "More saved work" table that
+ * path owns, so the header Download holds all of the tool's data. Pages that
+ * show the same collections (`/research?section=level`, `/research/agents`,
+ * the shared cards hub's pages) get the same bundle. The app's
+ * `saved-data-tool-storage.test.ts` checks each key belongs to that path and
+ * fails when a tool page's link leaves one of its SQL lists out.
  */
-export const TOOLS_WITH_UNEXPORTED_SQL: readonly string[] = [
-  "/research",
-  "/coaching/outcomes",
-  "/practice",
-  "/research/cards/best-card",
-]
+export const TOOL_SQL_BUNDLE_KEYS: Readonly<Record<string, ToolSqlBundle>> = {
+  "/reason-editor": { kinds: ["docs"], tables: ["quickCards", "learnDecks", "learnCards"] },
+  "/debate": { kinds: ["flows", "rounds"] },
+  "/practice/versus-ai": { kinds: ["practiceRounds"] },
+  "/practice/judge-decision": { kinds: ["judgeDecisions"] },
+  "/research": { tables: ["roundPairings", "strategyRecommendations", "coachMaterials", "sprintSessions"] },
+  "/coaching/outcomes": { tables: ["counselPanelAssessments"] },
+  "/research/cards/best-card": { tables: ["dailyBestCardComments"] },
+}
+
+/**
+ * Paths that own a `SAVED_SQL_TOOLS` table no bundle covers, so no Download
+ * is offered there (nor on pages sharing their collections). `/practice`
+ * (opponent personas) has no synced collections today; it stays listed so a
+ * collection added under it can't silently get a partial file.
+ */
+export const TOOLS_WITH_UNEXPORTED_SQL: readonly string[] = ["/practice"]
 
 function path(href: string): string {
   return href.split("?")[0]
 }
 
-/** The first collection of each excluded tool; collections belong to one route, so this identifies its group. */
-function excludedCollection(): Set<string> {
-  const out = new Set<string>()
-  for (const excluded of TOOLS_WITH_UNEXPORTED_SQL) {
-    const storage = resolveToolStorage(excluded)
-    if (storage?.kind === "synced" && storage.collections[0]) out.add(storage.collections[0])
+/** The first collection of each listed tool; collections belong to one route, so this identifies its group. */
+function firstCollection(href: string): string | null {
+  const storage = resolveToolStorage(href)
+  return storage?.kind === "synced" ? (storage.collections[0] ?? null) : null
+}
+
+/** The bundle for `target`: its own entry, else the entry of a tool whose collections it shows. */
+function bundleFor(target: string, first: string): ToolSqlBundle | null {
+  const own = TOOL_SQL_BUNDLE_KEYS[target]
+  if (own) return own
+  for (const [href, bundle] of Object.entries(TOOL_SQL_BUNDLE_KEYS)) {
+    if (firstCollection(href) === first) return bundle
   }
-  return out
+  return null
 }
 
 /**
@@ -98,10 +127,15 @@ export function toolDataExportHref(href: string, name?: string): string | null {
     const kind = TOOL_KIND_EXPORT_KEYS[target]
     return kind ? `${SAVED_DATA_EXPORT_PATH}?export=kind&kind=${encodeURIComponent(kind)}` : null
   }
-  if (storage.kind !== "synced" || storage.sql || storage.collections.length === 0) return null
-  if (TOOLS_WITH_UNEXPORTED_SQL.includes(target) || excludedCollection().has(storage.collections[0])) return null
+  if (storage.kind !== "synced" || storage.collections.length === 0) return null
+  const first = storage.collections[0]
+  if (TOOLS_WITH_UNEXPORTED_SQL.some((excluded) => excluded === target || firstCollection(excluded) === first)) return null
+  const bundle = bundleFor(target, first)
+  if (storage.sql && !bundle) return null
   const params = new URLSearchParams({ export: "tool" })
   for (const collection of storage.collections) params.append("collection", collection)
+  for (const kind of bundle?.kinds ?? []) params.append("kind", kind)
+  for (const table of bundle?.tables ?? []) params.append("table", table)
   if (name?.trim()) params.set("name", name.trim())
   return `${SAVED_DATA_EXPORT_PATH}?${params.toString()}`
 }

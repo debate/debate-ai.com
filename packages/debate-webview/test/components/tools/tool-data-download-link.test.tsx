@@ -2,7 +2,8 @@
 /**
  * @fileoverview A tool page header's **Download** link: shown only while
  * signed in (the published sync snapshot), only for tools one export file
- * covers, and pointing at that export.
+ * covers (synced data and SQL rows together where a tool keeps both), and
+ * pointing at that export.
  */
 import { act } from "react"
 import { createRoot } from "react-dom/client"
@@ -58,9 +59,20 @@ describe("ToolPageHeader Download link", () => {
 
   it("is absent for tools no single export covers, even signed in", async () => {
     signIn()
-    for (const href of ["/reason-editor", "/research", "/contacts", "/rank"]) {
+    for (const href of ["/contacts", "/rank", "/notifications"]) {
       expect(download(await mount(href)), href).toBeNull()
     }
+  })
+
+  it("links one file with the synced data and SQL rows of the Reason Editor and Prep", async () => {
+    signIn()
+    for (const [href, title] of [["/reason-editor", "Reason Editor"], ["/research", "Prep"]] as const) {
+      const link = download(await mount(href, title))
+      expect(link, href).not.toBeNull()
+      expect(link!.getAttribute("href"), href).toBe(toolDataExportHref(href, title))
+    }
+    const params = new URL(download(await mount("/reason-editor", "Reason Editor"))!.href, "http://localhost").searchParams
+    expect(params.getAll("kind")).toEqual(["docs"])
   })
 
   it("links Word Count's and Speech Documents' own saved work kind", async () => {
