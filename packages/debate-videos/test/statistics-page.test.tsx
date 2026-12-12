@@ -69,24 +69,20 @@ describe("StatisticsPage", () => {
     expect(html.split('id="value-resolutions"')).toHaveLength(2);
   });
 
-  it("keeps a single research-domain summary for the merged taxonomies", () => {
+  it("shows only the heading count — no intro copy or research-domain stats strip", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
-    const summary = html.slice(
-      html.indexOf("Resolutions</strong>"),
-      html.indexOf('aria-label="All resolutions"'),
-    );
     const total = 700 + 20 + 32 + TOPIC_RESOLUTIONS.length;
-    expect(summary).toContain("Overlapping philosophical, critique and public-policy lists are merged into");
-    expect(summary).toContain("research domains");
-    expect(summary).not.toContain("Philosophical resolutions");
-    expect(summary).not.toContain("Critique resolutions");
-    expect(summary).not.toContain("Public policy resolutions");
-    expect(summary).toMatch(
-      new RegExp(`>${total}</div><div class="text-sm text-muted-foreground">Total resolutions<`),
-    );
-    expect(summary).toMatch(/>4<\/div><div class="text-sm text-muted-foreground">Debate formats</);
+    expect(html).toContain(`Resolutions by Research Domain (${total})`);
+    expect(html).not.toContain("ought to believe, value or regard as legitimate");
+    expect(html).not.toContain("Overlapping philosophical, critique and public-policy lists are merged into");
+    expect(html).not.toContain("Total resolutions");
+    expect(html).not.toContain('aria-label="Research domains"');
+    expect(html).not.toContain("Debate formats");
+    expect(html).not.toContain("Philosophical resolutions");
+    expect(html).not.toContain("Critique resolutions");
+    expect(html).not.toContain("Public policy resolutions");
   });
 
   it("lists resolutions under research domains only", () => {
