@@ -13,8 +13,11 @@ import { describe, expect, it } from "vitest";
 import {
   formatAbsoluteTime,
   formatRelativeTime,
+  forumFeedHref,
   getInitials,
+  isNewsAreaSection,
   likeCountLabel,
+  newsAreaHref,
   replyCountLabel,
 } from "../../src/forums/format";
 
@@ -82,5 +85,25 @@ describe("likeCountLabel", () => {
   it("agrees with itself about the singular", () => {
     expect(likeCountLabel(1)).toBe("1 like");
     expect(likeCountLabel(7)).toBe("7 likes");
+  });
+});
+
+describe("newsAreaHref", () => {
+  it("keeps News bare and puts the others in ?section=", () => {
+    expect(newsAreaHref("news")).toBe("/news");
+    expect(newsAreaHref("newsfeed")).toBe("/news?section=newsfeed");
+    expect(newsAreaHref("forums")).toBe("/news?section=forums");
+  });
+
+  it("recognises the three section ids", () => {
+    expect(isNewsAreaSection("newsfeed")).toBe(true);
+    expect(isNewsAreaSection("other")).toBe(false);
+  });
+});
+
+describe("forumFeedHref", () => {
+  it("always opens the Forums view, with an optional channel", () => {
+    expect(forumFeedHref(null)).toBe("/news?section=forums");
+    expect(forumFeedHref("policy")).toBe("/news?section=forums&category=policy");
   });
 });
