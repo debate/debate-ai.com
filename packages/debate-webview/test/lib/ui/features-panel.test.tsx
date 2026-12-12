@@ -426,11 +426,12 @@ describe("FeaturesPanel hero layout", () => {
     expect(frame).not.toMatch(/<img[^>]*alt="Debate AI"[^>]*object-cover/);
   });
 
-  it("keeps the hero media column to the tour video only (no outcomes promo)", () => {
+  it("keeps the hero media column to the tour video and badges (no outcomes promo)", () => {
     const mediaStart = html.indexOf('data-testid="hero-media"');
     const mediaEnd = html.indexOf("</section>", mediaStart);
     const media = html.slice(mediaStart, mediaEnd);
     expect(media).toContain('data-testid="hero-video"');
+    expect(media).toContain('data-testid="hero-badges"');
     expect(media).not.toContain('data-testid="outcomes-promo"');
   });
 
@@ -459,14 +460,14 @@ describe("FeaturesPanel hero layout", () => {
     expect(block).toMatch(/<span class="[^"]*text-sm[^"]*"[^>]*>\s*Alternative video outcomes/);
   });
 
-  it("places the README badges under the slogan in the copy column", () => {
-    const copy = html.indexOf('data-testid="hero-copy"');
+  it("places the README badges under the video in the media column", () => {
     const media = html.indexOf('data-testid="hero-media"');
+    const video = html.indexOf('data-testid="hero-video"');
     const strip = html.indexOf('data-testid="hero-badges"');
-    expect(strip).toBeGreaterThan(copy);
-    expect(strip).toBeLessThan(media);
+    expect(strip).toBeGreaterThan(media);
+    expect(strip).toBeGreaterThan(video);
     expect(html.indexOf('data-testid="readme-badges"')).toBeGreaterThan(strip);
-    expect(html).toMatch(/class="[^"]*items-center[^"]*lg:items-start[^"]*"[^>]*data-testid="hero-badges"/);
+    expect(html).toMatch(/class="[^"]*items-center[^"]*"[^>]*data-testid="hero-badges"/);
   });
 
   it("renders the homepage badges in four README-style rows, with the Docs shield and one DOI", () => {
@@ -548,15 +549,15 @@ describe("FeaturesPanel downloads", () => {
 
   it("puts the Chrome extension button in the same row as the app buttons, with no separate box", () => {
     const native = html.indexOf('data-testid="native-downloads"');
-    const badges = html.indexOf('data-testid="hero-badges"');
-    const row = html.slice(html.indexOf('data-testid="desktop-downloads"'), badges);
+    const media = html.indexOf('data-testid="hero-media"');
+    const row = html.slice(html.indexOf('data-testid="desktop-downloads"'), media);
     expect(native).toBeGreaterThan(-1);
     const chrome = row.indexOf('data-testid="extension-download"');
     expect(chrome).toBeGreaterThan(-1);
     expect(chrome).toBeLessThan(row.indexOf('data-testid="desktop-download-windows"'));
     expect(chrome).toBeLessThan(row.indexOf('data-testid="app-downloads"'));
     expect(html.indexOf('data-testid="extension-download"')).toBeGreaterThan(html.indexOf('data-testid="hero-copy"'));
-    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(html.indexOf('data-testid="hero-media"'));
+    expect(html.indexOf('data-testid="extension-download"')).toBeLessThan(media);
     expect(html.match(/data-testid="extension-download"/g)).toHaveLength(1);
     expect(html).toContain(`https://chromewebstore.google.com/detail/${EXTENSION_ID}`);
   });
@@ -585,10 +586,10 @@ describe("FeaturesPanel downloads", () => {
     expect(copy).toBeLessThan(media);
     expect(slogan).toBeGreaterThan(copy);
     expect(slogan).toBeLessThan(native);
-    expect(native).toBeLessThan(badges);
-    expect(badges).toBeLessThan(media);
+    expect(native).toBeLessThan(media);
+    expect(badges).toBeGreaterThan(media);
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
-    const column = html.slice(native, badges);
+    const column = html.slice(native, media);
     const order = ["extension-download", "desktop-download-windows", "desktop-download-macos", "desktop-download-linux", "desktop-download-ios", "app-downloads"].map(
       (id) => {
         expect(column).toContain(`data-testid="${id}"`);
@@ -606,7 +607,7 @@ describe("FeaturesPanel downloads", () => {
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
-    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="hero-badges"'));
+    const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="hero-media"'));
     expect(ios).toContain("Download for iOS");
     expect(ios).toContain(">.ipa (sideload)</a>");
     expect(ios).toContain(
@@ -621,7 +622,7 @@ describe("FeaturesPanel downloads", () => {
   it("leaves store badges un-highlighted on SSR where the OS is unknown", () => {
     // autoHighlight is on every DownloadAppButton; with no matching OS the golden
     // glow classes stay off so the static homepage markup stays quiet.
-    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-badges"'));
+    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-media"'));
     expect(downloads).not.toContain("ring-yellow-400");
   });
 
