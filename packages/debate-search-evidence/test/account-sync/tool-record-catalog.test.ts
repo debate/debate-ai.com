@@ -112,11 +112,13 @@ const EXPECTED_ID_FIELDS: Record<string, string> = {
   debateVideoFollowedChannels: "id",
   debateVideosFavorites: "videoId",
   debateVideosHidden: "videoId",
+  debateVideosClearedNew: "videoId",
   debateVideoReports: "id",
   debateVideoWatchHistory: "videoId",
   speechOutcomeRuns: "id",
   videoFlowCharts: "videoId",
   videoWatchPreferences: "id",
+  videoResultsPreferences: "id",
   pageFlowCharts: "pageKey",
 };
 

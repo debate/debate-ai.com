@@ -397,6 +397,14 @@ function buildConditions(
         : inArray(videos.style, params.styles),
     );
   }
+  if (params.excludeStyles && params.excludeStyles.length) {
+    // Lectures (null style) stay; only drop rounds whose style is hidden.
+    conditions.push(
+      isDemoScope(params)
+        ? sql`(${styleSql(params)} IS NULL OR ${styleSql(params)} NOT IN (${sql.join(params.excludeStyles.map((style) => sql`${style}`), sql`, `)}))`
+        : sql`(${videos.style} IS NULL OR ${videos.style} NOT IN (${sql.join(params.excludeStyles.map((style) => sql`${style}`), sql`, `)}))`,
+    );
+  }
   const phrases = competitorPhrases(params.competitors);
   if (phrases.length) conditions.push(competitorCondition(phrases));
   if (!options.skipStyle && params.style != null) {

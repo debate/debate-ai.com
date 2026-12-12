@@ -144,6 +144,7 @@ describe("getVideoPage on the SQL backend", () => {
     ["a competitor only in a title", { competitors: ["England"] }],
     ["ids", { ids: ["kyR3michDtm", "toc2024pfF1", "missing0000"] }],
     ["excluded ids", { excludeIds: ["kyR3michDtm", "qx7Xx_6exzk"] }],
+    ["excluded styles", { excludeStyles: [2, 3] }],
     ["filters combined", { source: "round", style: 4, q: "michigan", sort: "Views" }],
   ];
 
