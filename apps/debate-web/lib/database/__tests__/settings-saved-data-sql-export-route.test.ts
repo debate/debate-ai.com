@@ -63,4 +63,20 @@ describe("GET /api/settings/saved-data?export=sql", () => {
     expect(JSON.stringify(file)).not.toContain("Theirs");
     expect(file.moreSavedWorkTruncated).toEqual([]);
   });
+
+  it("downloads the caller's practice-board listings by key", async () => {
+    await db.insert(schema.practiceProfiles).values([
+      { userId: "user-1", asCompetitor: true, asJudge: false, preferences: JSON.stringify({ note: "Mine" }) },
+      { userId: "user-2", asCompetitor: true, asJudge: true, preferences: JSON.stringify({ note: "Theirs" }) },
+    ]);
+    const res = await exportSql("practiceProfile");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="moreSavedWork-practiceprofile-\d{4}-\d{2}-\d{2}\.json"$/);
+    const file = await res.json();
+    expect(file.moreSavedWork).toEqual({ practiceProfile: [expect.objectContaining({ asCompetitor: true, preferences: { note: "Mine" } })] });
+    expect(JSON.stringify(file)).not.toContain("Theirs");
+
+    const listing = await (await exportSql("judgePoolListing")).json();
+    expect(listing.moreSavedWork).toEqual({ judgePoolListing: [] });
+  });
 });
