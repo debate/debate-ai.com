@@ -150,6 +150,7 @@ import {
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-drills";
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
+import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-listings";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
