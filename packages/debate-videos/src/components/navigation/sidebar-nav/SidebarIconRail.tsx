@@ -259,8 +259,10 @@ function RailItem({
             aria-label={section.title}
             className="min-w-52 max-w-72 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
           >
-            <p className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">{section.title}</p>
-            <ul className="flex flex-col gap-0.5">
+            <p className="px-1.5 pb-0.5 pt-0.5 text-xs font-semibold tracking-wide text-muted-foreground [font-variant:small-caps]">
+              {section.title}
+            </p>
+            <ul className="flex flex-col gap-px">
               {section.links.map((link) => (
                 <li key={link.href}>
                   <FlyoutLink link={link} active={isToolActive(link, pathname, search)} />
@@ -277,7 +279,7 @@ function RailItem({
 function FlyoutLink({ link, active }: { link: SidebarRailLink; active: boolean }) {
   const Icon = link.icon;
   const className = cn(
-    "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+    "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm transition-colors",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
       ? "bg-accent font-medium text-foreground"

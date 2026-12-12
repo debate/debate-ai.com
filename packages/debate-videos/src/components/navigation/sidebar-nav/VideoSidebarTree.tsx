@@ -106,7 +106,7 @@ export function VideoSidebarTree({
     activeId === VIDEO_STRATEGY_LECTURES_LINK.id || browsingLectures;
 
   return (
-    <nav className="flex flex-col gap-3 text-sm" aria-label={VIDEOS_SECTION_TITLE}>
+    <nav className="flex flex-col gap-1 text-sm" aria-label={VIDEOS_SECTION_TITLE}>
       <TreeItem
         level={1}
         title={VIDEOS_SECTION_TITLE}

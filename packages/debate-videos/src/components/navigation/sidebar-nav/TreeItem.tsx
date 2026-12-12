@@ -169,7 +169,7 @@ export function TreeItem({
   const Glyph = isComponentIcon(icon) ? icon : null;
 
   const rowClassName = cn(
-    "flex min-w-0 flex-1 items-center gap-2 rounded-md py-1.5 pl-2 pr-2 text-left transition-colors hover:bg-muted/60",
+    "flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-1.5 text-left transition-colors hover:bg-muted/60",
   );
 
   const rowContents = (
@@ -182,7 +182,10 @@ export function TreeItem({
       <Heading
         className={cn(
           "min-w-0 flex-1 truncate",
-          level === 1 && "text-sm font-semibold text-foreground",
+          // Section labels (Debates / Research / Learning): small-caps so
+          // they read as chrome, not as another nav row at the same weight.
+          level === 1 &&
+            "text-xs font-semibold tracking-wide text-foreground [font-variant:small-caps]",
           level === 2 && cn("text-sm text-foreground", !plain && "font-medium"),
           level === 3 && (muted ? "text-xs text-muted-foreground" : "text-sm text-foreground"),
           isActive && "text-primary",
@@ -295,7 +298,7 @@ export function TreeItem({
       {expandable && expanded && (
         // Indentation is nesting-based: one step per level of the tree, so a
         // leaf under a subgroup sits deeper than one hanging off a section.
-        <ul className="mt-0.5 flex flex-col gap-0.5 pl-5">
+        <ul className="mt-0.5 flex flex-col gap-px pl-4">
           {React.Children.map(children, (child) => (
             <li className="list-none">{child}</li>
           ))}
