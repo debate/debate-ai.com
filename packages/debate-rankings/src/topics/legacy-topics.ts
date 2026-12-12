@@ -1,7 +1,7 @@
 /**
  * @fileoverview The pre-2000 resolutions — high-school policy from 1927-28
  * (`data/legacy-policy-topics.json`), Lincoln-Douglas from 1979-80
- * (`data/legacy-ld-topics.json`), and college/NDT from 1927-28
+ * (`data/legacy-ld-topics.json`), and college/NDT from 1921-22
  * (`data/legacy-ndt-topics.json`) — as {@link DebateTopicYear} rows, so the
  * Topics & Statistics page can list them after `debate-topics.json`'s seasons.
  * The Topic Starters dropdown stops at 2015; this is where older topics live.

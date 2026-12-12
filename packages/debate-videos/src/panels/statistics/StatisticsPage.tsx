@@ -1,12 +1,8 @@
 /**
- * @fileoverview The Topics & Statistics page (`/topics`) —
- * stacked sections over the same subject: the debate topics by year (first,
- * from `topics` plus the pre-2000 legacy seasons), one combined resolutions
- * section, and the YouTube channel statistics charts (the totals charts four
- * to a row), replacing the previously-modal-only stats display. The combined
- * section is a heading with the live resolution count, one searchable list of
- * philosophical, critique, public-policy and historical topic resolutions
- * filed under research domains, plus the by-format research-domain panels.
+ * @fileoverview The Topics page (`/topics`) — stacked sections over the same
+ * subject: the debate topics by year (first, from `topics` plus the pre-2000
+ * legacy seasons) and one combined resolutions section. YouTube channel
+ * statistics live in the video results controls modal, not here.
  * @module panels/statistics/StatisticsPage
  */
 
@@ -15,7 +11,6 @@
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { YouTubeStatsCharts } from "../../components/videos/youtube-stats/YouTubeStatsCharts";
 import { DebateTopicsExplorer, type YearVideoStats } from "../../components/topic-explorer/DebateTopicsExplorer";
 import { TopicAreasExplorer } from "../../components/topic-explorer/TopicAreasExplorer";
 import { ValueResolutionsExplorer } from "../../components/topic-explorer/ValueResolutionsExplorer";
@@ -31,7 +26,8 @@ export interface StatisticsPageProps {
    *  fetch — passed down rather than fetched again here. */
   topics: DebateTopicYear[] | undefined;
   /** `/api/youtube-stats` response, or `null` while loading/unavailable —
-   *  see {@link useYouTubeStats}. Also passed down from `LecturesPage`. */
+   *  only `byYear` is read here for the topics timeline. Channel charts open
+   *  from the video results controls modal. */
   youtubeStats: unknown | null;
   /**
    * The research-area topic explorer, rendered right after the topics by year.
@@ -46,7 +42,7 @@ export interface StatisticsPageProps {
 }
 
 export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: StatisticsPageProps) {
-  // Same one-boundary cast as the charts below: the timeline only reads `byYear`.
+  // Same one-boundary cast as elsewhere: the timeline only reads `byYear`.
   const videoStatsByYear = (youtubeStats as { byYear?: YearVideoStats[] } | null)?.byYear;
   // The pre-2000 policy and LD seasons are listed here too: the Topic Starters
   // dropdown stops at 2015 and sends readers here for anything older.
@@ -85,15 +81,6 @@ export function StatisticsPage({ topics, youtubeStats, topicAreasSlot }: Statist
             <TopicAreasExplorer />
           </div>
         </section>
-
-        {youtubeStats ? (
-          <div className="mt-10">
-            {/* `useYouTubeStats`'s shape is only known to the modal/charts
-                pair today (see YouTubeStatsCharts.tsx) — cast at this one
-                boundary rather than duplicating that interface here. */}
-            <YouTubeStatsCharts stats={youtubeStats as Parameters<typeof YouTubeStatsCharts>[0]["stats"]} />
-          </div>
-        ) : null}
       </div>
     </div>
   );

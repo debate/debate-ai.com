@@ -4,8 +4,11 @@
  * open the lecture library's category bar and sit at the top of every
  * division page (`/videos/college`, `/videos/policy`, `/videos/pf`,
  * `/videos/ld`), the open one drawn selected. The Greatest of All-Time trophy
- * sits in the same bordered card frame before College Policy.
+ * sits in the same bordered card frame before College Policy. Styles hidden
+ * in results preferences are omitted from the row.
  */
+
+"use client";
 
 import React from "react";
 import Link from "next/link";
@@ -13,6 +16,7 @@ import { Landmark } from "lucide-react";
 import { DIVISION_CONFIG, type Division } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils";
 import { cn } from "../../../ui/lib/utils";
 import type { DebateStyle } from "../../../types/videos";
+import { useVideoResultsPreferences } from "../../../hooks/useVideoResultsPreferences";
 import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 import { GoatTrophyButton } from "./GoatTrophyButton";
 import { NewVideoCountBadge } from "./NewVideoCountBadge";
@@ -64,10 +68,13 @@ interface FormatBadgeCardsProps {
 
 /** The row of four format cards, with the GOAT trophy card before College Policy. */
 export function FormatBadgeCards({ counts, newCounts, activeId }: FormatBadgeCardsProps) {
+  const { hiddenStyles } = useVideoResultsPreferences();
+  const badges = MAIN_FORMAT_BADGES.filter((badge) => !hiddenStyles.has(badge.style));
+
   return (
     <ul aria-label="Main categories" className="flex flex-wrap items-start gap-2">
       <GoatTrophyBadgeCard count={counts?.topPicks} newCount={newCounts?.topPicks} />
-      {MAIN_FORMAT_BADGES.map((badge) => (
+      {badges.map((badge) => (
         <FormatBadgeLink
           key={badge.id}
           badge={badge}
