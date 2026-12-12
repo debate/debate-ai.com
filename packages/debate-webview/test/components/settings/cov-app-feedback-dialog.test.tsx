@@ -1,17 +1,57 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
 
 const mocks = vi.hoisted(() => ({ session: { user: null as null | { email?: string } } }));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
 
 import { FeedbackDialog } from "../../../src/components/settings/FeedbackDialog";
 import { MAX_FEEDBACK_LENGTH } from "../../../src/lib/feedback/feedback";
+import { FEEDBACK_RECORDING_FIELD } from "../../../src/lib/feedback/screen-recording";
 import { bodyText, button, change, click, cleanup, flush, installDomShims, jsonResponse, mockFetch, mount, submit } from "../../helpers/dom";
 
 const email = () => document.querySelector<HTMLInputElement>("#feedback-email");
 const message = () => document.querySelector<HTMLTextAreaElement>("#feedback-message")!;
 const send = () => button("Send feedback", document.querySelector("form")!);
 const form = () => document.querySelector("form")!;
+
+class FakeRecorder {
+  static instances: FakeRecorder[] = [];
+  state: "inactive" | "recording" = "inactive";
+  mimeType = "video/webm";
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void | Promise<void>) | null = null;
+  constructor(
+    public stream: MediaStream,
+    public options: unknown,
+  ) {
+    FakeRecorder.instances.push(this);
+  }
+  start() {
+    this.state = "recording";
+  }
+  stop() {
+    this.state = "inactive";
+    this.ondataavailable?.({ data: new Blob([new Uint8Array(64)], { type: "video/webm" }) });
+    void this.onstop?.();
+  }
+}
+
+function stubDisplayMedia() {
+  const stop = vi.fn();
+  const track = { stop, addEventListener: vi.fn() };
+  const stream = {
+    getTracks: () => [track],
+    getVideoTracks: () => [track],
+  } as unknown as MediaStream;
+  const getDisplayMedia = vi.fn(async () => stream);
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getDisplayMedia },
+  });
+  vi.stubGlobal("MediaRecorder", FakeRecorder);
+  return { getDisplayMedia, stop };
+}
 
 function render(open = true, onOpenChange = vi.fn()) {
   const view = mount(<FeedbackDialog open={open} onOpenChange={onOpenChange} />);
@@ -21,11 +61,14 @@ function render(open = true, onOpenChange = vi.fn()) {
 beforeAll(() => installDomShims());
 beforeEach(() => {
   mocks.session = { user: null };
+  FakeRecorder.instances = [];
   window.history.replaceState({}, "", "/practice/features");
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (navigator as { mediaDevices?: unknown }).mediaDevices;
 });
 
 describe("FeedbackDialog", () => {
@@ -196,5 +239,77 @@ describe("FeedbackDialog", () => {
     view.rerender(<FeedbackDialog open onOpenChange={onOpenChange} />);
     await flush();
     expect(document.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("offers Record screen for guests and signed-in readers", () => {
+    stubDisplayMedia();
+    render();
+    expect(button("Record screen")).toBeTruthy();
+    cleanup();
+    mocks.session = { user: { email: "ada@example.com" } };
+    stubDisplayMedia();
+    render();
+    expect(button("Record screen")).toBeTruthy();
+  });
+
+  it("records, shows ready state, discards, and posts multipart with the blob", async () => {
+    stubDisplayMedia();
+    const { calls } = mockFetch([{ method: "POST", match: "/api/feedback", respond: { ok: true, recordingStored: true } }]);
+    render();
+    change(email()!, "me@example.com");
+    change(message(), "bug with UI");
+    await act(async () => {
+      click(button("Record screen"));
+    });
+    await flush();
+    expect(bodyText()).toMatch(/Recording/);
+    expect(send().disabled).toBe(true);
+    await act(async () => {
+      click(button("Stop recording"));
+    });
+    await flush();
+    expect(bodyText()).toMatch(/Recording ready/);
+    expect(button("Discard")).toBeTruthy();
+
+    submit(form());
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body).toBeInstanceOf(FormData);
+    const formData = calls[0].body as FormData;
+    expect(formData.get("message")).toBe("bug with UI");
+    expect(formData.get("email")).toBe("me@example.com");
+    expect(formData.get("type")).toBe("feedback");
+    expect(formData.get("page")).toBe("/practice/features");
+    const file = formData.get(FEEDBACK_RECORDING_FIELD);
+    expect(file).toBeInstanceOf(Blob);
+    expect((file as Blob).size).toBeGreaterThan(0);
+    expect(calls[0].init!.headers).toBeUndefined();
+    expect(bodyText()).toContain("Thanks for the feedback");
+  });
+
+  it("lets the sender discard a ready recording and fall back to JSON", async () => {
+    stubDisplayMedia();
+    const { calls } = mockFetch([{ method: "POST", match: "/api/feedback", respond: { ok: true } }]);
+    render();
+    change(email()!, "me@example.com");
+    change(message(), "text only now");
+    await act(async () => {
+      click(button("Record screen"));
+    });
+    await flush();
+    await act(async () => {
+      click(button("Stop recording"));
+    });
+    await flush();
+    click(button("Discard"));
+    expect(bodyText()).not.toMatch(/Recording ready/);
+    submit(form());
+    await flush();
+    expect(calls[0].body).toEqual({
+      email: "me@example.com",
+      message: "text only now",
+      type: "feedback",
+      page: "/practice/features",
+    });
   });
 });

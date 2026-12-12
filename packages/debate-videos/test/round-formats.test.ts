@@ -27,7 +27,7 @@ describe("standardRoundSpeeches", () => {
     expect(standardRoundSpeeches(4).map((speech) => speech.key)).toEqual(standardRoundSpeeches(1).map((speech) => speech.key));
     const pf = standardRoundSpeeches(2);
     expect(pf.map((speech) => speech.label)).toContain("CF3");
-    expect(pf.find((speech) => speech.label === "FF2")?.side).toBe("neg");
+    expect(pf.find((speech) => speech.label === "F2")?.side).toBe("neg");
     expect(standardRoundSpeeches(undefined)).toEqual([]);
     expect(standardRoundSpeeches(9)).toEqual([]);
   });

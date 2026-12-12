@@ -57,6 +57,7 @@ export {
   listWatchHistory,
   recordWatchProgress,
   subscribeToWatchHistory,
+  watchedIdsClearingNewBadges,
   watchHistoryById,
   watchPercent,
   watchStatus,

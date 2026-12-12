@@ -37,6 +37,7 @@ const DDL: readonly string[] = [
   "user_id" text,
   "ip_hash" text,
   "user_agent" text,
+  "recording_key" text,
   "created_at" integer DEFAULT (unixepoch()) NOT NULL
 )`,
   `CREATE INDEX IF NOT EXISTS "idx_site_feedback_created" ON "site_feedback" ("created_at")`,
@@ -50,9 +51,14 @@ let ensured: Promise<void> | null = null;
 export function ensureFeedbackTable(db: Database): Promise<void> {
   ensured ??= (async () => {
     for (const statement of DDL) await db.run(sql.raw(statement));
-    // Existing isolates created the table before `type` existed.
+    // Existing isolates created the table before `type` / `recording_key` existed.
     try {
       await db.run(sql.raw(`ALTER TABLE "site_feedback" ADD COLUMN "type" text NOT NULL DEFAULT 'feedback'`));
+    } catch (error) {
+      if (!BENIGN_ALTER_ERROR.test(describeError(error))) throw error;
+    }
+    try {
+      await db.run(sql.raw(`ALTER TABLE "site_feedback" ADD COLUMN "recording_key" text`));
     } catch (error) {
       if (!BENIGN_ALTER_ERROR.test(describeError(error))) throw error;
     }
@@ -105,11 +111,12 @@ export async function insertFeedback(
   submission: FeedbackSubmission,
   sender: FeedbackSender,
   now: number = Math.floor(Date.now() / 1000),
+  recordingKey: string | null = null,
 ): Promise<void> {
   await db.run(
-    sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, created_at)
+    sql`INSERT INTO site_feedback (email, message, type, page, user_id, ip_hash, user_agent, recording_key, created_at)
         VALUES (${submission.email}, ${submission.message}, ${submission.type}, ${submission.page}, ${sender.userId},
-                ${sender.ipHash}, ${sender.userAgent?.slice(0, 300) ?? null}, ${now})`,
+                ${sender.ipHash}, ${sender.userAgent?.slice(0, 300) ?? null}, ${recordingKey}, ${now})`,
   );
 }
 
@@ -121,7 +128,8 @@ function feedbackTypeOf(value: unknown): FeedbackType {
 export async function listFeedback(db: Database): Promise<AdminFeedbackRow[]> {
   const rows = (await db.all(
     sql`SELECT f.id AS id, f.email AS email, f.message AS message, f.type AS type, f.page AS page,
-               f.user_id AS userId, u.name AS userName, f.created_at AS createdAt
+               f.user_id AS userId, u.name AS userName, f.created_at AS createdAt,
+               f.recording_key AS recordingKey
         FROM site_feedback f LEFT JOIN "user" u ON u.id = f.user_id
         ORDER BY f.created_at DESC, f.id DESC
         LIMIT ${MAX_ADMIN_FEEDBACK_ROWS}`,
@@ -134,6 +142,7 @@ export async function listFeedback(db: Database): Promise<AdminFeedbackRow[]> {
     userId: string | null;
     userName: string | null;
     createdAt: number;
+    recordingKey: string | null;
   }[];
   return rows.map((row) => ({
     id: Number(row.id),
@@ -144,12 +153,23 @@ export async function listFeedback(db: Database): Promise<AdminFeedbackRow[]> {
     userId: row.userId,
     userName: row.userName,
     createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+    recordingKey: row.recordingKey ?? null,
   }));
 }
 
-/** Deletes one submission by id. */
-export async function deleteFeedback(db: Database, id: number): Promise<void> {
+/** One submission's recording key, when present. */
+export async function getFeedbackRecordingKey(db: Database, id: number): Promise<string | null> {
+  const [row] = (await db.all(
+    sql`SELECT recording_key AS recordingKey FROM site_feedback WHERE id = ${id} LIMIT 1`,
+  )) as { recordingKey: string | null }[];
+  return row?.recordingKey ?? null;
+}
+
+/** Deletes one submission by id. Returns its recording key so the route can clear R2. */
+export async function deleteFeedback(db: Database, id: number): Promise<string | null> {
+  const recordingKey = await getFeedbackRecordingKey(db, id);
   await db.run(sql`DELETE FROM site_feedback WHERE id = ${id}`);
+  return recordingKey;
 }
 
 /** Test-only: forget that the table was already created. */
