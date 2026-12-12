@@ -601,9 +601,22 @@ describe("FeaturesPanel downloads", () => {
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
     expect(cells).toHaveLength(6);
     expect(new Set(cells).size).toBe(1);
-    expect(column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g)).toHaveLength(6);
+    const frames = column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g) ?? [];
+    expect(frames).toHaveLength(6);
+    for (const frame of frames) {
+      // renderToStaticMarkup escapes `&` in attribute values.
+      expect(frame).toContain("hover:[&amp;_img]:invert");
+      expect(frame).toContain("focus-within:[&amp;_img]:invert");
+    }
     expect(html.slice(media)).not.toContain("desktop-download-");
     expect(html.slice(media)).not.toContain("chromewebstore");
+  });
+
+  it("uses black store badges that invert to white on hover", () => {
+    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-media"'));
+    expect(downloads).not.toContain("chrome-extension-white");
+    expect(downloads).toContain("hover:[&amp;_img]:invert");
+    expect(downloads).toContain("focus-within:[&amp;_img]:invert");
   });
 
   it("offers the iOS build as a sideload .ipa", () => {
