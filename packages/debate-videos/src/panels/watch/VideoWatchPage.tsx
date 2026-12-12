@@ -67,7 +67,6 @@ import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
-import { FollowChannelButton } from "../../components/videos/playlists/FollowChannelButton"
 import { VideoDateBadge } from "../../components/videos/card/VideoDateBadge"
 import { seasonYearForDate } from "../../data/video-rows"
 import { WatchSidePanel, type WatchSideTab } from "../../components/videos/watch/WatchSidePanel"
@@ -1403,6 +1402,7 @@ export function VideoWatchPage({
                      videoTitle={title}
                      isInQueue={isInQueue}
                      onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
+                     channelName={channel}
                      renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
                        <PlayerIconButton
                          size="md"
@@ -1422,11 +1422,6 @@ export function VideoWatchPage({
                  canCopyLink={canCopyLink}
                  copyFormat={copyFormat}
                  youtubeUrl={watchUrl(videoId)}
-                 followChannelControl={
-                   channel.trim() !== "" ? (
-                     <FollowChannelButton channel={channel} className="p-1.5 hover:bg-accent" />
-                   ) : undefined
-                 }
                  onRevealDecision={isRound ? revealDecision : undefined}
                  isDecisionRevealed={decisionRevealed}
                  extraControls={
