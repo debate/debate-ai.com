@@ -27,7 +27,7 @@
  *
  * Channel, order, search and the report queue live in the query string
  * (`?category=policy&sort=top&q=kritik&view=reports`, beside the
- * `section=forums` the News & Forums page already uses), read once on mount
+ * `section=forums` the News page already uses), read once on mount
  * and rewritten with `history.replaceState` on change — so a channel's
  * listing is a link that can be shared, without this package reaching for a
  * router. Changing any of them starts the feed over from the top, because a

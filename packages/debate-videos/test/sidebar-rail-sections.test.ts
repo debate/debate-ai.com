@@ -64,8 +64,8 @@ describe("getSidebarRailSections", () => {
     expect(learning.links.slice(0, LEARNING_LINKS.length).map((link) => link.href)).toEqual(
       LEARNING_LINKS.map((link) => link.href),
     );
-    expect(learning.links[0]).toMatchObject({ href: "/news", title: "News & Forums" });
-    expect(learning.links[1]).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
+    expect(learning.links[0]).toMatchObject({ href: "/news", title: "News" });
+    expect(learning.links[1]).toMatchObject({ href: "/lectures", title: "Lectures" });
     const docs = learning.links.at(-1)!;
     expect(docs.href).toBe(RAIL_DOCS_HOME_HREF);
     expect(docs.reloadDocument).toBe(true);
@@ -101,7 +101,7 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath(null)).toBeNull();
   });
 
-  it("puts News & Forums under Learning", () => {
+  it("puts News under Learning", () => {
     expect(railSectionForPath("/news")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/practice/forums/t1")).toBe(LEARNING_SECTION_ID);
   });

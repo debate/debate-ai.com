@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview News & Forums — the News Stream, the format-grouped Newsfeed,
+ * @fileoverview News — the News Stream, the format-grouped Newsfeed,
  * and the community forums on one tabbed page at `/news`, behind one sidebar
  * row.
  *
@@ -62,7 +62,7 @@ export const NEWS_AND_FORUMS_SECTIONS: readonly HubSection<NewsAndForumsSectionI
 ]
 
 /**
- * The News & Forums URL for one tab.
+ * The News URL for one tab.
  *
  * @param section - The tab to open.
  */
