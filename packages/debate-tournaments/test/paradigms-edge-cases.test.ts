@@ -37,6 +37,7 @@ describe("summarizeJudgeRecord", () => {
       squirrels: 0,
       events: [],
       latest: null,
+      yearsJudging: null,
     });
   });
 

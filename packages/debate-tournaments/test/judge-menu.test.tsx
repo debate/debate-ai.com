@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TournamentJudgeMenu, tabroomJudgeMenuGroups } from "../src/ui/TournamentJudgeMenu";
-import { click, render, settle, text, unmountAll } from "./helpers/dom";
+import type { JudgeProfile } from "../src/paradigms";
+import { TournamentJudgeMenu, splitJudgeSearchName, tabroomJudgeMenuGroups } from "../src/ui/TournamentJudgeMenu";
+import { click, render, settle, text, type as typeInto, unmountAll } from "./helpers/dom";
 
 afterEach(() => {
   unmountAll();
@@ -12,9 +13,57 @@ afterEach(() => {
 
 /** Panel is portalled to `document.body`, not under the React mount root. */
 const panel = () => document.querySelector("[data-tournament-judge-menu]") as HTMLElement | null;
-const trigger = (el: HTMLElement) => el.querySelector('button[aria-label="Judge"]') as HTMLButtonElement;
+const trigger = (el: HTMLElement) => el.querySelector('button[aria-label="Judges"]') as HTMLButtonElement;
 const headings = () => [...(panel()?.querySelectorAll("h3") ?? [])].map((h) => h.textContent);
 const hrefs = () => [...(panel()?.querySelectorAll("a") ?? [])].map((a) => [a.textContent, a.getAttribute("href")]);
+
+const sampleProfile = (over: Partial<JudgeProfile> = {}): JudgeProfile => ({
+  personId: 777,
+  name: "Sam Lee",
+  paradigmHtml: "<p>Tech over truth. Theory is fine.</p>",
+  lastReviewed: "2025-09-01T00:00:00.000Z",
+  record: [
+    {
+      Tourn: { id: 1, name: "Glenbrooks" },
+      roundDate: "2025-11-21",
+      roundLabel: "R2",
+      eventAbbr: "VPF",
+      affTeam: "A",
+      affLabel: "Pro",
+      negTeam: "B",
+      negLabel: "Con",
+      vote: "Pro",
+      panelVote: "Pro",
+      record: "1-0",
+    },
+    {
+      Tourn: { id: 2, name: "Blake" },
+      roundDate: "2020-01-15",
+      roundLabel: "R1",
+      eventAbbr: "VPF",
+      affTeam: "C",
+      affLabel: "Pro",
+      negTeam: "D",
+      negLabel: "Con",
+      vote: "Con",
+      panelVote: "Pro",
+      record: "2-1",
+    },
+  ],
+  certifications: [{ label: "NSDA", description: null }],
+  source: "tabroom-api",
+  syncedAt: "2025-12-01T00:00:00.000Z",
+  ...over,
+});
+
+describe("splitJudgeSearchName", () => {
+  it("needs a first and last name", () => {
+    expect(splitJudgeSearchName("")).toBeNull();
+    expect(splitJudgeSearchName("Sam")).toBeNull();
+    expect(splitJudgeSearchName("  Sam   Lee  ")).toEqual({ first: "Sam", last: "Lee" });
+    expect(splitJudgeSearchName("Sam Middle Lee")).toEqual({ first: "Sam", last: "Middle Lee" });
+  });
+});
 
 describe("tabroomJudgeMenuGroups", () => {
   it("builds Judging and Your Account links without person_id when unknown", () => {
@@ -45,7 +94,7 @@ describe("tabroomJudgeMenuGroups", () => {
 });
 
 describe("TournamentJudgeMenu", () => {
-  it("opens a dropdown of Judging and Your Account Tabroom links", async () => {
+  it("opens a dropdown with Judge Lookup plus Judging and Your Account Tabroom links", async () => {
     const el = await render(<TournamentJudgeMenu personId={26827} loadPersonId={false} />);
     expect(trigger(el).getAttribute("aria-expanded")).toBe("false");
     expect(panel()).toBeNull();
@@ -53,14 +102,41 @@ describe("TournamentJudgeMenu", () => {
     await click(trigger(el));
     expect(trigger(el).getAttribute("aria-expanded")).toBe("true");
     expect(trigger(el).getAttribute("aria-controls")).toBe(panel()!.id);
-    expect(headings()).toEqual(["Judging", "Your Account"]);
+    expect(headings()).toEqual(["Judge Lookup", "Judging", "Your Account"]);
+    expect(panel()!.querySelector("[data-judge-lookup-search]")).not.toBeNull();
 
     const links = hrefs();
     expect(links).toContainEqual(["Upcoming", "https://www.tabroom.com/user/judge/index.mhtml"]);
     expect(links).toContainEqual(["History", "https://www.tabroom.com/user/judge/history.mhtml?person_id=26827"]);
     expect(links).toContainEqual(["Offer Hired Judging", "https://www.tabroom.com/user/judge/hire.mhtml?person_id=26827"]);
     expect(links).toContainEqual(["Link your account to a competitor", "https://www.tabroom.com/user/student/search.mhtml"]);
-    expect(panel()!.querySelector("a")?.getAttribute("target")).toBe("_blank");
+    expect(panel()!.querySelector('a[href*="tabroom.com"]')?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("looks a judge up by name and shows a compact Tabroom card", async () => {
+    const lookupJudgeProfile = vi.fn(async () => sampleProfile());
+    const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} lookupJudgeProfile={lookupJudgeProfile} />);
+    await click(trigger(el));
+    await typeInto(panel()!.querySelector('input[aria-label="Search judge by name"]')!, "Sam Lee");
+    await click(panel()!.querySelector('button[aria-label="Look up judge"]')!);
+    await settle(10);
+    expect(lookupJudgeProfile).toHaveBeenCalledWith({ personId: null, first: "Sam", last: "Lee" });
+    const card = panel()!.querySelector("[data-judge-lookup]")!;
+    expect(text(card)).toContain("Sam Lee");
+    expect(text(card)).toContain("6y judging");
+    expect(text(card)).toContain("2 rounds");
+    expect(card.querySelector("[data-judge-paradigm-excerpt]")?.textContent).toContain("Tech over truth");
+    expect(card.querySelector("[data-judge-aff-neg]")?.textContent).toMatch(/Aff/);
+  });
+
+  it("asks for a first and last name before searching", async () => {
+    const lookupJudgeProfile = vi.fn(async () => null);
+    const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} lookupJudgeProfile={lookupJudgeProfile} />);
+    await click(trigger(el));
+    await typeInto(panel()!.querySelector('input[aria-label="Search judge by name"]')!, "Sam");
+    await click(panel()!.querySelector('button[aria-label="Look up judge"]')!);
+    expect(lookupJudgeProfile).not.toHaveBeenCalled();
+    expect(text(panel()!)).toContain("Enter a first and last name.");
   });
 
   it("portals the menu to document.body so a toolbar overflow clip cannot hide it", async () => {
@@ -81,7 +157,7 @@ describe("TournamentJudgeMenu", () => {
   it("keeps menu links clickable without closing on their pointerdown", async () => {
     const el = await render(<TournamentJudgeMenu personId={null} loadPersonId={false} />);
     await click(trigger(el));
-    const link = panel()!.querySelector("a")!;
+    const link = panel()!.querySelector('a[href*="tabroom.com"]')!;
     await act(async () => {
       link.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     });

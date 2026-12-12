@@ -4,6 +4,7 @@ export { UpcomingTournamentsPage, HostedTournamentButton } from "./pages/Upcomin
 export {
   TournamentJudgeMenu,
   tabroomJudgeMenuGroups,
+  splitJudgeSearchName,
   type JudgeMenuGroup,
   type JudgeMenuLink,
 } from "./TournamentJudgeMenu";
@@ -56,8 +57,10 @@ export {
   type TeamRatingQuery,
 } from "./enrichment";
 export { JudgeProfileView, type JudgeProfileViewProps } from "./JudgeProfileView";
+export { JudgeLookupCard, type JudgeLookupCardProps } from "./JudgeLookupCard";
 export {
   summarizeJudgeRecord,
+  paradigmExcerpt,
   type JudgeCertification,
   type JudgeProfile,
   type JudgeProfileSource,
