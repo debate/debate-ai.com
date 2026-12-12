@@ -10,8 +10,8 @@
  *   Research (h1, expandable) -> tool links (including Topics)
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
- *   Learning (h1) -> News & Forums first, then Strategy Lectures, Overview
- *     Home and the docs tree (`DocsNavTree`)
+ *   Learning (h1) -> News & Forums first, then Strategy Lectures, Homepage
+ *     and the docs tree (`DocsNavTree`)
  *
  * Round Videos is every format's round videos in one listing, with the
  * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
@@ -151,7 +151,7 @@ export function VideoSidebarTree({
 
       <ToolNavTree expandedSectionIds={expandedSectionIds} onToggleSection={toggleSection} />
 
-      {/* News & Forums first, then Strategy Lectures, Overview Home and the
+      {/* News & Forums first, then Strategy Lectures, Homepage and the
           docs tree; on /docs the docs layout portals its own tree in below
           the column. */}
       <DocsNavTree

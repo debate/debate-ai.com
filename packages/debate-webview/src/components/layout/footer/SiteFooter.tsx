@@ -113,7 +113,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 /**
  * Learning, the footer's last column: Introduction at `/docs`, then the
  * sidebar's pinned Learning rows (News & Forums first, then Strategy Lectures;
- * Overview Home is printed here as "Debate AI Journal" at `/journal`). The
+ * Homepage is printed here as "Debate AI Journal" at `/journal`). The
  * sidebar's Learning section does not list Introduction; that row stays here.
  * After those come the docs tree's top-level folders, Learning Resources, Help
  * Guide and Topics. A docs folder has no page of its own, so each of those
@@ -125,7 +125,7 @@ const JOURNAL_HREF = "/journal";
 const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
   { href: "/docs", label: "Introduction", icon: BookOpen, hardNavigate: true },
   ...LEARNING_LINKS.map((link) => {
-    const journal = link.href === "/practice/features" && link.title === "Overview Home";
+    const journal = link.href === "/practice/features" && link.title === "Homepage";
     const href = journal ? JOURNAL_HREF : link.href;
     return {
       href,

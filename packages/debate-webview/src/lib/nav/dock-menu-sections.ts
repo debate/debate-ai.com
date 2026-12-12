@@ -65,7 +65,7 @@ export interface DockMenuSection {
  * One submenu per sidebar section, in tree order: Debates (library rows plus
  * the former Debates tools), then the tool sections, then Learning.
  * Learning's docs pages are loaded at runtime, so this submenu carries only
- * the pinned links (News & Forums, Strategy Lectures, Overview Home) and the
+ * the pinned links (News & Forums, Strategy Lectures, Homepage) and the
  * two reference pages, Formats & Rules and Glossary, which the docs tree
  * lists under Argument Overviews.
  */

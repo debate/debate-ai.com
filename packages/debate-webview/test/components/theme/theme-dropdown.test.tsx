@@ -75,8 +75,8 @@ describe("useThemeState", () => {
   it("starts on the default theme class when nothing is saved", async () => {
     const { result } = await mountHook();
     expect(result.current.mounted).toBe(true);
-    expect(result.current.colorTheme).toBe("new-york");
-    expect(document.documentElement.classList.contains("theme-new-york")).toBe(true);
+    expect(result.current.colorTheme).toBe("nature");
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(true);
   });
 
   it("restores a saved theme and ignores an unknown one", async () => {
@@ -89,7 +89,7 @@ describe("useThemeState", () => {
     document.documentElement.className = "";
     localStorage.setItem("color-theme", "no-such-theme");
     const second = await mountHook();
-    expect(second.result.current.colorTheme).toBe("new-york");
+    expect(second.result.current.colorTheme).toBe("nature");
   });
 
   it("adopts the account's theme and mode when they differ from this device", async () => {
@@ -105,13 +105,13 @@ describe("useThemeState", () => {
   it("ignores invalid values from the account and survives a failed load", async () => {
     mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "bogus", themeMode: "sepia" });
     const { result } = await mountHook();
-    expect(result.current.colorTheme).toBe("new-york");
+    expect(result.current.colorTheme).toBe("nature");
     expect(mocks.setTheme).not.toHaveBeenCalled();
     await rendered!.unmount();
 
     mocks.fetchUserSettings.mockRejectedValue(new Error("offline"));
     const again = await mountHook();
-    expect(again.result.current.colorTheme).toBe("new-york");
+    expect(again.result.current.colorTheme).toBe("nature");
   });
 
   it("picks a theme: saves locally, swaps the root class, and does not sync when signed out", async () => {
@@ -120,15 +120,15 @@ describe("useThemeState", () => {
     expect(result.current.colorTheme).toBe("bubblegum");
     expect(localStorage.getItem("color-theme")).toBe("bubblegum");
     expect(document.documentElement.classList.contains("theme-bubblegum")).toBe(true);
-    expect(document.documentElement.classList.contains("theme-new-york")).toBe(false);
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(false);
     expect(mocks.saveUserSettings).not.toHaveBeenCalled();
   });
 
   it("syncs a picked theme to the account when signed in, resetting the font if one was overridden", async () => {
     mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     const { result } = await mountHook();
-    await flush(() => result.current.handleThemeChange("nature"));
-    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: "nature" });
+    await flush(() => result.current.handleThemeChange("new-york"));
+    expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ colorTheme: "new-york" });
 
     mocks.resetFontFamilyToTheme.mockReturnValue(true);
     await flush(() => result.current.handleThemeChange("twitter"));
@@ -139,8 +139,8 @@ describe("useThemeState", () => {
     mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "modern-minimal", themeMode: "light" });
     mocks.saveUserSettings.mockRejectedValue(new Error("500"));
     const { result } = await mountHook();
-    await flush(() => result.current.handleThemeChange("nature"));
-    expect(result.current.colorTheme).toBe("nature");
+    await flush(() => result.current.handleThemeChange("new-york"));
+    expect(result.current.colorTheme).toBe("new-york");
   });
 
   it("previews a theme and restores the chosen one when the preview ends", async () => {
@@ -149,7 +149,7 @@ describe("useThemeState", () => {
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(true);
     await flush(() => result.current.handlePreviewEnd());
     expect(document.documentElement.classList.contains("theme-cyberpunk")).toBe(false);
-    expect(document.documentElement.classList.contains("theme-new-york")).toBe(true);
+    expect(document.documentElement.classList.contains("theme-nature")).toBe(true);
   });
 
   it("keeps a committed theme when a stale handler ends the preview afterwards", async () => {

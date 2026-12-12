@@ -79,21 +79,21 @@ describe("SiteFooter", () => {
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
     expect(learning).toContain('href="/journal" target="_self"');
-    expect(learning).not.toContain("Overview Home");
+    expect(learning).not.toContain("Homepage");
     expect(learning).not.toContain('href="/practice/features"');
     expect(learning).not.toContain('target="_blank"');
   });
 
-  it("replaces the Overview Home row with Debate AI Journal after Strategy Lectures", () => {
-    // The sidebar pins News & Forums, Strategy Lectures, then Overview Home;
-    // the footer keeps those and prints Overview Home as Debate AI Journal.
+  it("replaces the Homepage row with Debate AI Journal after Strategy Lectures", () => {
+    // The sidebar pins News & Forums, Strategy Lectures, then Homepage;
+    // the footer keeps those and prints Homepage as Debate AI Journal.
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(learning).toMatch(/<a [^>]*href="\/news"[^>]*>[\s\S]*News &amp; Forums<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/lectures"[^>]*>[\s\S]*Strategy Lectures<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>[\s\S]*Debate AI Journal<\/a>/);
     expect(learning).toContain('href="/journal" target="_self"');
     expect(html.match(/Debate AI Journal/g)).toHaveLength(1);
-    expect(html).not.toContain("Overview Home");
+    expect(html).not.toContain("Homepage");
     expect(html).not.toContain("Journal of Argument Intelligence");
     const journal = learning.match(/<a [^>]*href="\/journal"[^>]*>/)?.[0] ?? "";
     expect(journal).toContain("text-sm");
