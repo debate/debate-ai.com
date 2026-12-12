@@ -121,7 +121,7 @@ describe("ToolNavTree sectionIds", () => {
 
   it("does not render Debates; those links live under VideoSidebarTree", () => {
     const html = render({});
-    expect(html).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>Debate<\/h1>/);
     expect(html).not.toContain("/rank");
     expect(html).not.toContain("/practice/predictions");
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((link) => link.href)).toEqual([

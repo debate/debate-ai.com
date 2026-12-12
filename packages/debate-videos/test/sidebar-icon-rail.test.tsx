@@ -117,7 +117,7 @@ describe("SidebarIconRail", () => {
   it("opens no flyout until an icon is hovered or focused", async () => {
     const container = await render();
     expect(container.querySelectorAll("nav[aria-label] nav")).toHaveLength(0);
-    expect(button(container, "Debates").getAttribute("aria-expanded")).toBe("false");
+    expect(button(container, "Debate").getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -144,21 +144,21 @@ describe("SidebarIconRail flyout", () => {
 
   it("opens on keyboard focus and lets Tab reach its links without closing", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Debates"));
-    const menu = flyout(container, "Debates")!;
+    await focusKeyboard(button(container, "Debate"));
+    const menu = flyout(container, "Debate")!;
     expect(menu).not.toBeNull();
 
     const first = menu.querySelector("a")!;
     await focusKeyboard(first);
-    expect(flyout(container, "Debates")).not.toBeNull();
+    expect(flyout(container, "Debate")).not.toBeNull();
   });
 
   it("labels the open flyout in small caps with compact row padding", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Debates"));
-    const menu = flyout(container, "Debates")!;
+    await focusKeyboard(button(container, "Debate"));
+    const menu = flyout(container, "Debate")!;
     const label = menu.querySelector("p");
-    expect(label?.textContent).toBe("Debates");
+    expect(label?.textContent).toBe("Debate");
     expect(label?.className).toContain("[font-variant:small-caps]");
     expect(menu.querySelector("a")?.className).toMatch(/py-1/);
     expect(menu.querySelector("a")?.className).not.toMatch(/py-1\.5/);
@@ -166,63 +166,63 @@ describe("SidebarIconRail flyout", () => {
 
   it("closes on Escape and hands focus back to the icon", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Debates"));
-    const first = flyout(container, "Debates")!.querySelector("a")!;
+    await focusKeyboard(button(container, "Debate"));
+    const first = flyout(container, "Debate")!.querySelector("a")!;
     await focusKeyboard(first);
 
     await flush(() => {
       first.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    expect(flyout(container, "Debates")).toBeNull();
-    expect(document.activeElement).toBe(button(container, "Debates"));
+    expect(flyout(container, "Debate")).toBeNull();
+    expect(document.activeElement).toBe(button(container, "Debate"));
   });
 
   it("closes when focus moves out of the item", async () => {
     const container = await render();
-    await focusKeyboard(button(container, "Debates"));
-    expect(flyout(container, "Debates")).not.toBeNull();
+    await focusKeyboard(button(container, "Debate"));
+    expect(flyout(container, "Debate")).not.toBeNull();
     await focusKeyboard(button(container, sections[1].title));
-    expect(flyout(container, "Debates")).toBeNull();
+    expect(flyout(container, "Debate")).toBeNull();
   });
 
   it("lingers briefly after the pointer leaves, and stays if it comes back", async () => {
     vi.useFakeTimers();
     const container = await render();
-    const icon = button(container, "Debates");
+    const icon = button(container, "Debate");
     await enter(icon);
     await leave(icon);
-    expect(flyout(container, "Debates")).not.toBeNull();
+    expect(flyout(container, "Debate")).not.toBeNull();
 
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS - 10));
     await enter(icon);
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS * 2));
-    expect(flyout(container, "Debates")).not.toBeNull();
+    expect(flyout(container, "Debate")).not.toBeNull();
 
     await leave(icon);
     await flush(() => vi.advanceTimersByTime(RAIL_FLYOUT_CLOSE_DELAY_MS + 10));
-    expect(flyout(container, "Debates")).toBeNull();
+    expect(flyout(container, "Debate")).toBeNull();
   });
 
   it("opens on click too, for pointers that cannot hover", async () => {
     const container = await render();
-    await click(button(container, "Debates"));
-    expect(flyout(container, "Debates")).not.toBeNull();
+    await click(button(container, "Debate"));
+    expect(flyout(container, "Debate")).not.toBeNull();
   });
 
   it("closes when the route changes", async () => {
     const container = await render();
-    await enter(button(container, "Debates"));
-    expect(flyout(container, "Debates")).not.toBeNull();
+    await enter(button(container, "Debate"));
+    expect(flyout(container, "Debate")).not.toBeNull();
 
     nav.pathname = "/videos/goat";
     await view!.rerender(<SidebarIconRail />);
-    expect(flyout(container, "Debates")).toBeNull();
+    expect(flyout(container, "Debate")).toBeNull();
   });
 
   it("opens the docs home with a plain page-load link under Learning", async () => {
     const container = await render();
-    await enter(button(container, "Learning"));
-    const docs = [...flyout(container, "Learning")!.querySelectorAll("a")].find(
+    await enter(button(container, "Learn"));
+    const docs = [...flyout(container, "Learn")!.querySelectorAll("a")].find(
       (a) => a.getAttribute("href") === "/docs",
     )!;
     expect(docs.textContent).toBe("Documentation");
@@ -247,7 +247,7 @@ describe("SidebarIconRail active section", () => {
   it("highlights Learning on the docs", async () => {
     nav.pathname = "/docs/features";
     const container = await render();
-    expect(button(container, "Learning").getAttribute("aria-current")).toBe("true");
+    expect(button(container, "Learn").getAttribute("aria-current")).toBe("true");
     expect(LEARNING_SECTION_ID).toBe("learning");
   });
 
@@ -260,8 +260,8 @@ describe("SidebarIconRail active section", () => {
   it("marks the current link in an open flyout", async () => {
     nav.pathname = "/tournament";
     const container = await render();
-    await enter(button(container, "Debates"));
-    const current = flyout(container, "Debates")!.querySelectorAll('a[aria-current="page"]');
+    await enter(button(container, "Debate"));
+    const current = flyout(container, "Debate")!.querySelectorAll('a[aria-current="page"]');
     expect([...current].map((a) => a.getAttribute("href"))).toEqual(["/tournament"]);
   });
 });

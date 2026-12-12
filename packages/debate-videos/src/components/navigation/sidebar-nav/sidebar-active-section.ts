@@ -21,7 +21,7 @@ import {
 export const VIDEOS_SECTION_ID = "videos";
 
 /** User-facing title of the merged Videos+Debates sidebar section. */
-export const VIDEOS_SECTION_TITLE = "Debates";
+export const VIDEOS_SECTION_TITLE = "Debate";
 
 /** Matches a route against a link, counting nested paths as that link's. */
 function matchesHref(href: string, pathname: string): boolean {

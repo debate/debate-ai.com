@@ -219,6 +219,13 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
 ];
 
 /**
+ * User-facing title of the Learning sidebar section. The section id stays
+ * `learning` ({@link LEARNING_SECTION_ID} in `sidebar-rail-sections`); only
+ * this label is shown in the tree, icon rail, dock menu, and footer.
+ */
+export const LEARNING_SECTION_TITLE = "Learn";
+
+/**
  * Pinned at the top of the sidebar's Learning section, above the rest of the
  * docs tree. Learning is that docs tree (`DocsNavTree`, and the `/docs` portal
  * that replaces it on `/docs`), not one of {@link SIDEBAR_TOOL_SECTIONS}, so

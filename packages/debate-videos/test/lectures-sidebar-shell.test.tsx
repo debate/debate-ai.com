@@ -103,7 +103,7 @@ describe("the md:hidden block, which is what a phone sees", () => {
     const mobile = mobileMarkup();
     // Debates rows live under Debates in the desktop tree; on a phone those
     // rows live in the dock Settings menu, not this ToolNavTree.
-    expect(mobile).not.toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(mobile).not.toMatch(/<h1[^>]*>Debate<\/h1>/);
     expect(mobile).toMatch(/<h1[^>]*>Research<\/h1>/);
     expect(mobile).toMatch(
       /<a[^>]*aria-expanded="false"[^>]*>(?:(?!<\/a>)[\s\S])*<h1[^>]*>Research<\/h1>/,

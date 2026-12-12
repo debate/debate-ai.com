@@ -58,6 +58,7 @@ import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
 import {
   FOOTER_LINKS,
   LEARNING_LINKS,
+  LEARNING_SECTION_TITLE,
   SIDEBAR_TOOL_SECTIONS,
   SIDEBAR_VIDEO_LINKS,
   VIDEOS_SECTION_DEBATE_LINKS,
@@ -187,7 +188,7 @@ const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] =
       icon: tool.icon,
     })),
   })),
-  { title: "Learning", href: "/docs", links: LEARNING_FOOTER_LINKS },
+  { title: LEARNING_SECTION_TITLE, href: "/docs", links: LEARNING_FOOTER_LINKS },
 ];
 
 /**
