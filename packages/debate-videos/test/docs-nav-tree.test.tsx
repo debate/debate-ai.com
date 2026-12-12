@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview The sidebar's "Learning" section: open on arrival, expanded to
+ * @fileoverview The sidebar's "Learn" section: open on arrival, expanded to
  * the second level (top-level folders open, deeper ones shut), every docs
  * page a full page load, a failed load retried on reopen, and nothing on
  * /docs, where the docs layout portals its own tree in.
@@ -93,7 +93,7 @@ describe("DocsNavTree", () => {
     const features = text.indexOf("Homepage");
     const overviews = text.indexOf("Argument Overviews");
     const docsFeatures = text.indexOf("Help Guide");
-    expect(text).toContain("Learning");
+    expect(text).toContain("Learn");
     expect(text).not.toContain("Introduction");
     expect(lectures).toBeGreaterThanOrEqual(0);
     expect(features).toBeGreaterThan(lectures);

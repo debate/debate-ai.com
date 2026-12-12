@@ -34,7 +34,7 @@ describe("LibrarySidebarTree", () => {
   const html = renderToStaticMarkup(createElement(LibrarySidebarTree));
 
   it("carries the video library's sections on a tool page", () => {
-    expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Debate<\/h1>/);
     expect(html).toContain('href="/videos/rounds"');
     expect(html).toContain("Lectures");
   });

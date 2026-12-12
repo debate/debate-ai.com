@@ -32,6 +32,7 @@ import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react"
 import { VIDEOS_SECTION_TITLE } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-active-section"
 import {
   ALL_LEARNING_LINKS,
+  LEARNING_SECTION_TITLE,
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections"
@@ -95,7 +96,7 @@ export const SIDEBAR_MENU_SECTIONS: DockMenuSection[] = [
   })),
   {
     id: "learning",
-    title: "Learning",
+    title: LEARNING_SECTION_TITLE,
     icon: BookOpen,
     links: ALL_LEARNING_LINKS.map(({ href, title, icon, reloadDocument }) => ({
       href,

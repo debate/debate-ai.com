@@ -40,7 +40,7 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
-  it("lists News, Lectures, Homepage, Formats & Rules and Glossary under Learning, in that order", () => {
+  it("lists News, Lectures, Homepage, Formats & Rules and Glossary under Learn, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
       ["News", "/news"],
@@ -67,9 +67,9 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     }
   })
 
-  it("lists the former Debates tools under Debates, Watch Debates first", () => {
+  it("lists the former Debates tools under Debate, Watch Debates first", () => {
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
-    expect(videos.title).toBe("Debates")
+    expect(videos.title).toBe("Debate")
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
       ...SIDEBAR_VIDEO_LINKS.map((link) => [link.title, link.href]),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),

@@ -26,7 +26,12 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import { TreeItem } from "./TreeItem";
-import { ALL_LEARNING_LINKS, LEARNING_LINKS, matchesLearningLink } from "./sidebar-tool-sections";
+import {
+  ALL_LEARNING_LINKS,
+  LEARNING_LINKS,
+  LEARNING_SECTION_TITLE,
+  matchesLearningLink,
+} from "./sidebar-tool-sections";
 
 /** Where the app serves the docs' page tree (`app/docs/api/docs-tree`). */
 export const DOCS_TREE_URL = "/docs/api/docs-tree";
@@ -118,7 +123,7 @@ export function DocsNavTree({
   return (
     <TreeItem
       level={1}
-      title="Learning"
+      title={LEARNING_SECTION_TITLE}
       icon={BookOpen}
       sectionHref={DOCS_HOME_URL}
       expanded={expanded}

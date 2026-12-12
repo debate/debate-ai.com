@@ -22,6 +22,7 @@ import {
 } from "./sidebar-active-section";
 import {
   ALL_LEARNING_LINKS,
+  LEARNING_SECTION_TITLE,
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,
   matchesLearningLink,
@@ -81,7 +82,7 @@ export function getSidebarRailSections(): SidebarRailSection[] {
     })),
     {
       id: LEARNING_SECTION_ID,
-      title: "Learning",
+      title: LEARNING_SECTION_TITLE,
       icon: BookOpen,
       links: [
         ...ALL_LEARNING_LINKS,

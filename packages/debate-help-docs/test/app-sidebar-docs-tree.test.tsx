@@ -24,6 +24,7 @@ vi.mock("next/link", () => ({
 }))
 
 vi.mock("@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections", () => ({
+  LEARNING_SECTION_TITLE: "Learn",
   LEARNING_LINKS: [{ href: "/practice/features", title: "Homepage", icon: () => null }],
   matchesLearningLink: () => false,
 }))
@@ -68,7 +69,7 @@ describe("AppSidebarDocsTree", () => {
     })
 
     expect(slot.querySelector('nav[aria-label="Docs"]')).not.toBeNull()
-    expect(slot.textContent).toContain("Learning")
+    expect(slot.textContent).toContain("Learn")
     expect(slot.textContent).toContain("Timers")
     expect(slot.textContent).not.toContain("Introduction")
   })
@@ -86,7 +87,7 @@ describe("AppSidebarDocsTree", () => {
     })
 
     expect(slot.querySelector('nav[aria-label="Docs"]')).not.toBeNull()
-    expect(slot.textContent).toContain("Learning")
+    expect(slot.textContent).toContain("Learn")
     expect(slot.textContent).toContain("Homepage")
   })
 })

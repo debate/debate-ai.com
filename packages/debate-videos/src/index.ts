@@ -167,6 +167,7 @@ export { SidebarIconRail, type SidebarIconRailProps } from "./components/navigat
 export {
   getSidebarRailSections,
   railSectionForPath,
+  LEARNING_SECTION_ID,
   type SidebarRailLink,
   type SidebarRailSection,
 } from "./components/navigation/sidebar-nav/sidebar-rail-sections"
@@ -410,6 +411,7 @@ export {
 export {
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,
+  LEARNING_SECTION_TITLE,
   LEARNING_LINKS,
   REFERENCE_DOC_LINKS,
   ALL_LEARNING_LINKS,
