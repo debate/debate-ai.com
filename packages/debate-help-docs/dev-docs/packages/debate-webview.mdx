@@ -147,19 +147,34 @@ Standings links its `?export=sql&key=tournamentResults` table
 `?export=kind&kind=wordCountRounds` / `speeches` (`TOOL_KIND_EXPORT_KEYS`); the
 route's `exportOwnSavedKind` writes Export all's shape with only that list
 (`{ exportedAt, <kind>, truncated, limitPerKind }`), so Restore reads it back,
-and 400s for anything not in `ITEM_KINDS`. The app's
-`saved-data-tool-storage.test.ts` fails when a tool owning a `SAVED_DATA_KINDS`
-or `SAVED_SQL_TOOLS` entry would get a download that leaves those rows out, or
-when that tool owns a second SQL list besides the one it links.
+and 400s for anything not in `ITEM_KINDS`. A synced tool that also keeps SQL
+rows (`TOOL_SQL_BUNDLE_KEYS`: the Reason Editor, `/debate`, Practice vs AI, AI
+Judge Decision, `/research`, `/coaching/outcomes`, the cards hub's best-card
+comments) adds one `kind` param per work kind and one `table` param per
+`SAVED_SQL_TOOLS` table to its `?export=tool` link; pages showing the same
+collections (`/research/agents`, `/research/cards/scoring`…) get the same
+bundle. The route's `exportOwnToolBundle` writes one file with Export all's
+`toolRecords`, kind lists and `moreSavedWork` parts for just those keys (each
+list identical to Export all's), so Restore reads it back, and 400s when any
+kind or table is unknown. The app's `saved-data-tool-storage.test.ts` fails
+when a tool owning a `SAVED_DATA_KINDS` or `SAVED_SQL_TOOLS` entry would get a
+download that leaves any SQL list of its page out, or when a bundle names a
+kind or table another page owns.
 
 Known gaps:
 
 - Restore doesn't write topic-board notes, rebuttal drills or online debates
   back (shared/live records; the server skips them).
-- No header download for tools that keep SQL rows beside their synced
-  collections (`TOOLS_WITH_UNEXPORTED_SQL`, `TOOL_SQL_ALONGSIDE`), nor for SQL
-  tools with several lists or no exporter (`/practice/debates`, contacts,
-  notifications, predictions, the file market).
+- No header download for SQL tools with several lists or no exporter
+  (`/practice/debates`, contacts, notifications, predictions, the file market).
+  Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
+  with storage, so they are only in Export all.
+- The Reason Editor and `/debate` have a bundle (`toolDataExportHref` returns
+  their link) but no `ToolPageHeader`, so nothing shows it yet; their editors'
+  own menus could mount `ToolDataDownloadLink`.
+- A bundle link names every collection, kind and table in the query string;
+  Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
+  more collections would want a server-side tool key instead.
 
 ## Starred and recently opened tools
 

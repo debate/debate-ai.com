@@ -2,18 +2,21 @@
  * @fileoverview Which tool pages offer a header **Download** of what they saved
  * to the account (`toolDataExportHref`): synced tools get every collection they
  * own in one file, a SQL tool only its mapped "More saved work" table or work
- * kind, and a tool that keeps other data in SQL gets nothing.
+ * kind, a synced tool that also keeps SQL rows its collections plus those
+ * kinds and tables (`TOOL_SQL_BUNDLE_KEYS`), and a tool with SQL rows no
+ * bundle covers gets nothing.
  */
 import { describe, expect, it } from "vitest"
 
 import {
   SAVED_DATA_EXPORT_PATH,
   TOOL_KIND_EXPORT_KEYS,
+  TOOL_SQL_BUNDLE_KEYS,
   TOOL_SQL_EXPORT_KEYS,
   TOOLS_WITH_UNEXPORTED_SQL,
   toolDataExportHref,
 } from "../../../src/lib/tools/tool-data-export"
-import { resolveToolStorage } from "../../../src/lib/tools/tool-storage"
+import { TOOL_SQL_ALONGSIDE, resolveToolStorage } from "../../../src/lib/tools/tool-storage"
 import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups"
 
 const params = (link: string | null) => new URL(link!, "http://localhost").searchParams
@@ -65,21 +68,45 @@ describe("toolDataExportHref", () => {
     }
   })
 
-  it("offers nothing for a synced tool whose main items live in its own SQL table", () => {
-    for (const href of ["/reason-editor", "/practice/versus-ai", "/practice/judge-decision", "/debate"]) {
-      expect(toolDataExportHref(href, "x"), href).toBeNull()
+  it("adds the SQL work kinds of a tool whose main items live in its own SQL table", () => {
+    const cases: Record<string, string[]> = {
+      "/reason-editor": ["docs"],
+      "/practice/versus-ai": ["practiceRounds"],
+      "/practice/judge-decision": ["judgeDecisions"],
+      "/debate": ["flows", "rounds"],
+    }
+    for (const [href, kinds] of Object.entries(cases)) {
+      const link = toolDataExportHref(href, "x")
+      expect(params(link).get("export"), href).toBe("tool")
+      expect(params(link).getAll("kind"), href).toEqual(kinds)
+      const storage = resolveToolStorage(href)
+      expect(params(link).getAll("collection"), href).toEqual(storage?.kind === "synced" ? storage.collections : [])
+    }
+    expect(params(toolDataExportHref("/reason-editor")).getAll("table")).toEqual(["quickCards", "learnDecks", "learnCards"])
+  })
+
+  it("adds a tool's More saved work tables, and gives pages sharing its collections the same file", () => {
+    const research = toolDataExportHref("/research", "Prep")
+    expect(params(research).getAll("table")).toEqual(["roundPairings", "strategyRecommendations", "coachMaterials", "sprintSessions"])
+    expect(params(research).has("kind")).toBe(false)
+    for (const href of ["/research?section=level", "/research/agents", "/research?section=ai-coach"]) {
+      expect(params(toolDataExportHref(href, "Prep")).toString(), href).toBe(params(research).toString())
+    }
+    expect(params(toolDataExportHref("/coaching/outcomes")).getAll("table")).toEqual(["counselPanelAssessments"])
+    expect(params(toolDataExportHref("/research/cards/scoring")).getAll("table")).toEqual(["dailyBestCardComments"])
+  })
+
+  it("only bundles synced tools, and covers every tool whose main items live in SQL", () => {
+    for (const href of Object.keys(TOOL_SQL_BUNDLE_KEYS)) {
+      expect(resolveToolStorage(href)?.kind, href).toBe("synced")
+    }
+    for (const href of Object.keys(TOOL_SQL_ALONGSIDE)) {
+      expect(TOOL_SQL_BUNDLE_KEYS[href]?.kinds?.length, href).toBeGreaterThan(0)
     }
   })
 
-  it("offers nothing for a tool with a More saved work table, nor for pages sharing its collections", () => {
-    for (const href of [
-      ...TOOLS_WITH_UNEXPORTED_SQL,
-      "/research?section=level",
-      "/research/agents",
-      "/research?section=ai-coach",
-      "/coaching/outcomes",
-      "/research/cards/scoring",
-    ]) {
+  it("offers nothing for a tool whose SQL rows no bundle covers", () => {
+    for (const href of TOOLS_WITH_UNEXPORTED_SQL) {
       expect(toolDataExportHref(href, "x"), href).toBeNull()
     }
   })

@@ -743,7 +743,6 @@ export async function exportOwnSqlTool(
   return { filename: `moreSavedWork-${slug(key)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
-/** Every row of every kind of the caller's work, with full content, plus their synced tool data, "More saved work" tables and account settings, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
 /** Every export document of one kind (a page at a time, up to `maxPerKind`), and whether more rows were left out. */
 async function collectKindDocs(db: AccountDB, userId: string, kind: ItemKind, maxPerKind: number): Promise<{ docs: unknown[]; truncated: boolean }> {
   const docs: unknown[] = [];
@@ -771,6 +770,75 @@ export async function exportOwnSavedKind(db: AccountDB, userId: string, kind: It
   return { filename: `${kind}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
+/** What one tool keeps in the account: its synced collections, its work kinds and its "More saved work" tables. */
+export interface ToolBundleKeys {
+  collections?: readonly string[];
+  kinds?: readonly string[];
+  tables?: readonly string[];
+}
+
+/**
+ * Everything one tool keeps in the account as one file, for the header
+ * **Download** of a tool whose data is split between synced collections and
+ * SQL rows (the Reason Editor's documents and flashcards, Practice vs AI's
+ * debates, Prep's briefings…; `TOOL_SQL_BUNDLE_KEYS` in `debate-webview`).
+ * The file uses Export all's shape with only the parts asked for:
+ * `toolRecords` / `toolRecordsTruncated` for collections, one list per work
+ * kind plus `truncated` / `limitPerKind`, and `moreSavedWork` /
+ * `moreSavedWorkTruncated` for tables, so **Restore** reads it back unchanged.
+ * Each list matches the same list in Export all. With collections only it is
+ * {@link exportOwnToolCollections}' file. Returns `null` when nothing is asked
+ * for or any key is unknown (not in `TOOL_RECORD_COLLECTIONS`, `ITEM_KINDS` or
+ * `SAVED_SQL_TOOLS`). Duplicate keys count once.
+ */
+export async function exportOwnToolBundle(
+  db: AccountDB,
+  userId: string,
+  keys: ToolBundleKeys,
+  now = new Date(),
+  name?: string,
+  maxPerKind = EXPORT_MAX_ITEMS,
+  maxToolRecords = EXPORT_MAX_TOOL_RECORDS,
+): Promise<SavedDataArchive | null> {
+  const collections = [...new Set(keys.collections ?? [])];
+  const kinds = [...new Set(keys.kinds ?? [])];
+  const tables = [...new Set(keys.tables ?? [])];
+  if (kinds.length === 0 && tables.length === 0) return exportOwnToolCollections(db, userId, collections, now, maxToolRecords, name);
+  if (collections.some((key) => !findToolRecordCollection(key))) return null;
+  if (kinds.some((kind) => !isItemKind(kind))) return null;
+  if (tables.some((key) => !SAVED_SQL_TOOLS.some((tool) => tool.key === key))) return null;
+  const file: Record<string, unknown> = { exportedAt: now.toISOString() };
+  if (collections.length > 0) {
+    const { toolRecords, truncated } = await exportOwnToolRecords(db, userId, maxToolRecords, collections.length === 1 ? collections[0] : collections);
+    file.toolRecords = Object.fromEntries(collections.map((key) => [key, toolRecords[key] ?? []]));
+    file.toolRecordsTruncated = truncated;
+  }
+  if (kinds.length > 0) {
+    const truncated: string[] = [];
+    for (const kind of kinds as ItemKind[]) {
+      const collected = await collectKindDocs(db, userId, kind, maxPerKind);
+      file[kind] = collected.docs;
+      if (collected.truncated) truncated.push(kind);
+    }
+    file.truncated = truncated;
+    file.limitPerKind = maxPerKind;
+  }
+  if (tables.length > 0) {
+    const moreSavedWork: Record<string, SqlToolExportRow[]> = {};
+    const truncated: string[] = [];
+    for (const key of tables) {
+      const one = await exportOwnSqlTools(db, userId, maxPerKind, key);
+      moreSavedWork[key] = one.moreSavedWork[key] ?? [];
+      truncated.push(...one.truncated);
+    }
+    file.moreSavedWork = moreSavedWork;
+    file.moreSavedWorkTruncated = truncated;
+  }
+  const label = name?.trim() ? name : [...collections, ...kinds, ...tables].join("-");
+  return { filename: `debate-ai-${slug(label)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
+}
+
+/** Every row of every kind of the caller's work, with full content, plus their synced tool data, "More saved work" tables and account settings, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
 export async function exportAllOwnSavedData(db: AccountDB, userId: string, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
   const archive: Record<string, unknown> = { exportedAt: now.toISOString() };
   const truncated: ItemKind[] = [];

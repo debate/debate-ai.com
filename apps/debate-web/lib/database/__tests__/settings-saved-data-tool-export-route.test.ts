@@ -4,7 +4,9 @@
  * required, unknown keys rejected, only the caller's records of that one
  * collection in the file, and the file restores through `POST`. Repeated
  * `collection` params (a tool page's header download for a tool that owns
- * several) give one file with a list per key, named by `name`.
+ * several) give one file with a list per key, named by `name`. A tool that
+ * also keeps SQL rows adds `kind` and `table` params: the same file then holds
+ * its work kinds and "More saved work" tables too, and restores as a whole.
  */
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -91,5 +93,59 @@ describe("GET /api/settings/saved-data?export=tool", () => {
   it("rejects the whole list when any collection is unknown", async () => {
     const res = await GET(new NextRequest("http://localhost/api/settings/saved-data?export=tool&collection=pinnedDebates&collection=retiredTool"));
     expect(res.status).toBe(400);
+  });
+
+  it("adds the tool's work kinds and tables to the file, only the caller's, and restores them all", async () => {
+    await db.insert(schema.documents).values([
+      { title: "Mine", userId: "user-1", content: "<p>case</p>" },
+      { title: "Theirs", userId: "user-2" },
+    ]);
+    const card = (id: string, front: string) => JSON.stringify({ id, type: "qa", front, back: "A." });
+    await db.insert(schema.savedLearnCards).values([
+      { userId: "user-1", clientId: "c1", data: card("c1", "Mine?") },
+      { userId: "user-2", clientId: "c9", data: card("c9", "Theirs?") },
+    ]);
+    const res = await GET(
+      new NextRequest(
+        "http://localhost/api/settings/saved-data?export=tool&collection=pinnedDebates&kind=docs&table=quickCards&table=learnCards&name=Reason%20Editor",
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="debate-ai-reason-editor-\d{4}-\d{2}-\d{2}\.json"$/);
+    const body = await res.text();
+    const file = JSON.parse(body);
+    expect(file.toolRecords).toEqual({ pinnedDebates: [pin("r1")] });
+    expect(file.docs.map((doc: { title: string }) => doc.title)).toEqual(["Mine"]);
+    expect(file.moreSavedWork.learnCards).toMatchObject([{ clientId: "c1", data: { front: "Mine?" } }]);
+    expect(file.moreSavedWork.quickCards).toEqual([]);
+    expect(body).not.toContain("Theirs");
+
+    await db.delete(schema.savedToolRecords);
+    await db.delete(schema.documents);
+    await db.delete(schema.savedLearnCards);
+    const restored = await POST(new NextRequest("http://localhost/api/settings/saved-data", { method: "POST", body }));
+    expect(restored.status).toBe(200);
+    const report = await restored.json();
+    expect(report.restoredToolRecords).toBe(1);
+    expect(report.restored.docs).toBe(1);
+    expect(report.restoredMoreSavedWork).toEqual({ learnCards: 1 });
+    expect(await db.select({ title: schema.documents.title, userId: schema.documents.userId }).from(schema.documents)).toEqual([
+      { title: "Mine", userId: "user-1" },
+    ]);
+  });
+
+  it("rejects an unknown kind or table, even beside a known collection", async () => {
+    for (const extra of ["kind=notAKind", "table=users", "kind=docs&table=users"]) {
+      const res = await GET(new NextRequest(`http://localhost/api/settings/saved-data?export=tool&collection=pinnedDebates&${extra}`));
+      expect(res.status, extra).toBe(400);
+    }
+  });
+
+  it("exports kinds alone, without any collection", async () => {
+    const res = await GET(new NextRequest("http://localhost/api/settings/saved-data?export=tool&kind=judgeDecisions"));
+    expect(res.status).toBe(200);
+    const file = await res.json();
+    expect(file.judgeDecisions).toEqual([]);
+    expect(file).not.toHaveProperty("toolRecords");
   });
 });

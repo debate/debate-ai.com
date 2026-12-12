@@ -6,7 +6,7 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedCustomOpponentPersonas, savedLearnCards, savedQuickCards, savedStrategyRecommendations, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
+import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolBundle, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -697,6 +697,86 @@ describe("exportOwnToolCollections", () => {
     expect((await exportOwnToolCollections(db, "a", ["pinnedDebates"], NOW, undefined, "  "))!.filename).toBe(
       "toolRecords-pinneddebates-2026-11-21.json",
     );
+  });
+});
+
+describe("exportOwnToolBundle", () => {
+  const NOW = new Date("2026-12-12T12:00:00.000Z");
+
+  it("returns null when nothing is asked for or any collection, kind or table is unknown", async () => {
+    const db = await freshDb();
+    expect(await exportOwnToolBundle(db, "a", {}, NOW)).toBeNull();
+    expect(await exportOwnToolBundle(db, "a", { collections: ["retiredTool"], kinds: ["docs"] }, NOW)).toBeNull();
+    expect(await exportOwnToolBundle(db, "a", { kinds: ["docs", "notAKind"] }, NOW)).toBeNull();
+    expect(await exportOwnToolBundle(db, "a", { kinds: ["docs"], tables: ["users"] }, NOW)).toBeNull();
+  });
+
+  it("is the collections-only file when no kind or table is asked for", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values({ userId: "a", collection: "pinnedDebates", clientId: "r1", data: "{}" });
+    const bundle = await exportOwnToolBundle(db, "a", { collections: ["pinnedDebates"] }, NOW, "Pins");
+    expect(bundle).toEqual(await exportOwnToolCollections(db, "a", ["pinnedDebates"], NOW, undefined, "Pins"));
+  });
+
+  it("holds the caller's collections, kinds and tables in one file, each matching Export all", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ word: "fiat" }) },
+      { userId: "b", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ word: "theirs" }) },
+    ]);
+    await db.insert(documents).values([
+      { title: "Mine", userId: "a" },
+      { title: "Theirs", userId: "b" },
+    ]);
+    await db.insert(savedQuickCards).values([
+      { userId: "a", clientId: "q1", data: JSON.stringify({ tag: "mine" }) },
+      { userId: "b", clientId: "q9", data: JSON.stringify({ tag: "theirs" }) },
+    ]);
+    const file = await exportOwnToolBundle(
+      db,
+      "a",
+      { collections: ["spellcheckDictionary"], kinds: ["docs", "docs"], tables: ["quickCards", "learnCards"] },
+      NOW,
+      "Reason Editor",
+    );
+    expect(file!.filename).toBe("debate-ai-reason-editor-2026-12-12.json");
+    const body = JSON.parse(file!.body);
+    expect(Object.keys(body)).toEqual([
+      "exportedAt",
+      "toolRecords",
+      "toolRecordsTruncated",
+      "docs",
+      "truncated",
+      "limitPerKind",
+      "moreSavedWork",
+      "moreSavedWorkTruncated",
+    ]);
+    expect(body.toolRecords).toEqual({ spellcheckDictionary: [{ word: "fiat" }] });
+    expect(body.docs.map((doc: { title: string }) => doc.title)).toEqual(["Mine"]);
+    expect(Object.keys(body.moreSavedWork)).toEqual(["quickCards", "learnCards"]);
+    expect(body.moreSavedWork.learnCards).toEqual([]);
+    expect(body.truncated).toEqual([]);
+    expect(body.moreSavedWorkTruncated).toEqual([]);
+    expect(file!.body).not.toContain("theirs");
+    expect(file!.body).not.toContain("Theirs");
+    const all = JSON.parse((await exportAllOwnSavedData(db, "a", NOW)).body);
+    expect(body.docs).toEqual(all.docs);
+    expect(body.moreSavedWork.quickCards).toEqual(all.moreSavedWork.quickCards);
+  });
+
+  it("leaves out parts not asked for, names the file after its keys, and flags cut-off lists", async () => {
+    const db = await freshDb();
+    await db.insert(savedJudgeDecisions).values([1, 2, 3].map((n) => ({ userId: "a", clientId: `d${n}`, roundId: `r${n}`, data: "{}" })));
+    await db.insert(savedQuickCards).values([1, 2, 3].map((n) => ({ userId: "a", clientId: `q${n}`, data: "{}" })));
+    const file = await exportOwnToolBundle(db, "a", { kinds: ["judgeDecisions"], tables: ["quickCards"] }, NOW, undefined, 2);
+    expect(file!.filename).toBe("debate-ai-judgedecisions-quickcards-2026-12-12.json");
+    const body = JSON.parse(file!.body);
+    expect(body).not.toHaveProperty("toolRecords");
+    expect(body.judgeDecisions).toHaveLength(2);
+    expect(body.truncated).toEqual(["judgeDecisions"]);
+    expect(body.limitPerKind).toBe(2);
+    expect(body.moreSavedWork.quickCards).toHaveLength(2);
+    expect(body.moreSavedWorkTruncated).toEqual(["quickCards"]);
   });
 });
 
