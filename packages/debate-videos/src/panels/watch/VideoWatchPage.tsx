@@ -75,6 +75,7 @@ import type { LinkedVideo } from "../../components/videos/watch/WatchAnalysisPan
 import { VideoListRows } from "../../components/videos/grid/VideoListRows"
 import { WatchQueuePanel } from "../../components/videos/watch/WatchQueuePanel"
 import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
+import { RelatedVideoCategoryTabs } from "../../components/videos/watch/RelatedVideoCategoryTabs"
 import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
@@ -120,6 +121,12 @@ import { WatchDecision } from "../../components/videos/watch/WatchDecision"
 import { SIDE_TEXT } from "../../components/videos/watch/JudgeVotes"
 import type { RoundDecisionJudge } from "../../lib/round-decision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
+import { useRelatedVideos } from "../../hooks/useRelatedVideos"
+import { useInfiniteScroll } from "../../hooks/useInfiniteScroll"
+import type {
+  RelatedVideoCategory,
+  RelatedVideoCategoryKey,
+} from "../../data/related-videos"
 import {
   sendYouTubeCommand,
   useVideoPlayerStore,
@@ -244,6 +251,15 @@ export interface VideoWatchPageProps {
   /** Videos shown under the player — same tournament, format or category. */
   related?: VideoType[]
   /**
+   * Relatedness labels for this video (tournament, format, more). Shown as
+   * jump filters above the related list when there is more than one.
+   */
+  relatedCategories?: RelatedVideoCategory[]
+  /** Which relatedness pass claimed each initial related video id. */
+  relatedCategoryByVideoId?: Record<string, RelatedVideoCategoryKey>
+  /** Whether `/api/videos/related` has another page past the first. */
+  relatedHasMore?: boolean
+  /**
    * Long-form documents for this video — the speech-by-speech transcript, the
    * AI summary, the written analysis. Each becomes a tab beside the player.
    */
@@ -279,6 +295,9 @@ export interface VideoWatchPageProps {
 export function VideoWatchPage({
   video,
   related: relatedVideos = NO_VIDEOS,
+  relatedCategories = [],
+  relatedCategoryByVideoId = {},
+  relatedHasMore = false,
   documents = [],
   links = [],
   stack = NO_VIDEOS,
@@ -295,12 +314,30 @@ export function VideoWatchPage({
   const [embedDialogOpen, setEmbedDialogOpen] = useState(false)
 
   // The playlist already lists its members; the related rows need not repeat them.
-  const related = useMemo(() => {
+  const seededRelated = useMemo(() => {
     const inStack = new Set(stack.map((member) => member[0]))
     return inStack.size > 1
       ? relatedVideos.filter((candidate) => !inStack.has(candidate[0]))
       : relatedVideos
   }, [relatedVideos, stack])
+
+  const relatedFeed = useRelatedVideos({
+    videoId: video[0],
+    initialVideos: seededRelated,
+    initialCategories: relatedCategories,
+    initialCategoryByVideoId: relatedCategoryByVideoId,
+    initialHasMore: relatedHasMore,
+  })
+
+  // Drop stack companions from pages loaded after the first paint too.
+  const related = useMemo(() => {
+    const inStack = new Set(stack.map((member) => member[0]))
+    return inStack.size > 1
+      ? relatedFeed.videos.filter((candidate) => !inStack.has(candidate[0]))
+      : relatedFeed.videos
+  }, [relatedFeed.videos, stack])
+
+  const relatedLoadMoreRef = useRef<HTMLDivElement | null>(null)
 
   const [
     videoId,
@@ -411,6 +448,14 @@ export function VideoWatchPage({
   // for the library's matches — in place, with no navigation, so the video
   // above keeps playing while the reader lines up what to watch next.
   const [relatedQuery, setRelatedQuery] = useState("")
+  // Search replaces the related list; don't keep asking for related pages
+  // while the reader is looking at matches instead.
+  useInfiniteScroll(
+    relatedLoadMoreRef,
+    !isEmbed && relatedQuery === "" && relatedFeed.hasMore,
+    relatedFeed.isLoading || relatedFeed.isLoadingMore,
+    relatedFeed.loadMore,
+  )
   const searchFeed = useVideoFeed({
     source: "all",
     q: relatedQuery,
@@ -425,26 +470,6 @@ export function VideoWatchPage({
   // Stored length feeds Chicago-style citations; the title meta no longer
   // surfaces it (the player's scrubber still shows progress).
   const storedDuration = useVideoDuration(videoId)
-  const unqueuedListed = useMemo(() => {
-    const queued = new Set(queue.map((item) => item.videoId))
-    return listedVideos.filter((candidate) => !queued.has(candidate[0]))
-  }, [listedVideos, queue])
-
-  // Every listed video not already queued, in the list's order — a search
-  // turned into a playlist in one click.
-  const queueAllListed = useCallback(() => {
-    for (const candidate of unqueuedListed) {
-      const [id, candidateTitle, candidateDate, , , , candidateStyle, candidateTournament, , aff, neg] =
-        candidate
-      addToQueue(id, candidateTitle, {
-        style: typeof candidateStyle === "number" ? candidateStyle : undefined,
-        tournament: candidateTournament,
-        year: new Date(candidateDate).getFullYear(),
-        affTeam: aff,
-        negTeam: neg,
-      })
-    }
-  }, [unqueuedListed, addToQueue])
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const videoWrapperRef = useRef<HTMLDivElement | null>(null)
@@ -946,10 +971,6 @@ export function VideoWatchPage({
     setIsPlaying(!isPlaying)
   }, [isPlaying, setIsPlaying])
 
-  const handleToggleAutoplay = useCallback(() => {
-    setAutoplay(!autoplay)
-  }, [autoplay, setAutoplay])
-
   const handleTogglePip = useCallback(() => {
     setResumeSeconds(currentTimeRef.current)
     // The embed reloads either way; keep it playing if it was.
@@ -1152,13 +1173,20 @@ export function VideoWatchPage({
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
         <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
+            {/* Rounds keep tournament/team badges left and the toolbar right.
+                Lectures leave the toolbar alone above the player (left-aligned)
+                and put category / date / views / channel under it instead —
+                the season stack ("26-27" over "Dec") is the wrong shape for a
+                non-round upload. */}
+            <div
+              className={cn(
+                "flex items-center gap-3 flex-wrap",
+                isRound ? "justify-between" : "justify-start",
+              )}
+              data-testid="watch-toolbar-row"
+            >
+              {isRound && (
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
-                {categoryLabel && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide bg-muted text-muted-foreground">
-                    {categoryLabel}
-                  </span>
-                )}
                 {/* Format stacks under the Top Pick badge (e.g. Policy under
                     "Top 23 doubles"). Alone when the round is not a top pick. */}
                 {(isTopPick || formatStyle !== undefined) && (
@@ -1346,8 +1374,9 @@ export function VideoWatchPage({
                     replaces the old rankings sidebar beside the player. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
+              )}
 
-<WatchToolbar
+              <WatchToolbar
                  backHref="/videos"
                  onBack={handlePopOut}
                  isPlaying={isPlaying}
@@ -1359,19 +1388,23 @@ export function VideoWatchPage({
                    <AddToPlaylistButton
                      videoId={videoId}
                      videoTitle={title}
-                     renderTrigger={(open, { inPlaylist }) => (
+                     isInQueue={isInQueue}
+                     onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
+                     renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
                        <PlayerIconButton
                          size="md"
                          icon={inPlaylist ? ListChecks : ListPlus}
                          label={addToPlaylistLabel(inPlaylist)}
-                         active={inPlaylist}
+                         active={inPlaylist || open}
                          className={inPlaylist ? "text-amber-600 dark:text-amber-400 bg-transparent" : undefined}
-                         onClick={open}
+                         aria-haspopup="menu"
+                         aria-expanded={open}
+                         aria-controls={open ? menuId : undefined}
+                         onClick={toggle}
                        />
                      )}
                    />
                  }
-                 isInQueue={isInQueue}
                  isLinkCopied={isLinkCopied}
                  canCopyLink={canCopyLink}
                  copyFormat={copyFormat}
@@ -1396,13 +1429,11 @@ export function VideoWatchPage({
                      )}
                    </>
                  }
-                 autoplay={autoplay}
                  onPlayPause={handlePlayPause}
-                 onToggleAutoplay={handleToggleAutoplay}
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
-                 onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
+                 onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
                  onOpenEmbedCode={() => setEmbedDialogOpen(true)}
@@ -1472,6 +1503,44 @@ export function VideoWatchPage({
               )}
             </div>
 
+            {/* Lectures put the shelf category, a single-line publish date,
+                views and channel under the player — not the round season
+                stack above it. */}
+            {!isRound && (
+              <div
+                data-testid="watch-lecture-meta"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+              >
+                {categoryLabel ? (
+                  <span
+                    data-testid="watch-lecture-category"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide bg-muted text-muted-foreground"
+                  >
+                    {categoryLabel}
+                  </span>
+                ) : null}
+                {formatVideoDate(date, "full") ? (
+                  <span
+                    data-testid="watch-lecture-date"
+                    className="whitespace-nowrap text-muted-foreground"
+                  >
+                    {formatVideoDate(date, "full")}
+                  </span>
+                ) : null}
+                <span
+                  data-testid="watch-lecture-views"
+                  className="inline-flex items-center gap-1 text-muted-foreground"
+                >
+                  <ViewCount views={viewCount} icon={<Eye className="h-3.5 w-3.5" />} />
+                </span>
+                {channel.trim() !== "" ? (
+                  <span data-testid="watch-lecture-channel" className="text-muted-foreground">
+                    {channel}
+                  </span>
+                ) : null}
+              </div>
+            )}
+
             {speeches.length > 0 && (
               <>
                 {!hasSidePanel && (
@@ -1534,11 +1603,12 @@ export function VideoWatchPage({
 
             {!isEmbed && <WatchStackPlaylist current={video} stack={stack} />}
 
-            {/* Neither the title nor the upload's description is shown under
-                the player: both only restate the tournament, teams and
-                decision the header above already carries. The title stays as
-                the page's screen-reader heading; the description stays on the
-                video record for search and the cards. */}
+            {/* Rounds still hide the upload title/description under the player
+                (the header already names the tournament and teams). Lectures
+                show category / date / views / channel in the meta row above
+                instead. The title stays as the page's screen-reader heading;
+                the description stays on the video record for search and the
+                cards. */}
             <h1 className="sr-only">{pageTitle}</h1>
 
             {/* The discussion, under the video's own metadata and above
@@ -1570,26 +1640,32 @@ export function VideoWatchPage({
               className="max-w-2xl"
             />
 
-            {(relatedQuery || related.length > 0) && (
+            {(relatedQuery || related.length > 0 || relatedFeed.isLoading || relatedFeed.categories.length > 0) && (
               <section className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    {relatedQuery ? `Results for “${relatedQuery}”` : "Related videos"}
-                  </h2>
-                  {relatedQuery && searchFeed.isLoading && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
-                  )}
-                  {unqueuedListed.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={queueAllListed}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                    >
-                      <ListPlus className="h-3.5 w-3.5" />
-                      Queue all ({unqueuedListed.length})
-                    </button>
-                  )}
-                </div>
+                {relatedQuery ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      {`Results for “${relatedQuery}”`}
+                    </h2>
+                    {searchFeed.isLoading && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <RelatedVideoCategoryTabs
+                      categories={relatedFeed.categories}
+                      active={relatedFeed.category}
+                      onChange={(next) => {
+                        if (next === relatedFeed.category) return
+                        relatedFeed.setCategory(next)
+                      }}
+                    />
+                    {relatedFeed.isLoading && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Loading related videos" />
+                    )}
+                  </div>
+                )}
                 {/* Rows rather than the card grid: a related list is a handful of
                     videos to pick the next one from, and rows put their dates and
                     view counts in one sortable column each — the grid's cards
@@ -1598,24 +1674,44 @@ export function VideoWatchPage({
                     the Date header flips it, and the other columns re-sort it.
                     The queue rides alongside: this is the page where videos get
                     lined up, and the floating player that normally shows "Up
-                    next" is stood down while it is open. */}
+                    next" is stood down while it is open. Scrolling the list
+                    asks `/api/videos/related` for the next page so the set
+                    keeps growing past the first twelve. */}
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
                   {listedVideos.length > 0 ? (
-                    <VideoListRows
-                      videos={listedVideos}
-                      videoContainerRef={viewState.videoContainerRef}
-                      onHideVideo={viewActions.hideVideo}
-                      onUnhideVideo={viewActions.unhideVideo}
-                      hiddenVideos={viewState.hiddenVideos}
-                      grouped={false}
-                      defaultSort={{ column: "date", direction: "desc" }}
-                      onSearch={setRelatedQuery}
-                    />
+                    <div className="space-y-3">
+                      <VideoListRows
+                        videos={listedVideos}
+                        videoContainerRef={viewState.videoContainerRef}
+                        onHideVideo={viewActions.hideVideo}
+                        onUnhideVideo={viewActions.unhideVideo}
+                        hiddenVideos={viewState.hiddenVideos}
+                        grouped={false}
+                        defaultSort={{ column: "date", direction: "desc" }}
+                        onSearch={setRelatedQuery}
+                      />
+                      {!relatedQuery && (
+                        <div
+                          ref={relatedLoadMoreRef}
+                          data-related-load-more=""
+                          className="flex h-10 items-center justify-center text-xs text-muted-foreground"
+                          aria-hidden={relatedFeed.isLoadingMore ? undefined : true}
+                        >
+                          {relatedFeed.isLoadingMore ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Loading more related videos" />
+                          ) : null}
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <p className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
-                      {searchFeed.isLoading
-                        ? "Searching…"
-                        : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`}
+                      {relatedQuery
+                        ? searchFeed.isLoading
+                          ? "Searching…"
+                          : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`
+                        : relatedFeed.isLoading
+                          ? "Loading related videos…"
+                          : "No related videos in this category."}
                     </p>
                   )}
                   <WatchQueuePanel className="lg:sticky lg:top-6" />

@@ -41,6 +41,18 @@ watch page reads its choices on load, so a change from another device applies on
 next visit, not live. Opening a video with no saved resume position seeks to the
 preferred speech once timing is known (`preferredSpeechStart` in `lib/speech-breaks.ts`).
 
+## Related videos under the player
+
+The watch page seeds its related list from `getRelatedVideosPage` in the app's
+`lib/videos/video-repository.ts` (same tournament, then format or lecture category, then
+the rest of the library by recency). Category labels come from
+`src/data/related-videos.ts` and render as jump filters above the list
+(`RelatedVideoCategoryTabs`) — there is no separate "Related videos" heading or
+Queue-all control. Scrolling asks `GET /api/videos/related` for the next page
+through `useRelatedVideos` + `useInfiniteScroll`, so the set keeps growing past the first
+page. Known gaps: category counts are not shown on the labels; a category filter refetches
+from offset 0 rather than slicing the already-loaded All list.
+
 ## Flow chart
 
 The watch page's graph-icon button (beside Edit, on any video with speeches) opens

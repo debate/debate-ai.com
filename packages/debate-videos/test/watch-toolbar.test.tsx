@@ -31,7 +31,8 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       isPipSupported: true,
       isPipActive: false,
       isFullscreen: false,
-      isInQueue: false,
+      isTranscriptOpen: true,
+      hasTranscript: true,
       isLinkCopied: false,
       canCopyLink: true,
       copyFormat: "url",
@@ -40,7 +41,7 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       onPlayNext: noop,
       onTogglePip: noop,
       onToggleFullscreen: noop,
-      onAddToQueue: noop,
+      onToggleTranscript: noop,
       onCopyLink: noop,
       onCopyFormatChange: noop,
       onPopOut: noop,
@@ -114,10 +115,14 @@ describe("WatchToolbar", () => {
     expect(queued).toContain(">2<");
   });
 
-  it("has no standalone star: My Favorites lives in the add to playlist dialog", () => {
+  it("has no standalone star, queue, or autoplay button: those live in the add to playlist dropdown", () => {
     const markup = renderWatchToolbar({ playlistControl: createElement("button", { "aria-label": "Add to playlist" }) });
     expect(markup).not.toContain("My Favorites");
     expect(labels(markup)).toContain("Add to playlist");
+    expect(labels(markup)).not.toContain("Add to queue");
+    expect(labels(markup)).not.toContain("In queue");
+    expect(labels(markup)).not.toContain("Autoplay on");
+    expect(labels(markup)).not.toContain("Autoplay off");
   });
 
   it("marks the state-carrying controls as pressed when they are on", () => {
@@ -146,12 +151,6 @@ describe("WatchToolbar", () => {
   it("exposes the copy-format menu that can open embed HTML", () => {
     expect(labels(renderWatchToolbar({ onOpenEmbedCode: noop }))).toContain("Choose what to copy");
     expect(labels(renderWatchToolbar())).toContain("Choose what to copy");
-  });
-
-  it("disables adding to the queue when the video is already in it", () => {
-    const markup = renderWatchToolbar({ isInQueue: true });
-    const queueButton = markup.match(/<button aria-label="In queue"[^>]*>/)?.[0] ?? "";
-    expect(queueButton).toContain("disabled");
   });
 
   it("places the follow-channel control immediately after Watch on YouTube", () => {

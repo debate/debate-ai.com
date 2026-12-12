@@ -440,4 +440,16 @@ export {
   type TeamTopPickRound,
 } from "./lib/topPickBadges";
 export * from "./types/videos";
+export {
+  RELATED_VIDEO_PAGE_SIZE,
+  RELATED_VIDEO_CATEGORY_KEYS,
+  isRelatedVideoCategoryKey,
+  relatedCategoriesForVideo,
+  relatedCategoryByVideoId,
+  relatedPassesForVideo,
+  type RelatedVideoCategory,
+  type RelatedVideoCategoryKey,
+  type RelatedVideoEntry,
+  type RelatedVideosPage,
+} from "./data/related-videos";
 export { LiveRoundsStrip, LiveRadioPanel, LiveRoundPage } from "./components/videos/live";
