@@ -42,6 +42,15 @@ describe("StatisticsPage", () => {
     expect(html).not.toContain("YouTube Channel Statistics");
   });
 
+  it("does not render a back button above the topics heading", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
+    );
+    expect(html).toContain("1000 Topics 100 Years 10 Formats 1 Winner");
+    expect(html).not.toContain('aria-label="Back to videos"');
+    expect(html).not.toContain(">Back</");
+  });
+
   it("shows the youtube stats charts once the fetch resolves", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
