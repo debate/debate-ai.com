@@ -4,14 +4,15 @@
  * Forum as a modal, one tab per event, top 100 each, the high school
  * counterpart of the college Greatest of All Time list. Teams score their
  * TOC, NDCA, Barkley Forum, Cal Invitational, Harvard and Glenbrooks finishes
- * plus each debater's own college NDT championship/finish points in full
- * ({@link buildHsAllTimeTeams}); on Policy and Public Forum pairs, when either
- * partner has those college points both partners are credited with them. The
- * lists open from the bundled high school results at once and add the college
- * records when the NDT history has loaded. This school's teams are
- * highlighted, its best team in the open event is pinned under the list when
- * it ranks below 100, and the modal opens on the event where this school ranks
- * best. Every team name, in every row, links to that team's page.
+ * plus each debater's own college NDT championship/finish points in full and
+ * one point when they competed in college ({@link buildHsAllTimeTeams}); on
+ * Policy and Public Forum pairs, when either partner has NDT points both
+ * partners are credited with them. The lists open from the bundled high school
+ * results at once and add the college records when the NDT history has loaded.
+ * This school's teams are highlighted, its best team in the open event is
+ * pinned under the list when it ranks below 100, and the modal opens on the
+ * event where this school ranks best. Every team name, in every row, links to
+ * that team's page.
  * @module leaderboard/profile/ProfileHsAllTimeTeams
  */
 
@@ -48,9 +49,10 @@ function years(team: HsAllTimeTeam): string {
   return team.firstYear === team.lastYear ? String(team.firstYear) : `${team.firstYear}–${team.lastYear}`
 }
 
-/** A college debater's note as the college line reads: `12 NDT pts` (shared partner lines use the same wording). */
+/** A college debater's note as the college line reads: `1 pt` with no NDT points, or `12 NDT pts`. */
 export function collegeNote(college: HsAllTimeCollege): string {
-  return `${college.collegePoints} NDT pts`
+  if (college.collegePoints > 0) return `${college.collegePoints} NDT pts`
+  return `${college.participationPoints} ${college.participationPoints === 1 ? "pt" : "pts"}`
 }
 
 const TOURNAMENT_LABEL: Record<string, string> = {
@@ -159,10 +161,11 @@ export function HsAllTimeTeamsRankings({
             Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard and Glenbrooks finishes at{" "}
             {HS_ALL_TIME_MULTIPLIER}× the high school points (champion {p.Champion}, finalist {p.Finalist}, semifinalist{" "}
             {p.Semifinalist}, top speaker {p["Top speaker"]}), and {NDT_PRE_ERA_MULTIPLIER}× before{" "}
-            {NDT_ERA_CUTOFF_YEAR}. College credit is real NDT championship and finish points
+            {NDT_ERA_CUTOFF_YEAR}. College credit looks up each partner: real NDT championship and finish points
             {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`} (an NDT
-            title is 30, ahead of a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}). On Policy and Public Forum pairs,
-            when either partner has college NDT points both partners get those points on the team
+            title is 30, ahead of a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}) plus one point when they competed
+            in college. On Policy and Public Forum pairs, when either partner has college NDT points both partners get
+            those points on the team
             {collegeLoaded ? "" : " (loading college records…)"}
             . A debater's third and later partnerships fold into their top two.
             {schoolKey ? " This school's teams are highlighted." : ""}

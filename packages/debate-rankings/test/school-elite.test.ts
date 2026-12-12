@@ -149,6 +149,25 @@ describe("buildHsAllTimeSchools", () => {
     expect(buildHsAllTimeSchools(rows, "Policy", 2022, { records, count: 1 })).toHaveLength(1);
   });
 
+  it("returns every program that scored, not a top-100 cut, for LD and PF", () => {
+    const rows: SchoolSeasonPoints[] = Array.from({ length: 120 }, (_, i) => ({
+      school: `school-${i}`,
+      year: 2024,
+      points: 120 - i,
+      event: "Lincoln-Douglas" as const,
+    }));
+    const allTime = buildHsAllTimeSchools(rows, "Lincoln-Douglas", 2024, { records: [] });
+    const decade = buildHsDecadeSchools(rows, "Lincoln-Douglas", 2024, 2016, { records: [] });
+    const last3 = buildHsLast3Schools(rows, "Lincoln-Douglas", 2024, 2022, { records: [] });
+    expect(allTime).toHaveLength(120);
+    expect(decade).toHaveLength(120);
+    expect(last3).toHaveLength(120);
+    expect(allTime.at(-1)).toMatchObject({ rank: 120, handle: "school-119", score: 1 });
+
+    const pfRows = rows.map((row) => ({ ...row, event: "Public Forum" as const }));
+    expect(buildHsAllTimeSchools(pfRows, "Public Forum", 2024, { records: [] })).toHaveLength(120);
+  });
+
   it("lists each program at its school page rank and points, in every event", () => {
     const rows: SchoolSeasonPoints[] = [
       { school: "montgomery-bell-academy", year: 2024, points: 9.9, event: "Policy" },
