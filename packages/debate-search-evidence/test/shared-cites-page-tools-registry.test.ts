@@ -27,6 +27,8 @@ const stub: SharedCitesPageToolsModule = {
       "data-testid": "card-action-tools",
       "data-page-key": context.pageKey,
     }),
+  Viewer: ({ markdown }: { markdown: string }) =>
+    createElement("div", { "data-testid": "shared-cites-mdx-body" }, markdown),
 }
 
 describe("shared cites page tools registry", () => {
