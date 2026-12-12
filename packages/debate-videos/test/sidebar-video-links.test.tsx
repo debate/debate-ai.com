@@ -71,7 +71,7 @@ function htmlEscaped(title: string): string {
 
 describe("SIDEBAR_VIDEO_LINKS", () => {
   it("is the library rows under Debates, Watch Debates first", () => {
-    // Strategy Lectures moved under Learning; My Playlists / Watch History are
+    // Lectures moved under Learning; My Playlists / Watch History are
     // toolbar controls, not sidebar rows. Former Debates tools follow these
     // library rows via VIDEOS_SECTION_DEBATE_LINKS.
     expect(SIDEBAR_VIDEO_LINKS).toEqual([
@@ -81,10 +81,10 @@ describe("SIDEBAR_VIDEO_LINKS", () => {
     expect(VIDEO_LIBRARY_LINKS.map((link) => link.id)).toEqual(["favorites", "history"]);
   });
 
-  it("leads with Watch Debates, and keeps Strategy Lectures for the library tiles", () => {
+  it("leads with Watch Debates, and keeps Lectures for the library tiles", () => {
     expect(SIDEBAR_VIDEO_LINKS[0]).toMatchObject({ href: "/videos/rounds", title: "Watch Debates" });
     expect(SIDEBAR_VIDEO_LINKS.map((link) => link.href)).not.toContain("/lectures");
-    expect(VIDEO_STRATEGY_LECTURES_LINK).toMatchObject({ href: "/lectures", title: "Strategy Lectures" });
+    expect(VIDEO_STRATEGY_LECTURES_LINK).toMatchObject({ href: "/lectures", title: "Lectures" });
   });
 
   it("no longer lists All Videos, Lectures or the per-format pages", () => {
@@ -121,7 +121,7 @@ describe("SIDEBAR_VIDEO_LINKS", () => {
 
 describe("the surfaces that render them", () => {
   it("gives the sidebar tree a link for every video destination", () => {
-    // Strategy Lectures is under Learning; former Debates tools follow the
+    // Lectures is under Learning; former Debates tools follow the
     // library rows under Videos.
     const html = sidebarHtml();
     const hrefs = hrefsIn(html);
@@ -130,12 +130,12 @@ describe("the surfaces that render them", () => {
       expect(html).toContain(htmlEscaped(link.title));
     }
     expect(hrefs).toContain("/lectures");
-    expect(html).toContain("Strategy Lectures");
+    expect(html).toContain("Lectures");
   });
 
   it("gives the mobile quick-link tiles one per library destination", () => {
     // The tiles are the sidebar's stand-in on `/videos` below `md`, and still
-    // include Strategy Lectures even though Learning owns that sidebar row.
+    // include Lectures even though Learning owns that sidebar row.
     const html = renderToStaticMarkup(createElement(QuickLinksGrid, {}));
     const hrefs = hrefsIn(html);
     expect(hrefs).toHaveLength(VIDEO_LIBRARY_QUICK_LINKS.length);

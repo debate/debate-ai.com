@@ -93,7 +93,7 @@ export function getSidebarRailSections(): SidebarRailSection[] {
 
 /**
  * Lecture-library Formats keys under `/lectures` that belong to Round Videos
- * (Videos), not Strategy Lectures (Learning). Kept as path segments so the
+ * (Videos), not Lectures (Learning). Kept as path segments so the
  * rail can decide without loading category labels.
  */
 const LECTURE_FORMATS_PATH_KEYS = new Set([
@@ -125,7 +125,7 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   // A topic starter's `/docs/<topic>/...` address is the editor, not the help docs.
   if (isTopicStarterDocsPath(pathname)) return null;
   // Formats categories under `/lectures` stay Debates (Round Videos), even
-  // though Strategy Lectures — also under `/lectures` — is a Learning row.
+  // though Lectures — also under `/lectures` — is a Learning row.
   if (isLectureFormatsPath(pathname)) return VIDEOS_SECTION_ID;
   const learning =
     pathname === RAIL_DOCS_HOME_HREF ||

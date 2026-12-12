@@ -167,6 +167,7 @@ function VideoCardComponent({
             videoMeta={videoMeta}
             styleNumber={styleNumber}
             video={video}
+            publishDate={date}
           />
 
           <VideoCardActions

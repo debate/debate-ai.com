@@ -1,6 +1,6 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * News & Forums first, then Strategy Lectures, Homepage, then every
+ * News first, then Lectures, Homepage, then every
  * other help docs page, as an ordinary section that scrolls with the rest of
  * the column.
  * It starts expanded to the second level: the section is open and so are its
@@ -75,12 +75,12 @@ export function DocsNavTree({
 }: {
   defaultExpanded?: boolean;
   /**
-   * When set by the videos sidebar, overrides pathname matching for Strategy
-   * Lectures so Formats-section categories under `/lectures` do not light it
-   * (those belong to Debate Rounds).
+   * When set by the videos sidebar, overrides pathname matching for Lectures
+   * so Formats-section categories under `/lectures` do not light it (those
+   * belong to Debate Rounds).
    */
   strategyLecturesActive?: boolean;
-  /** Optional lecture-library total shown beside Strategy Lectures. */
+  /** Optional lecture-library total shown beside Lectures. */
   lectureCount?: number;
 } = {}) {
   const pathname = usePathname();

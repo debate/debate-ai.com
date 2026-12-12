@@ -192,6 +192,13 @@ describe("filterVideoRows", () => {
     ]);
   });
 
+  it("drops hidden debate styles while keeping lectures", () => {
+    expect(ids({ excludeStyles: [2] })).not.toContain("pf-new");
+    expect(ids({ excludeStyles: [2] })).not.toContain("pf-old");
+    expect(ids({ excludeStyles: [2] })).toContain("lecture-k");
+    expect(ids({ excludeStyles: [2] })).toContain("policy-new");
+  });
+
   it("ignores an empty deny-list", () => {
     expect(ids({ excludeIds: [] })).toEqual(ROWS.map((r) => r.videoId));
   });

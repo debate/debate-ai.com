@@ -38,7 +38,7 @@ type QuickLink = SidebarVideoLink & QuickLinkStyle;
 /**
  * Per-tile artwork, keyed by {@link SidebarVideoLink.id}. Only the visuals
  * live here — the href and title come from `VIDEO_LIBRARY_QUICK_LINKS` (rounds,
- * Strategy Lectures, GOAT), which keeps Strategy Lectures on the lectures page
+ * Lectures, GOAT), which keeps Lectures on the lectures page
  * tiles after it moved under Learning in the sidebar tree.
  */
 const QUICK_LINK_STYLES: Record<string, QuickLinkStyle> = {

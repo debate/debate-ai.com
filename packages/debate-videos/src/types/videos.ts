@@ -153,6 +153,11 @@ export interface VideoQueryParams {
    * still needs to surface a hidden video so it can be unhidden).
    */
   excludeIds?: string[] | null;
+  /**
+   * Drop rounds in these debate styles — used by results "Hide categories".
+   * Lectures with no numeric style are kept.
+   */
+  excludeStyles?: number[] | null;
   /** Sort order; defaults to recency. */
   sort?: string | null;
   /** Page size. */

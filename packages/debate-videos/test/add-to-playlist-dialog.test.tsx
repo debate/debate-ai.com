@@ -20,6 +20,7 @@ import {
   listUserPlaylists,
   setVideoInPlaylist,
 } from "../src/state/videoPlaylists";
+import { listFollowedChannels } from "../src/state/videoFollowedChannels";
 import { VIDEO_FAVORITES_KEY, listVideoFavorites } from "../src/state/videoLibrary";
 import { useVideoPlayerStore } from "../src/state/videoPlayerStore";
 import { resetSignInPrompts, subscribeToSignInPrompts } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt";
@@ -48,6 +49,7 @@ afterEach(async () => {
 function renderButton(
   videoId = "vid1",
   queue?: { isInQueue: boolean; onAddToQueue: () => void },
+  channelName?: string,
 ) {
   return (
     <AddToPlaylistButton
@@ -55,6 +57,7 @@ function renderButton(
       videoTitle="TOC Finals"
       isInQueue={queue?.isInQueue}
       onAddToQueue={queue?.onAddToQueue}
+      channelName={channelName}
       renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
         <button
           type="button"
@@ -213,6 +216,35 @@ describe("Autoplay next in the same dropdown", () => {
 
     await click(autoplayItem);
     expect(useVideoPlayerStore.getState().autoplay).toBe(true);
+  });
+});
+
+describe("Follow channel in the same dropdown", () => {
+  it("omits the follow row when no channel is given", async () => {
+    mounted = await mount(renderButton());
+    await openMenu();
+    expect(document.querySelector('[data-testid="follow-channel"]')).toBeNull();
+  });
+
+  it("offers Follow / Unfollow for the channel and writes the followed-channel store", async () => {
+    mounted = await mount(renderButton("vid1", undefined, "NDT"));
+    await openMenu();
+
+    const follow = document.querySelector<HTMLButtonElement>('[data-testid="follow-channel"]')!;
+    expect(follow).toBeTruthy();
+    expect(follow.getAttribute("aria-label")).toBe("Follow NDT");
+    expect(follow.getAttribute("aria-checked")).toBe("false");
+    expect(follow.dataset.followed).toBe("false");
+
+    await click(follow);
+    expect(follow.getAttribute("aria-label")).toBe("Unfollow NDT");
+    expect(follow.getAttribute("aria-checked")).toBe("true");
+    expect(follow.dataset.followed).toBe("true");
+    expect(listFollowedChannels().map((channel) => channel.name)).toEqual(["NDT"]);
+
+    await click(follow);
+    expect(follow.getAttribute("aria-label")).toBe("Follow NDT");
+    expect(listFollowedChannels()).toEqual([]);
   });
 });
 

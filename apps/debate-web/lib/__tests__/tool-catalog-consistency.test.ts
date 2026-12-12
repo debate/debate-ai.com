@@ -125,7 +125,7 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * tool), and `/practice/features` itself.
  *
  * `/practice/forums` only redirects now: the forums feed was merged into
- * News & Forums, so it lands on the Forums tab of `/news`. Single threads
+ * News, so it lands on the Forums tab of `/news`. Single threads
  * still live under it.
  *
  * Formats & Rules and the Glossary both live under

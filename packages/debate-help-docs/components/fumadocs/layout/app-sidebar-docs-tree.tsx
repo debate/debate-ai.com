@@ -19,7 +19,7 @@
  * folder's meta.json is ignored here.
  * Every folder can be expanded or collapsed by hand. The current page is
  * scrolled into view in the sidebar when the docs open and after each
- * navigation. Strategy Lectures then Homepage are pinned first, matching
+ * navigation. Lectures then Homepage are pinned first, matching
  * `DocsNavTree`. The tree's own `/docs` page is left out, so the landing page
  * is not a row here. Off `/docs` those pages are the Learning section of
  * the tree (`DocsNavTree` in @debate-ai/videos, fed by `routes/tree-route.ts`),
