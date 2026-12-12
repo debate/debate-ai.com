@@ -128,9 +128,9 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * News & Forums, so it lands on the Forums tab of `/news`. Single threads
  * still live under it.
  *
- * `/practice/glossary` is here for that reason: it is a reference page in the
- * sidebar tree (the Glossary under Learning Resources) — reading material,
- * not a tool. Formats & Rules moved to `/docs/debate-basics/formats-rules`.
+ * Formats & Rules and the Glossary both live under
+ * `/docs/debate-basics/` as MDX — reading material, not tools — so their old
+ * `/practice/…` addresses only redirect and are not catalog entries.
  *
  * `/research/topics` is the one route that no longer renders a page of its
  * own: the Topics Explorer's research-area explorer is now the first section
@@ -218,7 +218,6 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/coaching/outcomes",
   "/practice/level",
   "/lectures",
-  "/practice/glossary",
   "/practice/rankings",
   "/topics",
   // Older Topics & Statistics address; redirects to `/topics`.

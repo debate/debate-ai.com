@@ -72,8 +72,8 @@ export const FORMAT_SPEECH_NAMES: Record<Exclude<SegmentedFormat, "other">, stri
     "S1",
     "S2",
     "CF3",
-    "FF1",
-    "FF2",
+    "F1",
+    "F2",
   ],
   bq: ["AC", "NC", "Q1", "ARb", "NRb", "Q2", "ACons", "NCons", "ARat", "NRat"],
 };

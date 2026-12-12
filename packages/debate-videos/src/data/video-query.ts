@@ -9,6 +9,7 @@
 
 import type {
   LectureCategoryFacet,
+  VideoCounts,
   VideoFacets,
   VideoQueryParams,
   VideoSuggestion,
@@ -329,17 +330,89 @@ export function computeVideoFacets(rows: VideoRow[], params: VideoQueryParams): 
 /** Category labels that never get their own gallery card. */
 export const HIDDEN_LECTURE_CATEGORIES = new Set(["Awards"]);
 
+/** Options for {@link computeLectureCategories}. */
+export interface ComputeLectureCategoriesOptions {
+  /**
+   * Video ids to skip when tallying {@link LectureCategoryFacet.newCount}
+   * (watched videos that should clear the yellow badge). Totals still count them.
+   */
+  excludeVideoIds?: ReadonlySet<string>;
+}
+
+/**
+ * New-upload tallies for GOAT / style category badges.
+ *
+ * @param rows - Library rows.
+ * @param nowMs - Clock for the one-month "new" window.
+ * @param excludeVideoIds - Watched ids that no longer count as new.
+ */
+export function countNewVideoBadgeFields(
+  rows: VideoRow[],
+  nowMs: number = Date.now(),
+  excludeVideoIds?: ReadonlySet<string>,
+): { newTopPicks: number; newByStyle: Record<number, number> } {
+  let newTopPicks = 0;
+  const newByStyle: Record<number, number> = {};
+  for (const row of rows) {
+    if (excludeVideoIds?.has(row.videoId)) continue;
+    if (!isRecentlyPublished(row.publishedMs, nowMs)) continue;
+    if (row.isTopPick) newTopPicks += 1;
+    if (row.style !== null) {
+      newByStyle[row.style] = (newByStyle[row.style] ?? 0) + 1;
+    }
+  }
+  return { newTopPicks, newByStyle };
+}
+
+/**
+ * Rebuilds yellow "new" counts so watched videos no longer inflate badges.
+ * Leaves totals and other meta fields alone.
+ *
+ * @param counts - Meta counts (totals kept; `new*` replaced when rows exist).
+ * @param lectureCategories - Category cards whose `newCount` is replaced.
+ * @param rows - Cached library rows; when missing, inputs are returned unchanged.
+ * @param excludeVideoIds - Watched video ids that clear the new badge.
+ * @param nowMs - Clock for the one-month window.
+ */
+export function applyWatchedClearsToNewBadgeCounts(
+  counts: VideoCounts,
+  lectureCategories: LectureCategoryFacet[],
+  rows: VideoRow[] | null | undefined,
+  excludeVideoIds: ReadonlySet<string>,
+  nowMs: number = Date.now(),
+): {
+  counts: VideoCounts;
+  lectureCategories: LectureCategoryFacet[];
+} {
+  if (!rows) return { counts, lectureCategories };
+
+  const { newTopPicks, newByStyle } = countNewVideoBadgeFields(rows, nowMs, excludeVideoIds);
+  const recomputed = computeLectureCategories(rows, nowMs, { excludeVideoIds });
+  const newByKey = new Map(recomputed.map((cat) => [cat.key, cat.newCount]));
+
+  return {
+    counts: { ...counts, newTopPicks, newByStyle },
+    lectureCategories: lectureCategories.map((cat) => ({
+      ...cat,
+      newCount: newByKey.get(cat.key) ?? 0,
+    })),
+  };
+}
+
 /**
  * Builds the lecture-category cards (label, slug, size, popularity).
  *
  * @param rows - All video rows.
- * @param nowMs - Clock for the two-week "new" window; defaults to now.
+ * @param nowMs - Clock for the one-month "new" window; defaults to now.
+ * @param options - Optional watched-id exclusions for `newCount` only.
  * @returns One entry per lecture category, most popular first.
  */
 export function computeLectureCategories(
   rows: VideoRow[],
   nowMs: number = Date.now(),
+  options?: ComputeLectureCategoriesOptions,
 ): LectureCategoryFacet[] {
+  const excludeVideoIds = options?.excludeVideoIds;
   const byLabel = new Map<string, LectureCategoryFacet>();
 
   const openPublic: LectureCategoryFacet = {
@@ -351,7 +424,8 @@ export function computeLectureCategories(
   };
 
   for (const row of rows) {
-    const isNew = isRecentlyPublished(row.publishedMs, nowMs);
+    const isNew =
+      isRecentlyPublished(row.publishedMs, nowMs) && !excludeVideoIds?.has(row.videoId);
     // Open Public is a view over two other categories, so a row counts toward
     // its own card and this one.
     if (isOpenPublicRow(row)) {

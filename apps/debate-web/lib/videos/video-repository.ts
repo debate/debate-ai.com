@@ -193,9 +193,9 @@ export interface VideoCounts {
   topPicks: number;
   /** Count per numeric debate style (1–10). */
   byStyle: Record<number, number>;
-  /** Top picks published in the last two weeks. */
+  /** Top picks published in the last month. */
   newTopPicks: number;
-  /** Per-style count of videos published in the last two weeks. */
+  /** Per-style count of videos published in the last month. */
   newByStyle: Record<number, number>;
 }
 
@@ -624,7 +624,7 @@ export async function getVideoMeta(): Promise<VideoMeta> {
   const db = await tryGetDb();
   const nowMs = Date.now();
   const newCutoffMs = nowMs - NEW_VIDEO_WINDOW_MS;
-  /** Videos published in the last two weeks, for the yellow category badges. */
+  /** Videos published in the last month, for the yellow category badges. */
   const newCountSql = sql<number>`coalesce(sum(case when ${videos.publishedMs} >= ${newCutoffMs} then 1 else 0 end), 0)`;
   if (db && (await isTableSeeded(db))) {
     try {

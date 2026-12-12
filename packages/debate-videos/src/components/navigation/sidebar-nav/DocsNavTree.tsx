@@ -1,7 +1,8 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * Strategy Lectures first, then Homepage, then every other help docs
- * page, as an ordinary section that scrolls with the rest of the column.
+ * News & Forums first, then Strategy Lectures, Homepage, then every
+ * other help docs page, as an ordinary section that scrolls with the rest of
+ * the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Help Guide, Learn), while folders nested deeper start
  * collapsed. Any of them can still be collapsed by hand.
@@ -148,7 +149,7 @@ export function DocsNavTree({
           .filter((node) => !(node.type === "page" && node.url === DOCS_HOME_URL))
           .map((node, i) => <DocsTreeRow key={`${node.type}:${node.name}:${i}`} node={node} depth={1} />)
       ) : (
-        <p className="px-2 py-1.5 text-xs text-muted-foreground">
+        <p className="px-1.5 py-1 text-xs text-muted-foreground">
           {failed ? "Couldn't load the docs." : "Loading…"}
         </p>
       )}
