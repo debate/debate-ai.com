@@ -4,13 +4,15 @@
  * them.
  *
  * Related videos are rows, not cards: a short list to pick the next video
- * from reads better as a sortable table than as a wall of thumbnails. Three
- * things are pinned here. The list opens newest-first — nothing else ranks
- * it, and the feed's own order is meaningless for a related set. The queue
- * is on the page at all: the watch page stands the floating player down on
- * mount, and that player was the only thing that ever showed what was
- * queued. And the ← / → step wraps rather than dead-ending, and keeps its
- * hands off the keyboard while a field has focus.
+ * from reads better as a sortable table than as a wall of thumbnails. The
+ * list opens newest-first — nothing else ranks it, and the feed's own order
+ * is meaningless for a related set. Category labels sit above the list so
+ * the reader can jump tournament / format / more, and scrolling asks
+ * `/api/videos/related` for the next page. The queue is on the page at all:
+ * the watch page stands the floating player down on mount, and that player
+ * was the only thing that ever showed what was queued. And the ← / → step
+ * wraps rather than dead-ending, and keeps its hands off the keyboard while
+ * a field has focus.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
@@ -24,6 +26,27 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
+
+type ObserverCallback = IntersectionObserverCallback
+const intersectionObservers: Array<{
+  callback: ObserverCallback
+  targets: Element[]
+  observe: (target: Element) => void
+}> = []
+
+globalThis.IntersectionObserver = class {
+  callback: ObserverCallback
+  targets: Element[] = []
+  observe = vi.fn((target: Element) => {
+    this.targets.push(target)
+  })
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+  constructor(callback: ObserverCallback) {
+    this.callback = callback
+    intersectionObservers.push(this)
+  }
+} as unknown as typeof IntersectionObserver
 
 const push: Mock = vi.fn();
 
@@ -49,13 +72,34 @@ const searchHit = [
   "2023 NDT", "Semis", "Harvard", "Northwestern", true, "3-0", null, null, false, null, 2023,
 ]
 
+const relatedPageHit = [
+  "rel-page", "Quarters — Kansas vs Wake", "2022-03-01", "NDT", 15, "", 1,
+  "2022 Harvard", "Quarters", "Kansas", "Wake", true, "2-1", null, null, false, null, 2022,
+]
+
+const grabMock = vi.fn(async (path: string, params?: Record<string, string | number>) => {
+  if (path === "transcript") return { videoId: "x", snippets: [] }
+  if (path === "videos" && params?.q) {
+    return { videos: [searchHit], total: 1, hasMore: false }
+  }
+  if (path === "videos/related") {
+    return {
+      videos: [{ video: relatedPageHit, category: "format" }],
+      categories: [
+        { key: "tournament", label: "Harvard" },
+        { key: "format", label: "Policy" },
+        { key: "more", label: "More videos" },
+      ],
+      hasMore: false,
+      offset: Number(params?.offset ?? 0),
+      limit: Number(params?.limit ?? 12),
+    }
+  }
+  return {}
+})
+
 vi.mock("grab-url", () => ({
-  default: async (path: string, params?: Record<string, string>) =>
-    path === "transcript"
-      ? { videoId: "x", snippets: [] }
-      : path === "videos" && params?.q
-        ? { videos: [searchHit], total: 1, hasMore: false }
-        : {},
+  default: (path: string, params?: Record<string, string | number>) => grabMock(path, params),
 }));
 
 // Stored lengths for the page's video and both related rounds. Stubbed for
@@ -68,7 +112,14 @@ vi.stubGlobal(
     String(url).startsWith("/api/videos/durations")
       ? Promise.resolve(
           new Response(
-            JSON.stringify({ durations: { OXdffJy8HIs: 5400, "rel-old": 3600, "rel-new": 1800 } }),
+            JSON.stringify({
+              durations: {
+                OXdffJy8HIs: 5400,
+                "rel-old": 3600,
+                "rel-new": 1800,
+                "rel-page": 2400,
+              },
+            }),
             { status: 200 },
           ),
         )
@@ -103,17 +154,39 @@ const related = [
   ],
 ] as unknown as VideoType[]
 
+const relatedCategories = [
+  { key: "tournament" as const, label: "Harvard" },
+  { key: "format" as const, label: "Policy" },
+  { key: "more" as const, label: "More videos" },
+]
+
+const relatedCategoryByVideoId = {
+  "rel-old": "tournament" as const,
+  "rel-new": "tournament" as const,
+}
+
 let container: HTMLDivElement
 let root: Root
 
-function mount() {
+function mount(props: Record<string, unknown> = {}) {
   act(() => {
-    root.render(createElement(VideoWatchPage, { video, related }))
+    root.render(
+      createElement(VideoWatchPage, {
+        video,
+        related,
+        relatedCategories,
+        relatedCategoryByVideoId,
+        relatedHasMore: false,
+        ...props,
+      }),
+    )
   })
 }
 
 beforeEach(() => {
   push.mockClear()
+  grabMock.mockClear()
+  intersectionObservers.length = 0
   useVideoPlayerStore.setState({ queue: [] })
   container = document.createElement("div")
   document.body.append(container)
@@ -162,6 +235,37 @@ describe("the related videos under the player", () => {
     })
     expect(rowTitles()[0]).toContain("Emory")
   })
+
+  it("shows category labels above the list so the reader can jump", () => {
+    mount()
+    const tabs = container.querySelector('[aria-label="Related video categories"]')
+    expect(tabs?.textContent).toContain("All")
+    expect(tabs?.textContent).toContain("Harvard")
+    expect(tabs?.textContent).toContain("Policy")
+    expect(tabs?.textContent).toContain("More videos")
+  })
+
+  it("keeps a load-more sentinel under the related rows when more pages exist", () => {
+    mount({ relatedHasMore: true })
+    expect(container.querySelector("[data-related-load-more]")).not.toBeNull()
+  })
+
+  it("fetches a single category when its label is picked", async () => {
+    mount()
+    const policy = [...container.querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent?.trim() === "Policy",
+    )
+    expect(policy).toBeDefined()
+    await act(async () => {
+      ;(policy as HTMLButtonElement).click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(grabMock).toHaveBeenCalledWith(
+      "videos/related",
+      expect.objectContaining({ videoId: "OXdffJy8HIs", category: "format", offset: 0 }),
+    )
+    expect(rowTitles().some((row) => row.includes("Kansas"))).toBe(true)
+  })
 })
 
 describe("video lengths", () => {
@@ -171,10 +275,8 @@ describe("video lengths", () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
     expect(container.querySelector('[title="Duration"]')).toBeNull()
-    const heading = [...container.querySelectorAll("h2")].find((h2) =>
-      h2.textContent?.includes("Related videos"),
-    )
-    expect(heading?.parentElement?.textContent).not.toContain("total")
+    expect(container.textContent).not.toContain("Related videos")
+    expect(container.textContent).not.toMatch(/Queue all/)
     expect(rowTitles().find((row) => row.includes("Emory"))).toContain("1:00")
   })
 })
@@ -290,22 +392,18 @@ describe("the search above the related videos", () => {
     expect(titles[0]).toContain("Northwestern")
   })
 
-  it("queues every match in one click, and clears back to the related videos", async () => {
+  it("clears search back to the related category list", async () => {
     mount()
     await search("Harvard")
-    const queueAll = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.startsWith("Queue all"),
-    )
-    act(() => {
-      queueAll?.click()
-    })
-    expect(useVideoPlayerStore.getState().queue.map((item) => item.videoId)).toEqual(["hit-1"])
+    expect(container.textContent).toContain("Results for “Harvard”")
+    expect(container.textContent).not.toMatch(/Queue all/)
 
     const clear = [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Clear" && b.closest("form"))
     act(() => {
       clear?.click()
     })
-    expect(container.textContent).toContain("Related videos")
+    expect(container.textContent).not.toContain("Related videos")
+    expect(container.querySelector('[aria-label="Related video categories"]')).not.toBeNull()
     expect(rowTitles()).toHaveLength(related.length)
   })
 })

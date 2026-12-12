@@ -16,8 +16,9 @@ import { SidebarAccount } from "@debate-ai/webview/components/layout/app-sidebar
 import { VideoStaffControls } from "@debate-ai/videos-admin/src/components/VideoStaffControls"
 import { isDemoTuple } from "@debate-ai/videos/src/data/demo-style"
 import { featuredSpeechDocsTabs } from "@debate-ai/round/src/panels/featuredSpeechDocsTabs"
+import { RELATED_VIDEO_PAGE_SIZE } from "@debate-ai/videos/src/data/related-videos"
 import {
-  getRelatedVideos,
+  getRelatedVideosPage,
   getVideoByRouteSegments,
   getVideoStacks,
   resolveVideoRoute,
@@ -62,9 +63,6 @@ import { videoRedirectTarget } from "@/lib/videos/video-redirect"
  * — the library's own category pages — already claims the first. The names
  * are the router's; what each segment holds depends on the route shape.
  */
-
-/** How many videos the "Related videos" row under the player asks for. */
-const RELATED_VIDEO_COUNT = 12
 
 /** Resolves the video these path segments name, or `null`. */
 async function videoForSegments(segments: string[]): Promise<VideoType | null> {
@@ -143,13 +141,17 @@ export async function VideoRoutePage({
   if (redirectTo) permanentRedirect(redirectTo)
 
   const stackKey = stackKeyOf(video)
-  const [related, sidePanel, stacks, titleRanks] = await Promise.all([
-    getRelatedVideos(video, RELATED_VIDEO_COUNT) as Promise<VideoType[]>,
+  const [relatedPage, sidePanel, stacks, titleRanks] = await Promise.all([
+    getRelatedVideosPage(video, { limit: RELATED_VIDEO_PAGE_SIZE, offset: 0 }),
     getVideoSidePanelContent(video[0] as string),
     stackKey ? getVideoStacks([stackKey]) : null,
     loadVideoTeamRanks(video),
   ])
   const stack = stackKey ? ((stacks?.stacks[stackKey] ?? []) as VideoType[]) : []
+  const related = relatedPage.videos.map((entry) => entry.video as VideoType)
+  const relatedCategoryByVideoId = Object.fromEntries(
+    relatedPage.videos.map((entry) => [entry.video[0], entry.category]),
+  )
 
   return (
     <Suspense>
@@ -157,6 +159,9 @@ export async function VideoRoutePage({
         video={video}
         titleRanks={titleRanks}
         related={related}
+        relatedCategories={relatedPage.categories}
+        relatedCategoryByVideoId={relatedCategoryByVideoId}
+        relatedHasMore={relatedPage.hasMore}
         stack={stack}
         documents={sidePanel.documents}
         links={sidePanel.links.map((link) => ({
