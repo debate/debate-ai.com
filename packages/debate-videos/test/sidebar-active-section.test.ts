@@ -73,7 +73,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
     expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
-    // Coach Workspace and News & Forums ride with the Research section,
+    // Prep Tools (including former Coaching) and News & Forums ride with Research,
     // forum threads included.
     expect(sidebarSectionForPath("/coaching")).toBe("research");
     expect(sidebarSectionForPath("/news")).toBe("research");
@@ -86,7 +86,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/topics")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
     // Prediction Markets left the Debates tree; the standalone page aliases
-    // Coach Workspace under Research.
+    // Prep Tools aliases under Research.
     expect(sidebarSectionForPath("/practice/predictions")).toBe("research");
     expect(sidebarSectionForPath("/tournament")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/rules")).toBeNull();

@@ -559,10 +559,10 @@ describe("buildRecentCloudItems", () => {
     expect(byKind.customOpponentPersona).toBe("/practice");
     expect(byKind.flowAnnotation).toBe("/annotations");
     expect(byKind.quickCard).toBe("/reason-editor");
-    expect(byKind.prepNote).toBe("/coaching?section=workspace&stage=prep");
+    expect(byKind.prepNote).toBe("/research?section=workspace&stage=prep");
     expect(byKind.evidenceLibraryEntry).toBe("/research/cards/library");
     expect(byKind.practiceRound).toBe("/practice");
-    expect(byKind.coachMaterial).toBe("/coaching?section=materials");
+    expect(byKind.coachMaterial).toBe("/research?section=materials");
 
     const overridden = buildRecentCloudItems({ flows }, { flowHref: "/custom-flow-route" });
     expect(overridden[0]?.href).toBe("/custom-flow-route");

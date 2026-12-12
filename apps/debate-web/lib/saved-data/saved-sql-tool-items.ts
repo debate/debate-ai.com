@@ -159,7 +159,7 @@ export function sqlToolItemHref(key: string, toolHref: string, clientId: string 
   if (!clientId) return toolHref;
   if (key === "roundPairings") return `/research?section=briefings&pairing=${encodeURIComponent(clientId)}`;
   if (key === "strategyRecommendations") return `/research?section=strategy&strategy=${encodeURIComponent(clientId)}`;
-  if (key === "coachMaterials") return `/coaching?section=materials&material=${encodeURIComponent(clientId)}`;
+  if (key === "coachMaterials") return `/research?section=materials&material=${encodeURIComponent(clientId)}`;
   if (key === "counselPanelAssessments") return `/coaching/outcomes?outcomeRound=${encodeURIComponent(clientId)}`;
   if (key === "dailyBestCardComments") return `/research/cards/best-card?comment=${encodeURIComponent(clientId)}`;
   if (key === "customOpponentPersonas") return `/practice/versus-ai?personaEntry=${encodeURIComponent(clientId)}#round-simulator`;

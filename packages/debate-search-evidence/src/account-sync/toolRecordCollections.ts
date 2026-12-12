@@ -535,7 +535,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachConversation",
     idField: "id",
     label: "AI Coach Mode",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -543,7 +543,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingPrograms",
     idField: "id",
     label: "Coaching Programs",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -551,7 +551,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "teamCalendarItems",
     idField: "id",
     label: "Team Calendar",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -559,7 +559,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingSessionHistory",
     idField: "id",
     label: "Coach Workspace History",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -567,7 +567,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingSessions",
     idField: "id",
     label: "AI Coach Mode",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -579,7 +579,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     // record per picker surface (AI Coach Mode, "Ask the coach", Practice vs
     // AI's judge feedback style), so the picker starts there on every device.
     label: "AI Coach Mode",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   {
@@ -587,7 +587,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "flowEdits",
     idField: "id",
     label: "Flow Edit Log",
-    href: "/coaching",
+    href: "/research",
     section: "Coaching",
   },
   // — Practice —

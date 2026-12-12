@@ -19,7 +19,7 @@ import { isValidToolHref, MAX_FAVORITE_TOOLS } from "@debate-ai/round"
 
 /**
  * The catalog hrefs a favorite can hold. A tool whose href carries a query
- * (`/coaching?section=programs`) can't be saved — `isValidToolHref`, which the
+ * (`/research?section=programs`) can't be saved — `isValidToolHref`, which the
  * `/api/settings` `favoriteTools` field also enforces, takes plain paths only —
  * so its row gets no star rather than a star that does nothing.
  */

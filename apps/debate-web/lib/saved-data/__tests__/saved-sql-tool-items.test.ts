@@ -84,7 +84,7 @@ describe("sqlToolItemHref", () => {
   it("links a coach material to its own material, like the Coaching page's buildCoachMaterialOpenHref", () => {
     const tool = findSqlTool("coachMaterials")!;
     for (const id of ["lecture_transcript-1", "id with spaces & symbols", "m/1?x=#"]) expect(sqlToolItemHref("coachMaterials", tool.href, id)).toBe(buildCoachMaterialOpenHref(id));
-    expect(sqlToolItemHref("coachMaterials", tool.href, "m-1")).toBe("/coaching?section=materials&material=m-1");
+    expect(sqlToolItemHref("coachMaterials", tool.href, "m-1")).toBe("/research?section=materials&material=m-1");
   });
 
   it("links an outcome chart to its round, like the outcome charts page's buildOutcomeChartOpenHref", () => {
@@ -153,7 +153,7 @@ describe("sqlToolItemHref", () => {
     expect(sqlToolItemHref("roundPairings", "/research?section=briefings", null)).toBe("/research?section=briefings");
     expect(sqlToolItemHref("strategyRecommendations", "/research?section=strategy", "")).toBe("/research?section=strategy");
     expect(sqlToolItemHref("strategyRecommendations", "/research?section=strategy", undefined)).toBe("/research?section=strategy");
-    expect(sqlToolItemHref("coachMaterials", "/coaching?section=materials", null)).toBe("/coaching?section=materials");
+    expect(sqlToolItemHref("coachMaterials", "/research?section=materials", null)).toBe("/research?section=materials");
     expect(sqlToolItemHref("counselPanelAssessments", "/coaching/outcomes", null)).toBe("/coaching/outcomes");
     expect(sqlToolItemHref("dailyBestCardComments", "/research/cards/best-card", "")).toBe("/research/cards/best-card");
     expect(sqlToolItemHref("tournamentResults", "/coaching/standings", null)).toBe("/coaching/standings");
@@ -201,8 +201,8 @@ describe("listOwnSqlToolItemsPage", () => {
     ]);
     const page = await listOwnSqlToolItemsPage(db, "a", "coachMaterials");
     expect(page!.items.map((i) => [i.title, i.href])).toEqual([
-      ["Camp file", "/coaching?section=materials&material=camp%20doc%202"],
-      ["Topicality lecture", "/coaching?section=materials&material=m-1"],
+      ["Camp file", "/research?section=materials&material=camp%20doc%202"],
+      ["Topicality lecture", "/research?section=materials&material=m-1"],
     ]);
   });
 

@@ -85,7 +85,7 @@ export const DEFAULT_COACH_SKILLS: CoachSkill[] = [
     title: "Strengthen Argument",
     description:
       "Master the art of crafting compelling, persuasive arguments that win debates.",
-    url: "/coaching",
+    url: "/research?section=ai-coach",
   },
   {
     title: "Pros and Cons Challenge",
