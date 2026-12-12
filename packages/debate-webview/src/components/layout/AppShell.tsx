@@ -79,8 +79,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <CategoryDockProvider>
         <ReasonDocsWithSession>
-          {/* The frame is the viewport here, so the page scrolls itself. */}
-          <div className="min-h-screen w-full overflow-x-hidden">{children}</div>
+          {/* body is `overflow: hidden` app-wide, so this column is the
+              scroller when another site frames us (video `?embed=1`, etc.).
+              Fill the frame (`100dvh` / `min-h-[100vh]`) so chrome under a
+              watch-page player stays reachable. */}
+          <div
+            data-embed-scroll
+            className="h-[100dvh] min-h-[100vh] w-full overflow-x-hidden overflow-y-auto"
+          >
+            {children}
+          </div>
           {/* The tool panels run in this document, so the account mirror for
               their localStorage stores has to be switched on here too. */}
           <ChromeErrorBoundary label="ToolRecordSyncProvider">

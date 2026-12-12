@@ -187,6 +187,12 @@ describe("AppShell", () => {
       expect(present(name), name).toBe(true)
     }
     expect(state.backspace).toHaveBeenLastCalledWith(false)
+    // body is overflow-hidden; the framed column must be the Y scroller so
+    // embed chrome under a watch-page player stays reachable.
+    const scroller = document.querySelector("[data-embed-scroll]") as HTMLElement | null
+    expect(scroller).toBeTruthy()
+    expect(scroller!.className).toContain("overflow-y-auto")
+    expect(scroller!.className).toContain("min-h-[100vh]")
   })
 
   it("gives the mini player window just its page", () => {

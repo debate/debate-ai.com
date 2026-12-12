@@ -55,6 +55,8 @@ describe("GetEmbedCodeDialog", () => {
     expect(textarea).toBeTruthy();
     expect(textarea!.value).toContain(src);
     expect(textarea!.value).toContain('title="Round 3"');
+    expect(textarea!.value).toContain('height="100%"');
+    expect(textarea!.value).toContain("min-height:100vh");
     expect(document.body.textContent).toContain("Embed this video");
 
     const copy = document.querySelector('button[aria-label="Copy embed code"]') as HTMLButtonElement;

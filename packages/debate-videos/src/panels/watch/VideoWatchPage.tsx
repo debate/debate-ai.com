@@ -1173,10 +1173,19 @@ export function VideoWatchPage({
     </Tooltip>
   )
 
+  // Embed mode fills the frame (`min-h-[100vh]`) so chrome under the player
+  // is reachable when the host iframe is viewport-tall and the framed
+  // AppShell column scrolls (`overflow-y-auto`).
   const page = (
-      <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
+      <div
+        className={cn(
+          "bg-background space-y-6",
+          isEmbed ? "min-h-[100vh] p-2 sm:p-3" : "min-h-screen p-3 sm:p-6",
+        )}
+      >
         <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
+            <WatchMatchupBarProvider>
             {/* Rounds keep tournament/team badges left and the toolbar right.
                 Lectures leave the toolbar alone above the player (left-aligned)
                 and put category / date / views / channel under it instead —
