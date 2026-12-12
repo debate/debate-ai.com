@@ -8,7 +8,7 @@ own words. This run adds them; the header Download itself is the follow-up below
 PRs were open.)
 
 - [ ] **Download everything includes the practice profile and judge pool listing** (branch
-      `claude/gifted-babbage-9y57tc`, started 2026-12-12)
+      `claude/gifted-babbage-9y57tc`, PR #2869, started 2026-12-12)
       - Goal: a signed-in debater's account download holds their practice-board profile and judge listing, so
         `/practice/debates` has an exporter for every list but judge hire requests.
       - Scope: new `apps/debate-web/lib/saved-data/saved-practice-listings.ts` (owner-scoped, one row each at most,
@@ -23,7 +23,10 @@ PRs were open.)
             `moreSavedWork` keys), `settings-saved-data-sql-export-route.test.ts` (1 new).
       - [x] Docs: `features/app-ui.mdx` (Privacy: Download your data), dev-docs `database/app-schema.md` (More saved
             work paragraph, `practice_profiles`), `packages/debate-webview.mdx` (Known gaps).
-      - [ ] Verification and PR.
+      - [x] `bun run typecheck` (35/35), `bun run coverage` (31734 passed, 0 failed, 2441 files) and `bun run build`
+            (4/4) pass. The first full run caught `storage-key-coverage.test.ts` reading the two new keys as browser
+            stores; they are now in its `NOT_LOCAL_STORAGE`. No lint script is configured.
+      - [ ] PR review (PR #2869).
 - [ ] Follow-up: `/practice/debates` header Download — let the `?export=tool` bundle take `onlineDebates` (not an
       `ITEM_KINDS` kind) and the non-`SAVED_SQL_TOOLS` `moreSavedWork` keys (`topicNotes`, `rebuttalDrills`,
       `practiceProfile`, `judgePoolListing`), add the page to `TOOL_SQL_BUNDLE_KEYS` with `drills`, and teach
