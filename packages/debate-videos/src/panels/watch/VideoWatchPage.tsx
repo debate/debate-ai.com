@@ -1177,6 +1177,7 @@ export function VideoWatchPage({
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
         <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
+            <WatchMatchupBarProvider>
             {/* Rounds keep tournament/team badges left and the toolbar right.
                 Lectures leave the toolbar alone above the player (left-aligned)
                 and put category / date / views / channel under it instead —
