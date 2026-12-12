@@ -196,6 +196,15 @@ legends ticker). It mounts on the rankings All time listings through
 `GoatLegendsBannerProvider` in `@debate-ai/rankings/leaderboard` — not on the video Hall of
 Fame (`/videos/goat`). Known gaps: Parli All time does not show it.
 
+## Watch page HTML embeds
+
+Copy → **Embed HTML…** builds an iframe via `lib/video-embed.ts` that loads the same watch URL
+with `?embed=1` (compact layout: player, titles, controls, speech tabs — no sidebar, related
+list, or team stats). The pasteable snippet uses viewport height (`height="100%"` plus
+`min-height:100vh` in `style`) so chrome under the player is reachable. Framed documents scroll
+on AppShell's `[data-embed-scroll]` column (`debate-webview`), because `body` is
+`overflow: hidden` app-wide.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

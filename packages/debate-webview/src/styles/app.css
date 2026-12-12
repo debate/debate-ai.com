@@ -855,6 +855,15 @@ html[data-embedded="1"] [data-app-chrome] {
   display: none !important;
 }
 
+/* Framed embeds (`?embed=1` watch pages, partner iframes): `body` is
+   overflow-hidden app-wide, so height must reach the iframe and scrolling
+   happens on `[data-embed-scroll]` in AppShell — not on `body`. */
+html[data-embedded="1"],
+html[data-embedded="1"] body {
+  height: 100%;
+  min-height: 100%;
+}
+
 /* ---------------------------------------------------------------------------
    Loading animation keyframes — used by OrbitalLoader (replaces grab-url's
    QuantumOrbital which bundles its own React and crashes on useRef).
