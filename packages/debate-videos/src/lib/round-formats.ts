@@ -61,8 +61,8 @@ const PUBLIC_FORUM: FormatSlot[] = [
   { code: "Pro Summary", heading: "Pro Summary", label: "S1" },
   { code: "Con Summary", heading: "Con Summary", label: "S2" },
   { code: "Grand Crossfire", heading: "Grand Crossfire", label: "CF3" },
-  { code: "Pro Final Focus", heading: "Pro Final Focus", label: "FF1" },
-  { code: "Con Final Focus", heading: "Con Final Focus", label: "FF2" },
+  { code: "Pro Final Focus", heading: "Pro Final Focus", label: "F1" },
+  { code: "Con Final Focus", heading: "Con Final Focus", label: "F2" },
 ];
 
 /**

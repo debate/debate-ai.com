@@ -823,17 +823,19 @@ Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,int
 
 ### site_feedback
 
-Messages sent from the **Feedback** button in the settings sidebar footer (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors (who must send an email); signed-in callers omit `email` and the route stores the account address. One submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
+Messages sent from the **Feedback** button in the settings sidebar footer (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors (who must send an email); signed-in callers omit `email` and the route stores the account address. Optional screen recordings arrive as multipart `recording` and are stored in the `ROUND_RECORDINGS` R2 bucket under `site-feedback/` (see `lib/feedback/recording-storage.ts`); admins download them from `GET /api/admin/feedback/recording?id=…`. One submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
 | `id` | integer | no |  | Autoincrement id. _(PK)_ |
 | `email` | text | no |  | The reply address the sender typed, lower-cased. |
 | `message` | text | no |  | The feedback, up to 200,000 characters. |
+| `type` | text | no | `feedback` | Dialog choice: `feedback`, `customer_support`, or `tech_error`. |
 | `page` | text | yes |  | The path the dialog was opened from. |
 | `user_id` | text | yes |  | The sender's `user.id` when signed in (no FK). |
 | `ip_hash` | text | yes |  | Salted SHA-256 of `cf-connecting-ip`, for the hourly limit; raw IPs are not stored. |
 | `user_agent` | text | yes |  | The browser's user agent, first 300 characters. |
+| `recording_key` | text | yes |  | R2 object key for an attached screen recording (`site-feedback/…`), when present. |
 | `created_at` | integer | no | _(SQL expr)_ | When it was sent (unix seconds). |
 
 - Indexes: `idx_site_feedback_created` on (created_at); `idx_site_feedback_ip` on (ip_hash, created_at); `idx_site_feedback_email` on (email, created_at)

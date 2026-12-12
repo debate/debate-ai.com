@@ -63,7 +63,8 @@ export const LEGACY_PATH_PREFIXES: ReadonlyArray<readonly [from: string, to: str
   ["/judges", "/practice/judges"],
   ["/prep-notes", "/practice/prep-notes"],
   ["/features", "/practice/features"],
-  ["/videos/dictionary", "/practice/glossary"],
+  ["/videos/dictionary", "/docs/debate-basics/glossary"],
+  ["/practice/glossary", "/docs/debate-basics/glossary"],
   // The rankings page is `/rank/<format>` (see debate-rankings' `rankingsUrl`);
   // both older copies of it land there.
   ["/videos/rankings", "/rank"],

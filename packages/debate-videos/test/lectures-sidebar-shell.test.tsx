@@ -1,12 +1,12 @@
 /**
- * @fileoverview The glossary and rankings pages keep the sidebar.
+ * @fileoverview The dictionary and rankings branches keep the sidebar.
  *
- * `/practice/glossary` and `/practice/rankings` are two rows in the sidebar's
- * own tree, and both used to answer with a bare page: `LecturesPage` returned
- * their branch without the column, and because `hasEmbeddedDock` reports every
- * `/videos` path as already carrying a sidebar-hosted dock, the app's
- * `CategoryDock` kept its fixed instance hidden too. Clicking either link in
- * the sidebar therefore removed the sidebar — and the dock with it.
+ * The in-library dictionary view and `/practice/rankings` used to answer with
+ * a bare page: `LecturesPage` returned their branch without the column, and
+ * because `hasEmbeddedDock` reports every `/videos` path as already carrying a
+ * sidebar-hosted dock, the app's `CategoryDock` kept its fixed instance hidden
+ * too. Clicking either link in the sidebar therefore removed the sidebar — and
+ * the dock with it.
  *
  * {@link LecturesSidebarShell} is what puts the column back, so this pins that
  * it renders the dock slot it is given, the nav tree, and the footer — and,
