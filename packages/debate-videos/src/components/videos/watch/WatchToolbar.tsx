@@ -16,12 +16,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import {
   ArrowLeft,
-  Captions,
   Check,
   ChevronDown,
   ExternalLink,
   Link2,
-  ListVideo,
   Maximize,
   Minimize,
   Minus,
@@ -29,7 +27,6 @@ import {
   PictureInPicture2,
   PictureInPicture,
   Play,
-  RotateCcw,
   Scale,
   SkipForward,
   X,
@@ -55,15 +52,12 @@ interface WatchToolbarProps {
   isPipSupported: boolean
   isPipActive: boolean
   isFullscreen: boolean
-  isTranscriptOpen: boolean
-  /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
-  hasTranscript: boolean
   /**
-   * The "add to playlist" control, whose dialog also holds My Favorites.
+   * The "add to playlist" control: one icon whose dropdown lists playlists,
+   * create-new, Add to queue, and autoplay-next. Favorites lives there too.
    * Left out when not given.
    */
   playlistControl?: ReactNode
-  isInQueue: boolean
   /** Shows the "copied" tick for a moment after the permalink is copied. */
   isLinkCopied: boolean
   /** Whether the browser exposed a clipboard to copy the permalink with. */
@@ -86,15 +80,11 @@ interface WatchToolbarProps {
   onRevealDecision?: () => void
   /** Whether the decision has been revealed; the scales button shows as pressed. */
   isDecisionRevealed?: boolean
-  /** Whether the video should keep playing after it ends. */
-  autoplay: boolean
   onPlayPause: () => void
-  onToggleAutoplay: () => void
   onPlayNext: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
   onToggleTranscript: () => void
-  onAddToQueue: () => void
   onCopyLink: () => void
   /** Saves a new copy format and copies in it straight away. */
   onCopyFormatChange: (format: CopyFormat) => void
@@ -123,10 +113,7 @@ export function WatchToolbar({
   isPipSupported,
   isPipActive,
   isFullscreen,
-  isTranscriptOpen,
-  hasTranscript,
   playlistControl,
-  isInQueue,
   isLinkCopied,
   canCopyLink,
   copyFormat,
@@ -135,14 +122,11 @@ export function WatchToolbar({
   extraControls,
   onRevealDecision,
   isDecisionRevealed = false,
-  autoplay,
   onPlayPause,
-  onToggleAutoplay,
   onPlayNext,
   onTogglePip,
   onToggleFullscreen,
   onToggleTranscript,
-  onAddToQueue,
   onCopyLink,
   onCopyFormatChange,
   onOpenEmbedCode,
@@ -189,15 +173,6 @@ export function WatchToolbar({
           />
         )}
 
-        <PlayerIconButton
-          size="md"
-          icon={RotateCcw}
-          label={autoplay ? "Autoplay on" : "Autoplay off"}
-          tooltip={autoplay ? "Autoplay next video when this ends" : "Autoplay next video when this ends"}
-          active={autoplay}
-          onClick={onToggleAutoplay}
-        />
-
         {queue.length > 0 && (
           <PlayerIconButton
             size="md"
@@ -209,27 +184,9 @@ export function WatchToolbar({
           />
         )}
 
-        {hasTranscript && (
-          <PlayerIconButton
-            size="md"
-            icon={Captions}
-            label={isTranscriptOpen ? "Hide transcript" : "Show transcript"}
-            active={isTranscriptOpen}
-            onClick={onToggleTranscript}
-          />
-        )}
-
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
 
         {playlistControl}
-
-        <PlayerIconButton
-          size="md"
-          icon={ListVideo}
-          label={isInQueue ? "In queue" : "Add to queue"}
-          disabled={isInQueue}
-          onClick={onAddToQueue}
-        />
 
         {canCopyLink && (
           <CopyLinkControl

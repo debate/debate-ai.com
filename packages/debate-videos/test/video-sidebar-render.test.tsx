@@ -124,8 +124,25 @@ describe("VideoSidebarTree", () => {
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
       }
     }
-    // The Debates heading itself keeps its weight.
-    expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Debates/);
+    // The Debates heading itself keeps its weight, in small caps.
+    expect(renderSidebar()).toMatch(
+      /<h1 class="[^"]*font-semibold[^"]*\[font-variant:small-caps\][^"]*">Debates/,
+    );
+  });
+
+  it("packs sections densely so more rows fit in the column", () => {
+    const html = renderSidebar();
+    // Narrow gap between Debates / Research / Learning.
+    expect(html).toMatch(/<nav class="[^"]*gap-1[^"]*"/);
+    expect(html).not.toMatch(/<nav class="[^"]*gap-3[^"]*"/);
+    // Compact row padding on every tree link, including section headings.
+    expect(html).toMatch(/py-1 pl-1\.5 pr-1\.5/);
+    expect(html).not.toMatch(/py-1\.5 pl-2 pr-2/);
+    for (const title of ["Debates", "Research", "Learning"]) {
+      expect(html).toMatch(
+        new RegExp(`<h1 class="[^"]*\\[font-variant:small-caps\\][^"]*">${title}</h1>`),
+      );
+    }
   });
 
   it("does not select Strategy Lectures while Watch Debates is active", () => {

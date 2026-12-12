@@ -38,20 +38,25 @@ function panelFromDecision(decision: RoundDecision): { judges: string | null; sq
 const pct = (p: number) => `${(p * 100).toFixed(1)}%`
 
 /** How the round was decided, in words: "a 3-judge Quarters panel". */
-function stageText(p: Prediction): string {
+export function matchupStageText(p: Prediction): string {
   if (!p.stageKnown) return "a prelim (round not recorded)"
   if (p.panel === 1) return `${p.roundLabel} (prelim, one judge)`
   return `a ${p.panel}-judge ${p.roundLabel} panel`
 }
 
-/** What the numbers come from, under the card. */
-function basisText(p: Prediction): string {
+/** What the numbers come from, under the card and in the watch-bar tooltip. */
+export function matchupBasisText(p: Prediction): string {
   if (p.basis === "debatedata") {
     const season = p.season ? `${seasonLabel(p.season)} ` : ""
     return `A simulation from debatedata's ${season}college ratings (each team's skill and its uncertainty; that table has no side records), not a judge's decision.`
   }
   const season = p.season ? `the ${seasonLabel(p.season)} season's` : "this season's"
   return `A simulation from ${season} ratings, each team's aff and neg record and the division's side split, not a judge's decision.`
+}
+
+/** Hover copy for the watch-bar predicted-winner % — same basis as the sim card. */
+export function matchupPredictionTooltip(p: Prediction): string {
+  return `${matchupBasisText(p)} Modeled for ${matchupStageText(p)}.`
 }
 
 /** How a team no ranking named was played. */
@@ -108,7 +113,7 @@ export function WatchMatchupPrediction({
             Simulation
           </span>
         </h3>
-        <span className="text-xs text-muted-foreground">{stageText(p)}</span>
+        <span className="text-xs text-muted-foreground">{matchupStageText(p)}</span>
       </header>
 
       <p className="text-sm">
@@ -193,7 +198,7 @@ export function WatchMatchupPrediction({
         </p>
       )}
 
-      <p className="text-[11px] text-muted-foreground">{basisText(p)}</p>
+      <p className="text-[11px] text-muted-foreground">{matchupBasisText(p)}</p>
     </div>
   )
 }

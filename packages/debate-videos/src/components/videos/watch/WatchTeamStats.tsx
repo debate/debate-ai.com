@@ -9,11 +9,14 @@
  * `WatchMatchupPrediction`); a team no source names plays as a stand-in.
  * Renders nothing unless at least one team is found.
  *
- * On the watch page the chrome is a compact predicted-winner line after the
- * Aff/Neg badges (`presentation="bar"`) plus a Details button that opens the
- * full sim, team cards and revealed judges in a modal — not a rankings
- * sidebar beside the player. `presentation="section"` keeps the older stacked
- * block for tests and any host that still wants the full column inline.
+ * On the watch page the chrome is a compact predicted-winner block after the
+ * Aff/Neg badges (`presentation="bar"`: team name above a rounded win %, with
+ * a tooltip on the prediction). The Details control lives in the watch
+ * toolbar (`WatchMatchupDetailsButton` via `WatchMatchupBarProvider`) and
+ * opens the full sim, team cards and revealed judges in a modal — not a
+ * rankings sidebar beside the player. `presentation="section"` keeps the
+ * older stacked block for tests and any host that still wants the full
+ * column inline.
  *
  * The lookup is the one the list layout's Aff and Neg cells use: a
  * current-season round of a ranked style is matched in the current rankings
@@ -33,7 +36,6 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { BarChart3 } from "lucide-react"
 import {
   fetchSchoolSeasons,
   formatSiteRating,
@@ -90,7 +92,8 @@ import {
   standInEntry,
   type WatchMatchupPrediction as Prediction,
 } from "../../../lib/watch-matchup-prediction"
-import { WatchMatchupPrediction } from "./WatchMatchupPrediction"
+import { matchupPredictionTooltip, WatchMatchupPrediction } from "./WatchMatchupPrediction"
+import { useWatchMatchupBarRegistration } from "./WatchMatchupBarContext"
 import { TeamCodeLabel } from "@debate-ai/rankings/src/leaderboard/team-label/TeamLabel"
 import {
   Dialog,
@@ -99,12 +102,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../ui/primitives/dialog"
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip"
 import type { VideoType } from "../../../types/videos"
 
 const percent = (n: number | null) =>
   n === null ? "—" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
 
-const winPct = (p: number) => `${(p * 100).toFixed(1)}%`
+/** Rounded win % for the watch bar (e.g. 62%, not 62.5%). */
+const roundedWinPct = (p: number) => `${Math.round(p * 100)}%`
 
 /** How the watch chrome names a side for the predicted-winner chip. */
 function teamChipName(label: string, school?: string | null, name?: string | null): string {
@@ -113,26 +118,33 @@ function teamChipName(label: string, school?: string | null, name?: string | nul
 }
 
 /**
- * Compact predicted-winner copy for the watch top bar: school + names + side + %.
+ * Compact predicted-winner chrome for the watch top bar: team name above a
+ * rounded %, with tooltip copy from the simulated matchup card.
  */
-function predictedWinnerChip(
+function predictedWinnerChrome(
   prediction: Prediction,
   aff: { label: string; school?: string | null; name?: string | null },
   neg: { label: string; school?: string | null; name?: string | null },
-): { text: string; side: "aff" | "neg" | null } {
-  if (!prediction.favorite) return { text: "Too close to call", side: null }
+): { name: string; pct: string | null; side: "aff" | "neg" | null; tooltip: string } {
+  const tooltip = matchupPredictionTooltip(prediction)
+  if (!prediction.favorite) {
+    return { name: "Too close to call", pct: null, side: null, tooltip }
+  }
   const team = prediction.favorite === "aff" ? aff : neg
-  const side = prediction.favorite === "aff" ? "Aff" : "Neg"
   const win = prediction.favorite === "aff" ? prediction.affWin : prediction.negWin
   return {
-    text: `${teamChipName(team.label, team.school, team.name)} (${side}) ${winPct(win)}`,
+    name: teamChipName(team.label, team.school, team.name),
+    pct: roundedWinPct(win),
     side: prediction.favorite,
+    tooltip,
   }
 }
 
 /**
  * Section (sidebar-style stack) or watch-bar chrome: predicted winner + Details
- * modal with the simulated matchup, team cards and revealed judges.
+ * modal with the simulated matchup, team cards and revealed judges. In bar
+ * mode the Details opener is registered for `WatchMatchupDetailsButton` in
+ * the toolbar — not rendered inline beside the prediction.
  */
 function MatchupDetailsShell({
   presentation,
@@ -156,6 +168,18 @@ function MatchupDetailsShell({
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const matchupBar = useWatchMatchupBarRegistration()
+  const registerDetails = matchupBar?.registerDetails
+
+  // Toolbar Details control opens this dialog; clear on unmount / section mode.
+  // Depend on the stable register callback — not the whole context value —
+  // so flipping `detailsAvailable` does not re-register in a loop.
+  useEffect(() => {
+    if (presentation !== "bar" || !registerDetails) return
+    registerDetails(() => setOpen(true))
+    return () => registerDetails(null)
+  }, [presentation, registerDetails])
+
   const body = (
     <div className="space-y-2">
       {prediction && (
@@ -172,39 +196,44 @@ function MatchupDetailsShell({
   )
 
   if (presentation === "bar") {
-    const winner = prediction ? predictedWinnerChip(prediction, affTeam, negTeam) : null
+    const winner = prediction ? predictedWinnerChrome(prediction, affTeam, negTeam) : null
     return (
-      <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="watch-matchup-chrome">
-        {winner && (
-          <p
-            className="min-w-0 truncate text-xs sm:text-sm"
-            aria-label="Predicted winner"
-            data-testid="watch-predicted-winner"
-            title={winner.text}
-          >
-            <span className="text-muted-foreground">Predicted: </span>
-            <span
-              className={cn(
-                "font-semibold",
-                winner.side === "aff" && "text-blue-400",
-                winner.side === "neg" && "text-red-400",
-              )}
-            >
-              {winner.text}
-            </span>
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-          data-testid="watch-matchup-details"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-        >
-          <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-          Details
-        </button>
+      <>
+        <div className="flex min-w-0 flex-col justify-center gap-0" data-testid="watch-matchup-chrome">
+          {winner && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  className="min-w-0 max-w-[14rem] cursor-help sm:max-w-[18rem]"
+                  aria-label="Predicted winner"
+                  data-testid="watch-predicted-winner"
+                >
+                  <p
+                    className={cn(
+                      "truncate text-xs font-semibold leading-tight sm:text-sm",
+                      winner.side === "aff" && "text-blue-400",
+                      winner.side === "neg" && "text-red-400",
+                    )}
+                    title={winner.name}
+                  >
+                    {winner.name}
+                  </p>
+                  {winner.pct && (
+                    <p
+                      className="text-xs tabular-nums text-muted-foreground leading-tight"
+                      data-testid="watch-predicted-pct"
+                    >
+                      {winner.pct}
+                    </p>
+                  )}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" className="max-w-xs text-balance">
+                {winner.tooltip}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="flex max-h-[min(92vh,56rem)] w-[min(96vw,48rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
             <DialogHeader className="shrink-0 space-y-1 border-b border-border px-4 py-3 text-left sm:px-6">
@@ -219,7 +248,7 @@ function MatchupDetailsShell({
             </div>
           </DialogContent>
         </Dialog>
-      </div>
+      </>
     )
   }
 
@@ -584,7 +613,8 @@ interface PastSideTeam {
  *   Neg) with a shorter history. Ignored for `presentation="bar"` (the modal
  *   uses the wider two-column card layout).
  * @param props.presentation - `"bar"` is the watch-page chrome (predicted
- *   winner + Details modal); `"section"` is the full stacked block.
+ *   winner; Details opens from the toolbar); `"section"` is the full stacked
+ *   block.
  */
 export function WatchTeamStats({
   video,
