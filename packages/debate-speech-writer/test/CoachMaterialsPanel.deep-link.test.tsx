@@ -65,10 +65,10 @@ afterEach(async () => {
 
 describe("buildCoachMaterialOpenHref", () => {
   it("links to the Coaching page's Materials tab with the material id encoded", () => {
-    expect(COACH_MATERIALS_PAGE_HREF).toBe("/coaching?section=materials");
+    expect(COACH_MATERIALS_PAGE_HREF).toBe("/research?section=materials");
     expect(COACH_MATERIAL_LINK_PARAM).toBe("material");
-    expect(buildCoachMaterialOpenHref("m-1")).toBe("/coaching?section=materials&material=m-1");
-    expect(buildCoachMaterialOpenHref("a b&c")).toBe("/coaching?section=materials&material=a%20b%26c");
+    expect(buildCoachMaterialOpenHref("m-1")).toBe("/research?section=materials&material=m-1");
+    expect(buildCoachMaterialOpenHref("a b&c")).toBe("/research?section=materials&material=a%20b%26c");
   });
 });
 

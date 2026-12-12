@@ -124,10 +124,10 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
     description: "Turn that flow into training: AI coaching prompts, drills, squad programs, and the coach AI's grounding materials.",
     guide: "training-tools",
     panels: [
-      panel("AI Coach Mode", "/coaching?section=ai-coach"),
-      panel("Coaching Programs", "/coaching?section=programs"),
+      panel("AI Coach Mode", "/research?section=ai-coach"),
+      panel("Coaching Programs", "/research?section=programs"),
       panel("Practice Drills", "/practice/debates?section=drills"),
-      panel("Coach Materials", "/coaching?section=materials"),
+      panel("Coach Materials", "/research?section=materials"),
     ],
   },
   {

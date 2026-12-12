@@ -860,7 +860,7 @@ export function PracticeRoundSimulatorPanel() {
                 <p className="text-sm text-muted-foreground">
                   {submitted.length} / {record.setup.speechOrder.length} speeches submitted — submit
                   speeches at{" "}
-                  <Link href="/coaching" className="underline">
+                  <Link href="/research?section=workspace" className="underline">
                     Online Debate Versus AI
                   </Link>
                   .

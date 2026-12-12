@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview A coach material deep link (`/coaching?material=<id>`) lands
- * on Coach Materials whichever tab the page was last left on, and
- * `?stage=` links open the Coach Workspace tab that owns the stages.
+ * @fileoverview A coach material deep link (`/research?material=<id>`) lands
+ * on Coach Materials whichever tab Prep Tools was last left on, and
+ * `?stage=` links open the Coach Workspace hub tab that owns the stages.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -10,35 +10,52 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 let search = ""
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }))
-vi.mock("@debate-ai/practice-rounds", () => ({
-  CoachingSessionsPanel: () => <section data-testid="ai-coach-panel" />,
-  RoundToolsCrossLinks: () => null,
-}))
-vi.mock("@debate-ai/team-collaboration", () => ({
-  CoachingProgramsPanel: () => <div data-testid="programs" />,
-  TeamCalendarPanel: () => <div data-testid="calendar" />,
-}))
-vi.mock("@debate-ai/speech-writer", () => ({
-  COACH_MATERIAL_LINK_PARAM: "material",
-  CoachMaterialsPanel: ({ linkedMaterialId }: { linkedMaterialId?: string | null }) => (
-    <div data-testid="materials" data-linked={linkedMaterialId ?? ""} />
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }))
-vi.mock("@debate-ai/predictions/ui", () => ({ PredictionMarketsPanel: () => <div data-testid="predictions" /> }))
-vi.mock("../../../src/routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills", () => ({
-  CoachingProgramRosterAnalyticsWithDrills: () => null,
+vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/components/research/PrepPanels")>()),
+  PrepSectionPanels: () => null,
 }))
-vi.mock("../../../src/components/coach/DebateInstitutePanel", () => ({
-  DebateInstitutePanel: () => <div data-testid="institute" />,
-}))
-vi.mock("../../../src/routes/coaching/laptopless/page", () => ({ default: () => <div data-testid="laptopless" /> }))
-vi.mock("../../../src/components/coach/CoachHub", () => ({
-  COACH_STAGE_PARAM: "stage",
-  CoachHub: () => <div data-testid="coach-hub" />,
-  isCoachStageId: (value: unknown) => ["flow", "coaching", "prep", "scouting", "practice"].includes(value as string),
-}))
+vi.mock("../../../src/components/research/ResearchPanels", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../src/components/research/ResearchPanels")>()
+  return {
+    ...actual,
+    ResearchSectionPanels: () => null,
+    ResearchSampleBar: () => null,
+    ResearchIdentityCard: () => null,
+    useResearchWorkspace: () => ({ sampleVersion: 0 }),
+  }
+})
+vi.mock("../../../src/components/hubs/SampleDataBar", () => ({ SampleDataBar: () => null }))
+vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }))
+vi.mock("../../../src/components/research/CoachPanels", async () => {
+  const sections = await import("../../../src/components/research/coaching-sections")
+  const { useSearchParams } = await import("next/navigation")
+  return {
+    ...sections,
+    coachingHref: (id: string) => `/research?section=${id}`,
+    preferredCoachingSection: (await import("../../../src/components/research/coaching-preferred-section"))
+      .preferredCoachingSection,
+    CoachingSectionPanels: ({ section }: { section: string }) => {
+      if (section === "workspace") return <div data-testid="coach-hub" />
+      if (section === "materials") {
+        const linked = useSearchParams()?.get("material") ?? ""
+        return <div data-testid="materials" data-linked={linked} />
+      }
+      if (section === "calendar") return <div data-testid="calendar" />
+      if (section === "programs") return <div data-testid="programs" />
+      return <div data-testid={section} />
+    },
+  }
+})
 
-import { CoachingWorkspace, preferredCoachingSection } from "../../../src/components/coach/CoachingWorkspace"
+import { preferredCoachingSection } from "../../../src/components/research/coaching-preferred-section"
+import { ResearchHub } from "../../../src/components/research/ResearchHub"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -50,7 +67,7 @@ function mount(query: string) {
   host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root!.render(<CoachingWorkspace />))
+  act(() => root!.render(<ResearchHub />))
   return host
 }
 
@@ -85,9 +102,9 @@ describe("preferredCoachingSection", () => {
   })
 })
 
-describe("CoachingWorkspace — coach material links", () => {
+describe("Prep Tools — coach material links", () => {
   it("opens Coach Materials on the linked material, over the remembered tab", () => {
-    localStorage.setItem("coachingSection", "calendar")
+    localStorage.setItem("researchHubSection", "calendar")
     const el = mount("material=mat-1")
     expect(el.querySelector('[data-testid="materials"]')?.getAttribute("data-linked")).toBe("mat-1")
     expect(el.querySelector('[data-testid="calendar"]')).toBeNull()
@@ -100,16 +117,25 @@ describe("CoachingWorkspace — coach material links", () => {
   })
 
   it("opens the Coach Workspace for a ?stage= link, over the remembered tab", () => {
-    localStorage.setItem("coachingSection", "calendar")
+    localStorage.setItem("researchHubSection", "calendar")
     const el = mount("stage=coaching&material=mat-1")
     expect(el.querySelector('[data-testid="coach-hub"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="calendar"]')).toBeNull()
   })
 
   it("keeps the remembered tab when the URL names nothing", async () => {
-    localStorage.setItem("coachingSection", "calendar")
+    localStorage.setItem("researchHubSection", "calendar")
     const el = mount("")
     await act(async () => {})
     expect(el.querySelector('[data-testid="calendar"]')).not.toBeNull()
+  })
+
+  it("migrates the former coachingSection memory into Prep Tools", async () => {
+    localStorage.setItem("coachingSection", "programs")
+    const el = mount("")
+    await act(async () => {})
+    expect(el.querySelector('[data-testid="programs"]')).not.toBeNull()
+    expect(localStorage.getItem("researchHubSection")).toBe("programs")
+    expect(localStorage.getItem("coachingSection")).toBeNull()
   })
 })

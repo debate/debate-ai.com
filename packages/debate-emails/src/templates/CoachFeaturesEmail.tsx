@@ -69,27 +69,27 @@ export function CoachFeaturesEmail({ name, baseUrl }: CoachFeaturesEmailProps) {
           {
             title: "Coach Workspace",
             description: "Every round and coaching panel, grouped by stage: flow, coaching, prep, scouting and practice.",
-            href: url("/coaching?section=workspace"),
+            href: url("/research?section=workspace"),
           },
           {
             title: "Coaching Programs",
             description: "Group coaching spaces for a squad roster, with roster analytics and drill reviews.",
-            href: url("/coaching?section=programs"),
+            href: url("/research?section=programs"),
           },
           {
             title: "AI Coach Mode",
             description: "Extension, refutation, collapse and weighing prompts generated from each round's flow.",
-            href: url("/coaching?section=ai-coach"),
+            href: url("/research?section=ai-coach"),
           },
           {
             title: "Team Calendar",
             description: "Research tasks, assignments, deadlines and group-only virtual tournaments for each group you coach.",
-            href: url("/coaching?section=calendar"),
+            href: url("/research?section=calendar"),
           },
           {
             title: "Coach Materials",
             description: "Upload lectures and camp files to ground a private team coach AI in your own teaching.",
-            href: url("/coaching?section=materials"),
+            href: url("/research?section=materials"),
           },
         ]}
       />
@@ -113,7 +113,7 @@ export function CoachFeaturesEmail({ name, baseUrl }: CoachFeaturesEmailProps) {
         ]}
       />
 
-      <EmailButton href={url("/coaching")}>Open the Coach Workspace</EmailButton>
+      <EmailButton href={url("/research?section=workspace")}>Open Prep Tools</EmailButton>
     </EmailLayout>
   );
 }

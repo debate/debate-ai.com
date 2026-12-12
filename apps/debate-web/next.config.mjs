@@ -220,15 +220,16 @@ const nextConfig = {
         "/practice/level": "/research?section=level",
         "/practice/opponents": "/research?section=opponents",
         "/practice/partners": "/practice/debates?section=partners",
-        // Prep Notes is no longer a Research Workspace tab; the panel stays in
-        // the Coach Workspace's Prep stage.
-        "/practice/prep-notes": "/coaching?section=workspace&stage=prep",
+        // Prep Notes lives in the Coach Workspace hub's Prep stage, now a
+        // Prep Tools Coaching tab.
+        "/practice/prep-notes": "/research?section=workspace&stage=prep",
         "/practice/strategy": "/research?section=strategy",
-        "/coaching/ai-coach": "/coaching?section=ai-coach",
-        "/coaching/calendar": "/coaching?section=calendar",
-        "/coaching/laptopless": "/coaching?section=laptopless",
-        "/coaching/materials": "/coaching?section=materials",
-        "/coaching/programs": "/coaching?section=programs",
+        "/coaching/ai-coach": "/research?section=ai-coach",
+        "/coaching/calendar": "/research?section=calendar",
+        "/coaching/laptopless": "/research?section=laptopless",
+        "/coaching/materials": "/research?section=materials",
+        "/coaching/programs": "/research?section=programs",
+        "/coaching/institute": "/research?section=institute",
         // The rankings page is `/rank/<format>`; in production the Worker's
         // lib/redirects/rankings.ts answers first and also moves `?format=`
         // into the path.
@@ -255,6 +256,13 @@ const nextConfig = {
         permanent: true,
       })),
       { source: "/practice/prep", destination: "/research", permanent: true },
+      // Coaching (`/coaching`) merged into Prep Tools: its tabs are the
+      // "Coaching" group at `/research`, under the same `?section=` ids, and
+      // the query string (e.g. `?stage=` / `?material=`) is carried over.
+      // Nested routes that remain their own pages (`/coaching/leaderboard`,
+      // `/coaching/outcomes`, `/coaching/progress`, `/coaching/standings`)
+      // are not matched by this exact-path redirect.
+      { source: "/coaching", destination: "/research", permanent: true },
       // The Glossary was a tab of Formats & Rules (`?section=glossary`) before
       // it became its own page.
       {

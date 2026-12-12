@@ -231,7 +231,7 @@ describe("the sidebar's heading structure", () => {
     // start expanded and collapse independently, so one link from each is
     // mounted on arrival.
     const html = renderSidebar();
-    expect(html).toContain("Coach Workspace");
+    expect(html).not.toContain("Coach Workspace");
     expect(html).toContain("Prep Tools");
     expect(html).toContain("Research Agents");
     expect(html).not.toContain("Prep Workspace");

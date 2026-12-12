@@ -19,7 +19,7 @@
 import { COACH_MATERIAL_STATUSES, COACH_MATERIAL_KIND_ORDER, type CoachMaterial } from "../coach/team-coach-materials";
 
 /** Where the Coach Materials panel lives: the Coaching page's Materials tab. */
-export const COACH_MATERIALS_PAGE_HREF = "/coaching?section=materials";
+export const COACH_MATERIALS_PAGE_HREF = "/research?section=materials";
 
 /**
  * Query param naming one saved material by its `id` in a deep link. The

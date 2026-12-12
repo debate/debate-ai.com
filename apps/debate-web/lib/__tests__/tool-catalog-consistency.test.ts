@@ -53,7 +53,7 @@ import { WORKSPACE_LINKS } from "../../../../packages/debate-editor/src/editor/w
  * user-facing surface — and Contacts and Notifications, whose pages stay on
  * /tools but whose cards were taken off the /features page.
  */
-const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/coaching?section=laptopless", "/contacts", "/notifications"])
+const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/research?section=laptopless", "/contacts", "/notifications"])
 
 /**
  * `/practice/features` entries that intentionally have no `/tools` counterpart — core
@@ -82,7 +82,7 @@ const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
  * and `/coaching?section=laptopless` is a companion guide, not a "major tool" per
  * `workspace-links.ts`'s own header comment.
  */
-const WORKSPACE_EXCLUDE_FROM_TOOLS = new Set(["/reason-editor", "/coaching?section=laptopless"])
+const WORKSPACE_EXCLUDE_FROM_TOOLS = new Set(["/reason-editor", "/research?section=laptopless"])
 
 /** Workspace-menu entries that intentionally have no `ALL_TOOLS` counterpart. None today. */
 const TOOLS_EXCLUDE_FROM_WORKSPACE = new Set<string>()
@@ -150,9 +150,10 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * `/research/cards/contributions` and `/research/cards/brainstorm`, and
  * `/research/team` itself (Team Research, whose tabs merged into the
  * Research Workspace): each redirects to its tab of `/research`. And
- * `/coaching/ai-coach`, `/coaching/programs`, `/coaching/calendar` and
- * `/coaching/materials`: merged into Coaching, each redirects to its tab of
- * `/coaching`.
+ * `/coaching` and `/coaching/ai-coach`, `/coaching/programs`,
+ * `/coaching/calendar`, `/coaching/materials` and `/coaching/laptopless`:
+ * merged into Prep Tools' Coaching group; each redirects to its tab of
+ * `/research`.
  *
  * `/lectures`, `/practice/rankings` and `/topics` are views of the video library page (the same page
  * `/videos` renders), given their own routes under their sidebar category.
@@ -206,6 +207,7 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/research/cards/contributions",
   "/research/cards/brainstorm",
   "/research/team",
+  "/coaching",
   "/coaching/ai-coach",
   "/coaching/programs",
   "/coaching/calendar",

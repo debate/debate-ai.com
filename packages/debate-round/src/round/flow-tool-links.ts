@@ -41,7 +41,7 @@ export const FLOW_TOOL_LINKS: FlowToolLink[] = [
     description: "Judged this round? Send each debater an AI-drafted redo of their last rebuttal, with your own instructions.",
   },
   {
-    href: "/coaching?section=ai-coach",
+    href: "/research?section=ai-coach",
     label: "AI Coach Mode",
     description: "Get extension, refutation, collapse, and weighing prompts for this round.",
   },
