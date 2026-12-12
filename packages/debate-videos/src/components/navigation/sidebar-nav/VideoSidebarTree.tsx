@@ -2,7 +2,7 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
- *     -> Round Videos / Hall of Fame
+ *     -> Watch Debates / Hall of Fame
  *        (h2, plain links), then the former Debates rows (Tournaments,
  *        Practice, Rankings, Topics).
  *        My Playlists and Watch History live beside the library search bar
@@ -13,12 +13,12 @@
  *   Learning (h1) -> Strategy Lectures first, then Homepage and the
  *     docs tree (`DocsNavTree`)
  *
- * Round Videos is every format's round videos in one listing, with the
+ * Watch Debates is every format's round videos in one listing, with the
  * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
  * page; Strategy Lectures is the rest of the lecture library and lives under
  * Learning. The per-format round pages (`/videos/college`, `/policy`, `/ld`,
- * `/pf`) have no row of their own but still render, and light up Round
- * Videos. Lecture categories live only on the lectures page itself, as a bar
+ * `/pf`) have no row of their own but still render, and light up Watch
+ * Debates. Lecture categories live only on the lectures page itself, as a bar
  * of category cards (`LectureCategoryGridGallery`). Strategy Lectures lights
  * up on the lecture-library pages outside the Formats section
  * (`browsingLectures`), via `DocsNavTree`.

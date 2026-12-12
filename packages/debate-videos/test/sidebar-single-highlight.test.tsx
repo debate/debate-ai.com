@@ -5,7 +5,7 @@
  * The Strategy Lectures row lights up from `browsingLectures` (any
  * lecture-library page outside the Formats section, category pages included)
  * as well as `activeId`, so the assertions below pin that it never lights
- * alongside Round Videos.
+ * alongside Watch Debates.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -58,10 +58,10 @@ function activeRows(markup: string): string[] {
 }
 
 describe("VideoSidebarTree highlighting", () => {
-  it("highlights only Round Videos on a round page", () => {
+  it("highlights only Watch Debates on a round page", () => {
     const rows = activeRows(render({ activeId: "rounds" }));
 
-    expect(rows).toEqual(["Round Videos"]);
+    expect(rows).toEqual(["Watch Debates"]);
     expect(rows).not.toContain("Strategy Lectures");
   });
 
