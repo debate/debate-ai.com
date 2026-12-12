@@ -7,6 +7,7 @@ import {
   OUTCOMES_PROMO_ALT,
   OUTCOMES_PROMO_CAPTION,
   OUTCOMES_PROMO_IMAGE,
+  PRACTICE_OUTCOMES_HREF,
   README_BADGE_ROWS,
   README_BANNER,
 } from "../../../src/lib/ui/features/readme-media";
@@ -30,6 +31,7 @@ describe("readme-media", () => {
     expect(OUTCOMES_PROMO_IMAGE).toBe("https://i.imgur.com/mT2umOx.jpeg");
     expect(OUTCOMES_PROMO_ALT).toMatch(/rebuttal redos/i);
     expect(OUTCOMES_PROMO_CAPTION).toMatch(/Alternative video outcomes/i);
+    expect(PRACTICE_OUTCOMES_HREF).toBe("https://debate-ai.com/videos");
   });
 
   it("mirrors every badge in the root README's badge block, in order", () => {

@@ -54,6 +54,9 @@ export const OUTCOMES_PROMO_ALT =
 export const OUTCOMES_PROMO_CAPTION =
   "Alternative video outcomes and rebuttal redos — see how different responses swing the ballot.";
 
+/** Absolute destination for the Practice & Coaching tab's outcomes / rebuttal-redos link. */
+export const PRACTICE_OUTCOMES_HREF = "https://debate-ai.com/videos";
+
 /**
  * The project's YouTube video, embedded on the features page.
  *

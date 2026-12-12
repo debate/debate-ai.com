@@ -192,6 +192,22 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain('id="features-tab-intelligence"');
   });
 
+  it("links alternative video outcomes under the Practice & Coaching tab only", () => {
+    expect(html).not.toContain('data-testid="practice-outcomes-link"');
+    const practice = APP_FEATURES.filter((feature) => feature.category === "practice");
+    const single = renderToStaticMarkup(<FeaturesPanel entries={practice} cards={false} />);
+    expect(single).toContain('data-testid="features-tabpanel-practice"');
+    expect(single).toContain('data-testid="practice-outcomes-link"');
+    expect(single).toContain('href="https://debate-ai.com/videos"');
+    expect(single).toContain(
+      "Alternative video outcomes and rebuttal redos — see how different responses swing the ballot.",
+    );
+    const panel = single.slice(single.indexOf('data-testid="features-tabpanel-practice"'));
+    expect(panel.indexOf('data-testid="practice-outcomes-link"')).toBeGreaterThan(
+      panel.indexOf('data-testid="features-subgroup-intelligence"'),
+    );
+  });
+
   it("has no documentation link on the feature cards", () => {
     const single = renderToStaticMarkup(
       <FeaturesPanel entries={[APP_FEATURES.find((f) => f.id === "prediction-markets")!]} cards={false} />,
