@@ -5,6 +5,7 @@ import { findToolRecordCollection } from "@debate-ai/research-evidence/src/accou
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { exportOwnRebuttalDrillRows, exportOwnRebuttalDrills, REBUTTAL_DRILLS_KEY } from "./saved-rebuttal-drills";
 import { exportOwnOnlineDebateRows, ONLINE_DEBATES_KEY } from "./saved-online-debates";
+import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
@@ -500,6 +501,7 @@ export interface SavedDataArchive {
    * **Restore from export…** reads back the `moreSavedWork` tables in `RESTORABLE_SQL_TOOLS`
    * (every table, coach materials with their versions); a key it doesn't know is reported as skipped.
    * `settings` holds the caller's saved account settings (`exportOwnSettings`); Restore fills in only the ones the account lacks.
+   * `predictions` holds the caller's Prediction Markets wallet and bets (`{ wallet, bets }`, `saved-predictions.ts`); Restore leaves them in the file.
    */
   body: string;
 }
@@ -851,7 +853,11 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // (`saved-online-debates.ts`); Restore doesn't write them back.
   const online = await exportOwnOnlineDebateRows(db, userId, maxPerKind);
   archive[ONLINE_DEBATES_KEY] = online.rows;
-  archive.truncated = online.truncated ? [...truncated, ONLINE_DEBATES_KEY] : truncated;
+  // Prediction Markets (the play-money wallet and every bet, `saved-predictions.ts`) ride along under
+  // `predictions: { wallet, bets }`; Restore never writes them back.
+  const predictions = await exportOwnPredictionRows(db, userId, maxPerKind);
+  archive[PREDICTIONS_KEY] = predictions.predictions;
+  archive.truncated = [...truncated, ...(online.truncated ? [ONLINE_DEBATES_KEY] : []), ...(predictions.truncated ? [PREDICTIONS_KEY] : [])];
   archive.limitPerKind = maxPerKind;
   const tools = await exportOwnToolRecords(db, userId);
   archive.toolRecords = tools.toolRecords;

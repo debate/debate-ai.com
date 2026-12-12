@@ -2,7 +2,7 @@
  * @fileoverview Which tool pages offer a header **Download** of what they saved
  * to the account (`toolDataExportHref`): synced tools get every collection they
  * own in one file, a SQL tool only its mapped "More saved work" table or work
- * kind, a synced tool that also keeps SQL rows its collections plus those
+ * kind or its own export mode (`TOOL_EXPORT_MODES`), a synced tool that also keeps SQL rows its collections plus those
  * kinds and tables (`TOOL_SQL_BUNDLE_KEYS`), and a tool with SQL rows no
  * bundle covers gets nothing.
  */
@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   SAVED_DATA_EXPORT_PATH,
+  TOOL_EXPORT_MODES,
   TOOL_KIND_EXPORT_KEYS,
   TOOL_SQL_BUNDLE_KEYS,
   TOOL_SQL_EXPORT_KEYS,
@@ -55,15 +56,21 @@ describe("toolDataExportHref", () => {
     )
   })
 
-  it("maps work kinds and More saved work tables only for SQL tools, never the same tool twice", () => {
-    for (const href of [...Object.keys(TOOL_KIND_EXPORT_KEYS), ...Object.keys(TOOL_SQL_EXPORT_KEYS)]) {
+  it("exports Prediction Markets' wallet and bets through their own export mode", () => {
+    expect(toolDataExportHref("/practice/predictions", "Prediction Markets")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=predictions`)
+    expect(toolDataExportHref("/practice/predictions?market=m1")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=predictions`)
+  })
+
+  it("maps work kinds, More saved work tables and export modes only for SQL tools, never the same tool twice", () => {
+    const maps = [TOOL_KIND_EXPORT_KEYS, TOOL_SQL_EXPORT_KEYS, TOOL_EXPORT_MODES]
+    for (const href of maps.flatMap((map) => Object.keys(map))) {
       expect(resolveToolStorage(href)?.kind, href).toBe("sql")
+      expect(maps.filter((map) => href in map), href).toHaveLength(1)
     }
-    expect(Object.keys(TOOL_KIND_EXPORT_KEYS).filter((href) => href in TOOL_SQL_EXPORT_KEYS)).toEqual([])
   })
 
   it("offers nothing for an unmapped SQL tool, a derived page or an unknown route", () => {
-    for (const href of ["/contacts", "/notifications", "/practice/debates", "/practice/predictions", "/research/market", "/rank", "/news", "/not-a-tool"]) {
+    for (const href of ["/contacts", "/notifications", "/practice/debates", "/research/market", "/rank", "/news", "/not-a-tool"]) {
       expect(toolDataExportHref(href, "x"), href).toBeNull()
     }
   })

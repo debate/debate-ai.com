@@ -147,7 +147,14 @@ Standings links its `?export=sql&key=tournamentResults` table
 `?export=kind&kind=wordCountRounds` / `speeches` (`TOOL_KIND_EXPORT_KEYS`); the
 route's `exportOwnSavedKind` writes Export all's shape with only that list
 (`{ exportedAt, <kind>, truncated, limitPerKind }`), so Restore reads it back,
-and 400s for anything not in `ITEM_KINDS`. A synced tool that also keeps SQL
+and 400s for anything not in `ITEM_KINDS`. Prediction Markets links its own
+export mode, `?export=predictions` (`TOOL_EXPORT_MODES`): the app's
+`saved-predictions.ts` writes `{ exportedAt, predictions: { wallet, bets },
+truncated, limitPerKind }` — the play-money wallet and every bet, oldest first,
+each with its market's public fields and outcome label, never `user_id` — the
+same `predictions` part Export all now carries. Restore never writes it back
+(a restored bet would mint points); a file holding only predictions answers
+"can't be restored". A synced tool that also keeps SQL
 rows (`TOOL_SQL_BUNDLE_KEYS`: the Reason Editor, `/debate`, Practice vs AI, AI
 Judge Decision, `/research`, `/coaching/outcomes`, the cards hub's best-card
 comments) adds one `kind` param per work kind and one `table` param per
@@ -166,7 +173,9 @@ Known gaps:
 - Restore doesn't write topic-board notes, rebuttal drills or online debates
   back (shared/live records; the server skips them).
 - No header download for SQL tools with several lists or no exporter
-  (`/practice/debates`, contacts, notifications, predictions, the file market).
+  (`/practice/debates`, contacts, notifications, the file market). The
+  Prediction Markets file holds the play-money wallet only; real-money (`usd`)
+  bets are in it, but the file-market `wallets` balance they debit is not.
   Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
   with storage, so they are only in Export all.
 - Two bundled tools have no `ToolPageHeader`, so they show their Download
