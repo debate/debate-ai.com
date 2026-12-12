@@ -236,7 +236,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
   { href: "/lectures", title: "Strategy Lectures", icon: Presentation },
-  { href: "/practice/features", title: "Overview Home", icon: Sparkles },
+  { href: "/practice/features", title: "Homepage", icon: Sparkles },
 ];
 
 /**

@@ -436,6 +436,8 @@ const EMPTY_COUNTS: VideoCounts = {
   lecturesOnly: 0,
   topPicks: 0,
   byStyle: {},
+  newTopPicks: 0,
+  newByStyle: {},
 };
 
 /** Library metadata plus its load state. */

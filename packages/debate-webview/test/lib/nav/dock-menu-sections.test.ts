@@ -40,11 +40,11 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
-  it("lists Strategy Lectures, Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
+  it("lists Strategy Lectures, Homepage, Formats & Rules and Glossary under Learning, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
       ["Strategy Lectures", "/lectures"],
-      ["Overview Home", "/practice/features"],
+      ["Homepage", "/practice/features"],
       ["Formats & Rules", "/docs/debate-basics/formats-rules"],
       ["Glossary", "/docs/debate-basics/glossary"],
     ])

@@ -86,11 +86,11 @@ describe("DocsNavTree", () => {
     return mounted;
   }
 
-  it("pins Strategy Lectures then Overview Home above the rest of the tree and leaves Introduction out", async () => {
+  it("pins Strategy Lectures then Homepage above the rest of the tree and leaves Introduction out", async () => {
     view = await loaded();
     const text = view.container.textContent ?? "";
     const lectures = text.indexOf("Strategy Lectures");
-    const features = text.indexOf("Overview Home");
+    const features = text.indexOf("Homepage");
     const overviews = text.indexOf("Argument Overviews");
     const docsFeatures = text.indexOf("Help Guide");
     expect(text).toContain("Learning");
@@ -121,7 +121,7 @@ describe("DocsNavTree", () => {
     expect(headingToggle(view.container).getAttribute("aria-expanded")).toBe("true");
     expect(fetchMock).toHaveBeenCalledWith(DOCS_TREE_URL);
     expect(view.container.textContent).toContain("Strategy Lectures");
-    expect(view.container.textContent).toContain("Overview Home");
+    expect(view.container.textContent).toContain("Homepage");
     expect(view.container.textContent).not.toContain("Introduction");
     expect(view.container.textContent).not.toContain("Loading");
   });
@@ -162,11 +162,11 @@ describe("DocsNavTree", () => {
     expect(view.container.textContent).toContain("Couldn't load the docs.");
     await flush(() => headingToggle(view!.container).click());
     await flush(() => headingToggle(view!.container).click());
-    for (let i = 0; i < 20 && !view.container.textContent?.includes("Overview Home"); i++) {
+    for (let i = 0; i < 20 && !view.container.textContent?.includes("Homepage"); i++) {
       await flush(() => new Promise((r) => setTimeout(r, 5)));
     }
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(view.container.textContent).toContain("Overview Home");
+    expect(view.container.textContent).toContain("Homepage");
     expect(view.container.textContent).not.toContain("Introduction");
   });
 

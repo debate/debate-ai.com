@@ -382,8 +382,31 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
          // Congress rounds (style 9) and Congress lectures share the one shelf.
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
+         mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.count ?? 0,
       }) as Record<string, number>,
      [counts, playlists.favoriteIds, watchHistory, lectureCategories],
+  )
+
+  // Same keys as {@link quickLinkCounts}, for the yellow "new in 2 weeks" badges
+  // on GOAT / format / Formats category links.
+  const quickLinkNewCounts = useMemo(
+    () =>
+      ({
+        policy: counts.newByStyle[1] ?? 0,
+        ld: counts.newByStyle[3] ?? 0,
+        pf: counts.newByStyle[2] ?? 0,
+        college: counts.newByStyle[4] ?? 0,
+        topPicks: counts.newTopPicks,
+        wsd: lectureCategories.find((cat) => cat.label === "WSD")?.newCount ?? 0,
+        acc: lectureCategories.find((cat) => cat.label === "ACC")?.newCount ?? 0,
+        parli: lectureCategories.find((cat) => cat.label === "Parli")?.newCount ?? 0,
+        congress:
+          (lectureCategories.find((cat) => cat.label === "Congress")?.newCount ?? 0) +
+          (counts.newByStyle[9] ?? 0),
+        speech: lectureCategories.find((cat) => cat.label === "Speech")?.newCount ?? 0,
+        mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.newCount ?? 0,
+      }) as Record<string, number>,
+    [counts, lectureCategories],
   )
 
   // The feed returns the allow-list in the library's own order; the history
@@ -640,6 +663,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       videoContainerRef={state.videoContainerRef}
       videosSectionRef={videosSectionRef}
       quickLinkCounts={quickLinkCounts}
+      quickLinkNewCounts={quickLinkNewCounts}
       selectedCategory={selectedCategory}
       youtubeStats={youtubeStats}
       statsModalOpen={statsModalOpen}

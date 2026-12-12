@@ -172,13 +172,13 @@ describe("Rankings", () => {
 });
 
 describe("Learning links", () => {
-  it("pins Strategy Lectures then Overview Home outside the tool sections, and not Introduction", async () => {
+  it("pins Strategy Lectures then Homepage outside the tool sections, and not Introduction", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(LEARNING_LINKS.map((link) => [link.href, link.title])).toEqual([
       ["/lectures", "Strategy Lectures"],
-      ["/practice/features", "Overview Home"],
+      ["/practice/features", "Homepage"],
     ]);
     expect(LEARNING_LINKS.some((link) => link.href === "/docs" || link.title === "Introduction")).toBe(false);
     const toolHrefs = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools.map((tool) => tool.href));
@@ -210,7 +210,7 @@ describe("Learning links", () => {
     ]);
   });
 
-  it("matches Strategy Lectures and Overview Home on their pages, and an exact link only on its own page", async () => {
+  it("matches Strategy Lectures and Homepage on their pages, and an exact link only on its own page", async () => {
     const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
