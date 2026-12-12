@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { IconOpenPublic } from "@debate-ai/icons/app-icons";
 import { FormatBadgeCards, MAIN_FORMAT_BADGES } from "./FormatBadgeCards";
+import { NewVideoCountBadge } from "./NewVideoCountBadge";
 import { GlowingEffect } from "../../../ui/effects/glowing-effect";
 import { cn } from "../../../ui/lib/utils";
 import { lectureCategoryHref } from "../../../panels/lectureRouteConfig";
@@ -77,6 +78,11 @@ interface LectureCategoryGridGalleryProps {
    */
   formatCounts?: Record<string, number | undefined>;
   /**
+   * Videos published in the last two weeks, keyed like {@link formatCounts}.
+   * Drawn as a yellow number badge beside each total when greater than zero.
+   */
+  formatNewCounts?: Record<string, number | undefined>;
+  /**
    * Which part of the bar to draw: `"all"` (default) is everything,
    * `"rounds"` the format badges and the Formats section (the Debate Rounds
    * page), `"lectures"` the sections other than Formats (Strategy Lectures),
@@ -101,6 +107,8 @@ export interface LectureGalleryExtraLink {
   title: string;
   href: string;
   count: number;
+  /** Videos published in the last two weeks; yellow badge when greater than zero. */
+  newCount?: number;
   icon: React.ReactNode;
   description?: string;
 }
@@ -228,6 +236,7 @@ export function LectureCategoryGridGallery({
   layout = "grid",
   extraLinks,
   formatCounts,
+  formatNewCounts,
   scope = "all",
   activeFormatId,
 }: LectureCategoryGridGalleryProps) {
@@ -246,6 +255,7 @@ export function LectureCategoryGridGallery({
         description:
           typedCategoryDescriptions[category.label] || "Debate lecture videos",
         videoCount: category.count,
+        newCount: category.newCount ?? 0,
         icon: CATEGORY_ICONS[category.label] || <BookOpen className="h-4 w-4" />,
         maxViews: category.maxViews,
       }));
@@ -293,6 +303,7 @@ export function LectureCategoryGridGallery({
         ...PARLI_LINK,
         description: "Parliamentary debate rounds",
         videoCount: formatCounts?.parli ?? 0,
+        newCount: formatNewCounts?.parli ?? 0,
         icon: <Landmark className="h-4 w-4" />,
         selected: false,
       });
@@ -303,6 +314,7 @@ export function LectureCategoryGridGallery({
         title: link.title,
         description: link.description ?? "Debate videos",
         videoCount: link.count,
+        newCount: link.newCount ?? 0,
         icon: link.icon,
         href: link.href,
         selected: false,
@@ -313,12 +325,12 @@ export function LectureCategoryGridGallery({
       if (scope === "all") return true;
       return (section.title === FORMATS_SECTION_TITLE) === (scope === "rounds");
     });
-  }, [cards, extraLinks, formatCounts, selectedId, scope]);
+  }, [cards, extraLinks, formatCounts, formatNewCounts, selectedId, scope]);
 
   if (scope === "formats") {
     return (
       <div className="w-full">
-        <FormatBadgeCards counts={formatCounts} activeId={activeFormatId} />
+        <FormatBadgeCards counts={formatCounts} newCounts={formatNewCounts} activeId={activeFormatId} />
       </div>
     );
   }
@@ -337,7 +349,9 @@ export function LectureCategoryGridGallery({
 
   return (
     <div className="w-full flex flex-col gap-4">
-      {scope !== "lectures" && <FormatBadgeCards counts={formatCounts} activeId={activeFormatId} />}
+      {scope !== "lectures" && (
+        <FormatBadgeCards counts={formatCounts} newCounts={formatNewCounts} activeId={activeFormatId} />
+      )}
       <div className="flex flex-col gap-3">
         {sections.map((section) => (
           <section key={section.title} aria-label={section.title} className="min-w-0">
@@ -352,6 +366,7 @@ export function LectureCategoryGridGallery({
                   icon={item.icon}
                   title={item.title}
                   videoCount={item.videoCount}
+                  newCount={item.newCount}
                   isSelected={item.selected}
                   href={item.href}
                 />
@@ -375,10 +390,11 @@ function GalleryPill({
   icon,
   title,
   videoCount,
+  newCount,
   isSelected,
   href,
   compact = false,
-}: Pick<GridItemProps, "icon" | "title" | "videoCount" | "isSelected" | "href"> & {
+}: Pick<GridItemProps, "icon" | "title" | "videoCount" | "newCount" | "isSelected" | "href"> & {
   /** Tighter padding and gaps, for the four-column Formats pills. */
   compact?: boolean;
 }) {
@@ -411,13 +427,16 @@ function GalleryPill({
         >
           {title}
         </span>
-        <span
-          className={cn(
-            "shrink-0 rounded-full bg-muted font-medium text-muted-foreground",
-            compact ? "px-0.5 py-px text-[10px] leading-tight" : "px-1.5 py-0.5 text-xs",
-          )}
-        >
-          {videoCount}
+        <span className="inline-flex shrink-0 items-center gap-0.5">
+          <span
+            className={cn(
+              "rounded-full bg-muted font-medium text-muted-foreground",
+              compact ? "px-0.5 py-px text-[10px] leading-tight" : "px-1.5 py-0.5 text-xs",
+            )}
+          >
+            {videoCount}
+          </span>
+          <NewVideoCountBadge count={newCount} compact={compact} />
         </span>
       </Link>
     </li>
@@ -429,6 +448,7 @@ interface GallerySectionItem {
   title: string;
   description: React.ReactNode;
   videoCount: number;
+  newCount: number;
   icon: React.ReactNode;
   href: string;
   selected: boolean;
@@ -439,6 +459,7 @@ interface GridItemProps {
   title: string;
   description: React.ReactNode;
   videoCount: number;
+  newCount?: number;
   isSelected?: boolean;
   href: string;
   onClick?: () => void;
@@ -449,6 +470,7 @@ export const GridItem = ({
   title,
   description,
   videoCount,
+  newCount,
   isSelected,
   href,
   onClick,
@@ -483,8 +505,11 @@ export const GridItem = ({
           <div className="shrink-0 rounded-md border-[0.75px] border-border bg-muted p-1">
             {icon}
           </div>
-          <span className="shrink-0 text-xs font-medium text-muted-foreground px-1.5 py-0.5 rounded-full bg-muted">
-            {videoCount}
+          <span className="inline-flex shrink-0 items-center gap-0.5">
+            <span className="text-xs font-medium text-muted-foreground px-1.5 py-0.5 rounded-full bg-muted">
+              {videoCount}
+            </span>
+            <NewVideoCountBadge count={newCount} />
           </span>
           <h3 className="min-w-0 flex-1 text-xs leading-tight font-semibold font-sans tracking-[-0.01em] text-foreground line-clamp-2">
             {title}

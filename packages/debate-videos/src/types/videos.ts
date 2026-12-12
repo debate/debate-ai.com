@@ -177,6 +177,11 @@ export interface LectureCategoryFacet {
   label: string;
   /** Videos in the category. */
   count: number;
+  /**
+   * Videos in the category published in the last two weeks. Shown as a yellow
+   * badge beside the total on category links.
+   */
+  newCount: number;
   /** The highest view count of any video in it. */
   maxViews: number;
 }
@@ -234,6 +239,10 @@ export type VideoCounts = {
   topPicks: number;
   /** Count per numeric debate style. */
   byStyle: Record<number, number>;
+  /** Top picks published in the last two weeks. */
+  newTopPicks: number;
+  /** Per-style count of videos published in the last two weeks. */
+  newByStyle: Record<number, number>;
 };
 
 /** Response of `/api/videos/meta` — the small, fetch-once page metadata. */
