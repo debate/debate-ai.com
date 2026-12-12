@@ -59,6 +59,7 @@ import { MixpanelProvider } from "../../../../src/components/analytics/MixpanelP
 import { FontProvider } from "../../../../src/components/layout/providers/FontProvider"
 import { LoadingProvider } from "../../../../src/components/layout/providers/LoadingProvider"
 import { ReasonDocsWithSession } from "../../../../src/components/layout/providers/ReasonDocsWithSession"
+import { toolDataExportHref } from "../../../../src/lib/tools/tool-data-export"
 import { DebaterActivityListener } from "../../../../src/components/layout/providers/DebaterActivityListener"
 import { ToolRecordSyncProvider } from "../../../../src/components/layout/providers/ToolRecordSyncProvider"
 import { ThemeProvider } from "../../../../src/components/theme/ThemeProvider"
@@ -191,7 +192,22 @@ describe("ReasonDocsWithSession", () => {
       </ReasonDocsWithSession>,
     )
     expect(view.container.textContent).toBe("editor")
-    expect(mocks.sessionProviderProps.at(-1)).toEqual({ isAuthenticated: true, isLoading: false, user })
+    expect(mocks.sessionProviderProps.at(-1)).toMatchObject({ isAuthenticated: true, isLoading: false, user })
+  })
+
+  it("hands the docs sidebar the Reason Editor's whole-tool download link", () => {
+    mount(
+      <ReasonDocsWithSession>
+        <p>editor</p>
+      </ReasonDocsWithSession>,
+    )
+    const href = String(mocks.sessionProviderProps.at(-1)?.accountExportHref)
+    expect(href).toBe(toolDataExportHref("/reason-editor", "Reason Editor"))
+    const params = new URL(href, "https://debate-ai.com").searchParams
+    expect(params.get("export")).toBe("tool")
+    expect(params.getAll("kind")).toEqual(["docs"])
+    expect(params.getAll("table")).toEqual(["quickCards", "learnDecks", "learnCards"])
+    expect(params.get("name")).toBe("Reason Editor")
   })
 })
 

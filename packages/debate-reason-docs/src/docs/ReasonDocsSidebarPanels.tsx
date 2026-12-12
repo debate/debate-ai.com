@@ -55,6 +55,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Download,
   FilePlus2,
   FolderKanban,
   FolderPlus,
@@ -468,7 +469,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
   const [fileManagerOpen, setFileManagerOpen] = useState(false)
   /** The file whose "Sell…" dialog is open. */
   const [sellingId, setSellingId] = useState<number | null>(null)
-  const { isAuthenticated } = useReasonSession()
+  const { isAuthenticated, accountExportHref } = useReasonSession()
   /** Moderators and admins edit Topic Starters directly; everyone else's
    *  edits go to them for approval. Only changes wording — the server decides. */
   const [canEditTopics, setCanEditTopics] = useState(false)
@@ -1000,6 +1001,21 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
               >
                 {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               </button>
+              {/* One JSON file of everything this editor saved to the account
+                  (the host builds the link: `ReasonSession.accountExportHref`).
+                  Signed out there is nothing on the account to download. */}
+              {isAuthenticated && accountExportHref ? (
+                <a
+                  href={accountExportHref}
+                  download
+                  title="Download your documents, quick cards and flashcards (JSON)"
+                  aria-label="Download my saved documents"
+                  data-tool-data-export
+                  className={iconButton}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </a>
+              ) : null}
               {localFolders.available && (
                 <button
                   type="button"

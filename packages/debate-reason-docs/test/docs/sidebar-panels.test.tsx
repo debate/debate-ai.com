@@ -740,6 +740,28 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(docs.createDocument).toHaveBeenCalledTimes(2);
   });
 
+  it("offers the host's account download in the files header while signed in", () => {
+    docsState.value = makeDocs();
+    const href = "/api/settings/saved-data?export=tool&collection=quickCards&kind=docs";
+    session.value = { isAuthenticated: true, user: { name: "Ada" }, accountExportHref: href };
+    mount(<ReasonDocsSidebarPanels />);
+    const link = document.querySelector<HTMLAnchorElement>("a[data-tool-data-export]");
+    expect(link?.getAttribute("href")).toBe(href);
+    expect(link?.hasAttribute("download")).toBe(true);
+    expect(link?.getAttribute("aria-label")).toBe("Download my saved documents");
+  });
+
+  it("shows no account download signed out, or when the host gives no link", () => {
+    docsState.value = makeDocs();
+    session.value = { isAuthenticated: false, user: null, accountExportHref: "/api/settings/saved-data?export=tool" };
+    mount(<ReasonDocsSidebarPanels />);
+    expect(document.querySelector("a[data-tool-data-export]")).toBeNull();
+    cleanup();
+    session.value = { isAuthenticated: true, user: { name: "Ada" } };
+    mount(<ReasonDocsSidebarPanels />);
+    expect(document.querySelector("a[data-tool-data-export]")).toBeNull();
+  });
+
   it("collapses each section on its own and remembers it", () => {
     const docs = makeDocs();
     docsState.value = docs;

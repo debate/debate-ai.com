@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-12 c, Reason Editor download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the Reason Editor half of the 2026-12-12 follow-up "the Reason Editor and `/debate` have a bundle link but no
+`ToolPageHeader`, so nothing shows it". The call on where it fits: the docs sidebar's **My Personal Documents**
+header, which already holds New document / New folder / Upload, so every file action stays in one row.
+(Tracker sync: #2865 and #2866 have merged; no PRs were open.)
+
+- [ ] **The Reason Editor shows its whole-tool Download** (branch `claude/gifted-babbage-0j6wlb`, PR #2867,
+      started 2026-12-12)
+      - Goal: a signed-in writer can download everything the Reason Editor keeps (synced collections, documents, quick
+        cards, flashcard decks, flashcards) in one click from the editor itself.
+      - Scope: `ReasonSession` (`debate-reason-docs/src/session.tsx`) gains optional `accountExportHref`;
+        `ReasonDocsSidebarPanels` renders it as a Download icon link (`a[data-tool-data-export]`) in the files header
+        while signed in. `debate-webview`'s `ReasonDocsWithSession` passes
+        `toolDataExportHref("/reason-editor", "Reason Editor")`, so reason-docs never imports webview.
+      - Non-goals: `/debate` (its round workspace menu needs its own call); new exporters; changing the bundle.
+      - [x] Acceptance: signed in, the files header links the bundle as a `download`; signed out, or with no link from
+            the host, no icon; the link is exactly the Reason Editor bundle (`kind=docs`, the three tables, `name`).
+      - [x] Tests: `sidebar-panels.test.tsx` (2 new: shown signed in; hidden signed out / no link),
+            `small-providers-extra.test.tsx` (1 new: the provider passes the bundle link; 1 updated to `toMatchObject`).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-reason-docs.mdx`
+            (the session's `accountExportHref`) and `packages/debate-webview.mdx` (Known gap now only `/debate`).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
+            `git submodule update --init`): 31718 passed, 0 failed (2440 files). No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-12 b, prefix-built stores)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -9,8 +36,8 @@ never leave the browser. (Tracker sync: #2617 has merged; #2865, the combined to
 saved-data export files, so this run stays out of them. #2577 was closed unmerged; its follow-up is covered by
 dev-docs `setup/deploy.md` step 1.)
 
-- [ ] **The storage guard audits keys built from a `*_PREFIX` constant** (branch `claude/gifted-babbage-5qoeq7`,
-      PR #2866, started 2026-12-12)
+- [x] **The storage guard audits keys built from a `*_PREFIX` constant** (branch `claude/gifted-babbage-5qoeq7`,
+      PR #2866, started 2026-12-12, merged 2026-12-12)
       - Goal: a new per-item browser store can't slip past the account-sync guard just because its key is built at run
         time; each one is synced, or listed with a reason.
       - Scope: `prefixStoreKeysIn` in `packages/debate-search-evidence/test/account-sync/storage-key-coverage.test.ts`.
@@ -30,7 +57,7 @@ dev-docs `setup/deploy.md` step 1.)
             User-facing docs already say clips are saved in this browser (`features/rounds.mdx`).
       - [x] `bun run typecheck` and `bun run build` (4/4) pass. `bun run test` (after `git submodule update --init`):
             31698 passed, 0 failed (2440 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2866).
 - [ ] Follow-up (product call): sync **Select YouTube Start** clips (`debate-youtube-speech-*`,
       `youtube-speech-segments.ts`). They are keyed by speech name only, so the same speech in two rounds shares a clip.
       An `audio` source URL may play only in this browser. They need a round-scoped key and one array store (the
@@ -51,8 +78,8 @@ main items, or a "More saved work" table, in SQL linked to the user, so their he
 request now builds a single file with the tool's synced collections, its work kinds and its tables.
 (Tracker sync: #2617 has merged; #2866 merged into this branch from master.)
 
-- [ ] **Tools with SQL rows offer one header Download of everything they keep** (branch
-      `claude/gifted-babbage-822bs7`, PR #2865, started 2026-12-12)
+- [x] **Tools with SQL rows offer one header Download of everything they keep** (branch
+      `claude/gifted-babbage-822bs7`, PR #2865, started 2026-12-12, merged 2026-12-12 as `93bd69bf`)
       - Goal: every tool page whose saved data is split between synced collections and SQL rows links one file holding
         all of it, so the header Download never holds only part of a tool's data.
       - Scope: `GET /api/settings/saved-data?export=tool` also takes repeated `kind=<ItemKind>` and
@@ -74,10 +101,11 @@ request now builds a single file with the tool's synced collections, its work ki
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured. `bun run test`
             (after `git submodule update --init`): 31712 passed, 0 failed, once a dev-doc phrase that tripped
             `removed-settings-sections.test.ts` was reworded (that file re-run: 95/95).
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2865).
 
 - [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
       nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
+      (Reason Editor: in progress, see the 2026-12-12 c entry; `/debate` remains.)
 - [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
       server-side tool key would keep them short.
 
