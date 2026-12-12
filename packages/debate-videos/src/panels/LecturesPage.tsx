@@ -219,7 +219,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       // the lecture shelf of the same slug (handled as a category below).
       actions.setSelectedStyle(10)
       actions.setShowFavoritesOnly(false)
-      setStatsModalOpen(false)
       actions.setCurrentCategory("lectures")
       setSelectedCategory("all")
       scrollToVideos()

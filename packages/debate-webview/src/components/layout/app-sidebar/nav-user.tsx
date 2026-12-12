@@ -26,10 +26,10 @@ import { accountLabel } from "../../../lib/nav/account-label"
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { cn } from "../../../ui/lib/utils"
 import { formatThemeName, themeColors, themeNames, useThemeState } from "../../theme/ThemeDropdown"
-import { SITE_LINKS } from "../../../lib/nav/dock-menu-sections"
 import { useAccountNotifications, type UseAccountNotificationsResult } from "@debate-ai/team-collaboration"
 import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
 import { openReferralDialog } from "../../../lib/referrals/referral-dialog"
+import { NavigationSubmenu, SiteLinkItems } from "../navigation-submenu"
 
 /**
  * The shared dropdown primitive neither sizes nor spaces its icons (its other
@@ -103,42 +103,6 @@ function ThemeSubmenu() {
         })}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
-  )
-}
-
-/**
- * The account menu's Site links submenu — Docs, GitHub, Support, Privacy and
- * the rest of `footer-links.ts`, which used to sit as a row of links above
- * this account row. Same rule as the dock's Site Links: an outside site opens
- * in a new tab, `/docs` takes a full page load (`hardNavigate`), and every
- * other entry is an app route pushed through the router so the app stays up.
- */
-function SiteLinkItems() {
-  const router = useRouter()
-
-  return (
-    <>
-      {SITE_LINKS.map((link) => {
-        const isExternal = link.url.startsWith("http")
-        return isExternal || link.hardNavigate ? (
-          <DropdownMenuItem key={link.text} asChild className={ITEM}>
-            <a
-              href={link.url}
-              target={isExternal ? "_blank" : "_self"}
-              rel={isExternal ? "noopener noreferrer" : undefined}
-            >
-              <link.icon />
-              {link.text}
-            </a>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem key={link.text} className={ITEM} onSelect={() => router.push(link.url)}>
-            <link.icon />
-            {link.text}
-          </DropdownMenuItem>
-        )
-      })}
-    </>
   )
 }
 
@@ -236,20 +200,6 @@ function NotificationsSubmenu({ feed }: { feed: UseAccountNotificationsResult })
   )
 }
 
-function SiteLinksSubmenu() {
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger className={ITEM}>
-        <Globe />
-        Site links
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="z-[70] w-48 rounded-lg">
-        <SiteLinkItems />
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  )
-}
-
 function UserAvatar({ image, name }: { image?: string | null; name: string }) {
   return (
     <Avatar className="h-8 w-8 rounded-lg">
@@ -265,13 +215,13 @@ function UserAvatar({ image, name }: { image?: string | null; name: string }) {
  * The sidebar's account row, on the real session. Signed in, it shows the
  * name and avatar only (never the email address, which is on screen whenever
  * the sidebar is) and opens the account menu: settings, notifications,
- * account switching, organizations, theme, site links and sign out (the same
- * handler the dock's Settings menu uses, which signs out every account on the
- * browser). Signed out, the row itself is the sign-in
- * button and opens the sign-in dialog in place, so the current page survives,
- * with the site links in a small menu beside it. `compact` shows just the
- * avatar (or the sign-in icon) as the trigger, for the places that are too
- * narrow for the row; the menu it opens is the same.
+ * account switching, organizations, theme, Navigation (Debate / Research /
+ * Learn / Site Links) and sign out (the same handler the dock's Settings
+ * menu uses, which signs out every account on the browser). Signed out, the
+ * row itself is the sign-in button and opens the sign-in dialog in place, so
+ * the current page survives, with the site links in a small menu beside it.
+ * `compact` shows just the avatar (or the sign-in icon) as the trigger, for
+ * the places that are too narrow for the row; the menu it opens is the same.
  */
 export function NavUser({ compact = false }: { compact?: boolean } = {}) {
   const isMobile = useIsMobile()
@@ -342,7 +292,7 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="z-[70] w-48 rounded-lg" side={isMobile ? "bottom" : "right"} align="end">
-            <SiteLinkItems />
+            <SiteLinkItems itemClassName={ITEM} />
           </DropdownMenuContent>
         </DropdownMenu>
         <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
@@ -418,7 +368,10 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
           />
           {/* No Organizations submenu here: Alexa asked to keep it out of the user menu. */}
           <ThemeSubmenu />
-          <SiteLinksSubmenu />
+          <NavigationSubmenu
+            itemClassName={ITEM}
+            subContentClassName="z-[70] rounded-lg"
+          />
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className={ITEM} onSelect={() => { void signOut() }}>
