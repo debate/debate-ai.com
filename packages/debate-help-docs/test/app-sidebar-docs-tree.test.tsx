@@ -24,7 +24,7 @@ vi.mock("next/link", () => ({
 }))
 
 vi.mock("@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections", () => ({
-  LEARNING_LINKS: [{ href: "/practice/features", title: "Overview Home", icon: () => null }],
+  LEARNING_LINKS: [{ href: "/practice/features", title: "Homepage", icon: () => null }],
   matchesLearningLink: () => false,
 }))
 
@@ -87,6 +87,6 @@ describe("AppSidebarDocsTree", () => {
 
     expect(slot.querySelector('nav[aria-label="Docs"]')).not.toBeNull()
     expect(slot.textContent).toContain("Learning")
-    expect(slot.textContent).toContain("Overview Home")
+    expect(slot.textContent).toContain("Homepage")
   })
 })
