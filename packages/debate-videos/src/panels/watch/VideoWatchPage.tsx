@@ -1174,13 +1174,20 @@ export function VideoWatchPage({
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
         <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
+            {/* Rounds keep tournament/team badges left and the toolbar right.
+                Lectures leave the toolbar alone above the player (left-aligned)
+                and put category / date / views / channel under it instead —
+                the season stack ("26-27" over "Dec") is the wrong shape for a
+                non-round upload. */}
+            <div
+              className={cn(
+                "flex items-center gap-3 flex-wrap",
+                isRound ? "justify-between" : "justify-start",
+              )}
+              data-testid="watch-toolbar-row"
+            >
+              {isRound && (
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
-                {categoryLabel && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide bg-muted text-muted-foreground">
-                    {categoryLabel}
-                  </span>
-                )}
                 {/* Format stacks under the Top Pick badge (e.g. Policy under
                     "Top 23 doubles"). Alone when the round is not a top pick. */}
                 {(isTopPick || formatStyle !== undefined) && (
@@ -1368,8 +1375,9 @@ export function VideoWatchPage({
                     replaces the old rankings sidebar beside the player. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
+              )}
 
-<WatchToolbar
+              <WatchToolbar
                  backHref="/videos"
                  onBack={handlePopOut}
                  isPlaying={isPlaying}
@@ -1498,6 +1506,44 @@ export function VideoWatchPage({
               )}
             </div>
 
+            {/* Lectures put the shelf category, a single-line publish date,
+                views and channel under the player — not the round season
+                stack above it. */}
+            {!isRound && (
+              <div
+                data-testid="watch-lecture-meta"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+              >
+                {categoryLabel ? (
+                  <span
+                    data-testid="watch-lecture-category"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide bg-muted text-muted-foreground"
+                  >
+                    {categoryLabel}
+                  </span>
+                ) : null}
+                {formatVideoDate(date, "full") ? (
+                  <span
+                    data-testid="watch-lecture-date"
+                    className="whitespace-nowrap text-muted-foreground"
+                  >
+                    {formatVideoDate(date, "full")}
+                  </span>
+                ) : null}
+                <span
+                  data-testid="watch-lecture-views"
+                  className="inline-flex items-center gap-1 text-muted-foreground"
+                >
+                  <ViewCount views={viewCount} icon={<Eye className="h-3.5 w-3.5" />} />
+                </span>
+                {channel.trim() !== "" ? (
+                  <span data-testid="watch-lecture-channel" className="text-muted-foreground">
+                    {channel}
+                  </span>
+                ) : null}
+              </div>
+            )}
+
             {speeches.length > 0 && (
               <>
                 {!(isTranscriptOpen && hasSidePanel) && (
@@ -1560,11 +1606,12 @@ export function VideoWatchPage({
 
             {!isEmbed && <WatchStackPlaylist current={video} stack={stack} />}
 
-            {/* Neither the title nor the upload's description is shown under
-                the player: both only restate the tournament, teams and
-                decision the header above already carries. The title stays as
-                the page's screen-reader heading; the description stays on the
-                video record for search and the cards. */}
+            {/* Rounds still hide the upload title/description under the player
+                (the header already names the tournament and teams). Lectures
+                show category / date / views / channel in the meta row above
+                instead. The title stays as the page's screen-reader heading;
+                the description stays on the video record for search and the
+                cards. */}
             <h1 className="sr-only">{pageTitle}</h1>
 
             {/* The discussion, under the video's own metadata and above
