@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "News & Forums",
+  title: "News",
   description: "Product updates, community announcements and forum threads — Daily Best Card winners, Contributor Awards, and the discussions moving fastest, on one page",
 }
 

@@ -255,7 +255,7 @@ export function LecturesVideoGridView({
   const browsingRounds = browsingLibrary && isRoundsListing(slug)
   // A lecture category from the gallery's Formats section (Worlds, NSDA
   // Speech, Demo Debates, Open Public …) is part of Debate Rounds, not
-  // Strategy Lectures, though its videos list as lectures.
+  // Lectures, though its videos list as lectures.
   const browsingFormatsCategory = useMemo(() => {
     if (!browsingLibrary || selectedCategory === "all") return false
     const label = lectureCategories.find((category) => category.key === selectedCategory)?.label
@@ -264,7 +264,7 @@ export function LecturesVideoGridView({
   // The listing shows lectures (lecture table rows), whichever sidebar row it
   // belongs to.
   const listsLectures = browsingLibrary && !browsingAllVideos && !browsingRoundCollection && !browsingRounds
-  // Strategy Lectures lights up on the lecture library outside Formats.
+  // Lectures lights up on the lecture library outside Formats.
   const browsingLectures = listsLectures && !browsingFormatsCategory
   // Whether the page belongs to the Debate Rounds sidebar row: the all-format
   // rounds, the per-format pages, the round collections and Formats categories.
