@@ -154,7 +154,12 @@ truncated, limitPerKind }` — the play-money wallet and every bet, oldest first
 each with its market's public fields and outcome label, never `user_id` — the
 same `predictions` part Export all now carries. Restore never writes it back
 (a restored bet would mint points); a file holding only predictions answers
-"can't be restored". A synced tool that also keeps SQL
+"can't be restored". Notifications links `?export=notifications` the same way:
+`saved-notifications.ts` writes `{ exportedAt, notifications: [...], truncated,
+limitPerKind }` — every `notifications` row of the caller, oldest first, even
+types a Notices switch hides from the feed, never `user_id` — the same list
+Export all carries; Restore never writes it back. Prep-note assignee notices
+are browser-only and stay out. A synced tool that also keeps SQL
 rows (`TOOL_SQL_BUNDLE_KEYS`: the Reason Editor, `/debate`, Practice vs AI, AI
 Judge Decision, `/research`, `/coaching/outcomes`, the cards hub's best-card
 comments) adds one `kind` param per work kind and one `table` param per
@@ -173,7 +178,7 @@ Known gaps:
 - Restore doesn't write topic-board notes, rebuttal drills or online debates
   back (shared/live records; the server skips them).
 - No header download for SQL tools with several lists or no exporter
-  (`/practice/debates`, contacts, notifications, the file market). The
+  (`/practice/debates`, contacts, the file market). The
   Prediction Markets file holds the play-money wallet only; real-money (`usd`)
   bets are in it, but the file-market `wallets` balance they debit is not.
   Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page

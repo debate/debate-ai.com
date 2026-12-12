@@ -6,6 +6,7 @@ import { EXPORT_MAX_ITEMS, exportAllOwnSavedData, exportOwnSavedKind, exportOwnS
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
+import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
 
 /**
  * GET — per-kind counts of the signed-in user's work saved in SQL (documents,
@@ -40,6 +41,10 @@ import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
  *     ?export=predictions — downloads the caller's Prediction Markets wallet and
  *     bets (`{ exportedAt, predictions: { wallet, bets }, truncated, limitPerKind }`,
  *     Export all's `predictions` part). The Prediction Markets header links
+ *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
+ *     ?export=notifications — downloads the caller's account notifications
+ *     (`{ exportedAt, notifications: [...], truncated, limitPerKind }`, Export
+ *     all's `notifications` list, oldest first). The Notifications header links
  *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
@@ -93,6 +98,12 @@ export async function GET(req: NextRequest) {
   }
   if (req.nextUrl.searchParams.get("export") === "predictions") {
     const file = await exportOwnPredictions(db, userId, new Date(), EXPORT_MAX_ITEMS)
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "notifications") {
+    const file = await exportOwnNotifications(db, userId, new Date(), EXPORT_MAX_ITEMS)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })

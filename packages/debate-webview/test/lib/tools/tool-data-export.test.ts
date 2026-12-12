@@ -61,6 +61,10 @@ describe("toolDataExportHref", () => {
     expect(toolDataExportHref("/practice/predictions?market=m1")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=predictions`)
   })
 
+  it("exports account notifications through their own export mode", () => {
+    expect(toolDataExportHref("/notifications", "Notifications")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=notifications`)
+  })
+
   it("maps work kinds, More saved work tables and export modes only for SQL tools, never the same tool twice", () => {
     const maps = [TOOL_KIND_EXPORT_KEYS, TOOL_SQL_EXPORT_KEYS, TOOL_EXPORT_MODES]
     for (const href of maps.flatMap((map) => Object.keys(map))) {
@@ -70,7 +74,7 @@ describe("toolDataExportHref", () => {
   })
 
   it("offers nothing for an unmapped SQL tool, a derived page or an unknown route", () => {
-    for (const href of ["/contacts", "/notifications", "/practice/debates", "/research/market", "/rank", "/news", "/not-a-tool"]) {
+    for (const href of ["/contacts", "/practice/debates", "/research/market", "/rank", "/news", "/not-a-tool"]) {
       expect(toolDataExportHref(href, "x"), href).toBeNull()
     }
   })
