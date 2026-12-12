@@ -29,6 +29,7 @@ function row(over: Partial<AdminFeedbackRow> = {}): AdminFeedbackRow {
     userId: "u1",
     userName: "Ada",
     createdAt: "2026-03-04T05:06:07.000Z",
+    recordingKey: null,
     ...over,
   };
 }
@@ -50,7 +51,12 @@ afterEach(() => {
 
 describe("FeedbackPanel", () => {
   it("loads feedback with credentials and shows sender, context and message", async () => {
-    const { calls } = mockFetch([{ method: "GET", match: API, respond: { feedback: ROWS } }]);
+    const withRecording = [
+      row({ recordingKey: "site-feedback/abc.webm" }),
+      ROWS[1],
+      ROWS[2],
+    ];
+    const { calls } = mockFetch([{ method: "GET", match: API, respond: { feedback: withRecording } }]);
     mount(<FeedbackPanel />);
     expect(bodyText()).toContain("Loading…");
     await flush();
@@ -65,9 +71,13 @@ describe("FeedbackPanel", () => {
     expect(named.textContent).toContain(new Date("2026-03-04T05:06:07.000Z").toLocaleString());
     expect(named.textContent).toContain("from /tools/flow");
     expect(named.textContent).toContain("Love the flow tool");
+    expect(named.querySelector(`a[href="${API}/recording?id=1"]`)!.textContent).toContain(
+      "Download screen recording",
+    );
     expect(anon.textContent).toContain("Feedback · ");
     expect(anon.textContent).toContain("signed out · ");
     expect(anon.textContent).not.toContain("from ");
+    expect(anon.textContent).not.toContain("Download screen recording");
     // A signed-in user without a display name shows neither a name nor "signed out".
     expect(signedIn.textContent).not.toContain("signed out");
     expect(signedIn.textContent).not.toContain("·  ·");

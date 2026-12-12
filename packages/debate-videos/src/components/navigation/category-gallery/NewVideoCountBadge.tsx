@@ -1,14 +1,14 @@
 /**
  * @fileoverview Yellow badge showing how many videos in a category were
- * published in the last two weeks. Only the number is drawn — the title and
- * aria-label carry the "new" meaning — and the badge is omitted when the
- * count is zero.
+ * published in the last month and not yet watched. Only the number is drawn —
+ * the title and aria-label carry the "new" meaning — and the badge is omitted
+ * when the count is zero.
  */
 
 import { cn } from "../../../ui/lib/utils";
 
 interface NewVideoCountBadgeProps {
-  /** Videos published in the last two weeks; hidden when missing or zero. */
+  /** Unwatched videos published in the last month; hidden when missing or zero. */
   count?: number;
   /** Tighter padding for the four-column Formats pills. */
   compact?: boolean;
@@ -18,7 +18,7 @@ interface NewVideoCountBadgeProps {
 /** Yellow pill with only the recent-upload count. */
 export function NewVideoCountBadge({ count, compact = false, className }: NewVideoCountBadgeProps) {
   if (count == null || count <= 0) return null;
-  const label = `${count} new in the last 2 weeks`;
+  const label = `${count} new in the last month`;
   return (
     <span
       title={label}

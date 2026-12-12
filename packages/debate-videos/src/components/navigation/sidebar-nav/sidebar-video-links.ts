@@ -1,6 +1,6 @@
 /**
  * @fileoverview The Debates portion of the sidebar tree — the destinations
- * under its Debates heading (Round Videos and Hall of Fame). The former
+ * under its Debates heading (Watch Debates and Hall of Fame). The former
  * Debates tool rows (Tournaments, Practice, rankings, …) follow those library
  * rows in the same section ({@link VIDEOS_SECTION_DEBATE_LINKS} in
  * `sidebar-tool-sections`). Strategy Lectures lives under Learning
@@ -57,7 +57,7 @@ export interface SidebarVideoLink {
   exactCount?: boolean;
 }
 
-/** Round Videos — the round videos of every format combined (no per-format
+/** Watch Debates — the round videos of every format combined (no per-format
  *  split), with the lecture library's Formats section (Worlds, NSDA Speech,
  *  Demo Debates, Open Public, Parli …) listed on its page. First child
  *  under Debates (the merged Videos+Debates section). The per-format
@@ -66,7 +66,7 @@ export interface SidebarVideoLink {
 export const VIDEO_ROUNDS_LINK: SidebarVideoLink = {
   id: "rounds",
   href: "/videos/rounds",
-  title: "Round Videos",
+  title: "Watch Debates",
   glyph: Clapperboard,
   exactCount: true,
 };

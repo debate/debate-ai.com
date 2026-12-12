@@ -58,6 +58,7 @@ import {
   computeVideoFacets,
   computeLectureCategories,
   computeVideoSuggestions,
+  countNewVideoBadgeFields,
   filterVideoRows,
   queryVideoRows,
   type LectureCategoryFacet,
@@ -65,7 +66,7 @@ import {
   type VideoQueryParams,
   type VideoSuggestions,
 } from "../data/video-query";
-import { isRecentlyPublished, videoRowToTuple, type VideoRow } from "../data/video-rows";
+import { videoRowToTuple, type VideoRow } from "../data/video-rows";
 import type { VideoType } from "../types/videos";
 
 /** Where the cached index lives in `localStorage`. */
@@ -486,13 +487,11 @@ export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
     if (row.style === null) counts.lecturesOnly += 1;
     else counts.byStyle[row.style] = (counts.byStyle[row.style] ?? 0) + 1;
     if (row.isTopPick) counts.topPicks += 1;
-    if (isRecentlyPublished(row.publishedMs, nowMs)) {
-      if (row.isTopPick) counts.newTopPicks += 1;
-      if (row.style !== null) {
-        counts.newByStyle[row.style] = (counts.newByStyle[row.style] ?? 0) + 1;
-      }
-    }
   }
+
+  const recent = countNewVideoBadgeFields(rows, nowMs);
+  counts.newTopPicks = recent.newTopPicks;
+  counts.newByStyle = recent.newByStyle;
 
   // Scoped with the *filter*, not the paged query: the chips describe the
   // whole category the user is looking at, and paging it would rank them off

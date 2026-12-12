@@ -286,7 +286,7 @@ describe("SiteFooter", () => {
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
     // An absolute `origin + url` href is what tore the whole app down before.
-    // Round Videos is the Debates section's lead library row (`SIDEBAR_VIDEO_LINKS`).
+    // Watch Debates is the Debates section's lead library row (`SIDEBAR_VIDEO_LINKS`).
     expect(html).toContain('href="/videos/rounds"');
     expect(html).not.toContain('href="http://localhost:3000/');
   });

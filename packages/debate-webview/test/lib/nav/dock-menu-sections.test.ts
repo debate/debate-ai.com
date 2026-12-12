@@ -66,16 +66,14 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     }
   })
 
-  it("lists the former Debates tools under Debates, Round Videos first", () => {
+  it("lists the former Debates tools under Debates, Watch Debates first", () => {
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
     expect(videos.title).toBe("Debates")
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
       ...SIDEBAR_VIDEO_LINKS.map((link) => [link.title, link.href]),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
     ])
-    expect(videos.links[0]).toMatchObject({ title: "Round Videos", href: "/videos/rounds" })
-    // Topics lives under Research now; VIDEO_REFERENCE_LINKS still names it for
-    // library tiles that filter the reference pair out.
+    expect(videos.links[0]).toMatchObject({ title: "Watch Debates", href: "/videos/rounds" })
     for (const link of VIDEO_REFERENCE_LINKS) {
       expect(videos.links.map((row) => row.href)).not.toContain(link.href)
       const research = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "research")!

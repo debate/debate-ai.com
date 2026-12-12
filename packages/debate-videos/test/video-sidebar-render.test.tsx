@@ -118,7 +118,7 @@ describe("VideoSidebarTree", () => {
 
   it("renders the Videos entries at regular weight, active or not", () => {
     for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
-      for (const title of ["Round Videos", "Hall of Fame"]) {
+      for (const title of ["Watch Debates", "Hall of Fame"]) {
         const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
         expect(match, title).not.toBeNull();
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
@@ -128,21 +128,21 @@ describe("VideoSidebarTree", () => {
     expect(renderSidebar()).toMatch(/<h1 class="[^"]*font-semibold[^"]*">Debates/);
   });
 
-  it("does not select Strategy Lectures while Round Videos is active", () => {
+  it("does not select Strategy Lectures while Watch Debates is active", () => {
     const html = renderSidebar({ activeId: "rounds" });
-    expect(html).toMatch(/<h2 class="[^"]*text-primary[^"]*">Round Videos/);
+    expect(html).toMatch(/<h2 class="[^"]*text-primary[^"]*">Watch Debates/);
     expect(html).not.toMatch(/<h2 class="[^"]*text-primary[^"]*">Strategy Lectures/);
   });
 });
 
 describe("the sidebar's heading structure", () => {
-  it("puts Round Videos under Debates and Strategy Lectures under Learning", () => {
+  it("puts Watch Debates under Debates and Strategy Lectures under Learning", () => {
     const html = renderSidebar();
     expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
-    expect(html).toMatch(/<h2[^>]*>Round Videos<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>Watch Debates<\/h2>/);
     expect(html).toMatch(/<h1[^>]*>Learning<\/h1>/);
     expect(html).toContain("Strategy Lectures");
-    expect(html.indexOf(">Debates<")).toBeLessThan(html.indexOf(">Round Videos<"));
+    expect(html.indexOf(">Debates<")).toBeLessThan(html.indexOf(">Watch Debates<"));
     expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
     expect(html.indexOf("Strategy Lectures")).toBeLessThan(html.indexOf("Homepage"));
     // My Playlists / Watch History moved to the library toolbar.
@@ -152,16 +152,16 @@ describe("the sidebar's heading structure", () => {
 
   it("keeps every video link on one level under Debates", () => {
     const html = renderSidebar();
-    for (const title of ["Round Videos", "Hall of Fame"]) {
+    for (const title of ["Watch Debates", "Hall of Fame"]) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`));
       expect(html).not.toMatch(new RegExp(`<span[^>]*>${title}</span>`));
     }
     // One expand control in the section — the Debates heading itself.
-    expect(html).not.toContain("Collapse Round Videos");
-    expect(html).not.toContain("Expand Round Videos");
+    expect(html).not.toContain("Collapse Watch Debates");
+    expect(html).not.toContain("Expand Watch Debates");
   });
 
-  it("lists Round Videos and GOAT under Debates, Strategy Lectures under Learning", () => {
+  it("lists Watch Debates and GOAT under Debates, Strategy Lectures under Learning", () => {
     // The lecture categories live on the lectures page as a card bar; the
     // sidebar carries Strategy Lectures first under Learning, and no All
     // Videos or per-format rows under Debates.
@@ -170,7 +170,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toMatch(/<h1[^>]*>Strategy Lectures<\/h1>/);
     expect(html).toMatch(/<a[^>]*href="\/lectures"/);
     expect(html).toMatch(/<a[^>]*href="\/videos\/rounds"/);
-    expect(html.indexOf(">Round Videos<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
+    expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
     expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
     for (const gone of ["All Videos", "All Lectures", "College Policy", "HS Policy", "HS Individual", "HS Forum"]) {
       expect(html).not.toContain(gone);
@@ -236,7 +236,7 @@ describe("the sidebar's heading structure", () => {
     expect(html).toContain("Research Agents");
     expect(html).not.toContain("Prep Workspace");
     // ...alongside the Debates node's own links and Learning's Strategy Lectures.
-    expect(html).toContain("Round Videos");
+    expect(html).toContain("Watch Debates");
     expect(html).toContain("Strategy Lectures");
     expect(html).toContain("Hall of Fame");
   });
@@ -252,7 +252,7 @@ describe("the sidebar's heading structure", () => {
   it("lists former Debates tools under Debates and Strategy Lectures first under Learning", () => {
     const html = renderSidebar();
     const videos = html.indexOf(">Debates<");
-    const rounds = html.indexOf(">Round Videos<");
+    const rounds = html.indexOf(">Watch Debates<");
     const rank = html.indexOf(">Rankings<");
     const statistics = html.indexOf(">Topics<");
     const learning = html.indexOf(">Learning<");
@@ -285,7 +285,7 @@ describe("QuickLinksGrid", () => {
           layout,
         }),
       );
-      expect(html).toContain("Round Videos");
+      expect(html).toContain("Watch Debates");
       expect(html).not.toContain('src="undefined"');
       for (const [, src] of html.matchAll(/<img[^>]*\ssrc="([^"]*)"/g)) {
         expect(src.length).toBeGreaterThan(0);
