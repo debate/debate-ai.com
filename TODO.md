@@ -6,7 +6,8 @@ Takes the `/debate` half of the 2026-12-12 follow-up "the Reason Editor and `/de
 already holds New flow / New round / All rounds and lists the flows and rounds the file holds. The open round's top
 bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync: #2867 has merged; no PRs were open.)
 
-- [ ] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, started 2026-12-12)
+- [ ] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
+      started 2026-12-12)
       - Goal: a signed-in debater can download everything `/debate` keeps (saved flows and rounds in SQL, plus its
         synced collections: flow history, pinned debates, speech links, AI outcome responses, flow editor settings) in
         one click from the round workspace itself.
