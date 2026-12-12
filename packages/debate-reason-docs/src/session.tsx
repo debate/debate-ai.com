@@ -21,6 +21,11 @@ export interface ReasonSession {
   /** The name labels the user's cursor in a shared document; the id scopes
    *  the local copy of My Files to this account. */
   user: { id?: string | null; name?: string | null } | null
+  /** A link to one file of everything the editor saved to the account
+   *  (documents, quick cards, flashcard decks and flashcards), built by the
+   *  host's account export. The files header shows a Download button for it
+   *  while signed in; left out, no button. */
+  accountExportHref?: string | null
 }
 
 const SIGNED_OUT: ReasonSession = { isAuthenticated: false, user: null }

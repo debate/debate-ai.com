@@ -169,9 +169,12 @@ Known gaps:
   (`/practice/debates`, contacts, notifications, predictions, the file market).
   Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
   with storage, so they are only in Export all.
-- The Reason Editor and `/debate` have a bundle (`toolDataExportHref` returns
-  their link) but no `ToolPageHeader`, so nothing shows it yet; their editors'
-  own menus could mount `ToolDataDownloadLink`.
+- `/debate` has a bundle (`toolDataExportHref` returns its link) but no
+  `ToolPageHeader`, so nothing shows it yet. The Reason Editor's bundle is shown
+  in the docs sidebar's My Personal Documents header: `ReasonDocsWithSession`
+  passes `toolDataExportHref("/reason-editor", "Reason Editor")` as
+  `ReasonSession.accountExportHref`, so `debate-reason-docs` never imports this
+  package.
 - A bundle link names every collection, kind and table in the query string;
   Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
   more collections would want a server-side tool key instead.

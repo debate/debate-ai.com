@@ -9,7 +9,10 @@ Package name `@debate-ai/reason-docs`. The REASON docs workspace moved out of
 `debate-webview`: the sidebar file tree and tabs, the file manager, the editor screen,
 sharing a file with contacts, selling it (`SellFileDialog`), Topic Starters, and the
 helpers for slugs, paths, the save queue and the stored `.cmir` format. Signed-in state
-arrives through `ReasonSessionProvider`, which the shell mounts. Depends on
+arrives through `ReasonSessionProvider`, which the shell mounts. The session may also
+carry `accountExportHref`, the host's link to one file of everything the editor saved to
+the account; while signed in, the My Personal Documents header shows it as a Download icon
+(`a[data-tool-data-export]`) next to Upload. With no link, no icon. Depends on
 `debate-editor`, `debate-file-market`, `debate-team-collaboration`, `debate-data-sync`,
 and `debate-card-parser`; depended on by `debate-webview` and
 `debate-webview-admin`.
