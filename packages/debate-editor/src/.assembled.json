@@ -1,5 +1,5 @@
 {
-  "inputs": "d50127b11aeab605e7eb3764c074ad9eda16f4414b5346f489b0783c632c64f7",
+  "inputs": "a2b2784790359b1cbfd560a8fce50957625d3469952cd4293998838a3f2f4e45",
   "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -363,7 +363,7 @@
     "editor/word-count.ts": "6aab52e352bccedca2e8c4d9e2370e7b369cda1eb18631b8ef415ab3ceed459a",
     "editor/word-selection-keymap.ts": "175b132d989f78ecce22b547fc0e62ea76087602458a2d96824817c7be49fc16",
     "editor/word-selection-plugin.ts": "85ae20618572cb0257bbb731a9980bb183cdc72c31c99b899181b2d46ab5a342",
-    "editor/workspace-links.ts": "0afcd31d71eb68d2be557679f32f43de88dd802afa99711447c82fbc4de0361f",
+    "editor/workspace-links.ts": "b77db0965053f75f216b8f54885c41cc34e6165e23dad0a0b0fac036e51762b3",
     "editor/workspace-store.ts": "e90735507ecc22eebe4e29697b733791153d092ce105d0e18d0e1fc6632b7108",
     "export/docx-numbering.ts": "dc09ae0a329b51d36fb4ecdf520768b72cd4f06c4f9f7817d4598237d2690852",
     "export/exporter.ts": "e2fd34ff66a501cdcaf52a9a98c0ef0007fa8dbb54ab7f61a9a85a5b58f24a9b",

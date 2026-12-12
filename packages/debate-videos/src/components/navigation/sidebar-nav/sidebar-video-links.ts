@@ -3,7 +3,7 @@
  * under its Debates heading (Watch Debates and Hall of Fame). The former
  * Debates tool rows (Tournaments, Practice, rankings, …) follow those library
  * rows in the same section ({@link VIDEOS_SECTION_DEBATE_LINKS} in
- * `sidebar-tool-sections`). Strategy Lectures lives under Learning
+ * `sidebar-tool-sections`). Lectures lives under Learning
  * (`LEARNING_LINKS`); {@link VIDEO_STRATEGY_LECTURES_LINK} remains for the
  * lectures page tiles and route metadata.
  *
@@ -71,13 +71,13 @@ export const VIDEO_ROUNDS_LINK: SidebarVideoLink = {
   exactCount: true,
 };
 
-/** Strategy Lectures — the lecture library without its Formats section
- *  (General, Strategy, Topics & ideas). Its id stays `lectures`, the
- *  key the page and the per-category counts already use. */
+/** Lectures — the lecture library without its Formats section (General,
+ *  Strategy, Topics & ideas). Its id stays `lectures`, the key the page and
+ *  the per-category counts already use. */
 export const VIDEO_STRATEGY_LECTURES_LINK: SidebarVideoLink = {
   id: "lectures",
   href: "/lectures",
-  title: "Strategy Lectures",
+  title: "Lectures",
   glyph: Presentation,
 };
 
@@ -136,7 +136,7 @@ export const SIDEBAR_VIDEO_LINKS: SidebarVideoLink[] = [
 
 /**
  * Library destinations the lectures-page quick-link tiles still show, including
- * Strategy Lectures (which the sidebar tree moved under Learning).
+ * Lectures (which the sidebar tree moved under Learning).
  */
 export const VIDEO_LIBRARY_QUICK_LINKS: SidebarVideoLink[] = [
   VIDEO_ROUNDS_LINK,

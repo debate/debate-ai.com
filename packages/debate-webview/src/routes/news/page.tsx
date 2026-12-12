@@ -3,7 +3,7 @@ import { NewsAndForums, type NewsAndForumsSectionId } from "../../components/new
 import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisit"
 
 /**
- * `/news` — News & Forums: the News Stream and the forums, one tab each.
+ * `/news` — News: the News Stream and the forums, one tab each.
  * Outside Next the old `/practice/forums` route mounts this too, opening on
  * the Forums tab (the Next app redirects it to `?section=forums` instead).
  *

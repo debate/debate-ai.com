@@ -10,16 +10,16 @@
  *   Research (h1, expandable) -> tool links (including Topics)
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
- *   Learning (h1) -> News & Forums first, then Strategy Lectures, Homepage
+ *   Learning (h1) -> News first, then Lectures, Homepage
  *     and the docs tree (`DocsNavTree`)
  *
  * Watch Debates is every format's round videos in one listing, with the
  * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
- * page; Strategy Lectures is the rest of the lecture library and lives under
+ * page; Lectures is the rest of the lecture library and lives under
  * Learning. The per-format round pages (`/videos/college`, `/policy`, `/ld`,
  * `/pf`) have no row of their own but still render, and light up Watch
  * Debates. Lecture categories live only on the lectures page itself, as a bar
- * of category cards (`LectureCategoryGridGallery`). Strategy Lectures lights
+ * of category cards (`LectureCategoryGridGallery`). Lectures lights
  * up on the lecture-library pages outside the Formats section
  * (`browsingLectures`), via `DocsNavTree`.
  *
@@ -64,9 +64,9 @@ interface VideoSidebarTreeProps {
   counts?: Record<string, number>;
   /**
    * Whether the page is browsing the lecture library outside its Formats
-   * section (`/lectures` or one of its other categories). Lights Strategy
-   * Lectures under Learning even when `activeId` is unset, as it is on a
-   * category page.
+   * section (`/lectures` or one of its other categories). Lights Lectures
+   * under Learning even when `activeId` is unset, as it is on a category
+   * page.
    */
   browsingLectures?: boolean;
   /** Id of the currently active nav item, used for highlighting. */
@@ -151,7 +151,7 @@ export function VideoSidebarTree({
 
       <ToolNavTree expandedSectionIds={expandedSectionIds} onToggleSection={toggleSection} />
 
-      {/* News & Forums first, then Strategy Lectures, Homepage and the
+      {/* News first, then Lectures, Homepage and the
           docs tree; on /docs the docs layout portals its own tree in below
           the column. */}
       <DocsNavTree

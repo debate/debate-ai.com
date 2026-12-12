@@ -110,9 +110,9 @@ describe("VideoSidebarTree", () => {
 
   it("draws every row in gray", () => {
     const html = renderSidebar();
-    // No baked-color image icons: Strategy Lectures is a plain glyph under Learning.
+    // No baked-color image icons: Lectures is a plain glyph under Learning.
     expect(html).not.toContain("<img");
-    expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>Strategy Lectures/s);
+    expect(html).toMatch(/<svg[^>]*text-muted-foreground[^>]*>(?:(?!<\/svg>).)*<\/svg><h2[^>]*>Lectures/s);
     expect(html).not.toMatch(/<svg[^>]*text-lime-600/);
   });
 
@@ -145,23 +145,23 @@ describe("VideoSidebarTree", () => {
     }
   });
 
-  it("does not select Strategy Lectures while Watch Debates is active", () => {
+  it("does not select Lectures while Watch Debates is active", () => {
     const html = renderSidebar({ activeId: "rounds" });
     expect(html).toMatch(/<h2 class="[^"]*text-primary[^"]*">Watch Debates/);
-    expect(html).not.toMatch(/<h2 class="[^"]*text-primary[^"]*">Strategy Lectures/);
+    expect(html).not.toMatch(/<h2 class="[^"]*text-primary[^"]*">Lectures/);
   });
 });
 
 describe("the sidebar's heading structure", () => {
-  it("puts Watch Debates under Debates and Strategy Lectures under Learning", () => {
+  it("puts Watch Debates under Debates and Lectures under Learning", () => {
     const html = renderSidebar();
     expect(html).toMatch(/<h1[^>]*>Debates<\/h1>/);
     expect(html).toMatch(/<h2[^>]*>Watch Debates<\/h2>/);
     expect(html).toMatch(/<h1[^>]*>Learning<\/h1>/);
-    expect(html).toContain("Strategy Lectures");
+    expect(html).toContain("Lectures");
     expect(html.indexOf(">Debates<")).toBeLessThan(html.indexOf(">Watch Debates<"));
-    expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
-    expect(html.indexOf("Strategy Lectures")).toBeLessThan(html.indexOf("Homepage"));
+    expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Lectures"));
+    expect(html.indexOf("Lectures")).toBeLessThan(html.indexOf("Homepage"));
     // My Playlists / Watch History moved to the library toolbar.
     expect(html).not.toContain("My Playlists");
     expect(html).not.toContain("Watch History");
@@ -178,17 +178,17 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("Expand Watch Debates");
   });
 
-  it("lists Watch Debates and GOAT under Debates, Strategy Lectures under Learning", () => {
+  it("lists Watch Debates and GOAT under Debates, Lectures under Learning", () => {
     // The lecture categories live on the lectures page as a card bar; the
-    // sidebar carries Strategy Lectures first under Learning, and no All
+    // sidebar carries Lectures first under Learning, and no All
     // Videos or per-format rows under Debates.
     const html = renderSidebar();
-    expect(html).toContain("Strategy Lectures");
-    expect(html).not.toMatch(/<h1[^>]*>Strategy Lectures<\/h1>/);
+    expect(html).toContain("Lectures");
+    expect(html).not.toMatch(/<h1[^>]*>Lectures<\/h1>/);
     expect(html).toMatch(/<a[^>]*href="\/lectures"/);
     expect(html).toMatch(/<a[^>]*href="\/videos\/rounds"/);
     expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
-    expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Strategy Lectures"));
+    expect(html.indexOf(">Learning<")).toBeLessThan(html.indexOf("Lectures"));
     for (const gone of ["All Videos", "All Lectures", "College Policy", "HS Policy", "HS Individual", "HS Forum"]) {
       expect(html).not.toContain(gone);
     }
@@ -252,9 +252,9 @@ describe("the sidebar's heading structure", () => {
     expect(html).toContain("Prep Tools");
     expect(html).toContain("Research Agents");
     expect(html).not.toContain("Prep Workspace");
-    // ...alongside the Debates node's own links and Learning's Strategy Lectures.
+    // ...alongside the Debates node's own links and Learning's Lectures.
     expect(html).toContain("Watch Debates");
-    expect(html).toContain("Strategy Lectures");
+    expect(html).toContain("Lectures");
     expect(html).toContain("Hall of Fame");
   });
 
@@ -266,14 +266,14 @@ describe("the sidebar's heading structure", () => {
     expect(html).not.toContain("1400");
   });
 
-  it("lists former Debates tools under Debates and Strategy Lectures first under Learning", () => {
+  it("lists former Debates tools under Debates and Lectures first under Learning", () => {
     const html = renderSidebar();
     const videos = html.indexOf(">Debates<");
     const rounds = html.indexOf(">Watch Debates<");
     const rank = html.indexOf(">Rankings<");
     const statistics = html.indexOf(">Topics<");
     const learning = html.indexOf(">Learning<");
-    const lectures = html.indexOf("Strategy Lectures");
+    const lectures = html.indexOf("Lectures");
     const features = html.indexOf("Homepage");
     expect(videos).toBeGreaterThan(-1);
     expect(rounds).toBeGreaterThan(videos);
