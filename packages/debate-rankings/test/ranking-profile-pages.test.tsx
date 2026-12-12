@@ -674,22 +674,23 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.textContent).not.toContain("Blake");
   });
 
-  it("shows a synced team's seasons and reads a stored file inline", async () => {
+  it("shows a synced team's seasons and links Read to the editor import route", async () => {
+    const storedFile = {
+      ...PAGE.rounds[0].file!,
+      stored: true,
+      textUrl: "/api/caselist-team/text?path=a",
+    };
     const stored = {
       ...PAGE,
       stored: true,
       syncedAt: 1_700_000_000,
-      rounds: [{ ...PAGE.rounds[0], file: { ...PAGE.rounds[0].file, stored: true, textUrl: "/api/caselist-team/text?path=a" } }],
+      rounds: [{ ...PAGE.rounds[0], file: storedFile }],
       seasons: [
-        { ...PAGE, syncedAt: 1_700_000_000, rounds: [{ ...PAGE.rounds[0], file: { ...PAGE.rounds[0].file, stored: true, textUrl: "/api/caselist-team/text?path=a" } }] },
+        { ...PAGE, syncedAt: 1_700_000_000, rounds: [{ ...PAGE.rounds[0], file: storedFile }] },
         { ...PAGE, caselist: { ...PAGE.caselist, name: "hspf24", displayName: "HS PF 2024-25", year: 2024 }, syncedAt: 1_700_000_000, rounds: [], cites: [] },
       ],
     };
-    caselistTeamMock.mockImplementation(async (url: string) =>
-      String(url).startsWith("/api/caselist-team/text")
-        ? { ok: true, json: async () => ({ html: "<h4>Stored card</h4>" }) }
-        : { ok: true, json: async () => stored },
-    );
+    caselistTeamMock.mockResolvedValue({ ok: true, json: async () => stored });
     const { TeamProfilePage } = await load();
     const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
     view = await mount(<TeamProfilePage slug={teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!} />);
@@ -700,10 +701,13 @@ describe("TeamProfilePage caselist section", () => {
       "HS PF 2025-26 · Harker KiLe",
       "HS PF 2024-25 · Harker KiLe",
     ]);
-    const read = [...root.querySelectorAll("button")].find((button) => button.textContent === "Read");
-    await click(read!);
-    await flush();
-    expect(root.textContent).toContain("Stored card");
+    const read = [...root.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Read")!;
+    const href = new URL(read.getAttribute("href")!, "http://localhost");
+    expect(href.pathname).toBe("/import/docx");
+    expect(href.searchParams.get("name")).toBe("a.docx");
+    expect(href.searchParams.get("url")).toBe(
+      `${window.location.origin}/api/caselist-team/file?path=hspf25%2FHarker%2FKiLe%2Fa.docx`,
+    );
   });
 
   it("offers admins a Sync button", async () => {

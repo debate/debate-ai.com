@@ -164,41 +164,13 @@ describe("ProfileCaselistTeam rounds", () => {
     expect(view!.container.querySelector('a[title="Open case.pdf in the editor"]')).toBeNull()
   })
 
-  it("reads a stored document inline and hides it again", async () => {
+  it("opens a stored speech doc in the editor with reading mode via the import route", async () => {
     await open(base({ rounds }))
-    fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({ html: "<p id='doc'>Stored text</p>" }) }))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(view!.container.querySelector("#doc")?.textContent).toBe("Stored text")
-    expect(fetchMock.mock.calls.at(-1)![0]).toBe("/api/text/3")
-    await click(buttonByText("Hide"))
-    expect(view!.container.querySelector("#doc")).toBeNull()
-  })
-
-  it("explains a stored document that is empty, errored, or fails to load", async () => {
-    await open(base({ rounds }))
-    fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({}) }))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(text()).toContain("No text could be read from this file.")
-    await click(buttonByText("Hide"))
-
-    fetchMock.mockImplementation(async () => ({ ok: false, json: async () => ({ error: "Gone" }) }))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(text()).toContain("Gone")
-    await click(buttonByText("Hide"))
-
-    fetchMock.mockImplementation(async () => ({ ok: false, json: async () => ({}) }))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(text()).toContain("Could not load the document.")
-    await click(buttonByText("Hide"))
-
-    fetchMock.mockRejectedValue(new Error("network"))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(text()).toContain("Could not load the document.")
+    const read = [...view!.container.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Read")!
+    expect(read.getAttribute("href")).toBe(editorHref({ name: "stored.docx", url: "/files/stored.docx" }))
+    expect(read.getAttribute("title")).toBe("Read stored.docx in the editor")
+    expect(view!.container.querySelector('a[title="Open stored.docx in the editor"]')).toBeNull()
+    expect(buttonByText("Hide")).toBeUndefined()
   })
 
   it("filters rounds by side, with pro/con labels for public forum", async () => {
@@ -247,7 +219,7 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
     expect(text()).toContain("No speech doc disclosed")
   })
 
-  it("opens the opponent's stored speech doc in the Full debates section when both sides have Read", async () => {
+  it("links Full debates Read controls to the editor import route for both sides", async () => {
     await open(
       base({
         rounds: [
@@ -268,11 +240,13 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
         ],
       }),
     )
-    expect(view!.container.querySelector('[data-testid="full-debates-section"]')).not.toBeNull()
-    fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({ html: "<p id='opp'>Opp doc</p>" }) }))
-    await click(buttonByText("Read"))
-    await flush()
-    expect(view!.container.querySelector("#opp")?.textContent).toBe("Opp doc")
+    const section = view!.container.querySelector('[data-testid="full-debates-section"]')!
+    expect(section).not.toBeNull()
+    const reads = [...section.querySelectorAll("a")].filter((a) => a.textContent?.trim() === "Read")
+    expect(reads.map((a) => a.getAttribute("href"))).toEqual([
+      editorHref({ name: "own.docx", url: "/f/own.docx" }),
+      editorHref({ name: "opp.docx", url: "/f/opp.docx" }),
+    ])
   })
 
   it("switches between synced seasons from the picker", async () => {
