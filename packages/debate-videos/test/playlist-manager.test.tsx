@@ -323,14 +323,14 @@ describe("renaming and deleting", () => {
 });
 
 describe("AddToPlaylistButton", () => {
-  const trigger = (open: () => void) => (
-    <button type="button" onClick={open}>
+  const trigger = (toggle: () => void) => (
+    <button type="button" onClick={toggle}>
       Add to playlist
     </button>
   );
 
   const checkbox = (name: string) =>
-    [...document.querySelectorAll<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')].find(
+    [...document.querySelectorAll<HTMLInputElement>('[role="menu"] input[type="checkbox"]')].find(
       (box) => box.closest("label")?.textContent?.trim() === name,
     )!;
 
@@ -339,11 +339,13 @@ describe("AddToPlaylistButton", () => {
     mounted = await mount(<AddToPlaylistButton videoId="vid1" videoTitle="TOC Finals" renderTrigger={trigger} />);
     await click(button("Add to playlist"));
 
-    const labels = [...document.querySelectorAll('[role="dialog"] label')]
+    const labels = [...document.querySelectorAll('[role="menu"] label')]
       .map((label) => label.textContent?.trim())
       .filter((text) => text === "Favorites" || text === "Finals" || text?.startsWith("Greatest"));
     expect(labels).toEqual(["Favorites", "Finals"]);
-    expect(document.body.textContent).toContain("TOC Finals");
+    expect(document.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe(
+      "Add “TOC Finals” to playlist",
+    );
   });
 
   it("adds a video to a playlist and to Favorites, and removes it again", async () => {
@@ -366,7 +368,7 @@ describe("AddToPlaylistButton", () => {
     mounted = await mount(<AddToPlaylistButton videoId="vid1" renderTrigger={trigger} />);
     await click(button("Add to playlist"));
 
-    await type(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="text"], [role="dialog"] input:not([type])')!, "Case ideas");
+    await type(document.querySelector<HTMLInputElement>('[role="menu"] input[type="text"], [role="menu"] input:not([type])')!, "Case ideas");
     await click(button("Create and add"));
 
     const [created] = listUserPlaylists();
@@ -378,7 +380,7 @@ describe("AddToPlaylistButton", () => {
     createVideoPlaylist("Finals");
     mounted = await mount(<AddToPlaylistButton videoId="vid1" renderTrigger={trigger} />);
     await click(button("Add to playlist"));
-    await type(document.querySelector<HTMLInputElement>('[role="dialog"] input:not([type="checkbox"])')!, "Finals");
+    await type(document.querySelector<HTMLInputElement>('[role="menu"] input:not([type="checkbox"])')!, "Finals");
     await click(button("Create and add"));
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("already have");
   });

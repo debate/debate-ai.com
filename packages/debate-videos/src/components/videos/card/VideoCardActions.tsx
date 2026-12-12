@@ -11,7 +11,6 @@ import {
   Eye,
   ListChecks,
   ListPlus,
-  ListVideo,
   EyeOff,
   Eye as EyeIcon,
   ExternalLink,
@@ -111,7 +110,8 @@ interface VideoCardActionsProps {
 /**
  * Renders the bottom metadata and action row of a video card.
  *
- * Actions (left to right): external YouTube link, add-to-playlist (Favorites included), add-to-queue,
+ * Actions (left to right): external YouTube link, add-to-playlist dropdown
+ * (Favorites, user playlists, create new, and add-to-queue),
  * topic tooltip button (when a year topic is available), hide/unhide toggle,
  * date+channel badge, view count, and judge decision (when present, behind
  * a "Reveal decision" button until revealed).
@@ -175,18 +175,20 @@ export function VideoCardActions({
               has been played, so the marker is on every card in the grid */}
           <WatchProgressBadge entry={watched} size={14} plain showUnwatched />
 
-          {/* Choose which playlists hold the video */}
+          {/* Playlists + queue share one icon dropdown */}
           <AddToPlaylistButton
             videoId={videoId}
             videoTitle={title}
-            renderTrigger={(open, { inPlaylist }) => (
+            isInQueue={isInQueue}
+            onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
+            renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      open()
+                      toggle()
                     }}
                     className={`p-0.5 rounded transition-colors ${
                       inPlaylist
@@ -194,6 +196,9 @@ export function VideoCardActions({
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                     aria-label={addToPlaylistLabel(inPlaylist)}
+                    aria-haspopup="menu"
+                    aria-expanded={open}
+                    aria-controls={open ? menuId : undefined}
                   >
                     {inPlaylist ? <ListChecks className="w-4 h-4" /> : <ListPlus className="w-4 h-4" />}
                   </button>
@@ -204,30 +209,6 @@ export function VideoCardActions({
               </Tooltip>
             )}
           />
-
-          {/* Add-to-queue */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (!isInQueue) addToQueue(videoId, title, videoMeta)
-                }}
-                disabled={isInQueue}
-                className={`p-0.5 rounded transition-colors ${
-                  isInQueue
-                    ? "text-muted-foreground/50 cursor-not-allowed"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                aria-label={isInQueue ? "In queue" : "Add to queue"}
-              >
-                <ListVideo className="w-4 h-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{isInQueue ? "In queue" : "Add to queue"}</p>
-            </TooltipContent>
-          </Tooltip>
 
           {/* Watch page — the video, its transcript and related videos */}
           <WatchPageLink videoId={videoId} title={title} video={video} />

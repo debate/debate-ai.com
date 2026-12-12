@@ -1,7 +1,7 @@
 /**
  * @fileoverview React binding for the playlist and followed-channel stores.
  *
- * Every consumer — the playlist manager, the add-to-playlist dialogs and the
+ * Every consumer — the playlist manager, the add-to-playlist dropdowns and the
  * page that lists the selected playlist — reads one shared snapshot built from
  * the `localStorage` keys involved, through `useSyncExternalStore`. A single
  * `storage` listener serves all of them: this tab's own mutators dispatch the

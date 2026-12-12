@@ -23,7 +23,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ExternalLink, EyeOff, Eye, ListChecks, ListPlus, ListVideo, Play } from "lucide-react"
+import { ExternalLink, EyeOff, Eye, ListChecks, ListPlus, Play } from "lucide-react"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../playlists/AddToPlaylistButton"
 import { getTournamentBadge, getTournamentLogo } from "../card/tournamentLogos"
 import { TournamentNameBadge } from "../card/TournamentNameBadge"
@@ -506,12 +506,16 @@ export function VideoListRow({
                 <AddToPlaylistButton
                   videoId={videoId}
                   videoTitle={title}
-                  renderTrigger={(open, { inPlaylist }) => (
+                  isInQueue={isInQueue}
+                  onAddToQueue={() =>
+                    addToQueue(videoId, title, { style: styleNumber, tournament, year, affTeam, negTeam })
+                  }
+                  renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
                           type="button"
-                          onClick={open}
+                          onClick={toggle}
                           className={cn(
                             ACTION_SLOT,
                             "transition-colors",
@@ -520,6 +524,9 @@ export function VideoListRow({
                               : "text-muted-foreground hover:text-foreground",
                           )}
                           aria-label={addToPlaylistLabel(inPlaylist)}
+                          aria-haspopup="menu"
+                          aria-expanded={open}
+                          aria-controls={open ? menuId : undefined}
                         >
                           {inPlaylist ? <ListChecks className={ACTION_ICON} /> : <ListPlus className={ACTION_ICON} />}
                         </button>
@@ -528,26 +535,6 @@ export function VideoListRow({
                     </Tooltip>
                   )}
                 />
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => {
-                        if (!isInQueue) addToQueue(videoId, title, { style: styleNumber, tournament, year, affTeam, negTeam })
-                      }}
-                      disabled={isInQueue}
-                      className={cn(
-                        ACTION_SLOT,
-                        "transition-colors",
-                        isInQueue ? "text-muted-foreground/50 cursor-not-allowed" : "text-muted-foreground hover:text-foreground",
-                      )}
-                      aria-label={isInQueue ? "In queue" : "Add to queue"}
-                    >
-                      <ListVideo className={ACTION_ICON} />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>{isInQueue ? "In queue" : "Add to queue"}</TooltipContent>
-                </Tooltip>
 
                 <PopoutPlayerButton
                   video={video}
