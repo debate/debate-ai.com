@@ -10,6 +10,9 @@
  * and its checkbox writes the same favorites list the old standalone star did.
  * Pre-made playlists are not listed because they are read-only.
  *
+ * On the watch page the same menu also follows / unfollows the video's
+ * channel (so Follow is not a standalone toolbar control).
+ *
  * A hand-rolled menu rather than a Dialog: the package has no menu primitive,
  * and the same pattern already powers the watch toolbar's copy-format control.
  *
@@ -21,9 +24,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
-import { Check, ListVideo, RotateCcw, Star } from "lucide-react"
+import { Bell, BellOff, Check, ListVideo, RotateCcw, Star } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
-import { useIsVideoInAnyPlaylist, useVideoPlaylists } from "../../../hooks/useVideoPlaylists"
+import {
+  useIsChannelFollowed,
+  useIsVideoInAnyPlaylist,
+  useVideoPlaylists,
+} from "../../../hooks/useVideoPlaylists"
 import { useVideoPlayerStore } from "../../../state/videoPlayerStore"
 import {
   FAVORITES_PLAYLIST_ID,
@@ -48,12 +55,18 @@ interface AddToPlaylistMenuProps {
   /** When given with {@link AddToPlaylistMenuProps.onAddToQueue}, the menu leads with the queue action. */
   isInQueue?: boolean
   onAddToQueue?: () => void
+  /**
+   * When non-empty, the menu offers Follow / Unfollow for this channel (watch
+   * page). Cards keep a standalone bell instead.
+   */
+  channelName?: string
   onRequestClose: () => void
 }
 
 /**
- * The dropdown body: optional queue row, autoplay-next toggle, checkbox per
- * playlist, and create form. Mounted only while open so closed rows cost nothing.
+ * The dropdown body: optional queue row, autoplay-next toggle, optional
+ * follow-channel toggle, checkbox per playlist, and create form. Mounted only
+ * while open so closed rows cost nothing.
  */
 export function AddToPlaylistMenu({
   videoId,
@@ -61,11 +74,14 @@ export function AddToPlaylistMenu({
   menuId,
   isInQueue = false,
   onAddToQueue,
+  channelName,
   onRequestClose,
 }: AddToPlaylistMenuProps) {
   const playlists = useVideoPlaylists()
   const autoplay = useVideoPlayerStore((state) => state.autoplay)
   const setAutoplay = useVideoPlayerStore((state) => state.setAutoplay)
+  const channel = channelName?.trim() ?? ""
+  const channelFollowed = useIsChannelFollowed(channel)
   const [newName, setNewName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const inputId = useId()
@@ -101,6 +117,9 @@ export function AddToPlaylistMenu({
     setNewName("")
     setError(null)
   }
+
+  const followDisabled = Boolean(channel) && !channelFollowed && playlists.atChannelLimit
+  const followLabel = channelFollowed ? `Unfollow ${channel}` : `Follow ${channel}`
 
   return (
     <div
@@ -143,6 +162,37 @@ export function AddToPlaylistMenu({
           {autoplay && <Check className="h-3 w-3" />}
         </span>
       </button>
+
+      {channel && (
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={channelFollowed}
+          aria-label={followLabel}
+          data-testid="follow-channel"
+          data-followed={channelFollowed ? "true" : "false"}
+          disabled={followDisabled}
+          title={followDisabled ? "Channel follow limit reached" : followLabel}
+          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            if (followDisabled) return
+            playlists.setChannelFollowed(channel, !channelFollowed)
+          }}
+        >
+          {channelFollowed ? (
+            <BellOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <span className="flex-1 truncate">{followLabel}</span>
+          <span
+            aria-hidden="true"
+            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground/50"
+          >
+            {channelFollowed && <Check className="h-3 w-3" />}
+          </span>
+        </button>
+      )}
 
       <div role="separator" className="my-1 h-px bg-border" />
 
@@ -244,6 +294,11 @@ interface AddToPlaylistButtonProps {
   isInQueue?: boolean
   onAddToQueue?: () => void
   /**
+   * When non-empty, the dropdown includes Follow / Unfollow for this channel.
+   * Used on the watch page; video cards keep a standalone bell instead.
+   */
+  channelName?: string
+  /**
    * Draws the trigger; `toggle` opens or closes the menu and `inPlaylist` says
    * whether the video is already in Favorites or any other playlist, so the
    * button can show it. `open` is the current menu state for `aria-expanded`.
@@ -264,6 +319,7 @@ export function AddToPlaylistButton({
   videoTitle,
   isInQueue,
   onAddToQueue,
+  channelName,
   renderTrigger,
 }: AddToPlaylistButtonProps) {
   const [open, setOpen] = useState(false)
@@ -304,6 +360,7 @@ export function AddToPlaylistButton({
           menuId={menuId}
           isInQueue={isInQueue}
           onAddToQueue={onAddToQueue}
+          channelName={channelName}
           onRequestClose={() => setOpen(false)}
         />
       )}

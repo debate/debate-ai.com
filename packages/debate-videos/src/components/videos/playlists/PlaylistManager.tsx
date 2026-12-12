@@ -373,7 +373,7 @@ export function PlaylistManager({ videoCount, className }: PlaylistManagerProps)
         open={creating}
         onOpenChange={setCreating}
         title="Create new playlist"
-        description="Give your playlist a name. You can add videos to it from any video row or watch page. Follow channels from a video’s channel badge to list them here too."
+        description="Give your playlist a name. You can add videos to it from any video row or watch page. Follow channels from a video card’s bell or the watch page’s add-to-playlist menu to list them here too."
         submitLabel="Create playlist"
         onSubmit={createPlaylist}
       />

@@ -479,16 +479,22 @@ describe("VideoWatchPage header stacks", () => {
     expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
     // ViewCount shortens 9876 → "9.9k" under the season/month badges.
     expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
-    // Follow lives in the toolbar (after Open), not the header.
+    // Follow lives in the add-to-playlist dropdown, not the header or a
+    // standalone toolbar control after Open.
     expect(seasonStack!.querySelector('[data-testid="follow-channel"]')).toBeNull()
+    expect(container.querySelector('[data-testid="follow-channel"]')).toBeNull()
 
+    const playlist = container.querySelector<HTMLButtonElement>(
+      '[aria-label="Add to playlist"], [aria-label="Add to playlist (in a playlist)"]',
+    )
+    expect(playlist).toBeTruthy()
+    act(() => {
+      playlist!.click()
+    })
     const follow = container.querySelector('[data-testid="follow-channel"]')
     expect(follow).toBeTruthy()
-    expect(follow!.textContent?.trim()).toBe("")
     expect(follow!.getAttribute("aria-label")).toMatch(/Follow NDT/)
-    const open = container.querySelector('[aria-label="Open"]')
-    expect(open).toBeTruthy()
-    expect(open!.closest(".relative")?.nextElementSibling).toBe(follow)
+    expect(follow!.closest('[role="menu"]')?.getAttribute("aria-label")).toMatch(/playlist/i)
 
     unmount()
   })

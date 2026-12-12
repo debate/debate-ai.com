@@ -224,7 +224,7 @@ describe("WatchToolbar", () => {
     expect(queued).toContain(">2<");
   });
 
-  it("has no standalone star, queue, or autoplay button: those live in the add to playlist dropdown", () => {
+  it("has no standalone star, queue, autoplay, or follow button: those live in the add to playlist dropdown", () => {
     const markup = renderWatchToolbar({ playlistControl: createElement("button", { "aria-label": "Add to playlist" }) });
     expect(markup).not.toContain("My Favorites");
     expect(labels(markup)).toContain("Add to playlist");
@@ -232,6 +232,7 @@ describe("WatchToolbar", () => {
     expect(labels(markup)).not.toContain("In queue");
     expect(labels(markup)).not.toContain("Autoplay on");
     expect(labels(markup)).not.toContain("Autoplay off");
+    expect(markup).not.toContain('data-testid="follow-channel"');
   });
 
   it("offers a scales Reveal decision button only when the page gives it a handler", () => {
@@ -256,18 +257,11 @@ describe("WatchToolbar", () => {
     expect(labels(renderWatchToolbar())).toContain("Choose what to copy");
   });
 
-  it("places the follow-channel control immediately after the Open menu", () => {
+  it("has no vertical separators between the control buttons", () => {
     const markup = renderWatchToolbar({
-      followChannelControl: createElement("button", {
-        "aria-label": "Follow NDT",
-        "data-testid": "follow-channel",
-      }),
+      playlistControl: createElement("button", { "aria-label": "Add to playlist" }),
     });
-    const openIndex = markup.indexOf('aria-label="Open"');
-    const followIndex = markup.indexOf('data-testid="follow-channel"');
-    expect(openIndex).toBeGreaterThan(-1);
-    expect(followIndex).toBeGreaterThan(openIndex);
-    expect(labels(markup)).toContain("Follow NDT");
+    expect(markup).not.toContain("w-px bg-border");
   });
 });
 
