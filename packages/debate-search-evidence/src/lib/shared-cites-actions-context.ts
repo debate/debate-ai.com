@@ -12,6 +12,7 @@ import type {
   SharedCitesActionsCard,
   SharedCitesActionsContext,
   SharedCitesActionsNeighbour,
+  SharedCitesOutlineItem,
 } from "../components/card-viewer/shared-cites-page-tools"
 
 /** Minimal result shape for neighbours / context. */
@@ -85,8 +86,16 @@ export function buildSharedCitesActionsContext(options: {
   searchResults?: ReadonlyArray<SharedCitesActionsResult>
   selectedIndex?: number
   markdownUrl: string | null
+  /** Compiled MDX TOC from the fumadocs card viewer (optional). */
+  outline?: SharedCitesOutlineItem[]
 }): SharedCitesActionsContext {
-  const { selectedResult, searchResults = [], selectedIndex = -1, markdownUrl } = options
+  const {
+    selectedResult,
+    searchResults = [],
+    selectedIndex = -1,
+    markdownUrl,
+    outline = [],
+  } = options
   const previous = selectedIndex > 0 ? neighbourOf(searchResults[selectedIndex - 1]) : undefined
   const next =
     selectedIndex >= 0 && selectedIndex < searchResults.length - 1
@@ -99,5 +108,6 @@ export function buildSharedCitesActionsContext(options: {
     markdownUrl,
     neighbours: { previous, next },
     breadcrumbs: card ? sharedCitesBreadcrumbs(card) : [],
+    outline,
   }
 }

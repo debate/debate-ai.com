@@ -1,9 +1,10 @@
 /**
- * @fileoverview Registration seam for the MDX docs page-tool menus on Shared
- * Cites. `debate-research-evidence` cannot import `@debate-ai/help-docs`
- * (help-docs → webview/videos/editor → research-evidence), so the app binds
- * the real menus once at startup. {@link CardActionsSidebar} then renders
- * those components instead of a parallel copy.
+ * @fileoverview Registration seam for the MDX docs page-tool menus and fumadocs
+ * MDX card body on Shared Cites. `debate-research-evidence` cannot import
+ * `@debate-ai/help-docs` (help-docs → webview/videos/editor → research-evidence),
+ * so the app binds the real menus + viewer once at startup.
+ * {@link CardActionsSidebar} / {@link CardContentViewer} then render those
+ * components instead of a parallel copy.
  */
 
 import type { ComponentType, ReactNode } from "react"
@@ -39,6 +40,13 @@ export interface SharedCitesActionsBreadcrumb {
   siblings: Array<{ name: string; url: string; current: boolean }>
 }
 
+/** One heading of the compiled card MDX outline. */
+export interface SharedCitesOutlineItem {
+  title: ReactNode
+  url: string
+  depth: number
+}
+
 /** Context passed into the registered Shared Cites page-tools module. */
 export interface SharedCitesActionsContext {
   card: SharedCitesActionsCard | null
@@ -51,16 +59,28 @@ export interface SharedCitesActionsContext {
     next?: SharedCitesActionsNeighbour
   }
   breadcrumbs: SharedCitesActionsBreadcrumb[]
+  /** Fumadocs TOC from the MDX viewer (Navigation → On this page). */
+  outline: SharedCitesOutlineItem[]
 }
 
-/** What the host registers: Suggest-edits shell + the exact docs toolbar menus. */
+/** Embiggen CSS mode for the fumadocs MDX body. */
+export type SharedCitesMdxContentMode = "show-all" | "highlighted" | "underlined"
+
+/** What the host registers: Suggest-edits shell + docs toolbar + MDX viewer. */
 export interface SharedCitesPageToolsModule {
   /** Wraps the card page + actions rail so Edit mode can replace the body. */
   Root: ComponentType<{ context: SharedCitesActionsContext; children: ReactNode }>
-  /** Swaps the card article for Debate Editor while Edit mode is on. */
+  /** Swaps the card article for reason-editor while Edit mode is on. */
   Surface: ComponentType<{ children: ReactNode }>
   /** The MDX page-tool menus (Navigation … Flow chart). */
   Toolbar: ComponentType<{ context: SharedCitesActionsContext }>
+  /** Fumadocs MDX article body for the selected card. */
+  Viewer: ComponentType<{
+    markdown: string
+    contentMode?: SharedCitesMdxContentMode
+    onOutlineChange?: (outline: SharedCitesOutlineItem[]) => void
+    fallback?: ReactNode
+  }>
 }
 
 let registered: SharedCitesPageToolsModule | null = null

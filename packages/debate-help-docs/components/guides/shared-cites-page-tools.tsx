@@ -3,8 +3,9 @@
  * @file shared-cites-page-tools.tsx
  * @description The exact MDX docs page-tool menus (Navigation, Ask AI, Marks
  * [with Edit + Flow chart nested], Voice, References, Info) composed for
- * Shared Cites. Registered into `@debate-ai/research-evidence` by the web app
- * so the card Actions rail reuses these components rather than a parallel copy.
+ * Shared Cites, plus the fumadocs MDX card body viewer. Registered into
+ * `@debate-ai/research-evidence` by the web app so the card Actions rail and
+ * center pane reuse these components rather than a parallel copy.
  *
  * Types mirror `SharedCitesPageToolsModule` in research-evidence (structural)
  * so this package does not depend on research-evidence (cycle / heavy graph).
@@ -26,6 +27,11 @@ import {
   SuggestEditsSurface,
 } from "./suggest-edits"
 import { VoiceReadButton } from "./voice-read-button"
+import {
+  SharedCitesMdxViewer,
+  type SharedCitesMdxContentMode,
+  type SharedCitesOutlineItem,
+} from "./shared-cites-mdx-viewer"
 
 /** Card fields Shared Cites passes into the docs menus. */
 export interface SharedCitesActionsCard {
@@ -59,13 +65,22 @@ export interface SharedCitesActionsContext {
     url?: string
     siblings: Array<{ name: string; url: string; current: boolean }>
   }>
+  /** Fumadocs TOC for Navigation → On this page (from the MDX viewer). */
+  outline: SharedCitesOutlineItem[]
 }
 
-/** Root + Surface + Toolbar registered into research-evidence. */
+/** Root + Surface + Toolbar + Viewer registered into research-evidence. */
 export interface SharedCitesPageToolsModule {
   Root: ComponentType<{ context: SharedCitesActionsContext; children: ReactNode }>
   Surface: ComponentType<{ children: ReactNode }>
   Toolbar: ComponentType<{ context: SharedCitesActionsContext }>
+  /** Fumadocs MDX article body for the selected card. */
+  Viewer: ComponentType<{
+    markdown: string
+    contentMode?: SharedCitesMdxContentMode
+    onOutlineChange?: (outline: SharedCitesOutlineItem[]) => void
+    fallback?: ReactNode
+  }>
 }
 
 function SharedCitesActionsRoot({
@@ -118,7 +133,7 @@ function SharedCitesActionsToolbar({ context }: { context: SharedCitesActionsCon
       <div className="docs-header-toolbar flex flex-col gap-1.5" role="toolbar" aria-label="Page tools">
         <PageNavigationMenu
           breadcrumbs={context.breadcrumbs}
-          outline={[]}
+          outline={context.outline}
           neighbours={context.neighbours}
         />
         <PageAskAI
@@ -183,9 +198,10 @@ function pageStatsFromCard(card: SharedCitesActionsCard) {
   return pageStats(markdown)
 }
 
-/** Module registered into research-evidence for Shared Cites Actions. */
+/** Module registered into research-evidence for Shared Cites Actions + MDX body. */
 export const sharedCitesPageTools: SharedCitesPageToolsModule = {
   Root: SharedCitesActionsRoot,
   Surface: SharedCitesActionsSurface,
   Toolbar: SharedCitesActionsToolbar,
+  Viewer: SharedCitesMdxViewer,
 }
