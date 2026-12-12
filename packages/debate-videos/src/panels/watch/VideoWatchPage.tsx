@@ -1182,6 +1182,7 @@ export function VideoWatchPage({
                 and put category / date / views / channel under it instead —
                 the season stack ("26-27" over "Dec") is the wrong shape for a
                 non-round upload. */}
+            <WatchMatchupBarProvider>
             <div
               className={cn(
                 "flex items-center gap-3 flex-wrap",
@@ -1438,7 +1439,6 @@ export function VideoWatchPage({
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
-                 onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
                  onOpenEmbedCode={() => setEmbedDialogOpen(true)}
