@@ -40,9 +40,10 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
-  it("lists Strategy Lectures, Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
+  it("lists News & Forums, Strategy Lectures, Overview Home, Formats & Rules and Glossary under Learning, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
+      ["News & Forums", "/news"],
       ["Strategy Lectures", "/lectures"],
       ["Overview Home", "/practice/features"],
       ["Formats & Rules", "/docs/debate-basics/formats-rules"],
@@ -73,8 +74,12 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
     ])
     expect(videos.links[0]).toMatchObject({ title: "Round Videos", href: "/videos/rounds" })
+    // Topics lives under Research now; VIDEO_REFERENCE_LINKS still names it for
+    // library tiles that filter the reference pair out.
     for (const link of VIDEO_REFERENCE_LINKS) {
-      expect(videos.links.map((row) => row.href)).toContain(link.href)
+      expect(videos.links.map((row) => row.href)).not.toContain(link.href)
+      const research = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "research")!
+      expect(research.links.map((row) => row.href)).toContain(link.href)
     }
   })
 

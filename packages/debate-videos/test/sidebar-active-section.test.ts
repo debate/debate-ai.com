@@ -73,18 +73,18 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
     expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
-    // Prep Tools (including former Coaching) and News & Forums ride with Research,
-    // forum threads included.
+    // Prep Tools (including former Coaching) ride with Research; Topics too.
     expect(sidebarSectionForPath("/coaching")).toBe("research");
-    expect(sidebarSectionForPath("/news")).toBe("research");
-    expect(sidebarSectionForPath("/practice/forums/t1")).toBe("research");
+    expect(sidebarSectionForPath("/topics")).toBe("research");
+    expect(sidebarSectionForPath("/practice/statistics")).toBe("research");
+    // News & Forums, Rules & Glossary and Overview Home sit in Learning, which
+    // is the docs tree rather than a tool section, so this map does not claim
+    // them (`DocsNavTree` / `railSectionForPath` open Learning instead).
+    expect(sidebarSectionForPath("/news")).toBeNull();
+    expect(sidebarSectionForPath("/practice/forums/t1")).toBeNull();
     // Team & School Rank and the other former Debates links open Videos.
-    // Rules & Glossary and Overview Home sit in Learning, which is the docs
-    // tree rather than a tool section, so this map does not claim them.
     expect(sidebarSectionForPath("/rank")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
-    expect(sidebarSectionForPath("/topics")).toBe(VIDEOS_SECTION_ID);
-    expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
     // Prediction Markets left the Debates tree; the standalone page aliases
     // Prep Tools aliases under Research.
     expect(sidebarSectionForPath("/practice/predictions")).toBe("research");

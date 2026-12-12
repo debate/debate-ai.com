@@ -70,6 +70,7 @@ describe("SiteFooter", () => {
     );
     expect(links).toEqual([
       ["Introduction", "/docs"],
+      ["News &amp; Forums", "/news"],
       ["Strategy Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
       ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
@@ -84,9 +85,10 @@ describe("SiteFooter", () => {
   });
 
   it("replaces the Overview Home row with Debate AI Journal after Strategy Lectures", () => {
-    // The sidebar pins Strategy Lectures then Overview Home; the footer keeps
-    // Strategy Lectures and prints Overview Home as Debate AI Journal.
+    // The sidebar pins News & Forums, Strategy Lectures, then Overview Home;
+    // the footer keeps those and prints Overview Home as Debate AI Journal.
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<a [^>]*href="\/news"[^>]*>[\s\S]*News &amp; Forums<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/lectures"[^>]*>[\s\S]*Strategy Lectures<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>[\s\S]*Debate AI Journal<\/a>/);
     expect(learning).toContain('href="/journal" target="_self"');
