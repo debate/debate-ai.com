@@ -89,7 +89,7 @@ export function LecturesSidebarShell({
       <div className="md:hidden p-3">
         <QuickLinksGrid counts={counts} activeId={activeId} />
 
-        <nav className="mb-6 flex flex-col gap-3 text-sm" aria-label="Tools">
+        <nav className="mb-6 flex flex-col gap-1 text-sm" aria-label="Tools">
           <ToolNavTree defaultExpanded={false} />
           <DocsNavTree
             defaultExpanded={false}

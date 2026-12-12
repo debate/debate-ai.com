@@ -148,7 +148,7 @@ export function DocsNavTree({
           .filter((node) => !(node.type === "page" && node.url === DOCS_HOME_URL))
           .map((node, i) => <DocsTreeRow key={`${node.type}:${node.name}:${i}`} node={node} depth={1} />)
       ) : (
-        <p className="px-2 py-1.5 text-xs text-muted-foreground">
+        <p className="px-1.5 py-1 text-xs text-muted-foreground">
           {failed ? "Couldn't load the docs." : "Loading…"}
         </p>
       )}
