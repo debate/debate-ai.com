@@ -55,8 +55,8 @@ export const COACHING_STYLE_SURFACES: readonly {
   tool: string
   href: string
 }[] = [
-  { surface: "ai-coach-feedback", label: "Get AI feedback", tool: "AI Coach Mode", href: "/coaching/ai-coach" },
-  { surface: "team-coach", label: "Ask the coach", tool: "Coach Materials", href: "/coaching/materials" },
+  { surface: "ai-coach-feedback", label: "Get AI feedback", tool: "AI Coach Mode", href: "/research?section=ai-coach" },
+  { surface: "team-coach", label: "Ask the coach", tool: "Coach Materials", href: "/research?section=materials" },
   { surface: "practice-vs-ai", label: "Coach debrief", tool: "Practice vs AI", href: "/practice/versus-ai" },
   { surface: "practice-vs-ai-judge", label: "Judge feedback style", tool: "Practice vs AI", href: "/practice/versus-ai" },
 ]

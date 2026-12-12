@@ -359,7 +359,7 @@ describe("coachingSessionNews", () => {
       category: "coaching",
       title: "New coaching session generated for round round-3 (A)",
       timestamp: record.createdAt,
-      href: "/coaching?section=ai-coach",
+      href: "/research?section=ai-coach",
     });
     expect(items[0].body).toContain("Round round-3 (A)");
   });

@@ -20,7 +20,7 @@ const key = (k: string, mods: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | 
 
 describe("starrableToolHrefs", () => {
   it("keeps plain paths and drops hrefs with a query", () => {
-    const set = starrableToolHrefs(["/rank", "/coaching?section=programs", "/research/docs", "https://x.test/a"])
+    const set = starrableToolHrefs(["/rank", "/research?section=programs", "/research/docs", "https://x.test/a"])
     expect([...set]).toEqual(["/rank", "/research/docs"])
   })
 

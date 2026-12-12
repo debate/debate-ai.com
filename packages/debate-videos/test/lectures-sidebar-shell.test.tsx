@@ -60,7 +60,8 @@ describe("LecturesSidebarShell", () => {
     // A video destination, a tool destination, a Learning row and the
     // statistics row — i.e. the whole tree, not a stub.
     expect(html).toContain('href="/lectures"');
-    expect(html).toContain('href="/coaching"');
+    expect(html).not.toContain('href="/coaching"');
+    expect(html).toContain('href="/research"');
     expect(html).toContain('href="/practice/features"');
     expect(html).toContain('href="/topics"');
   });

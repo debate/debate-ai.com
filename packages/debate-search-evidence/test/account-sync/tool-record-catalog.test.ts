@@ -179,7 +179,7 @@ describe("the synced collection catalog", () => {
     expect(findToolRecordCollection("flowEdits")).toMatchObject({
       storageKey: "flowEdits",
       idField: "id",
-      href: "/coaching",
+      href: "/research",
     });
   });
 
