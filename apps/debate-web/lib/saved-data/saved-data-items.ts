@@ -845,6 +845,42 @@ export async function exportOwnToolBundle(
   return { filename: `debate-ai-${slug(label)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
+/** The `export` mode of the Practice Debates header download (`?export=practiceDebates`, `TOOL_EXPORT_MODES` in `debate-webview`). */
+export const PRACTICE_DEBATES_EXPORT = "practiceDebates";
+
+/** Every list the Practice Debates download holds: Export all keys (`drills`, `onlineDebates`) and `moreSavedWork` keys. */
+export const PRACTICE_DEBATES_PARTS = ["drills", ONLINE_DEBATES_KEY, TOPIC_NOTES_KEY, REBUTTAL_DRILLS_KEY, "practiceProfile", "judgePoolListing"] as const;
+
+/**
+ * Everything Practice Debates (`/practice/debates`) keeps in the account, as
+ * one file for its header **Download**: drill sets (the `drills` work kind),
+ * the caller's seat in each online debate (`onlineDebates`), topic-board notes,
+ * rebuttal drills, the Practice Partners profile and the Judge Pool listing.
+ * It uses Export all's shape with only those parts (`{ exportedAt, drills,
+ * onlineDebates, truncated, limitPerKind, moreSavedWork: { topicNotes,
+ * rebuttalDrills, practiceProfile, judgePoolListing }, moreSavedWorkTruncated }`),
+ * each list identical to Export all's, so **Restore** reads it back unchanged:
+ * drill sets are restored, the rest stay in the file (Restore skips them, as
+ * it does in Export all). Someone with nothing saved still gets a file.
+ */
+export async function exportOwnPracticeDebates(db: AccountDB, userId: string, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
+  const drills = await collectKindDocs(db, userId, "drills", maxPerKind);
+  const online = await exportOwnOnlineDebateRows(db, userId, maxPerKind);
+  const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
+  const rebuttals = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
+  const listings = await exportOwnPracticeListingRows(db, userId);
+  const file = {
+    exportedAt: now.toISOString(),
+    drills: drills.docs,
+    [ONLINE_DEBATES_KEY]: online.rows,
+    truncated: [...(drills.truncated ? ["drills"] : []), ...(online.truncated ? [ONLINE_DEBATES_KEY] : [])],
+    limitPerKind: maxPerKind,
+    moreSavedWork: { [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: rebuttals.rows, ...listings },
+    moreSavedWorkTruncated: [...(notes.truncated ? [TOPIC_NOTES_KEY] : []), ...(rebuttals.truncated ? [REBUTTAL_DRILLS_KEY] : [])],
+  };
+  return { filename: `debate-ai-practice-debates-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
+}
+
 /** Every row of every kind of the caller's work, with full content, plus their synced tool data, "More saved work" tables and account settings, as one downloadable JSON archive (read a page at a time, up to `maxPerKind` rows per kind and per table). */
 export async function exportAllOwnSavedData(db: AccountDB, userId: string, now = new Date(), maxPerKind = EXPORT_MAX_ITEMS): Promise<SavedDataArchive> {
   const archive: Record<string, unknown> = { exportedAt: now.toISOString() };

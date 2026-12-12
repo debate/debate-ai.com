@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { EXPORT_MAX_ITEMS, exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind } from "@/lib/saved-data/saved-data-items"
+import { EXPORT_MAX_ITEMS, exportAllOwnSavedData, exportOwnPracticeDebates, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind, PRACTICE_DEBATES_EXPORT } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
@@ -46,6 +46,12 @@ import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
  *     (`{ exportedAt, notifications: [...], truncated, limitPerKind }`, Export
  *     all's `notifications` list, oldest first). The Notifications header links
  *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
+ *     ?export=practiceDebates — downloads everything Practice Debates keeps:
+ *     drill sets, online debates (the caller's seat), topic-board notes,
+ *     rebuttal drills, the Practice Partners profile and the Judge Pool
+ *     listing, in Export all's shape with only those parts
+ *     (`exportOwnPracticeDebates`). The Practice Debates header links here
+ *     (`TOOL_EXPORT_MODES`). Restore brings the drill sets back and skips the rest.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
@@ -104,6 +110,12 @@ export async function GET(req: NextRequest) {
   }
   if (req.nextUrl.searchParams.get("export") === "notifications") {
     const file = await exportOwnNotifications(db, userId, new Date(), EXPORT_MAX_ITEMS)
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === PRACTICE_DEBATES_EXPORT) {
+    const file = await exportOwnPracticeDebates(db, userId)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })

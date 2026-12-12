@@ -18,7 +18,7 @@ import {
 } from "@debate-ai/webview/lib/tools/tool-storage";
 import { TOOL_KIND_EXPORT_KEYS, TOOL_SQL_BUNDLE_KEYS, TOOL_SQL_EXPORT_KEYS, toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
 import { SAVED_DATA_KINDS, SAVED_SQL_TOOLS } from "../saved-data";
-import { isItemKind } from "../saved-data-items";
+import { isItemKind, PRACTICE_DEBATES_EXPORT, PRACTICE_DEBATES_PARTS } from "../saved-data-items";
 
 const catalogHrefs = new Set([
   ...ALL_TOOLS.map((tool) => tool.href),
@@ -69,6 +69,12 @@ describe("tool header downloads vs SQL-backed tools", () => {
       if (params.get("export") === "tool") {
         for (const owner of samePage) {
           expect(params.getAll(owner.param), `add ${owner.key} to TOOL_SQL_BUNDLE_KEYS["${path(href)}"]`).toContain(owner.key);
+        }
+        return;
+      }
+      if (params.get("export") === PRACTICE_DEBATES_EXPORT) {
+        for (const owner of samePage) {
+          expect(PRACTICE_DEBATES_PARTS as readonly string[], `add ${owner.key} to the Practice Debates download`).toContain(owner.key);
         }
         return;
       }
