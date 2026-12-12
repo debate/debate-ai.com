@@ -105,10 +105,20 @@ describe("BracketCard", () => {
   it("shrinks the bracket to the first round still shown", async () => {
     const el = await render(card());
     const height = () => (section(el, "Final").querySelector("[style]") as HTMLElement).style.height;
-    expect(height()).toBe("672px");
+    expect(height()).toBe("768px");
     await click(section(el, "Octas").querySelector("button"));
     expect(matchups(el)).toHaveLength(7);
-    expect(height()).toBe("336px");
+    expect(height()).toBe("384px");
+  });
+
+  it("stacks school and competitor names on two rows in each debate matchup cell", async () => {
+    const el = await render(card());
+    const labels = [...el.querySelectorAll("[data-entry-label]")];
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      expect(label.hasAttribute("data-stacked")).toBe(true);
+      expect(label.className).toContain("flex-col");
+    }
   });
 
   it("hides the card body from its title, and the collapse-all control with it", async () => {

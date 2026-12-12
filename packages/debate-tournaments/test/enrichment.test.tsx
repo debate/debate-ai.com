@@ -83,14 +83,16 @@ describe("pairings enrichment", () => {
     expect(ratings[0].getAttribute("title")).toContain("#2 in the HS Public Forum rankings");
     const labels = [...el.querySelectorAll("[data-entry-label]")];
     const ranked = labels.find((l) => l.getAttribute("title") === "Harker LL")!;
-    expect(ranked.textContent).toBe("Harker Le & Luo");
+    expect(ranked.textContent).toBe("HarkerLe & Luo");
     expect(ranked.querySelector("img")?.getAttribute("src")).toBe("/harker.png");
     const unranked = labels.find((l) => l.getAttribute("title") === "Nowhere AB")!;
-    expect(unranked.textContent).toBe("Nowhere AB");
+    expect(unranked.textContent).toBe("NowhereAB");
     expect(unranked.querySelector("img")).toBeNull();
-    // The logo stacks over the names; a printed school name stays on one line.
+    // School (logo or printed name) on one row, debaters on the next.
     expect(ranked.hasAttribute("data-stacked")).toBe(true);
-    expect(unranked.hasAttribute("data-stacked")).toBe(false);
+    expect(unranked.hasAttribute("data-stacked")).toBe(true);
+    expect(ranked.className).toContain("flex-col");
+    expect(unranked.className).toContain("flex-col");
     // Tabroom's side 1 is the aff (blue border), 2 the neg (red).
     expect(ranked.getAttribute("data-side")).toBe("aff");
     expect(unranked.getAttribute("data-side")).toBe("neg");
@@ -215,8 +217,8 @@ describe("results enrichment", () => {
     );
     const rating = el.querySelector("[data-team-rating]");
     expect(rating?.textContent).toBe("91.3");
-    // The names print once, inside the entry's label.
-    expect(el.querySelector("[data-entry-label]")?.textContent).toBe("Harker Le & Luo");
+    // The names print once, inside the entry's label (school + names on two rows).
+    expect(el.querySelector("[data-entry-label]")?.textContent).toBe("HarkerLe & Luo");
     expect(el.textContent?.match(/Le & Luo/g)).toHaveLength(1);
     expect(lookupTeamRating).toHaveBeenCalledWith(expect.objectContaining({ code: "Harker LL", name: "Le & Luo", school: "Harker" }));
   });
@@ -270,9 +272,10 @@ describe("rating badge on entry labels", () => {
     const labels = [...el.querySelectorAll("[data-entry-label]")];
     const ranked = labels.find((l) => l.getAttribute("title") === "Harker LL")!;
     expect(ranked.querySelector("[data-rating-tier]")?.textContent).toBe("Legend");
-    expect(ranked.textContent).toBe("Harker Le & LuoLegend");
+    expect(ranked.textContent).toBe("HarkerLe & LuoLegend");
     expect(ranked.lastElementChild?.getAttribute("data-entry-rating-badge")).toBe("");
     expect(ranked.className).toContain("flex-col");
+    expect(ranked.hasAttribute("data-stacked")).toBe(true);
     // A matched entry whose rating earns no tier, and an unmatched one, show no badge.
     const lowRated = labels.find((l) => l.getAttribute("title") === "Nowhere AB")!;
     expect(lowRated.querySelector("[data-rating-tier]")).toBeNull();
@@ -304,8 +307,10 @@ describe("rating badge on entry labels", () => {
     const past: TeamRatingLookup = async () => rated("Le & Luo", undefined);
     const el = await render(<Schematic round={round} />, context({ lookupTeamRating: past, RatingBadge }));
     expect(el.querySelectorAll("[data-rating-tier]")).toHaveLength(0);
-    // Without a host badge component the label keeps its single row.
+    // Without a host badge, school + debaters still stack onto two rows.
     const plain = await render(<Schematic round={round} />, context({ lookupTeamRating: past }));
-    expect(plain.querySelector("[data-entry-label]")?.className).not.toContain("flex-col");
+    const plainLabel = plain.querySelector("[data-entry-label]")!;
+    expect(plainLabel.className).toContain("flex-col");
+    expect(plainLabel.hasAttribute("data-stacked")).toBe(true);
   });
 });
