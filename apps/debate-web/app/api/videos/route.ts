@@ -24,6 +24,8 @@ import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
  * - `competitors` — `|`-separated school or team phrases; keeps rounds whose
  *   aff/neg team (or, with no teams recorded, title) contains one as whole words
  * - `styles` — comma-separated numeric debate styles; keeps rounds in any of them
+ * - `excludeStyles` — comma-separated styles to omit (Hide categories); lectures
+ *   with no numeric style stay
  * - `ids` — comma-separated id allow-list (used by the favourites filter)
  * - `excludeIds` — comma-separated id deny-list (used to keep hidden videos
  *   out of both the grid and the facet counts)
@@ -45,6 +47,7 @@ export async function GET(request: NextRequest) {
   const excludeIdsParam = searchParams.get("excludeIds");
   const competitorsParam = searchParams.get("competitors");
   const stylesParam = searchParams.get("styles");
+  const excludeStylesParam = searchParams.get("excludeStyles");
 
   const params: VideoQueryParams = {
     source,
@@ -58,6 +61,9 @@ export async function GET(request: NextRequest) {
     competitors: competitorsParam ? competitorsParam.split("|") : null,
     styles: stylesParam
       ? stylesParam.split(",").map((s) => Number.parseInt(s, 10)).filter(Number.isFinite)
+      : null,
+    excludeStyles: excludeStylesParam
+      ? excludeStylesParam.split(",").map((s) => Number.parseInt(s, 10)).filter(Number.isFinite)
       : null,
     ids: idsParam ? idsParam.split(",").map((id) => id.trim()).filter(Boolean).slice(0, 500) : null,
     excludeIds: excludeIdsParam

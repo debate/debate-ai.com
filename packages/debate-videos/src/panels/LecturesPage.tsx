@@ -43,6 +43,7 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll"
 import { useYouTubeStats } from "../hooks/useYouTubeStats"
 import { useVideoPlayerStore } from "../state/videoPlayerStore"
 import { useWatchHistory } from "../hooks/useWatchHistory"
+import { useVideoResultsPreferences } from "../hooks/useVideoResultsPreferences"
 import { useVideoPlaylists } from "../hooks/useVideoPlaylists"
 import { usePlaylistFromQuery } from "../hooks/usePlaylistFromQuery"
 import { PLAYLIST_QUERY_PARAM, resolvePlaylistFeed } from "../state/videoPlaylists"
@@ -301,6 +302,14 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     [state.searchTerm, state.hiddenVideos],
   )
 
+  const { preferences: resultsPreferences } = useVideoResultsPreferences()
+  // Hide-categories only applies to the mixed All Videos feed: a division page
+  // or an explicit style dropdown pick already scopes to one format.
+  const excludeStyles = useMemo(() => {
+    if (state.selectedStyle || resultsPreferences.hiddenStyles.length === 0) return null
+    return resultsPreferences.hiddenStyles
+  }, [state.selectedStyle, resultsPreferences.hiddenStyles])
+
   const filters: VideoFeedFilters = {
     source: isRoundsListing(slug) ? "round" : "all",
     lecturesOnly: isLecturesOnlyListing(slug, state.currentCategory, selectedCategory, state.selectedStyle),
@@ -316,6 +325,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     // filters at their defaults.
     ids: historyIds ?? favoriteIds,
     excludeIds,
+    excludeStyles,
     // One request for the whole history, where it fits: the server answers an
     // allow-list in the *library's* order, so a history spread over pages
     // reads in publish order until the last page lands (the re-sort below

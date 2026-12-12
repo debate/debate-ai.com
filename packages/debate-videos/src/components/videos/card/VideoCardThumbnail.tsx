@@ -10,9 +10,11 @@ import { Play, Volume2 } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
 import { TOURNAMENT_COLORS, getRoundBadgeColor, TOC_TOURNAMENT_IMAGE, isTOCTournament, isYouTubePlaceholder } from "./videoCardUtils"
 import { TopPickBadge } from "./TopPickBadge"
+import { NewVideoBadge } from "./NewVideoBadge"
 import { displayRoundLevel } from "./round-level"
 import { WatchProgressBadge, WatchProgressBar } from "./WatchProgressBadge"
 import { useWatchHistoryEntry } from "../../../hooks/useWatchHistory"
+import { useVideoNewBadge } from "../../../hooks/useVideoNewBadge"
 import { videoRouteHref } from "../../../lib/video-route"
 import { videoWatchHref } from "../../../lib/video-slug"
 import { getTournamentBadge, getTournamentLogo } from "./tournamentLogos"
@@ -72,6 +74,8 @@ interface VideoCardThumbnailProps {
   styleNumber?: number
   /** The full video tuple for building the canonical watch page URL. */
   video?: VideoType
+  /** Publish date string (tuple index 2) for the New badge window. */
+  publishDate?: string
 }
 
 /**
@@ -108,6 +112,7 @@ export function VideoCardThumbnail({
   videoMeta,
   styleNumber,
   video,
+  publishDate,
 }: VideoCardThumbnailProps) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false)
   const roundLabel = displayRoundLevel(roundLevel)
@@ -115,6 +120,8 @@ export function VideoCardThumbnail({
   // a progress write every twenty seconds would otherwise re-render all of
   // them. See `hooks/useWatchHistory.ts`.
   const watched = useWatchHistoryEntry(videoId)
+  const dateForNew = publishDate ?? (typeof video?.[2] === "string" ? video[2] : "")
+  const { showNew, dismissNew } = useVideoNewBadge(videoId, dateForNew)
   const affRanking = useContextTeamRanking(video, affTeam)
   const negRanking = useContextTeamRanking(video, negTeam)
 
@@ -354,6 +361,13 @@ export function VideoCardThumbnail({
         </div>
       </div>
 
+      {/* New (last 2 weeks) — click dismisses; watch progress sits beside it */}
+      {showNew && (
+        <NewVideoBadge
+          onDismiss={dismissNew}
+          className="absolute left-1.5 top-1.5 z-20"
+        />
+      )}
       {/* How much of this the user has already watched */}
       <WatchProgressBadge entry={watched} className="absolute right-1.5 top-1.5 z-10" />
 

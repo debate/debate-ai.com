@@ -9,9 +9,25 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/news",
 }))
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ isAuthenticated: state.authenticated }) }))
-vi.mock("@debate-ai/comments/forums/ui", () => ({
-  ForumsHub: ({ isAuthenticated }: { isAuthenticated: boolean }) => <div data-testid="forums" data-auth={String(isAuthenticated)} />,
-}))
+vi.mock("@debate-ai/comments/forums/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@debate-ai/comments/forums/ui")>()
+  return {
+    ...actual,
+    ForumsHub: ({
+      isAuthenticated,
+      onSelectSection,
+    }: {
+      isAuthenticated: boolean
+      onSelectSection?: (section: "news" | "newsfeed" | "forums") => void
+    }) => (
+      <div data-testid="forums" data-auth={String(isAuthenticated)}>
+        <button type="button" onClick={() => onSelectSection?.("news")}>
+          News
+        </button>
+      </div>
+    ),
+  }
+})
 vi.mock("../../../src/routes/news/NewsPageContent", () => ({ NewsPageContent: () => <div data-testid="news-content" /> }))
 vi.mock("../../../src/components/news/NewsfeedPanel", () => ({ NewsfeedPanel: () => <div data-testid="newsfeed-content" /> }))
 
@@ -44,6 +60,16 @@ describe("NewsAndForums", () => {
     expect(view.container.textContent).not.toContain("New rounds, new files, forum activity")
   })
 
+  it("puts News, Newsfeed and Forums in the channel sidebar on the news view", () => {
+    const view = mount(<NewsAndForums />)
+    const nav = view.container.querySelector("nav[aria-label='Forum channels']")
+    expect(nav).not.toBeNull()
+    expect(nav?.textContent).toContain("News")
+    expect(nav?.textContent).toContain("Newsfeed")
+    expect(nav?.textContent).toContain("Forums")
+    expect(view.container.querySelector('[role="tablist"]')).toBeNull()
+  })
+
   it("opens the newsfeed tab from the URL", () => {
     state.search = new URLSearchParams("section=newsfeed")
     mount(<NewsAndForums />)
@@ -64,12 +90,12 @@ describe("NewsAndForums", () => {
     expect(document.querySelector('[data-testid="forums"]')).not.toBeNull()
   })
 
-  it("switches sections from the nav", () => {
+  it("switches sections from the sidebar", () => {
     const view = mount(<NewsAndForums />)
-    const forumsTab = [...view.container.querySelectorAll<HTMLElement>('[role="tab"], button, a')].find((el) =>
-      el.textContent?.trim().startsWith("Forums"),
+    const forumsLink = [...view.container.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Forum channels'] a")].find(
+      (el) => el.textContent?.trim() === "Forums",
     )!
-    act(() => forumsTab.click())
+    act(() => forumsLink.click())
     expect(document.querySelector('[data-testid="forums"]')).not.toBeNull()
   })
 })
