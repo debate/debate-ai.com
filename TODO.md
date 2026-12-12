@@ -22,7 +22,8 @@ bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync:
             host actions first), `tool-data-download-link.test.tsx` (1 new: default vs `sm` size).
       - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
             (Known gaps: both header-less bundles now say where they are shown).
-      - [ ] `bun run typecheck`, `bun run build`, `bun run test`.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
+            `git submodule update --init`): 31722 passed, 0 failed (2440 files). No lint script is configured.
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-12 c, Reason Editor download)
