@@ -31,8 +31,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       isPipSupported: true,
       isPipActive: false,
       isFullscreen: false,
-      isTranscriptOpen: true,
-      hasTranscript: true,
       isInQueue: false,
       isLinkCopied: false,
       canCopyLink: true,
@@ -42,7 +40,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       onPlayNext: noop,
       onTogglePip: noop,
       onToggleFullscreen: noop,
-      onToggleTranscript: noop,
       onAddToQueue: noop,
       onCopyLink: noop,
       onCopyFormatChange: noop,
@@ -98,9 +95,10 @@ describe("WatchToolbar", () => {
     expect(labels(renderWatchToolbar())).not.toContain("Video library");
   });
 
-  it("hides the captions control for a video with no transcript", () => {
-    expect(labels(renderWatchToolbar())).toContain("Hide transcript");
-    expect(labels(renderWatchToolbar({ hasTranscript: false }))).not.toContain("Hide transcript");
+  it("does not offer a hide/show transcript control", () => {
+    const names = labels(renderWatchToolbar());
+    expect(names).not.toContain("Hide transcript");
+    expect(names).not.toContain("Show transcript");
   });
 
   it("shows the queue control, with its length, only when something is queued", () => {

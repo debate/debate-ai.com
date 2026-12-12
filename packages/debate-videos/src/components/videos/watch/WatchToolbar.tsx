@@ -16,7 +16,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import {
   ArrowLeft,
-  Captions,
   Check,
   ChevronDown,
   ExternalLink,
@@ -55,9 +54,6 @@ interface WatchToolbarProps {
   isPipSupported: boolean
   isPipActive: boolean
   isFullscreen: boolean
-  isTranscriptOpen: boolean
-  /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
-  hasTranscript: boolean
   /**
    * The "add to playlist" control, whose dialog also holds My Favorites.
    * Left out when not given.
@@ -93,7 +89,6 @@ interface WatchToolbarProps {
   onPlayNext: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
-  onToggleTranscript: () => void
   onAddToQueue: () => void
   onCopyLink: () => void
   /** Saves a new copy format and copies in it straight away. */
@@ -123,8 +118,6 @@ export function WatchToolbar({
   isPipSupported,
   isPipActive,
   isFullscreen,
-  isTranscriptOpen,
-  hasTranscript,
   playlistControl,
   isInQueue,
   isLinkCopied,
@@ -141,7 +134,6 @@ export function WatchToolbar({
   onPlayNext,
   onTogglePip,
   onToggleFullscreen,
-  onToggleTranscript,
   onAddToQueue,
   onCopyLink,
   onCopyFormatChange,
@@ -206,16 +198,6 @@ export function WatchToolbar({
             tooltip={`Skip to next (${queue.length} in queue)`}
             onClick={onPlayNext}
             badge={<span className="text-[10px] tabular-nums">{queue.length}</span>}
-          />
-        )}
-
-        {hasTranscript && (
-          <PlayerIconButton
-            size="md"
-            icon={Captions}
-            label={isTranscriptOpen ? "Hide transcript" : "Show transcript"}
-            active={isTranscriptOpen}
-            onClick={onToggleTranscript}
           />
         )}
 

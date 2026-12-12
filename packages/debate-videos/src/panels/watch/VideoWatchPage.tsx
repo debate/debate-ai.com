@@ -482,7 +482,6 @@ export function VideoWatchPage({
   const [startSeconds, setStartSeconds] = useState<{ videoId: string; seconds: number } | null>(
     null,
   )
-  const [isTranscriptOpen, setIsTranscriptOpen] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isLinkCopied, setIsLinkCopied] = useState(false)
   const [playerError, setPlayerError] = useState<number | null>(null)
@@ -1356,8 +1355,6 @@ export function VideoWatchPage({
                  isPipSupported={isPipSupported}
                  isPipActive={isPipActive}
                  isFullscreen={isFullscreen}
-                 isTranscriptOpen={isTranscriptOpen}
-                 hasTranscript={hasSidePanel}
                  playlistControl={
                    <AddToPlaylistButton
                      videoId={videoId}
@@ -1405,7 +1402,6 @@ export function VideoWatchPage({
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}
-                 onToggleTranscript={() => setIsTranscriptOpen((open) => !open)}
                  onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
                  onCopyLink={handleCopyLink}
                  onCopyFormatChange={handleCopyFormatChange}
@@ -1478,7 +1474,7 @@ export function VideoWatchPage({
 
             {speeches.length > 0 && (
               <>
-                {!(isTranscriptOpen && hasSidePanel) && (
+                {!hasSidePanel && (
                   <div className="flex flex-wrap items-center justify-end gap-2">{roundPlaybackControls}</div>
                 )}
                 {/* The same modal labels the joined round MP3 (@debate-ai/timer's
@@ -1511,7 +1507,7 @@ export function VideoWatchPage({
 
             {/* The speeches, wide under the player: a set height, so every
                 tab scrolls inside it instead of stretching the page. */}
-            {isTranscriptOpen && hasSidePanel && (
+            {hasSidePanel && (
               <div className="h-[560px] lg:h-[min(820px,calc(100vh-3rem))] flex flex-col min-h-0">
                 <WatchSidePanel
                   sentences={sentences}
