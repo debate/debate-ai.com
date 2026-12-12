@@ -1,5 +1,5 @@
 /**
- * The /docs page route must render DocsPageHeader (the title; the breadcrumbs are hidden):
+ * The /docs page route must render DocsPageHeader (breadcrumbs + title):
  * remark-drop-title-heading removes a body `#` that repeats the title, so a
  * page without the header shows no title at all. A merge dropped it once.
  */
@@ -23,6 +23,7 @@ describe('docs page route', () => {
     const header = route.indexOf('<DocsPageHeader');
     expect(header).toBeGreaterThan(-1);
     expect(route.slice(header, header + 200)).toContain('title={data.title}');
+    expect(route.slice(header, header + 200)).toContain('breadcrumbs={breadcrumbs}');
     // The header comes before the Ask AI toolbar and the MDX body.
     expect(header).toBeLessThan(route.indexOf('<PageAskAI'));
     expect(header).toBeLessThan(route.indexOf('<MDX '));
@@ -45,15 +46,35 @@ describe('dev docs page route', () => {
 });
 
 describe('DocsPageHeader', () => {
-  it('renders the title without the breadcrumb trail', () => {
+  it('renders the breadcrumb trail with sibling dropdowns above the title', () => {
     const html = renderToStaticMarkup(
       createElement(DocsPageHeader, {
         title: 'Page title',
-        breadcrumbs: [{ name: 'Section', url: '/docs/section', siblings: [] }],
+        breadcrumbs: [
+          {
+            name: 'Features',
+            url: '/docs/features',
+            siblings: [
+              { name: 'Features', url: '/docs/features', current: true },
+              { name: 'Learn', url: '/docs/learn', current: false },
+            ],
+          },
+          {
+            name: 'Page title',
+            url: '/docs/features/page',
+            siblings: [
+              { name: 'Page title', url: '/docs/features/page', current: true },
+              { name: 'Sibling', url: '/docs/features/sibling', current: false },
+            ],
+          },
+        ],
       }),
     );
     expect(html).toContain('Page title');
-    expect(html).not.toContain('Breadcrumb');
-    expect(html).not.toContain('Section');
+    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).toContain('Features');
+    expect(html).toContain('href="/docs/learn"');
+    expect(html).toContain('href="/docs/features/sibling"');
+    expect(html).toContain('group-hover:visible');
   });
 });
