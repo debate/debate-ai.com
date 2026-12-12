@@ -5,7 +5,7 @@
  * footer — wrapped around a `/videos` page that is not the video grid.
  *
  * `LecturesVideoGridView` renders that column itself, with the search
- * controls in it. The glossary (`/practice/glossary`) and the rankings
+ * controls in it. The in-library dictionary branch and the rankings
  * (`/practice/rankings`) are separate branches of {@link LecturesPage} that
  * returned their content on its own, so following either link *out of* the
  * sidebar left a page with no sidebar to follow the next one from — and no
@@ -89,7 +89,7 @@ export function LecturesSidebarShell({
       <div className="md:hidden p-3">
         <QuickLinksGrid counts={counts} activeId={activeId} />
 
-        <nav className="mb-6 flex flex-col gap-3 text-sm" aria-label="Tools">
+        <nav className="mb-6 flex flex-col gap-1 text-sm" aria-label="Tools">
           <ToolNavTree defaultExpanded={false} />
           <DocsNavTree
             defaultExpanded={false}

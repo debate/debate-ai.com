@@ -185,8 +185,11 @@ describe("VideoWatchPage playback handoff", () => {
 
     // No `reportPlaybackTime` here — the embed's first `infoDelivery`
     // broadcast never arrives before PiP is toggled.
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click()
+    })
     const pipButton = container.querySelector<HTMLButtonElement>(
-      '[aria-label="Pop out picture-in-picture"]',
+      '[aria-label="Picture-in-picture"]',
     )
     expect(pipButton).not.toBeNull()
     act(() => {
@@ -255,6 +258,9 @@ describe("VideoWatchPage fullscreen", () => {
     const videoWrapper = container.querySelector("iframe")!.parentElement as HTMLElement
     const stage = videoWrapper.parentElement as HTMLElement
 
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click()
+    })
     const fullscreenButton = container.querySelector<HTMLButtonElement>(
       '[aria-label="Fullscreen"]',
     )
@@ -494,17 +500,82 @@ describe("VideoWatchPage header stacks", () => {
     expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
     // ViewCount shortens 9876 → "9.9k" under the season/month badges.
     expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
-    // Follow lives in the toolbar (after Watch on YouTube), not the header.
+    // Follow lives in the toolbar (after Open), not the header.
     expect(seasonStack!.querySelector('[data-testid="follow-channel"]')).toBeNull()
 
     const follow = container.querySelector('[data-testid="follow-channel"]')
     expect(follow).toBeTruthy()
     expect(follow!.textContent?.trim()).toBe("")
     expect(follow!.getAttribute("aria-label")).toMatch(/Follow NDT/)
-    const youtube = container.querySelector('a[aria-label="Watch on YouTube"]')
-    expect(youtube).toBeTruthy()
-    expect(youtube!.nextElementSibling).toBe(follow)
+    const open = container.querySelector('[aria-label="Open"]')
+    expect(open).toBeTruthy()
+    expect(open!.closest(".relative")?.nextElementSibling).toBe(follow)
 
+    unmount()
+  })
+})
+
+describe("VideoWatchPage lecture meta", () => {
+  const lecture = [
+    VIDEO_ID,
+    "How to refute a kritik",
+    "2025-12-12T12:00:00Z",
+    "Super Debate",
+    1234,
+    "A lecture.",
+    "Open Super Debates",
+  ] as unknown as VideoType
+
+  it("puts category, a single-line date, views and channel under the player", () => {
+    mount(createElement(VideoWatchPage, { video: lecture }))
+
+    const meta = container.querySelector('[data-testid="watch-lecture-meta"]')
+    expect(meta).toBeTruthy()
+    const iframe = container.querySelector("iframe")
+    expect(iframe).toBeTruthy()
+    // Meta sits after the player wrapper in the stage column.
+    expect(
+      iframe!.parentElement!.compareDocumentPosition(meta!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    expect(meta!.querySelector('[data-testid="watch-lecture-category"]')?.textContent).toBe(
+      "Open Super Debates",
+    )
+    const date = meta!.querySelector('[data-testid="watch-lecture-date"]')
+    expect(date?.textContent).toMatch(/Dec/)
+    expect(date?.textContent).toMatch(/12/)
+    expect(date?.textContent).toMatch(/2025/)
+    // One readable line — not the season stack split across "25-26" / "Dec".
+    expect(date?.className).toContain("whitespace-nowrap")
+    expect(container.querySelector('[data-testid="watch-season-views-stack"]')).toBeNull()
+    expect(container.querySelector('[data-testid="video-date-badge"]')).toBeNull()
+    expect(meta!.querySelector('[data-testid="watch-lecture-views"]')?.textContent).toMatch(
+      /1\.2k/,
+    )
+    expect(meta!.querySelector('[data-testid="watch-lecture-channel"]')?.textContent).toBe(
+      "Super Debate",
+    )
+
+    unmount()
+  })
+
+  it("left-aligns the control strip when there are no round badges", () => {
+    mount(createElement(VideoWatchPage, { video: lecture }))
+
+    const row = container.querySelector('[data-testid="watch-toolbar-row"]')
+    expect(row).toBeTruthy()
+    expect(row!.className).toContain("justify-start")
+    expect(row!.className).not.toContain("justify-between")
+    expect(row!.querySelector('[aria-label="Play video"], [aria-label="Pause video"]')).toBeTruthy()
+
+    unmount()
+  })
+
+  it("does not put lecture meta under a round", () => {
+    mount()
+    expect(container.querySelector('[data-testid="watch-lecture-meta"]')).toBeNull()
+    const row = container.querySelector('[data-testid="watch-toolbar-row"]')
+    expect(row!.className).toContain("justify-between")
     unmount()
   })
 })

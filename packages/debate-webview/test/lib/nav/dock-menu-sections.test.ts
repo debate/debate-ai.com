@@ -40,15 +40,17 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     expect(SIDEBAR_MENU_SECTIONS.some((section) => section.id === "coaching")).toBe(false)
   })
 
-  it("lists Strategy Lectures, Homepage, Formats & Rules and Glossary under Learning, in that order", () => {
+  it("lists News & Forums, Strategy Lectures, Homepage, Formats & Rules and Glossary under Learning, in that order", () => {
     const learning = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "learning")!
     expect(learning.links.map((link) => [link.title, link.href])).toEqual([
+      ["News & Forums", "/news"],
       ["Strategy Lectures", "/lectures"],
       ["Homepage", "/practice/features"],
       ["Formats & Rules", "/docs/debate-basics/formats-rules"],
-      ["Glossary", "/practice/glossary"],
+      ["Glossary", "/docs/debate-basics/glossary"],
     ])
     expect(learning.links.find((link) => link.href === "/docs/debate-basics/formats-rules")?.hardNavigate).toBe(true)
+    expect(learning.links.find((link) => link.href === "/docs/debate-basics/glossary")?.hardNavigate).toBe(true)
     expect(learning.links.some((link) => link.title === "Introduction" || link.href === "/docs")).toBe(false)
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
     expect(videos.links.map((link) => link.href)).not.toContain("/docs/debate-basics/formats-rules")
@@ -65,16 +67,18 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     }
   })
 
-  it("lists the former Debates tools under Debates, Round Videos first", () => {
+  it("lists the former Debates tools under Debates, Watch Debates first", () => {
     const videos = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "videos")!
     expect(videos.title).toBe("Debates")
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
       ...SIDEBAR_VIDEO_LINKS.map((link) => [link.title, link.href]),
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
     ])
-    expect(videos.links[0]).toMatchObject({ title: "Round Videos", href: "/videos/rounds" })
+    expect(videos.links[0]).toMatchObject({ title: "Watch Debates", href: "/videos/rounds" })
     for (const link of VIDEO_REFERENCE_LINKS) {
-      expect(videos.links.map((row) => row.href)).toContain(link.href)
+      expect(videos.links.map((row) => row.href)).not.toContain(link.href)
+      const research = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "research")!
+      expect(research.links.map((row) => row.href)).toContain(link.href)
     }
   })
 

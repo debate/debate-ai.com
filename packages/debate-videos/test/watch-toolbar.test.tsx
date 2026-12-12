@@ -2,16 +2,16 @@
 /**
  * @fileoverview The watch page's control strip.
  *
- * The point of the strip is that it is the *same* strip as the floating
- * popout player's — same icons, same accessible names, same conditional
- * controls — so a control never means two different things in the two places
- * a video can be watched. These tests pin the names both toolbars render, so
- * a rename in one surfaces as a failure rather than as drift.
+ * Play/queue stay aligned with the floating popout player. Open destinations
+ * (YouTube, popout, PiP, fullscreen, mini player) live under one Open menu on
+ * the watch page only. Playlist / queue / autoplay share one dropdown.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { PlayerControls } from "../src/components/videos/player/PlayerControls";
 import { WatchToolbar } from "../src/components/videos/watch/WatchToolbar";
 import type { QueueItem } from "../src/state/videoPlayerStore";
@@ -31,9 +31,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       isPipSupported: true,
       isPipActive: false,
       isFullscreen: false,
-      isTranscriptOpen: true,
-      hasTranscript: true,
-      isInQueue: false,
       isLinkCopied: false,
       canCopyLink: true,
       copyFormat: "url",
@@ -42,8 +39,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       onPlayNext: noop,
       onTogglePip: noop,
       onToggleFullscreen: noop,
-      onToggleTranscript: noop,
-      onAddToQueue: noop,
       onCopyLink: noop,
       onCopyFormatChange: noop,
       onPopOut: noop,
@@ -74,21 +69,134 @@ function renderPlayerControls(overrides: Record<string, unknown> = {}) {
   );
 }
 
+let liveRoot: Root | null = null;
+let liveHost: HTMLDivElement | null = null;
+
+async function mountWatchToolbar(overrides: Record<string, unknown> = {}) {
+  liveHost = document.createElement("div");
+  document.body.appendChild(liveHost);
+  liveRoot = createRoot(liveHost);
+  await act(async () => {
+    liveRoot!.render(
+      createElement(WatchToolbar, {
+        isPlaying: false,
+        queue: [] as QueueItem[],
+        isPipSupported: true,
+        isPipActive: false,
+        isFullscreen: false,
+        isLinkCopied: false,
+        canCopyLink: true,
+        copyFormat: "url",
+        youtubeUrl: "https://www.youtube.com/watch?v=OXdffJy8HIs",
+        onPlayPause: noop,
+        onPlayNext: noop,
+        onTogglePip: noop,
+        onToggleFullscreen: noop,
+        onCopyLink: noop,
+        onCopyFormatChange: noop,
+        onPopOut: noop,
+        onClose: noop,
+        ...overrides,
+      } as never),
+    );
+  });
+  return liveHost;
+}
+
+afterEach(async () => {
+  await act(async () => liveRoot?.unmount());
+  liveHost?.remove();
+  liveRoot = null;
+  liveHost = null;
+});
+
 describe("WatchToolbar", () => {
-  it("offers the popout player's controls, under the same names", () => {
+  it("shares play and close with the popout player; Open destinations are watch-page only", () => {
     const watch = labels(renderWatchToolbar());
     const popout = labels(renderPlayerControls());
 
-    // Play/pause, picture-in-picture and close mean the same thing in both.
-    for (const shared of ["Play video", "Pop out picture-in-picture", "Close video"]) {
+    for (const shared of ["Play video", "Close video"]) {
       expect(popout).toContain(shared);
       expect(watch).toContain(shared);
     }
-    // Only a page can offer these three.
     expect(watch).toContain("Copy link to this video");
-    expect(watch).toContain("Watch on YouTube");
-    expect(watch).toContain("Fullscreen");
+    expect(watch).toContain("Open");
+    expect(watch).not.toContain("Watch on YouTube");
+    expect(watch).not.toContain("Fullscreen");
+    expect(watch).not.toContain("Pop out picture-in-picture");
+    expect(watch).not.toContain("Minimize to the popout player");
+    expect(popout).toContain("Pop out picture-in-picture");
     expect(popout).not.toContain("Fullscreen");
+  });
+
+  it("opens a menu of YouTube, popout, PiP, fullscreen, then mini player", async () => {
+    const onPopOut = vi.fn();
+    const onTogglePip = vi.fn();
+    const onToggleFullscreen = vi.fn();
+    const onOpenMiniWindow = vi.fn();
+    const host = await mountWatchToolbar({
+      onPopOut,
+      onTogglePip,
+      onToggleFullscreen,
+      onOpenMiniWindow,
+    });
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click();
+    });
+
+    const menu = host.querySelector('[role="menu"][aria-label="Open video"]');
+    expect(menu).not.toBeNull();
+    const items = Array.from(menu!.querySelectorAll('[role="menuitem"]')).map(
+      (item) => item.getAttribute("aria-label") ?? item.textContent?.trim(),
+    );
+    expect(items).toEqual([
+      "Open in YouTube",
+      "Open in popout",
+      "Picture-in-picture",
+      "Fullscreen",
+      "Pop out mini player",
+    ]);
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open in popout"]')!.click();
+    });
+    expect(onPopOut).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click();
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Picture-in-picture"]')!.click();
+    });
+    expect(onTogglePip).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click();
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Fullscreen"]')!.click();
+    });
+    expect(onToggleFullscreen).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click();
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Pop out mini player"]')!.click();
+    });
+    expect(onOpenMiniWindow).toHaveBeenCalledOnce();
+  });
+
+  it("marks the Open trigger pressed when PiP or fullscreen is on", async () => {
+    const host = await mountWatchToolbar({ isPipActive: true, isFullscreen: true });
+    expect(host.querySelector('[aria-label="Open"]')?.getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click();
+    });
+    expect(host.querySelector('[aria-label="Exit picture-in-picture"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Exit fullscreen"]')).not.toBeNull();
   });
 
   it("leads with an icon-only back arrow to the library, before play/pause", () => {
@@ -98,9 +206,10 @@ describe("WatchToolbar", () => {
     expect(labels(renderWatchToolbar())).not.toContain("Video library");
   });
 
-  it("hides the captions control for a video with no transcript", () => {
-    expect(labels(renderWatchToolbar())).toContain("Hide transcript");
-    expect(labels(renderWatchToolbar({ hasTranscript: false }))).not.toContain("Hide transcript");
+  it("does not offer a hide/show transcript control", () => {
+    const names = labels(renderWatchToolbar());
+    expect(names).not.toContain("Hide transcript");
+    expect(names).not.toContain("Show transcript");
   });
 
   it("shows the queue control, with its length, only when something is queued", () => {
@@ -116,16 +225,14 @@ describe("WatchToolbar", () => {
     expect(queued).toContain(">2<");
   });
 
-  it("has no standalone star: My Favorites lives in the add to playlist dialog", () => {
+  it("has no standalone star, queue, or autoplay button: those live in the add to playlist dropdown", () => {
     const markup = renderWatchToolbar({ playlistControl: createElement("button", { "aria-label": "Add to playlist" }) });
     expect(markup).not.toContain("My Favorites");
     expect(labels(markup)).toContain("Add to playlist");
-  });
-
-  it("marks the state-carrying controls as pressed when they are on", () => {
-    const markup = renderWatchToolbar({ isPipActive: true, isFullscreen: true });
-    expect(markup).toContain('aria-label="Exit picture-in-picture" aria-pressed="true"');
-    expect(markup).toContain('aria-label="Exit fullscreen" aria-pressed="true"');
+    expect(labels(markup)).not.toContain("Add to queue");
+    expect(labels(markup)).not.toContain("In queue");
+    expect(labels(markup)).not.toContain("Autoplay on");
+    expect(labels(markup)).not.toContain("Autoplay off");
   });
 
   it("offers a scales Reveal decision button only when the page gives it a handler", () => {
@@ -150,23 +257,17 @@ describe("WatchToolbar", () => {
     expect(labels(renderWatchToolbar())).toContain("Choose what to copy");
   });
 
-  it("disables adding to the queue when the video is already in it", () => {
-    const markup = renderWatchToolbar({ isInQueue: true });
-    const queueButton = markup.match(/<button aria-label="In queue"[^>]*>/)?.[0] ?? "";
-    expect(queueButton).toContain("disabled");
-  });
-
-  it("places the follow-channel control immediately after Watch on YouTube", () => {
+  it("places the follow-channel control immediately after the Open menu", () => {
     const markup = renderWatchToolbar({
       followChannelControl: createElement("button", {
         "aria-label": "Follow NDT",
         "data-testid": "follow-channel",
       }),
     });
-    const youtubeIndex = markup.indexOf('aria-label="Watch on YouTube"');
+    const openIndex = markup.indexOf('aria-label="Open"');
     const followIndex = markup.indexOf('data-testid="follow-channel"');
-    expect(youtubeIndex).toBeGreaterThan(-1);
-    expect(followIndex).toBeGreaterThan(youtubeIndex);
+    expect(openIndex).toBeGreaterThan(-1);
+    expect(followIndex).toBeGreaterThan(openIndex);
     expect(labels(markup)).toContain("Follow NDT");
   });
 });

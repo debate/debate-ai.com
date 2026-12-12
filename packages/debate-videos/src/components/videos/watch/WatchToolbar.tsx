@@ -1,13 +1,14 @@
 /**
  * @fileoverview The control strip above the video on the watch page.
  *
- * Deliberately the same controls, icons and tooltips as the floating popout
+ * Deliberately the same play/queue/captions controls as the floating popout
  * player's strip — they are the same {@link PlayerIconButton}s, one size up —
- * plus the two that only a page can offer: a permalink to copy, and fullscreen.
+ * plus page-only affordances: a permalink to copy, and an Open menu that
+ * gathers YouTube, the floating popout, picture-in-picture, fullscreen and
+ * (when offered) the mini player.
  *
- * "Minimize" means on this page what it means in the popout player: shrink
- * the video out of the way. Here that is leaving the page for the library,
- * with the floating player picking playback up where this one left it.
+ * The back arrow leaves the page for the library and hands playback to the
+ * floating player; that handoff is also "Open in popout" in the Open menu.
  * @module components/watch/WatchToolbar
  */
 
@@ -16,20 +17,16 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import {
   ArrowLeft,
-  Captions,
   Check,
   ChevronDown,
   ExternalLink,
   Link2,
-  ListVideo,
   Maximize,
   Minimize,
-  Minus,
   Pause,
   PictureInPicture2,
   PictureInPicture,
   Play,
-  RotateCcw,
   Scale,
   SkipForward,
   X,
@@ -55,15 +52,12 @@ interface WatchToolbarProps {
   isPipSupported: boolean
   isPipActive: boolean
   isFullscreen: boolean
-  isTranscriptOpen: boolean
-  /** Whether this video has a transcript at all; hides the captions control when it doesn't. */
-  hasTranscript: boolean
   /**
-   * The "add to playlist" control, whose dialog also holds My Favorites.
+   * The "add to playlist" control: one icon whose dropdown lists playlists,
+   * create-new, Add to queue, and autoplay-next. Favorites lives there too.
    * Left out when not given.
    */
   playlistControl?: ReactNode
-  isInQueue: boolean
   /** Shows the "copied" tick for a moment after the permalink is copied. */
   isLinkCopied: boolean
   /** Whether the browser exposed a clipboard to copy the permalink with. */
@@ -72,8 +66,8 @@ interface WatchToolbarProps {
   copyFormat: CopyFormat
   youtubeUrl: string
   /**
-   * Follow / unfollow the video's channel. Rendered right after Watch on
-   * YouTube. Left out when the channel name is empty.
+   * Follow / unfollow the video's channel. Rendered right after the Open
+   * menu. Left out when the channel name is empty.
    */
   followChannelControl?: ReactNode
   /** Host-supplied buttons, rendered right after play/pause — see `SlowSpreadButton`. */
@@ -86,15 +80,10 @@ interface WatchToolbarProps {
   onRevealDecision?: () => void
   /** Whether the decision has been revealed; the scales button shows as pressed. */
   isDecisionRevealed?: boolean
-  /** Whether the video should keep playing after it ends. */
-  autoplay: boolean
   onPlayPause: () => void
-  onToggleAutoplay: () => void
   onPlayNext: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
-  onToggleTranscript: () => void
-  onAddToQueue: () => void
   onCopyLink: () => void
   /** Saves a new copy format and copies in it straight away. */
   onCopyFormatChange: (format: CopyFormat) => void
@@ -106,10 +95,10 @@ interface WatchToolbarProps {
   /**
    * Open the video in the mini player window — a small separate window with
    * a speech switcher, which the desktop app can keep on top of other apps.
-   * The control is left out when this is not given.
+   * The control is left out of the Open menu when this is not given.
    */
   onOpenMiniWindow?: () => void
-  /** Leave the page and hand playback back to the floating popout player. */
+  /** Leave the page and hand playback to the floating popout player. */
   onPopOut: () => void
   /** Stop playback and return to the video library. */
   onClose: () => void
@@ -123,10 +112,7 @@ export function WatchToolbar({
   isPipSupported,
   isPipActive,
   isFullscreen,
-  isTranscriptOpen,
-  hasTranscript,
   playlistControl,
-  isInQueue,
   isLinkCopied,
   canCopyLink,
   copyFormat,
@@ -135,14 +121,10 @@ export function WatchToolbar({
   extraControls,
   onRevealDecision,
   isDecisionRevealed = false,
-  autoplay,
   onPlayPause,
-  onToggleAutoplay,
   onPlayNext,
   onTogglePip,
   onToggleFullscreen,
-  onToggleTranscript,
-  onAddToQueue,
   onCopyLink,
   onCopyFormatChange,
   onOpenEmbedCode,
@@ -189,15 +171,6 @@ export function WatchToolbar({
           />
         )}
 
-        <PlayerIconButton
-          size="md"
-          icon={RotateCcw}
-          label={autoplay ? "Autoplay on" : "Autoplay off"}
-          tooltip={autoplay ? "Autoplay next video when this ends" : "Autoplay next video when this ends"}
-          active={autoplay}
-          onClick={onToggleAutoplay}
-        />
-
         {queue.length > 0 && (
           <PlayerIconButton
             size="md"
@@ -209,27 +182,9 @@ export function WatchToolbar({
           />
         )}
 
-        {hasTranscript && (
-          <PlayerIconButton
-            size="md"
-            icon={Captions}
-            label={isTranscriptOpen ? "Hide transcript" : "Show transcript"}
-            active={isTranscriptOpen}
-            onClick={onToggleTranscript}
-          />
-        )}
-
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
 
         {playlistControl}
-
-        <PlayerIconButton
-          size="md"
-          icon={ListVideo}
-          label={isInQueue ? "In queue" : "Add to queue"}
-          disabled={isInQueue}
-          onClick={onAddToQueue}
-        />
 
         {canCopyLink && (
           <CopyLinkControl
@@ -241,68 +196,20 @@ export function WatchToolbar({
           />
         )}
 
-        <PlayerIconLink
-          size="md"
-          icon={ExternalLink}
-          label="Watch on YouTube"
-          href={youtubeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <OpenVideoControl
+          youtubeUrl={youtubeUrl}
+          isPipSupported={isPipSupported}
+          isPipActive={isPipActive}
+          isFullscreen={isFullscreen}
+          onPopOut={onPopOut}
+          onTogglePip={onTogglePip}
+          onToggleFullscreen={onToggleFullscreen}
+          onOpenMiniWindow={onOpenMiniWindow}
         />
 
         {followChannelControl}
 
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-        {isPipSupported && (
-          <PlayerIconButton
-            size="md"
-            icon={PictureInPicture2}
-            label={isPipActive ? "Exit picture-in-picture" : "Pop out picture-in-picture"}
-            active={isPipActive}
-            onClick={onTogglePip}
-          />
-        )}
-
-        {onOpenMiniWindow && (
-          <PlayerIconButton
-            size="md"
-            icon={PictureInPicture}
-            label="Pop out mini player"
-            tooltip={
-              <>
-                Pop out mini player
-                <br />
-                <span className="text-muted-foreground">A small window with the round's speeches</span>
-              </>
-            }
-            tooltipClassName="max-w-48 text-center"
-            onClick={onOpenMiniWindow}
-          />
-        )}
-
-        <PlayerIconButton
-          size="md"
-          icon={isFullscreen ? Minimize : Maximize}
-          label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-          active={isFullscreen}
-          onClick={onToggleFullscreen}
-        />
-
-        <PlayerIconButton
-          size="md"
-          icon={Minus}
-          label="Minimize to the popout player"
-          tooltip={
-            <>
-              Minimize to the popout player
-              <br />
-              <span className="text-muted-foreground">Keeps playing while you browse</span>
-            </>
-          }
-          tooltipClassName="max-w-48 text-center"
-          onClick={onPopOut}
-        />
 
         <PlayerIconButton
           size="md"
@@ -435,6 +342,153 @@ function CopyLinkControl({
                 Embed HTML…
               </button>
             </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface OpenVideoControlProps {
+  youtubeUrl: string
+  isPipSupported: boolean
+  isPipActive: boolean
+  isFullscreen: boolean
+  onPopOut: () => void
+  onTogglePip: () => void
+  onToggleFullscreen: () => void
+  onOpenMiniWindow?: () => void
+}
+
+/**
+ * One Open button whose menu holds the ways to watch elsewhere: YouTube, the
+ * floating popout, picture-in-picture, fullscreen, and optionally the mini
+ * player. Same hand-rolled menu pattern as {@link CopyLinkControl}.
+ */
+function OpenVideoControl({
+  youtubeUrl,
+  isPipSupported,
+  isPipActive,
+  isFullscreen,
+  onPopOut,
+  onTogglePip,
+  onToggleFullscreen,
+  onOpenMiniWindow,
+}: OpenVideoControlProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handlePointer = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false)
+    }
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false)
+    }
+    document.addEventListener("pointerdown", handlePointer)
+    document.addEventListener("keydown", handleKey)
+    return () => {
+      document.removeEventListener("pointerdown", handlePointer)
+      document.removeEventListener("keydown", handleKey)
+    }
+  }, [isOpen])
+
+  const pipLabel = isPipActive ? "Exit picture-in-picture" : "Picture-in-picture"
+  const fullscreenLabel = isFullscreen ? "Exit fullscreen" : "Fullscreen"
+
+  return (
+    <div ref={containerRef} className="relative flex items-center">
+      <PlayerIconButton
+        size="md"
+        icon={ExternalLink}
+        label="Open"
+        tooltip="Open in YouTube, popout, PiP, fullscreen…"
+        active={isPipActive || isFullscreen}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
+        onClick={() => setIsOpen((open) => !open)}
+      />
+      {isOpen && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Open video"
+          className="absolute left-0 top-full z-50 mt-1 min-w-52 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        >
+          <a
+            role="menuitem"
+            aria-label="Open in YouTube"
+            href={youtubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+            onClick={() => setIsOpen(false)}
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            Open in YouTube
+          </a>
+          <button
+            type="button"
+            role="menuitem"
+            aria-label="Open in popout"
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+            onClick={() => {
+              setIsOpen(false)
+              onPopOut()
+            }}
+          >
+            <PictureInPicture className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            Open in popout
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            aria-label={pipLabel}
+            disabled={!isPipSupported}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              if (!isPipSupported) return
+              setIsOpen(false)
+              onTogglePip()
+            }}
+          >
+            <PictureInPicture2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {isPipActive ? "Exit PiP" : "PiP"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            aria-label={fullscreenLabel}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+            onClick={() => {
+              setIsOpen(false)
+              onToggleFullscreen()
+            }}
+          >
+            {isFullscreen ? (
+              <Minimize className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            ) : (
+              <Maximize className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            )}
+            {fullscreenLabel}
+          </button>
+          {onOpenMiniWindow && (
+            <button
+              type="button"
+              role="menuitem"
+              aria-label="Pop out mini player"
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
+              onClick={() => {
+                setIsOpen(false)
+                onOpenMiniWindow()
+              }}
+            >
+              <PictureInPicture className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Pop out mini player
+            </button>
           )}
         </div>
       )}
