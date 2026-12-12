@@ -9,6 +9,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { ToolDataDownloadLink } from "../../../src/components/tools/ToolDataDownloadLink"
 import { ToolPageHeader } from "../../../src/components/tools/ToolPageHeader"
 import { toolDataExportHref } from "../../../src/lib/tools/tool-data-export"
 import { publishToolSyncSnapshot, resetToolSyncSnapshot } from "../../../src/lib/tools/tool-sync-store"
@@ -83,5 +84,22 @@ describe("ToolPageHeader Download link", () => {
     expect(download(await mount("/speech-documents", "Speech Documents"))!.getAttribute("href")).toBe(
       "/api/settings/saved-data?export=kind&kind=speeches",
     )
+  })
+})
+
+describe("ToolDataDownloadLink sizes", () => {
+  async function mountLink(size?: "default" | "sm") {
+    const host = document.createElement("div")
+    document.body.appendChild(host)
+    await act(async () => createRoot(host).render(<ToolDataDownloadLink href="/x" label="X" size={size} />))
+    return download(host)!
+  }
+
+  it("matches the tool header's h-9 controls by default and a host's sm buttons with size=sm", async () => {
+    signIn()
+    expect((await mountLink()).className).toContain("h-9")
+    const small = await mountLink("sm")
+    expect(small.className).toContain("h-8")
+    expect(small.className).not.toContain("h-9")
   })
 })
