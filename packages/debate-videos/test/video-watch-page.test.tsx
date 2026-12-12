@@ -185,8 +185,11 @@ describe("VideoWatchPage playback handoff", () => {
 
     // No `reportPlaybackTime` here — the embed's first `infoDelivery`
     // broadcast never arrives before PiP is toggled.
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click()
+    })
     const pipButton = container.querySelector<HTMLButtonElement>(
-      '[aria-label="Pop out picture-in-picture"]',
+      '[aria-label="Picture-in-picture"]',
     )
     expect(pipButton).not.toBeNull()
     act(() => {
@@ -255,6 +258,9 @@ describe("VideoWatchPage fullscreen", () => {
     const videoWrapper = container.querySelector("iframe")!.parentElement as HTMLElement
     const stage = videoWrapper.parentElement as HTMLElement
 
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Open"]')!.click()
+    })
     const fullscreenButton = container.querySelector<HTMLButtonElement>(
       '[aria-label="Fullscreen"]',
     )
@@ -494,16 +500,16 @@ describe("VideoWatchPage header stacks", () => {
     expect(seasonStack!.querySelector('[data-testid="video-date-badge"]')).toBeTruthy()
     // ViewCount shortens 9876 → "9.9k" under the season/month badges.
     expect(seasonStack!.lastElementChild?.textContent).toMatch(/9\.9k/)
-    // Follow lives in the toolbar (after Watch on YouTube), not the header.
+    // Follow lives in the toolbar (after Open), not the header.
     expect(seasonStack!.querySelector('[data-testid="follow-channel"]')).toBeNull()
 
     const follow = container.querySelector('[data-testid="follow-channel"]')
     expect(follow).toBeTruthy()
     expect(follow!.textContent?.trim()).toBe("")
     expect(follow!.getAttribute("aria-label")).toMatch(/Follow NDT/)
-    const youtube = container.querySelector('a[aria-label="Watch on YouTube"]')
-    expect(youtube).toBeTruthy()
-    expect(youtube!.nextElementSibling).toBe(follow)
+    const open = container.querySelector('[aria-label="Open"]')
+    expect(open).toBeTruthy()
+    expect(open!.closest(".relative")?.nextElementSibling).toBe(follow)
 
     unmount()
   })
