@@ -108,7 +108,7 @@ Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMi
 - **[Desktop and Android apps](https://debate-ai.com/#downloads)**: Windows, macOS, Linux, and Android
 - **[MCP server](https://debate-ai.com/docs/features/app-ui#mcp-server)**: give Claude, ChatGPT, or Cursor access to cards, videos, and your saved rounds
 
-Looking for the File Market, Prediction Markets, News & Forums, Rules & Glossary, or quests and leaderboards? **[All Features](https://debate-ai.com/practice/features)** lists every tool.
+Looking for the File Market, Prediction Markets, News, Rules & Glossary, or quests and leaderboards? **[All Features](https://debate-ai.com/practice/features)** lists every tool.
 
 ## Contributing
 

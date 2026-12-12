@@ -171,13 +171,13 @@ describe("Rankings", () => {
 });
 
 describe("Learning links", () => {
-  it("pins News & Forums, Strategy Lectures, then Homepage outside the tool sections, and not Introduction", async () => {
+  it("pins News, Lectures, then Homepage outside the tool sections, and not Introduction", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(LEARNING_LINKS.map((link) => [link.href, link.title])).toEqual([
-      ["/news", "News & Forums"],
-      ["/lectures", "Strategy Lectures"],
+      ["/news", "News"],
+      ["/lectures", "Lectures"],
       ["/practice/features", "Homepage"],
     ]);
     expect(LEARNING_LINKS.some((link) => link.href === "/docs" || link.title === "Introduction")).toBe(false);
@@ -211,7 +211,7 @@ describe("Learning links", () => {
     ]);
   });
 
-  it("matches Strategy Lectures and Homepage on their pages, and an exact link only on its own page", async () => {
+  it("matches Lectures and Homepage on their pages, and an exact link only on its own page", async () => {
     const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -250,7 +250,7 @@ describe("the Research section", () => {
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
     expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);
-    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "News & Forums" });
+    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "News" });
     const prep = research?.tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toEqual(
       expect.arrayContaining(["/coaching", "/practice/prep-notes", "/practice/predictions"]),

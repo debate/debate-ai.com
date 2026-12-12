@@ -14,8 +14,8 @@
  * (`?section=challenges|drills|partners`); a `#judge` fragment on the old
  * partners link survives the redirect.
  *
- * Navigation only, on the same tab strip and `?section=` URL sync as News &
- * Forums (`components/news/NewsAndForums.tsx`).
+ * Navigation only, on the same tab strip and `?section=` URL sync as News
+ * (`components/news/NewsAndForums.tsx`).
  *
  * @module components/practice/PracticeDebates
  */
