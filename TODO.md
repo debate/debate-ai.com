@@ -7,7 +7,7 @@ Takes the notifications part of the 2026-12-07 i follow-up "contacts, notificati
 Contacts (blocks need a product call) and the file market (what of a sale is the buyer's) stay out. (Tracker sync:
 #2870 has merged; #2869, open, owns `/practice/debates`, so this run stays out of its lines.)
 
-- [ ] **Notifications downloads your account notifications** (branch `claude/gifted-babbage-7aecro`, started
+- [ ] **Notifications downloads your account notifications** (branch `claude/gifted-babbage-7aecro`, PR #2871, started
       2026-12-12)
       - Goal: a signed-in user can download every notification their account has from the Notifications header, and
         Download everything holds the same list.
