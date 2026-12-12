@@ -964,20 +964,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </div>
           </Reveal>
 
-          <div className="mt-6 flex flex-col items-center gap-6 lg:items-start" data-testid="hero-badges">
-            <Reveal delay={340}>
-              {/* Homepage badges in README-style rows (see homepage-badges.ts). */}
-              <div
-                className="flex w-full max-w-full flex-col items-center gap-1.5 lg:items-start"
-                data-testid="readme-badges"
-              >
-                {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
-                  <ReadmeBadgeRow key={rowIndex} row={row} />
-                ))}
-              </div>
-            </Reveal>
-          </div>
-
           </div>
 
           <div
@@ -988,6 +974,20 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               <Reveal>
                 {/* The README's banner, which doubles as the tour video's poster. */}
                 <FeatureVideo />
+              </Reveal>
+            </div>
+
+            {/* Under the video: homepage badges in README-style rows (see homepage-badges.ts). */}
+            <div className="flex flex-col items-center gap-6" data-testid="hero-badges">
+              <Reveal delay={340}>
+                <div
+                  className="flex w-full max-w-full flex-col items-center gap-1.5"
+                  data-testid="readme-badges"
+                >
+                  {HOMEPAGE_BADGE_ROWS.map((row, rowIndex) => (
+                    <ReadmeBadgeRow key={rowIndex} row={row} />
+                  ))}
+                </div>
               </Reveal>
             </div>
           </div>

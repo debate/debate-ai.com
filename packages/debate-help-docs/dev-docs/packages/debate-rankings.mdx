@@ -64,9 +64,11 @@ page in `GoatLegendsBannerProvider` with `GoatSparklesHeading` from `@debate-ai/
 (`debate-webview`'s `/rank` page does). Known gaps: Parli All time does not mount that
 banner; a rankings mount without the provider simply omits it.
 Team caselist (`ProfileCaselistTeam`) puts metric tiles and a **Full debates** block
-(paired Aff+Neg where both sides have a Read button / stored speech-doc text —
+(paired Aff+Neg where both sides have a Read control / stored speech-doc text —
 same bar as server `isStoredFullDebate`, not merely disclosed files or both-side
-outlines) above the standard one-side disclosure table. High school school pages
+outlines) above the standard one-side disclosure table. **Read** opens the
+`.docx` in Debate Editor via `/import/docx` (imported as `.cmir` with card
+reading mode on), not an inline HTML dump. High school school pages
 (`ProfileSchoolStrength`) put championship finishes and best ranked entries in one sidebar
 beside the program-strength chart; each ranked entry shows **rank and team name only** (no
 TOC bid count). Also owns what used to be `debate-data-sync`'s rankings half: the

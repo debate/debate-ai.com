@@ -153,11 +153,12 @@ describe("full debate view", () => {
     expect(sides[0].textContent).toContain("Aff: Space");
     expect(sides[1].textContent).toContain("Neg: Politics DA");
     expect(sides[1].textContent).toContain("(this team)");
-    const imports = Array.from(debate.querySelectorAll("a")).filter((link) => link.getAttribute("href")?.startsWith("/import/docx"));
-    expect(imports).toHaveLength(2);
+    const reads = Array.from(debate.querySelectorAll("a")).filter((link) => link.textContent?.trim() === "Read");
+    expect(reads).toHaveLength(2);
+    expect(reads.every((link) => link.getAttribute("href")?.startsWith("/import/docx"))).toBe(true);
+    expect(reads[0].getAttribute("href")).toContain("name=opp.docx");
+    expect(reads[1].getAttribute("href")).toContain("name=own.docx");
 
-    await click(sides[0].querySelectorAll("button")[0]);
-    expect(sides[0].textContent).toContain("No text could be read from this file.");
     await click(fullDebateCardToggle());
     expect(view!.container.querySelector('[data-testid="full-debate"]')).toBeNull();
   });

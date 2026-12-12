@@ -6,6 +6,7 @@ import {
   ICON_HOVER_DURATIONS,
   ICON_HOVER_EFFECTS,
   ICON_HOVER_THROTTLE_MS,
+  attachSidebarIconHover,
   iconHoverReady,
   pickIconHoverColor,
   pickIconHoverDuration,
@@ -46,17 +47,23 @@ describe("sidebar icon hover", () => {
     expect(pickIconHoverColor(() => 0.999)).toBe(ICON_HOVER_COLORS[ICON_HOVER_COLORS.length - 1]);
   });
 
-  it("finds the icon of the row under the pointer, inside the sidebar only", () => {
+  it("finds only the Lucide icon under the pointer, not the rest of the row", () => {
     const root = document.createElement("aside");
-    root.innerHTML = '<a href="/x"><svg></svg><span>Shared Cites</span></a><div><span>no row</span></div>';
+    root.innerHTML =
+      '<a href="/x"><svg><path></path></svg><span>Shared Cites</span></a><div><span>no row</span></div>';
     document.body.append(root);
-    const label = root.querySelector("span")!;
-    expect(sidebarIconFor(label, root)?.icon).toBe(root.querySelector("svg"));
+    const icon = root.querySelector("svg")!;
+    const path = root.querySelector("path")!;
+    const label = root.querySelector("a span")!;
+    expect(sidebarIconFor(icon, root)?.icon).toBe(icon);
+    expect(sidebarIconFor(path, root)?.icon).toBe(icon);
+    expect(sidebarIconFor(label, root)).toBeNull();
+    expect(sidebarIconFor(root.querySelector("a"), root)).toBeNull();
     expect(sidebarIconFor(root.querySelector("div span"), root)).toBeNull();
     const outside = document.createElement("a");
     outside.innerHTML = "<svg></svg>";
     document.body.append(outside);
-    expect(sidebarIconFor(outside, root)).toBeNull();
+    expect(sidebarIconFor(outside.querySelector("svg"), root)).toBeNull();
   });
 });
 
@@ -83,7 +90,31 @@ describe("sidebar icon animation setting", () => {
       '<div data-no-icon-hover><a href="/videos"><svg></svg></a></div><a href="/x"><svg></svg><span>Shared Cites</span></a>';
     document.body.append(root);
     expect(sidebarIconFor(root.querySelector("[data-no-icon-hover] svg"), root)).toBeNull();
-    expect(sidebarIconFor(root.querySelector("span"), root)).not.toBeNull();
+    expect(sidebarIconFor(root.querySelector("a[href='/x'] svg"), root)).not.toBeNull();
+    expect(sidebarIconFor(root.querySelector("span"), root)).toBeNull();
+  });
+
+  describe("attachSidebarIconHover", () => {
+    afterEach(() => {
+      document.body.innerHTML = "";
+      localStorage.clear();
+    });
+
+    it("plays only when the icon is hovered, not the menu label", () => {
+      const root = document.createElement("aside");
+      root.innerHTML = '<a href="/x"><svg></svg><span>Shared Cites</span></a>';
+      document.body.append(root);
+      const detach = attachSidebarIconHover(root);
+      const icon = root.querySelector("svg")!;
+      const label = root.querySelector("span")!;
+
+      label.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      expect(icon.style.color).toBe("");
+
+      icon.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      expect(icon.style.color).not.toBe("");
+      detach();
+    });
   });
 
   describe("playRandomIconAnimation", () => {

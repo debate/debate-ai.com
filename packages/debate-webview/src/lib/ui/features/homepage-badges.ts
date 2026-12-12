@@ -1,5 +1,5 @@
 /**
- * @fileoverview The badge strip the homepage shows under its hero.
+ * @fileoverview The badge strip the homepage shows under the hero video.
  *
  * Curated for the site from the README-style centered badge block (hero image
  * plus four `<br />`-separated rows). Kept separate from `readme-media.ts` so
