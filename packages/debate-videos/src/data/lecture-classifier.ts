@@ -98,22 +98,22 @@ export const PARLI_TITLE = /\b(?:parli|parliamentary|NPDA|NPTE|APDA|NPDL|NPDI|WU
  * the round there while it keeps its style. Parliamentary rounds (see
  * {@link PARLI_TITLE}) file under the Parli shelf, `/videos/parli`, the same
  * way; congressional-debate rounds file under the Congress shelf,
- * `/videos/congress`; and competitive mock-trial rounds file under Mock Trial
- * (`/videos/mock_trial`).
+ * `/videos/congress`. Competitive mock-trial rounds use style 10 on
+ * `/videos/mock_trial` and do **not** take a lecture category — practice
+ * lectures alone own `/lectures/mock_trial`.
  *
  * Open Super Debates ({@link isSuperDebateVideo}) win over every other
  * collection, rounds included.
  *
  * @param title - The video's title.
  * @param channel - The video's YouTube channel, when known.
- * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, `"Parli"`, `"Mock Trial"`, or `null` when the round belongs to no collection.
+ * @returns `"Open Super Debates"`, `"ACC"`, `"Congress"`, `"Parli"`, or `null` when the round belongs to no collection.
  */
 export function classifyRoundCollection(title: string, channel?: string | null): LectureCategory | null {
   if (isSuperDebateVideo(title, channel)) return OPEN_SUPER_DEBATES_CATEGORY;
   if (/\bACC\s+Debate\s+Tournament\b/i.test(title)) return "ACC";
   if (/\bcongress\b/i.test(title)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
-  if (isMockTrialRound(title, channel)) return MOCK_TRIAL_LECTURE_CATEGORY;
   return null;
 }
 
@@ -136,8 +136,8 @@ export function isNsdaChannel(channel: string | null | undefined): boolean {
 /**
  * The lecture category for mock-trial *practice* lectures (coaching, rules,
  * step-by-step), the "Mock Trial" shelf at `/lectures/mock_trial`. Competitive
- * courtroom rounds use style 10 instead and share the `/videos/mock_trial`
- * dual shelf (lectures by category, rounds by style).
+ * courtroom rounds use style 10 on `/videos/mock_trial` instead — separate
+ * shelves, not a dual shelf.
  */
 export const MOCK_TRIAL_LECTURE_CATEGORY = "Mock Trial" satisfies LectureCategory;
 
