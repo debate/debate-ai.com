@@ -64,6 +64,8 @@ const stubTools: SharedCitesPageToolsModule = {
       createElement("span", null, "Info"),
       createElement("span", null, "Flow chart"),
     ),
+  Viewer: ({ markdown }: { markdown: string }) =>
+    createElement("div", { "data-testid": "shared-cites-mdx-body" }, markdown),
 }
 
 let view: Mounted
@@ -153,6 +155,7 @@ describe("CardActionsSidebar", () => {
       markdownUrl: "blob:abc",
       neighbours: {},
       breadcrumbs: [],
+      outline: [],
     }
     view = await mount(
       createElement(CardActionsSidebar, {
