@@ -571,7 +571,7 @@ export function outlineFileMeta(file: LatestOutlineFile, now: number = Date.now(
  */
 export function LatestOutlinesStrip({ files }: { files: readonly LatestOutlineFile[]; now?: number }) {
   return (
-    <section className="mb-6 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
+    <section className="mb-10 w-full" aria-label="Latest outline files" data-testid="latest-outlines">
       <h2 className="sr-only">
         Latest outline files
       </h2>
@@ -638,7 +638,7 @@ export function fullDebateWhen(timestamp: number, now = Date.now()): string {
  */
 export function LatestFullDebatesStrip({ debates }: { debates: readonly RecentFullDebate[]; now?: number }) {
   return (
-    <section className="mb-6 w-full" aria-label="Latest full debates" data-testid="latest-full-debates">
+    <section className="mb-10 w-full" aria-label="Latest full debates" data-testid="latest-full-debates">
       <h2 className="sr-only">Latest full debates</h2>
       <Marquee durationSeconds={52}>
         {debates.map((debate) => (
@@ -870,7 +870,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         <style>{`[data-da-reveal="hidden"]{opacity:1;transform:none}`}</style>
       </noscript>
 
-      <section className="relative overflow-hidden px-4 pt-2 pb-10 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden px-4 pt-2 pb-16 sm:px-6 lg:px-8">
         <AuroraBackdrop />
 
         <div className="mx-auto max-w-6xl">
@@ -880,7 +880,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
           <Reveal>
             <section
-              className="mb-6 w-full"
+              className="mb-10 w-full"
               aria-label="Latest videos"
               aria-busy={latestVideosLoading || undefined}
             >
@@ -935,7 +935,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
           ) : null}
 
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
+          <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
           <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
 
           {/* Short-domain only (`d.ebate.app`): marks this host as in progress.
@@ -997,7 +997,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
       </section>
 
       {tickerRows.length > 0 ? (
-        <section className="relative overflow-hidden py-6" aria-hidden>
+        <section className="relative overflow-hidden py-10" aria-hidden>
           <div className="min-w-0 space-y-3">
             {tickerRows.map((row, index) => (
               <Marquee key={index} durationSeconds={index === 0 ? 48 : 56} reverse={index === 1}>
@@ -1018,7 +1018,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
       <section
         id="showcase"
         aria-label="Workspaces"
-        className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 lg:px-8"
+        className="mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 lg:px-8"
       >
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {README_SHOWCASE.map((workspace, index) => (
@@ -1050,7 +1050,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
 
       {/* Below hero + workspace showcase: larger Alternatives / rebuttal-redos promo. */}
       <section
-        className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8"
+        className="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6 lg:px-8"
         aria-label="Alternative video outcomes"
         data-testid="outcomes-promo-section"
       >
@@ -1076,9 +1076,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         </Reveal>
       </section>
 
-      <section id="catalog" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
+      <section id="catalog" className="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6 lg:px-8">
         <Reveal delay={220}>
-          <div className="relative mx-auto mb-8 max-w-xl">
+          <div className="relative mx-auto mb-10 max-w-xl">
             {/* Above the input, not just before it: the field's own
                 `backdrop-blur` paints a layer that would otherwise wash the
                 glyph out. */}

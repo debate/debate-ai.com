@@ -39,7 +39,7 @@ export {
 export function ContinueWorkStrip({ items }: { items: readonly RecentWorkItem[]; now?: number }) {
   if (items.length === 0) return null;
   return (
-    <section className="mb-6 w-full" aria-label="Continue where you left off" data-testid="continue-work">
+    <section className="mb-10 w-full" aria-label="Continue where you left off" data-testid="continue-work">
       <Marquee durationSeconds={48}>
         {items.map((item) => {
           const label = recentKindLabel(item.kind);
