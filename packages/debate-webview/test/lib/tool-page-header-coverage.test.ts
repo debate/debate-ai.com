@@ -37,6 +37,8 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  *   leaderboard filters and tables are the first content on the page.
  * - `/news` drops the shared tool chrome (back/Docs/star) so the
  *   News / Forums tabs and feed are the first content on the page.
+ * - `/research` drops the shared tool chrome (back/Chrome extension/Docs/star)
+ *   so the Prep Tools section tabs are the first content on the page.
  */
 const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
   "/reason-editor",
@@ -44,6 +46,7 @@ const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
   "/research/agents",
   "/rank",
   "/news",
+  "/research",
 ])
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -106,10 +109,17 @@ function importsToolPageHeader(href: string): boolean {
   return /\bToolPageHeader\b/.test(pageSource(href))
 }
 
+/** True when `href` or its path-without-query is a documented no-header exception. */
+function skipsToolPageHeader(href: string): boolean {
+  if (TOOLS_WITHOUT_TOOL_PAGE_HEADER.has(href)) return true
+  const path = href.split("?")[0]
+  return path !== href && TOOLS_WITHOUT_TOOL_PAGE_HEADER.has(path)
+}
+
 describe("ToolPageHeader coverage", () => {
   it("covers every /tools entry, except the documented exceptions", () => {
     const missing = ALL_TOOLS.map((t) => t.href).filter(
-      (href) => !TOOLS_WITHOUT_TOOL_PAGE_HEADER.has(href) && !importsToolPageHeader(href),
+      (href) => !skipsToolPageHeader(href) && !importsToolPageHeader(href),
     )
     expect(
       missing,

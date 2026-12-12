@@ -146,16 +146,17 @@ export function parseSeasonFilter(year?: string | null): number | null {
 
 /**
  * Collection slugs that are both a lecture category and a numeric debate
- * style (5 WSD, 6 ACC, 8 Parli, 9 Congress, 10 Mock Trial), so `/videos/wsd`
- * lists the lectures filed under that category and the rounds of that style
- * alike. The SQL backend (`video-repository.ts`) applies the same map.
+ * style (5 WSD, 6 ACC, 8 Parli, 9 Congress), so `/videos/wsd` lists the
+ * lectures filed under that category and the rounds of that style alike.
+ * Mock Trial is intentionally absent: courtroom rounds are style 10 on
+ * `/videos/mock_trial`, and practice lectures stay on `/lectures/mock_trial`.
+ * The SQL backend (`video-repository.ts`) applies the same map.
  */
 export const STYLE_FOR_CATEGORY_KEY: Readonly<Record<string, number>> = {
   wsd: 5,
   acc: 6,
   parli: 8,
   congress: 9,
-  mock_trial: 10,
 };
 
 /**

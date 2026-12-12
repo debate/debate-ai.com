@@ -55,11 +55,8 @@ vi.mock("../../src/components/news/NewsAndForums", () => ({
 vi.mock("../../src/components/practice/PracticeDebates", () => ({
   PracticeDebates: ({ initialSection }: { initialSection?: string }) => <i data-practice={initialSection ?? "none"} />,
 }))
-vi.mock("../../src/components/research/ExtensionPromo", () => ({
-  ExtensionFeatures: () => <i data-features />,
-  ExtensionInstallLink: () => <i data-install />,
-}))
 vi.mock("../../src/components/research/ResearchHub", () => ({
+
   ResearchHub: ({ initialSection }: { initialSection?: string }) => <i data-research={initialSection ?? "none"} />,
 }))
 vi.mock("../../src/components/schools/SchoolProfileView", () => ({

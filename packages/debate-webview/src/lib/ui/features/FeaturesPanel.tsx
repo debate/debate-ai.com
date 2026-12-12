@@ -279,10 +279,13 @@ function FeatureVideo() {
  * stretched to the same 3:1 box (the library's inline `height` is overridden) so
  * the row of badges reads as uniform buttons. The ratios are close to 3:1, so the
  * stretch is slight.
+ *
+ * Badges ship as black store artwork; hover / keyboard-focus invert flips them
+ * to white so the row stays readable on both light and dark page accents.
  */
 function StoreBadgeFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="aspect-[3/1] w-full [&>a]:flex [&>a]:size-full [&_img]:h-full! [&_img]:w-full [&_img]:object-fill">
+    <div className="aspect-[3/1] w-full [&>a]:flex [&>a]:size-full [&_img]:h-full! [&_img]:w-full [&_img]:object-fill [&_img]:transition-[filter] [&_img]:duration-200 hover:[&_img]:invert focus-within:[&_img]:invert">
       {children}
     </div>
   );
@@ -386,7 +389,7 @@ function ChromeExtensionCell({
         >
           <StoreBadgeFrame>
             <DownloadAppButton
-              platform="chrome-extension-white"
+              platform="chrome-extension"
               appId={EXTENSION_ID}
               alt="Add Debate AI to Chrome from the Chrome Web Store"
               autoHighlight
