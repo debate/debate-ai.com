@@ -150,7 +150,7 @@ import {
 import { SAVED_SQL_TOOLS } from "./saved-data";
 import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-drills";
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
-import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-listings";
+import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -250,6 +250,10 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
     const onlineDebates = value.onlineDebates;
     if (Array.isArray(onlineDebates) && onlineDebates.length > 0) {
       return { ok: false, error: "Online debates can't be restored; they stay in the file." };
+    }
+    // Prediction Markets bets and wallet (`predictions`, `saved-predictions.ts`) are exported but never written back.
+    if (hasPredictionData(value[PREDICTIONS_KEY])) {
+      return { ok: false, error: "Prediction bets and points can't be restored; they stay in the file." };
     }
     return { ok: false, error: "This export file has nothing to restore." };
   }

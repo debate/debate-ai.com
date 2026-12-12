@@ -350,6 +350,10 @@ const NOT_LOCAL_STORAGE = new Set([
   // apps/debate-web/lib/saved-data/saved-online-debates.ts): the Manage route / Export all key for rows the caller
   // sent or was challenged to in the `debate_challenges` D1 table, never written to the browser.
   "onlineDebates",
+  // Export all / `?export=predictions` key for the caller's Prediction Markets wallet and bets (`PREDICTIONS_KEY` in
+  // apps/debate-web/lib/saved-data/saved-predictions.ts): rows in the `prediction_wallets` / `prediction_bets` D1
+  // tables, never written to the browser.
+  "predictions",
   // Speech Decider prompt section key (`AS_GIVEN_KEY` in packages/debate-videos/src/lib/speech-decider.ts), not a store.
   "as_given",
   // Worker env-var names read through `readKey` → `getEnv` in apps/debate-web/lib/admin/amplitude-users.ts. The scan

@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
 import { getSession, getUserId } from "@/lib/auth/session"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
-import { exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind } from "@/lib/saved-data/saved-data-items"
+import { EXPORT_MAX_ITEMS, exportAllOwnSavedData, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
+import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
 
 /**
  * GET — per-kind counts of the signed-in user's work saved in SQL (documents,
@@ -36,6 +37,10 @@ import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
  *     ?export=settings — downloads only the caller's account settings, as
  *     `{ exportedAt, settings }` (Export all's `settings` object), so Restore
  *     reads them back. `settings` is `{}` when none are saved.
+ *     ?export=predictions — downloads the caller's Prediction Markets wallet and
+ *     bets (`{ exportedAt, predictions: { wallet, bets }, truncated, limitPerKind }`,
+ *     Export all's `predictions` part). The Prediction Markets header links
+ *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an
@@ -82,6 +87,12 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get("export") === "sql") {
     const file = await exportOwnSqlTool(db, userId, req.nextUrl.searchParams.get("key") ?? "")
     if (!file) return NextResponse.json({ error: "That isn't a kind of saved work in your account." }, { status: 400 })
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "predictions") {
+    const file = await exportOwnPredictions(db, userId, new Date(), EXPORT_MAX_ITEMS)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })
