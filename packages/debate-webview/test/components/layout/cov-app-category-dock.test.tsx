@@ -396,13 +396,30 @@ describe("SettingsMenu", () => {
     expect(mocks.push).toHaveBeenCalledWith("/settings?category=research-account");
   });
 
-  it("offers each sidebar section's links through the router", () => {
+  it("offers each sidebar section's links under Navigation through the router", () => {
     openMenu();
     const section = SIDEBAR_MENU_SECTIONS[0];
+    openSub("Navigation");
     openSub(section.title);
     selectItem(section.links[0].title);
     expect(mocks.push).toHaveBeenCalledWith(section.links[0].href);
   });
+
+  it.each(["top", "bottom"] as const)(
+    "exposes Navigation (Debate, Research, Learn, Site Links) when the dock menu opens from the %s",
+    (side) => {
+      openMenu(side);
+      expect(item("Navigation")).toBeTruthy();
+      for (const section of SIDEBAR_MENU_SECTIONS) {
+        expect(item(section.title)).toBeUndefined();
+      }
+      openSub("Navigation");
+      for (const section of SIDEBAR_MENU_SECTIONS) {
+        expect(item(section.title)).toBeTruthy();
+      }
+      expect(item("Site Links")).toBeTruthy();
+    },
+  );
 
   it("shows an Admin row only to staff and routes it to /admin", async () => {
     mocks.session = { user: { id: "u1" }, isAuthenticated: true, isLoading: false };
@@ -475,6 +492,7 @@ describe("SettingsMenu", () => {
 
   it("opens external site links in a new tab and in-app ones through the router", () => {
     openMenu();
+    openSub("Navigation");
     openSub("Site Links");
     const external = SITE_LINKS.find((l) => l.url.startsWith("http"))!;
     const anchor = [...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === external.url)!;

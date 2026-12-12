@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { ChevronDown, ChevronUp, Globe, LogIn, PanelLeft, PanelTopClose, PanelTopOpen, LogOut, Monitor, Moon, Palette, Pause, Play, Search, Settings as SettingsIcon, ShieldCheck, Sun, UserCircle2 } from "lucide-react"
+import { ChevronDown, ChevronUp, LogIn, PanelLeft, PanelTopClose, PanelTopOpen, LogOut, Monitor, Moon, Palette, Pause, Play, Search, Settings as SettingsIcon, ShieldCheck, Sun, UserCircle2 } from "lucide-react"
 import { cn } from "../../ui/lib/utils"
 import { Dock, DockIcon, DockItem } from "../../lib/ui/layout/dock"
 import { useAccountNotifications, useContacts } from "@debate-ai/team-collaboration"
@@ -33,8 +33,8 @@ import { useSession } from "../../lib/hooks/useSession"
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count"
 import { UserCountBadge } from "../admin/UserCountBadge"
 import { suppressesFloatingDesktopDock } from "../../lib/nav/floating-dock"
-import { SIDEBAR_MENU_SECTIONS, SITE_LINKS } from "../../lib/nav/dock-menu-sections"
 import { NAV_ITEMS } from "../../lib/nav/dock-nav-items"
+import { NavigationSubmenu } from "./navigation-submenu"
 import { dockIdlePrefetchTargets, scheduleDockIdlePrefetch } from "../../lib/nav/dock-idle-prefetch"
 import { accountLabel } from "../../lib/nav/account-label"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
@@ -175,13 +175,13 @@ function usePaletteChord(): string {
 
 /**
  * The site-nav rows at the top of {@link SettingsMenu}: the search palette
- * plus one submenu per sidebar section (Debates, Research, Learning).
- * They sit above Theme, so the gear opens one menu for "where do I go" and
- * "how do I configure this". Practice debates live under Debates in the
- * sidebar, not as a dock icon.
+ * plus a Navigation submenu (Debate, Research, Learn, Site Links). They sit
+ * above Theme, so the gear opens one menu for "where do I go" and "how do I
+ * configure this". Practice debates live under Debate in the sidebar, not as
+ * a dock icon. The sidebar is md+ only, so on a phone Navigation is how its
+ * destinations are reached — see `lib/nav/dock-menu-sections.ts`.
  */
 function NavMenuItems() {
-  const router = useRouter()
   const chord = usePaletteChord()
 
   return (
@@ -191,35 +191,10 @@ function NavMenuItems() {
         <span className="min-w-0 flex-1 truncate">Search</span>
         <span className="ml-2 shrink-0 text-xs text-muted-foreground">{chord}</span>
       </DropdownMenuItem>
-      {/* The desktop sidebar's own sections, one submenu each. The sidebar is
-          md+ only, so on a phone this is the only place its Videos links and
-          the glossary/rankings pair below its tree can be reached — see
-          `lib/nav/dock-menu-sections.ts`, which derives these from the same
-          data the sidebar renders. Formats & Rules, Glossary and Homepage are in the
-          Learning submenu. */}
-      {SIDEBAR_MENU_SECTIONS.map((section) => (
-        <DropdownMenuSub key={section.id}>
-          <DropdownMenuSubTrigger>
-            <section.icon className="mr-2 h-4 w-4 shrink-0" />
-            {section.title}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className={cn(SUBMENU_WIDTH, "max-h-[min(500px,70vh)] overflow-y-auto")} collisionPadding={8} avoidCollisions>
-            {section.links.map((link) => (
-              <DropdownMenuItem
-                key={link.href}
-                onSelect={(e) => {
-                  e.preventDefault()
-                  if (link.hardNavigate) window.location.assign(link.href)
-                  else router.push(link.href)
-                }}
-              >
-                <link.icon className="mr-2 h-4 w-4 shrink-0" />
-                {link.title}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-      ))}
+      <NavigationSubmenu
+        iconClassName="mr-2 h-4 w-4 shrink-0"
+        subContentClassName={SUBMENU_WIDTH}
+      />
     </>
   )
 }
@@ -366,45 +341,6 @@ export function SettingsMenu({
         {dockHidden ? <PanelTopOpen className="mr-2 h-4 w-4" /> : <PanelTopClose className="mr-2 h-4 w-4" />}
         {dockHidden ? "Show Dock" : "Hide Dock"}
       </DropdownMenuItem>
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-          <Globe className="mr-2 h-4 w-4" />
-          Site Links
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className={cn(SUBMENU_WIDTH, "max-h-[min(500px,70vh)] overflow-y-auto")} collisionPadding={8} avoidCollisions>
-          <DropdownMenuLabel>Site Links</DropdownMenuLabel>
-          {/* An app route (`/practice/features`, `/legal/privacy`) is pushed through
-              the router so it opens inside the app — sidebar, dock and the
-              persistent player all still there. Only an outside site or the
-              help docs at `/docs` (no app shell there) get a real page load; see
-              `footer-links.ts`'s `hardNavigate`. */}
-          {SITE_LINKS.map((link) => {
-            const isExternal = link.url.startsWith("http")
-            return isExternal || link.hardNavigate ? (
-              <DropdownMenuItem key={link.text} asChild>
-                <a
-                  href={link.url}
-                  target={isExternal ? "_blank" : "_self"}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
-                  className="cursor-pointer"
-                >
-                  <link.icon className="mr-2 h-4 w-4" />
-                  {link.text}
-                </a>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                key={link.text}
-                className="cursor-pointer"
-                onSelect={(e) => { e.preventDefault(); router.push(link.url) }}
-              >
-                <link.icon className="mr-2 h-4 w-4" />
-                {link.text}
-              </DropdownMenuItem>
-            )
-          })}
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
       <DropdownMenuSeparator />
       <AccountSection onSignIn={onSignIn} />
     </DropdownMenuContent>

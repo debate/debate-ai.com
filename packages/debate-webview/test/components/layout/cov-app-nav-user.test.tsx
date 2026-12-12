@@ -80,7 +80,7 @@ vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
 }));
 
 import { NavUser } from "../../../src/components/layout/app-sidebar/nav-user";
-import { SITE_LINKS } from "../../../src/lib/nav/dock-menu-sections";
+import { SIDEBAR_MENU_SECTIONS, SITE_LINKS } from "../../../src/lib/nav/dock-menu-sections";
 import { bodyText, button, click, cleanup, flush, installDomShims, keyDown, mount } from "../../helpers/dom";
 
 const user = { id: "u1", name: "Ada Lovelace", email: "ada@example.com", image: null as string | null };
@@ -340,11 +340,32 @@ describe("NavUser — theme submenu", () => {
   });
 });
 
-describe("NavUser — site links submenu", () => {
-  it("routes in-app links through the router and opens outside ones in a new tab", async () => {
+describe("NavUser — Navigation submenu", () => {
+  it("lists Debate, Research, Learn and Site Links under Navigation", async () => {
     mount(<NavUser />);
     await openMenu();
-    await openSub("Site links");
+    await openSub("Navigation");
+    for (const section of SIDEBAR_MENU_SECTIONS) {
+      expect(item(section.title)).toBeTruthy();
+    }
+    expect(item("Site Links")).toBeTruthy();
+  });
+
+  it("routes a sidebar destination through the router", async () => {
+    mount(<NavUser />);
+    await openMenu();
+    await openSub("Navigation");
+    const section = SIDEBAR_MENU_SECTIONS[0];
+    await openSub(section.title);
+    selectItem(section.links[0].title);
+    expect(mocks.push).toHaveBeenCalledWith(section.links[0].href);
+  });
+
+  it("routes in-app site links through the router and opens outside ones in a new tab", async () => {
+    mount(<NavUser />);
+    await openMenu();
+    await openSub("Navigation");
+    await openSub("Site Links");
     const external = SITE_LINKS.find((l) => l.url.startsWith("http"))!;
     const anchor = [...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === external.url)!;
     expect(anchor.getAttribute("target")).toBe("_blank");
