@@ -26,7 +26,15 @@ describe("starrableToolHrefs", () => {
 
   it("covers the catalog tools whose pages have no ToolPageHeader", () => {
     const set = starrableToolHrefs(ALL_TOOLS.map((t) => t.href))
-    for (const href of ["/rank", "/news", "/reason-editor", "/research/docs", "/research/agents", "/research/market"]) {
+    for (const href of [
+      "/rank",
+      "/news",
+      "/research",
+      "/reason-editor",
+      "/research/docs",
+      "/research/agents",
+      "/research/market",
+    ]) {
       expect(set.has(href)).toBe(true)
     }
   })
