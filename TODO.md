@@ -10,7 +10,7 @@ saved-data export files, so this run stays out of them. #2577 was closed unmerge
 dev-docs `setup/deploy.md` step 1.)
 
 - [ ] **The storage guard audits keys built from a `*_PREFIX` constant** (branch `claude/gifted-babbage-5qoeq7`,
-      started 2026-12-12)
+      PR #2866, started 2026-12-12)
       - Goal: a new per-item browser store can't slip past the account-sync guard just because its key is built at run
         time; each one is synced, or listed with a reason.
       - Scope: `prefixStoreKeysIn` in `packages/debate-search-evidence/test/account-sync/storage-key-coverage.test.ts`.
