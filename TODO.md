@@ -8,7 +8,8 @@ user, yet `prediction_wallets` / `prediction_bets` were in no download at all, w
 slice and the Export all `moreSavedWork` lines, so this run adds predictions as their own top-level part and stays out
 of those lines and of the 2026-12-12 d entry, which #2869 marks merged.)
 
-- [ ] **Prediction Markets downloads your points and bets** (branch `claude/gifted-babbage-0dpz0d`, started 2026-12-12)
+- [ ] **Prediction Markets downloads your points and bets** (branch `claude/gifted-babbage-0dpz0d`, PR #2870,
+      started 2026-12-12)
       - Goal: a signed-in bettor can download their play-money balance and every bet (market, pick, stake, payout) from
         the Prediction Markets header, and Download everything holds the same data.
       - Scope: new `apps/debate-web/lib/saved-data/saved-predictions.ts` (`exportOwnPredictionRows`,
