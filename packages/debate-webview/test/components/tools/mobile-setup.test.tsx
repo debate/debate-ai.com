@@ -69,5 +69,16 @@ describe("MobileSetupPage", () => {
     expect(html).toContain("Giant floating screen, no laptop")
     expect(html).toContain("A phone to run it on")
     expect(html).toContain("Phone service &amp; data")
+    expect(html).toContain("145W charger for phone &amp; laptop")
+  })
+
+  it("lists the Baseus 145W power bank with its affiliate link and image", () => {
+    const html = renderToStaticMarkup(<MobileSetupPage />)
+
+    expect(html).toContain(
+      "Baseus 25000mAh Power Bank, CCC Certified 145W Laptop Portable Charger",
+    )
+    expect(html).toContain("https://link.amazon/B07Yd2JlS")
+    expect(html).toContain("https://i.imgur.com/SdbNFAx.jpeg")
   })
 })
