@@ -61,6 +61,25 @@ describe("dockVariants", () => {
     expect(classes).toContain("mt-0");
   });
 
+  it("keeps the sidebar-hosted dock's chrome tight so icons stay on one row", () => {
+    // 252px sidebar − p-3 gutters = 228px usable. Five 34px icons with
+    // p-1 / gap-1 need 194px; the older p-2 / gap-1.5 chrome needed 210px
+    // and wrapped the fifth icon once a scrollbar or a narrower drag ate
+    // the slack. Floating docks keep the roomier padding.
+    const fluid = dockVariants({ fluid: true });
+    expect(fluid).toContain("p-1");
+    expect(fluid).toContain("gap-1");
+    expect(fluid).not.toContain("sm:p-2");
+    expect(fluid).not.toContain("sm:gap-1.5");
+    expect(fluid).not.toContain("sm:gap-2");
+
+    const floating = dockVariants({ fluid: false });
+    expect(floating).toContain("p-1.5");
+    expect(floating).toContain("sm:p-2");
+    expect(floating).toContain("gap-1.5");
+    expect(floating).toContain("sm:gap-2");
+  });
+
   it("defaults to the free-floating form", () => {
     expect(dockVariants({})).toBe(dockVariants({ fluid: false }));
   });
