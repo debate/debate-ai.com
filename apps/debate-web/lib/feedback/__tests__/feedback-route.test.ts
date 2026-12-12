@@ -1,7 +1,8 @@
 /**
  * @fileoverview `/api/feedback` and `/api/admin/feedback` against a real
  * in-memory SQLite database: anyone can send feedback, once an hour per
- * address, account or email, and only admins read or delete it.
+ * address, account or email, and only admins read or delete it. Guests must
+ * send an email; signed-in callers get the account address stored instead.
  */
 
 import { createClient } from "@libsql/client";
@@ -12,12 +13,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/database/schema";
 
 const db = drizzle(createClient({ url: ":memory:" }), { schema });
-let signedInAs: string | null = null;
+let signedInAs: { id: string; name: string; email: string } | null = null;
 let isAdmin = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({
+  getSession: async () =>
+    signedInAs
+      ? {
+          session: { id: "s1", userId: signedInAs.id, expiresAt: new Date() },
+          user: signedInAs,
+        }
+      : null,
+  getUserId: async () => signedInAs?.id ?? null,
+}));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: null }) }));
 
 const route = await import("@/app/api/feedback/route");
@@ -74,10 +84,27 @@ describe("/api/feedback", () => {
     expect(feedback[0]).toMatchObject({ email: "a@b.co", type: "feedback" });
   });
 
-  it("rejects a bad email or an empty message", async () => {
+  it("rejects a bad email, a guest with no email, or an empty message", async () => {
     expect((await send({ email: "nope", message: "hi" })).status).toBe(400);
+    expect((await send({ message: "hi" })).status).toBe(400);
     expect((await send({ email: "a@b.co", message: "   " })).status).toBe(400);
     expect((await send(null)).status).toBe(400);
+  });
+
+  it("stores the account email for a signed-in caller and ignores a body email", async () => {
+    signedInAs = { id: "u1", name: "Sam", email: "Sam@Example.com" };
+    expect((await send({ message: "from account" })).status).toBe(200);
+    expect((await send({ email: "spoof@evil.example", message: "ignored" }, "198.51.100.8")).status).toBe(429);
+
+    isAdmin = true;
+    const { feedback } = await (await admin.GET()).json();
+    expect(feedback).toHaveLength(1);
+    expect(feedback[0]).toMatchObject({
+      email: "sam@example.com",
+      message: "from account",
+      userId: "u1",
+      userName: "Sam",
+    });
   });
 
   it("allows one submission an hour per address, email or account", async () => {
@@ -92,9 +119,9 @@ describe("/api/feedback", () => {
     // Same email, different address.
     expect((await send({ email: "a@b.co", message: "third" }, "198.51.100.7")).status).toBe(429);
 
-    // Same account, different address and email.
-    signedInAs = "u1";
-    expect((await send({ email: "c@d.co", message: "x" }, "198.51.100.8")).status).toBe(200);
+    // Same account, different address and email in the body (body email ignored).
+    signedInAs = { id: "u1", name: "Sam", email: "c@d.co" };
+    expect((await send({ message: "x" }, "198.51.100.8")).status).toBe(200);
     expect((await send({ email: "e@f.co", message: "y" }, "198.51.100.9")).status).toBe(429);
     isAdmin = true;
     const { feedback } = await (await admin.GET()).json();

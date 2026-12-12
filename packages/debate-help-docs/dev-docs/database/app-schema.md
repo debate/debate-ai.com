@@ -823,7 +823,7 @@ Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,int
 
 ### site_feedback
 
-Messages sent from the **Feedback** button in the settings sidebar footer (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors; one submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
+Messages sent from the **Feedback** button in the settings sidebar footer (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors (who must send an email); signed-in callers omit `email` and the route stores the account address. One submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
