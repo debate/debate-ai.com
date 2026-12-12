@@ -64,7 +64,6 @@ export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
  */
 export const TOOLS_WITH_UNEXPORTED_SQL: readonly string[] = [
   "/research",
-  "/coaching",
   "/coaching/outcomes",
   "/practice",
   "/research/cards/best-card",

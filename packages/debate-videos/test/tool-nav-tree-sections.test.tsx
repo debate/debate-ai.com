@@ -229,7 +229,7 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists My Outlines after Shared Cites, then Coach Workspace and News & Forums, without Topic Starters", async () => {
+  it("lists My Outlines after Shared Cites, then News & Forums, with coaching under Prep Tools", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -239,11 +239,15 @@ describe("the Research section", () => {
       ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
       ["/reason-editor", "My Outlines"],
-      ["/coaching", "Coach Workspace"],
       ["/news", "News & Forums"],
     ]);
+    expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
+    const prep = research?.tools.find((tool) => tool.href === "/research");
+    expect(prep?.aliases).toEqual(
+      expect.arrayContaining(["/coaching", "/practice/prep-notes", "/practice/predictions"]),
+    );
     for (const section of SIDEBAR_TOOL_SECTIONS.filter((entry) => entry.id !== RESEARCH_SECTION_ID)) {
-      expect(section.tools.some((tool) => ["/coaching", "/news"].includes(tool.href))).toBe(false);
+      expect(section.tools.some((tool) => tool.href === "/news")).toBe(false);
     }
   });
 });

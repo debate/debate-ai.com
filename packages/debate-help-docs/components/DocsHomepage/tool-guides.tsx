@@ -13,7 +13,7 @@ const guides = [
     title: "Training tools",
     description:
       "Coach a flowed round: argument trees, AI coaching prompts, drills, coach materials, scouting, and briefings — the Coach Workspace end to end.",
-    routes: ["/coaching", "/coaching?section=ai-coach", "/practice/drills", "/coaching?section=programs"],
+    routes: ["/research?section=workspace", "/research?section=ai-coach", "/practice/drills", "/research?section=programs"],
   },
   {
     href: "/docs/features/rounds#practice-tools",

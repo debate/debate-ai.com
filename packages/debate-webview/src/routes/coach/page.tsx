@@ -1,19 +1,19 @@
 import { Suspense } from "react"
-import { CoachingWorkspace, type CoachingSectionId } from "../../components/coach/CoachingWorkspace"
+import { ResearchHub } from "../../components/research/ResearchHub"
+import type { CoachingSectionId } from "../../components/research/coaching-section-ids"
 import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 
 /**
- * `/coaching` — Coaching: the Coach Workspace, AI Coach Mode, Coaching
- * Programs, Team Calendar and Coach Materials as tabs. Outside Next the four
- * old `/coaching/*` routes it replaced mount this too, each opening on its
- * own tab (the Next app redirects them to `?section=` instead).
+ * `/coaching` — legacy address for Prep Tools' Coaching tabs. The Next app
+ * redirects here to `/research`; outside Next this page mounts the same hub
+ * so old `/coaching?section=` links and the webview router stay green.
  */
 export function CoachingPage({ initialSection }: { initialSection?: CoachingSectionId }) {
   return (
     <ToolPage>
-      <ToolPageHeader href="/coaching" backHref="/debate" backLabel="round workspace" guide="training-tools" />
+      <ToolPageHeader href="/research" backHref="/debate" backLabel="round workspace" guide="training-tools" />
       <Suspense>
-        <CoachingWorkspace initialSection={initialSection} />
+        <ResearchHub initialSection={initialSection} />
       </Suspense>
     </ToolPage>
   )

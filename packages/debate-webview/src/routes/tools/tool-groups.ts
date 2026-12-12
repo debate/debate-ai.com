@@ -67,18 +67,14 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/research", label: "Prep Tools", icon: Library,
-        description: "Work a topic with your squad end to end, and get ready for a round, on one page of labelled tab groups: Research, Round Prep, Team Collaboration and Progress & Rewards.",
+        description: "Work a topic with your squad end to end, get ready for a round, and coach — on one page of labelled tab groups: Research, Round Prep, Coaching, Team Collaboration and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard and peer review",
           "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
+          "Coaching tabs: AI Coach Mode, Coaching Programs, Team Calendar, Coach Materials, Prediction Markets, Laptop-less Debating, Debate Institute",
           "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
           "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
         ],
-      },
-      {
-        href: "/coaching", label: "Coach Workspace", icon: GraduationCap,
-        description: "Coach a round from the argument tree and flow summary through coaching prompts, drills, scouting, briefings, and practice rounds.",
-        highlights: ["Argument tree + flow summary in one view", "AI coaching prompts and drills", "Opponent scouting and pre-round briefings"],
       },
     ],
   },
@@ -166,7 +162,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: ["Fires automatically the moment a Prep Note is assigned to you", "Mark individual notifications read, newest first"],
       },
       {
-        href: "/coaching?section=ai-coach", label: "AI Coach Mode", icon: GraduationCap,
+        href: "/research?section=ai-coach", label: "AI Coach Mode", icon: GraduationCap,
         description: "Get extension, refutation, collapse, and weighing prompts generated from each round's flow.",
         highlights: ["Template prompts per round + side, generated from the flow", "\"Get AI feedback\" expands any prompt into open-ended coaching"],
       },
@@ -235,7 +231,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
     heading: "Community",
     tools: [
       {
-        href: "/coaching?section=laptopless", label: "Laptop-less Debating", icon: Smartphone,
+        href: "/research?section=laptopless", label: "Laptop-less Debating", icon: Smartphone,
         description: "Gear picks and a step-by-step guide to prepping, flowing, and speaking off just a mobile phone — no laptop.",
         highlights: [
           "Recommended phone mount and keyboard gear, with Amazon links",
@@ -248,17 +244,17 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         description: "Debate team rankings, leaderboard, and Elo ratings.",
       },
       {
-        href: "/coaching?section=programs", label: "Coaching Programs", icon: School,
+        href: "/research?section=programs", label: "Coaching Programs", icon: School,
         description: "Run group coaching spaces scoped to a squad roster.",
         highlights: ["A shared topic sprint, group-challenge standings, and drills in one board", "Scoped to a named squad roster you control"],
       },
       {
-        href: "/coaching?section=calendar", label: "Team Calendar", icon: CalendarDays,
+        href: "/research?section=calendar", label: "Team Calendar", icon: CalendarDays,
         description: "Schedule tasks, assignments and group-only virtual tournaments for each group you coach.",
         highlights: ["Deadlines with assignees and per-researcher completion", "Round-robin tournaments open only to that group's roster"],
       },
       {
-        href: "/coaching?section=materials", label: "Coach Materials", icon: BookOpen,
+        href: "/research?section=materials", label: "Coach Materials", icon: BookOpen,
         description: "Upload grounding materials for the team coach AI and preview which ones answer a question.",
         highlights: ["Upload a .docx/.txt/.md file or dictate by voice instead of pasting text", "Preview which materials a question would draw on before asking"],
       },

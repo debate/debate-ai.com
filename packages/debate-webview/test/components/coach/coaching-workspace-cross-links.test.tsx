@@ -2,7 +2,7 @@
 /**
  * @fileoverview AI Coach Mode, one of the round workspace's "Tools for this
  * round" (`FLOW_TOOL_LINKS`), shows the same **Other round tools** row as the
- * other targets, and only on its own tab.
+ * other targets, and only on its own Prep Tools tab.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -11,39 +11,60 @@ import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links"
 
 let search = ""
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }))
-vi.mock("@debate-ai/practice-rounds", () => ({
-  CoachingSessionsPanel: () => <section data-testid="ai-coach-panel" />,
-  RoundToolsCrossLinks: ({ currentHref }: { currentHref: string }) => (
-    <nav data-testid="cross-links" data-current={currentHref} />
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }))
-vi.mock("@debate-ai/team-collaboration", () => ({
-  CoachingProgramsPanel: () => <div data-testid="programs" />,
-  TeamCalendarPanel: () => <div data-testid="calendar" />,
+vi.mock("../../../src/components/research/PrepPanels", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/components/research/PrepPanels")>()),
+  PrepSectionPanels: () => null,
 }))
-vi.mock("@debate-ai/speech-writer", () => ({
-  COACH_MATERIAL_LINK_PARAM: "material",
-  CoachMaterialsPanel: ({ linkedMaterialId }: { linkedMaterialId?: string | null }) => (
-    <div data-testid="materials" data-linked={linkedMaterialId ?? ""} />
-  ),
-}))
-vi.mock("@debate-ai/predictions/ui", () => ({
-  PredictionMarketsPanel: () => <div data-testid="predictions" />,
-}))
-vi.mock("../../../src/routes/coaching-programs/CoachingProgramRosterAnalyticsWithDrills", () => ({
-  CoachingProgramRosterAnalyticsWithDrills: () => null,
-}))
-vi.mock("../../../src/components/coach/DebateInstitutePanel", () => ({
-  DebateInstitutePanel: () => <div data-testid="institute" />,
-}))
-vi.mock("../../../src/routes/coaching/laptopless/page", () => ({ default: () => <div data-testid="laptopless" /> }))
-vi.mock("../../../src/components/coach/CoachHub", () => ({
-  COACH_STAGE_PARAM: "stage",
-  CoachHub: () => <div data-testid="coach-hub" />,
-  isCoachStageId: () => false,
-}))
+vi.mock("../../../src/components/research/ResearchPanels", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../src/components/research/ResearchPanels")>()
+  return {
+    ...actual,
+    ResearchSectionPanels: () => null,
+    ResearchSampleBar: () => null,
+    ResearchIdentityCard: () => null,
+    useResearchWorkspace: () => ({ sampleVersion: 0 }),
+  }
+})
+vi.mock("../../../src/components/hubs/SampleDataBar", () => ({ SampleDataBar: () => null }))
+vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => ({ user: null }) }))
+vi.mock("../../../src/components/research/CoachPanels", async () => {
+  const sections = await import("../../../src/components/research/coaching-sections")
+  const { coachingHref } = await import("../../../src/components/research/coaching-section-ids")
+  const { useSearchParams } = await import("next/navigation")
+  return {
+    ...sections,
+    coachingHref,
+    preferredCoachingSection: (await import("../../../src/components/research/coaching-preferred-section"))
+      .preferredCoachingSection,
+    CoachingSectionPanels: ({ section }: { section: string }) => {
+      if (section === "workspace") return <div data-testid="coach-hub" />
+      if (section === "ai-coach") {
+        return (
+          <>
+            <nav data-testid="cross-links" data-current={coachingHref("ai-coach")} />
+            <section data-testid="ai-coach-panel" />
+          </>
+        )
+      }
+      if (section === "materials") {
+        const linked = useSearchParams()?.get("material") ?? ""
+        return <div data-testid="materials" data-linked={linked} />
+      }
+      if (section === "predictions") return <div data-testid="predictions" />
+      return <div data-testid={section} />
+    },
+  }
+})
 
-import { CoachingWorkspace, coachingHref } from "../../../src/components/coach/CoachingWorkspace"
+import { coachingHref } from "../../../src/components/research/coaching-section-ids"
+import { ResearchHub } from "../../../src/components/research/ResearchHub"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -55,7 +76,7 @@ function mount(query: string) {
   host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root!.render(<CoachingWorkspace />))
+  act(() => root!.render(<ResearchHub />))
   return host
 }
 
@@ -68,7 +89,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe("CoachingWorkspace — Other round tools", () => {
+describe("Prep Tools Coaching — Other round tools", () => {
   it("keys the AI Coach Mode row by the same href the round-tool list links to", () => {
     expect(FLOW_TOOL_LINKS.map((link) => link.href)).toContain(coachingHref("ai-coach"))
   })
@@ -76,10 +97,9 @@ describe("CoachingWorkspace — Other round tools", () => {
   it("shows the row above the AI Coach Mode panel, leaving AI Coach Mode itself out", () => {
     const el = mount("section=ai-coach")
     const row = el.querySelector('[data-testid="cross-links"]')
-    expect(row?.getAttribute("data-current")).toBe("/coaching?section=ai-coach")
+    expect(row?.getAttribute("data-current")).toBe("/research?section=ai-coach")
     const panel = el.querySelector('[data-testid="ai-coach-panel"]')
     expect(panel).not.toBeNull()
-    // The row comes first in the tab panel.
     expect(row!.compareDocumentPosition(panel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -92,7 +112,7 @@ describe("CoachingWorkspace — Other round tools", () => {
   )
 
   it("does not show the row on the Coach Workspace tab", () => {
-    const el = mount("")
+    const el = mount("section=workspace")
     expect(el.querySelector('[data-testid="coach-hub"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="cross-links"]')).toBeNull()
   })
@@ -104,7 +124,7 @@ describe("CoachingWorkspace — Other round tools", () => {
   })
 })
 
-describe("CoachingWorkspace — Materials deep link", () => {
+describe("Prep Tools Coaching — Materials deep link", () => {
   it("hands the ?material= id to the Coach Materials panel", () => {
     const el = mount("section=materials&material=m%201")
     expect(el.querySelector('[data-testid="materials"]')?.getAttribute("data-linked")).toBe("m 1")

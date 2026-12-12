@@ -3,12 +3,13 @@
  * underneath the Debates node, plus the former Debates rows that now live
  * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
- * Coach Workspace and News & Forums sit under Research. The merged Debates
- * section leads with Round Videos, then Hall of Fame, then the Debates tools
- * (Live Debate, Tournaments, Practice, Rankings, Topics). Prediction Markets left the
- * Debates tree for the tournaments toolbar and a Coach Workspace tab;
- * `/practice/predictions` remains an alias of Coach Workspace so the page
- * keeps the tool sidebar. Practice covers the Practice debates page at
+ * Prep Tools (which also holds the former Coaching page's tabs) and News &
+ * Forums sit under Research. The merged Debates section leads with Round
+ * Videos, then Hall of Fame, then the Debates tools (Live Debate,
+ * Tournaments, Practice, Rankings, Topics). Prediction Markets left the
+ * Debates tree for the tournaments toolbar and a Prep Tools Coaching tab;
+ * `/practice/predictions` remains an alias of Prep Tools so the page keeps
+ * the tool sidebar. Practice covers the Practice debates page at
  * `/practice/debates` (Online Challenges, Practice Drills and Practice
  * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
  * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
@@ -157,7 +158,7 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   },
   // Team and school standings, then debate-wide data (the former Inference
   // section). Prediction Markets is reached from the tournaments toolbar and
-  // the Coach Workspace tab, not as its own Debates row.
+  // Prep Tools' Coaching tab, not as its own Debates row.
   { href: "/rank", title: "Rankings", icon: Medal },
   // `/topics` is the page's address; the older ones redirect to it, so they
   // still light this row up.
@@ -183,11 +184,14 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // screen like the `/research/docs` dock destination does.
       { href: "/research/agents", title: "Research Agents", icon: Bot },
       // Team Research's tabs (Topic Coverage, Prep Room, Review Queue, Task
-      // Inbox, Contributions, Brainstorm, Debater Level) and the former Prep
+      // Inbox, Contributions, Brainstorm, Debater Level), the former Prep
       // Workspace's (Pre-Round Briefings, Scout-to-Strategy, Opponent Team
-      // Profiles, Judge Profiles) are tabs of this page; `/research/team`,
-      // `/practice/level`, `/practice/prep` and the four old prep routes
-      // redirect to them.
+      // Profiles, Judge Profiles), and the former Coaching page's tabs (AI
+      // Coach Mode, Coaching Programs, Team Calendar, Coach Materials,
+      // Prediction Markets, Laptop-less Debating, Debate Institute, plus the
+      // Coach Workspace hub) are tabs of this page; `/research/team`,
+      // `/practice/level`, `/practice/prep`, the four old prep routes, and
+      // `/coaching` redirect to them.
       {
         href: "/research",
         title: "Prep Tools",
@@ -200,6 +204,9 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
           "/practice/strategy",
           "/practice/opponents",
           "/practice/judges",
+          "/coaching",
+          "/practice/prep-notes",
+          "/practice/predictions",
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
@@ -207,19 +214,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // on arrival). Topic Starters stays reachable from the cards workspace
       // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
       { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
-      // Coach Workspace, AI Coach Mode, Coaching Programs, Team Calendar, Coach
-      // Materials, Prediction Markets and the Laptop-less Debating guide, one
-      // tab each. The old `/practice/prep-notes` address redirects to the Coach
-      // Workspace's Prep stage, which holds the Prep Notes panel.
-      // `/practice/predictions` keeps its standalone page (tournaments toolbar,
-      // /tools) and is also a Coach Workspace tab; the alias keeps that page
-      // inside the tool sidebar without a Debates row of its own.
-      {
-        href: "/coaching",
-        title: "Coach Workspace",
-        icon: Presentation,
-        aliases: ["/practice/prep-notes", "/practice/predictions"],
-      },
       // The community's news feed and forums, one tabbed page. Forum threads
       // keep their `/practice/forums/<id>` addresses, so that prefix is this
       // row's too.

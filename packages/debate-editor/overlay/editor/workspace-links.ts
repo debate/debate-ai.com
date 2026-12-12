@@ -26,8 +26,7 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   { href: '/research/docs', label: 'Debate Docs', description: 'Annotated summaries and case outlines', category: 'Workspaces' },
   { href: '/research/market', label: 'File Market', description: 'Buy research files or sell your own; tables of contents are free previews', category: 'Workspaces' },
   { href: '/research/agents', label: 'Research Agents', description: 'Quick-search research agents opened beside the main sidebar', category: 'Workspaces' },
-  { href: '/research', label: 'Prep Tools', description: 'Topic coverage, evidence library, round prep (briefings, scouting, judge profiles), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
-  { href: '/coaching', label: 'Coach Workspace', description: 'Argument tree, flow summary, drills, scouting, briefings', category: 'Workspaces' },
+  { href: '/research', label: 'Prep Tools', description: 'Topic coverage, evidence library, round prep, coaching (AI coach, programs, calendar, materials), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
 
   // ── Community & Progress ────────────────────────────────────────────────
   { href: '/coaching/leaderboard', label: 'Leaderboard', description: 'Helpfulness score, tier, badges, and quest streak', category: 'Community & Progress' },
@@ -47,7 +46,7 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   // ── Prep & Practice ─────────────────────────────────────────────────────
   { href: '/contacts', label: 'Contacts', description: "Requests, blocking, who's online, and live cards shared with you", category: 'Prep & Practice' },
   { href: '/notifications', label: 'Notifications', description: 'Assignee notifications for handed-off prep notes', category: 'Prep & Practice' },
-  { href: '/coaching?section=ai-coach', label: 'AI Coach Mode', description: 'Extension, refutation, collapse, and weighing prompts', category: 'Prep & Practice' },
+  { href: '/research?section=ai-coach', label: 'AI Coach Mode', description: 'Extension, refutation, collapse, and weighing prompts', category: 'Prep & Practice' },
   { href: '/practice/judge-decision', label: 'AI Judge Decision', description: 'An AI round decision under a saved paradigm and flow', category: 'Prep & Practice' },
   { href: '/summaries', label: 'Speech Transcript Summaries', description: 'Per-argument summaries with cross-exam questions', category: 'Prep & Practice' },
   { href: '/word-count', label: 'Word-Count Speeches', description: 'A live word-count readout instead of a timer', category: 'Prep & Practice' },
@@ -61,8 +60,8 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   // ── Coaching & Analytics ────────────────────────────────────────────────
   { href: '/rank', label: 'Team & School Debate Rankings', description: 'Elo-based team leaderboard and rankings', category: 'Coaching & Analytics' },
   { href: '/coaching/standings', label: 'Tournament Results', description: 'Your teams\' logged tournament results and the standings they rank', category: 'Coaching & Analytics' },
-  { href: '/coaching?section=programs', label: 'Coaching Programs', description: "A coach's squad-scoped coaching space and boards", category: 'Coaching & Analytics' },
-  { href: '/coaching?section=calendar', label: 'Team Calendar', description: 'Tasks, assignments, deadlines and group tournaments on a calendar', category: 'Coaching & Analytics' },
-  { href: '/coaching?section=materials', label: 'Coach Materials', description: 'Grounding materials for the team coach AI', category: 'Coaching & Analytics' },
+  { href: '/research?section=programs', label: 'Coaching Programs', description: "A coach's squad-scoped coaching space and boards", category: 'Coaching & Analytics' },
+  { href: '/research?section=calendar', label: 'Team Calendar', description: 'Tasks, assignments, deadlines and group tournaments on a calendar', category: 'Coaching & Analytics' },
+  { href: '/research?section=materials', label: 'Coach Materials', description: 'Grounding materials for the team coach AI', category: 'Coaching & Analytics' },
 
 ];

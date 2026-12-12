@@ -178,8 +178,8 @@ beforeEach(() => {
 
 describe("tool page wrappers", () => {
   it("renders each workspace with and without an initial section", () => {
-    expect(html(<CoachPage />)).toContain('data-coach="none"')
-    expect(html(<CoachingPage initialSection={"programs" as never} />)).toContain('data-coach="programs"')
+    expect(html(<CoachPage />)).toContain('data-research="none"')
+    expect(html(<CoachingPage initialSection={"programs" as never} />)).toContain('data-research="programs"')
     expect(html(<NewsPage />)).toContain('data-news="none"')
     expect(html(<NewsAndForumsPage initialSection={"forums" as never} />)).toContain('data-news="forums"')
     expect(html(<PracticeDebatesRoute />)).toContain('data-practice="none"')
