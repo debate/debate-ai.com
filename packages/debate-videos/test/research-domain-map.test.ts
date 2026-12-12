@@ -39,7 +39,7 @@ describe("research-domain-map", () => {
         POLICY_RESOLUTIONS.length +
         TOPIC_RESOLUTIONS.length,
     )
-    expect(total).toBe(700 + 20 + 32 + 636)
+    expect(total).toBe(700 + 20 + 32 + 642)
   })
 
   it("files overlapping lists into existing domains and only adds Animal, Religion and Culture", () => {

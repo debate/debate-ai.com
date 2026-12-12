@@ -30,6 +30,7 @@ describe("StatisticsPage", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
+    expect(html).toContain("1922");
     expect(html).toContain("1928");
     expect(html).toContain("1980");
   });
