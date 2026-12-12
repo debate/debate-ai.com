@@ -1,18 +1,21 @@
+// @vitest-environment jsdom
 /**
  * @fileoverview The watch page's simulated matchup: the prediction uses the
  * round's real sides and stage (prelim = one judge, elims = 3, finals = 5),
  * its simulation is stable across renders, and it compares against the
  * recorded decision. A team no ranking names plays as a stand-in, and a
  * past college round uses debatedata's table. Also pins that Team rankings
- * (section) and the watch-bar chrome (predicted winner + Details) show it
- * whenever either team is ranked.
+ * (section) and the watch-bar chrome (predicted winner name + rounded %) show
+ * it whenever either team is ranked. Details lives in the toolbar via
+ * WatchMatchupBarProvider.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings";
 import type { VideoType } from "../src/types/videos";
+import { mount, type Mounted } from "./helpers/mount";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
@@ -227,18 +230,50 @@ describe("WatchTeamStats", () => {
     expect(renderToStaticMarkup(createElement(WatchTeamStats, { video: none }))).toBe("");
   });
 
-  it("puts the predicted winner and a Details control in the watch-bar chrome", async () => {
+  it("puts the predicted winner name and a rounded percent in the watch-bar chrome", async () => {
     const { WatchTeamStats } = await loadWatchTeamStats();
     const html = renderToStaticMarkup(createElement(WatchTeamStats, { video: round, presentation: "bar" }));
     expect(html).toContain('data-testid="watch-matchup-chrome"');
     expect(html).toContain('data-testid="watch-predicted-winner"');
-    expect(html).toContain("Predicted:");
-    expect(html).toContain("(Aff)");
-    expect(html).toContain('data-testid="watch-matchup-details"');
-    expect(html).toContain("Details");
+    expect(html).toContain('data-testid="watch-predicted-pct"');
+    // Team name is primary; no long "Predicted: … (Aff) 62.5%" string.
+    expect(html).not.toContain("Predicted:");
+    expect(html).not.toContain("(Aff)");
+    expect(html).toMatch(/\d{1,3}%/);
+    expect(html).not.toMatch(/\d+\.\d%/);
+    // Details moved to the toolbar (WatchMatchupDetailsButton), not inline.
+    expect(html).not.toContain('data-testid="watch-matchup-details"');
     // Full sim + team cards stay out of the closed chrome (open in the modal).
     expect(html).not.toContain("Team rankings");
     expect(html).not.toContain("Simulated matchup");
+  });
+
+  let barView: Mounted | null = null;
+  afterEach(async () => {
+    await barView?.unmount();
+    barView = null;
+  });
+
+  it("registers a Details control for the watch toolbar button strip", async () => {
+    const { WatchTeamStats } = await loadWatchTeamStats();
+    const {
+      WatchMatchupBarProvider,
+      WatchMatchupDetailsButton,
+    } = await import("../src/components/videos/watch/WatchMatchupBarContext");
+
+    barView = await mount(
+      createElement(
+        WatchMatchupBarProvider,
+        null,
+        createElement(WatchTeamStats, { video: round, presentation: "bar" }),
+        createElement(WatchMatchupDetailsButton),
+      ),
+    );
+    const details = barView.container.querySelector('[data-testid="watch-matchup-details"]');
+    expect(details).toBeTruthy();
+    expect(details?.getAttribute("aria-label")).toBe("Details");
+    expect(barView.container.querySelector('[data-testid="watch-predicted-winner"]')).toBeTruthy();
+    expect(barView.container.querySelector('[data-testid="watch-predicted-pct"]')).toBeTruthy();
   });
 
   it("puts a college team's mascot on top of its card", async () => {

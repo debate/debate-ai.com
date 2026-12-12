@@ -79,6 +79,10 @@ import { RelatedVideoCategoryTabs } from "../../components/videos/watch/RelatedV
 import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
+import {
+  WatchMatchupBarProvider,
+  WatchMatchupDetailsButton,
+} from "../../components/videos/watch/WatchMatchupBarContext"
 import type { SpeechFocusRequest } from "../../components/videos/watch/WatchRoundPanel"
 import { useDocumentPictureInPicture } from "../../components/videos/player/useDocumentPictureInPicture"
 import {
@@ -1370,8 +1374,8 @@ export function VideoWatchPage({
                     </TeamNameLink>
                   </TeamWithArgument>
                 )}
-                {/* Predicted winner + Details modal (sim, team cards, judges) —
-                    replaces the old rankings sidebar beside the player. */}
+                {/* Predicted winner (name + rounded %); Details lives in the
+                    toolbar and opens the sim / team cards / judges modal. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
               )}
@@ -1419,6 +1423,7 @@ export function VideoWatchPage({
                  extraControls={
                    <>
                      {extraControls}
+                     {!isEmbed && <WatchMatchupDetailsButton />}
                      {speeches.length > 0 && (
                        <DebateFlowChartButton
                          videoId={videoId}
@@ -1442,6 +1447,7 @@ export function VideoWatchPage({
                  onClose={handleClose}
                />
             </div>
+            </WatchMatchupBarProvider>
 
             {/* The decision sits above the player; format stacks under Top
                 Pick and views stack under the season/month column. */}
