@@ -29,6 +29,13 @@ import {
   type VideoTuple,
 } from "@debate-ai/videos/src/data/video-rows";
 import {
+  RELATED_VIDEO_PAGE_SIZE,
+  relatedPassesForVideo,
+  type RelatedVideoCategoryKey,
+  type RelatedVideoEntry,
+  type RelatedVideosPage,
+} from "@debate-ai/videos/src/data/related-videos";
+import {
   clampPageSize,
   COMPETITOR_BREAK_CHARS,
   competitorPhrases,
@@ -1163,13 +1170,114 @@ function decodeSegment(segment: string): string {
 }
 
 /**
- * Fetches the videos shown under a video on its watch page.
+ * Options for {@link getRelatedVideosPage}.
+ *
+ * `limit` alone (the older call shape) still works through
+ * {@link getRelatedVideos}: the first page of related videos, as plain
+ * tuples. Prefer this form when the watch page needs categories or another
+ * page for infinite scroll.
+ */
+export type RelatedVideosOptions = {
+  /** How many related videos to return in this page. */
+  limit?: number;
+  /** How many related videos to skip — the client's already-loaded count. */
+  offset?: number;
+  /**
+   * Restrict to one relatedness pass. Omit (or pass `null`) for the merged
+   * walk the watch page uses under "All".
+   */
+  category?: RelatedVideoCategoryKey | null;
+};
+
+/**
+ * Fetches one page of the videos shown under a video on its watch page.
  *
  * Relatedness is ordered by how specific it is: the rest of the same
  * tournament first (the other rounds of a bracket are what a viewer usually
  * wants next), then the same lecture category or debate format, then the
- * most recent videos in the library — each pass topping up the list until it
- * is full, so a video with no tournament and no format still gets a full row.
+ * most recent videos in the library — each pass topping up the list until the
+ * page is full. Each entry is tagged with the pass that claimed it, so the
+ * watch page can label and filter the list; paging walks the same order so
+ * scrolling keeps finding more related videos rather than a fixed short set.
+ *
+ * @param video - The video being watched, as a tuple.
+ * @param options - Page size, offset, and optional category filter.
+ */
+export async function getRelatedVideosPage(
+  video: VideoTuple,
+  options: RelatedVideosOptions = {},
+): Promise<RelatedVideosPage> {
+  const limit = clampPageSize(options.limit ?? RELATED_VIDEO_PAGE_SIZE);
+  const offset = Math.max(0, options.offset ?? 0);
+  const categoryFilter = options.category ?? null;
+  const videoId = video[TUPLE.videoId] as string;
+  const allPasses = relatedPassesForVideo(video as VideoType);
+  const categories = allPasses.map(({ key, label }) => ({ key, label }));
+  const passes = categoryFilter
+    ? allPasses.filter((pass) => pass.key === categoryFilter)
+    : allPasses;
+
+  const seen = new Set<string>([videoId]);
+  const entries: RelatedVideoEntry[] = [];
+  let skipped = 0;
+  let hasMore = false;
+  // Fetch in chunks so a large offset does not ask one pass for thousands of
+  // rows at once; duplicates across passes are common and inflate the ask.
+  const chunk = Math.min(MAX_VIDEO_PAGE_SIZE, Math.max(limit + 1, 24));
+
+  for (const pass of passes) {
+    let passOffset = 0;
+    let passHasMore = true;
+    while (passHasMore) {
+      const page = await getVideoPage({
+        ...pass.params,
+        limit: chunk,
+        offset: passOffset,
+      });
+      passHasMore = page.hasMore && page.videos.length > 0;
+      passOffset += page.videos.length;
+
+      for (const candidate of page.videos) {
+        const id = candidate[TUPLE.videoId] as string;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (skipped < offset) {
+          skipped += 1;
+          continue;
+        }
+        if (entries.length < limit) {
+          entries.push({
+            video: candidate as VideoType,
+            category: pass.key,
+          });
+          continue;
+        }
+        // One surplus unique video past this page means the client can ask again.
+        // Keep scanning after an exact fill — otherwise a chunk that ends on the
+        // limit reports hasMore=false while later passes still have videos.
+        hasMore = true;
+        break;
+      }
+      if (hasMore || page.videos.length === 0) break;
+    }
+    if (hasMore) break;
+  }
+
+  return {
+    videos: entries,
+    categories,
+    hasMore,
+    offset,
+    limit,
+  };
+}
+
+/**
+ * Fetches the videos shown under a video on its watch page.
+ *
+ * Compatibility wrapper around {@link getRelatedVideosPage} for callers that
+ * only need the first page of tuples (no category tags). Prefer the page
+ * form when the UI needs filters or infinite scroll.
  *
  * @param video - The video being watched, as a tuple.
  * @param limit - How many related videos to return at most.
@@ -1177,40 +1285,8 @@ function decodeSegment(segment: string): string {
  */
 export async function getRelatedVideos(
   video: VideoTuple,
-  limit = 12,
+  limit = RELATED_VIDEO_PAGE_SIZE,
 ): Promise<VideoTuple[]> {
-  const videoId = video[TUPLE.videoId] as string;
-  const style = video[TUPLE.style];
-  const tournament = video[TUPLE.tournament] as string | null | undefined;
-
-  const passes: VideoQueryParams[] = [];
-  // Tournament names are prefixed with the year of the event; searching the
-  // bare name keeps the rest of that bracket without excluding other years.
-  const tournamentName = tournament ? stripTournamentYear(tournament) : null;
-  if (tournamentName) {
-    passes.push({ source: "all", tournament: tournamentName, sort: "Recency" });
-  }
-  if (typeof style === "number") passes.push({ source: "all", style, sort: "Recency" });
-  if (typeof style === "string") {
-    passes.push({ source: "all", categoryKey: normalizeCategoryKey(style), sort: "Recency" });
-  }
-  passes.push({ source: "all", sort: "Recency" });
-
-  const seen = new Set<string>([videoId]);
-  const related: VideoTuple[] = [];
-
-  for (const params of passes) {
-    if (related.length >= limit) break;
-    // Over-fetch by one pass' worth: every row may already be in the list.
-    const page = await getVideoPage({ ...params, limit: limit + related.length + 1, offset: 0 });
-    for (const candidate of page.videos) {
-      const id = candidate[TUPLE.videoId] as string;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      related.push(candidate);
-      if (related.length >= limit) break;
-    }
-  }
-
-  return related;
+  const page = await getRelatedVideosPage(video, { limit, offset: 0 });
+  return page.videos.map((entry) => entry.video as VideoTuple);
 }

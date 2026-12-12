@@ -75,6 +75,7 @@ import type { LinkedVideo } from "../../components/videos/watch/WatchAnalysisPan
 import { VideoListRows } from "../../components/videos/grid/VideoListRows"
 import { WatchQueuePanel } from "../../components/videos/watch/WatchQueuePanel"
 import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
+import { RelatedVideoCategoryTabs } from "../../components/videos/watch/RelatedVideoCategoryTabs"
 import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
@@ -120,6 +121,12 @@ import { WatchDecision } from "../../components/videos/watch/WatchDecision"
 import { SIDE_TEXT } from "../../components/videos/watch/JudgeVotes"
 import type { RoundDecisionJudge } from "../../lib/round-decision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
+import { useRelatedVideos } from "../../hooks/useRelatedVideos"
+import { useInfiniteScroll } from "../../hooks/useInfiniteScroll"
+import type {
+  RelatedVideoCategory,
+  RelatedVideoCategoryKey,
+} from "../../data/related-videos"
 import {
   sendYouTubeCommand,
   useVideoPlayerStore,
@@ -244,6 +251,15 @@ export interface VideoWatchPageProps {
   /** Videos shown under the player — same tournament, format or category. */
   related?: VideoType[]
   /**
+   * Relatedness labels for this video (tournament, format, more). Shown as
+   * jump filters above the related list when there is more than one.
+   */
+  relatedCategories?: RelatedVideoCategory[]
+  /** Which relatedness pass claimed each initial related video id. */
+  relatedCategoryByVideoId?: Record<string, RelatedVideoCategoryKey>
+  /** Whether `/api/videos/related` has another page past the first. */
+  relatedHasMore?: boolean
+  /**
    * Long-form documents for this video — the speech-by-speech transcript, the
    * AI summary, the written analysis. Each becomes a tab beside the player.
    */
@@ -279,6 +295,9 @@ export interface VideoWatchPageProps {
 export function VideoWatchPage({
   video,
   related: relatedVideos = NO_VIDEOS,
+  relatedCategories = [],
+  relatedCategoryByVideoId = {},
+  relatedHasMore = false,
   documents = [],
   links = [],
   stack = NO_VIDEOS,
@@ -295,12 +314,30 @@ export function VideoWatchPage({
   const [embedDialogOpen, setEmbedDialogOpen] = useState(false)
 
   // The playlist already lists its members; the related rows need not repeat them.
-  const related = useMemo(() => {
+  const seededRelated = useMemo(() => {
     const inStack = new Set(stack.map((member) => member[0]))
     return inStack.size > 1
       ? relatedVideos.filter((candidate) => !inStack.has(candidate[0]))
       : relatedVideos
   }, [relatedVideos, stack])
+
+  const relatedFeed = useRelatedVideos({
+    videoId: video[0],
+    initialVideos: seededRelated,
+    initialCategories: relatedCategories,
+    initialCategoryByVideoId: relatedCategoryByVideoId,
+    initialHasMore: relatedHasMore,
+  })
+
+  // Drop stack companions from pages loaded after the first paint too.
+  const related = useMemo(() => {
+    const inStack = new Set(stack.map((member) => member[0]))
+    return inStack.size > 1
+      ? relatedFeed.videos.filter((candidate) => !inStack.has(candidate[0]))
+      : relatedFeed.videos
+  }, [relatedFeed.videos, stack])
+
+  const relatedLoadMoreRef = useRef<HTMLDivElement | null>(null)
 
   const [
     videoId,
@@ -411,6 +448,14 @@ export function VideoWatchPage({
   // for the library's matches — in place, with no navigation, so the video
   // above keeps playing while the reader lines up what to watch next.
   const [relatedQuery, setRelatedQuery] = useState("")
+  // Search replaces the related list; don't keep asking for related pages
+  // while the reader is looking at matches instead.
+  useInfiniteScroll(
+    relatedLoadMoreRef,
+    !isEmbed && relatedQuery === "" && relatedFeed.hasMore,
+    relatedFeed.isLoading || relatedFeed.isLoadingMore,
+    relatedFeed.loadMore,
+  )
   const searchFeed = useVideoFeed({
     source: "all",
     q: relatedQuery,
@@ -425,26 +470,6 @@ export function VideoWatchPage({
   // Stored length feeds Chicago-style citations; the title meta no longer
   // surfaces it (the player's scrubber still shows progress).
   const storedDuration = useVideoDuration(videoId)
-  const unqueuedListed = useMemo(() => {
-    const queued = new Set(queue.map((item) => item.videoId))
-    return listedVideos.filter((candidate) => !queued.has(candidate[0]))
-  }, [listedVideos, queue])
-
-  // Every listed video not already queued, in the list's order — a search
-  // turned into a playlist in one click.
-  const queueAllListed = useCallback(() => {
-    for (const candidate of unqueuedListed) {
-      const [id, candidateTitle, candidateDate, , , , candidateStyle, candidateTournament, , aff, neg] =
-        candidate
-      addToQueue(id, candidateTitle, {
-        style: typeof candidateStyle === "number" ? candidateStyle : undefined,
-        tournament: candidateTournament,
-        year: new Date(candidateDate).getFullYear(),
-        affTeam: aff,
-        negTeam: neg,
-      })
-    }
-  }, [unqueuedListed, addToQueue])
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const videoWrapperRef = useRef<HTMLDivElement | null>(null)
@@ -1574,26 +1599,32 @@ export function VideoWatchPage({
               className="max-w-2xl"
             />
 
-            {(relatedQuery || related.length > 0) && (
+            {(relatedQuery || related.length > 0 || relatedFeed.isLoading || relatedFeed.categories.length > 0) && (
               <section className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    {relatedQuery ? `Results for “${relatedQuery}”` : "Related videos"}
-                  </h2>
-                  {relatedQuery && searchFeed.isLoading && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
-                  )}
-                  {unqueuedListed.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={queueAllListed}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                    >
-                      <ListPlus className="h-3.5 w-3.5" />
-                      Queue all ({unqueuedListed.length})
-                    </button>
-                  )}
-                </div>
+                {relatedQuery ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      {`Results for “${relatedQuery}”`}
+                    </h2>
+                    {searchFeed.isLoading && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Searching" />
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <RelatedVideoCategoryTabs
+                      categories={relatedFeed.categories}
+                      active={relatedFeed.category}
+                      onChange={(next) => {
+                        if (next === relatedFeed.category) return
+                        relatedFeed.setCategory(next)
+                      }}
+                    />
+                    {relatedFeed.isLoading && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Loading related videos" />
+                    )}
+                  </div>
+                )}
                 {/* Rows rather than the card grid: a related list is a handful of
                     videos to pick the next one from, and rows put their dates and
                     view counts in one sortable column each — the grid's cards
@@ -1602,24 +1633,44 @@ export function VideoWatchPage({
                     the Date header flips it, and the other columns re-sort it.
                     The queue rides alongside: this is the page where videos get
                     lined up, and the floating player that normally shows "Up
-                    next" is stood down while it is open. */}
+                    next" is stood down while it is open. Scrolling the list
+                    asks `/api/videos/related` for the next page so the set
+                    keeps growing past the first twelve. */}
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
                   {listedVideos.length > 0 ? (
-                    <VideoListRows
-                      videos={listedVideos}
-                      videoContainerRef={viewState.videoContainerRef}
-                      onHideVideo={viewActions.hideVideo}
-                      onUnhideVideo={viewActions.unhideVideo}
-                      hiddenVideos={viewState.hiddenVideos}
-                      grouped={false}
-                      defaultSort={{ column: "date", direction: "desc" }}
-                      onSearch={setRelatedQuery}
-                    />
+                    <div className="space-y-3">
+                      <VideoListRows
+                        videos={listedVideos}
+                        videoContainerRef={viewState.videoContainerRef}
+                        onHideVideo={viewActions.hideVideo}
+                        onUnhideVideo={viewActions.unhideVideo}
+                        hiddenVideos={viewState.hiddenVideos}
+                        grouped={false}
+                        defaultSort={{ column: "date", direction: "desc" }}
+                        onSearch={setRelatedQuery}
+                      />
+                      {!relatedQuery && (
+                        <div
+                          ref={relatedLoadMoreRef}
+                          data-related-load-more=""
+                          className="flex h-10 items-center justify-center text-xs text-muted-foreground"
+                          aria-hidden={relatedFeed.isLoadingMore ? undefined : true}
+                        >
+                          {relatedFeed.isLoadingMore ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Loading more related videos" />
+                          ) : null}
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <p className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
-                      {searchFeed.isLoading
-                        ? "Searching…"
-                        : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`}
+                      {relatedQuery
+                        ? searchFeed.isLoading
+                          ? "Searching…"
+                          : searchFeed.errorMessage || `No videos match “${relatedQuery}”.`
+                        : relatedFeed.isLoading
+                          ? "Loading related videos…"
+                          : "No related videos in this category."}
                     </p>
                   )}
                   <WatchQueuePanel className="lg:sticky lg:top-6" />

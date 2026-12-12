@@ -349,6 +349,36 @@ describe("getRelatedVideos on the SQL backend", () => {
     const watched = (await repo.getVideoById("policyOld01"))!;
     expect(await repo.getRelatedVideos(watched, 100)).toHaveLength(fixtureRows.length - 1);
   });
+
+  it("pages related videos and tags each with its category", async () => {
+    const watched = (await repo.getVideoById("uQ1-3BOv_6E"))!;
+    const first = await repo.getRelatedVideosPage(watched, { limit: 2, offset: 0 });
+    expect(first.videos).toHaveLength(2);
+    expect(first.hasMore).toBe(true);
+    expect(first.categories.map((category) => category.key)).toEqual([
+      "tournament",
+      "format",
+      "more",
+    ]);
+    expect(first.videos[0]?.category).toBe("tournament");
+
+    const second = await repo.getRelatedVideosPage(watched, { limit: 2, offset: 2 });
+    expect(second.videos).toHaveLength(2);
+    const firstIds = first.videos.map((entry) => entry.video[0]);
+    const secondIds = second.videos.map((entry) => entry.video[0]);
+    expect(secondIds.some((id) => firstIds.includes(id))).toBe(false);
+  });
+
+  it("filters related videos to one category pass", async () => {
+    const watched = (await repo.getVideoById("uQ1-3BOv_6E"))!;
+    const page = await repo.getRelatedVideosPage(watched, {
+      limit: 5,
+      offset: 0,
+      category: "tournament",
+    });
+    expect(page.videos.length).toBeGreaterThan(0);
+    expect(page.videos.every((entry) => entry.category === "tournament")).toBe(true);
+  });
 });
 
 describe("getVideoSitemapEntries on the SQL backend", () => {
