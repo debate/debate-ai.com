@@ -129,7 +129,6 @@ describe("ToolNavTree sectionIds", () => {
       "/tournament",
       "/practice/debates",
       "/rank",
-      "/topics",
     ]);
   });
 
@@ -172,11 +171,12 @@ describe("Rankings", () => {
 });
 
 describe("Learning links", () => {
-  it("pins Strategy Lectures then Homepage outside the tool sections, and not Introduction", async () => {
+  it("pins News & Forums, Strategy Lectures, then Homepage outside the tool sections, and not Introduction", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(LEARNING_LINKS.map((link) => [link.href, link.title])).toEqual([
+      ["/news", "News & Forums"],
       ["/lectures", "Strategy Lectures"],
       ["/practice/features", "Homepage"],
     ]);
@@ -203,6 +203,7 @@ describe("Learning links", () => {
     expect(REFERENCE_DOC_LINKS[1]?.aliases).toEqual(["/practice/glossary"]);
     expect(LEARNING_LINKS.some((link) => REFERENCE_DOC_LINKS.some((ref) => ref.href === link.href))).toBe(false);
     expect(ALL_LEARNING_LINKS.map((link) => link.href)).toEqual([
+      "/news",
       "/lectures",
       "/practice/features",
       "/docs/debate-basics/formats-rules",
@@ -214,8 +215,11 @@ describe("Learning links", () => {
     const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    const lectures = LEARNING_LINKS[0]!;
-    const home = LEARNING_LINKS[1]!;
+    const news = LEARNING_LINKS[0]!;
+    const lectures = LEARNING_LINKS[1]!;
+    const home = LEARNING_LINKS[2]!;
+    expect(matchesLearningLink("/news", news)).toBe(true);
+    expect(matchesLearningLink("/practice/forums/t1", news)).toBe(true);
     expect(matchesLearningLink("/lectures", lectures)).toBe(true);
     expect(matchesLearningLink("/lectures/topic_lectures", lectures)).toBe(true);
     expect(matchesLearningLink("/practice/features", home)).toBe(true);
@@ -232,8 +236,8 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists My Outlines after Shared Cites, then News & Forums, with coaching under Prep Tools", async () => {
-    const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID } = await import(
+  it("lists My Outlines after Shared Cites, then Topics, with coaching under Prep Tools", async () => {
+    const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
@@ -242,15 +246,17 @@ describe("the Research section", () => {
       ["/research", "Prep Tools"],
       ["/research/cards", "Shared Cites"],
       ["/reason-editor", "My Outlines"],
-      ["/news", "News & Forums"],
+      ["/topics", "Topics"],
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
+    expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);
+    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "News & Forums" });
     const prep = research?.tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toEqual(
       expect.arrayContaining(["/coaching", "/practice/prep-notes", "/practice/predictions"]),
     );
     for (const section of SIDEBAR_TOOL_SECTIONS.filter((entry) => entry.id !== RESEARCH_SECTION_ID)) {
-      expect(section.tools.some((tool) => tool.href === "/news")).toBe(false);
+      expect(section.tools.some((tool) => tool.href === "/topics")).toBe(false);
     }
   });
 });

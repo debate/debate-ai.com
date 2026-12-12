@@ -3,16 +3,16 @@
  * underneath the Debates node, plus the former Debates rows that now live
  * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
- * Prep Tools (which also holds the former Coaching page's tabs) and News &
- * Forums sit under Research. The merged Debates section leads with Round
- * Videos, then Hall of Fame, then the Debates tools (Live Debate,
- * Tournaments, Practice, Rankings, Topics). Prediction Markets left the
- * Debates tree for the tournaments toolbar and a Prep Tools Coaching tab;
- * `/practice/predictions` remains an alias of Prep Tools so the page keeps
- * the tool sidebar. Practice covers the Practice debates page at
- * `/practice/debates` (Online Challenges, Practice Drills and Practice
- * Partners); `/practice/versus-ai` is an alias of that row. Mirrors the
- * entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
+ * Prep Tools (which also holds the former Coaching page's tabs) and Topics
+ * sit under Research. News & Forums leads the Learning pinned rows. The
+ * merged Debates section leads with Round Videos, then Hall of Fame, then
+ * the Debates tools (Live Debate, Tournaments, Practice, Rankings).
+ * Prediction Markets left the Debates tree for the tournaments toolbar and a
+ * Prep Tools Coaching tab; `/practice/predictions` remains an alias of Prep
+ * Tools so the page keeps the tool sidebar. Practice covers the Practice
+ * debates page at `/practice/debates` (Online Challenges, Practice Drills
+ * and Practice Partners); `/practice/versus-ai` is an alias of that row.
+ * Mirrors the entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
  * regrouped into the headings the sidebar shows and trimmed to the label,
  * href and icon the tree needs — the sidebar lives in this package, which
  * cannot import app-local modules, so the links are restated here rather
@@ -160,14 +160,6 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // section). Prediction Markets is reached from the tournaments toolbar and
   // Prep Tools' Coaching tab, not as its own Debates row.
   { href: "/rank", title: "Rankings", icon: Medal },
-  // `/topics` is the page's address; the older ones redirect to it, so they
-  // still light this row up.
-  {
-    href: "/topics",
-    title: "Topics",
-    icon: BarChart3,
-    aliases: ["/practice/statistics", "/research/topics"],
-  },
 ];
 
 export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
@@ -214,10 +206,14 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // on arrival). Topic Starters stays reachable from the cards workspace
       // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
       { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
-      // The community's news feed and forums, one tabbed page. Forum threads
-      // keep their `/practice/forums/<id>` addresses, so that prefix is this
-      // row's too.
-      { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
+      // `/topics` is the page's address; the older ones redirect to it, so they
+      // still light this row up.
+      {
+        href: "/topics",
+        title: "Topics",
+        icon: BarChart3,
+        aliases: ["/practice/statistics", "/research/topics"],
+      },
     ],
   },
 ];
@@ -230,11 +226,15 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
  * trees leave the docs tree's own `/docs` page out: that landing page stays at
  * `/docs`, and the sidebar does not list it.
  *
- * Strategy Lectures leads the section: the lecture library at `/lectures`
- * (General, Strategy, Topics & ideas), kept out of the Videos node so Learning
- * is the place to start studying.
+ * News & Forums leads the section, then Strategy Lectures (the lecture library
+ * at `/lectures`: General, Strategy, Topics & ideas), kept out of the Videos
+ * node so Learning is the place to start studying.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
+  // The community's news feed and forums, one tabbed page. Forum threads
+  // keep their `/practice/forums/<id>` addresses, so that prefix is this
+  // row's too.
+  { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
   { href: "/lectures", title: "Strategy Lectures", icon: Presentation },
   { href: "/practice/features", title: "Homepage", icon: Sparkles },
 ];

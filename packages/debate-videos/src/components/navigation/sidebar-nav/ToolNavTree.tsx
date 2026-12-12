@@ -107,7 +107,7 @@ export function isToolActive(
     return true;
   }
   // A row's aliases (see `SidebarToolLink.aliases`) count with every page
-  // below them, e.g. a forum thread under News & Forums.
+  // below them, e.g. `/practice/statistics` under Topics.
   if (
     tool.aliases?.some(
       (alias) => pathname === alias || pathname.startsWith(`${alias}/`),

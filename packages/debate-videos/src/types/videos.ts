@@ -178,8 +178,9 @@ export interface LectureCategoryFacet {
   /** Videos in the category. */
   count: number;
   /**
-   * Videos in the category published in the last two weeks. Shown as a yellow
-   * badge beside the total on category links.
+   * Unwatched videos in the category published in the last month. Shown as a
+   * yellow badge beside the total on category links; shrinks as the viewer
+   * watches those uploads.
    */
   newCount: number;
   /** The highest view count of any video in it. */
@@ -239,9 +240,9 @@ export type VideoCounts = {
   topPicks: number;
   /** Count per numeric debate style. */
   byStyle: Record<number, number>;
-  /** Top picks published in the last two weeks. */
+  /** Unwatched top picks published in the last month. */
   newTopPicks: number;
-  /** Per-style count of videos published in the last two weeks. */
+  /** Per-style count of unwatched videos published in the last month. */
   newByStyle: Record<number, number>;
 };
 
