@@ -76,5 +76,16 @@ describe("buildSharedCitesActionsContext", () => {
     expect(ctx.neighbours.previous?.name).toBe("A")
     expect(ctx.neighbours.next?.name).toBe("C")
     expect(ctx.neighbours.previous?.url).toMatch(/^\/cite\//)
+    expect(ctx.outline).toEqual([])
+  })
+
+  it("passes through a compiled MDX outline for Navigation", () => {
+    const outline = [{ title: "Evidence", url: "#evidence", depth: 2 }]
+    const ctx = buildSharedCitesActionsContext({
+      selectedResult: card,
+      markdownUrl: "blob:test",
+      outline,
+    })
+    expect(ctx.outline).toEqual(outline)
   })
 })

@@ -123,6 +123,7 @@ describe("sharedCitesPageTools", () => {
             markdownUrl: "blob:test",
             neighbours: {},
             breadcrumbs: [],
+            outline: [{ title: "Claim", url: "#claim", depth: 2 }],
           },
         }),
       )
@@ -138,5 +139,6 @@ describe("sharedCitesPageTools", () => {
     expect(host.querySelector('[data-toolbar-item="Flow chart"]')).toBeNull()
     expect(host.querySelector('[data-testid="card-action-tools"]')).not.toBeNull()
     expect(host.querySelector("[data-docs-tools-sidebar]")).not.toBeNull()
+    expect(sharedCitesPageTools.Viewer).toBeTypeOf("function")
   })
 })

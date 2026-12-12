@@ -48,6 +48,7 @@
     "./lib/synergy-slayer/access": "./lib/synergy-slayer/access.ts",
     "./lib/synergy-slayer/compile": "./lib/synergy-slayer/compile.ts",
     "./lib/synergy-slayer/sql-source": "./lib/synergy-slayer/sql-source.ts",
+    "./lib/shared-cites/compile": "./lib/shared-cites/compile.ts",
     "./shared-cites-page-tools": "./components/guides/shared-cites-page-tools.tsx",
     "./package.json": "./package.json"
   },

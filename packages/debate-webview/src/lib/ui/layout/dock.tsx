@@ -171,7 +171,7 @@ function useFinePointer() {
 }
 
 const dockVariants = cva(
-  "p-1.5 sm:p-2 flex rounded-2xl border supports-backdrop-blur:bg-white/10 supports-backdrop-blur:dark:bg-black/10 backdrop-blur-md",
+  "flex rounded-2xl border supports-backdrop-blur:bg-white/10 supports-backdrop-blur:dark:bg-black/10 backdrop-blur-md",
   {
     variants: {
       /**
@@ -183,11 +183,14 @@ const dockVariants = cva(
        * It takes the column's width instead of its own content width, and
        * wraps onto a second row rather than growing past the column, so it
        * can never reach across the border into the page content beside it —
-       * a Debate Editor, in the case of `/reason-editor` and `/doc`.
+       * a Debate Editor, in the case of `/reason-editor` and `/doc`. Padding
+       * and gap stay tight (`p-1` / `gap-1`) so the current icon set fits
+       * one row inside the default 252px sidebar; the floating form keeps
+       * the roomier chrome.
        */
       fluid: {
-        false: "mx-auto w-max mt-4 sm:mt-8 h-[58px] sm:h-[58px] gap-1.5 sm:gap-2",
-        true: "mx-0 mt-0 w-full max-w-full min-w-0 h-auto flex-wrap content-center justify-center gap-1 sm:gap-1.5",
+        false: "p-1.5 sm:p-2 mx-auto w-max mt-4 sm:mt-8 h-[58px] sm:h-[58px] gap-1.5 sm:gap-2",
+        true: "p-1 mx-0 mt-0 w-full max-w-full min-w-0 h-auto flex-wrap content-center justify-center gap-1",
       },
     },
     defaultVariants: { fluid: false },

@@ -10,6 +10,8 @@ export {
   type SharedCitesActionsCard,
   type SharedCitesActionsContext,
   type SharedCitesActionsNeighbour,
+  type SharedCitesMdxContentMode,
+  type SharedCitesOutlineItem,
   type SharedCitesPageToolsModule,
 } from "./components/card-viewer/shared-cites-page-tools";
 export { CardCopyMenu } from "./components/card-viewer/CardCopyMenu";

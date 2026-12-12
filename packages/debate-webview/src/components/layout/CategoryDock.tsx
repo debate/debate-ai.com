@@ -417,11 +417,12 @@ export function SettingsMenu({
  *
  * The sidebar defaults to 252px (`SIDEBAR_DEFAULT_WIDTH`) with `p-3`, i.e.
  * 228px of usable width. Four nav destinations plus Settings at
- * {@link EMBEDDED_ICON_SIZE}px, with `gap-1.5` (6px) and `p-2` (8px each
- * side), come to 5*34 + 4*6 + 16 = 210px, and one magnified icon adds
- * {@link EMBEDDED_MAGNIFICATION} - 34 = 12px more. That leaves headroom at
- * every breakpoint, and `fluid` wrapping catches any future item so the dock
- * still cannot grow past the column.
+ * {@link EMBEDDED_ICON_SIZE}px, with the fluid dock's `gap-1` (4px) and
+ * `p-1` (4px each side), come to 5*34 + 4*4 + 8 = 194px, and one magnified
+ * icon adds {@link EMBEDDED_MAGNIFICATION} - 34 = 12px more. That leaves
+ * headroom down to the sidebar's 220px minimum (196px usable), and `fluid`
+ * wrapping catches any future item so the dock still cannot grow past the
+ * column. Icon hit areas stay 34px — only the chrome shrinks.
  */
 const EMBEDDED_ICON_SIZE = 34
 const EMBEDDED_MAGNIFICATION = 46
