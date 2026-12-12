@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-12 d, round workspace download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the `/debate` half of the 2026-12-12 follow-up "the Reason Editor and `/debate` have a bundle link but no
+`ToolPageHeader`, so nothing shows it". The call on where it fits: the Debate FIAT **start screen** header, which
+already holds New flow / New round / All rounds and lists the flows and rounds the file holds. The open round's top
+bar (`SpeechControlsTopBar`) is speech controls, so it stays out. (Tracker sync: #2867 has merged; no PRs were open.)
+
+- [ ] **The round workspace shows its whole-tool Download** (branch `claude/gifted-babbage-yb4htk`, PR #2868,
+      started 2026-12-12)
+      - Goal: a signed-in debater can download everything `/debate` keeps (saved flows and rounds in SQL, plus its
+        synced collections: flow history, pinned debates, speech links, AI outcome responses, flow editor settings) in
+        one click from the round workspace itself.
+      - Scope: `debate-webview`'s `ViewerDebateFlowPage` appends `ToolDataDownloadLink` with
+        `toolDataExportHref("/debate", "Debate FIAT")` to `DebateFlowPage`'s existing `startScreenActions` slot (after
+        any the caller passes). `ToolDataDownloadLink` gains `size="sm"` (h-8) to match that header's buttons.
+        `debate-round` is unchanged and never imports webview.
+      - Non-goals: a Download in an open round's top bar; new exporters; changing the bundle.
+      - [x] Acceptance: signed in, the start screen header links the bundle as a `download` (`export=tool`,
+            `kind=flows&kind=rounds`, `name=Debate FIAT`); signed out, no link; caller-passed start screen actions keep
+            their place before it; default-size links elsewhere are unchanged (h-9).
+      - [x] Tests: `viewer-debate-flow-page.test.tsx` (3 new: shown signed in with the bundle link; hidden signed out;
+            host actions first), `tool-data-download-link.test.tsx` (1 new: default vs `sm` size).
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            (Known gaps: both header-less bundles now say where they are shown).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
+            `git submodule update --init`): 31722 passed, 0 failed (2440 files). No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-12 c, Reason Editor download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,8 +35,8 @@ Takes the Reason Editor half of the 2026-12-12 follow-up "the Reason Editor and 
 header, which already holds New document / New folder / Upload, so every file action stays in one row.
 (Tracker sync: #2865 and #2866 have merged; no PRs were open.)
 
-- [ ] **The Reason Editor shows its whole-tool Download** (branch `claude/gifted-babbage-0j6wlb`, PR #2867,
-      started 2026-12-12)
+- [x] **The Reason Editor shows its whole-tool Download** (branch `claude/gifted-babbage-0j6wlb`, PR #2867,
+      started 2026-12-12, merged 2026-12-12 as `cf20012e`)
       - Goal: a signed-in writer can download everything the Reason Editor keeps (synced collections, documents, quick
         cards, flashcard decks, flashcards) in one click from the editor itself.
       - Scope: `ReasonSession` (`debate-reason-docs/src/session.tsx`) gains optional `accountExportHref`;
@@ -23,7 +52,7 @@ header, which already holds New document / New folder / Upload, so every file ac
             (the session's `accountExportHref`) and `packages/debate-webview.mdx` (Known gap now only `/debate`).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run test` (after
             `git submodule update --init`): 31718 passed, 0 failed (2440 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2867).
 
 # Account data & tool integration (scheduled run, 2026-12-12 b, prefix-built stores)
 
@@ -105,7 +134,7 @@ request now builds a single file with the tool's synced collections, its work ki
 
 - [ ] Follow-up: the Reason Editor and `/debate` have a bundle link (`toolDataExportHref`) but no `ToolPageHeader`, so
       nothing shows it; mount `ToolDataDownloadLink` in their own menus (needs a call on where it fits in each editor).
-      (Reason Editor: in progress, see the 2026-12-12 c entry; `/debate` remains.)
+      (Reason Editor: done, PR #2867; `/debate`: in progress, see the 2026-12-12 d entry.)
 - [ ] Follow-up (only if it grows): bundle links carry every collection key in the query string (Prep's is ~1 KB); a
       server-side tool key would keep them short.
 

@@ -3,7 +3,15 @@
 import { DebateFlowPage, type DebateFlowPageProps } from "@debate-ai/round"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
 import { useSession } from "../../lib/hooks/useSession"
+import { toolDataExportHref } from "../../lib/tools/tool-data-export"
+import { ToolDataDownloadLink } from "../tools/ToolDataDownloadLink"
 import { DebatePageLoading } from "./DebatePageLoading"
+
+/** The round workspace's title, used for its download's file name and tooltip. */
+const DEBATE_TOOL_LABEL = "Debate FIAT"
+
+/** Everything `/debate` keeps (its synced collections plus saved flows and rounds) in one file. */
+const DEBATE_EXPORT_HREF = toolDataExportHref("/debate", DEBATE_TOOL_LABEL)
 
 /**
  * The round workspace with the signed-in user's email and name passed in, so
@@ -12,6 +20,12 @@ import { DebatePageLoading } from "./DebatePageLoading"
  * hands the round sidebar its last section: the research cards sidebar's own
  * My Personal Documents tree (`ReasonDocsSidebarPanels` limited to `files`),
  * so the two share one tree, actions, sort and collapse state.
+ *
+ * `/debate` has no `ToolPageHeader`, so the start screen's header (next to
+ * New flow / New round / All rounds) carries its account **Download**
+ * (`ToolDataDownloadLink`, shown only while signed in), after any
+ * `startScreenActions` the caller passes. `debate-round` never imports this
+ * package; it only renders the slot.
  *
  * Passes {@link DebatePageLoading} as the hydrate fallback so `/debate`
  * shows a centered random loader until stored flows are ready.
@@ -23,6 +37,14 @@ export function ViewerDebateFlowPage(props: Omit<DebateFlowPageProps, "viewerEma
       personalFilesPanel={<ReasonDocsSidebarPanels sections={["files"]} />}
       loadingFallback={<DebatePageLoading />}
       {...props}
+      startScreenActions={
+        <>
+          {props.startScreenActions}
+          {DEBATE_EXPORT_HREF ? (
+            <ToolDataDownloadLink href={DEBATE_EXPORT_HREF} label={DEBATE_TOOL_LABEL} size="sm" />
+          ) : null}
+        </>
+      }
       viewerEmail={user?.email ?? null}
       viewerName={user?.name ?? null}
     />
