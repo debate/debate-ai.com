@@ -938,10 +938,6 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
           <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
 
-          {/* Short-domain only (`d.ebate.app`): marks this host as in progress.
-              Hidden on debate-ai.com via BetaDevelopmentBadge's host gate. */}
-          <BetaDevelopmentBadge />
-
           <Reveal delay={80}>
             <h1 className="text-2xl leading-[0.9] font-bold tracking-tighter text-foreground sm:text-3xl lg:text-4xl">
               <span className="da-shimmer-text whitespace-nowrap">Fiat dream to destiny</span>
@@ -963,6 +959,10 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
               <NativeDownloadsRow />
             </div>
           </Reveal>
+
+          {/* Short-domain only (`d.ebate.app`): below the store download buttons.
+              Hidden on debate-ai.com via BetaDevelopmentBadge's host gate. */}
+          <BetaDevelopmentBadge />
 
           </div>
 

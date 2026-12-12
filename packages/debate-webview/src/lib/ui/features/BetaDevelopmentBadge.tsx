@@ -1,5 +1,6 @@
 /**
- * @fileoverview Homepage hero eyebrow: "beta — under development".
+ * @fileoverview Homepage copy under the store download buttons:
+ * "beta — under development".
  *
  * Shown only on {@link BETA_DEVELOPMENT_HOST} (`d.ebate.app`). Hidden on
  * `debate-ai.com`, previews, and SSR so production branding stays clean and
@@ -41,7 +42,7 @@ export interface BetaDevelopmentBadgeProps {
 }
 
 /**
- * Accent pill for the homepage hero header on the short-domain host.
+ * Accent pill under the homepage store download buttons on the short-domain host.
  *
  * @param props - See {@link BetaDevelopmentBadgeProps}.
  * @returns The pill, or `null` when the host is not {@link BETA_DEVELOPMENT_HOST}.
@@ -54,7 +55,7 @@ export function BetaDevelopmentBadge({ hostname }: BetaDevelopmentBadgeProps): R
   return (
     <Reveal>
       <span data-testid="beta-development-badge" title={`Visible on ${BETA_DEVELOPMENT_HOST}`}>
-        <Pill className="mb-5">
+        <Pill className="mt-4">
           <Sparkles className="size-3.5" aria-hidden />
           beta — under development
         </Pill>

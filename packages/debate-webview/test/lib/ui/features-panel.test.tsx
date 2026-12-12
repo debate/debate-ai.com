@@ -406,6 +406,22 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).not.toContain("beta — under development");
   });
 
+  it("places the beta badge after the store download buttons in the hero copy column", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const panelPath = fileURLToPath(
+      new URL("../../../src/lib/ui/features/FeaturesPanel.tsx", import.meta.url),
+    );
+    const source = await readFile(panelPath, "utf8");
+    const heroCopy = source.indexOf('data-testid="hero-copy"');
+    const downloads = source.indexOf('data-testid="native-downloads"');
+    const badge = source.indexOf("<BetaDevelopmentBadge");
+    expect(heroCopy).toBeGreaterThan(-1);
+    expect(downloads).toBeGreaterThan(heroCopy);
+    expect(badge).toBeGreaterThan(downloads);
+    expect(badge).toBeLessThan(source.indexOf('data-testid="hero-media"'));
+  });
+
   it("keeps the Fiat dream brand on one line with a smaller hero size, and a slightly smaller slogan", () => {
     expect(html).toMatch(
       /class="[^"]*text-2xl[^"]*tracking-tighter[^"]*sm:text-3xl[^"]*lg:text-4xl[^"]*"/,

@@ -31,6 +31,9 @@ describe("BetaDevelopmentBadge", () => {
     const html = renderToStaticMarkup(<BetaDevelopmentBadge hostname="d.ebate.app" />);
     expect(html).toContain('data-testid="beta-development-badge"');
     expect(html).toContain("beta — under development");
+    // Sits under the download row — top margin, not the old eyebrow bottom margin.
+    expect(html).toMatch(/class="[^"]*\bmt-4\b/);
+    expect(html).not.toMatch(/class="[^"]*\bmb-5\b/);
   });
 
   it("renders nothing on debate-ai.com", () => {
