@@ -1,6 +1,4 @@
 export const APP_FILE_LIST = [
-  '/_next/static/1211b8a5-7527-4b0a-b60f-e891f4f464eb/_buildManifest.js',
-  '/_next/static/1211b8a5-7527-4b0a-b60f-e891f4f464eb/_ssgManifest.js',
   '/_next/static/chunks/-51VFOeo.js',
   '/_next/static/chunks/-CwnivUf.js',
   '/_next/static/chunks/-uWuyeqw.js',
@@ -1475,6 +1473,8 @@ export const APP_FILE_LIST = [
   '/_next/static/css/Dd5b7GgU.css',
   '/_next/static/css/aKHY3iCh.css',
   '/_next/static/css/ixmxQfUa.css',
+  '/_next/static/d2d2ea15-4130-4883-8c49-5b1b69ec2b1f/_buildManifest.js',
+  '/_next/static/d2d2ea15-4130-4883-8c49-5b1b69ec2b1f/_ssgManifest.js',
   '/_next/static/media/KaTeX_AMS-Regular.BQhdFMY1.woff2',
   '/_next/static/media/KaTeX_AMS-Regular.DMm9YOAa.woff',
   '/_next/static/media/KaTeX_AMS-Regular.DRggAlZN.ttf',
