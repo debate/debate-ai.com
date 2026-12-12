@@ -203,10 +203,11 @@ const SIDE_SURFACE: Record<EntrySide, string> = {
  * An entry the way the site names every team: a pill bordered blue (aff) or
  * red (neg) holding the school — its logo when the host has one, else its
  * name — then the debaters' last names, or the code's initials when the
- * names aren't known. With a logo the names sit on a second row under it.
- * A matched entry's rating follows the pill. The code
- * itself stays in the hover text. When the host supplies a
- * {@link TeamHoverCardComponent}, hovering the pill opens the team's stats card.
+ * names aren't known. School and debaters always sit on two rows when both
+ * are known (logo or printed school on the first row, names on the second).
+ * A matched entry's rating follows the pill. The code itself stays in the
+ * hover text. When the host supplies a {@link TeamHoverCardComponent},
+ * hovering the pill opens the team's stats card.
  */
 export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: EntrySide | null }) {
   const team = useTeamRating(query);
@@ -219,23 +220,34 @@ export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: Ent
   const printedName = query.name?.trim() && query.name.trim() !== code ? lastNames(query.name.trim()) : null;
   const debaters = team?.names || printedName || parsed?.initials || null;
   if (!school && !debaters) return <>{code}</>;
-  const stacked = Boolean(school && debaters && team?.logoSrc);
+  // School (logo or name) on the first row, debaters on the second — same
+  // layout as rankings TeamLabel, including when there is no logo.
+  const stacked = Boolean(school && debaters);
   const adjusted = team?.adjustedRating;
   const rows = stacked || Boolean(RatingBadge);
-  const content = (
+  const schoolMark = school ? (
+    team?.logoSrc ? (
+      <span className="inline-flex items-center justify-center gap-1">
+        <img src={team.logoSrc} alt="" aria-hidden title={school} height={16} className="h-4 w-auto shrink-0 object-contain" />
+        <span className="sr-only">{school}</span>
+      </span>
+    ) : (
+      <span className={stacked ? "max-w-full truncate" : "truncate"}>{school}</span>
+    )
+  ) : null;
+  const namesMark = debaters ? (
+    <span className={stacked ? "max-w-full whitespace-normal break-words font-medium" : "truncate font-medium"}>{debaters}</span>
+  ) : null;
+  const content = stacked ? (
     <>
-      {school ? (
-        team?.logoSrc ? (
-          <>
-            <img src={team.logoSrc} alt="" aria-hidden title={school} height={16} className="h-4 w-auto shrink-0 object-contain" />
-            <span className="sr-only">{school}</span>
-          </>
-        ) : (
-          <span className="truncate">{school}</span>
-        )
-      ) : null}
+      {schoolMark}
+      {namesMark}
+    </>
+  ) : (
+    <>
+      {schoolMark}
       {school && debaters ? " " : null}
-      {debaters ? <span className="truncate font-medium">{debaters}</span> : null}
+      {namesMark}
     </>
   );
   const pill = (

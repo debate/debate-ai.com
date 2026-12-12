@@ -16,7 +16,7 @@ import { Card, cn } from "../primitives";
 import { Loaded, useApi, useOptionalTournaments, useTournaments } from "../shared";
 
 /** Height of one first-round slot; every later round's slots are a multiple of it. */
-const SLOT_HEIGHT = 84;
+const SLOT_HEIGHT = 96;
 
 /**
  * One event's elimination rounds as a single bracket: the published elim
@@ -440,9 +440,9 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
               <div
                 key={entry.id}
                 data-winner={won ? "" : undefined}
-                className={cn("flex min-w-0 items-center gap-1.5 px-2 py-1", decided && !won && "opacity-55", won && "font-semibold")}
+                className={cn("flex min-w-0 items-center gap-1.5 px-2 py-1.5", decided && !won && "opacity-55", won && "font-semibold")}
               >
-                <span className="min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 overflow-hidden">
                   {debate ? (
                     <EntryLabel
                       side={entry.side}
