@@ -64,7 +64,7 @@ describe("segmentation transcript", () => {
   it("explains pauses, NSDA rule lengths, prep, implied ends and confidence to the model", () => {
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("(pause 1:20)");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("1AC (8)");
-    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("FF2 (2)");
+    expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("F2 (2)");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("ARat (3)");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("8 min prep per team");
     expect(SPEECH_SEGMENTATION_SYSTEM_PROMPT).toContain("3 min prep per team");

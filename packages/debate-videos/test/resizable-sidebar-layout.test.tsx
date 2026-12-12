@@ -129,6 +129,10 @@ describe("ResizableSidebarLayout width", () => {
     expect(container.querySelector("main")!.parentElement!.className).toContain("content");
     expect(container.querySelector('[data-testid="group"]')!.className).toContain("row");
     expect(panel.props.defaultSize).toBe(SIDEBAR_DEFAULT_WIDTH);
+    // Column chrome stays denser than the old gap-4 stack so more nav rows fit.
+    const scrollColumn = aside(container).querySelector(".overflow-y-auto");
+    expect(scrollColumn?.className).toContain("gap-2");
+    expect(scrollColumn?.className.split(/\s+/)).not.toContain("gap-4");
   });
 
   it("restores the width the user last dragged to", async () => {

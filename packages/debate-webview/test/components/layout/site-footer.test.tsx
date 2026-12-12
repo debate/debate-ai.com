@@ -59,6 +59,7 @@ describe("SiteFooter", () => {
   it("omits Formats & Rules and the Glossary, which live in the docs tree", () => {
     expect(html).not.toContain(`href="/practice/rules"`);
     expect(html).not.toContain(`href="/practice/glossary"`);
+    expect(html).not.toContain(`href="/docs/debate-basics/glossary"`);
     expect(html).not.toContain("Rules &amp; Glossary");
   });
 
@@ -70,6 +71,7 @@ describe("SiteFooter", () => {
     );
     expect(links).toEqual([
       ["Introduction", "/docs"],
+      ["News &amp; Forums", "/news"],
       ["Strategy Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
       ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
@@ -84,9 +86,10 @@ describe("SiteFooter", () => {
   });
 
   it("replaces the Homepage row with Debate AI Journal after Strategy Lectures", () => {
-    // The sidebar pins Strategy Lectures then Homepage; the footer keeps
-    // Strategy Lectures and prints Homepage as Debate AI Journal.
+    // The sidebar pins News & Forums, Strategy Lectures, then Homepage;
+    // the footer keeps those and prints Homepage as Debate AI Journal.
     const learning = html.match(/<nav aria-label="Learning">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<a [^>]*href="\/news"[^>]*>[\s\S]*News &amp; Forums<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/lectures"[^>]*>[\s\S]*Strategy Lectures<\/a>/);
     expect(learning).toMatch(/<a [^>]*href="\/journal"[^>]*>[\s\S]*Debate AI Journal<\/a>/);
     expect(learning).toContain('href="/journal" target="_self"');
@@ -284,7 +287,7 @@ describe("SiteFooter", () => {
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
     // An absolute `origin + url` href is what tore the whole app down before.
-    // Round Videos is the Debates section's lead library row (`SIDEBAR_VIDEO_LINKS`).
+    // Watch Debates is the Debates section's lead library row (`SIDEBAR_VIDEO_LINKS`).
     expect(html).toContain('href="/videos/rounds"');
     expect(html).not.toContain('href="http://localhost:3000/');
   });

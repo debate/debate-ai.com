@@ -153,6 +153,17 @@ describe("SidebarIconRail flyout", () => {
     expect(flyout(container, "Debates")).not.toBeNull();
   });
 
+  it("labels the open flyout in small caps with compact row padding", async () => {
+    const container = await render();
+    await focusKeyboard(button(container, "Debates"));
+    const menu = flyout(container, "Debates")!;
+    const label = menu.querySelector("p");
+    expect(label?.textContent).toBe("Debates");
+    expect(label?.className).toContain("[font-variant:small-caps]");
+    expect(menu.querySelector("a")?.className).toMatch(/py-1/);
+    expect(menu.querySelector("a")?.className).not.toMatch(/py-1\.5/);
+  });
+
   it("closes on Escape and hands focus back to the icon", async () => {
     const container = await render();
     await focusKeyboard(button(container, "Debates"));
