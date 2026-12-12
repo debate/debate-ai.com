@@ -5,9 +5,9 @@
  * its simulation is stable across renders, and it compares against the
  * recorded decision. A team no ranking names plays as a stand-in, and a
  * past college round uses debatedata's table. Also pins that Team rankings
- * (section) and the watch-bar chrome (predicted winner name + rounded %) show
- * it whenever either team is ranked. Details lives in the toolbar via
- * WatchMatchupBarProvider.
+ * (section) and the watch-bar chrome (rounded % under the favored Aff/Neg
+ * box, no full team name) show it whenever either team is ranked. Details
+ * lives in the toolbar via WatchMatchupBarProvider.
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -230,17 +230,14 @@ describe("WatchTeamStats", () => {
     expect(renderToStaticMarkup(createElement(WatchTeamStats, { video: none }))).toBe("");
   });
 
-  it("puts the predicted winner name and a rounded percent in the watch-bar chrome", async () => {
+  it("keeps the closed bar chrome free of the sim card and team-name chip", async () => {
     const { WatchTeamStats } = await loadWatchTeamStats();
     const html = renderToStaticMarkup(createElement(WatchTeamStats, { video: round, presentation: "bar" }));
-    expect(html).toContain('data-testid="watch-matchup-chrome"');
-    expect(html).toContain('data-testid="watch-predicted-winner"');
-    expect(html).toContain('data-testid="watch-predicted-pct"');
-    // Team name is primary; no long "Predicted: … (Aff) 62.5%" string.
+    // No separate predicted-winner name chip; % is registered for under Aff/Neg.
+    expect(html).not.toContain('data-testid="watch-predicted-winner"');
+    expect(html).not.toContain('data-testid="watch-matchup-chrome"');
     expect(html).not.toContain("Predicted:");
     expect(html).not.toContain("(Aff)");
-    expect(html).toMatch(/\d{1,3}%/);
-    expect(html).not.toMatch(/\d+\.\d%/);
     // Details moved to the toolbar (WatchMatchupDetailsButton), not inline.
     expect(html).not.toContain('data-testid="watch-matchup-details"');
     // Full sim + team cards stay out of the closed chrome (open in the modal).
@@ -252,6 +249,45 @@ describe("WatchTeamStats", () => {
   afterEach(async () => {
     await barView?.unmount();
     barView = null;
+  });
+
+  it("puts only a rounded percent under the favored team's Aff/Neg box", async () => {
+    const { WatchTeamStats } = await loadWatchTeamStats();
+    const {
+      WatchMatchupBarProvider,
+      WatchMatchupDetailsButton,
+      WatchPredictedWinPct,
+    } = await import("../src/components/videos/watch/WatchMatchupBarContext");
+
+    // Mirror the watch header: % slots under each side, then stats registration.
+    barView = await mount(
+      createElement(
+        WatchMatchupBarProvider,
+        null,
+        createElement("div", { "data-testid": "aff-box" }, createElement(WatchPredictedWinPct, { side: "aff" })),
+        createElement("div", { "data-testid": "neg-box" }, createElement(WatchPredictedWinPct, { side: "neg" })),
+        createElement(WatchTeamStats, { video: round, presentation: "bar" }),
+        createElement(WatchMatchupDetailsButton),
+      ),
+    );
+
+    const pct = barView.container.querySelector('[data-testid="watch-predicted-pct"]');
+    expect(pct).toBeTruthy();
+    expect(pct?.textContent).toMatch(/^\d{1,3}%$/);
+    expect(pct?.textContent).not.toMatch(/\d+\.\d%/);
+    // Stronger Aff is the favorite — % lives under Aff, not Neg, and no team name.
+    expect(pct?.getAttribute("data-side")).toBe("aff");
+    expect(barView.container.querySelector('[data-testid="aff-box"] [data-testid="watch-predicted-pct"]')).toBe(
+      pct,
+    );
+    expect(barView.container.querySelector('[data-testid="neg-box"] [data-testid="watch-predicted-pct"]')).toBeNull();
+    expect(barView.container.querySelector('[data-testid="watch-predicted-winner"]')).toBeNull();
+    expect(barView.container.textContent).not.toContain("Harker Lee");
+    expect(barView.container.textContent).not.toContain("Too close to call");
+
+    const details = barView.container.querySelector('[data-testid="watch-matchup-details"]');
+    expect(details).toBeTruthy();
+    expect(details?.getAttribute("aria-label")).toBe("Details");
   });
 
   it("registers a Details control for the watch toolbar button strip", async () => {
@@ -272,8 +308,6 @@ describe("WatchTeamStats", () => {
     const details = barView.container.querySelector('[data-testid="watch-matchup-details"]');
     expect(details).toBeTruthy();
     expect(details?.getAttribute("aria-label")).toBe("Details");
-    expect(barView.container.querySelector('[data-testid="watch-predicted-winner"]')).toBeTruthy();
-    expect(barView.container.querySelector('[data-testid="watch-predicted-pct"]')).toBeTruthy();
   });
 
   it("puts a college team's mascot on top of its card", async () => {
