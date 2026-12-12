@@ -95,8 +95,8 @@ export const AUDIO_SPLIT_TEMPLATES: Record<AudioSplitFormat, AudioSplitTemplate>
       { name: "S1", minutes: 3 },
       { name: "S2", minutes: 3 },
       { name: "CF3", minutes: 3 },
-      { name: "FF1", minutes: 2 },
-      { name: "FF2", minutes: 2 },
+      { name: "F1", minutes: 2 },
+      { name: "F2", minutes: 2 },
     ],
   },
 };
