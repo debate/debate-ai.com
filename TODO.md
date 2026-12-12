@@ -1,3 +1,39 @@
+# Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the last open piece of the 2026-12-07 i follow-up "`/practice/debates` (several lists: online challenges, drill
+sets, practice profiles, judge pool) still has no header download". PR #2869 put the practice profile and judge pool
+listing in Download everything, so every list that page keeps in SQL now has an exporter; one file can hold all of
+them. (Tracker sync: #2869, #2870 and #2871 have merged; no PRs were open.)
+
+- [ ] **Practice Debates downloads everything its tabs keep** (branch `claude/gifted-babbage-y0o9z9`, PR #2873,
+      started 2026-12-12)
+      - Goal: a signed-in debater can download their drill sets, online debates, topic notes, rebuttal drills, partner
+        profile and judge pool listing from the Practice Debates header, as one file.
+      - Scope: new `exportOwnPracticeDebates` and `PRACTICE_DEBATES_PARTS` in `saved-data-items.ts` (Export all's shape
+        with only those lists, each identical to Export all's; owner-only; cut-off lists flagged). `GET
+        /api/settings/saved-data?export=practiceDebates`. `TOOL_EXPORT_MODES` links `/practice/debates` (every tab).
+        `saved-data-tool-storage.test.ts` fails if a SQL list of that page is left out of the file.
+      - Non-goals: new exporters for `practice_challenges`, topic signups / squads, rebuttal redos or judge hire
+        requests (in no download today, see follow-up); restoring anything but drill sets; contacts; the file market.
+      - [x] Acceptance: signed in, the Practice Debates header links `?export=practiceDebates` as a `download`; the
+            file holds only the caller's lists, matches Download everything's, flags cut-off lists, and someone with
+            nothing saved still gets a file; signed out, 401; Restore brings the drill sets back and leaves the rest.
+      - [x] Tests: new `saved-practice-debates.test.ts` (6: owner scope, parts, same as Export all, cut-off, empty,
+            Restore), new `settings-saved-data-practice-debates-export-route.test.ts` (3), `tool-data-export.test.ts`
+            (1 new, 1 updated), `tool-data-download-link.test.tsx` (1 new, 1 updated), `saved-data-tool-storage.test.ts`
+            (accepts the mode only when it carries every SQL list of the page). The predictions route test's
+            `TOOL_EXPORT_MODES` case now covers `/practice/debates` too.
+      - [x] Docs: `features/app-ui.mdx` (Privacy: Download one tool's data), dev-docs `packages/debate-webview.mdx`
+            ("Tool page downloads" and Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31775 passed, 0 failed (2447 files). No lint script is configured.
+      - [ ] PR review.
+- [ ] Follow-up: open practice challenges (`practice_challenges`), topic signups and squads (`topic_signups`,
+      `topic_squads`, `topic_squad_members`), rebuttal redos (`rebuttal_redos`) and judge hire requests
+      (`judge_hire_requests`) are user-linked rows in no download. Most involve two accounts per row, so each needs a
+      call on which fields are the caller's (as online debates and rebuttal drills export only the caller's seat).
+
 # Account data & tool integration (scheduled run, 2026-12-12 g, notifications download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,8 +43,8 @@ Takes the notifications part of the 2026-12-07 i follow-up "contacts, notificati
 Contacts (blocks need a product call) and the file market (what of a sale is the buyer's) stay out. (Tracker sync:
 #2870 has merged; #2869, open, owns `/practice/debates`, so this run stays out of its lines.)
 
-- [ ] **Notifications downloads your account notifications** (branch `claude/gifted-babbage-7aecro`, PR #2871, started
-      2026-12-12)
+- [x] **Notifications downloads your account notifications** (branch `claude/gifted-babbage-7aecro`, PR #2871, started
+      2026-12-12, merged 2026-12-12 as `d51202aa`)
       - Goal: a signed-in user can download every notification their account has from the Notifications header, and
         Download everything holds the same list.
       - Scope: new `apps/debate-web/lib/saved-data/saved-notifications.ts` (`exportOwnNotificationRows`,
@@ -32,7 +68,7 @@ Contacts (blocks need a product call) and the file market (what of a sale is the
             ("Tool page downloads" and Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31751 passed, 0 failed (2444 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2871).
 
 # Account data & tool integration (scheduled run, 2026-12-12 f, prediction markets download)
 
@@ -44,8 +80,8 @@ user, yet `prediction_wallets` / `prediction_bets` were in no download at all, w
 slice and the Export all `moreSavedWork` lines, so this run adds predictions as their own top-level part and stays out
 of those lines and of the 2026-12-12 d entry, which #2869 marks merged.)
 
-- [ ] **Prediction Markets downloads your points and bets** (branch `claude/gifted-babbage-0dpz0d`, PR #2870,
-      started 2026-12-12)
+- [x] **Prediction Markets downloads your points and bets** (branch `claude/gifted-babbage-0dpz0d`, PR #2870,
+      started 2026-12-12, merged 2026-12-12 as `3ebf5c60`)
       - Goal: a signed-in bettor can download their play-money balance and every bet (market, pick, stake, payout) from
         the Prediction Markets header, and Download everything holds the same data.
       - Scope: new `apps/debate-web/lib/saved-data/saved-predictions.ts` (`exportOwnPredictionRows`,
@@ -69,7 +105,7 @@ of those lines and of the 2026-12-12 d entry, which #2869 marks merged.)
             Markets: Good to know), dev-docs `packages/debate-webview.mdx` ("Tool page downloads" and Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured.
       - [x] `bun run coverage` (after `git submodule update --init`): 31737 passed, 0 failed (2442 files).
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2870).
 - [ ] Follow-up: the file market (`wallets`, purchases, listings) has no header download or Export all part; the usd
       bets in the predictions file debit that balance. Needs an exporter and a call on what of a sale belongs to the buyer.
 
@@ -247,7 +283,8 @@ have no single-table export to link". Both tools keep exactly one SQL work kind 
 - [ ] Follow-up: contacts, notifications, predictions, the file market and `/practice/debates` (several lists:
       online challenges, drill sets, practice profiles, judge pool) still have no header download; each needs an
       exporter (or a multi-list file) first, and contacts / blocks may need a product call on what belongs in a file.
-      (Predictions: PR #2870, merged; notifications: the 2026-12-12 g entry; `/practice/debates`: PR #2869.)
+      (Predictions: PR #2870; notifications: PR #2871; `/practice/debates`: Download everything by PR #2869, its header
+      download in the 2026-12-12 h entry. Contacts and the file market remain.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h, per-tool downloads)
 
