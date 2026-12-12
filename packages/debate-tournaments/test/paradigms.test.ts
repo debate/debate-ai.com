@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { parseClassicParadigmPage, readJudgeRecord, readParadigmDetails, summarizeJudgeRecord, type JudgeRecordRow } from "../src/paradigms";
+import { paradigmExcerpt, parseClassicParadigmPage, readJudgeRecord, readParadigmDetails, summarizeJudgeRecord, type JudgeRecordRow } from "../src/paradigms";
 import { fetchTabroomJudge, sanitizeParadigmHtml, searchTabroomParadigms, tabroomCookie } from "../src/paradigms-server";
 
 const page = readFileSync(new URL("./fixtures/classic-paradigm.html", import.meta.url), "utf8");
@@ -22,8 +22,30 @@ const row = (vote: string, panelVote: string, record: string, event = "VPF"): Ju
 describe("judging records", () => {
   it("tallies sides, panels and squirrels", () => {
     const summary = summarizeJudgeRecord([row("Pro", "Pro", "1-0"), row("Con", "Pro", "2-1", "VCX"), row("Con", "Con", "1-2"), row("Pro", "Con", "1-2")]);
-    expect(summary).toMatchObject({ rounds: 4, affVotes: 2, negVotes: 2, panels: 3, squirrels: 2 });
+    expect(summary).toMatchObject({
+      rounds: 4,
+      affVotes: 2,
+      negVotes: 2,
+      panels: 3,
+      squirrels: 2,
+      yearsJudging: { years: 1, from: 2025, to: 2025 },
+    });
     expect(summary.events[0]).toEqual({ event: "VPF", rounds: 3 });
+  });
+
+  it("spans years judging across dated rounds and excerpts paradigm HTML", () => {
+    const summary = summarizeJudgeRecord([
+      { ...row("Pro", "Pro", "1-0"), roundDate: "2020-01-01" },
+      { ...row("Con", "Con", "1-0"), roundDate: "2025-11-01" },
+    ]);
+    expect(summary.yearsJudging).toEqual({ years: 6, from: 2020, to: 2025 });
+    expect(
+      paradigmExcerpt({
+        paradigmHtml: "<p>Tech over truth.</p><script>x</script><p>Theory is fine for days and days of reading this paradigm text until it truncates.</p>",
+        paradigmText: null,
+        ownParadigm: null,
+      }, 40),
+    ).toMatch(/Tech over truth/);
   });
 
   it("reads the API's record and paradigm bodies, ignoring junk", () => {

@@ -17,7 +17,9 @@ Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see
 `src/ui/enrichment.tsx`): the site passes rankings matches, a Tabroom paradigm search and its
 judge paradigm cache, so entries show logo, last names and rating and every judge opens a
-dialog with their paradigm and voting record. The tournament **results hub**
+compact hover card (`JudgeLookupCard`: Aff/Neg split, years judging, paradigm excerpt,
+recent rounds) plus a full dialog with their paradigm and voting record. The tournament
+**results hub**
 (`ResultsPage`) loads each event's Final Places set (via `pickResultSets` /
 `TopElimPlaces` in `src/ui/final-places.tsx`) and shows champion through semis
 above that division's sheet links. The elimination bracket's **Prediction** control
@@ -29,15 +31,18 @@ paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) read
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
 `/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The upcoming list's
-sticky toolbar includes a **Judge** dropdown (`TournamentJudgeMenu`) of classic Tabroom
-judging and account pages; History and Offer Hired Judging append `person_id` from
+sticky toolbar includes a **Judges** dropdown (`TournamentJudgeMenu`) with in-menu Judge
+Lookup (name → `/api/judge-paradigms`) plus classic Tabroom judging and account pages;
+History and Offer Hired Judging append `person_id` from
 `GET /api/judge-paradigms/me` when the account has linked a Tabroom judge. The package itself still
 depends on no other `debate-*` package.
 
 Known gaps: Prediction uses a site-scale Elo logistic (not full Glicko-2 deviations or side
 effects from `@debate-ai/rankings`), and finishing places within the same exit round are broken
-by rating rather than a full place market. The Judge menu only knows `person_id` from the
-linked own-paradigm claim, not from a Tabroom session cookie on this site.
+by rating rather than a full place market. Compact Judge Lookup does not yet include
+speaker-point distributions (Tabroom's public paradigm/record APIs omit speaks). The Judges
+menu only knows `person_id` from the linked own-paradigm claim, not from a Tabroom session
+cookie on this site.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 

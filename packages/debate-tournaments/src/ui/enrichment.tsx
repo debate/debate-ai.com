@@ -17,6 +17,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type Compo
 import type { JudgeProfile } from "../paradigms";
 import type { TournamentSource } from "./client";
 import { FramedOverlay } from "./FramedOverlay";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
+import { JudgeLookupCard } from "./JudgeLookupCard";
 import { JudgeProfileView } from "./JudgeProfileView";
 import { useOptionalTournaments } from "./shared";
 
@@ -326,15 +328,15 @@ export interface JudgeProfileQuery {
 export type JudgeProfileLookup = (query: JudgeProfileQuery) => Promise<JudgeProfile | null>;
 
 /**
- * Loads the profile the judge dialog shows: a hosted tournament's judge from
- * this site's own Tabroom API, any other judge through the host's lookup.
- * `undefined` while loading, `null` when there is nothing.
+ * Loads the profile the judge dialog / hover card shows: a hosted tournament's
+ * judge from this site's own Tabroom API, any other judge through the host's
+ * lookup. `undefined` while loading, `null` when there is nothing.
  */
-function useJudgeProfile(open: boolean, query: JudgeProfileQuery, source: TournamentSource): JudgeProfile | null | undefined {
+function useJudgeProfile(active: boolean, query: JudgeProfileQuery, source: TournamentSource): JudgeProfile | null | undefined {
   const ctx = useOptionalTournaments();
   const hosted = source === "hosted" && query.personId && ctx ? ctx.client : null;
   const lookup = ctx?.lookupJudgeProfile;
-  const key = open ? JSON.stringify([source, query.personId, query.first, query.last]) : null;
+  const key = active ? JSON.stringify([source, query.personId, query.first, query.last]) : null;
   const [result, setResult] = useState<{ key: string; value: JudgeProfile | null } | null>(null);
   useEffect(() => {
     if (key === null) return;
@@ -389,6 +391,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
   const ctx = useOptionalTournaments();
   const found = useJudgeParadigm(judge);
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const name = [judge.first, judge.last].filter(Boolean).join(" ");
   const first = judge.first?.trim() ?? "";
@@ -399,7 +402,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
   const personId = hostedId ? null : found;
   const canLoad = Boolean(hostedId) || Boolean(ctx?.lookupJudgeProfile && (personId || (first && last)));
   const profile = useJudgeProfile(
-    open && canLoad,
+    (open || hovered) && canLoad,
     { personId: hostedId ?? personId, first, last },
     hostedId ? "hosted" : "tabroom",
   );
@@ -407,29 +410,44 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
   const url = personId ? tabroomParadigmUrl(personId) : null;
   const className = "cursor-pointer underline decoration-dotted underline-offset-2 hover:text-primary";
   const title = `${name}'s paradigm and voting record`;
+  const trigger = url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={title}
+      className={className}
+      data-judge=""
+      onClick={(event) => {
+        // Modified clicks keep their usual meaning (a new tab or window).
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        setOpen(true);
+      }}
+    >
+      {name}
+    </a>
+  ) : (
+    <button type="button" title={title} className={className} data-judge="" onClick={() => setOpen(true)}>
+      {name}
+    </button>
+  );
   return (
     <>
-      {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={title}
-          className={className}
-          data-judge=""
-          onClick={(event) => {
-            // Modified clicks keep their usual meaning (a new tab or window).
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-            event.preventDefault();
-            setOpen(true);
-          }}
-        >
-          {name}
-        </a>
+      {canLoad ? (
+        <HoverCard openDelay={200} closeDelay={100} onOpenChange={setHovered}>
+          <HoverCardTrigger asChild>{trigger}</HoverCardTrigger>
+          <HoverCardContent
+            align="start"
+            sideOffset={6}
+            className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden p-0"
+            data-judge-lookup-popover=""
+          >
+            <JudgeLookupCard name={name} profile={profile} tabroomUrl={url} />
+          </HoverCardContent>
+        </HoverCard>
       ) : (
-        <button type="button" title={title} className={className} data-judge="" onClick={() => setOpen(true)}>
-          {name}
-        </button>
+        trigger
       )}
       <FramedOverlay
         open={open}

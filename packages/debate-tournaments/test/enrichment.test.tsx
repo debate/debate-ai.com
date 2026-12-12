@@ -182,6 +182,14 @@ describe("judge dialog", () => {
     expect(document.body.textContent).toContain("Glenbrooks");
   });
 
+  it("wraps named judges in a hover-card trigger for compact lookup", async () => {
+    const lookupJudgeProfile = vi.fn(async (query: { personId: number | null }) => (query.personId === 777 ? profile : null));
+    const el = await render(<Schematic round={round} />, context({ lookupJudgeProfile }));
+    const sam = [...el.querySelectorAll<HTMLElement>("[data-judge]")].find((node) => node.textContent === "Sam Lee")!;
+    // Radix HoverCard.Root is context-only; asChild merges the trigger slot onto the name control.
+    expect(sam.getAttribute("data-slot")).toBe("hover-card-trigger");
+  });
+
   it("looks a judge without an id up by name and says when nothing is found", async () => {
     const lookupJudgeProfile = vi.fn(async () => null);
     const el = await render(<Schematic round={round} />, context({ lookupJudgeProfile }));
