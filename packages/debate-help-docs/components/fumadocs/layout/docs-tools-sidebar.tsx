@@ -13,6 +13,10 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "../../../lib/utils"
+import {
+  containSidebarWheel,
+  openDocsToolsSidebarPanel,
+} from "./docs-tools-sidebar-scroll"
 
 /** Element under the topbar button grid that open tool panels portal into. */
 export const DOCS_TOOLS_SIDEBAR_ID = "docs-tools-sidebar"
@@ -79,8 +83,20 @@ export function useDocsToolsPanelEscape(
 
 /** Empty host the open panel portals into (under the topbar buttons). */
 export function DocsToolsSidebarHost({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const host = ref.current
+    if (!host) return
+    // Wheel over the host (or its portaled panel) must scroll the panel, not
+    // the article — even when the event lands on chrome that is not the
+    // overflow element itself.
+    return containSidebarWheel(host, () => openDocsToolsSidebarPanel(host))
+  }, [])
+
   return (
     <div
+      ref={ref}
       id={DOCS_TOOLS_SIDEBAR_ID}
       className={cn("docs-tools-sidebar", className)}
       data-docs-tools-sidebar=""
@@ -112,15 +128,27 @@ export function DocsToolsSidebarPanel({
   dataAttrs?: Record<string, string | undefined>
 }) {
   const [host, setHost] = useState<HTMLElement | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setHost(document.getElementById(DOCS_TOOLS_SIDEBAR_ID))
   }, [open, keepMounted])
 
+  useEffect(() => {
+    if (!open) return
+    const panel = panelRef.current
+    if (!panel) return
+    // Portaled panels are covered by the host listener; in-flow panels
+    // (Shared Cites rail, tests without a host) need their own.
+    if (host?.contains(panel)) return
+    return containSidebarWheel(panel)
+  }, [open, host, keepMounted])
+
   if (!open && !keepMounted) return null
 
   const panel = (
     <div
+      ref={panelRef}
       role={role}
       aria-label={label}
       hidden={!open}

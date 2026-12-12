@@ -76,8 +76,14 @@ export interface SchoolEliteResponse extends EliteSchoolsChart {
   last3From?: number;
 }
 
-/** How many programs the all-time Schools list shows per event. */
-export const HS_ALL_TIME_SCHOOLS = 100;
+/**
+ * Soft default when a caller asks to limit a span list. Span builders return
+ * every program that scored in the window unless `count` is passed — school
+ * pages and the Greatest lists need the full field (Policy/LD/PF each have
+ * hundreds of programs), not a top-100 cut that left LD/PF tiles saying
+ * "no results" for schools past the cap.
+ */
+export const HS_ALL_TIME_SCHOOLS = Number.POSITIVE_INFINITY;
 
 /** One program in an event's all-time Schools list. */
 export interface HsAllTimeSchool {
@@ -332,7 +338,7 @@ function buildHsSpanSchools(
   lastYear: number,
   span: HsSchoolSpan,
   {
-    count = HS_ALL_TIME_SCHOOLS,
+    count,
     decadeFrom,
     last3From,
     records = bundledHsProgramRecords(),
@@ -351,31 +357,31 @@ function buildHsSpanSchools(
       : span === "last3" && last3From !== undefined
         ? last3From
         : -Infinity;
-  return [...ranks]
+  const ranked = [...ranks]
     .flatMap(([key, own]) => {
       const rank = span === "decade" ? own.decade : span === "last3" ? own.last3 : own.allTime;
       return rank ? ([[key, rank]] as const) : [];
     })
-    .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]))
-    .slice(0, count)
-    .map(([key, rank]) => {
-      const record = byKey.get(key) ?? null;
-      const momentum = momentumByKey.get(key);
-      return {
-        rank: rank.rank,
-        school: displayName(key, record),
-        handle: key.startsWith("toc:") ? undefined : key,
-        score: rank.score,
-        titles: (record?.results ?? []).filter(
-          (r) =>
-            r.event === event &&
-            r.year >= titleFrom &&
-            r.year <= lastYear &&
-            (r.place === "Champion" || r.place === "Co-champion"),
-        ).length,
-        ...(momentum ? { momentum } : {}),
-      };
-    });
+    .sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0]));
+  const limited = count === undefined ? ranked : ranked.slice(0, count);
+  return limited.map(([key, rank]) => {
+    const record = byKey.get(key) ?? null;
+    const momentum = momentumByKey.get(key);
+    return {
+      rank: rank.rank,
+      school: displayName(key, record),
+      handle: key.startsWith("toc:") ? undefined : key,
+      score: rank.score,
+      titles: (record?.results ?? []).filter(
+        (r) =>
+          r.event === event &&
+          r.year >= titleFrom &&
+          r.year <= lastYear &&
+          (r.place === "Champion" || r.place === "Co-champion"),
+      ).length,
+      ...(momentum ? { momentum } : {}),
+    };
+  });
 }
 
 /**
@@ -387,7 +393,7 @@ export function buildHsAllTimeSchools(
   rows: readonly SchoolSeasonPoints[],
   event: SchoolSeasonEvent,
   lastYear: number,
-  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+  { count, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
   return buildHsSpanSchools(rows, event, lastYear, "allTime", { count, records });
 }
@@ -402,7 +408,7 @@ export function buildHsDecadeSchools(
   event: SchoolSeasonEvent,
   lastYear: number,
   decadeFrom: number,
-  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+  { count, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
   return buildHsSpanSchools(rows, event, lastYear, "decade", { count, decadeFrom, records });
 }
@@ -417,7 +423,7 @@ export function buildHsLast3Schools(
   event: SchoolSeasonEvent,
   lastYear: number,
   last3From: number,
-  { count = HS_ALL_TIME_SCHOOLS, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
+  { count, records = bundledHsProgramRecords() }: { count?: number; records?: TocSchoolRecord[] } = {},
 ): HsAllTimeSchool[] {
   return buildHsSpanSchools(rows, event, lastYear, "last3", { count, last3From, records });
 }
@@ -430,7 +436,8 @@ const loads = new Map<SchoolSeasonEvent, Promise<SchoolEliteResponse>>();
  * when the chart followed fewer schools or seasons are never served again.
  */
 export function schoolEliteUrl(event: SchoolSeasonEvent): string {
-  return `${SCHOOL_ELITE_PATH}?event=${encodeURIComponent(event)}&top=${HS_ELITE_COUNT}&years=${HS_ELITE_RANK_SEASONS}`;
+  // `list=all` busts CDN copies cached when allTime/decade/last3 were top-100 only.
+  return `${SCHOOL_ELITE_PATH}?event=${encodeURIComponent(event)}&top=${HS_ELITE_COUNT}&years=${HS_ELITE_RANK_SEASONS}&list=all`;
 }
 
 /** One event's chart from {@link SCHOOL_ELITE_PATH}, loaded once per page. */

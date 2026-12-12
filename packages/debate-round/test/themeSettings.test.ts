@@ -103,8 +103,8 @@ describe("DEFAULT_THEME_SETTINGS", () => {
     expect(isValidThemeMode(DEFAULT_THEME_SETTINGS.themeMode)).toBe(true);
   });
 
-  it("defaults guests to the New York colour theme", () => {
-    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("new-york");
+  it("defaults guests to the Nature colour theme", () => {
+    expect(DEFAULT_THEME_SETTINGS.colorTheme).toBe("nature");
     expect(DEFAULT_THEME_SETTINGS.themeMode).toBe("light");
   });
 });
