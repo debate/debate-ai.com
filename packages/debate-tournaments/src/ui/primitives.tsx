@@ -180,3 +180,30 @@ export function tabsTriggerClass(active: boolean): string {
     active ? "bg-background text-foreground shadow-sm dark:border-input dark:bg-input/30" : "text-foreground/70 hover:text-foreground",
   );
 }
+
+/** shadcn Progress: a thin determinate bar (`value` 0–100). */
+export function Progress({
+  value = 0,
+  className,
+  indicatorClassName,
+  ...props
+}: ComponentProps<"div"> & { value?: number; indicatorClassName?: string }) {
+  const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+  return (
+    <div
+      data-slot="progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped)}
+      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-primary/20", className)}
+      {...props}
+    >
+      <div
+        data-slot="progress-indicator"
+        className={cn("h-full w-full flex-1 bg-primary transition-all", indicatorClassName)}
+        style={{ transform: `translateX(-${100 - clamped}%)` }}
+      />
+    </div>
+  );
+}

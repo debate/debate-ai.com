@@ -89,6 +89,19 @@ export interface JudgeRecordSummary {
   events: Array<{ event: string; rounds: number }>;
   /** The most recent tournament judged, if any. */
   latest: { name: string; date: string } | null;
+  /**
+   * Calendar years spanned by the record (inclusive), from the earliest and
+   * latest `roundDate`. `null` when no dated rounds exist.
+   */
+  yearsJudging: { years: number; from: number; to: number } | null;
+}
+
+/** Four-digit year from an ISO (or Tabroom) date string; `null` when unreadable. */
+function yearOf(value: string): number | null {
+  const match = /^(\d{4})/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  return year >= 1990 && year <= 2100 ? year : null;
 }
 
 /** Ballots on a panel from its `"aff-neg"` record; `null` when unreadable. */
@@ -118,6 +131,14 @@ export function summarizeJudgeRecord(rows: readonly JudgeRecordRow[]): JudgeReco
     events.set(event, (events.get(event) ?? 0) + 1);
   }
   const latest = rows.reduce<JudgeRecordRow | null>((best, row) => (!best || row.roundDate > best.roundDate ? row : best), null);
+  let fromYear: number | null = null;
+  let toYear: number | null = null;
+  for (const row of rows) {
+    const year = yearOf(row.roundDate);
+    if (year == null) continue;
+    if (fromYear == null || year < fromYear) fromYear = year;
+    if (toYear == null || year > toYear) toYear = year;
+  }
   return {
     rounds: rows.length,
     affVotes,
@@ -126,7 +147,34 @@ export function summarizeJudgeRecord(rows: readonly JudgeRecordRow[]): JudgeReco
     squirrels,
     events: [...events].map(([event, rounds]) => ({ event, rounds })).sort((a, b) => b.rounds - a.rounds || a.event.localeCompare(b.event)),
     latest: latest ? { name: latest.Tourn.name, date: latest.roundDate } : null,
+    yearsJudging:
+      fromYear != null && toYear != null
+        ? { years: toYear - fromYear + 1, from: fromYear, to: toYear }
+        : null,
   };
+}
+
+/** Plain-text excerpt of a judge's paradigm for compact tooltips (≈220 chars). */
+export function paradigmExcerpt(profile: Pick<JudgeProfile, "paradigmHtml" | "paradigmText" | "ownParadigm">, max = 220): string | null {
+  const html = profile.ownParadigm?.html ?? profile.paradigmHtml;
+  const raw = html
+    ? html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/\s+/g, " ")
+        .trim()
+    : (profile.paradigmText ?? "").replace(/\s+/g, " ").trim();
+  if (!raw) return null;
+  if (raw.length <= max) return raw;
+  const cut = raw.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}…`;
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
