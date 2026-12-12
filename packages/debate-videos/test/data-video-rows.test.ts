@@ -267,9 +267,11 @@ describe("buildVideoRows", () => {
 describe("isRecentlyPublished", () => {
   const now = Date.parse("2026-12-12T00:00:00Z");
 
-  it("uses a one-month window", () => {
-    expect(NEW_VIDEO_WINDOW_MS).toBe(30 * 24 * 60 * 60 * 1000);
-    expect(isRecentlyPublished(publishedMsForDate("2026-11-20"), now)).toBe(true);
+  it("uses a two-week window", () => {
+    expect(NEW_VIDEO_WINDOW_MS).toBe(14 * 24 * 60 * 60 * 1000);
+    expect(isRecentlyPublished(publishedMsForDate("2026-12-01"), now)).toBe(true);
+    // 22 days ago — outside two weeks (was inside the brief 30-day window).
+    expect(isRecentlyPublished(publishedMsForDate("2026-11-20"), now)).toBe(false);
     expect(isRecentlyPublished(publishedMsForDate("2026-11-01"), now)).toBe(false);
     expect(isRecentlyPublished(0, now)).toBe(false);
   });

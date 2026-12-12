@@ -106,7 +106,7 @@ interface LecturesVideoGridViewProps {
   /** Per-category video counts shown on the quick-link cards. */
   quickLinkCounts: Record<string, number>
   /**
-   * Unwatched videos published in the last month, keyed like {@link quickLinkCounts}.
+   * Unwatched videos published in the last two weeks, keyed like {@link quickLinkCounts}.
    * Drawn as yellow number badges beside category totals.
    */
   quickLinkNewCounts?: Record<string, number>

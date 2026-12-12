@@ -332,7 +332,7 @@ describe("computeLectureCategories", () => {
     expect(labels).toHaveLength(2);
   });
 
-  it("counts videos published in the last month as newCount", () => {
+  it("counts videos published in the last two weeks as newCount", () => {
     const now = Date.parse("2026-12-12T00:00:00Z");
     const recent = row({
       id: "demo-new",
@@ -341,7 +341,7 @@ describe("computeLectureCategories", () => {
       views: 50,
       title: "Fresh demo",
     });
-    // 22 days ago — inside the month window, outside the old 2-week window.
+    // 22 days ago — outside the two-week window.
     const midMonth = row({
       id: "demo-mid",
       date: "2026-11-20",
@@ -358,7 +358,7 @@ describe("computeLectureCategories", () => {
     });
     const cards = computeLectureCategories([...ROWS, recent, midMonth, older], now);
     const demos = cards.find((c) => c.key === "demo_debates");
-    expect(demos).toMatchObject({ count: 4, newCount: 2 });
+    expect(demos).toMatchObject({ count: 4, newCount: 1 });
   });
 
   it("drops watched videos from newCount while keeping the total", () => {
