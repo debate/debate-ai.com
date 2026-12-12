@@ -59,8 +59,7 @@ export function SubscriptionSection() {
     <div data-testid="SubscriptionSection" className="space-y-4 text-sm">
       <p style={{ margin: 0, fontSize: 13, opacity: 0.75 }}>
         Debate AI meters shared AI usage per account each day (UTC). Higher plans raise AI requests, card AI analyses,
-        and card searches; Research Team also unlocks coach roster tools. Bring your own OpenRouter or Anthropic key
-        below if you prefer unlimited use on your own bill.
+        and card searches; Research Team also unlocks coach roster tools.
       </p>
 
       <div>
