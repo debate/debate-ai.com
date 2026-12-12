@@ -42,7 +42,25 @@ describe("FeaturesPanel", () => {
     expect(html).toMatch(/data-testid="features-panel"/);
     expect(html).toMatch(/class="[^"]*da-features[^"]*min-w-0[^"]*max-w-full[^"]*"/);
     // Feature ticker marquées stay clipped to the section, not the viewport.
-    expect(html).toMatch(/<section class="[^"]*overflow-hidden[^"]*py-6"/);
+    expect(html).toMatch(/<section class="[^"]*overflow-hidden[^"]*py-10"/);
+  });
+
+  it("gives major sections under the hero more vertical breathing room", () => {
+    const hero = html.match(/<section class="([^"]*overflow-hidden[^"]*)"/)?.[1] ?? "";
+    expect(hero).toContain("pb-16");
+    expect(html).toMatch(
+      /class="[^"]*mb-10[^"]*"[^>]*aria-label="Latest videos"/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*mt-4[^"]*lg:mt-8[^"]*"[^>]*data-testid="hero-layout"/,
+    );
+    expect(html).toMatch(
+      /id="showcase"[^>]*class="[^"]*pt-12[^"]*pb-24[^"]*"/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*pt-8[^"]*pb-24[^"]*"[^>]*data-testid="outcomes-promo-section"/,
+    );
+    expect(html).toMatch(/id="catalog"[^>]*class="[^"]*pt-8[^"]*pb-24[^"]*"/);
   });
 
   it("hides the videos label visually but keeps it for screen readers", () => {

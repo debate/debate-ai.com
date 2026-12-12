@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/auth/admin";
 import { getDBFromContext } from "@/lib/database/context";
+import { deleteFeedbackRecording } from "@/lib/feedback/recording-storage";
 import { deleteFeedback, ensureFeedbackTable, listFeedback } from "@/lib/feedback/store";
 
 /**
  * The admin page's Feedback tab (admins only).
  *
  * GET           — the newest submissions from the Settings footer's Feedback dialog.
- * DELETE ?id=N  — removes one submission.
+ * DELETE ?id=N  — removes one submission (and its screen recording in R2, when present).
  */
 
 export async function GET() {
@@ -25,6 +26,7 @@ export async function DELETE(request: Request) {
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "id must be a positive integer." }, { status: 400 });
   const db = await getDBFromContext();
   await ensureFeedbackTable(db);
-  await deleteFeedback(db, id);
+  const recordingKey = await deleteFeedback(db, id);
+  await deleteFeedbackRecording(recordingKey);
   return NextResponse.json({ ok: true });
 }
