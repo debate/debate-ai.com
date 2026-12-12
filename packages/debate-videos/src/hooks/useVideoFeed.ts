@@ -19,9 +19,10 @@ import {
   queryVideoIndex,
   queryVideoIndexMeta,
 } from "../state/videoIndexCache";
-import { watchedIdsClearingNewBadges } from "../state/videoWatchHistory";
+import { idsClearingNewBadges } from "../state/videoNewBadgeDismissals";
 import { useVideoIndexReady } from "./useVideoIndex";
 import { useWatchHistory } from "./useWatchHistory";
+import { useClearedNewVideoIds } from "./useVideoNewBadge";
 import type {
   LectureCategoryFacet,
   VideoFacets,
@@ -73,6 +74,11 @@ export interface VideoFeedFilters {
    * hidden video can still be found in order to unhide it.
    */
   excludeIds?: string[] | null;
+  /**
+   * Debate styles to omit from All Videos results (Hide categories). Lectures
+   * without a numeric style stay. Ignored when a single `style` filter is set.
+   */
+  excludeStyles?: DebateStyle[] | null;
   /** Page size override. */
   pageSize?: number;
   /** Whether to ask for the season/style dropdown counts. */
@@ -161,6 +167,7 @@ export function buildVideoParams(
   // must return nothing rather than everything.
   if (filters.ids) params.ids = filters.ids.join(",");
   if (filters.excludeIds?.length) params.excludeIds = filters.excludeIds.join(",");
+  if (filters.excludeStyles?.length) params.excludeStyles = filters.excludeStyles.join(",");
   if (filters.withFacets) params.facets = "1";
   params.limit = String(limit);
   params.offset = String(offset);
@@ -211,6 +218,7 @@ export function toVideoQueryParams(
     // return nothing rather than everything, exactly as the API treats it.
     ids: filters.ids ?? null,
     excludeIds: filters.excludeIds?.length ? filters.excludeIds : null,
+    excludeStyles: filters.excludeStyles?.length ? filters.excludeStyles : null,
     sort: filters.sort ?? null,
     limit,
     offset,
@@ -466,6 +474,8 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
   const [isLoading, setIsLoading] = useState(true);
   const indexReady = useVideoIndexReady();
   const watchHistory = useWatchHistory();
+  // Dismissed New badges share the category clear set with watch history.
+  const clearedNew = useClearedNewVideoIds();
 
   const suggestionParams = useMemo(() => {
     const params = new URLSearchParams();
@@ -527,9 +537,10 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
     };
   }, [suggestionParams]);
 
-  // Yellow "new" badges shrink as the viewer watches those uploads. The raw
-  // meta from `/api/videos/meta` / the index is library-wide; watch history
-  // (localStorage for guests, synced for signed-in users) clears each id.
+  // Yellow "new" badges shrink as the viewer watches those uploads or
+  // dismisses a result badge. The raw meta from `/api/videos/meta` / the index
+  // is library-wide; watch history + cleared-new (localStorage for guests,
+  // synced for signed-in users) clear each id.
   const { counts, lectureCategories } = useMemo(() => {
     const baseCounts = meta?.counts ?? EMPTY_COUNTS;
     const baseCategories = meta?.lectureCategories ?? [];
@@ -538,9 +549,9 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
       baseCounts,
       baseCategories,
       rows,
-      watchedIdsClearingNewBadges(watchHistory),
+      idsClearingNewBadges(watchHistory),
     );
-  }, [meta, indexReady, watchHistory]);
+  }, [meta, indexReady, watchHistory, clearedNew]);
 
   const suggestions = useMemo(() => meta?.suggestions ?? EMPTY_SUGGESTIONS, [meta]);
 

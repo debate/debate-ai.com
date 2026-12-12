@@ -1,0 +1,163 @@
+/**
+ * @fileoverview Library results preferences: which debate-style categories to
+ * hide from search/results listings. Kept as one JSON object so account sync
+ * can mirror it like watch preferences.
+ *
+ * @module state/videoResultsPreferences
+ */
+
+import { notifyLocalRecordChange } from "./localRecordStore";
+import { DEBATE_STYLE_ORDER, type DebateStyle } from "../types/videos";
+
+/** Where results preferences live in `localStorage`. */
+export const VIDEO_RESULTS_PREFERENCES_KEY = "debate-videos:results-preferences";
+
+/** Remembered results-listing choices. */
+export interface VideoResultsPreferences {
+  /** Debate styles the user has chosen to hide from All Videos results. */
+  hiddenStyles?: DebateStyle[];
+}
+
+/** What a viewer who never chose gets. */
+export const DEFAULT_VIDEO_RESULTS_PREFERENCES: Required<VideoResultsPreferences> = {
+  hiddenStyles: [],
+};
+
+/** Whether an untrusted value is a known {@link DebateStyle}. */
+export function isDebateStyle(value: unknown): value is DebateStyle {
+  return typeof value === "number" && (DEBATE_STYLE_ORDER as readonly number[]).includes(value);
+}
+
+/**
+ * Keeps only valid choices from an untrusted value.
+ *
+ * @param value - Parsed store or account record.
+ */
+export function sanitizeVideoResultsPreferences(value: unknown): VideoResultsPreferences {
+  if (typeof value !== "object" || value === null) return {};
+  const record = value as Record<string, unknown>;
+  const styles = Array.isArray(record.hiddenStyles)
+    ? record.hiddenStyles.filter(isDebateStyle)
+    : undefined;
+  const out: VideoResultsPreferences = {};
+  if (styles && styles.length) {
+    out.hiddenStyles = [...new Set(styles)] as DebateStyle[];
+  }
+  return out;
+}
+
+/** Cached snapshot for `useSyncExternalStore` — must be referentially stable. */
+let cachedPreferences: Required<VideoResultsPreferences> | null = null;
+
+/** Reads the stored preferences, falling back to defaults on any failure. */
+export function readVideoResultsPreferences(): Required<VideoResultsPreferences> {
+  if (cachedPreferences) return cachedPreferences;
+  if (typeof localStorage === "undefined") {
+    cachedPreferences = { ...DEFAULT_VIDEO_RESULTS_PREFERENCES };
+    return cachedPreferences;
+  }
+  try {
+    const raw = localStorage.getItem(VIDEO_RESULTS_PREFERENCES_KEY);
+    if (!raw) {
+      cachedPreferences = { ...DEFAULT_VIDEO_RESULTS_PREFERENCES };
+      return cachedPreferences;
+    }
+    const sanitized = sanitizeVideoResultsPreferences(JSON.parse(raw));
+    cachedPreferences = {
+      hiddenStyles: sanitized.hiddenStyles ?? [],
+    };
+    return cachedPreferences;
+  } catch {
+    cachedPreferences = { ...DEFAULT_VIDEO_RESULTS_PREFERENCES };
+    return cachedPreferences;
+  }
+}
+
+/**
+ * Writes preferences and notifies this tab's listeners.
+ *
+ * @param next - Full preferences to store.
+ */
+export function writeVideoResultsPreferences(next: VideoResultsPreferences): void {
+  const sanitized = sanitizeVideoResultsPreferences(next);
+  cachedPreferences = {
+    hiddenStyles: sanitized.hiddenStyles ?? [],
+  };
+  const value = JSON.stringify(sanitized);
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.setItem(VIDEO_RESULTS_PREFERENCES_KEY, value);
+    } catch {
+      // Quota / private mode: keep the in-memory write via the notify below.
+    }
+  }
+  notifyLocalRecordChange(VIDEO_RESULTS_PREFERENCES_KEY, value);
+  for (const listener of listeners) listener();
+}
+
+/** Drops the cached snapshot so the next read re-parses storage (tests). */
+export function resetVideoResultsPreferencesCache(): void {
+  cachedPreferences = null;
+}
+
+/** Hidden debate styles as a Set. */
+export function hiddenStyleSet(
+  prefs: VideoResultsPreferences = readVideoResultsPreferences(),
+): Set<DebateStyle> {
+  return new Set(prefs.hiddenStyles ?? []);
+}
+
+/**
+ * Toggles whether a debate style is hidden from results.
+ *
+ * @param style - Style to hide or show.
+ * @param hidden - When true, hide it.
+ */
+export function setStyleHidden(style: DebateStyle, hidden: boolean): Required<VideoResultsPreferences> {
+  const current = readVideoResultsPreferences();
+  const set = new Set(current.hiddenStyles);
+  if (hidden) set.add(style);
+  else set.delete(style);
+  const next: Required<VideoResultsPreferences> = {
+    hiddenStyles: DEBATE_STYLE_ORDER.filter((s) => set.has(s)),
+  };
+  writeVideoResultsPreferences(next);
+  return next;
+}
+
+/** Restores every results preference to its default. */
+export function resetVideoResultsPreferences(): Required<VideoResultsPreferences> {
+  writeVideoResultsPreferences({ ...DEFAULT_VIDEO_RESULTS_PREFERENCES });
+  return { ...DEFAULT_VIDEO_RESULTS_PREFERENCES };
+}
+
+const listeners = new Set<() => void>();
+let storageBound = false;
+
+function invalidatePreferencesCache(): void {
+  cachedPreferences = null;
+  for (const listener of listeners) listener();
+}
+
+function ensureStorageBound(): void {
+  if (storageBound || typeof window === "undefined") return;
+  storageBound = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === VIDEO_RESULTS_PREFERENCES_KEY) {
+      invalidatePreferencesCache();
+    }
+  });
+}
+
+/**
+ * Subscribes to preference changes.
+ *
+ * @param listener - Called after any change.
+ */
+export function subscribeToVideoResultsPreferences(listener: () => void): () => void {
+  ensureStorageBound();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}

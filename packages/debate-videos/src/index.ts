@@ -15,6 +15,30 @@ export {
   type VideoReport,
 } from "./state/videoLibrary";
 export {
+  VIDEO_CLEARED_NEW_KEY,
+  clearAllNewBadgeDismissals,
+  clearNewBadgeForVideo,
+  clearNewBadgesForVideos,
+  clearedNewVideoIds,
+  idsClearingNewBadges,
+  listClearedNewVideos,
+  restoreNewBadgeForVideo,
+  subscribeToClearedNewVideos,
+  type ClearedNewVideo,
+} from "./state/videoNewBadgeDismissals";
+export {
+  DEFAULT_VIDEO_RESULTS_PREFERENCES,
+  VIDEO_RESULTS_PREFERENCES_KEY,
+  hiddenStyleSet,
+  readVideoResultsPreferences,
+  resetVideoResultsPreferences,
+  sanitizeVideoResultsPreferences,
+  setStyleHidden,
+  subscribeToVideoResultsPreferences,
+  writeVideoResultsPreferences,
+  type VideoResultsPreferences,
+} from "./state/videoResultsPreferences";
+export {
   PLAYLIST_QUERY_PARAM,
   playlistIdFromQuery,
   videoPlaylistLibraryPath,
@@ -82,6 +106,8 @@ export {
   useWatchHistoryEntry,
   useWatchStatus,
 } from "./hooks/useWatchHistory";
+export { useClearedNewVideoIds, useVideoNewBadge } from "./hooks/useVideoNewBadge";
+export { useVideoResultsPreferences } from "./hooks/useVideoResultsPreferences";
 export {
   VIDEO_INDEX_MAX_AGE_MS,
   VIDEO_INDEX_STORAGE_KEY,

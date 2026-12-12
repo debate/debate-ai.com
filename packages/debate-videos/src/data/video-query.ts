@@ -193,6 +193,8 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
 
   const phrases = competitorPhrases(params.competitors);
   const styles = params.styles && params.styles.length ? new Set(params.styles) : null;
+  const excludeStyles =
+    params.excludeStyles && params.excludeStyles.length ? new Set(params.excludeStyles) : null;
 
   return rows.filter((row) => {
     if (params.source && params.source !== "all" && row.source !== params.source) return false;
@@ -211,6 +213,10 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
     if (season !== null && row.seasonYear !== season) return false;
     if (idSet && !idSet.has(row.videoId)) return false;
     if (excludeSet && excludeSet.has(row.videoId)) return false;
+    if (excludeStyles) {
+      const style = styleWithin(row, categoryKey);
+      if (style !== null && excludeStyles.has(style)) return false;
+    }
     if (styles) {
       const style = styleWithin(row, categoryKey);
       if (style === null || !styles.has(style)) return false;
