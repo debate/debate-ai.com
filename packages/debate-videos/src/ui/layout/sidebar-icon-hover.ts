@@ -1,16 +1,17 @@
 /**
- * @fileoverview A random little animation on a sidebar icon whenever its row
- * (icon or label) is hovered or focused: a wiggle, bounce, pulse, spin, shake,
- * flip, jelly or tada, never the same one twice in a row, lasting 0.5s or 1s
- * (also picked at random), driven by anime.js. The icon also takes a random
- * color while it plays. Each icon plays at most once every 3 seconds, so
- * sweeping the pointer down the column doesn't keep it twitching.
+ * @fileoverview A random little animation on a sidebar Lucide icon whenever
+ * the icon itself is hovered (not the rest of the menu row): a wiggle, bounce,
+ * pulse, spin, shake, flip, jelly or tada, never the same one twice in a row,
+ * lasting 0.5s or 1s (also picked at random), driven by anime.js. The icon
+ * also takes a random color while it plays. Each icon plays at most once
+ * every 3 seconds, so sweeping the pointer down the column doesn't keep it
+ * twitching.
  *
  * It is attached once to a sidebar's root rather than wrapped around each
  * icon, so every row any tree puts in the column (links, buttons, tree items,
- * the account menu) gets it without the trees knowing. Hovering or focusing
- * a row animates the first icon in it; moving between the parts of one row
- * does not restart it.
+ * the account menu) gets it without the trees knowing. Hovering the label or
+ * the rest of a row does nothing; only the SVG under the pointer animates.
+ * Moving between the parts of one icon (its paths) does not restart it.
  *
  * It is on by default for everyone, including readers whose OS asks for
  * reduced motion: the effects are small, short and throttled, and the switch
@@ -134,15 +135,20 @@ const ROW_SELECTOR = "a, button, [role='treeitem'], [role='button'], [role='menu
 /** Containers whose rows never animate, such as the app dock. */
 export const NO_ICON_HOVER_SELECTOR = "[data-no-icon-hover]"
 
-/** The row `target` belongs to inside `root`, and the icon to animate in it. */
+/**
+ * The Lucide (or other) SVG under `target` inside `root`, when that SVG sits
+ * in a sidebar row. Returns null when the pointer is on the label or any
+ * other non-icon part of the row — only the icon itself animates.
+ */
 export function sidebarIconFor(target: EventTarget | null, root: Element): { row: Element; icon: SVGElement } | null {
   if (!(target instanceof Element)) return null
-  const row = target.closest(ROW_SELECTOR)
-  if (!row || !root.contains(row)) return null
+  const icon = target.closest("svg")
+  if (!(icon instanceof SVGElement) || !root.contains(icon)) return null
   // The app dock can sit inside a sidebar; its icons never animate.
-  if (row.closest(NO_ICON_HOVER_SELECTOR)) return null
-  const icon = row.querySelector("svg")
-  return icon ? { row, icon } : null
+  if (icon.closest(NO_ICON_HOVER_SELECTOR)) return null
+  const row = icon.closest(ROW_SELECTOR)
+  if (!row || !root.contains(row)) return null
+  return { row, icon }
 }
 
 /** The effect played last anywhere on the page; the next one is never the same. */
@@ -191,8 +197,8 @@ export function playRandomIconAnimation(icon: SVGElement, { force = false }: { f
 }
 
 /**
- * Animates icons in `root` on hover and focus. Returns the function that
- * detaches it.
+ * Animates icons in `root` when the icon itself is hovered (or focused).
+ * Returns the function that detaches it.
  */
 export function attachSidebarIconHover(root: HTMLElement): () => void {
   const play = (icon: SVGElement) => playRandomIconAnimation(icon)
@@ -201,9 +207,9 @@ export function attachSidebarIconHover(root: HTMLElement): () => void {
     if (event instanceof PointerEvent && event.pointerType === "touch") return
     const hit = sidebarIconFor(event.target, root)
     if (!hit) return
-    // Moving between the parts of one row (its icon, its label) is not a new hover.
+    // Moving between the parts of one icon (path → path) is not a new hover.
     const from = event.relatedTarget
-    if (from instanceof Node && hit.row.contains(from)) return
+    if (from instanceof Node && hit.icon.contains(from)) return
     play(hit.icon)
   }
 

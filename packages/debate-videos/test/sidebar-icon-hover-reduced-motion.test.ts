@@ -10,10 +10,16 @@ const { attachSidebarIconHover, setSidebarIconAnimations } = await import("../sr
 function setup() {
   window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query })) as never;
   const root = document.createElement("aside");
-  root.innerHTML = '<a href="#"><svg></svg>Row</a>';
+  root.innerHTML = '<a href="#"><svg></svg><span>Row</span></a>';
   document.body.append(root);
   const detach = attachSidebarIconHover(root);
-  return { root, detach, row: root.querySelector("a")! };
+  return {
+    root,
+    detach,
+    row: root.querySelector("a")!,
+    icon: root.querySelector("svg")!,
+    label: root.querySelector("span")!,
+  };
 }
 
 afterEach(() => {
@@ -24,16 +30,23 @@ afterEach(() => {
 
 describe("sidebar icon hover under reduced motion", () => {
   it("still moves the icon when the reader hasn't set anything", () => {
-    const { row, detach } = setup();
-    row.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    const { icon, detach } = setup();
+    icon.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     expect(animate).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
+  it("does nothing when only the menu label is hovered", () => {
+    const { label, detach } = setup();
+    label.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    expect(animate).not.toHaveBeenCalled();
     detach();
   });
 
   it("does nothing once the Settings switch is off", () => {
     setSidebarIconAnimations(false);
-    const { row, detach } = setup();
-    row.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    const { icon, detach } = setup();
+    icon.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     expect(animate).not.toHaveBeenCalled();
     detach();
   });
