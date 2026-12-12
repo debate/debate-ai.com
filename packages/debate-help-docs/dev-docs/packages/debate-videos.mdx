@@ -177,6 +177,17 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
 
+## Category “new in 2 weeks” badges
+
+`/api/videos/meta` (and the in-browser index via `queryVideoIndexMeta`) counts videos whose
+`publishedMs` falls in the last fourteen days (`NEW_VIDEO_WINDOW_MS` /
+`isRecentlyPublished` in `src/data/video-rows.ts`). That becomes `newCount` on each
+`LectureCategoryFacet`, plus `counts.newTopPicks` / `counts.newByStyle` for GOAT and the
+division cards. `NewVideoCountBadge` draws a yellow number-only pill beside the existing
+total on `FormatBadgeCards` and the Formats / lecture category pills
+(`LectureCategoryGridGallery`). Known gaps: the sidebar tree still shows only the total,
+not the yellow new badge.
+
 ## All Time Greatest Legends banner
 
 `GoatSparklesHeading` (`src/components/navigation/category-gallery/`) is the All Time

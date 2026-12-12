@@ -24,7 +24,13 @@ import {
   OPEN_PUBLIC_CATEGORY_KEY,
   OPEN_PUBLIC_CATEGORY_LABEL,
 } from "./open-public";
-import { isUnsortedLecture, LEGACY_SEASON, MISCELLANEOUS_CATEGORY_KEY, normalizeCategoryKey } from "./video-rows";
+import {
+  isRecentlyPublished,
+  isUnsortedLecture,
+  LEGACY_SEASON,
+  MISCELLANEOUS_CATEGORY_KEY,
+  normalizeCategoryKey,
+} from "./video-rows";
 
 export type {
   VideoSortOrder,
@@ -327,23 +333,30 @@ export const HIDDEN_LECTURE_CATEGORIES = new Set(["Awards"]);
  * Builds the lecture-category cards (label, slug, size, popularity).
  *
  * @param rows - All video rows.
+ * @param nowMs - Clock for the two-week "new" window; defaults to now.
  * @returns One entry per lecture category, most popular first.
  */
-export function computeLectureCategories(rows: VideoRow[]): LectureCategoryFacet[] {
+export function computeLectureCategories(
+  rows: VideoRow[],
+  nowMs: number = Date.now(),
+): LectureCategoryFacet[] {
   const byLabel = new Map<string, LectureCategoryFacet>();
 
   const openPublic: LectureCategoryFacet = {
     key: OPEN_PUBLIC_CATEGORY_KEY,
     label: OPEN_PUBLIC_CATEGORY_LABEL,
     count: 0,
+    newCount: 0,
     maxViews: 0,
   };
 
   for (const row of rows) {
+    const isNew = isRecentlyPublished(row.publishedMs, nowMs);
     // Open Public is a view over two other categories, so a row counts toward
     // its own card and this one.
     if (isOpenPublicRow(row)) {
       openPublic.count += 1;
+      if (isNew) openPublic.newCount += 1;
       openPublic.maxViews = Math.max(openPublic.maxViews, row.viewCount);
     }
     // A round normally has no category; one filed under a collection too (an
@@ -359,9 +372,16 @@ export function computeLectureCategories(rows: VideoRow[]): LectureCategoryFacet
     const existing = byLabel.get(label);
     if (existing) {
       existing.count += 1;
+      if (isNew) existing.newCount += 1;
       existing.maxViews = Math.max(existing.maxViews, row.viewCount);
     } else {
-      byLabel.set(label, { key, label, count: 1, maxViews: row.viewCount });
+      byLabel.set(label, {
+        key,
+        label,
+        count: 1,
+        newCount: isNew ? 1 : 0,
+        maxViews: row.viewCount,
+      });
     }
   }
 

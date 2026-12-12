@@ -1,6 +1,6 @@
 /**
  * @fileoverview The "Learning" section at the end of the sidebar tree:
- * Strategy Lectures first, then Overview Home, then every other help docs
+ * Strategy Lectures first, then Homepage, then every other help docs
  * page, as an ordinary section that scrolls with the rest of the column.
  * It starts expanded to the second level: the section is open and so are its
  * top-level folders (Blog, Help Guide, Learn), while folders nested deeper start
