@@ -15,6 +15,33 @@ import * as schema from "@/lib/database/schema";
 const db = drizzle(createClient({ url: ":memory:" }), { schema });
 let signedInAs: { id: string; name: string; email: string } | null = null;
 let isAdmin = false;
+const recordingBucket = vi.hoisted(() => {
+  const objects = new Map<string, { body: ArrayBuffer; contentType: string }>();
+  return {
+    objects,
+    put: vi.fn(async (key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }) => {
+      objects.set(key, { body: value, contentType: options?.httpMetadata?.contentType || "video/webm" });
+    }),
+    get: vi.fn(async (key: string) => {
+      const object = objects.get(key);
+      if (!object) return null;
+      return {
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(object.body));
+            controller.close();
+          },
+        }),
+        size: object.body.byteLength,
+        httpMetadata: { contentType: object.contentType },
+      };
+    }),
+    delete: vi.fn(async (key: string) => {
+      objects.delete(key);
+    }),
+    list: vi.fn(async () => ({ objects: [], truncated: false })),
+  };
+});
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
@@ -29,9 +56,13 @@ vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs?.id ?? null,
 }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminAccess: async () => ({ isAdmin, email: null }) }));
+vi.mock("@/lib/round-recordings/storage", () => ({
+  getRoundRecordingsBucket: () => recordingBucket,
+}));
 
 const route = await import("@/app/api/feedback/route");
 const admin = await import("@/app/api/admin/feedback/route");
+const adminRecording = await import("@/app/api/admin/feedback/recording/route");
 const { feedbackWaitSeconds, ensureFeedbackTable } = await import("@/lib/feedback/store");
 
 const send = (body: unknown, ip = "203.0.113.1") =>
@@ -43,10 +74,27 @@ const send = (body: unknown, ip = "203.0.113.1") =>
     }),
   );
 
+const sendMultipart = (fields: Record<string, string>, file?: File, ip = "203.0.113.1") => {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  if (file) form.set("recording", file);
+  return route.POST(
+    new Request("https://debate-ai.com/api/feedback", {
+      method: "POST",
+      headers: { "cf-connecting-ip": ip, "user-agent": "vitest" },
+      body: form,
+    }),
+  );
+};
+
 describe("/api/feedback", () => {
   beforeEach(async () => {
     signedInAs = null;
     isAdmin = false;
+    recordingBucket.objects.clear();
+    recordingBucket.put.mockClear();
+    recordingBucket.get.mockClear();
+    recordingBucket.delete.mockClear();
     // The admin list joins the account name from `user`.
     await db.run(sql`CREATE TABLE IF NOT EXISTS "user" ("id" text PRIMARY KEY NOT NULL, "name" text NOT NULL)`);
     await db.run(sql`INSERT OR IGNORE INTO "user" (id, name) VALUES ('u1', 'Sam')`);
@@ -150,5 +198,49 @@ describe("/api/feedback", () => {
     expect((await del("abc")).status).toBe(400);
     expect((await del(String(feedback[0].id))).status).toBe(200);
     expect((await (await admin.GET()).json()).feedback).toEqual([]);
+  });
+
+  it("stores a multipart screen recording under site-feedback/ and lets admins download it", async () => {
+    const file = new File([new Uint8Array([1, 2, 3, 4])], "clip.webm", { type: "video/webm" });
+    const res = await sendMultipart(
+      { email: "rec@example.com", message: "see the recording", type: "tech_error", page: "/settings" },
+      file,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, recordingStored: true });
+    expect(recordingBucket.put).toHaveBeenCalled();
+
+    isAdmin = true;
+    const { feedback } = await (await admin.GET()).json();
+    expect(feedback).toHaveLength(1);
+    expect(feedback[0].recordingKey).toMatch(/^site-feedback\/.+\.webm$/);
+    expect(feedback[0].type).toBe("tech_error");
+
+    const download = await adminRecording.GET(
+      new Request(`https://debate-ai.com/api/admin/feedback/recording?id=${feedback[0].id}`),
+    );
+    expect(download.status).toBe(200);
+    expect(download.headers.get("content-type")).toBe("video/webm");
+    expect(Buffer.from(await download.arrayBuffer())).toEqual(Buffer.from([1, 2, 3, 4]));
+
+    expect(
+      (
+        await admin.DELETE(
+          new Request(`https://debate-ai.com/api/admin/feedback?id=${feedback[0].id}`, { method: "DELETE" }),
+        )
+      ).status,
+    ).toBe(200);
+    expect(recordingBucket.delete).toHaveBeenCalledWith(feedback[0].recordingKey);
+  });
+
+  it("rejects an oversized or non-video recording", async () => {
+    const huge = new File([new Uint8Array(26 * 1024 * 1024)], "huge.webm", { type: "video/webm" });
+    expect(
+      (await sendMultipart({ email: "a@b.co", message: "too big" }, huge, "198.51.100.40")).status,
+    ).toBe(413);
+    const audio = new File([new Uint8Array([1])], "a.webm", { type: "audio/webm" });
+    expect(
+      (await sendMultipart({ email: "a@b.co", message: "wrong type" }, audio, "198.51.100.41")).status,
+    ).toBe(415);
   });
 });
