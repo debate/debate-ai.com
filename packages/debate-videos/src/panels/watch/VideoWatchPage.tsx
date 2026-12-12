@@ -78,6 +78,10 @@ import { WatchSearchBox } from "../../components/videos/watch/WatchSearchBox"
 import { WatchRebuttalRedo } from "../../components/videos/watch/WatchRebuttalRedo"
 import { WatchStackPlaylist } from "../../components/videos/watch/WatchStackPlaylist"
 import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
+import {
+  WatchMatchupBarProvider,
+  WatchMatchupDetailsButton,
+} from "../../components/videos/watch/WatchMatchupBarContext"
 import type { SpeechFocusRequest } from "../../components/videos/watch/WatchRoundPanel"
 import { useDocumentPictureInPicture } from "../../components/videos/player/useDocumentPictureInPicture"
 import {
@@ -1153,7 +1157,8 @@ export function VideoWatchPage({
       <div className={cn("min-h-screen bg-background space-y-6", isEmbed ? "p-2 sm:p-3" : "p-3 sm:p-6")}>
         <div className="grid grid-cols-1 gap-4 items-start">
           <div className="min-w-0 space-y-3 bg-background">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
+            <WatchMatchupBarProvider>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-start gap-1.5 flex-wrap min-w-0">
                 {categoryLabel && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide bg-muted text-muted-foreground">
@@ -1343,12 +1348,12 @@ export function VideoWatchPage({
                     </TeamNameLink>
                   </TeamWithArgument>
                 )}
-                {/* Predicted winner + Details modal (sim, team cards, judges) —
-                    replaces the old rankings sidebar beside the player. */}
+                {/* Predicted winner (name + rounded %); Details lives in the
+                    toolbar and opens the sim / team cards / judges modal. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
 
-<WatchToolbar
+              <WatchToolbar
                  backHref="/videos"
                  onBack={handlePopOut}
                  isPlaying={isPlaying}
@@ -1389,6 +1394,7 @@ export function VideoWatchPage({
                  extraControls={
                    <>
                      {extraControls}
+                     {!isEmbed && <WatchMatchupDetailsButton />}
                      {speeches.length > 0 && (
                        <DebateFlowChartButton
                          videoId={videoId}
@@ -1415,6 +1421,7 @@ export function VideoWatchPage({
                  onClose={handleClose}
                />
             </div>
+            </WatchMatchupBarProvider>
 
             {/* The decision sits above the player; format stacks under Top
                 Pick and views stack under the season/month column. */}
