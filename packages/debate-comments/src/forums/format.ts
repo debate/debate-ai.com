@@ -44,9 +44,27 @@ export function replyCountLabel(replyCount: number): string {
   return replyCount === 1 ? "1 reply" : `${replyCount} replies`;
 }
 
+/** The three top-level views on `/news`, also the `?section=` values. */
+export const NEWS_AREA_SECTIONS = ["news", "newsfeed", "forums"] as const;
+
+export type NewsAreaSection = (typeof NEWS_AREA_SECTIONS)[number];
+
+/** True when `value` is a News / Newsfeed / Forums section id. */
+export function isNewsAreaSection(value: unknown): value is NewsAreaSection {
+  return typeof value === "string" && (NEWS_AREA_SECTIONS as readonly string[]).includes(value);
+}
+
+/**
+ * The `/news` URL for one top-level view. News is bare `/news`; the others
+ * carry `?section=`.
+ */
+export function newsAreaHref(section: NewsAreaSection): string {
+  return section === "news" ? "/news" : `/news?section=${section}`;
+}
+
 /**
  * The URL of one board's listing (or the whole forum for `null`), in an
- * optional order. The forum feed lives on the Forums tab of `/news`, and reads
+ * optional order. The forum feed lives on the Forums view of `/news`, and reads
  * `category` and `sort` off the query string on arrival, so these links are
  * shareable and survive a reload.
  */
