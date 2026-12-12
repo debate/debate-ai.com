@@ -9,7 +9,7 @@ request now builds a single file with the tool's synced collections, its work ki
 (Tracker sync: #2617 has merged; no PRs are open.)
 
 - [ ] **Tools with SQL rows offer one header Download of everything they keep** (branch
-      `claude/gifted-babbage-822bs7`, started 2026-12-12)
+      `claude/gifted-babbage-822bs7`, PR #2865, started 2026-12-12)
       - Goal: every tool page whose saved data is split between synced collections and SQL rows links one file holding
         all of it, so the header Download never holds only part of a tool's data.
       - Scope: `GET /api/settings/saved-data?export=tool` also takes repeated `kind=<ItemKind>` and
