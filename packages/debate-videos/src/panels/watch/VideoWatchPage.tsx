@@ -63,6 +63,7 @@ import { CommentSection } from "@debate-ai/comments"
 import { SpeechStartsDialog, type SpeechDetectionControl } from "@debate-ai/timer"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
+import { isWatchTextEntryTarget } from "../../lib/watch-keyboard"
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
@@ -81,6 +82,7 @@ import { WatchTeamStats } from "../../components/videos/watch/WatchTeamStats"
 import {
   WatchMatchupBarProvider,
   WatchMatchupDetailsButton,
+  WatchPredictedWinPct,
 } from "../../components/videos/watch/WatchMatchupBarContext"
 import type { SpeechFocusRequest } from "../../components/videos/watch/WatchRoundPanel"
 import { useDocumentPictureInPicture } from "../../components/videos/player/useDocumentPictureInPicture"
@@ -189,7 +191,11 @@ const NO_VIDEOS: VideoType[] = []
 /** How many search results the list under the player shows at once. */
 const RELATED_SEARCH_PAGE_SIZE = 40
 
-/** A team badge with its argument in small type underneath, when recorded. */
+/**
+ * A team badge in a column so argument text, the predicted win %, and
+ * revealed judges can stack under the Aff/Neg box without joining the
+ * header's horizontal flex row as siblings of the badge.
+ */
 function TeamWithArgument({
   argument,
   side,
@@ -204,7 +210,6 @@ function TeamWithArgument({
 }) {
   const label = argument?.trim()
   const sideJudges = judges ?? []
-  if (!label && sideJudges.length === 0) return <>{children}</>
   return (
     <span className="inline-flex max-w-[16rem] flex-col items-start gap-0.5">
       {children}
@@ -972,6 +977,20 @@ export function VideoWatchPage({
     setIsPlaying(!isPlaying)
   }, [isPlaying, setIsPlaying])
 
+  // Space toggles play/pause anywhere on the watch page except text entry —
+  // the toolbar no longer carries a play/pause button.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.code !== "Space") return
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isWatchTextEntryTarget(event.target)) return
+      event.preventDefault()
+      handlePlayPause()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [handlePlayPause])
+
   const handleTogglePip = useCallback(() => {
     setResumeSeconds(currentTimeRef.current)
     // The embed reloads either way; keep it playing if it was.
@@ -1348,6 +1367,8 @@ export function VideoWatchPage({
                     >
                       <TeamCodeLabel label={affTeam} ranking={affRanking} side="aff" year={year} bare showRank />
                     </TeamNameLink>
+                    {/* Season-ratings win % under the Aff box when Aff is favored. */}
+                    {!isEmbed && <WatchPredictedWinPct side="aff" />}
                   </TeamWithArgument>
                 )}
                 {negTeam && (
@@ -1371,10 +1392,12 @@ export function VideoWatchPage({
                     >
                       <TeamCodeLabel label={negTeam} ranking={negRanking} side="neg" year={year} bare showRank />
                     </TeamNameLink>
+                    {/* Season-ratings win % under the Neg box when Neg is favored. */}
+                    {!isEmbed && <WatchPredictedWinPct side="neg" />}
                   </TeamWithArgument>
                 )}
-                {/* Predicted winner (name + rounded %); Details lives in the
-                    toolbar and opens the sim / team cards / judges modal. */}
+                {/* Registers Details modal + predicted % for under Aff/Neg; no
+                    separate team-name chip in the header row. */}
                 {!isEmbed && <WatchTeamStats video={video} presentation="bar" />}
               </div>
               )}
@@ -1382,7 +1405,6 @@ export function VideoWatchPage({
               <WatchToolbar
                  backHref="/videos"
                  onBack={handlePopOut}
-                 isPlaying={isPlaying}
                  queue={queue}
                  isPipSupported={isPipSupported}
                  isPipActive={isPipActive}
@@ -1429,7 +1451,6 @@ export function VideoWatchPage({
                      )}
                    </>
                  }
-                 onPlayPause={handlePlayPause}
                  onPlayNext={playNextInQueue}
                  onTogglePip={handleTogglePip}
                  onToggleFullscreen={handleToggleFullscreen}

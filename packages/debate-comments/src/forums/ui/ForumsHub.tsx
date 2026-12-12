@@ -27,7 +27,7 @@
  *
  * Channel, order, search and the report queue live in the query string
  * (`?category=policy&sort=top&q=kritik&view=reports`, beside the
- * `section=forums` the News & Forums page already uses), read once on mount
+ * `section=forums` the News page already uses), read once on mount
  * and rewritten with `history.replaceState` on change — so a channel's
  * listing is a link that can be shared, without this package reaching for a
  * router. Changing any of them starts the feed over from the top, because a
@@ -46,6 +46,7 @@ import { ForumReportsPanel } from "./ForumReportsPanel";
 import { ForumThreadRow } from "./ForumThreadRow";
 import { NewThreadForm } from "./NewThreadForm";
 import { createForumThread, fetchForumThreads, markForumChannelRead } from "../client";
+import type { NewsAreaSection } from "../format";
 import {
   DEFAULT_FEED_LIMIT,
   DEFAULT_FORUM_SORT,
@@ -71,6 +72,11 @@ export interface ForumsHubProps {
   initialCategory?: ForumCategoryId | null;
   /** The order to open on when the URL names none. */
   initialSort?: ForumSort;
+  /**
+   * Switch News / Newsfeed / Forums in place when this hub is mounted under
+   * `/news`. Without it, those sidebar items are plain links.
+   */
+  onSelectSection?: (section: NewsAreaSection) => void;
 }
 
 interface FeedParams {
@@ -122,6 +128,7 @@ export function ForumsHub({
   isAuthenticated,
   initialCategory = null,
   initialSort = DEFAULT_FORUM_SORT,
+  onSelectSection,
 }: ForumsHubProps) {
   const [category, setCategory] = useState<ForumCategoryId | null>(initialCategory);
   const [sort, setSort] = useState<ForumSort>(initialSort);
@@ -309,6 +316,8 @@ export function ForumsHub({
 
   const sidebar = (
     <ForumChannelSidebar
+      activeSection="forums"
+      onSelectSection={onSelectSection}
       category={category}
       unreadByCategory={unreadByCategory}
       onSelect={handleCategoryChange}

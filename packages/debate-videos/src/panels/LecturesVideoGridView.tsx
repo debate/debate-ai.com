@@ -18,6 +18,11 @@ import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
 import { VideoSearchBar } from "../components/videos/search/VideoSearchBar"
 import { SubmitToLibraryButton } from "../components/videos/search/SubmitToLibraryButton"
 import { LibraryToolbarControls } from "../components/videos/search/LibraryToolbarControls"
+import { LibraryResultsControls } from "../components/videos/search/LibraryResultsControls"
+import { isRecentlyPublished, publishedMsForDate } from "../data/video-rows"
+import { useClearedNewVideoIds } from "../hooks/useVideoNewBadge"
+import { useWatchHistory } from "../hooks/useWatchHistory"
+import { watchStatus } from "../state/videoWatchHistory"
 import { buildAutocompletePhrases } from "../components/videos/search/searchPhrases"
 import { VideoGrid } from "../components/videos/grid/VideoGrid"
 import { VideoListRows } from "../components/videos/grid/VideoListRows"
@@ -238,6 +243,21 @@ export function LecturesVideoGridView({
   // round and the analysis of it are pages apart in any ordering — so they are
   // resolved here and handed to whichever layout is rendering.
   const stacks = useVideoStacks(currentVideos, stackedPlaylists)
+  const clearedNew = useClearedNewVideoIds()
+  const watchHistory = useWatchHistory()
+  const visibleNewVideoIds = useMemo(() => {
+    const ids: string[] = []
+    for (const video of currentVideos) {
+      const videoId = video[0]
+      const date = video[2]
+      if (!videoId || typeof date !== "string") continue
+      if (!isRecentlyPublished(publishedMsForDate(date))) continue
+      if (clearedNew.has(videoId)) continue
+      if (watchStatus(watchHistory.get(videoId) ?? null) !== "unwatched") continue
+      ids.push(videoId)
+    }
+    return ids
+  }, [currentVideos, clearedNew, watchHistory])
 
   // Whether the page is browsing the lecture library at all. The tree's
   // lecture-category rows highlight only then: `selectedCategory` stays at
@@ -255,7 +275,7 @@ export function LecturesVideoGridView({
   const browsingRounds = browsingLibrary && isRoundsListing(slug)
   // A lecture category from the gallery's Formats section (Worlds, NSDA
   // Speech, Demo Debates, Open Public …) is part of Debate Rounds, not
-  // Strategy Lectures, though its videos list as lectures.
+  // Lectures, though its videos list as lectures.
   const browsingFormatsCategory = useMemo(() => {
     if (!browsingLibrary || selectedCategory === "all") return false
     const label = lectureCategories.find((category) => category.key === selectedCategory)?.label
@@ -264,7 +284,7 @@ export function LecturesVideoGridView({
   // The listing shows lectures (lecture table rows), whichever sidebar row it
   // belongs to.
   const listsLectures = browsingLibrary && !browsingAllVideos && !browsingRoundCollection && !browsingRounds
-  // Strategy Lectures lights up on the lecture library outside Formats.
+  // Lectures lights up on the lecture library outside Formats.
   const browsingLectures = listsLectures && !browsingFormatsCategory
   // Whether the page belongs to the Debate Rounds sidebar row: the all-format
   // rounds, the per-format pages, the round collections and Formats categories.
@@ -622,6 +642,7 @@ export function LecturesVideoGridView({
           <SubmitToLibraryButton />
           {/* Watch history + playlist picker — moved here from the Videos sidebar. */}
           <LibraryToolbarControls />
+          <LibraryResultsControls visibleNewVideoIds={visibleNewVideoIds} />
           {headerActionsSlot}
         </div>
 

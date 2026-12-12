@@ -9,11 +9,11 @@
  * `WatchMatchupPrediction`); a team no source names plays as a stand-in.
  * Renders nothing unless at least one team is found.
  *
- * On the watch page the chrome is a compact predicted-winner block after the
- * Aff/Neg badges (`presentation="bar"`: team name above a rounded win %, with
- * a tooltip on the prediction). The Details control lives in the watch
- * toolbar (`WatchMatchupDetailsButton` via `WatchMatchupBarProvider`) and
- * opens the full sim, team cards and revealed judges in a modal — not a
+ * On the watch page the chrome is a rounded win % under the Aff or Neg team
+ * box the simulation favors (`presentation="bar"`, via
+ * `WatchPredictedWinPct` + `WatchMatchupBarProvider` — no full team name).
+ * The Details control lives in the watch toolbar (`WatchMatchupDetailsButton`)
+ * and opens the full sim, team cards and revealed judges in a modal — not a
  * rankings sidebar beside the player. `presentation="section"` keeps the
  * older stacked block for tests and any host that still wants the full
  * column inline.
@@ -42,7 +42,6 @@ import {
   loadCollegeHistory,
   loadRankingDataset,
   parseTeamLabel,
-  teamDisplayParts,
   COLLEGE_HISTORY_FIRST_YEAR,
   type CollegeHistoryEntry,
   type RankingDataset,
@@ -102,57 +101,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../ui/primitives/dialog"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../../../ui/primitives/tooltip"
 import type { VideoType } from "../../../types/videos"
 
 const percent = (n: number | null) =>
   n === null ? "—" : `${Number.isInteger(n) ? n : n.toFixed(1)}%`
 
-/** Rounded win % for the watch bar (e.g. 62%, not 62.5%). */
+/** Rounded win % for under the favored team box (e.g. 62%, not 62.5%). */
 const roundedWinPct = (p: number) => `${Math.round(p * 100)}%`
 
-/** How the watch chrome names a side for the predicted-winner chip. */
-function teamChipName(label: string, school?: string | null, name?: string | null): string {
-  const parts = teamDisplayParts({ label, school, name })
-  return [parts.school, parts.debaters].filter(Boolean).join(" ") || label.trim() || "Team"
-}
-
 /**
- * Compact predicted-winner chrome for the watch top bar: team name above a
- * rounded %, with tooltip copy from the simulated matchup card.
- */
-function predictedWinnerChrome(
-  prediction: Prediction,
-  aff: { label: string; school?: string | null; name?: string | null },
-  neg: { label: string; school?: string | null; name?: string | null },
-): { name: string; pct: string | null; side: "aff" | "neg" | null; tooltip: string } {
-  const tooltip = matchupPredictionTooltip(prediction)
-  if (!prediction.favorite) {
-    return { name: "Too close to call", pct: null, side: null, tooltip }
-  }
-  const team = prediction.favorite === "aff" ? aff : neg
-  const win = prediction.favorite === "aff" ? prediction.affWin : prediction.negWin
-  return {
-    name: teamChipName(team.label, team.school, team.name),
-    pct: roundedWinPct(win),
-    side: prediction.favorite,
-    tooltip,
-  }
-}
-
-/**
- * Section (sidebar-style stack) or watch-bar chrome: predicted winner + Details
- * modal with the simulated matchup, team cards and revealed judges. In bar
- * mode the Details opener is registered for `WatchMatchupDetailsButton` in
- * the toolbar — not rendered inline beside the prediction.
+ * Section (sidebar-style stack) or watch-bar chrome: registers the favored
+ * side's win % for under-badge placement + Details modal with the simulated
+ * matchup, team cards and revealed judges. In bar mode the Details opener is
+ * registered for `WatchMatchupDetailsButton` in the toolbar; the % itself is
+ * rendered by `WatchPredictedWinPct` under Aff or Neg — not a team-name chip.
  */
 function MatchupDetailsShell({
   presentation,
   prediction,
   affLabel,
   negLabel,
-  affTeam,
-  negTeam,
   decision,
   videoId,
   children,
@@ -161,8 +129,6 @@ function MatchupDetailsShell({
   prediction: Prediction | null
   affLabel: ReactNode
   negLabel: ReactNode
-  affTeam: { label: string; school?: string | null; name?: string | null }
-  negTeam: { label: string; school?: string | null; name?: string | null }
   decision?: string | null
   videoId: string
   children: ReactNode
@@ -170,6 +136,7 @@ function MatchupDetailsShell({
   const [open, setOpen] = useState(false)
   const matchupBar = useWatchMatchupBarRegistration()
   const registerDetails = matchupBar?.registerDetails
+  const registerPredictedWin = matchupBar?.registerPredictedWin
 
   // Toolbar Details control opens this dialog; clear on unmount / section mode.
   // Depend on the stable register callback — not the whole context value —
@@ -179,6 +146,35 @@ function MatchupDetailsShell({
     registerDetails(() => setOpen(true))
     return () => registerDetails(null)
   }, [presentation, registerDetails])
+
+  const favorite = prediction?.favorite ?? null
+  const favoriteWin =
+    favorite === "aff"
+      ? (prediction?.affWin ?? null)
+      : favorite === "neg"
+        ? (prediction?.negWin ?? null)
+        : null
+  const predictionTooltip = prediction ? matchupPredictionTooltip(prediction) : ""
+
+  // Publish only the favored side's rounded %; WatchPredictedWinPct places it
+  // under that team's Aff/Neg box. Too-close / no prediction clears it.
+  useEffect(() => {
+    if (presentation !== "bar" || !registerPredictedWin) return
+    if (!favorite || favoriteWin == null) {
+      registerPredictedWin(null)
+    } else {
+      registerPredictedWin({
+        side: favorite,
+        pct: roundedWinPct(favoriteWin),
+        tooltip: predictionTooltip,
+      })
+    }
+  }, [presentation, registerPredictedWin, favorite, favoriteWin, predictionTooltip])
+
+  useEffect(() => {
+    if (presentation !== "bar" || !registerPredictedWin) return
+    return () => registerPredictedWin(null)
+  }, [presentation, registerPredictedWin])
 
   const body = (
     <div className="space-y-2">
@@ -196,59 +192,22 @@ function MatchupDetailsShell({
   )
 
   if (presentation === "bar") {
-    const winner = prediction ? predictedWinnerChrome(prediction, affTeam, negTeam) : null
+    // No inline name/% chip — % sits under the favored Aff/Neg badge via context.
     return (
-      <>
-        <div className="flex min-w-0 flex-col justify-center gap-0" data-testid="watch-matchup-chrome">
-          {winner && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  className="min-w-0 max-w-[14rem] cursor-help sm:max-w-[18rem]"
-                  aria-label="Predicted winner"
-                  data-testid="watch-predicted-winner"
-                >
-                  <p
-                    className={cn(
-                      "truncate text-xs font-semibold leading-tight sm:text-sm",
-                      winner.side === "aff" && "text-blue-400",
-                      winner.side === "neg" && "text-red-400",
-                    )}
-                    title={winner.name}
-                  >
-                    {winner.name}
-                  </p>
-                  {winner.pct && (
-                    <p
-                      className="text-xs tabular-nums text-muted-foreground leading-tight"
-                      data-testid="watch-predicted-pct"
-                    >
-                      {winner.pct}
-                    </p>
-                  )}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" align="start" className="max-w-xs text-balance">
-                {winner.tooltip}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="flex max-h-[min(92vh,56rem)] w-[min(96vw,48rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
-            <DialogHeader className="shrink-0 space-y-1 border-b border-border px-4 py-3 text-left sm:px-6">
-              <DialogTitle>Matchup details</DialogTitle>
-              <DialogDescription>
-                Simulated matchup, each team&apos;s rankings and side records, and the round&apos;s
-                judges when the decision is revealed.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
-              <section aria-label="Team stats">{body}</section>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[min(92vh,56rem)] w-[min(96vw,48rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
+          <DialogHeader className="shrink-0 space-y-1 border-b border-border px-4 py-3 text-left sm:px-6">
+            <DialogTitle>Matchup details</DialogTitle>
+            <DialogDescription>
+              Simulated matchup, each team&apos;s rankings and side records, and the round&apos;s
+              judges when the decision is revealed.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
+            <section aria-label="Team stats">{body}</section>
+          </div>
+        </DialogContent>
+      </Dialog>
     )
   }
 
@@ -612,9 +571,9 @@ interface PastSideTeam {
  * @param props.compact - Stack the cards in one narrow column (Aff above
  *   Neg) with a shorter history. Ignored for `presentation="bar"` (the modal
  *   uses the wider two-column card layout).
- * @param props.presentation - `"bar"` is the watch-page chrome (predicted
- *   winner; Details opens from the toolbar); `"section"` is the full stacked
- *   block.
+ * @param props.presentation - `"bar"` is the watch-page chrome (win % under
+ *   the favored Aff/Neg box; Details opens from the toolbar); `"section"` is
+ *   the full stacked block.
  */
 export function WatchTeamStats({
   video,
@@ -760,8 +719,6 @@ export function WatchTeamStats({
         prediction={prediction}
         affLabel={affName}
         negLabel={negName}
-        affTeam={{ label: affName, school: affPast?.school, name: affPast?.stat.name }}
-        negTeam={{ label: negName, school: negPast?.school, name: negPast?.stat.name }}
         decision={decision}
         videoId={video[0]}
       >
@@ -798,8 +755,6 @@ export function WatchTeamStats({
       prediction={prediction && affTeam && negTeam ? prediction : null}
       affLabel={<TeamCodeLabel label={affName} ranking={aff?.entry} side="aff" />}
       negLabel={<TeamCodeLabel label={negName} ranking={neg?.entry} side="neg" />}
-      affTeam={{ label: affName, school: aff?.entry.school, name: aff?.entry.name }}
-      negTeam={{ label: negName, school: neg?.entry.school, name: neg?.entry.name }}
       decision={decision}
       videoId={video[0]}
     >

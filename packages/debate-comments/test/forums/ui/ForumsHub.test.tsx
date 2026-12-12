@@ -120,9 +120,12 @@ describe("ForumsHub", () => {
     const { container } = await mount(<ForumsHub isAuthenticated />);
 
     const nav = sidebar(container);
-    for (const label of ["Announcements", "General", "Cards & evidence", "Tournaments", "Coaches & judges", "Feature requests", "Off-topic", "Policy", "Lincoln-Douglas"]) {
+    for (const label of ["News", "Newsfeed", "Forums", "Announcements", "General", "Cards & evidence", "Tournaments", "Coaches & judges", "Feature requests", "Off-topic", "Policy", "Lincoln-Douglas"]) {
       expect(nav.textContent).toContain(label);
     }
+    expect(channelLink(container, "News").getAttribute("href")).toBe("/news");
+    expect(channelLink(container, "Newsfeed").getAttribute("href")).toBe("/news?section=newsfeed");
+    expect(channelLink(container, "Forums").className).toContain("bg-accent");
     expect(channelLink(container, "Announcements").querySelector("[aria-label='Staff post only']")).not.toBeNull();
     expect(channelLink(container, "All channels").getAttribute("aria-current")).toBe("page");
   });

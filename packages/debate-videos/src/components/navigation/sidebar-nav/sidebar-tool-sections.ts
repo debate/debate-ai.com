@@ -4,7 +4,7 @@
  * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Prep Tools (which also holds the former Coaching page's tabs) and Topics
- * sit under Research. News & Forums leads the Learning pinned rows. The
+ * sit under Research. News leads the Learning pinned rows. The
  * merged Debates section leads with Round Videos, then Hall of Fame, then
  * the Debates tools (Live Debate, Tournaments, Practice, Rankings).
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
@@ -58,8 +58,8 @@ export interface SidebarToolLink {
   /**
    * Other routes that belong to this row, each counted with the pages below
    * it: they light the row up, open its section and keep the sidebar mounted.
-   * Used when one row stands for a page that absorbed another, like News &
-   * Forums, whose single threads still live under `/practice/forums`.
+   * Used when one row stands for a page that absorbed another, like News,
+   * whose single threads still live under `/practice/forums`.
    */
   aliases?: readonly string[];
   /**
@@ -226,16 +226,16 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
  * trees leave the docs tree's own `/docs` page out: that landing page stays at
  * `/docs`, and the sidebar does not list it.
  *
- * News & Forums leads the section, then Strategy Lectures (the lecture library
- * at `/lectures`: General, Strategy, Topics & ideas), kept out of the Videos
- * node so Learning is the place to start studying.
+ * News leads the section, then Lectures (the lecture library at `/lectures`:
+ * General, Strategy, Topics & ideas), kept out of the Videos node so Learning
+ * is the place to start studying.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
   // The community's news feed and forums, one tabbed page. Forum threads
   // keep their `/practice/forums/<id>` addresses, so that prefix is this
   // row's too.
-  { href: "/news", title: "News & Forums", icon: Rss, aliases: ["/practice/forums"] },
-  { href: "/lectures", title: "Strategy Lectures", icon: Presentation },
+  { href: "/news", title: "News", icon: Rss, aliases: ["/practice/forums"] },
+  { href: "/lectures", title: "Lectures", icon: Presentation },
   { href: "/practice/features", title: "Homepage", icon: Sparkles },
 ];
 

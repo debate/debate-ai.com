@@ -2,7 +2,7 @@
  * @fileoverview Pins that exactly one collection in the videos sidebar reads
  * as selected.
  *
- * The Strategy Lectures row lights up from `browsingLectures` (any
+ * The Lectures row lights up from `browsingLectures` (any
  * lecture-library page outside the Formats section, category pages included)
  * as well as `activeId`, so the assertions below pin that it never lights
  * alongside Watch Debates.
@@ -62,12 +62,12 @@ describe("VideoSidebarTree highlighting", () => {
     const rows = activeRows(render({ activeId: "rounds" }));
 
     expect(rows).toEqual(["Watch Debates"]);
-    expect(rows).not.toContain("Strategy Lectures");
+    expect(rows).not.toContain("Lectures");
   });
 
-  it("highlights Strategy Lectures under Learning while the lecture library is what is open", () => {
-    expect(activeRows(render({ browsingLectures: true }))).toEqual(["Strategy Lectures"]);
-    expect(activeRows(render({ activeId: "lectures" }))).toEqual(["Strategy Lectures"]);
+  it("highlights Lectures under Learning while the lecture library is what is open", () => {
+    expect(activeRows(render({ browsingLectures: true }))).toEqual(["Lectures"]);
+    expect(activeRows(render({ activeId: "lectures" }))).toEqual(["Lectures"]);
   });
 
   it("highlights nothing on the rankings and glossary pages", () => {

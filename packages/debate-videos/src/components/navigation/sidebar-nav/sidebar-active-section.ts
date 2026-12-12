@@ -51,7 +51,7 @@ interface SectionHref {
 const SECTION_HREFS: SectionHref[] = [
   { sectionId: VIDEOS_SECTION_ID, href: "/videos" },
   // Formats-section lecture categories under `/lectures` still belong to
-  // Round Videos (Debates). Strategy Lectures itself is a Learning row, so
+  // Round Videos (Debates). Lectures itself is a Learning row, so
   // `railSectionForPath` / `DocsNavTree` claim `/lectures` before this map.
   { sectionId: VIDEOS_SECTION_ID, href: "/lectures" },
   ...VIDEOS_SECTION_DEBATE_LINKS.flatMap((tool) =>

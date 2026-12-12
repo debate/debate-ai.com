@@ -35,9 +35,11 @@ import { VideoDateBadge } from "../card/VideoDateBadge"
 import { seasonYearForDate } from "../../../data/video-rows"
 import { ViewCount } from "@debate-ai/rankings/src/view-count"
 import { TopPickBadge } from "../card/TopPickBadge"
+import { NewVideoBadge } from "../card/NewVideoBadge"
 import { WatchProgressBadge } from "../card/WatchProgressBadge"
 import { VideoDuration } from "../card/VideoDuration"
 import { useWatchHistoryEntry } from "../../../hooks/useWatchHistory"
+import { useVideoNewBadge } from "../../../hooks/useVideoNewBadge"
 import { formatWatchedAgo } from "../../../state/videoWatchHistory"
 import { HideConfirmDialog } from "../card/VideoCardDialogs"
 import { PopoutPlayerButton } from "../watch/PopoutPlayerButton"
@@ -269,6 +271,7 @@ export function VideoListRow({
   )
   const addToQueue = useVideoPlayerStore((state) => state.addToQueue)
   const watched = useWatchHistoryEntry(videoId)
+  const { showNew, dismissNew } = useVideoNewBadge(videoId, date)
   const router = useRouter()
 
   const styleNumber = typeof style === "number" ? style : undefined
@@ -345,6 +348,9 @@ export function VideoListRow({
                 </div>
               )}
               <div className={cn("flex", !hasCoreRoundInfo && "mt-0.5", "items-center gap-1.5 overflow-hidden text-xs text-muted-foreground")}>
+                {showNew && (
+                  <NewVideoBadge onDismiss={dismissNew} compact className="shrink-0" />
+                )}
                 {/* The same GOAT trophy a curated round's card wears on its
                     thumbnail, leading the details line so it reads as the
                     round's status rather than one more action icon. */}

@@ -85,7 +85,7 @@ interface LectureCategoryGridGalleryProps {
   /**
    * Which part of the bar to draw: `"all"` (default) is everything,
    * `"rounds"` the format badges and the Formats section (the Debate Rounds
-   * page), `"lectures"` the sections other than Formats (Strategy Lectures),
+   * page), `"lectures"` the sections other than Formats (Lectures),
    * `"formats"` only the four format cards (the division pages).
    */
   scope?: GalleryScope;
@@ -174,7 +174,7 @@ const UNLISTED_FORMAT_LABELS = ["Open Super Debates"];
 
 /**
  * Whether a stored lecture category label sits in the Formats section — the
- * categories Debate Rounds lists, rather than Strategy Lectures.
+ * categories Debate Rounds lists, rather than Lectures.
  */
 export function isFormatsSectionLabel(label: string): boolean {
   return (

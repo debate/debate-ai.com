@@ -195,14 +195,27 @@ fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `deb
 `publishedMs` falls in the last fourteen days (`NEW_VIDEO_WINDOW_MS` /
 `isRecentlyPublished` in `src/data/video-rows.ts`). That becomes `newCount` on each
 `LectureCategoryFacet`, plus `counts.newTopPicks` / `counts.newByStyle` for GOAT and the
-division cards. `useVideoMeta` then drops any id already in the watch history
-(`watchedIdsClearingNewBadges` + `applyWatchedClearsToNewBadgeCounts`), so watching a new
-upload clears one from that category’s badge until it hits zero — guests keep history in
-`localStorage`, signed-in users sync the same store. `NewVideoCountBadge` draws a yellow
-number-only pill beside the existing total on `FormatBadgeCards` and the Formats / lecture
-category pills (`LectureCategoryGridGallery`). Known gaps: the sidebar tree still shows
-only the total, not the yellow new badge; badge clears need the in-browser video index
-loaded so a watched id can be mapped back to its category.
+division cards. `useVideoMeta` then drops any id already in the watch history **or**
+dismissed via a result New badge (`idsClearingNewBadges` +
+`applyWatchedClearsToNewBadgeCounts`), so watching or clicking New clears one from that
+category’s badge until it hits zero — guests keep both stores in `localStorage`,
+signed-in users sync them (`debateVideoWatchHistory`, `debateVideosClearedNew`).
+`NewVideoCountBadge` draws a yellow number-only pill beside the existing total on
+`FormatBadgeCards` and the Formats / lecture category pills
+(`LectureCategoryGridGallery`).
+
+## Result New badges and results controls
+
+Grid cards and list rows show a clickable yellow **New** badge
+(`NewVideoBadge` on `VideoCardThumbnail` / `VideoListRow`) for the same 14-day window
+when the video is still unwatched and not in `debateVideosClearedNew`.
+`LibraryResultsControls` (sliders icon in the sticky toolbar) offers Clear all new
+(dismiss every recent id from the local index, or the visible page as fallback),
+Hide categories (persist `hiddenStyles` under `debate-videos:results-preferences`,
+applied as `excludeStyles` on the feed when no single style filter is active), and
+Reset all to default. Known gaps: the sidebar tree still shows only the total, not
+the yellow new badge; badge clears need the in-browser video index loaded so a
+watched/dismissed id can be mapped back to its category.
 
 ## All Time Greatest Legends banner
 

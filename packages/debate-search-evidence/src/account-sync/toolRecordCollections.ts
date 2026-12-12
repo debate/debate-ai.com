@@ -59,6 +59,11 @@ import { decodeSoundEffectLevel, encodeSoundEffectLevel } from "./sound-effect-l
 import { decodePlaybackSpeed, encodePlaybackSpeed, preferPlaybackSpeed } from "./playback-speed-codec";
 import { decodeRecorderCaptions, encodeRecorderCaptions, preferRecorderCaptions } from "./recorder-captions-codec";
 import { decodeWatchPreferences, encodeWatchPreferences, mergeWatchPreferences } from "./watch-preferences-codec";
+import {
+  decodeVideoResultsPreferences,
+  encodeVideoResultsPreferences,
+  mergeVideoResultsPreferences,
+} from "./video-results-preferences-codec";
 
 /**
  * The groupings `/settings` → Account → **Tool data** renders as section
@@ -956,6 +961,16 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
   },
   {
+    key: "debateVideosClearedNew",
+    storageKey: "debateVideosClearedNew",
+    idField: "videoId",
+    // Result "New" badges the user dismissed by clicking the badge or Clear all
+    // new (`@debate-ai/videos/src/state/videoNewBadgeDismissals.ts`).
+    label: "Cleared New Video Badges",
+    href: "/videos",
+    section: "Videos",
+  },
+  {
     key: "debateVideoReports",
     storageKey: "debateVideoReports",
     idField: "id",
@@ -1008,6 +1023,19 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     section: "Videos",
     codec: { decode: decodeWatchPreferences, encode: encodeWatchPreferences },
     merge: mergeWatchPreferences,
+  },
+  {
+    key: "videoResultsPreferences",
+    storageKey: "debate-videos:results-preferences",
+    idField: "id",
+    // Library results controls (`@debate-ai/videos/src/state/videoResultsPreferences.ts`):
+    // which debate styles to hide from All Videos — one object, synced as a
+    // single `preferences` record.
+    label: "Video Results Preferences",
+    href: "/videos",
+    section: "Videos",
+    codec: { decode: decodeVideoResultsPreferences, encode: encodeVideoResultsPreferences },
+    merge: mergeVideoResultsPreferences,
   },
   {
     key: "pageFlowCharts",
