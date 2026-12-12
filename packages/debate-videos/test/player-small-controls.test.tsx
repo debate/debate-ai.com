@@ -101,6 +101,16 @@ describe("SlowSpreadButton", () => {
     await click(container.querySelector("button")!);
     expect(useVideoPlayerStore.getState().playbackRate).toBe(1);
   });
+
+  it("uses the same neutral active styling as other player controls, not red", async () => {
+    const { container } = await mount(createElement(SlowSpreadButton));
+    const button = () => container.querySelector("button")!;
+    expect(button().className).not.toMatch(/text-red/);
+    await click(button());
+    expect(button().className).not.toMatch(/text-red/);
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().className).toMatch(/text-primary/);
+  });
 });
 
 describe("format badge icons", () => {

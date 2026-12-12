@@ -26,7 +26,6 @@ function labels(markup: string): string[] {
 function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
   return renderToStaticMarkup(
     createElement(WatchToolbar, {
-      isPlaying: false,
       queue: [] as QueueItem[],
       isPipSupported: true,
       isPipActive: false,
@@ -35,7 +34,6 @@ function renderWatchToolbar(overrides: Record<string, unknown> = {}) {
       canCopyLink: true,
       copyFormat: "url",
       youtubeUrl: "https://www.youtube.com/watch?v=OXdffJy8HIs",
-      onPlayPause: noop,
       onPlayNext: noop,
       onTogglePip: noop,
       onToggleFullscreen: noop,
@@ -78,7 +76,6 @@ async function mountWatchToolbar(overrides: Record<string, unknown> = {}) {
   await act(async () => {
     liveRoot!.render(
       createElement(WatchToolbar, {
-        isPlaying: false,
         queue: [] as QueueItem[],
         isPipSupported: true,
         isPipActive: false,
@@ -87,7 +84,6 @@ async function mountWatchToolbar(overrides: Record<string, unknown> = {}) {
         canCopyLink: true,
         copyFormat: "url",
         youtubeUrl: "https://www.youtube.com/watch?v=OXdffJy8HIs",
-        onPlayPause: noop,
         onPlayNext: noop,
         onTogglePip: noop,
         onToggleFullscreen: noop,
@@ -109,13 +105,14 @@ afterEach(async () => {
 });
 
 describe("WatchToolbar", () => {
-  it("shares play with the popout player; Open destinations are watch-page only", () => {
+  it("omits play/pause and close from the watch strip; Open destinations stay", () => {
     const watch = labels(renderWatchToolbar());
     const popout = labels(renderPlayerControls());
 
-    expect(popout).toContain("Play video");
-    expect(watch).toContain("Play video");
+    expect(watch).not.toContain("Play video");
+    expect(watch).not.toContain("Pause video");
     // Close stays on the floating popout only; the watch page uses the back arrow.
+    expect(popout).toContain("Play video");
     expect(popout).toContain("Close video");
     expect(watch).not.toContain("Close video");
     expect(watch).toContain("Copy link to this video");
@@ -198,9 +195,10 @@ describe("WatchToolbar", () => {
     expect(host.querySelector('[aria-label="Exit fullscreen"]')).not.toBeNull();
   });
 
-  it("leads with an icon-only back arrow to the library, before play/pause", () => {
+  it("leads with an icon-only back arrow to the library", () => {
     const markup = renderWatchToolbar({ backHref: "/videos" });
-    expect(labels(markup).slice(0, 2)).toEqual(["Video library", "Play video"]);
+    expect(labels(markup)[0]).toBe("Video library");
+    expect(labels(markup)).not.toContain("Play video");
     expect(markup).toContain('href="/videos"');
     expect(labels(renderWatchToolbar())).not.toContain("Video library");
   });

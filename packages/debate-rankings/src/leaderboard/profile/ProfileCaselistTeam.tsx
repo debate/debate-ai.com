@@ -4,7 +4,7 @@
  * team page.
  *
  * Layout under the Videos section: metric tiles, then **Full debates**
- * (paired Aff+Neg rounds where both sides have a Read button — stored
+ * (paired Aff+Neg rounds where both sides have a Read control — stored
  * speech-doc text, the same bar as server `isStoredFullDebate`), then the
  * standard one-side caselist table. Wiki cites stay on their own tab.
  * Paired rounds that only disclose files (or both-side outlines) without
@@ -22,11 +22,9 @@
  *
  * A team an admin synced from openCaselist (admin → Imports → "Sync team
  * from openCaselist") comes back with every season it was found in; a season
- * picker switches between them, and each stored `.docx` can be read inline.
- *
- * A `.docx` link opens the file in the in-app editor (`/import/docx`, which
- * fetches it from `/api/caselist-team/file` into My Files › Imported); a small
- * download button beside it keeps the original-file download.
+ * picker switches between them. **Read** on a stored speech doc opens that
+ * `.docx` in Debate Editor via `/import/docx` (My Files › Imported as `.cmir`,
+ * with card reading mode on); a download control keeps the original file.
  * @module leaderboard/profile/ProfileCaselistTeam
  */
 
@@ -197,32 +195,6 @@ function SideFilterChips({
   )
 }
 
-/** A stored document's converted text, fetched when its row is opened. */
-function StoredDocumentText({ url }: { url: string }) {
-  const [state, setState] = useState<{ html: string } | { error: string } | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch(url, { signal: controller.signal })
-      .then(async (response) => {
-        const data = (await response.json().catch(() => ({}))) as { html?: string; error?: string }
-        setState(response.ok ? { html: data.html ?? "" } : { error: data.error ?? "Could not load the document." })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ error: "Could not load the document." })
-      })
-    return () => controller.abort()
-  }, [url])
-  if (!state) return <p className="text-xs text-muted-foreground">Loading document…</p>
-  if ("error" in state) return <p className="text-xs text-muted-foreground">{state.error}</p>
-  if (!state.html) return <p className="text-xs text-muted-foreground">No text could be read from this file.</p>
-  return (
-    <div
-      className="prose prose-sm max-h-[32rem] max-w-none overflow-y-auto rounded border bg-background p-3 dark:prose-invert"
-      dangerouslySetInnerHTML={{ __html: state.html }}
-    />
-  )
-}
-
 /** The in-app editor's import route (`DocxImportReceiver`), which fetches `url` and opens it in My Files. */
 const EDITOR_IMPORT_ROUTE = "/import/docx"
 
@@ -233,6 +205,8 @@ function isDocx(name: string): boolean {
 /**
  * Where a disclosed `.docx` opens in the editor. The receiver only takes
  * absolute http(s) links, so the file route is resolved against this origin.
+ * Imported files are stored as `.cmir`; Reason Editor turns card reading mode
+ * on for those by default.
  */
 export function editorHref(file: { name: string; url: string }): string {
   const origin = typeof window === "undefined" ? "" : window.location.origin
@@ -241,24 +215,21 @@ export function editorHref(file: { name: string; url: string }): string {
   return `${EDITOR_IMPORT_ROUTE}?${params.toString()}`
 }
 
-/** A disclosed file's editor, download and read buttons; `emptyLabel` shows when there is no file. */
+/** A disclosed file's Read (editor), download, and bare `.docx` import controls. */
 function FileActions({
   file,
-  docKey,
-  openDoc,
-  setOpenDoc,
   emptyLabel = "—",
 }: {
   file: CaselistTeamFile | null
-  docKey: string
-  openDoc: string | null
-  setOpenDoc: (key: string | null) => void
   emptyLabel?: string
 }) {
   if (!file) return <span className="text-xs text-muted-foreground">{emptyLabel}</span>
+  // Synced speech docs expose `textUrl`; Read opens the real `.docx` in Debate
+  // Editor with reading mode (via `/import/docx` → `.cmir`), not the HTML dump.
+  const readInEditor = hasReadableSpeechDoc(file) && isDocx(file.name)
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      {isDocx(file.name) && (
+      {isDocx(file.name) && !readInEditor && (
         <a
           href={editorHref(file)}
           title={`Open ${file.name} in the editor`}
@@ -278,16 +249,15 @@ function FileActions({
         <Download className="h-3 w-3" />
         {!isDocx(file.name) && `.${file.name.split(".").pop()}`}
       </a>
-      {file.textUrl && (
-        <button
-          type="button"
-          aria-expanded={openDoc === docKey}
-          onClick={() => setOpenDoc(openDoc === docKey ? null : docKey)}
+      {readInEditor && (
+        <a
+          href={editorHref(file)}
+          title={`Read ${file.name} in the editor`}
           className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
         >
           <FileText className="h-3 w-3" />
-          {openDoc === docKey ? "Hide" : "Read"}
-        </button>
+          Read
+        </a>
       )}
     </span>
   )
@@ -310,15 +280,16 @@ export function hasSpeechDoc(file: CaselistTeamFile | null | undefined): boolean
 }
 
 /**
- * True when the file has a Read button: `textUrl` is set once an admin sync
- * stored the opensource doc so its text can be read inline.
+ * True when the file has a Read control: `textUrl` is set once an admin sync
+ * stored the opensource doc. Read opens that `.docx` in Debate Editor with
+ * reading mode (not an HTML preview).
  */
 export function hasReadableSpeechDoc(file: CaselistTeamFile | null | undefined): boolean {
   return Boolean(file?.textUrl?.trim())
 }
 
 /**
- * Full debate = paired Aff+Neg where both sides have a Read button (stored
+ * Full debate = paired Aff+Neg where both sides have a Read control (stored
  * speech-doc text) — not merely disclosed files or both-side outlines.
  * Same bar as server `isStoredFullDebate` for public surfaces / FIAT open.
  */
@@ -365,7 +336,6 @@ function DebateSide({
   report,
   file,
   pageUrl,
-  docKey,
 }: {
   side: string;
   label: string;
@@ -374,9 +344,7 @@ function DebateSide({
   report: string | null;
   file: CaselistTeamFile | null;
   pageUrl?: string;
-  docKey: string;
 }) {
-  const [openDoc, setOpenDoc] = useState<string | null>(null);
   return (
     <section className="min-w-0 rounded-lg border bg-background p-3" aria-label={`${label} side`} data-testid={`debate-side-${side}`}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -391,17 +359,12 @@ function DebateSide({
         {own && <span className="text-xs text-muted-foreground">(this team)</span>}
       </div>
       <div className="mb-2">
-        <FileActions file={file} docKey={docKey} openDoc={openDoc} setOpenDoc={setOpenDoc} emptyLabel="No speech doc disclosed" />
+        <FileActions file={file} emptyLabel="No speech doc disclosed" />
       </div>
       {report ? (
         <p className="whitespace-pre-wrap text-xs text-muted-foreground">{report}</p>
       ) : (
         <p className="text-xs text-muted-foreground">No round report.</p>
-      )}
-      {openDoc === docKey && file?.textUrl && (
-        <div className="mt-2">
-          <StoredDocumentText url={file.textUrl} />
-        </div>
       )}
     </section>
   );
@@ -457,7 +420,6 @@ function FullDebate({ round, school, team }: { round: CaselistTeamRound; school:
               report={entry.report}
               file={entry.file}
               pageUrl={entry.pageUrl}
-              docKey={`debate:${entry.key}:${round.id}`}
             />
           ) : (
             <section
@@ -668,7 +630,6 @@ function RoundsTable({
       else next.add(id)
       return next
     })
-  const [openDoc, setOpenDoc] = useState<string | null>(null)
   const toggle = (id: number) =>
     setOpenReports((prev) => {
       const next = new Set(prev)
@@ -698,12 +659,6 @@ function RoundsTable({
         <tbody>
           {rounds.map((round) => {
             const open = openReports.has(round.id)
-            const openText =
-              openDoc === `own:${round.id}`
-                ? round.file?.textUrl
-                : openDoc === `opp:${round.id}`
-                  ? round.opponentRound?.file?.textUrl
-                  : undefined
             return (
               <Fragment key={round.id}>
               <tr className="border-t align-top">
@@ -734,7 +689,7 @@ function RoundsTable({
                   )}
                 </td>
                 <td className="px-3 py-2">
-                  <FileActions file={round.file} docKey={`own:${round.id}`} openDoc={openDoc} setOpenDoc={setOpenDoc} />
+                  <FileActions file={round.file} />
                   {round.opponentRound && (
                     <div className="mt-1.5 border-t pt-1.5" data-testid="opponent-round">
                       <div className="mb-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -753,9 +708,6 @@ function RoundsTable({
                       </div>
                       <FileActions
                         file={round.opponentRound.file}
-                        docKey={`opp:${round.id}`}
-                        openDoc={openDoc}
-                        setOpenDoc={setOpenDoc}
                         emptyLabel="No speech doc disclosed"
                       />
                     </div>
@@ -769,13 +721,6 @@ function RoundsTable({
                 <tr className="border-t bg-muted/20">
                   <td colSpan={8} className="px-3 py-3">
                     <FullDebate round={round} school={school} team={team} />
-                  </td>
-                </tr>
-              )}
-              {openText && (
-                <tr className="border-t">
-                  <td colSpan={8} className="px-3 py-2">
-                    <StoredDocumentText url={openText} />
                   </td>
                 </tr>
               )}
