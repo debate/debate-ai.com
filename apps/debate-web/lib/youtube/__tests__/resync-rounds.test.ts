@@ -547,7 +547,7 @@ describe("resyncYouTubeRounds", () => {
       expect(getVideosForPlaylist).toHaveBeenCalledTimes(MOCK_TRIAL_PLAYLISTS.length);
       const rows = await db.select().from(youtubeRoundVideos).where(eq(youtubeRoundVideos.id, "amta1"));
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ style: 10, category: "Mock Trial" });
+      expect(rows[0]).toMatchObject({ style: 10, category: null });
     });
 
     it("keeps coaching playlist videos as Mock Trial lectures", async () => {

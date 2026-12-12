@@ -1,7 +1,6 @@
 import { Suspense } from "react"
-import { ExtensionFeatures, ExtensionInstallLink } from "../../components/research/ExtensionPromo"
 import { ResearchHub, type ResearchWorkspaceSectionId } from "../../components/research/ResearchHub"
-import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
+import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisit"
 
 /**
  * `/research` — the Research Workspace, with the old Prep Workspace's tabs
@@ -10,23 +9,21 @@ import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
  * `/practice/level`) and the old prep routes (`/practice/prep`,
  * `/practice/briefings`, …) mount this too, each opening on its matching tab
  * (the Next app redirects them to `?section=` instead).
+ *
+ * Intentionally omits the shared tool chrome (back link, Chrome extension
+ * install button, Docs, favorite star) so the Prep Tools section tabs are
+ * the first content on the page — same pattern as `/news` and `/rank`.
  */
 export function ResearchWorkspacePage({ initialSection }: { initialSection?: ResearchWorkspaceSectionId }) {
   return (
-    <ToolPage>
-      <ToolPageHeader
-        href="/research"
-        backHref="/research/cards"
-        backLabel="shared cards"
-        guide="research-collaboration"
-        actions={<ExtensionInstallLink />}
-      >
-        <ExtensionFeatures />
-      </ToolPageHeader>
-      <Suspense>
-        <ResearchHub initialSection={initialSection} />
-      </Suspense>
-    </ToolPage>
+    <div className="min-h-screen bg-background p-3 pb-24 sm:p-6 sm:pb-24">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4">
+        <RecordToolVisit href="/research" />
+        <Suspense>
+          <ResearchHub initialSection={initialSection} />
+        </Suspense>
+      </div>
+    </div>
   )
 }
 

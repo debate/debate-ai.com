@@ -31,7 +31,13 @@ import type { Division, LeaderboardView } from "@debate-ai/rankings/src/leaderbo
 import { VALID_DIVISIONS, VALID_LEADERBOARD_VIEWS, currentSeasonYear, seasonYears } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils"
 import { setStateInURL } from "../ui/lib/utils"
 import { StickyHeader } from "../components/layout/StickyHeader"
-import { SLUG_MAP, isLecturesOnlyListing, isRoundsListing, librarySlug } from "./lectureRouteConfig"
+import {
+  SLUG_MAP,
+  isLecturesOnlyListing,
+  isMockTrialRoundsPath,
+  isRoundsListing,
+  librarySlug,
+} from "./lectureRouteConfig"
 import { LecturesDictionaryView } from "./dictionary/LecturesDictionaryView"
 import { LecturesSidebarShell } from "./LecturesSidebarShell"
 import { LecturesVideoGridView } from "./LecturesVideoGridView"
@@ -133,7 +139,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
 
   const [dictSearchTerm, setDictSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
-  const [statsModalOpen, setStatsModalOpen] = useState(false)
   const youtubeStats = useYouTubeStats()
 
   // Leaderboard states managed at page level for top-bar sticky header integration
@@ -176,14 +181,13 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   useEffect(() => {
     const urlState = setStateInURL<{
       q?: string; category?: string; favorites?: string
-      style?: string; stats?: string; sort?: string; year?: string
+      style?: string; sort?: string; year?: string
     }>()
     if (urlState) {
       if (urlState.q) actions.setSearchTerm(urlState.q)
       if (urlState.category) setSelectedCategory(urlState.category)
       if (urlState.favorites === "1") actions.setShowFavoritesOnly(true)
       if (urlState.style) actions.setSelectedStyle(Number(urlState.style) as DebateStyle)
-      if (urlState.stats === "1") setStatsModalOpen(true)
       if (urlState.sort) actions.setSortOrder(urlState.sort)
       if (urlState.year) actions.setSelectedYear(urlState.year)
     }
@@ -206,28 +210,34 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     if (slugState) {
       actions.setSelectedStyle(slugState.style ?? "")
       actions.setShowFavoritesOnly(!!slugState.favorites)
-      setStatsModalOpen(!!slugState.stats)
       const nextView: CategoryType = slugState.view ?? "lectures"
       actions.setCurrentCategory(nextView)
+      setSelectedCategory("all")
+      scrollToVideos()
+    } else if (isMockTrialRoundsPath(slug, pathname)) {
+      // `/videos/mock_trial` → style 10 rounds only. `/lectures/mock_trial` is
+      // the lecture shelf of the same slug (handled as a category below).
+      actions.setSelectedStyle(10)
+      actions.setShowFavoritesOnly(false)
+      setStatsModalOpen(false)
+      actions.setCurrentCategory("lectures")
       setSelectedCategory("all")
       scrollToVideos()
     } else if (slug) {
       // Unknown slug → treat as lecture-category id
       actions.setSelectedStyle("")
       actions.setShowFavoritesOnly(false)
-      setStatsModalOpen(false)
       actions.setCurrentCategory("lectures")
       setSelectedCategory(slug)
       scrollToVideos()
     } else {
       actions.setSelectedStyle("")
       actions.setShowFavoritesOnly(false)
-      setStatsModalOpen(false)
       setSelectedCategory("all")
       if (!isFirstRun) actions.setCurrentCategory("lectures")
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug])
+  }, [slug, pathname])
 
   // Sync ?category= from URL (legacy query-string form)
   useEffect(() => {
@@ -392,7 +402,8 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
          // Congress rounds (style 9) and Congress lectures share the one shelf.
          congress: (lectureCategories.find((cat) => cat.label === "Congress")?.count ?? 0) + (counts.byStyle[9] ?? 0),
          speech: lectureCategories.find((cat) => cat.label === "Speech")?.count ?? 0,
-         mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.count ?? 0,
+         // All Videos card → `/videos/mock_trial` (style 10 rounds only).
+         mock_trial: counts.byStyle[10] ?? 0,
       }) as Record<string, number>,
      [counts, playlists.favoriteIds, watchHistory, lectureCategories],
   )
@@ -414,7 +425,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
           (lectureCategories.find((cat) => cat.label === "Congress")?.newCount ?? 0) +
           (counts.newByStyle[9] ?? 0),
         speech: lectureCategories.find((cat) => cat.label === "Speech")?.newCount ?? 0,
-        mock_trial: lectureCategories.find((cat) => cat.label === "Mock Trial")?.newCount ?? 0,
+        mock_trial: counts.newByStyle[10] ?? 0,
       }) as Record<string, number>,
     [counts, lectureCategories],
   )
@@ -676,7 +687,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       quickLinkNewCounts={quickLinkNewCounts}
       selectedCategory={selectedCategory}
       youtubeStats={youtubeStats}
-      statsModalOpen={statsModalOpen}
       onSearchChange={handleSearchChange}
       onSearchFocus={() => actions.setIsSearchFocused(true)}
       onSearchBlur={() => actions.setIsSearchFocused(false)}
@@ -689,7 +699,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       onToggleStackedPlaylists={() => actions.setStackedPlaylists(!state.stackedPlaylists)}
       onHideVideo={actions.hideVideo}
       onUnhideVideo={actions.unhideVideo}
-      onStatsModalOpenChange={setStatsModalOpen}
       selectedStyle={state.selectedStyle}
       onStyleChange={(style) => {
         actions.setSelectedStyle(style)

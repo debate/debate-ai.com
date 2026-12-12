@@ -1,11 +1,11 @@
 /**
- * @fileoverview Watch History and Playlists controls beside the library's
- * "Add to the library" button. They replace the My Playlists / Watch History
- * rows that used to live under the Videos sidebar node: picking a playlist
- * opens My Playlists on that selection, and Watch History is a direct link.
+ * @fileoverview Watch History and Playlists controls in the library sticky
+ * toolbar. They replace the My Playlists / Watch History rows that used to
+ * live under the Videos sidebar node: picking a playlist opens My Playlists
+ * on that selection, and Watch History is a direct link.
  *
  * Both controls are icon-only (matching the rest of the sticky toolbar) so they
- * stay on the same row as Submit and the search-bar icon buttons.
+ * stay on the same row as results controls and the search-bar icon buttons.
  *
  * @module components/videos/search/LibraryToolbarControls
  */
