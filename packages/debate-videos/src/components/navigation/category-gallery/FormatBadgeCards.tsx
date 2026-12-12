@@ -15,6 +15,7 @@ import { cn } from "../../../ui/lib/utils";
 import type { DebateStyle } from "../../../types/videos";
 import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 import { GoatTrophyButton } from "./GoatTrophyButton";
+import { NewVideoCountBadge } from "./NewVideoCountBadge";
 
 /** One of the main round collections shown as a card at the top of the bar. */
 export interface MainFormatBadge {
@@ -52,20 +53,26 @@ export function formatBadgeIdForStyle(style: DebateStyle | "" | null | undefined
 interface FormatBadgeCardsProps {
   /** Video totals keyed by card id (`college`, `policy`, `pf`, `ld`, `topPicks`). */
   counts?: Record<string, number | undefined>;
+  /**
+   * Videos published in the last two weeks, keyed like {@link counts}.
+   * Drawn as a yellow number badge beside the total when greater than zero.
+   */
+  newCounts?: Record<string, number | undefined>;
   /** Id of the card to draw selected: the division page being viewed. */
   activeId?: string;
 }
 
 /** The row of four format cards, with the GOAT trophy card before College Policy. */
-export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
+export function FormatBadgeCards({ counts, newCounts, activeId }: FormatBadgeCardsProps) {
   return (
     <ul aria-label="Main categories" className="flex flex-wrap items-start gap-2">
-      <GoatTrophyBadgeCard count={counts?.topPicks} />
+      <GoatTrophyBadgeCard count={counts?.topPicks} newCount={newCounts?.topPicks} />
       {MAIN_FORMAT_BADGES.map((badge) => (
         <FormatBadgeLink
           key={badge.id}
           badge={badge}
           count={counts?.[badge.id]}
+          newCount={newCounts?.[badge.id]}
           isActive={activeId === badge.id}
         />
       ))}
@@ -74,7 +81,7 @@ export function FormatBadgeCards({ counts, activeId }: FormatBadgeCardsProps) {
 }
 
 /** GOAT card: same frame as the format badges; opens the sidebar GOAT list. */
-function GoatTrophyBadgeCard({ count }: { count?: number }) {
+function GoatTrophyBadgeCard({ count, newCount }: { count?: number; newCount?: number }) {
   return (
     <li className="list-none">
       <Link
@@ -92,9 +99,14 @@ function GoatTrophyBadgeCard({ count }: { count?: number }) {
         <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
           GOAT
         </span>
-        {count !== undefined && (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {count}
+        {(count !== undefined || (newCount != null && newCount > 0)) && (
+          <span className="inline-flex items-center gap-0.5">
+            {count !== undefined && (
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {count}
+              </span>
+            )}
+            <NewVideoCountBadge count={newCount} />
           </span>
         )}
       </Link>
@@ -106,10 +118,12 @@ function GoatTrophyBadgeCard({ count }: { count?: number }) {
 function FormatBadgeLink({
   badge,
   count,
+  newCount,
   isActive,
 }: {
   badge: MainFormatBadge;
   count?: number;
+  newCount?: number;
   isActive: boolean;
 }) {
   const logo = DIVISION_LOGOS[badge.division];
@@ -134,9 +148,14 @@ function FormatBadgeLink({
         <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
           {badge.title}
         </span>
-        {count !== undefined && (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {count}
+        {(count !== undefined || (newCount != null && newCount > 0)) && (
+          <span className="inline-flex items-center gap-0.5">
+            {count !== undefined && (
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {count}
+              </span>
+            )}
+            <NewVideoCountBadge count={newCount} />
           </span>
         )}
       </Link>

@@ -65,7 +65,7 @@ import {
   type VideoQueryParams,
   type VideoSuggestions,
 } from "../data/video-query";
-import { videoRowToTuple, type VideoRow } from "../data/video-rows";
+import { isRecentlyPublished, videoRowToTuple, type VideoRow } from "../data/video-rows";
 import type { VideoType } from "../types/videos";
 
 /** Where the cached index lives in `localStorage`. */
@@ -451,6 +451,8 @@ export interface LocalVideoCounts {
   lecturesOnly: number;
   topPicks: number;
   byStyle: Record<number, number>;
+  newTopPicks: number;
+  newByStyle: Record<number, number>;
 }
 
 /**
@@ -467,6 +469,7 @@ export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
 } | null {
   if (!rows) return null;
 
+  const nowMs = Date.now();
   const counts: LocalVideoCounts = {
     total: rows.length,
     rounds: 0,
@@ -474,6 +477,8 @@ export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
     lecturesOnly: 0,
     topPicks: 0,
     byStyle: {},
+    newTopPicks: 0,
+    newByStyle: {},
   };
   for (const row of rows) {
     if (row.source === "round") counts.rounds += 1;
@@ -481,6 +486,12 @@ export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
     if (row.style === null) counts.lecturesOnly += 1;
     else counts.byStyle[row.style] = (counts.byStyle[row.style] ?? 0) + 1;
     if (row.isTopPick) counts.topPicks += 1;
+    if (isRecentlyPublished(row.publishedMs, nowMs)) {
+      if (row.isTopPick) counts.newTopPicks += 1;
+      if (row.style !== null) {
+        counts.newByStyle[row.style] = (counts.newByStyle[row.style] ?? 0) + 1;
+      }
+    }
   }
 
   // Scoped with the *filter*, not the paged query: the chips describe the
@@ -489,7 +500,7 @@ export function queryVideoIndexMeta(params: VideoQueryParams = {}): {
   const scoped = filterVideoRows(rows, { ...params, q: null });
   return {
     counts,
-    lectureCategories: computeLectureCategories(rows),
+    lectureCategories: computeLectureCategories(rows, nowMs),
     suggestions: computeVideoSuggestions(scoped.length > 0 ? scoped : rows),
   };
 }
