@@ -167,7 +167,7 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
       panel("Practice vs AI", "/practice/versus-ai"),
       panel("Word-Count Speeches", "/word-count"),
       panel("AI Judge Decision", "/practice/judge-decision"),
-      panel("News", "/news"),
+      panel("Forums", "/news"),
     ],
   },
 ]
@@ -319,7 +319,7 @@ export function CoachHub() {
             <HubPanelAnchor anchor={ANCHORS["Coach Materials"]}>
               <CoachMaterialsPanel linkedMaterialId={linkedMaterialId} />
             </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["News"]}>
+            <HubPanelAnchor anchor={ANCHORS["Forums"]}>
               <NewsStreamPanel extraItems={coachingSessionNews()} />
             </HubPanelAnchor>
           </>

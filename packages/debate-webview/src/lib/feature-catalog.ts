@@ -397,7 +397,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   },
   {
     id: "news-stream",
-    title: "News",
+    title: "Forums",
     description: "Product updates, community announcements and forum threads — new features, Daily Best Card winners, Contributor Award standings, and the discussions moving fastest",
     href: "/news",
     category: "recognition",

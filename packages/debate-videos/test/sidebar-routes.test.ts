@@ -200,7 +200,7 @@ describe("the settings page", () => {
   });
 });
 
-describe("News", () => {
+describe("Forums (/news)", () => {
   it("is a sidebar route, and so is the old forums address its threads still live under", () => {
     expect(TOOL_SIDEBAR_HREFS.has("/news")).toBe(true);
     expect(TOOL_SIDEBAR_HREFS.has("/practice/forums")).toBe(true);
@@ -211,11 +211,11 @@ describe("News", () => {
     expect(hasEmbeddedDock("/news")).toBe(true);
   });
 
-  it("leads the Learning pinned rows, with the forums folded into it", () => {
+  it("leads the Learning pinned rows as Forums, with the forums alias folded into it", () => {
     const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
     const row = LEARNING_LINKS.find((tool) => tool.href === "/news");
 
-    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "News" });
+    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "Forums" });
     expect(row?.aliases).toContain("/practice/forums");
     expect(tools.some((tool) => tool.href === "/news")).toBe(false);
     expect(tools.filter((tool) => tool.href === "/practice/forums")).toHaveLength(0);
