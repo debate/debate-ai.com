@@ -1,10 +1,8 @@
 /**
  * @fileoverview Guards `StatisticsPage`'s composition: it shows the
  * research-area topic explorer passed in from the host page, puts the per-
- * season topics timeline first, and only shows the YouTube stats charts once
- * that fetch has actually resolved — the same "furniture, not a hard
- * dependency" rule `useYouTubeStats` already documents for the modal this
- * page replaces.
+ * season topics timeline first, and does not embed YouTube channel charts
+ * (those open from the video results controls modal).
  */
 
 import { describe, it, expect } from "vitest";
@@ -42,13 +40,14 @@ describe("StatisticsPage", () => {
     expect(html).not.toContain("YouTube Channel Statistics");
   });
 
-  it("shows the youtube stats charts once the fetch resolves", () => {
+  it("still omits channel charts when youtube stats resolve (modal-only now)", () => {
     const html = renderToStaticMarkup(
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
     );
     expect(html).toContain("Healthcare");
-    expect(html).toContain("YouTube Channel Statistics");
-    expect(html).toContain("Test Channel");
+    expect(html).not.toContain("YouTube Channel Statistics");
+    expect(html).not.toContain("Test Channel");
+    expect(html).not.toContain("Views Over Time");
   });
 
   it("always shows its own combined resolutions section, even with no host slot", () => {
@@ -114,51 +113,7 @@ describe("StatisticsPage", () => {
       }),
     );
     expect(html).toContain("Areas slot here");
-    // Stacked order: the per-season topics and video numbers first, then the
-    // areas explorer, then the channel charts.
     expect(html.indexOf("1000 Topics 100 Years 10 Formats 1 Winner")).toBeLessThan(html.indexOf("Areas slot here"));
-  });
-
-  it("puts the year timeline at the top, above the charts", () => {
-    const html = renderToStaticMarkup(
-      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
-    );
-    expect(html.indexOf("1000 Topics 100 Years 10 Formats 1 Winner")).toBeLessThan(
-      html.indexOf("YouTube Channel Statistics"),
-    );
-  });
-
-  it("lays the four totals charts out in a four-column grid", () => {
-    const html = renderToStaticMarkup(
-      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
-    );
-    expect(html).toContain("xl:grid-cols-4");
-  });
-
-  it("lays the channel ranking table out in two compact columns", () => {
-    const manyChannels = {
-      ...YOUTUBE_STATS,
-      byChannel: Array.from({ length: 6 }, (_, i) => ({
-        channel: `Channel ${i + 1}`,
-        totalViews: 100 - i,
-        videoCount: 10 - i,
-        avgViewsPerVideo: 10 - i,
-      })),
-    };
-    const html = renderToStaticMarkup(
-      createElement(StatisticsPage, { topics: TOPICS, youtubeStats: manyChannels }),
-    );
-    const channelSection = html.slice(
-      html.indexOf("YouTube Channel Statistics"),
-      html.indexOf("Views Over Time"),
-    );
-    expect(channelSection).toContain("sm:grid-cols-2");
-    expect(channelSection).toContain("text-xs");
-    expect(channelSection).toContain("Channel 1");
-    expect(channelSection).toContain("Channel 6");
-    // Same ranked data, split across two tables (ranks continue in the second).
-    expect(channelSection).toContain(">4</td>");
-    expect(channelSection).toContain(">6</td>");
   });
 
   it("does not show the championship side bias section at the bottom", () => {
