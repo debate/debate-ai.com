@@ -57,6 +57,39 @@ same FTS path as Parquet and caselist cards — not a separate authors search ta
 Known gaps: citations with neither a summary/title nor quote text are skipped;
 author filter matching depends on the generated short cite (`Family yy`).
 
+## Account sync coverage guard
+
+`test/account-sync/storage-key-coverage.test.ts` checks that every browser
+store in the repo reaches the user's account. It scans each package's `src/`
+and the web app's `app/`, `lib/` and `worker/` folders. Each store key it finds
+must be a `TOOL_RECORD_COLLECTIONS` entry or be listed with a reason in one of
+these lists: `SYNCED_ELSEWHERE`, `DEVICE_LOCAL`, `MIGRATED_LEGACY`,
+`NOT_LOCAL_STORAGE` or `AWAITING_DECISION`. It finds keys in four ways:
+
+- `*_KEY = "…"` constants;
+- literal or template keys passed to `getItem` / `setItem` / `removeItem`;
+- literal keys passed to a storage wrapper (a function that hands its
+  parameter on as a key, such as `setBulkItem("flows", …)`);
+- keys built from a `*_PREFIX = "…"` constant, audited as `prefix*`. The file
+  must make Web Storage calls and use the prefix to build a string
+  (`PREFIX + id` or `` `${PREFIX}${id}` ``). This catches per-item keys that
+  have no literal, including ones made by a key builder
+  (`roundRecordingKey(id)`) or passed on through a variable. A prefix that is
+  only compared (`key.startsWith(PREFIX)`), or that sits in a file with no
+  storage calls, is not counted.
+
+Known gaps:
+
+- `AWAITING_DECISION` stores stay in the browser until someone decides how they
+  should sync. These are the QwkSearch chat model choice, Debate Editor plugin
+  settings, **Select YouTube Start** clips (`debate-youtube-speech-*`) and video
+  speech redos (`debate-videos:speech-redo:*`). Clips are keyed by speech name
+  only, with no round id, and may point at an audio URL that plays only in
+  this browser. Each redo is a whole speech of HTML.
+- The scan reads source text and doesn't follow imports. A key built from a
+  constant with another name (not `*_KEY` or `*_PREFIX`), or put together in a
+  file that makes no storage calls, is still missed.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

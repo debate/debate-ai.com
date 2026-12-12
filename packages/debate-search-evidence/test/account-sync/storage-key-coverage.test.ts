@@ -21,6 +21,11 @@
  * template-string key (`` `debate-recording-${speechName}` ``) is audited by
  * its static prefix, as `debate-recording-*`.
  *
+ * A key built from a `*_PREFIX` constant (`CLIP_PREFIX + speechKey`, or a key
+ * builder returning `` `${MANIFEST_PREFIX}${roundId}` ``) has no literal for
+ * that scan, so it is audited by the prefix's value, as `prefix*`, when the
+ * file also makes Web Storage calls (`prefixStoreKeysIn`).
+ *
  * It also follows wrappers. A function that hands one of its parameters on
  * as the key of `getItem / setItem / removeItem`, or of another wrapper, is a
  * storage wrapper (`getBulkItem(key)`, `readLocalRecords(key)`,
@@ -50,6 +55,13 @@ const WEB_APP_SOURCE_DIRS = ["app", "lib", "worker"];
 const TEST_DIRS = new Set(["__tests__", "test", "tests"]);
 /** `STORAGE_KEY = "…"` and every other `SOME_NAME_KEY = "…"` constant. Group 1 is the name, group 2 the key. */
 const STORAGE_KEY_PATTERN = /\b((?:[A-Z][A-Z0-9_]*_)?KEY)\s*=\s*"([A-Za-z0-9_.:-]+)"/g;
+/**
+ * `SOME_PREFIX = "…"` (also `SOME_KEY_PREFIX`). Group 1 is the name, group 2 the prefix. Only a prefix that
+ * builds a key in a file making Web Storage calls is a store: see {@link prefixStoreKeysIn}.
+ */
+const PREFIX_CONSTANT_PATTERN = /\b([A-Z][A-Z0-9_]*PREFIX)\s*=\s*["'`]([A-Za-z0-9_.:-]+)["'`]/g;
+/** Any Web Storage call, whatever the receiver: the file reads or writes `localStorage` / `sessionStorage` itself. */
+const ANY_STORAGE_CALL = /\.(?:getItem|setItem|removeItem)\(/;
 /** Names that hold a credential rather than a storage key. */
 const CREDENTIAL_NAME_PATTERN = /API_KEY$/;
 /** Values that are a Google API key (e.g. the public InnerTube key), whatever the constant is called. */
@@ -135,6 +147,10 @@ const SYNCED_ELSEWHERE = new Set([
   "wordCountRounds",
   // Speech start marks are published for every viewer (`sharedVideoAi.ts`); this copy only bridges the publish.
   "debate-videos:speech-starts",
+  // A joined round recording's manifest (`round-recording.ts`, keyed by round id): the Join dialog's explicit save
+  // uploads it to R2 beside the MP3 through `/api/round-recordings` (`round-recording-cloud.ts`). Until then it
+  // describes webcam clips held only in this browser's IndexedDB (`debate-video-clips`).
+  "debate-round-recording-*",
 ]);
 
 /** Stores that describe this browser rather than this user, or hold nothing worth syncing. */
@@ -266,6 +282,9 @@ const DEVICE_LOCAL = new Set([
   "pmd-nav-max-level",
   "pmd-nav-width",
   "pmd-web-guest-name",
+  // Debate Editor (upstream) zoom: the last zoom % picked on this screen, already scoped per account inside the key
+  // (`remembered-zoom.ts`). A display choice for this monitor, like `pmd-nav-width`.
+  "debate-editor-zoom*",
 ]);
 
 /** Pre-sync keys a store migrates out of on first read; the data now lives in a synced store. */
@@ -273,6 +292,10 @@ const MIGRATED_LEGACY = new Set([
   "debate:flow-auto-save-enabled",
   "pinned-debates",
   "speech-doc-links",
+  // One key per video / docs page, read once and moved into the synced `videoFlowCharts` / `pageFlowCharts`
+  // collections (`flowChartStore.ts`, `pageFlowChartStore.ts`).
+  "debate-ai:flow-chart:*",
+  "debate-ai:page-flow-chart:*",
 ]);
 
 /** `*_KEY` constants the scan finds that are not `localStorage` stores. */
@@ -336,7 +359,7 @@ const NOT_LOCAL_STORAGE = new Set([
 /**
  * Browser-only stores that arguably belong to the user, where syncing needs a
  * product call first. Each is a tracked follow-up (TODO.md) and a Known gap in
- * `dev-docs/internals/tool-data-sync.mdx`; listing one here keeps the guard
+ * `dev-docs/packages/debate-search-evidence.mdx`; listing one here keeps the guard
  * failing for the *next* unclassified store without pretending this one is fine.
  */
 const AWAITING_DECISION = new Set([
@@ -345,6 +368,13 @@ const AWAITING_DECISION = new Set([
   "chatModelProviderId",
   // Debate Editor plugin settings, one JSON bag per plugin id.
   "plugin:*",
+  // Select YouTube Start clips (`youtube-speech-segments.ts`): each speech's recording (a YouTube video or an audio
+  // URL) and its start / end, one key per speech name. The key carries no round id, so the same speech in another
+  // round shares it, and an uploaded audio URL may only play in this browser; both need a call before it syncs.
+  "debate-youtube-speech-*",
+  // Speech redos (`speech-redo.ts`): a reader's edited redo of a video's speech, a whole speech of HTML each, capped
+  // at 40 per browser. Syncing needs a call on size (the generic tool-record rows) and on what a redo belongs to.
+  "debate-videos:speech-redo:*",
 ]);
 
 /**
@@ -355,6 +385,7 @@ const AWAITING_DECISION = new Set([
  */
 const EDITOR_ONLY = new Set([
   "cm-save-heal-log",
+  "debate-editor-zoom*",
   "plugin:*",
   "pmd-collab-web-relay-token",
   "pmd-collab-web-relay-url",
@@ -560,15 +591,39 @@ function storageWrappers(sources: readonly string[]): Map<string, KeySlot> {
 }
 
 /**
- * The storage keys one source file declares: `*_KEY` constants, and literal
- * keys passed to `getItem / setItem / removeItem` or in the key slot of any
- * of the given storage wrappers.
+ * Stores whose key is built from a `*_PREFIX` constant, audited as `prefix*`:
+ * `localStorage.getItem(CLIP_PREFIX + id)`, or a key builder such as
+ * `` const key = (id) => `${MANIFEST_PREFIX}${id}` `` whose result reaches
+ * storage through a variable or another file. Neither has a literal key for
+ * the call scan to read.
+ *
+ * Textual like the rest of the scan: a prefix counts when its file makes Web
+ * Storage calls and uses it to build a string (`PREFIX +` or `${PREFIX}`). A
+ * prefix that is only compared (`key.startsWith(PREFIX)`) or lives in a file
+ * with no storage calls (an id or URL prefix) is not a store.
+ */
+function prefixStoreKeysIn(source: string): string[] {
+  if (!ANY_STORAGE_CALL.test(source)) return [];
+  const keys: string[] = [];
+  for (const [, name, prefix] of source.matchAll(PREFIX_CONSTANT_PATTERN)) {
+    const builds = new RegExp(String.raw`\$\{\s*${name}\s*\}|\b${name}\s*\+`);
+    if (builds.test(source)) keys.push(`${prefix}*`);
+  }
+  return keys;
+}
+
+/**
+ * The storage keys one source file declares: `*_KEY` constants, keys built
+ * from a `*_PREFIX` constant, and literal keys passed to
+ * `getItem / setItem / removeItem` or in the key slot of any of the given
+ * storage wrappers.
  */
 function storageKeysIn(source: string, wrappers: ReadonlyMap<string, KeySlot> = new Map()): string[] {
   const keys: string[] = [];
   for (const [, name, key] of source.matchAll(STORAGE_KEY_PATTERN)) {
     if (!CREDENTIAL_NAME_PATTERN.test(name) && !CREDENTIAL_VALUE_PATTERN.test(key)) keys.push(key);
   }
+  keys.push(...prefixStoreKeysIn(source));
   for (const pass of keyPasses(source, wrappers)) {
     const literal = pass.property ? null : new RegExp(LITERAL_KEY).exec(pass.expression);
     if (literal) keys.push(literal[3] ? `${literal[2]}*` : literal[2]);
@@ -746,6 +801,28 @@ describe("localStorage store coverage", () => {
       expect(wrappers.has(name), name).toBe(true);
     }
     for (const key of ["flows", "rounds"]) expect(declared.has(key), key).toBe(true);
+  });
+
+  it("sees keys built from a *_PREFIX constant, directly or through a key builder", () => {
+    const source = [
+      `const CLIP_PREFIX = "speech-clip-"`,
+      `export const ZOOM_KEY_PREFIX = 'editor-zoom'`,
+      "const MANIFEST_PREFIX = `round-manifest-`",
+      `const ONLY_COMPARED_PREFIX = "compared:"`,
+      `localStorage.getItem(CLIP_PREFIX + speechKey)`,
+      "storage.setItem(`${ZOOM_KEY_PREFIX}:${scope}`, value)",
+      "export const manifestKey = (id: string) => `${ MANIFEST_PREFIX }${id}`",
+      `if (key.startsWith(ONLY_COMPARED_PREFIX)) storage.removeItem(key)`,
+    ].join("\n");
+
+    expect(storageKeysIn(source)).toEqual(["speech-clip-*", "editor-zoom*", "round-manifest-*"]);
+    expect(storageKeysIn(source.replace(/\.(getItem|setItem|removeItem)\(/g, ".$1Later("))).toEqual([]);
+  });
+
+  it("audits the codebase's prefix-built stores", () => {
+    for (const key of ["debate-youtube-speech-*", "debate-round-recording-*", "debate-videos:speech-redo:*"]) {
+      expect(declared.has(key), key).toBe(true);
+    }
   });
 
   it("skips credential values even under a plain *_KEY name", () => {
