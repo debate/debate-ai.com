@@ -20,13 +20,18 @@ File Market header download stays the whole of that tool's data. (Tracker sync: 
         message names them.
       - Non-goals: `document_metadata` (publication details of the caller's own files — a follow-up for the documents
         download); referral codes / referrals; restoring publishers or subscriptions; direct messages.
-      - [ ] Acceptance: the file holds only publishers the caller owns and subscriptions the caller holds; never
+      - [x] Acceptance: the file holds only publishers the caller owns and subscriptions the caller holds; never
             subscriber identities, ids, emails, pictures or `ref`; subscriber count matches the page (live only); a
             lapsed subscription is `active: false`; someone with none gets empty lists; a cut-off list is flagged;
             missing tables read as empty; Restore says the part stays in the file.
-      - [ ] Tests: `saved-file-market.test.ts` and `settings-saved-data-file-market-export-route.test.ts` updated.
-      - [ ] Docs: `features/research.mdx` (File Market), `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx`.
-      - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Tests: `saved-file-market.test.ts` (3 new: publishers/subscriptions export, cap, ledger `ref` parsing; the
+            missing-table, Restore and `hasFileMarketData` cases extended) and
+            `settings-saved-data-file-market-export-route.test.ts` (publishers and subscriptions in the file).
+      - [x] Docs: `features/research.mdx` (File Market), `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx`
+            (shape, Known gaps), `TOOL_EXPORT_MODES` comment.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31853 passed, 0 failed (2457 files passed, 4 skipped). No lint script is
+            configured.
       - [ ] PR.
 - [ ] Follow-up: publication details of the caller's own files (`document_metadata`) are linked to the account through
       `documents` yet in no download; the documents download could carry them per document.
