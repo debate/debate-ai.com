@@ -28,7 +28,9 @@ has merged; #2875, open, owns topic sign-ups and squads; this run adds one key n
       - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx` (Practice Partners), dev-docs
             `database/app-schema.md` (`practice_challenges`), `packages/debate-webview.mdx` (Practice Debates file,
             Known gaps).
-      - [ ] Verification: VERIFY_PLACEHOLDER
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31800 passed, 0 failed (2451 files passed, 4 skipped). No lint script is
+            configured.
       - [ ] PR review.
 - [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
