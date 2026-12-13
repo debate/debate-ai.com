@@ -1,3 +1,31 @@
+# Account data & tool integration (scheduled run, 2026-12-13 e, document publication details)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-13 d follow-up "publication details of the caller's own files (`document_metadata`) are linked to the
+account through `documents` yet in no download". The product call is settled the way earlier runs settled theirs: the
+file holds what the file's **Edit details** dialog already shows its owner — publisher (name and page link, never its
+id), research group, students, seasons, publication date, summary. (Tracker sync: #2883 has merged; no PRs were open.)
+
+- [ ] **Publication details in the documents download** (branch `claude/gifted-babbage-app3pc`, started 2026-12-13)
+      - Goal: every export of a signed-in debater's documents (one file, the Reason Editor / documents header download,
+        Download everything) carries each document's publication details as `publication`.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-document-publications.ts` (`readOwnDocumentPublications`,
+        `isMissingPublicationTable`, `hasPublicationDetails`); `selectExportDocs`'s `docs` case attaches it.
+      - Non-goals: restoring publication details (re-publishing needs a publisher the restorer runs, which
+        `saveFileMetadata` checks); `documents.author` (left out of the export for older D1s); referral codes.
+      - [x] Acceptance: only documents the caller owns carry details; another account's never appear; a deleted
+            publisher reads as `publisher: null`; all-blank rows and documents with no details carry no `publication`;
+            a database without `document_metadata` / `research_publishers` exports as before.
+      - [x] Tests: new `saved-document-publications.test.ts` (6 cases: own-only read, deleted publisher / blank row,
+            missing table, wrapped missing-table errors, `hasPublicationDetails`, single / kind / Export all files).
+      - [x] Docs: `features/research.mdx` (File Market publishers), `features/app-ui.mdx` (Reason Editor download),
+            dev-docs `packages/debate-webview.mdx` (Known gaps).
+      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [ ] PR review.
+- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download (carried over from
+      the 2026-12-13 d run); needs a call on what of a referral belongs to the referrer.
+- [ ] Follow-up: Restore could write a document's `publication` back when its publisher is one the restorer runs.
+
 # Account data & tool integration (scheduled run, 2026-12-13 d, research publishers download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -11,7 +39,7 @@ lines for `subscription` / `subscription_sale` now name the publisher (read from
 Publishers belong to the File Market tool (`debate-file-market`), so they ride in the same `fileMarket` part and the
 File Market header download stays the whole of that tool's data. (Tracker sync: #2880 has merged; no PRs were open.)
 
-- [ ] **Research publishers in the file market download** (branch `claude/gifted-babbage-dh66t9`, PR #2883, started 2026-12-13)
+- [x] **Research publishers in the file market download** (branch `claude/gifted-babbage-dh66t9`, PR #2883, started 2026-12-13)
       - Goal: a signed-in debater's File Market download (and Download everything) also holds the research publishers
         they run and the publishers they subscribe to.
       - Scope: `apps/debate-web/lib/saved-data/saved-file-market.ts` gains `publishers` and `subscriptions` lists (oldest
@@ -32,11 +60,11 @@ File Market header download stays the whole of that tool's data. (Tracker sync: 
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31853 passed, 0 failed (2457 files passed, 4 skipped). No lint script is
             configured.
-      - [ ] PR review (PR #2883).
-- [ ] Follow-up: publication details of the caller's own files (`document_metadata`) are linked to the account through
-      `documents` yet in no download; the documents download could carry them per document.
-- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download; needs a call on
-      what of a referral (the friend's name?) belongs to the referrer.
+      - [x] PR review (PR #2883, merged).
+- [x] Follow-up: publication details of the caller's own files (`document_metadata`) — taken by the 2026-12-13 e run
+      below.
+- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download — carried into the
+      2026-12-13 e run's follow-ups above.
 
 # Account data & tool integration (scheduled run, 2026-12-13 c, file market download)
 
