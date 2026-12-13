@@ -104,10 +104,15 @@ describe("LibraryResultsControls", () => {
     expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
   });
 
-  it("opens YouTube stats and Add to the library after Reset all hidden", async () => {
+  it("opens Top Channels Stats and Add to the library after Reset all hidden", async () => {
+    const onSortChange = vi.fn();
     view = await mount(
       <TooltipProvider>
-        <LibraryResultsControls youtubeStats={SAMPLE_STATS} />
+        <LibraryResultsControls
+          youtubeStats={SAMPLE_STATS}
+          sortOrder="Recency"
+          onSortChange={onSortChange}
+        />
       </TooltipProvider>,
     );
 
@@ -115,19 +120,39 @@ describe("LibraryResultsControls", () => {
     const menu = view.container.querySelector('[role="menu"]')!;
     const labels = [...menu.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent?.trim());
     expect(labels).toEqual([
+      "Sort by views",
       "Clear all new",
       "Hide categories…",
       "Reset all hidden",
-      "YouTube Channel Statistics",
+      "Top Channels Stats",
       "Add to the library",
     ]);
 
-    await click(view.container.querySelector('[data-testid="youtube-channel-statistics"]')!);
-    expect(document.body.textContent).toContain("YouTube Channel Statistics");
+    await click(view.container.querySelector('[data-testid="sort-by-date"]')!);
+    expect(onSortChange).toHaveBeenCalledWith("Views");
+
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    await click(view.container.querySelector('[data-testid="top-channels-stats"]')!);
+    expect(document.body.textContent).toContain("Top Channels Stats");
 
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
     await click(view.container.querySelector('[data-testid="add-to-library"]')!);
     expect(document.body.textContent).toContain("Submissions go to the moderators");
+  });
+
+  it("labels the sort item for the other direction when sorted by views", async () => {
+    const onSortChange = vi.fn();
+    view = await mount(
+      <TooltipProvider>
+        <LibraryResultsControls sortOrder="Views" onSortChange={onSortChange} />
+      </TooltipProvider>,
+    );
+    await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
+    expect(view.container.querySelector('[data-testid="sort-by-date"]')?.textContent).toBe(
+      "Sort by date",
+    );
+    await click(view.container.querySelector('[data-testid="sort-by-date"]')!);
+    expect(onSortChange).toHaveBeenCalledWith("Recency");
   });
 
   it("omits the stats entry when youtube stats are unavailable", async () => {
@@ -137,7 +162,8 @@ describe("LibraryResultsControls", () => {
       </TooltipProvider>,
     );
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
-    expect(view.container.querySelector('[data-testid="youtube-channel-statistics"]')).toBeNull();
+    expect(view.container.querySelector('[data-testid="top-channels-stats"]')).toBeNull();
+    expect(view.container.querySelector('[data-testid="sort-by-date"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="add-to-library"]')).toBeTruthy();
   });
 });

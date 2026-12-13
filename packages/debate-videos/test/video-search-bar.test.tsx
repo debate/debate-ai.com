@@ -18,14 +18,12 @@ type Props = ComponentProps<typeof VideoSearchBar>;
 function baseProps(over: Partial<Props> = {}): Props {
   return {
     searchTerm: "",
-    sortOrder: "Recency",
     isSearchFocused: false,
     showThumbnails: true,
     onSearchChange: vi.fn(),
     onSearchFocus: vi.fn(),
     onSearchBlur: vi.fn(),
     onClearSearch: vi.fn(),
-    onSortChange: vi.fn(),
     onToggleThumbnails: vi.fn(),
     showFavoritesOnly: false,
     onToggleFavoritesOnly: vi.fn(),

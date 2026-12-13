@@ -1,11 +1,12 @@
 /**
  * @fileoverview Compact icon-button toolbar for the video search bar.
- * Contains sort-order toggle, favorites filter, top-picks toggle, and rankings toggle.
+ * Contains layout, favorites, top-picks, and rankings toggles. Sort order
+ * lives in {@link LibraryResultsControls}, not here.
  * @module components/video-search/SearchBarIconButtons
  */
 
 import Image from "next/image"
-import { Calendar, Eye, Trophy, LayoutGrid, Rows3, Layers } from "lucide-react"
+import { Trophy, LayoutGrid, Rows3, Layers } from "lucide-react"
 import { IconTopRounds } from "@debate-ai/icons/app-icons"
 import { Button } from "../../../ui/primitives/button"
 import {
@@ -17,10 +18,6 @@ import type { VideoViewMode } from "../../../hooks/useVideoState"
 
 /** Props for the {@link SearchBarIconButtons} component. */
 interface SearchBarIconButtonsProps {
-  /** Currently active sort order (`"Recency"` or `"Views"`). */
-  sortOrder: string
-  /** Callback invoked with the next sort order when the sort button is clicked. */
-  onSortChange: (value: string) => void
   /** Current results layout. When omitted, the grid/list toggle button is hidden. */
   viewMode?: VideoViewMode
   /** Callback invoked with the new layout when the grid/list toggle is clicked. */
@@ -56,14 +53,13 @@ interface SearchBarIconButtonsProps {
 
 /**
  * Renders the compact icon-button row shown in the video search bar toolbar.
- * Buttons: sort-order toggle, favorites, top picks (optional), rankings (optional),
+ * Buttons: layout, favorites, top picks (optional), rankings (optional),
  * and any additional {@link SearchBarIconButtonsProps.extraButtons}.
+ * Sort-by-date / sort-by-views is in the results controls menu.
  *
  * @param props - See {@link SearchBarIconButtonsProps}.
  */
 export function SearchBarIconButtons({
-  sortOrder,
-  onSortChange,
   viewMode,
   onViewModeChange,
   showFavoritesOnly,
@@ -78,31 +74,6 @@ export function SearchBarIconButtons({
 }: SearchBarIconButtonsProps) {
   return (
     <div className="flex items-center gap-1 shrink-0">
-      {/* Sort-order toggle: Recency ↔ Views */}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            className="shrink-0"
-            variant="outline"
-            size="icon"
-            onClick={() =>
-              onSortChange(sortOrder === "Recency" ? "Views" : "Recency")
-            }
-          >
-            {sortOrder === "Recency" ? (
-              <Calendar className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {sortOrder === "Recency"
-            ? "Sorted by date (click for views)"
-            : "Sorted by views (click for date)"}
-        </TooltipContent>
-      </Tooltip>
-
       {/* Grid/list layout toggle (rendered only when onViewModeChange is provided) */}
       {onViewModeChange && (
         <Tooltip>
