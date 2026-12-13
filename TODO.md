@@ -5,7 +5,7 @@ Takes the topic-board part of the 2026-12-12 h follow-up: `topic_signups` rows a
 user is in or started are visible to them on the board, so neither needs the two-account product call the other
 tables in that follow-up do. (Tracker sync: #2873 has merged; no PRs were open.)
 
-- [ ] **Downloads carry your topic sign-ups and research squads** (branch `claude/gifted-babbage-6tkvqz`, started
+- [ ] **Downloads carry your topic sign-ups and research squads** (branch `claude/gifted-babbage-6tkvqz`, PR #2875, started
       2026-12-12)
       - Goal: a signed-in debater's Practice Debates download and Download everything hold every topic they signed up
         for (role, side, note) and every research squad they are in or started.
