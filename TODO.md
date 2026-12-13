@@ -8,7 +8,7 @@ caller — code, link, credits earned, rewarded / pending friend *counts*, and t
 which friends. Referral credits land in the File Market wallet, so it rides in the `fileMarket` part. (Tracker sync:
 #2877, #2880, #2885 and #2886 have merged; no PRs were open.)
 
-- [ ] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, started 2026-12-13)
+- [ ] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, PR #2887, started 2026-12-13)
       - Goal: a signed-in debater's File Market download (and Download everything) also holds their Give $10, Get $10
         referral details.
       - Scope: `saved-file-market.ts` gains `readOwnReferral` and a `referral` field on `fileMarket` (`null` when there
@@ -23,8 +23,9 @@ which friends. Referral credits land in the File Market wallet, so it rides in t
             `settings-saved-data-file-market-export-route.test.ts` shape updated.
       - [x] Docs: `features/research.mdx` (File Market Download), `features/app-ui.mdx`, dev-docs
             `packages/debate-webview.mdx` (Tool page downloads, Known gaps).
-      - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` pass. `bun run coverage` (after
+            `git submodule update --init`): 31870 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2887).
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-13 f, restore publication details)
