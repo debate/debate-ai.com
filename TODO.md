@@ -1,33 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-13 p, section tools under Recent)
+# Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the follow-up left by the 2026-12-13 o run: opening a section tool (Debater Level, AI Coach Mode, Laptop-less
-Debating, Coaching Programs, Team Calendar, Coach Materials) from the `/research` tab strip recorded only `/research`
-under Recent, so `user_settings.recent_tools` missed it unless it was launched from the palette. No product call: the
-palette already records the section href; this records the same href when the tab opens. (Tracker sync: #2913 has
-merged; the one open PR, #2916, is a help-docs chrome change that does not touch these lines.)
+Takes the dev-docs Known gap in `debate-webview.mdx` (tool downloads): "An open round or flow has no Download in its
+top bar; go back to the start screen." No product call: `DebateFlowPage` already had an unused `roundActions` slot
+for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
+#2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **Section tools recorded under Recent when their tab opens** (branch `claude/gifted-babbage-wqrqgo`, PR #2918, started 2026-12-13)
-      - Goal: a section tool opened from the tab strip, a link or `?section=` lands at the front of the palette's
-        Recent and syncs to `user_settings.recent_tools`, like a tool page with a `ToolPageHeader`.
-      - Scope: `packages/debate-webview/src/components/research/ResearchHub.tsx` calls
-        `useRecordToolVisit(researchSectionTool(active.id)?.href)`.
-      - Non-goals: recording tabs that are no catalog tool; any `/api/settings` or schema change (the
-        `recordRecentTool` op already accepts `?section=` hrefs since #2912); changing `/research`'s own visit.
-      - [x] Acceptance: a catalog tab opened from the URL is recorded; tabs opened from the strip are recorded in
-            order; non-catalog tabs record nothing; reopening a tab records it again (moves to the front); the
-            page's `/research` visit (an earlier sibling's effect) is recorded first, leaving the tab's tool in front.
-      - [x] Tests: `cov-app-research-hub.test.tsx` (3 new cases).
-      - [x] Docs: `features/app-ui.mdx` (Star any tool → Recent), dev-docs `packages/debate-webview.mdx` (Known gap
-            removed, behaviour described).
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+      - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
+        their account (saved flows and rounds plus its synced collections) without going back to the start screen.
+      - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
+        `DebateRoundPanel.tsx` routes `roundActions` through it; `ViewerDebateFlowPage.tsx` passes
+        `ToolDataDownloadLink` as `roundActions`; `ToolDataDownloadLink` gains `size="xs"` (h-7).
+      - Non-goals: a Download on the ebb Flow tab (separate local-first store, not in the `/debate` file); a
+        per-round export; any `/api/settings/saved-data` or schema change.
+      - [x] Acceptance: signed in, an open round/flow shows **Download** first in its top bar, linking
+            `toolDataExportHref("/debate", "Debate FIAT")`; signed out it's absent; the start screen still shows
+            exactly one (its header's); the ebb Flow tab shows none; a caller's own `roundActions` come first.
+      - [x] Tests: new `debate-round/test/round-workspace-actions.test.tsx` (4 cases);
+            `viewer-debate-flow-page.test.tsx` (3 new); `tool-data-download-link.test.tsx` (`xs` size).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known
+            gap replaced) and `packages/debate-round.mdx` (new Host slots section).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage` (after `git submodule update --init`): 31960 passed, 2 failed (2464 files passed, 2
-            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
             (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
-      - [ ] PR review (PR #2918).
-- [ ] Follow-up: `debate-rankings/test/package-exports.test.ts` fails on master since #2914 — `package.json`
-      `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats(.tsx)` and
-      `./src/leaderboard/profile/roundReportArgs(.ts)`. Adding those four entries should turn it green.
+      - [ ] PR review (PR #2925).
+- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -58,8 +59,9 @@ and #2912 have merged; no PRs were open.)
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
       - [x] PR review (PR #2913, merged).
-- [x] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent —
-      taken by the 2026-12-13 p run.
+- [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
+      palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      (In progress in open PR #2918.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 

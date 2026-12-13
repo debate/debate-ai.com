@@ -6,7 +6,7 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedCustomOpponentPersonas, savedLearnCards, savedQuickCards, savedStrategyRecommendations, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolBundle, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, titleContains, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
+import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolBundle, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, MAX_TITLE_QUERY_WORDS, titleContains, titleMatchesQuery, titleQueryWords, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -113,6 +113,63 @@ describe("saved item management", () => {
     expect(await titles("a_b")).toEqual(["a_b"]);
     expect(await titles("\\")).toEqual(["C:\\flows"]);
     expect(titleContains(savedFlows.label, "")).toBeUndefined();
+  });
+
+  it("matches every word of a search, in any order, not the phrase", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values([
+      { title: "Aff Case Lexington", userId: "a", updatedAt: new Date(2024, 0, 3) },
+      { title: "Lexington neg blocks", userId: "a", updatedAt: new Date(2024, 0, 2) },
+      { title: "Case list", userId: "a", updatedAt: new Date(2024, 0, 1) },
+    ]);
+    const titles = async (q: string) => (await listOwnSavedItems(db, "a", "docs", MAX_ITEMS, 0, q)).map((i) => i.title);
+    // "lexington aff" is not a substring of any title, but both words are in the first.
+    expect(await titles("lexington aff")).toEqual(["Aff Case Lexington"]);
+    expect(await titles("  CASE   aff ")).toEqual(["Aff Case Lexington"]);
+    expect(await titles("lexington")).toEqual(["Aff Case Lexington", "Lexington neg blocks"]);
+    expect(await titles("lexington zzz")).toEqual([]);
+    // Literal wildcards per word.
+    expect(await titles("aff %")).toEqual([]);
+  });
+
+  it("matches each word of a practice debate search in its topic or its opponent", async () => {
+    const db = await freshDb();
+    await db.insert(practiceVsAiDebates).values([
+      { userId: "a", topic: "Tariffs", botName: "Lincoln", data: "{}", updatedAt: new Date(2024, 0, 2) },
+      { userId: "a", topic: "Tariffs on steel", botName: "Socrates", data: "{}", updatedAt: new Date(2024, 0, 1) },
+    ]);
+    const titles = async (q: string) => (await listOwnSavedItems(db, "a", "practiceRounds", MAX_ITEMS, 0, q)).map((i) => i.title);
+    expect(await titles("lincoln tariffs")).toEqual(["Tariffs"]);
+    expect(await titles("steel socrates")).toEqual(["Tariffs on steel"]);
+    expect(await titles("lincoln steel")).toEqual([]);
+  });
+
+  it("matches every word of a search in derived titles too", async () => {
+    const db = await freshDb();
+    await db.insert(savedWordCountRounds).values({ userId: "a", clientId: "lex-12", data: JSON.stringify({ roundId: "Lex 12", submittedSpeeches: [{}, {}] }) });
+    await db.insert(savedSpeechSendLog).values({ userId: "a", clientId: "s-1", data: JSON.stringify({ preview: "1AC vs Lexington" }) });
+    expect((await listOwnSavedItems(db, "a", "wordCountRounds", MAX_ITEMS, 0, "speeches lex")).map((i) => i.title)).toEqual(["Round Lex 12 · 2 speeches"]);
+    expect(await listOwnSavedItems(db, "a", "wordCountRounds", MAX_ITEMS, 0, "lex 13")).toEqual([]);
+    expect((await listOwnSavedItems(db, "a", "speeches", MAX_ITEMS, 0, "lexington 1ac")).map((i) => i.title)).toEqual(["1AC vs Lexington"]);
+  });
+
+  it("splits a search into lowercased, de-duplicated words, capped at MAX_TITLE_QUERY_WORDS", () => {
+    expect(titleQueryWords("  Aff  case\tAFF ")).toEqual(["aff", "case"]);
+    expect(titleQueryWords("   ")).toEqual([]);
+    const many = Array.from({ length: MAX_TITLE_QUERY_WORDS + 3 }, (_, i) => `w${i}`);
+    expect(titleQueryWords(many.join(" "))).toEqual(many.slice(0, MAX_TITLE_QUERY_WORDS));
+    expect(titleMatchesQuery("Aff Case Lexington", "lexington AFF")).toBe(true);
+    expect(titleMatchesQuery("Aff Case", "aff neg")).toBe(false);
+    expect(titleMatchesQuery("anything", "")).toBe(true);
+    expect(titleContains([savedFlows.label, savedFlows.label], " ")).toBeUndefined();
+  });
+
+  it("narrows a many-word search by its first MAX_TITLE_QUERY_WORDS words only", async () => {
+    const db = await freshDb();
+    await db.insert(practiceVsAiDebates).values({ userId: "a", topic: "a b c d e f g h", botName: "Bot", data: "{}" });
+    // 50 one-letter words: only the first MAX_TITLE_QUERY_WORDS narrow the read.
+    const query = Array.from({ length: 50 }, (_, i) => String.fromCharCode(97 + (i % 26)) + (i >= 26 ? "z" : "")).join(" ");
+    expect((await listOwnSavedItems(db, "a", "practiceRounds", MAX_ITEMS, 0, query)).map((i) => i.title)).toEqual(["a b c d e f g h"]);
   });
 
   it("searches rounds by label and practice debates by topic or opponent", async () => {
