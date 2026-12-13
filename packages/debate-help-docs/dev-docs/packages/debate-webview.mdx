@@ -335,9 +335,12 @@ opens with the Latest videos marquee. This is saved work, not the removed
 "Your tools" strip above. The section has no visible heading; it is named by
 `aria-label` only.
 
-The strip reloads on `visibilitychange` when the tab is visible again and the
-last load started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
-(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). It reads
+The strip reloads on `visibilitychange` when the tab is visible again, and on
+the window's `focus` (a window left open side by side never hides, so only
+focus says the user came back), when the page is visible and the last load
+started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
+(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). Both
+events share that gate, so showing a tab, which fires both, loads once. It reads
 through `loadRecentWork`, which tells the cases apart: parsed items on success,
 `[]` on a 401/403 (signed out in another tab — the strip hides), and `null` on
 a server error, bad JSON, a network failure or an abort — a refresh that gets
