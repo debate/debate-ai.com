@@ -353,6 +353,9 @@ const NOT_LOCAL_STORAGE = new Set([
   // (`JUDGE_HIRE_REQUESTS_KEY` in apps/debate-web/lib/saved-data/saved-judge-hires.ts): rows in the
   // `judge_hire_requests` D1 table.
   "judgeHireRequests",
+  // Export all's `moreSavedWork` key for the Rebuttal Redos the caller judges or was sent (`REBUTTAL_REDOS_KEY` in
+  // apps/debate-web/lib/saved-data/saved-rebuttal-redos.ts): rows in the `rebuttal_redos` D1 table.
+  "rebuttalRedos",
   // Settings → Saved to your account work kind for Online Challenges rounds (`ONLINE_DEBATES_KEY` in
   // apps/debate-web/lib/saved-data/saved-online-debates.ts): the Manage route / Export all key for rows the caller
   // sent or was challenged to in the `debate_challenges` D1 table, never written to the browser.

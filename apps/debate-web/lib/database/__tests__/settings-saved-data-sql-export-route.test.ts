@@ -111,4 +111,27 @@ describe("GET /api/settings/saved-data?export=sql", () => {
     expect(JSON.stringify(file)).not.toContain("Theirs");
     expect(JSON.stringify(file)).not.toContain("@example.com");
   });
+
+  it("downloads the Rebuttal Redos the caller judges or was sent by key", async () => {
+    await db.insert(schema.user).values({ id: "user-3", name: "user-3", email: "user-3@example.com", createdAt: new Date(), updatedAt: new Date() });
+    const redo = (id: string, judgeId: string, studentId: string, roundTitle: string, status: string) => ({
+      id, roundKey: `${judgeId}:r1`, roundTitle, format: "pf", judgeId, studentEmail: `${studentId}@example.com`, studentId, side: "aff", speech: "Final Focus", status,
+    });
+    await db.insert(schema.rebuttalRedos).values([
+      redo("rr1", "user-2", "user-1", "Mine", "assigned"),
+      redo("rr2", "user-2", "user-1", "Unsent draft", "draft"),
+      redo("rr9", "user-2", "user-3", "Theirs", "assigned"),
+    ]);
+    const res = await exportSql("rebuttalRedos");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="moreSavedWork-rebuttalredos-\d{4}-\d{2}-\d{2}\.json"$/);
+    const file = await res.json();
+    expect(file.moreSavedWork.rebuttalRedos).toEqual([
+      expect.objectContaining({ id: "rr1", role: "student", judge: "user-2", student: "user-1", roundTitle: "Mine", status: "assigned" }),
+    ]);
+    const body = JSON.stringify(file);
+    expect(body).not.toContain("Theirs");
+    expect(body).not.toContain("Unsent draft");
+    expect(body).not.toContain("@example.com");
+  });
 });
