@@ -117,12 +117,31 @@ describe("ResearchHub", () => {
     expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
   });
 
-  it("lists the research, round-prep, and coaching tabs in labelled groups", () => {
+  it("lists the research, round-prep, and coaching tabs in SiteFooter-style category columns", () => {
     mount(<ResearchHub />);
+    const tablist = document.querySelector('[role="tablist"]')!;
+    expect(tablist.className).toContain("grid");
+    expect(tablist.className).toContain("lg:grid-flow-col");
     const groups = [...document.querySelectorAll("[data-tab-group]")].map((el) => el.getAttribute("data-tab-group"));
-    expect(groups).toEqual([...new Set(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.group))]);
-    expect(groups).toContain("Round Prep");
-    expect(groups).toContain("Coaching");
+    expect(groups).toEqual([
+      "Research",
+      "Round Prep",
+      "Coaching",
+      "Team Collaboration",
+      "Progress & Rewards",
+    ]);
+    for (const name of groups) {
+      const column = document.querySelector(`[data-tab-group="${name}"]`)!;
+      expect(column.querySelector("h2")?.textContent).toBe(name);
+      expect(column.querySelector("h2")?.className).toContain("uppercase");
+      expect(column.querySelector("ul")).toBeTruthy();
+    }
+    const researchGroup = document.querySelector('[data-tab-group="Research"]')!;
+    expect([...researchGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+      "Research Coverage",
+      "Review",
+      "Scoring",
+    ]);
     const prepGroup = document.querySelector('[data-tab-group="Round Prep"]')!;
     expect([...prepGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual(PREP_SECTIONS.map((s) => s.label));
     const coachingGroup = document.querySelector('[data-tab-group="Coaching"]')!;
@@ -135,6 +154,20 @@ describe("ResearchHub", () => {
       "Prediction Markets",
       "Laptop-less Debating",
       "Debate Institute",
+    ]);
+    const teamGroup = document.querySelector('[data-tab-group="Team Collaboration"]')!;
+    expect([...teamGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+      "Sprint",
+      "Routing",
+      "Quests",
+    ]);
+    const rewardsGroup = document.querySelector('[data-tab-group="Progress & Rewards"]')!;
+    expect([...rewardsGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+      "Progress",
+      "Research Progress",
+      "Rewards",
+      "Leaderboard",
+      "Debater Level",
     ]);
   });
 

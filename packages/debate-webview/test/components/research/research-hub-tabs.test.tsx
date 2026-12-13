@@ -109,7 +109,7 @@ describe("HubSectionNav rows", () => {
 });
 
 describe("HubSectionNav grouped", () => {
-  it("renders one labelled group per section group, in order", async () => {
+  it("renders SiteFooter-style columns: uppercase headings and stacked links per group", async () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -118,9 +118,22 @@ describe("HubSectionNav grouped", () => {
         <HubSectionNav sections={RESEARCH_SECTIONS} active="coverage" onChange={() => {}} label="Research sections" grouped />,
       ),
     );
+    const tablist = container.querySelector('[role="tablist"]')!;
+    expect(tablist.className).toContain("grid");
+    expect(tablist.className).toContain("lg:grid-flow-col");
     const groups = Array.from(container.querySelectorAll("[data-tab-group]"));
     expect(groups.map((g) => g.getAttribute("data-tab-group"))).toEqual([...new Set(RESEARCH_SECTIONS.map((s) => s.group))]);
+    for (const group of groups) {
+      const heading = group.querySelector("h2");
+      expect(heading?.textContent).toBe(group.getAttribute("data-tab-group"));
+      expect(heading?.className).toContain("uppercase");
+      expect(heading?.className).toContain("tracking-wider");
+      expect(group.querySelector("ul")?.className).toContain("flex-col");
+    }
     expect(groups.flatMap((g) => labels(g))).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(RESEARCH_SECTIONS.length);
+    const active = container.querySelector('[role="tab"][aria-selected="true"]')!;
+    expect(active.className).toContain("text-foreground");
+    expect(active.className).not.toContain("rounded-full");
   });
 });

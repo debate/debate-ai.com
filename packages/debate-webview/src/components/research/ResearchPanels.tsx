@@ -93,7 +93,7 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
   {
     id: "coverage",
     group: GROUP_RESEARCH,
-    label: "Coverage",
+    label: "Research Coverage",
     icon: PieChart,
     description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
     guide: "research-collaboration",
