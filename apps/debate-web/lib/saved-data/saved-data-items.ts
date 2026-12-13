@@ -9,6 +9,7 @@ import { exportOwnPracticeListing, exportOwnPracticeListingRows, isPracticeListi
 import { exportOwnPracticeChallengeRows, exportOwnPracticeChallenges, PRACTICE_CHALLENGES_KEY } from "./saved-practice-challenges";
 import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnNotificationRows, NOTIFICATIONS_KEY } from "./saved-notifications";
+import { CONTACTS_KEY, exportOwnContactRows } from "./saved-contacts";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnTopicBoardList, exportOwnTopicBoardRows, isTopicBoardKey, TOPIC_SIGNUPS_KEY, TOPIC_SQUADS_KEY } from "./saved-topic-signups";
 import { exportOwnSettings } from "./saved-data-settings";
@@ -507,6 +508,7 @@ export interface SavedDataArchive {
    * `settings` holds the caller's saved account settings (`exportOwnSettings`); Restore fills in only the ones the account lacks.
    * `predictions` holds the caller's Prediction Markets wallet and bets (`{ wallet, bets }`, `saved-predictions.ts`); Restore leaves them in the file.
    * `notifications` holds the caller's account notifications, oldest first (`saved-notifications.ts`); Restore leaves them in the file.
+   * `contacts` holds the caller's contacts, pending requests, blocked accounts and contact groups (`{ contacts, requests, blocked, groups }`, `saved-contacts.ts`); Restore leaves them in the file.
    */
   body: string;
 }
@@ -730,9 +732,10 @@ export async function exportOwnSqlTools(
  * with only that table, owner-scoped and oldest first. Returns `null` for a
  * key that is not in `SAVED_SQL_TOOLS`, `topicNotes` (topic-board notes,
  * `exportOwnTopicNotes`), `rebuttalDrills` (`exportOwnRebuttalDrills`),
- * `practiceProfile` or `judgePoolListing` (`exportOwnPracticeListing`) and
+ * `practiceProfile` or `judgePoolListing` (`exportOwnPracticeListing`),
+ * `topicSignups` or `topicSquads` (`exportOwnTopicBoardList`) and
  * `practiceChallenges` (`exportOwnPracticeChallenges`); Restore doesn't read
- * those five back yet. A table with no rows still gets a
+ * those seven back yet. A table with no rows still gets a
  * file, with an empty list. Coach materials carry their earlier versions
  * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
  * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
@@ -747,6 +750,7 @@ export async function exportOwnSqlTool(
   if (key === TOPIC_NOTES_KEY) return exportOwnTopicNotes(db, userId, now, maxRows);
   if (key === REBUTTAL_DRILLS_KEY) return exportOwnRebuttalDrills(db, userId, now, maxRows);
   if (isPracticeListingKey(key)) return exportOwnPracticeListing(db, userId, key, now);
+  if (isTopicBoardKey(key)) return exportOwnTopicBoardList(db, userId, key, now, maxRows);
   if (key === PRACTICE_CHALLENGES_KEY) return exportOwnPracticeChallenges(db, userId, now, maxRows);
   if (!SAVED_SQL_TOOLS.some((tool) => tool.key === key)) return null;
   const { moreSavedWork, truncated } = await exportOwnSqlTools(db, userId, maxRows, key);
@@ -853,17 +857,27 @@ export async function exportOwnToolBundle(
 export const PRACTICE_DEBATES_EXPORT = "practiceDebates";
 
 /** Every list the Practice Debates download holds: Export all keys (`drills`, `onlineDebates`) and `moreSavedWork` keys. */
-export const PRACTICE_DEBATES_PARTS = ["drills", ONLINE_DEBATES_KEY, TOPIC_NOTES_KEY, REBUTTAL_DRILLS_KEY, "practiceProfile", "judgePoolListing", PRACTICE_CHALLENGES_KEY] as const;
+export const PRACTICE_DEBATES_PARTS = [
+  "drills",
+  ONLINE_DEBATES_KEY,
+  TOPIC_NOTES_KEY,
+  TOPIC_SIGNUPS_KEY,
+  TOPIC_SQUADS_KEY,
+  REBUTTAL_DRILLS_KEY,
+  "practiceProfile",
+  "judgePoolListing",
+  PRACTICE_CHALLENGES_KEY,
+] as const;
 
 /**
  * Everything Practice Debates (`/practice/debates`) keeps in the account, as
  * one file for its header **Download**: drill sets (the `drills` work kind),
  * the caller's seat in each online debate (`onlineDebates`), topic-board notes,
- * rebuttal drills, the Practice Partners profile and challenges, and the Judge
- * Pool listing.
+ * topic sign-ups, the research squads they are in or started, rebuttal drills,
+ * the Practice Partners profile and challenges, and the Judge Pool listing.
  * It uses Export all's shape with only those parts (`{ exportedAt, drills,
  * onlineDebates, truncated, limitPerKind, moreSavedWork: { topicNotes,
- * rebuttalDrills, practiceProfile, judgePoolListing, practiceChallenges },
+ * topicSignups, topicSquads, rebuttalDrills, practiceProfile, judgePoolListing, practiceChallenges },
  * moreSavedWorkTruncated }`),
  * each list identical to Export all's, so **Restore** reads it back unchanged:
  * drill sets are restored, the rest stay in the file (Restore skips them, as
@@ -883,9 +897,10 @@ export async function exportOwnPracticeDebates(db: AccountDB, userId: string, no
     [ONLINE_DEBATES_KEY]: online.rows,
     truncated: [...(drills.truncated ? ["drills"] : []), ...(online.truncated ? [ONLINE_DEBATES_KEY] : [])],
     limitPerKind: maxPerKind,
-    moreSavedWork: { [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: rebuttals.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows },
+    moreSavedWork: { [TOPIC_NOTES_KEY]: notes.rows, ...board.rows, [REBUTTAL_DRILLS_KEY]: rebuttals.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows },
     moreSavedWorkTruncated: [
       ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
+      ...board.truncated,
       ...(rebuttals.truncated ? [REBUTTAL_DRILLS_KEY] : []),
       ...(challenges.truncated ? [PRACTICE_CHALLENGES_KEY] : []),
     ],
@@ -913,11 +928,16 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // Account notifications (`notifications` table, `saved-notifications.ts`) ride along as a list; Restore leaves them in the file.
   const notices = await exportOwnNotificationRows(db, userId, maxPerKind);
   archive[NOTIFICATIONS_KEY] = notices.rows;
+  // Contacts, requests, blocks and contact groups (`saved-contacts.ts`) ride along under
+  // `contacts: { contacts, requests, blocked, groups }`; Restore leaves them in the file.
+  const people = await exportOwnContactRows(db, userId, maxPerKind);
+  archive[CONTACTS_KEY] = people.contacts;
   archive.truncated = [
     ...truncated,
     ...(online.truncated ? [ONLINE_DEBATES_KEY] : []),
     ...(predictions.truncated ? [PREDICTIONS_KEY] : []),
     ...(notices.truncated ? [NOTIFICATIONS_KEY] : []),
+    ...(people.truncated ? [CONTACTS_KEY] : []),
   ];
   archive.limitPerKind = maxPerKind;
   const tools = await exportOwnToolRecords(db, userId);
@@ -927,7 +947,8 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // Topic-board notes and rebuttal drills ride along under `moreSavedWork.topicNotes` /
   // `moreSavedWork.rebuttalDrills` (`saved-topic-notes.ts`, `saved-rebuttal-drills.ts`), and the
   // Practice Partners profile and Judge Pool listing (one row each at most) under
-  // `moreSavedWork.practiceProfile` / `.judgePoolListing` (`saved-practice-listings.ts`); Restore skips them for now.
+  // `moreSavedWork.practiceProfile` / `.judgePoolListing` (`saved-practice-listings.ts`), and topic sign-ups and
+  // research squads under `moreSavedWork.topicSignups` / `.topicSquads` (`saved-topic-signups.ts`); Restore skips them for now.
   // Practice Partners challenges the caller is in, as the board shows them, ride along under
   // `moreSavedWork.practiceChallenges` (`saved-practice-challenges.ts`); Restore skips them too.
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
@@ -935,7 +956,7 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   const drills = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
   const listings = await exportOwnPracticeListingRows(db, userId);
   const challenges = await exportOwnPracticeChallengeRows(db, userId, maxPerKind);
-  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows };
+  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, ...board.rows, [REBUTTAL_DRILLS_KEY]: drills.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows };
   archive.moreSavedWorkTruncated = [
     ...sqlTools.truncated,
     ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
