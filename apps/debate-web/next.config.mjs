@@ -67,6 +67,7 @@ function learnPageFor(folder, slug) {
 const FEATURES_GROUP_PAGE = {
   "ai-coaching": "ai-coach",
   "flow-speech": "flow",
+  gamification: "research",
   "research-evidence": "research",
   "tournaments-judge": "tournaments-debaters",
   "ui-navigation": "app-ui",
