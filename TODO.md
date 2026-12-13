@@ -7,7 +7,7 @@ only … and unlike the palette's match over the newest five it doesn't match th
 title lacked the word. No product call: the palette already matches the label locally; this makes the SQL side agree.
 (Tracker sync: #2918, #2921–#2925 have merged; open PR #2920 touches the homepage Features list, none of these files.)
 
-- [ ] **Saved-work search matches kind labels** (branch `claude/gifted-babbage-5b4qbs`, started 2026-12-13)
+- [ ] **Saved-work search matches kind labels** (branch `claude/gifted-babbage-5b4qbs`, PR #2926, started 2026-12-13)
       - Goal: in the Ctrl/Cmd-K palette, a signed-in debater can narrow the account-wide saved-work search by what an
         item is ("aff flow", "drills", "decision neg", "vs ai"), as the newest-five match already does.
       - Scope: `apps/debate-web/lib/saved-data/saved-recent-work.ts` — `SAVED_WORK_KIND_LABELS` (mirrors
@@ -25,7 +25,7 @@ title lacked the word. No product call: the palette already matches the label lo
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32030 passed, 0 failed (2474 files passed, 4
             skipped). `history-wikipedia-summary.test.ts` no longer fails on master.
-      - [ ] PR review.
+      - [ ] PR review (PR #2926).
 
 # Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
