@@ -14,6 +14,9 @@
  *   `PUT /api/flows/[clientId]` and `PUT /api/rounds/[clientId]`.
  * - Documents get a fresh row id (ids are global), at the top level of
  *   My Files, unless a document with the exported id is still the caller's.
+ *   An exported `publication` (its **Edit details**) comes back with it
+ *   (`restoreDocumentPublication`); a publisher the caller doesn't run is
+ *   left out, with a line in `skipped` saying so.
  * - Word-count rounds and drill sets come back under their own `roundId`,
  *   through the same validators and size caps as
  *   `PUT /api/word-count-rounds/[roundId]` and `PUT /api/drill-sets/[roundId]`.
@@ -157,6 +160,7 @@ import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
 import { CONTACTS_KEY, hasContactData } from "./saved-contacts";
 import { FILE_MARKET_KEY, hasFileMarketData } from "./saved-file-market";
+import { restoreDocumentPublication } from "./saved-document-publications";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -436,7 +440,14 @@ async function restoreSpeechSend(db: AccountDB, userId: string, doc: Record<stri
   return { restored: true };
 }
 
-async function restoreDoc(db: AccountDB, userId: string, doc: Record<string, unknown>, now: Date, author: string | null): Promise<Outcome> {
+async function restoreDoc(
+  db: AccountDB,
+  userId: string,
+  doc: Record<string, unknown>,
+  now: Date,
+  author: string | null,
+  notes: RestoreSkip[],
+): Promise<Outcome> {
   if (typeof doc.content !== "string") return { restored: false, reason: "Not a valid document." };
   if (doc.content.length > MAX_RESTORE_DOC_CHARS) return { restored: false, reason: "Too large to save to your account." };
   if (typeof doc.id === "number" && Number.isInteger(doc.id)) {
@@ -449,18 +460,27 @@ async function restoreDoc(db: AccountDB, userId: string, doc: Record<string, unk
   }
   // Narrowed, never trusted: `format` decides whether a reader gunzips the column.
   const format = normalizeFormat(doc.format);
-  await db.insert(documents).values({
-    title: titleOf(doc, "Untitled").slice(0, 500),
-    content: doc.content,
-    format,
-    userId,
-    parentId: null,
-    isFolder: false,
-    author,
-    createdAt: createdAtOf(doc, now),
-    updatedAt: now,
-    ...(await fileStatColumns(doc.content, format)),
-  });
+  const title = titleOf(doc, "Untitled").slice(0, 500);
+  const [created] = await db
+    .insert(documents)
+    .values({
+      title,
+      content: doc.content,
+      format,
+      userId,
+      parentId: null,
+      isFolder: false,
+      author,
+      createdAt: createdAtOf(doc, now),
+      updatedAt: now,
+      ...(await fileStatColumns(doc.content, format)),
+    })
+    .returning({ id: documents.id });
+  // Its publication details come back with it; a publisher the caller doesn't run stays in the file.
+  if (created && doc.publication !== undefined) {
+    const publication = await restoreDocumentPublication(db, userId, created.id, doc.publication, now);
+    if (publication.leftOut) notes.push({ kind: "docs", title: `${title} (publication details)`, reason: publication.leftOut });
+  }
   return { restored: true };
 }
 
@@ -1005,7 +1025,7 @@ export async function restoreOwnSavedData(
         outcome = await restoreRound(db, userId, doc, now);
         break;
       case "docs":
-        outcome = await restoreDoc(db, userId, doc, now, author);
+        outcome = await restoreDoc(db, userId, doc, now, author, skipped);
         break;
       case "practiceRounds":
         outcome = await restorePracticeRound(db, userId, email, doc, now);
