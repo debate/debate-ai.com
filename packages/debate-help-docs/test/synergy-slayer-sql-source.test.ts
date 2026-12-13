@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { createSynergySlayerSource, isSynergySlayerSqlSlug, synergySlayerContentPath } from "../lib/synergy-slayer/sql-source";
-import { stripMdxImports, synergySlayerPlainMarkdown, synergyPagesByPath } from "../lib/synergy-slayer/compile";
+import {
+  createSynergySlayerSource,
+  isSynergySlayerSqlSlug,
+  synergySlayerContentPath,
+  synergySlayerSqlLookupSlugs,
+} from "../lib/synergy-slayer/sql-source";
+import {
+  mdxRemoteRuntimeEvalSupported,
+  stripMdxImports,
+  synergySlayerPlainMarkdown,
+  synergyPagesByPath,
+} from "../lib/synergy-slayer/compile";
 
 describe("createSynergySlayerSource", () => {
   it("maps SQL rows to Fumadocs virtual page files under journal/", () => {
@@ -31,6 +41,31 @@ describe("isSynergySlayerSqlSlug", () => {
     expect(isSynergySlayerSqlSlug(["journal", "critiques", "index"])).toBe(true);
     expect(isSynergySlayerSqlSlug(["journal", "call-for-papers"])).toBe(false);
     expect(isSynergySlayerSqlSlug(["features", "history"])).toBe(false);
+  });
+});
+
+describe("synergySlayerSqlLookupSlugs", () => {
+  it("maps a paper folder URL to the SQL index row slug", () => {
+    expect(synergySlayerSqlLookupSlugs(["journal", "critiques"])).toEqual([
+      "critiques",
+      "critiques/index",
+    ]);
+  });
+
+  it("keeps article slugs as a single candidate", () => {
+    expect(synergySlayerSqlLookupSlugs(["journal", "critiques", "01-concerned-reader-standard"])).toEqual([
+      "critiques/01-concerned-reader-standard",
+    ]);
+  });
+
+  it("returns nothing for non-Synergy slugs", () => {
+    expect(synergySlayerSqlLookupSlugs(["journal", "call-for-papers"])).toEqual([]);
+  });
+});
+
+describe("mdxRemoteRuntimeEvalSupported", () => {
+  it("is true under Node/Vitest (Workers return false and skip SQL MDX remote)", () => {
+    expect(mdxRemoteRuntimeEvalSupported()).toBe(true);
   });
 });
 

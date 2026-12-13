@@ -4,6 +4,12 @@
  * `source.config.ts`. MDX `import` lines are stripped (mdx-remote has no
  * bundler); Accordion and friends come from `getMDXComponents()`.
  *
+ * Cloudflare Workers forbid `new Function` / `AsyncFunction` ("Code generation
+ * from strings disallowed"). `@fumadocs/mdx-remote` needs those to turn the
+ * compiled function-body into a React `body`, so journal routes must skip this
+ * path on Workers and fall back to build-time filesystem MDX — otherwise the
+ * route throws and the client shows Minified React error #441.
+ *
  * @module lib/synergy-slayer/compile
  */
 import { createCompiler } from '@fumadocs/mdx-remote';
@@ -15,6 +21,24 @@ import { rehypeSentences } from '../mdx/rehype-sentences';
 import { remarkDropTitleHeading } from '../mdx/remark-drop-title-heading';
 import type { SynergySlayerMdxPage } from './access';
 import { synergySlayerContentPath } from './sql-source';
+
+/**
+ * Whether this runtime can evaluate `@fumadocs/mdx-remote` output.
+ * Probes the same `AsyncFunction` constructor mdx-remote uses. False on
+ * Cloudflare Workers (and any isolate with eval disabled).
+ */
+export function mdxRemoteRuntimeEvalSupported(): boolean {
+  try {
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (
+      ...args: string[]
+    ) => (...args: unknown[]) => Promise<unknown>;
+    // Same shape as `@fumadocs/mdx-remote`'s `executeMdx` (new AsyncFunction(...keys, compiled)).
+    void new AsyncFunction('return 1')();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Drop ESM imports mdx-remote cannot resolve; components are passed at render. */
 export function stripMdxImports(source: string): string {
@@ -33,11 +57,20 @@ export function synergyPagesByPath(pages: readonly SynergySlayerMdxPage[]): Reco
 /**
  * Compile one Synergy Slayer page. Pass every page of the same paper in
  * `paperPages` so citation cards and backlinks can resolve without `node:fs`.
+ *
+ * Callers must only invoke this when {@link mdxRemoteRuntimeEvalSupported} is
+ * true (or catch EvalError). Shared Cites avoids this by using `compileFile`
+ * only and running `executeMdxSync` in the browser.
  */
 export async function compileSynergySlayerMdx(options: {
   page: SynergySlayerMdxPage;
   paperPages: readonly SynergySlayerMdxPage[];
 }) {
+  if (!mdxRemoteRuntimeEvalSupported()) {
+    throw new EvalError(
+      'Code generation from strings disallowed for this context: Synergy MDX remote compile needs AsyncFunction',
+    );
+  }
   const filePath = synergySlayerContentPath(options.page.slug);
   const pages = synergyPagesByPath(options.paperPages);
   const compiler = createCompiler({
