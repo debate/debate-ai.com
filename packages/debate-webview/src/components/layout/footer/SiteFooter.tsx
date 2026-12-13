@@ -9,30 +9,29 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark and slogan) beside three columns that mirror the sidebar's
- * sections — Debate, Research, then Learn — each holding every item the
- * sidebar lists under that heading. There is no Apps column: the dock's five
+ * (wordmark and slogan) beside three columns — Debate (Practice, Tournaments,
+ * Rankings), Research (from the shared tool section), then Learn — rather
+ * than restating every sidebar row. There is no Apps column: the dock's five
  * destinations are the dock icons themselves, not a restated catalog. The
  * brand block also carries, under the slogan, one row of icon buttons for the
- * site and community links and then the copyright with a row of labelled
- * links (each with a Lucide icon): Terms, Privacy, Docs, Support and
- * Feedback. Feedback opens the same {@link FeedbackDialog} the settings
- * sidebar footer uses (not a mailto). The column fills the space beside the
- * taller link columns. There is no bottom bar.
+ * site and community links (including a mailto mail icon for the support
+ * inbox) and then the copyright with a row of labelled links (each with a
+ * Lucide icon): Terms, Privacy, Status, Docs and Feedback. Feedback opens
+ * the same {@link FeedbackDialog} the settings sidebar footer uses (not a
+ * mailto). The column fills the space beside the taller link columns. There
+ * is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
  * follows the light, dark and custom (e.g. cream) themes.
  *
- * Every section is derived from the link data the rest of the chrome already
- * renders rather than restated, so the footer cannot drift from the app:
- * `FOOTER_LINKS` is the same one list the app dock's Settings menu shows under
- * Site Links, and
- * `SIDEBAR_VIDEO_LINKS`/`VIDEOS_SECTION_DEBATE_LINKS`/
- * `SIDEBAR_TOOL_SECTIONS` are the nav tree's sections and tools (the same
- * sources `dock-menu-sections` uses for Debate / Research / Learn). Adding
- * a link in `debate-videos` puts it in the sidebar, the dock menu and here at
- * once.
+ * Column destinations are derived from the shared nav lists rather than
+ * restated, so labels and hrefs cannot drift from the app: `FOOTER_LINKS` is
+ * the same list the dock's Settings menu shows under Site Links;
+ * Debate rows come from `VIDEOS_SECTION_DEBATE_LINKS` (minus Live Debate);
+ * Research from `SIDEBAR_TOOL_SECTIONS`; Learn from `LEARNING_LINKS` plus the
+ * Introduction and Learn to Debate rows. Adding a Research tool in
+ * `debate-videos` still puts it here.
  *
  * In-app routes are followed in place through the router, so the sidebar and
  * the persistent player survive the hop; an outside site opens in a new tab.
@@ -46,9 +45,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   BookOpen,
   FileText,
-  LayoutGrid,
   Library,
   LockKeyhole,
   Mail,
@@ -62,7 +61,6 @@ import {
   LEARNING_LINKS,
   LEARNING_SECTION_TITLE,
   SIDEBAR_TOOL_SECTIONS,
-  SIDEBAR_VIDEO_LINKS,
   VIDEOS_SECTION_DEBATE_LINKS,
   VIDEOS_SECTION_TITLE,
   type FooterLink,
@@ -102,14 +100,17 @@ const LEGAL_HREFS = new Set(["/legal/terms", "/legal/privacy"]);
 /**
  * The brand block's icon row: `FOOTER_LINKS` in their own order (minus the two
  * legal pages and Docs, which have their own labelled links in the legal row),
- * then YouTube and the Facebook group. YouTube and Facebook are footer-only, so
- * they are added here rather than to `FOOTER_LINKS`, which the sidebar footer
- * and the dock menu share.
+ * then a mailto mail icon for the support inbox, YouTube and the Facebook
+ * group. The mail icon, YouTube and Facebook are footer-only, so they are
+ * added here rather than to `FOOTER_LINKS`, which the sidebar footer and the
+ * dock menu share. Discord remains the "Support" community icon from
+ * `FOOTER_LINKS`; the mail icon is labelled Email so the two stay distinct.
  */
 const SITE_ICON_LINKS: FooterSectionLink[] = [
   ...toLinks(FOOTER_LINKS).filter(
     (link) => !LEGAL_HREFS.has(link.href) && link.label !== "Docs",
   ),
+  { href: `mailto:${APP_EMAIL}`, label: "Email", icon: Mail },
   { href: YOUTUBE_URL, label: "YouTube", icon: SiYoutube },
   { href: FACEBOOK_URL, label: "Debate Coaches Facebook group", icon: SiFacebook },
 ];
@@ -117,11 +118,9 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 /**
  * Learn, the footer's last column: Introduction at `/docs`, then the sidebar's
  * pinned Learn rows (Forums first, then Lectures; Homepage is printed here as
- * "AI Journal" at `/journal`). The sidebar's Learn section does not list
- * Introduction; that row stays here. After those come the docs tree's surviving
- * top-level folders, Learn to Debate and Help Guide — each folder has no
- * page of its own, so the link opens the page that folder lands on. Topics is
- * not restated here: the Research column already lists it from
+ * "AI Journal" at `/journal`), then Learn to Debate. The sidebar's Learn
+ * section does not list Introduction; that row stays here. Topics is not
+ * restated here: the Research column already lists it from
  * `SIDEBAR_TOOL_SECTIONS` at `/topics`, and the old `/docs/topics/…` path is
  * gone. `/docs` and `/journal` need a real page load, because that site renders
  * without the app shell.
@@ -141,22 +140,37 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
     };
   }),
   { href: "/docs/debate-basics/debate-resource-links", label: "Learn to Debate", icon: Library },
-  { href: "/docs/features/app-ui", label: "Help Guide", icon: LayoutGrid },
 ];
+
+/** Live status page; labelled in the legal row after Privacy. */
+const STATUS_URL = "https://status.debate-ai.com/";
 
 /**
  * The labelled links printed after the copyright: Terms of Service and Privacy
- * Policy (same glyphs as `FOOTER_LINKS`), then the docs features index and the
- * support inbox. Feedback is not in this list — it is a button that opens
- * {@link FeedbackDialog}, the same form as the settings sidebar footer.
- * `/docs/features` needs a real page load (no app shell).
+ * Policy (same glyphs as `FOOTER_LINKS`), then Status, then the docs features
+ * index. Feedback is not in this list — it is a button that opens
+ * {@link FeedbackDialog}, the same form as the settings sidebar footer. The
+ * support inbox is a mail icon in {@link SITE_ICON_LINKS}, not a labelled
+ * legal-row link. `/docs/features` needs a real page load (no app shell).
  */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms", icon: ScrollText },
   { href: "/legal/privacy", label: "Privacy", icon: LockKeyhole },
+  { href: STATUS_URL, label: "Status", icon: Activity },
   { href: "/docs/features", label: "Docs", icon: FileText, hardNavigate: true },
-  { href: `mailto:${APP_EMAIL}`, label: "Support", icon: Mail },
 ];
+
+/**
+ * Debate column rows for the marketing footer: Practice, Tournaments and
+ * Rankings only. Live Debate stays in the sidebar / dock, not this column.
+ */
+const DEBATE_FOOTER_LINKS: FooterSectionLink[] = VIDEOS_SECTION_DEBATE_LINKS.filter(
+  (tool) => tool.title !== "Live Debate",
+).map((tool) => ({
+  href: tool.href,
+  label: tool.title,
+  icon: tool.icon,
+}));
 
 /**
  * Resting type for the copyright line and the legal link row under it.
@@ -168,26 +182,15 @@ const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
 const LEGAL_LINK_CLASS = `inline-flex items-center gap-1.5 rounded-sm py-1 ${FINE_PRINT_CLASS} transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none`;
 
 /**
- * The footer's three link columns, laid out the way the sidebar is: Debates
- * (library rows plus the former Debates tools), then each remaining nav-tree
- * section (Research), then Learning, which heads its column with a link to
- * `/docs`. Matches `SIDEBAR_MENU_SECTIONS` in `dock-menu-sections`.
+ * The footer's three link columns: Debate (Practice, Tournaments, Rankings),
+ * then each remaining nav-tree section (Research), then Learn, which heads its
+ * column with a link to `/docs`. Destinations still come from the shared nav
+ * lists so labels and hrefs cannot drift from the sidebar.
  */
 const SECTIONS: { title: string; href?: string; links: FooterSectionLink[] }[] = [
   {
     title: VIDEOS_SECTION_TITLE,
-    links: [
-      ...SIDEBAR_VIDEO_LINKS.map((link) => ({
-        href: link.href,
-        label: link.title,
-        icon: link.glyph,
-      })),
-      ...VIDEOS_SECTION_DEBATE_LINKS.map((tool) => ({
-        href: tool.href,
-        label: tool.title,
-        icon: tool.icon,
-      })),
-    ],
+    links: DEBATE_FOOTER_LINKS,
   },
   ...SIDEBAR_TOOL_SECTIONS.map((section) => ({
     title: section.title,
@@ -265,8 +268,8 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto max-w-6xl pl-4 pr-8 py-6 sm:pl-6 sm:pr-12">
-        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-6">
+      <div className="mx-auto max-w-6xl pl-4 pr-8 py-8 sm:pl-6 sm:pr-12">
+        <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
           <div className="max-w-sm shrink-0">
             <a href="/" aria-label={`${APP_NAME} home`} className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -316,29 +319,31 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-8">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-12">
             {SECTIONS.map((section) => (
-              <nav key={section.title} aria-label={section.title}>
-                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
-                  {section.href ? (
-                    <a
-                      href={section.href}
-                      className="rounded-sm transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-                    >
-                      {section.title}
-                    </a>
-                  ) : (
-                    section.title
-                  )}
-                </h2>
-                <ul className="flex flex-col">
-                  {section.links.map((link) => (
-                    <li key={`${section.title}:${link.href}:${link.label}`}>
-                      <FooterRow {...link} />
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+              <div key={section.title} className="min-w-[9.5rem]">
+                <nav aria-label={section.title}>
+                  <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-foreground">
+                    {section.href ? (
+                      <a
+                        href={section.href}
+                        className="rounded-sm transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                      >
+                        {section.title}
+                      </a>
+                    ) : (
+                      section.title
+                    )}
+                  </h2>
+                  <ul className="flex flex-col gap-0.5">
+                    {section.links.map((link) => (
+                      <li key={`${section.title}:${link.href}:${link.label}`}>
+                        <FooterRow {...link} />
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
             ))}
           </div>
         </div>
