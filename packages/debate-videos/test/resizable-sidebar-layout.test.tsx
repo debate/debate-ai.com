@@ -1,10 +1,9 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview `ResizableSidebarLayout` mounted: restoring and persisting the
- * dragged width, the hide/show choice and its shortcut, the peek-on-hover of a
- * hidden column, and the page-local collapse of `autoCollapse` pages. The
- * resizable-panels library is replaced with a fake that exposes its imperative
- * panel API and `onResize` callback.
+ * dragged width, the hide/show choice and its shortcut, and the page-local
+ * collapse of `autoCollapse` pages. The resizable-panels library is replaced
+ * with a fake that exposes its imperative panel API and `onResize` callback.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,10 +19,6 @@ const panel = vi.hoisted(() => ({
     isCollapsed: vi.fn(() => false),
   },
   props: {} as Record<string, unknown>,
-}));
-const motion = vi.hoisted(() => ({
-  reduced: true,
-  played: [] as Array<{ direction: string; onComplete?: () => void; cancel: ReturnType<typeof vi.fn> }>,
 }));
 const sound = vi.hoisted(() => ({ playUISoundEffect: vi.fn() }));
 
@@ -42,25 +37,16 @@ vi.mock("react-resizable-panels", () => ({
 }));
 vi.mock("@debate-ai/timer", () => sound);
 vi.mock("../src/ui/layout/sidebar-icon-hover", () => ({ useSidebarIconHover: () => {} }));
-vi.mock("../src/ui/layout/sidebar-peek-animations", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/ui/layout/sidebar-peek-animations")>()),
-  prefersReducedMotion: () => motion.reduced,
-  playPeekAnimation: (_el: HTMLElement, direction: string, onComplete?: () => void) => {
-    const handle = { direction, onComplete, cancel: vi.fn() };
-    motion.played.push(handle);
-    return handle;
-  },
-}));
 
 import {
   ResizableSidebarLayout,
   SIDEBAR_DEFAULT_WIDTH,
-  isNearSidebarEdge,
-  SIDEBAR_PEEK_HIDE_DELAY_MS,
   SIDEBAR_WIDTH_KEY,
+  clampedSidebarWidth,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_MAX_WIDTH,
 } from "../src/ui/layout/ResizableSidebarLayout";
 import { SIDEBAR_COLLAPSED_KEY } from "../src/ui/layout/sidebar-collapse";
-import { SIDEBAR_RAIL_WIDTH } from "../src/ui/layout/sidebar-rail";
 
 let mounted: Mounted | undefined;
 
@@ -76,8 +62,6 @@ async function render(props: Partial<React.ComponentProps<typeof ResizableSideba
 const aside = (container: HTMLElement) => container.querySelector("aside")!;
 const hideButton = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('button[aria-label="Hide sidebar"]');
 const showTab = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('button[aria-label="Show sidebar"]');
-const keepOpen = (container: HTMLElement) =>
-  container.querySelector<HTMLButtonElement>('button[aria-label="Keep sidebar open"]');
 
 function resize(size: number, prev: number | undefined) {
   (panel.props.onResize as (s: unknown, id: unknown, prev: unknown) => void)(
@@ -104,8 +88,6 @@ beforeEach(() => {
   localStorage.clear();
   panel.api.isCollapsed.mockReturnValue(false);
   panel.props = {};
-  motion.reduced = true;
-  motion.played = [];
 });
 
 afterEach(async () => {
@@ -265,184 +247,18 @@ describe("ResizableSidebarLayout hiding", () => {
     });
     expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBeNull();
   });
-});
 
-describe("ResizableSidebarLayout peek", () => {
-  async function collapsed(props: Partial<React.ComponentProps<typeof ResizableSidebarLayout>> = {}) {
+  it("does not reveal a hidden column when the pointer reaches the left edge", async () => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
-    return render(props);
-  }
-
-  it("slides the hidden column out over the page when the pointer reaches the left edge", async () => {
-    localStorage.setItem(SIDEBAR_WIDTH_KEY, "9999");
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 200 })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(false);
-
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 3 })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    expect(aside(container).style.width).toBe("640px");
-    expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
-    // Peeking is not the real choice: nothing sounds and the tab goes away.
-    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
-    expect(sound.playUISoundEffect).not.toHaveBeenCalled();
-    expect(showTab(container)).toBeNull();
-    expect(keepOpen(container)).not.toBeNull();
-  });
-
-  it("ignores touch pointers", async () => {
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2, pointerType: "touch" })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(false);
-  });
-
-  it("slides away a moment after the pointer leaves, and stays while it is over the column", async () => {
-    vi.useFakeTimers();
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-
-    // jsdom lays nothing out, so the column's right edge is 0 and anything beyond is "outside".
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 500 })));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS - 1);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 0 })));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS * 2);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 500 })));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(false);
+    const container = await render();
     expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
-  });
-
-  it("goes when the pointer leaves the column, the window, or focus moves away", async () => {
-    vi.useFakeTimers();
-    const container = await collapsed();
-    const peekThenLeave = async (leave: () => void) => {
-      await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-      expect(aside(container).hasAttribute("data-peek")).toBe(true);
-      await flush(leave);
-      await flush(() => {
-        vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS);
-      });
-      expect(aside(container).hasAttribute("data-peek")).toBe(false);
-    };
-    await peekThenLeave(() => aside(container).dispatchEvent(pointer("pointerleave")));
-    await peekThenLeave(() => document.documentElement.dispatchEvent(new MouseEvent("mouseleave", { relatedTarget: null })));
-    await peekThenLeave(() => window.dispatchEvent(new Event("blur")));
-  });
-
-  it("stays when the pointer re-enters the column, and when a touch leaves it", async () => {
-    vi.useFakeTimers();
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await flush(() => aside(container).dispatchEvent(pointer("pointerleave", { pointerType: "touch" })));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS * 2);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-
-    await flush(() => aside(container).dispatchEvent(pointer("pointerleave")));
-    await flush(() => aside(container).dispatchEvent(pointer("pointerenter")));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS * 2);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-  });
-
-  it("hides on Escape", async () => {
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await flush(() => {
-      key({ key: "a" }, document);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    await flush(() => {
-      key({ key: "Escape" }, document);
-    });
     expect(aside(container).hasAttribute("data-peek")).toBe(false);
-  });
 
-  it("is kept out while a popup menu opened from the column is open", async () => {
-    vi.useFakeTimers();
-    const container = await collapsed({
-      sidebar: (
-        <button aria-haspopup="menu" aria-expanded="true">
-          Account
-        </button>
-      ),
-    });
     await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 500 })));
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS * 3);
-    });
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-
-    aside(container).querySelector("button")!.setAttribute("aria-expanded", "false");
-    await flush(() => {
-      vi.advanceTimersByTime(SIDEBAR_PEEK_HIDE_DELAY_MS);
-    });
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
     expect(aside(container).hasAttribute("data-peek")).toBe(false);
-  });
-
-  it("pins the column open from the peeked state", async () => {
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await click(keepOpen(container)!);
-    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBeNull();
-    expect(aside(container).hasAttribute("data-peek")).toBe(false);
-    expect(hideButton(container)).not.toBeNull();
-  });
-
-  it("plays an entrance and exit animation unless reduced motion is on", async () => {
-    motion.reduced = false;
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    expect(motion.played.map((p) => p.direction)).toEqual(["in"]);
-
-    await flush(() => {
-      key({ key: "Escape" }, document);
-    });
-    expect(motion.played.map((p) => p.direction)).toEqual(["in", "out"]);
-    // Still on screen until the exit animation completes.
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    await flush(() => motion.played[1].onComplete?.());
-    expect(aside(container).hasAttribute("data-peek")).toBe(false);
-  });
-
-  it("comes straight back in when the pointer returns mid-exit", async () => {
-    motion.reduced = false;
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await flush(() => {
-      key({ key: "Escape" }, document);
-    });
-    const exit = motion.played[1];
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    expect(exit.cancel).toHaveBeenCalled();
-    expect(motion.played.map((p) => p.direction)).toEqual(["in", "out", "in"]);
-    // A late completion of the cancelled exit must not hide the column.
-    await flush(() => exit.onComplete?.());
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-  });
-
-  it("clears the animation's inline styles once the column is back in the panel", async () => {
-    motion.reduced = false;
-    const container = await collapsed();
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    aside(container).style.opacity = "0.5";
-    aside(container).style.transform = "scale(0.9)";
-    await click(keepOpen(container)!);
-    expect(aside(container).style.opacity).toBe("");
-    expect(aside(container).style.transform).toBe("");
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    expect(showTab(container)).not.toBeNull();
   });
 });
 
@@ -466,8 +282,9 @@ describe("ResizableSidebarLayout autoCollapse", () => {
     const container = await render({ autoCollapse: true });
     panel.api.isCollapsed.mockReturnValue(true);
 
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
-    await click(keepOpen(container)!);
+    await flush(() => {
+      key({ key: "b", ctrlKey: true });
+    });
     expect(panel.api.expand).toHaveBeenCalled();
     expect(panel.api.resize).toHaveBeenCalledWith(400);
     expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
@@ -503,6 +320,14 @@ describe("ResizableSidebarLayout autoCollapse", () => {
       </ResizableSidebarLayout>,
     );
     expect(aside(container).hasAttribute("data-collapsed")).toBe(false);
+    expect(showTab(container)).toBeNull();
+  });
+
+  it("stays hidden when the pointer reaches the left edge", async () => {
+    const container = await render({ autoCollapse: true });
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
+    expect(aside(container).hasAttribute("data-peek")).toBe(false);
     expect(showTab(container)).toBeNull();
   });
 });
@@ -544,16 +369,18 @@ describe("ResizableSidebarLayout rail", () => {
     expect(showTab(container)!.className).not.toContain("left-0");
   });
 
-  it("peeks a hidden column from the rail's right edge, and lays it beside the rail", async () => {
+  it("does not peek a hidden column from the rail's right edge", async () => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
     const container = await render({ rail: <nav>rail</nav> });
 
     await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
     expect(aside(container).hasAttribute("data-peek")).toBe(false);
 
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: SIDEBAR_RAIL_WIDTH + 2 })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    expect(aside(container).className).toContain("left-14");
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 58 })));
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
+    expect(aside(container).hasAttribute("data-peek")).toBe(false);
+    expect(showTab(container)).not.toBeNull();
   });
 });
 
@@ -599,15 +426,16 @@ describe("ResizableSidebarLayout collapsedFooter", () => {
     expect(container.querySelector("main")).toBe(page);
   });
 
-  it("peeks the hidden column from the strip's right edge and lays it beside the strip", async () => {
+  it("does not peek the hidden column from the strip's right edge", async () => {
     const container = await render({ autoCollapse: true, collapsedFooter: <span>compact-account</span> });
 
     await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 2 })));
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
     expect(aside(container).hasAttribute("data-peek")).toBe(false);
 
-    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: SIDEBAR_RAIL_WIDTH + 2 })));
-    expect(aside(container).hasAttribute("data-peek")).toBe(true);
-    expect(aside(container).className).toContain("left-14");
+    await flush(() => document.dispatchEvent(pointer("pointermove", { clientX: 58 })));
+    expect(aside(container).hasAttribute("data-collapsed")).toBe(true);
+    expect(aside(container).hasAttribute("data-peek")).toBe(false);
     expect(strip(container)).not.toBeNull();
   });
 
@@ -619,11 +447,12 @@ describe("ResizableSidebarLayout collapsedFooter", () => {
   });
 });
 
-describe("isNearSidebarEdge", () => {
-  it("measures from the offset", () => {
-    expect(isNearSidebarEdge(4)).toBe(true);
-    expect(isNearSidebarEdge(60)).toBe(false);
-    expect(isNearSidebarEdge(60, SIDEBAR_RAIL_WIDTH)).toBe(true);
-    expect(isNearSidebarEdge(4, SIDEBAR_RAIL_WIDTH)).toBe(false);
+describe("clampedSidebarWidth", () => {
+  it("opens at the user's own width, clamped, or the default", () => {
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(252);
+    expect(clampedSidebarWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
+    expect(clampedSidebarWidth(360)).toBe(360);
+    expect(clampedSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH);
+    expect(clampedSidebarWidth(5000)).toBe(SIDEBAR_MAX_WIDTH);
   });
 });

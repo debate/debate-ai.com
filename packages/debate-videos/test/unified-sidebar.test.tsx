@@ -20,9 +20,8 @@ vi.mock("next/navigation", () => ({
 
 const { LibrarySidebarTree } = await import("../src/components/navigation/sidebar-nav/LibrarySidebarTree");
 const { SIDEBAR_TOOL_SECTIONS } = await import("../src/components/navigation/sidebar-nav/sidebar-tool-sections");
-const { ResizableSidebarLayout, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, isNearSidebarEdge, isSidebarMenuOpen, sidebarPeekWidth } =
+const { ResizableSidebarLayout, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, clampedSidebarWidth } =
   await import("../src/ui/layout/ResizableSidebarLayout");
-const { PEEK_IN, PEEK_OUT } = await import("../src/ui/layout/sidebar-peek-animations");
 const {
   SIDEBAR_COLLAPSED_KEY,
   readSidebarCollapsed,
@@ -98,33 +97,12 @@ describe("sidebar-collapse", () => {
   });
 });
 
-describe("hidden sidebar peek", () => {
-  it("peeks only when the pointer is right at the left edge", () => {
-    expect(isNearSidebarEdge(0)).toBe(true);
-    expect(isNearSidebarEdge(8)).toBe(true);
-    expect(isNearSidebarEdge(9)).toBe(false);
-    expect(isNearSidebarEdge(400)).toBe(false);
-  });
-
+describe("sidebar restore width", () => {
   it("opens at the user's own width, clamped, or the default", () => {
     expect(SIDEBAR_DEFAULT_WIDTH).toBe(252);
-    expect(sidebarPeekWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
-    expect(sidebarPeekWidth(360)).toBe(360);
-    expect(sidebarPeekWidth(10)).toBe(SIDEBAR_MIN_WIDTH);
-    expect(sidebarPeekWidth(5000)).toBe(SIDEBAR_MAX_WIDTH);
-  });
-
-  it("stays out for an open menu, but not for an expanded tree section", () => {
-    const aside = document.createElement("aside");
-    aside.innerHTML = '<button aria-expanded="true">Research</button><button aria-haspopup="menu" aria-expanded="false">Me</button>';
-    expect(isSidebarMenuOpen(aside)).toBe(false);
-    aside.querySelector("[aria-haspopup]")!.setAttribute("aria-expanded", "true");
-    expect(isSidebarMenuOpen(aside)).toBe(true);
-    expect(isSidebarMenuOpen(null)).toBe(false);
-  });
-
-  it("always comes and goes with the same slide from the left edge", () => {
-    expect(PEEK_IN).toMatchObject({ translateX: ["-100%", "0%"], opacity: [0, 1] });
-    expect(PEEK_OUT).toMatchObject({ translateX: "-100%", opacity: 0 });
+    expect(clampedSidebarWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
+    expect(clampedSidebarWidth(360)).toBe(360);
+    expect(clampedSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH);
+    expect(clampedSidebarWidth(5000)).toBe(SIDEBAR_MAX_WIDTH);
   });
 });
