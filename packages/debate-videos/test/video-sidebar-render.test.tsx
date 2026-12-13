@@ -250,7 +250,7 @@ describe("the sidebar's heading structure", () => {
     const html = renderSidebar();
     expect(html).not.toContain("Coach Workspace");
     expect(html).toContain("Prep Tools");
-    expect(html).toContain("Research Agents");
+    expect(html).toContain("Researchers");
     expect(html).not.toContain("Prep Workspace");
     // ...alongside the Debates node's own links and Learning's Lectures.
     expect(html).toContain("Watch Debates");

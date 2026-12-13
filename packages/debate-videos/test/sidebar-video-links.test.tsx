@@ -162,7 +162,8 @@ describe("the surfaces that render them", () => {
     }
     expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
     expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Live Debate<"));
-    expect(html.indexOf(">Live Debate<")).toBeLessThan(html.indexOf(">Tournaments<"));
+    expect(html.indexOf(">Live Debate<")).toBeLessThan(html.indexOf(">Practice<"));
+    expect(html.indexOf(">Practice<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });
 });
 
