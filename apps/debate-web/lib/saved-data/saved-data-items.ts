@@ -10,6 +10,7 @@ import { exportOwnPracticeChallengeRows, exportOwnPracticeChallenges, PRACTICE_C
 import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnNotificationRows, NOTIFICATIONS_KEY } from "./saved-notifications";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
+import { exportOwnTopicBoardList, exportOwnTopicBoardRows, isTopicBoardKey, TOPIC_SIGNUPS_KEY, TOPIC_SQUADS_KEY } from "./saved-topic-signups";
 import { exportOwnSettings } from "./saved-data-settings";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
 
@@ -872,6 +873,7 @@ export async function exportOwnPracticeDebates(db: AccountDB, userId: string, no
   const drills = await collectKindDocs(db, userId, "drills", maxPerKind);
   const online = await exportOwnOnlineDebateRows(db, userId, maxPerKind);
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
+  const board = await exportOwnTopicBoardRows(db, userId, maxPerKind);
   const rebuttals = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
   const listings = await exportOwnPracticeListingRows(db, userId);
   const challenges = await exportOwnPracticeChallengeRows(db, userId, maxPerKind);
@@ -929,6 +931,7 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // Practice Partners challenges the caller is in, as the board shows them, ride along under
   // `moreSavedWork.practiceChallenges` (`saved-practice-challenges.ts`); Restore skips them too.
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
+  const board = await exportOwnTopicBoardRows(db, userId, maxPerKind);
   const drills = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
   const listings = await exportOwnPracticeListingRows(db, userId);
   const challenges = await exportOwnPracticeChallengeRows(db, userId, maxPerKind);
@@ -936,6 +939,7 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   archive.moreSavedWorkTruncated = [
     ...sqlTools.truncated,
     ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
+    ...board.truncated,
     ...(drills.truncated ? [REBUTTAL_DRILLS_KEY] : []),
     ...(challenges.truncated ? [PRACTICE_CHALLENGES_KEY] : []),
   ];

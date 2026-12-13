@@ -1031,7 +1031,7 @@ display names only (no ids, emails or pictures; the other debater is the anonymo
 
 ### topic_signups
 
-Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported by the saved-data API's `more` list as Topic board notes (key `topicNotes`, `lib/saved-data/saved-topic-notes.ts`).
+Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported by the saved-data API's `more` list as Topic board notes (key `topicNotes`, `lib/saved-data/saved-topic-notes.ts`). **Export all**, the Practice Debates download and the per-table export (`?export=sql&key=<key>`) also carry the caller's `topic_signups` rows (`moreSavedWork.topicSignups`, no `user_id`) and every squad they are in or started (`moreSavedWork.topicSquads`: the squad's topic, name and about plus `startedByYou`, `member` and `joinedAt`; never `creator_id` or another member's row), from `lib/saved-data/saved-topic-signups.ts`. Neither is listed or counted in Settings, and Restore skips both with a reason (live board state).
 
 _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes`._
 
