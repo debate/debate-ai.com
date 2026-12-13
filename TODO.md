@@ -20,7 +20,14 @@ merged; the one open PR, #2916, is a help-docs chrome change that does not touch
       - [x] Tests: `cov-app-research-hub.test.tsx` (3 new cases).
       - [x] Docs: `features/app-ui.mdx` (Star any tool → Recent), dev-docs `packages/debate-webview.mdx` (Known gap
             removed, behaviour described).
-      - [ ] Verification and PR (see below).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31960 passed, 2 failed (2464 files passed, 2
+            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
+      - [ ] PR review.
+- [ ] Follow-up: `debate-rankings/test/package-exports.test.ts` fails on master since #2914 — `package.json`
+      `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats(.tsx)` and
+      `./src/leaderboard/profile/roundReportArgs(.ts)`. Adding those four entries should turn it green.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
