@@ -113,7 +113,7 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 /**
  * Learn, the footer's last column: Introduction at `/docs`, then the sidebar's
  * pinned Learn rows (Forums first, then Lectures; Homepage is printed here as
- * "Debate AI Journal" at `/journal`). The sidebar's Learn section does not list
+ * "AI Journal" at `/journal`). The sidebar's Learn section does not list
  * Introduction; that row stays here. After those come the docs tree's surviving
  * top-level folders, Learn to Debate and Help Guide — each folder has no
  * page of its own, so the link opens the page that folder lands on. Topics is
@@ -131,7 +131,7 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
     const href = journal ? JOURNAL_HREF : link.href;
     return {
       href,
-      label: journal ? "Debate AI Journal" : link.title,
+      label: journal ? "AI Journal" : link.title,
       icon: link.icon,
       hardNavigate: href === "/docs" || href === JOURNAL_HREF,
     };
