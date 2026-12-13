@@ -151,6 +151,7 @@ import { SAVED_SQL_TOOLS } from "./saved-data";
 import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-drills";
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-listings";
+import { isTopicBoardKey, TOPIC_BOARD_LABELS } from "./saved-topic-signups";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
@@ -867,6 +868,10 @@ export async function restoreOwnSqlTools(
     }
     if (isPracticeListingKey(key)) {
       skip(PRACTICE_LISTING_LABELS[key], rows.length, "Restore doesn't bring this back; edit it on the Practice Debates board.");
+      continue;
+    }
+    if (isTopicBoardKey(key)) {
+      skip(TOPIC_BOARD_LABELS[key], rows.length, "Restore doesn't bring these back; sign up or join a squad on the topic's board.");
       continue;
     }
     if (!known) {

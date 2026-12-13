@@ -1,3 +1,36 @@
+# Account data & tool integration (scheduled run, 2026-12-12 i, topic sign-ups and squads)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the topic-board part of the 2026-12-12 h follow-up: `topic_signups` rows are one account's own and squads the
+user is in or started are visible to them on the board, so neither needs the two-account product call the other
+tables in that follow-up do. (Tracker sync: #2873 has merged; no PRs were open.)
+
+- [ ] **Downloads carry your topic sign-ups and research squads** (branch `claude/gifted-babbage-6tkvqz`, started
+      2026-12-12)
+      - Goal: a signed-in debater's Practice Debates download and Download everything hold every topic they signed up
+        for (role, side, note) and every research squad they are in or started.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-topic-signups.ts` (`exportOwnTopicSignupRows`,
+        `exportOwnTopicSquadRows`, `exportOwnTopicBoardRows`, `exportOwnTopicBoardList`; owner-only, oldest first,
+        capped with a `moreSavedWorkTruncated` flag, a missing table reads as nothing saved). Squads carry the board
+        fields plus `startedByYou` / `member` / `joinedAt`, never `creator_id` or another member. Export all,
+        `exportOwnPracticeDebates` (`PRACTICE_DEBATES_PARTS`) and `?export=sql&key=topicSignups|topicSquads` serve them;
+        Restore skips both with a reason.
+      - Non-goals: Settings "More saved work" rows / Manage lists for them; restoring them; practice challenges,
+        rebuttal redos, judge hire requests (two accounts per row, product call).
+      - [x] Acceptance: both lists are in Export all and the Practice Debates file, identical, only the caller's; a
+            cut-off list is flagged; someone with nothing saved (or a database without the tables) gets empty lists;
+            Restore leaves live rows alone and says why.
+      - [x] Tests: new `saved-topic-signups.test.ts` (13); `saved-data-items.test.ts`,
+            `settings-saved-data-practice-debates-export-route.test.ts` (key lists), `storage-key-coverage.test.ts`
+            (both keys classified as `NOT_LOCAL_STORAGE`).
+      - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx` (Topic Sign-ups), dev-docs
+            `database/app-schema.md` (`topic_signups`), `packages/debate-webview.mdx` (Practice Debates file, Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31801 passed, 1 failed (2455 files) — the failure is
+            `debate-editor/test/decrypt-docx.test.ts` timing out at 5 s on this container's key derivation; it passes
+            with `--testTimeout=60000` and no file under `packages/debate-editor` changed. No lint script is configured.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,8 +39,8 @@ sets, practice profiles, judge pool) still has no header download". PR #2869 put
 listing in Download everything, so every list that page keeps in SQL now has an exporter; one file can hold all of
 them. (Tracker sync: #2869, #2870 and #2871 have merged; no PRs were open.)
 
-- [ ] **Practice Debates downloads everything its tabs keep** (branch `claude/gifted-babbage-y0o9z9`, PR #2873,
-      started 2026-12-12)
+- [x] **Practice Debates downloads everything its tabs keep** (branch `claude/gifted-babbage-y0o9z9`, PR #2873,
+      started 2026-12-12, merged 2026-12-12)
       - Goal: a signed-in debater can download their drill sets, online debates, topic notes, rebuttal drills, partner
         profile and judge pool listing from the Practice Debates header, as one file.
       - Scope: new `exportOwnPracticeDebates` and `PRACTICE_DEBATES_PARTS` in `saved-data-items.ts` (Export all's shape
@@ -28,10 +61,10 @@ them. (Tracker sync: #2869, #2870 and #2871 have merged; no PRs were open.)
             ("Tool page downloads" and Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31775 passed, 0 failed (2447 files). No lint script is configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2873).
 - [ ] Follow-up: open practice challenges (`practice_challenges`), topic signups and squads (`topic_signups`,
       `topic_squads`, `topic_squad_members`), rebuttal redos (`rebuttal_redos`) and judge hire requests
-      (`judge_hire_requests`) are user-linked rows in no download. Most involve two accounts per row, so each needs a
+      (`judge_hire_requests`) are user-linked rows in no download. (Topic signups and squads: the 2026-12-12 i entry.) Most involve two accounts per row, so each needs a
       call on which fields are the caller's (as online debates and rebuttal drills export only the caller's seat).
 
 # Account data & tool integration (scheduled run, 2026-12-12 g, notifications download)

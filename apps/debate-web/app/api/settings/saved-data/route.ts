@@ -47,8 +47,8 @@ import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
  *     all's `notifications` list, oldest first). The Notifications header links
  *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
  *     ?export=practiceDebates — downloads everything Practice Debates keeps:
- *     drill sets, online debates (the caller's seat), topic-board notes,
- *     rebuttal drills, the Practice Partners profile and the Judge Pool
+ *     drill sets, online debates (the caller's seat), topic-board notes, topic
+ *     sign-ups and squads, rebuttal drills, the Practice Partners profile and the Judge Pool
  *     listing, in Export all's shape with only those parts
  *     (`exportOwnPracticeDebates`). The Practice Debates header links here
  *     (`TOOL_EXPORT_MODES`). Restore brings the drill sets back and skips the rest.

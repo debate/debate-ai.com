@@ -346,6 +346,11 @@ const NOT_LOCAL_STORAGE = new Set([
   // `practice_profiles` / `judge_pool_listings` D1 tables, never written to the browser.
   "practiceProfile",
   "judgePoolListing",
+  // Export all's `moreSavedWork` keys for the caller's topic sign-ups and research squads (`TOPIC_SIGNUPS_KEY`,
+  // `TOPIC_SQUADS_KEY` in apps/debate-web/lib/saved-data/saved-topic-signups.ts): rows in the `topic_signups` /
+  // `topic_squads` D1 tables, never written to the browser.
+  "topicSignups",
+  "topicSquads",
   // Settings → Saved to your account work kind for Online Challenges rounds (`ONLINE_DEBATES_KEY` in
   // apps/debate-web/lib/saved-data/saved-online-debates.ts): the Manage route / Export all key for rows the caller
   // sent or was challenged to in the `debate_challenges` D1 table, never written to the browser.
