@@ -8,7 +8,7 @@ import { listRecentSavedWork, parseRecentWorkLimit, parseRecentWorkQuery, RECENT
  *       debates in one newest-first list (`{ items: [{ kind, id, title,
  *       updatedAt, href }] }`), titles and open links only, never content.
  *     ?limit=<1–25> — how many rows (default 8).
- *     ?q=<text>     — only rows whose title contains the text (up to 100
+ *     ?q=<text>     — only rows whose title contains every word of the text (up to 100
  *                     characters; used by the Ctrl/Cmd-K palette's search).
  *                     A search also reaches word-count rounds, drill sets,
  *                     judge decisions and sent speeches

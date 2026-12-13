@@ -357,6 +357,13 @@ up to `PALETTE_SAVED_WORK_SEARCH_LIMIT` (8) rows. Results for an older query
 are dropped; signed out or after a failed opening read, no search request is
 made.
 
+The account-wide search needs every word too, in any order, like
+`matchRecentWork`: `listOwnSavedItems` (`apps/debate-web/lib/saved-data/saved-data-items.ts`)
+splits `q` with `titleQueryWords` (lowercased, de-duplicated) and `titleContains`
+ANDs one `LIKE` per word (a practice debate's word may be in its topic or its
+opponent's name); derived titles filter with `titleMatchesQuery`. The Manage
+list's `?q=` on `/api/settings/saved-data/<kind>` uses the same match.
+
 A title search reaches more kinds than the newest list: the route's
 `recentWorkKindsFor(q)` (`apps/debate-web/lib/saved-data/saved-recent-work.ts`)
 adds `SAVED_WORK_SEARCH_KINDS`' word-count rounds, drill sets, judge decisions
@@ -383,9 +390,11 @@ Known gaps:
 - The homepage strip refreshes only when the tab is shown again; work saved in
   another window that stays visible side by side shows on the next tab switch
   or visit (the palette refetches on every opening).
-- The palette's account-wide search matches titles as one phrase (SQL `LIKE`),
-  while its match over the newest five needs every word; it doesn't search
-  contents.
+- The account-wide search matches at most `MAX_TITLE_QUERY_WORDS` (8) distinct
+  words (each is one `LIKE` per searched column, and D1 binds at most 100
+  parameters); later words are ignored. It matches titles only, never contents,
+  and unlike the palette's match over the newest five it doesn't match the kind
+  label ("flow", "drills").
 
 ## Sent-speech deep links
 

@@ -1,3 +1,37 @@
+# Account data & tool integration (scheduled run, 2026-12-13 s, saved-work search matches every word)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open follow-ups are taken or are product calls: #2918 (section tools under Recent), #2921 (prune retired stars)
+and #2922 (Continue strip on window focus) are in review, #2917 fixes the `package-exports` /
+`history-wikipedia-summary` failures, and direct messages / YouTube Start clips / speech redos / the Workers Builds
+preview failure still wait on a maintainer. This run takes the dev-docs Known gap "the palette's account-wide search
+matches titles as one phrase (SQL `LIKE`), while its match over the newest five needs every word"
+(`debate-webview.mdx`, Continue where you left off): typing "lexington aff" in Ctrl/Cmd-K listed "Aff case Lexington"
+only if it was among the newest five, never from the account search. No product call: the palette's own match
+already needs every word; this makes the SQL side agree. (Tracker sync: #2913 has merged; none of the open PRs
+touches `saved-data-items.ts`.)
+
+- [ ] **Saved-work search matches every word, in any order** (branch `claude/gifted-babbage-rw034u`, PR pending, started 2026-12-13)
+      - Goal: the palette's account-wide Saved work search (`/api/settings/saved-data/recent?q=`) and the per-kind
+        `?q=` list find a saved doc, flow, round, practice debate, word-count round, drill set, judge decision or sent
+        speech whose title holds every typed word, in any order, case-insensitive.
+      - Scope: `apps/debate-web/lib/saved-data/saved-data-items.ts` (`titleQueryWords`, `titleMatchesQuery`,
+        `MAX_TITLE_QUERY_WORDS`; `titleContains` takes one column or several and ANDs one `LIKE` per word; derived
+        titles filter per word); route doc comments; `recent-work.ts` doc comment.
+      - Non-goals: matching the kind label server-side ("flow", "drills"); searching contents; full-text search;
+        any schema, route-shape or client change.
+      - [x] Acceptance: "lexington aff" finds "Aff case Lexington"; a practice debate matches when each word is in
+            its topic or its opponent; derived titles match per word; `%`, `_`, `\` stay literal per word; blank
+            queries filter nothing; a query's words are de-duplicated and capped at 8 so a 100-character query stays
+            under D1's 100 bound parameters.
+      - [x] Tests: `saved-data-items.test.ts` (5 new cases), `saved-recent-work.test.ts` (1 new case, fails without
+            the source change).
+      - [x] Docs: `features/app-ui.mdx` (Saved work search), dev-docs `packages/debate-webview.mdx` (behaviour
+            described; Known gap replaced by the word cap and the kind-label difference).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [ ] `bun run coverage` (after `git submodule update --init`): COVERAGE_RESULT
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
