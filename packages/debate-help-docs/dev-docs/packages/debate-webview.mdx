@@ -303,14 +303,17 @@ elsewhere: `ResearchHub` looks the active tab up with `researchSectionTool`
 (`components/research/research-section-tool.ts`, the `ALL_TOOLS` entry whose
 href is `/research?section=<id>`) and passes a `FavoriteToolButton` as the
 `actions` of that tab's `HubSectionIntro`. Tabs that are no catalog tool get no
-star. Tests: `test/components/research/research-section-tool.test.ts` (every
+star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
+section tool opened from the tab strip, a link or `?section=` is recorded under
+Recent too (and again whenever its tab is reopened); `/research` itself is
+recorded first by the page's earlier-sibling `RecordToolVisit`, leaving the
+tab's tool at the front. Tests: `test/components/research/research-section-tool.test.ts` (every
 catalog section href maps to a real, starrable tab) and
-`cov-app-research-hub.test.tsx` (star follows the active tab).
+`cov-app-research-hub.test.tsx` (star follows the active tab; catalog tabs are
+recorded, other tabs are not).
 
 Known gaps:
 
-- Opening a section tool from its tab (rather than the palette) still records
-  only `/research` under Recent, not the section tool.
 - Any other query shape (a second param, a `tab=`) is still refused; a future
   catalog entry linked that way gets no star until `isValidToolHref` learns it,
   and `palette-favorites.test.ts` fails when a catalog href isn't starrable.

@@ -23,7 +23,9 @@
  *
  * A tab that is itself a `/tools` catalog entry (Debater Level, AI Coach Mode,
  * Laptop-less Debating, Coaching Programs, Team Calendar, Coach Materials)
- * shows a favorite star in its intro card (`research-section-tool.ts`).
+ * shows a favorite star in its intro card (`research-section-tool.ts`), and
+ * opening that tab — from the tab strip, a link or the URL — records the tool
+ * under the command palette's Recent, like a tool page's header does.
  *
  * Each panel already reads (and writes) its own localStorage store, so this is
  * purely navigation: the tab strip, the sample-data bar and identity card that
@@ -56,6 +58,7 @@ import type { HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { FavoriteToolButton } from "../tools/favorites/FavoriteToolButton"
 import { researchSectionTool } from "./research-section-tool"
+import { useRecordToolVisit } from "../../lib/hooks/useRecentTools"
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "researchHubSection"
@@ -140,6 +143,11 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   // A tab that is a `/tools` catalog entry (`/research?section=programs`) gets
   // the same star a tool page's header has (this page skips that header).
   const sectionTool = researchSectionTool(active.id)
+  // …and is recorded under Recent whenever it becomes the open tab, not only
+  // when launched from the palette. The page's own `/research` visit is
+  // recorded first (an earlier sibling's effect), so the tab's tool ends up
+  // at the front of the list.
+  useRecordToolVisit(sectionTool?.href)
 
   return (
     <div className="flex flex-col gap-4">
