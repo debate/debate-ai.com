@@ -131,7 +131,9 @@ function TreeNode({ node, depth }: { node: Node; depth: number }) {
 
   if (node.type === 'separator') {
     return node.name ? (
-      <li className="mt-3 px-2 pb-1 text-xs font-medium text-muted-foreground">{node.name}</li>
+      <li className="mt-4 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/90">
+        {node.name}
+      </li>
     ) : null;
   }
 
