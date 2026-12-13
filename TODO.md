@@ -1,3 +1,43 @@
+# Account data & tool integration (scheduled run, 2026-12-13 d, research publishers download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the publishers half of the 2026-12-13 c follow-up "research publishers (`research_publishers` and their
+subscriptions) … are SQL rows linked to the account in no download". The product call ("what of a subscription is the
+subscriber's") is settled the way the file market run settled its own: the file holds what the publisher page already
+shows the caller. An owner gets each publisher they run as its page shows it (name, page link, description, research
+group, students, seasons, website, monthly price, live subscriber *count*, dates), never who subscribed; a subscriber
+gets each publisher they subscribe to (name, page link, price paid, started, paid-through, whether it is live). Ledger
+lines for `subscription` / `subscription_sale` now name the publisher (read from `ref`, which itself stays out).
+Publishers belong to the File Market tool (`debate-file-market`), so they ride in the same `fileMarket` part and the
+File Market header download stays the whole of that tool's data. (Tracker sync: #2880 has merged; no PRs were open.)
+
+- [ ] **Research publishers in the file market download** (branch `claude/gifted-babbage-dh66t9`, PR #2883, started 2026-12-13)
+      - Goal: a signed-in debater's File Market download (and Download everything) also holds the research publishers
+        they run and the publishers they subscribe to.
+      - Scope: `apps/debate-web/lib/saved-data/saved-file-market.ts` gains `publishers` and `subscriptions` lists (oldest
+        first, capped, a cut-off list flags `fileMarket`; a missing publisher table — they are created on first use —
+        reads as nothing saved) and a `publisher` name on ledger lines; `hasFileMarketData` counts them; Restore's
+        message names them.
+      - Non-goals: `document_metadata` (publication details of the caller's own files — a follow-up for the documents
+        download); referral codes / referrals; restoring publishers or subscriptions; direct messages.
+      - [x] Acceptance: the file holds only publishers the caller owns and subscriptions the caller holds; never
+            subscriber identities, ids, emails, pictures or `ref`; subscriber count matches the page (live only); a
+            lapsed subscription is `active: false`; someone with none gets empty lists; a cut-off list is flagged;
+            missing tables read as empty; Restore says the part stays in the file.
+      - [x] Tests: `saved-file-market.test.ts` (3 new: publishers/subscriptions export, cap, ledger `ref` parsing; the
+            missing-table, Restore and `hasFileMarketData` cases extended) and
+            `settings-saved-data-file-market-export-route.test.ts` (publishers and subscriptions in the file).
+      - [x] Docs: `features/research.mdx` (File Market), `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx`
+            (shape, Known gaps), `TOOL_EXPORT_MODES` comment.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31853 passed, 0 failed (2457 files passed, 4 skipped). No lint script is
+            configured.
+      - [ ] PR review (PR #2883).
+- [ ] Follow-up: publication details of the caller's own files (`document_metadata`) are linked to the account through
+      `documents` yet in no download; the documents download could carry them per document.
+- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download; needs a call on
+      what of a referral (the friend's name?) belongs to the referrer.
+
 # Account data & tool integration (scheduled run, 2026-12-13 c, file market download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

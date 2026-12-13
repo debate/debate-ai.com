@@ -169,13 +169,19 @@ with member names — each other account by `name` and `email` only (what
 oldest first, a cut-off part flags `contacts`. Export all carries the same
 `contacts` part; Restore never writes it back. The File Market links
 `?export=fileMarket`: `saved-file-market.ts` writes `{ exportedAt, fileMarket:
-{ wallet, transactions, listings, purchases }, truncated, limitPerKind }` — the
-caller's `wallets` row (`null` if they never opened one), their
-`wallet_transactions` (`kind`, `amountCents`, the listing's title, never `ref`,
-which holds a Stripe session id or a buyer's id), the `file_listings` they sell
-(title, price, `onSale`, sales count, never buyers or `content`) and their
-`file_purchases` (title, seller display name, price paid); each list capped and
-oldest first, a cut-off list flags `fileMarket`. Export all carries the same
+{ wallet, transactions, listings, purchases, publishers, subscriptions },
+truncated, limitPerKind }` — the caller's `wallets` row (`null` if they never
+opened one), their `wallet_transactions` (`kind`, `amountCents`, the listing's
+title, the publisher's name for `subscription` / `subscription_sale` lines read
+from `ref`, never `ref` itself, which holds a Stripe session id or a buyer's
+id), the `file_listings` they sell (title, price, `onSale`, sales count, never
+buyers or `content`), their `file_purchases` (title, seller display name, price
+paid), the `research_publishers` they own (as the page shows them, `page` link,
+live `subscribers` count, never subscribers) and their
+`research_publisher_subscriptions` (publisher name, `page`, price, `startedAt`,
+`expiresAt`, `active`); each list capped and oldest first, a cut-off list flags
+`fileMarket`, and a publisher table not yet created (they are made on first
+use) reads as empty. Export all carries the same
 part; Restore never writes it back (it would mint money). Practice Debates links
 `?export=practiceDebates`: the app's `exportOwnPracticeDebates`
 (`saved-data-items.ts`) writes Export all's shape with only that page's lists
@@ -203,8 +209,9 @@ Known gaps:
 - Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal drills, online debates or
   the practice-board listings (Practice Partners profile, Judge Pool listing)
   or Practice Partners challenges back (shared/live records; the server skips them).
-- The File Market file leaves out research publishers and their subscriptions
-  (`research_publishers`, separate pages) and referral codes. The Contacts file
+- The File Market file leaves out referral codes and referrals, and the
+  publication details of the caller's own files (`document_metadata`) are in
+  no download. The Contacts file
   leaves out direct messages (`direct_messages`, two accounts' words) and the
   organization teammates the page lists while an organization is active. The Practice Debates file holds the lists Export all holds for that
   page, including Practice Partners challenges (`practice_challenges`, as the
