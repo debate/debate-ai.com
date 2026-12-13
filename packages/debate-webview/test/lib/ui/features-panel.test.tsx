@@ -652,13 +652,21 @@ describe("FeaturesPanel downloads", () => {
     expect(downloads).toContain("focus-within:[&amp;_img]:invert");
   });
 
-  it("offers the iOS build as a sideload .ipa", () => {
+  it("offers the iOS build as a sideload .ipa on the badge, without a format caption", () => {
     const ios = html.slice(html.indexOf('data-testid="desktop-download-ios"'), html.indexOf('data-testid="hero-media"'));
     expect(ios).toContain("Download for iOS");
-    expect(ios).toContain(">.ipa (sideload)</a>");
+    expect(ios).not.toContain(".ipa (sideload)");
     expect(ios).toContain(
       'href="https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v1.0.0/debate-ai-1.0.0-ios-arm64-unsigned-sideload.ipa"',
     );
+  });
+
+  it("does not show installer format names under the download badges", () => {
+    const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'), html.indexOf('data-testid="hero-media"'));
+    for (const label of [".exe", ".msi", ".dmg", ".app.tar.gz", ".appimage", ".deb", ".rpm", ".ipa (sideload)"]) {
+      expect(downloads).not.toContain(`>${label}</a>`);
+      expect(downloads).not.toContain(`>${label}<`);
+    }
   });
 
   it("links the Android app on Google Play", () => {
@@ -672,21 +680,25 @@ describe("FeaturesPanel downloads", () => {
     expect(downloads).not.toContain("ring-yellow-400");
   });
 
-  it("links every desktop installer from the v1.0.0 release", () => {
+  it("links each platform's recommended installer from the v1.0.0 release", () => {
     for (const platform of ["windows", "macos", "linux", "ios"]) {
       expect(html).toContain(`data-testid="desktop-download-${platform}"`);
     }
     for (const file of [
       "debate-ai-1.0.0-windows-x64-setup.exe",
-      "debate-ai-1.0.0-windows-x64.msi",
       "debate-ai-1.0.0-macos-universal.dmg",
-      "debate-ai-1.0.0-macos-universal.app.tar.gz",
       "debate-ai-1.0.0-linux-x64.appimage",
-      "debate-ai-1.0.0-linux-x64.deb",
-      "debate-ai-1.0.0-linux-x64.rpm",
       "debate-ai-1.0.0-ios-arm64-unsigned-sideload.ipa",
     ]) {
       expect(html).toContain(`releases/download/native-wrapper-v1.0.0/${file}`);
+    }
+    for (const file of [
+      "debate-ai-1.0.0-windows-x64.msi",
+      "debate-ai-1.0.0-macos-universal.app.tar.gz",
+      "debate-ai-1.0.0-linux-x64.deb",
+      "debate-ai-1.0.0-linux-x64.rpm",
+    ]) {
+      expect(html).not.toContain(`releases/download/native-wrapper-v1.0.0/${file}`);
     }
   });
 });
