@@ -7,7 +7,8 @@ already shows the caller (`listChallengesFor`), so a download never reveals more
 has merged; #2875, open, owns topic sign-ups and squads; this run adds one key next to its lines in
 `saved-data-items.ts` / `saved-data-restore.ts`, so whichever merges second has a one-line conflict to resolve.)
 
-- [ ] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, started 2026-12-13)
+- [ ] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, PR #2876, started
+      2026-12-13)
       - Goal: a signed-in debater's Practice Debates download and Download everything hold every practice challenge
         they sent, received or judge, as the board shows it to them.
       - Scope: new `apps/debate-web/lib/saved-data/saved-practice-challenges.ts` (`exportOwnPracticeChallengeRows`,
