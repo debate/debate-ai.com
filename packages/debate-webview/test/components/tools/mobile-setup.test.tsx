@@ -81,4 +81,19 @@ describe("MobileSetupPage", () => {
     expect(html).toContain("https://link.amazon/B07Yd2JlS")
     expect(html).toContain("https://i.imgur.com/SdbNFAx.jpeg")
   })
+
+  it("lists the 60W cables last in Recommended gear (after the Baseus power bank)", () => {
+    const html = renderToStaticMarkup(<MobileSetupPage />)
+    const cables = html.indexOf("LISEN 60W USB-C to USB-C Cable (5-Pack)")
+    const baseus = html.indexOf(
+      "Baseus 25000mAh Power Bank, CCC Certified 145W Laptop Portable Charger",
+    )
+    const anker = html.indexOf("Anker 20,000mAh Power Bank")
+
+    expect(cables).toBeGreaterThan(-1)
+    expect(baseus).toBeGreaterThan(-1)
+    expect(anker).toBeGreaterThan(-1)
+    expect(cables).toBeGreaterThan(baseus)
+    expect(cables).toBeGreaterThan(anker)
+  })
 })
