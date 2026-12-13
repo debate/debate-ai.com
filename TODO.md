@@ -1,34 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-13 t, keep a deleted file's unsaved edit)
+# Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the REASON docs Known gap "the edit the 404 refused is dropped with the tab rather than offered as a download"
-(dev-docs `packages/debate-reason-docs.mdx`). It ranks as data integrity: a document saved to the account's
-`documents` table that was deleted on another device took the user's last typing with it. No product call: the gap
-named the fix. (Tracker sync: #2913 has merged; #2918, #2921, #2922 and #2923 (runs p-s) are open and touch none of
-these files.)
+Takes the dev-docs Known gap in `debate-webview.mdx` (tool downloads): "An open round or flow has no Download in its
+top bar; go back to the start screen." No product call: `DebateFlowPage` already had an unused `roundActions` slot
+for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
+#2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **A file deleted elsewhere keeps its unsaved edit as a download** (branch `claude/gifted-babbage-fhph56`, PR #2924, started 2026-12-13)
-      - Goal: when a save answers 404, the sidebar line that says the file was deleted elsewhere offers
-        **Download your unsaved copy**, a `.docx` of what this tab last had in it.
-      - Scope: `packages/debate-reason-docs/src/lib/reason-docs/save-refusal.ts` (`unsavedCopies`, `unsavedCopyLabel`);
-        `ReasonDocsProvider.tsx` (`unsavedCopies`, `downloadUnsavedCopies`; every other refusal line clears them);
-        `ReasonDocsSidebarPanels.tsx` (button in the refusal alert, failures on the download error line).
-      - Non-goals: keeping copies across a reload (IndexedDB); a copy for a file only renamed here; restoring the
-        file to the account (a new row would need its own call on folder and publication links); the other gaps in
-        that list (files already loaded that are deleted elsewhere leave only on the next save).
-      - [x] Acceptance: a 404 on a save keeps the newest editor HTML of every gone file this tab edited (folders,
-            unedited and blank files skipped; a `.cmir` edit still waiting on its encode included); the button
-            downloads one `.docx` per copy; a failed conversion shows its reason; dismissing the line or a later
-            refusal clears the copies; no button for other refusals.
-      - [x] Tests: `save-refusal.test.ts` (3 new), `ReasonDocsProvider.test.tsx` (3 new: folder + edited child,
-            pending `.cmir` encode, cleared by a later refusal), `sidebar-panels.test.tsx` (2 new).
-      - [x] Docs: `features/research.mdx` (My Files), dev-docs `packages/debate-reason-docs.mdx` (404 paragraph,
-            Known gap replaced).
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+      - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
+        their account (saved flows and rounds plus its synced collections) without going back to the start screen.
+      - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
+        `DebateRoundPanel.tsx` routes `roundActions` through it; `ViewerDebateFlowPage.tsx` passes
+        `ToolDataDownloadLink` as `roundActions`; `ToolDataDownloadLink` gains `size="xs"` (h-7).
+      - Non-goals: a Download on the ebb Flow tab (separate local-first store, not in the `/debate` file); a
+        per-round export; any `/api/settings/saved-data` or schema change.
+      - [x] Acceptance: signed in, an open round/flow shows **Download** first in its top bar, linking
+            `toolDataExportHref("/debate", "Debate FIAT")`; signed out it's absent; the start screen still shows
+            exactly one (its header's); the ebb Flow tab shows none; a caller's own `roundActions` come first.
+      - [x] Tests: new `debate-round/test/round-workspace-actions.test.tsx` (4 cases);
+            `viewer-debate-flow-page.test.tsx` (3 new); `tool-data-download-link.test.tsx` (`xs` size).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known
+            gap replaced) and `packages/debate-round.mdx` (new Host slots section).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2469 files passed, 2
-            failed, 4 skipped). Both failures are pre-existing on master and untouched here:
-            `history-wikipedia-summary.test.ts` and `debate-rankings/test/package-exports.test.ts` (open PR #2917).
-      - [ ] PR review (PR #2924).
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
+      - [ ] PR review (PR #2925).
+- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -38,7 +38,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+- [x] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13, merged 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -58,9 +58,10 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2924).(PR #2913).
+      - [x] PR review (PR #2913, merged).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      (In progress in open PR #2918.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
