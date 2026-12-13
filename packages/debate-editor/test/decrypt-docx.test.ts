@@ -43,6 +43,12 @@ describe('office encryption detection', () => {
   });
 });
 
+// One run of the real key derivation (100k-spin SHA-512 + AES on a
+// Word-produced fixture) takes ~5 s — right at Vitest's 5 s default — and
+// longer under coverage instrumentation or a loaded runner. Each case that
+// derives the key gets 15 s per derivation it runs.
+const PER_DERIVATION_TIMEOUT_MS = 15_000;
+
 describe('decryptOfficeDocument', () => {
   it('decrypts with the correct password to a valid .docx the importer reads', async () => {
     const pkg = decryptOfficeDocument(fixture, 'password');
@@ -52,9 +58,8 @@ describe('decryptOfficeDocument', () => {
     // And the importer opens it — the whole point.
     const { doc } = await fromDocxFull(pkg);
     expect(doc.textContent).toContain('lol');
-  });
+  }, PER_DERIVATION_TIMEOUT_MS);
 
-  // PBKDF2 + AES on the fixture is slow under coverage instrumentation.
   it('rejects a wrong password with WrongPasswordError', () => {
     expect(() => decryptOfficeDocument(fixture, 'not-it')).toThrow(WrongPasswordError);
     // And WrongPasswordError is an EncryptedOfficeError (callers switch on the base).
@@ -63,13 +68,13 @@ describe('decryptOfficeDocument', () => {
     } catch (e) {
       expect(e).toBeInstanceOf(EncryptedOfficeError);
     }
-  }, 20_000);
+  }, 2 * PER_DERIVATION_TIMEOUT_MS);
 
   it('is deterministic (same input → same output)', () => {
     const a = decryptOfficeDocument(fixture, 'password');
     const b = decryptOfficeDocument(fixture, 'password');
     expect(a).toEqual(b);
-  }, 20_000);
+  }, 2 * PER_DERIVATION_TIMEOUT_MS);
 
   it('rejects a compound file with no encryption streams (legacy binary)', () => {
     // A minimal valid CFB header with no EncryptionInfo stream. Build
