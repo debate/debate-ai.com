@@ -7,7 +7,7 @@ outlines a `?challenge=<id>` link (every challenge notification carries one), so
 No product call. (Tracker sync: #2926 and #2928 have merged; open PRs #2920, #2927, #2929 touch the homepage, NSDA
 topics admin and the footer, none of these files.)
 
-- [ ] **Online debate rows link their own challenge** (branch `claude/gifted-babbage-jqyyef`, PR pending, started 2026-12-13)
+- [ ] **Online debate rows link their own challenge** (branch `claude/gifted-babbage-jqyyef`, PR #2930, started 2026-12-13)
       - Goal: each row of the account's Online debates list (`/api/settings/saved-data/onlineDebates`) opens that
         challenge on the board (outlined, expanded, scrolled to), not just the board.
       - Scope: `apps/debate-web/lib/saved-data/saved-online-debates.ts` — new `onlineDebateHref(id)`
@@ -24,7 +24,7 @@ topics admin and the footer, none of these files.)
       - [x] `bun run build` (4/4) passes.
       - [x] `bun run coverage` (after `git submodule update --init`): 32035 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review.
+      - [ ] PR review (PR #2930).
 
 # Account data & tool integration (scheduled run, 2026-12-13 r, pending coach material deep links)
 
