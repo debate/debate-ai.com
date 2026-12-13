@@ -9,7 +9,7 @@ import { hasEmbeddedDock, hostsOwnSidebarDock } from "../sidebar-routes"
  * the editor needs is the embedded one at the top of its own sidebar column.
  * The floating pill used to sit over that column on personal-file addresses
  * (`/<username>/<path>`, which no tool-tree entry names, so `hasEmbeddedDock`
- * said false) and whenever the column was hidden or peeking.
+ * said false) and whenever the column was hidden.
  *
  * Elsewhere the floating dock is suppressed only where a sidebar-hosted one is
  * already on screen — unless the reader hid the app sidebar, which takes its

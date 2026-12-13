@@ -10,7 +10,7 @@ const css = readFileSync(
 describe("docs.css app chrome", () => {
   it("keeps the app sidebar visible when this sheet overrides .hidden", () => {
     expect(css).toMatch(/aside\[data-app-chrome\]:not\(\[data-collapsed\]\)/)
-    expect(css).toMatch(/aside\[data-app-chrome\]\[data-peek\]/)
+    expect(css).not.toMatch(/aside\[data-app-chrome\]\[data-peek\]/)
     expect(css).toMatch(/display:\s*flex\s*!important/)
   })
 
