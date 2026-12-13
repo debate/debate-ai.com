@@ -8,7 +8,7 @@ shows both people (`listHiresFor`) — the caller's side, both people by display
 request is a message between the two), tournament, weekend, offer, message, status, dates; never ids, emails or
 pictures. (Tracker sync: #2887 has merged; no PRs were open.)
 
-- [ ] **Judge hire requests in the Practice Debates download** (branch `claude/gifted-babbage-wgqlfj`, started 2026-12-13)
+- [ ] **Judge hire requests in the Practice Debates download** (branch `claude/gifted-babbage-wgqlfj`, PR #2889, started 2026-12-13)
       - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
         (`?export=sql&key=judgeHireRequests`) hold every Judge Pool hire request they sent or received.
       - Scope: new `apps/debate-web/lib/saved-data/saved-judge-hires.ts` (`exportOwnJudgeHireRows`,
@@ -28,7 +28,7 @@ pictures. (Tracker sync: #2887 has merged; no PRs were open.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31881 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is pre-existing on master (see follow-up below). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2889).
 - [ ] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
       fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
       summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).
