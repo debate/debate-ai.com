@@ -7,7 +7,7 @@ coach material (`saved_coach_materials`) landed away from the Approve/Reject but
 product call: the outline moves to the row that already lists the material. (Tracker sync: #2926 has merged; open PR
 #2920 touches the homepage Features list, none of these files.)
 
-- [ ] **Pending coach material links land in Pending review** (branch `claude/gifted-babbage-0uo94e`, started 2026-12-13)
+- [ ] **Pending coach material links land in Pending review** (branch `claude/gifted-babbage-0uo94e`, PR #2928, started 2026-12-13)
       - Goal: opening `/research?section=materials&material=<id>` for a material still waiting for review outlines and
         scrolls to its **Pending review** row, next to Approve/Reject.
       - Scope: `packages/debate-speech-writer/src/panels/CoachMaterialsPanel.tsx` (`linkedInPending`, `isLinkedRow`).
@@ -19,8 +19,9 @@ product call: the outline moves to the row that already lists the material. (Tra
       - [x] Tests: `CoachMaterialsPanel.deep-link.test.tsx` (4 new cases under "a material waiting for review").
       - [x] Docs: `features/ai-coach.mdx` (coach material links), dev-docs `packages/debate-speech-writer.mdx` (Known
             gap replaced by the behaviour).
-      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage`: 32034 passed, 0 failed (2474 files passed, 4 skipped).
+      - [ ] PR review (PR #2928).
 
 # Account data & tool integration (scheduled run, 2026-12-13 q, saved-work search matches kind labels)
 
