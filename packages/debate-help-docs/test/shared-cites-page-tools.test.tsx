@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Shared Cites Actions compose the same MDX docs page tools.
- * Edit and Flow chart nest under Marks; the top-level rail keeps six tools.
+ * Edit and Flow chart nest under Marks; the top-level rail keeps seven tools
+ * (Appearance after Info).
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createElement } from "react"
@@ -52,6 +53,8 @@ vi.mock("../components/fumadocs/layout/page-navigation-menu", () => ({
 vi.mock("../components/fumadocs/layout/header-toolbar", () => ({
   ToolbarItem: ({ label, children }: { label: string; children?: unknown }) =>
     createElement("div", { "data-toolbar-item": label }, children as never),
+  ThemesToolbarButton: () =>
+    createElement("div", { "data-toolbar-item": "Appearance" }, createElement("button", { type: "button" }, "Appearance")),
 }))
 
 vi.mock("../lib/fumadocs/page-stats", () => ({
@@ -96,7 +99,7 @@ afterEach(() => {
 })
 
 describe("sharedCitesPageTools", () => {
-  it("renders six top-level tools and nests Edit + Flow chart under Marks", () => {
+  it("renders seven top-level tools with Appearance after Info, and nests Edit + Flow under Marks", () => {
     host = document.createElement("div")
     document.body.appendChild(host)
     root = createRoot(host)
@@ -129,9 +132,14 @@ describe("sharedCitesPageTools", () => {
       )
     })
     const text = host.textContent ?? ""
-    for (const label of ["Navigation", "Ask AI", "Marks", "Voice", "References", "Info"]) {
+    for (const label of ["Navigation", "Ask AI", "Marks", "Voice", "References", "Info", "Appearance"]) {
       expect(text).toContain(label)
     }
+    const info = host.querySelector('[data-toolbar-item="Info"]')
+    const appearance = host.querySelector('[data-toolbar-item="Appearance"]')
+    expect(info).not.toBeNull()
+    expect(appearance).not.toBeNull()
+    expect(info!.compareDocumentPosition(appearance!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Edit + Flow chart are composed into Marks, not top-level toolbar chips.
     expect(host.querySelector('[data-testid="marks-menu"]')?.textContent).toContain("Edit")
     expect(host.querySelector('[data-testid="marks-menu"] [data-testid="flow-chart"]')).not.toBeNull()
