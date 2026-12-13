@@ -10,7 +10,7 @@ removed, so a retired tool's star stayed in `user_settings.favorite_tools` for g
 `MAX_FAVORITE_TOOLS` (50) slots, so the palette could say "Favorites are full" with fewer stars showing. No product
 call: the hook and the batch `removeFavoriteTools` op already exist for exactly this. (Tracker sync: #2913 has merged.)
 
-- [ ] **The command palette prunes stars on retired tools** (branch `claude/gifted-babbage-h3f4c3`, PR pending, started 2026-12-13)
+- [ ] **The command palette prunes stars on retired tools** (branch `claude/gifted-babbage-h3f4c3`, PR #2921, started 2026-12-13)
       - Goal: a starred href that is no longer a `/tools` catalog entry is dropped from this browser's list and,
         signed in, from `user_settings.favorite_tools`, on the next page load.
       - Scope: `GlobalCommandPalette.tsx` calls `pruneUnknown` with the starrable catalog hrefs once favorites load
@@ -28,8 +28,13 @@ call: the hook and the batch `removeFavoriteTools` op already exist for exactly 
             `packages/debate-webview.mdx` (gap replaced by the behaviour; new Known gap: a tab on an older build
             can prune a tool starred on a newer build during a deploy) and `database/app-schema.md` (`favorite_tools`).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage` (after `git submodule update --init`) — running.
-      - [ ] PR review.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31987 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (fixed by open PR #2917).
+      - [ ] PR review (PR #2921). The Cloudflare preview build (`Workers Builds: d-ebate-app`) is red on every open
+            PR head (#2916–#2920 too) while local `bun run build` passes; noted on the PR.
+- [ ] Follow-up (needs Cloudflare dashboard access): find why `Workers Builds: d-ebate-app` preview builds fail on
+      PR heads since about #2916 while master's production build passes; `Approve and merge` waits on it.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
