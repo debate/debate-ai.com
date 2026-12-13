@@ -17,8 +17,17 @@ import { isSynergySlayerPage, SYNERGY_SLAYER_CLASS } from '../lib/mdx/remark-deb
 import { docsConfig } from '../lib/fumadocs/customize-docs';
 import { getGithubLastEdit } from 'fumadocs-core/content/github';
 import { DocsPageHeader } from '../components/fumadocs/layout/docs-page-header';
+import {
+  FeaturesExamplesCatalog,
+  FeaturesRelatedExamples,
+} from '../components/fumadocs/layout/features-examples-grid';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
+import {
+  featureCatalogSlug,
+  getFeatureCatalogEntry,
+  isFeaturesDocsSlug,
+} from '../lib/fumadocs/features-catalog';
 import { InlinePageToc } from '../components/fumadocs/layout/inline-page-toc';
 import { hasInlineToc } from '../lib/fumadocs/inline-toc';
 import { HeaderToolbar, ThemesToolbarButton, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
@@ -202,10 +211,17 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
   const edited = (loaded as { lastModified?: Date | string } | null)?.lastModified ?? lastEdited;
   const lastUpdated = edited ? new Date(edited).toISOString() : undefined;
   const breadcrumbs = getPageBreadcrumbs(source.pageTree, page.url);
+  const neighbours = getPageNeighbours(source.pageTree, page.url);
+  const featuresSlug = featureCatalogSlug(params.slug);
+  const featureMeta = getFeatureCatalogEntry(featuresSlug);
+  const pageDescription =
+    (typeof data.description === 'string' && data.description.trim()) ||
+    featureMeta?.description ||
+    undefined;
 
-  // Fumadocs' own header stays off: ours (breadcrumb trail with sibling
-  // dropdowns, then the title) replaces it. A body `#` heading that repeats the
-  // title is dropped at compile time (lib/mdx/remark-drop-title-heading.ts).
+  // Fumadocs' own header stays off: ours (sticky breadcrumbs, title + prev/next,
+  // description, Built-with chips) replaces it. A body `#` heading that repeats
+  // the title is dropped at compile time (lib/mdx/remark-drop-title-heading.ts).
   return (
     <DocsPage
       toc={toc}
@@ -217,6 +233,10 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
           <DocsPageHeader
             title={data.title}
             breadcrumbs={breadcrumbs}
+            description={pageDescription}
+            builtWith={featureMeta?.builtWith}
+            previous={neighbours.previous}
+            next={neighbours.next}
           />
           {/* Shown in the header after the search box (inline on small screens):
               large icons with tiny labels, each named again in a tooltip. */}
@@ -227,7 +247,7 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             <PageNavigationMenu
               breadcrumbs={breadcrumbs}
               outline={toc}
-              neighbours={getPageNeighbours(source.pageTree, page.url)}
+              neighbours={neighbours}
             />
             <PageAskAI
               key={page.url}
@@ -306,6 +326,14 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
                 <MDX components={getMDXComponents()} />
               )}
             </SuggestEditsSurface>
+            {/* Features Help Guide: index gets the full examples catalog; other
+                Features pages get related-guide cards (Untitled UI–style). */}
+            {isFeaturesDocsSlug(params.slug) && featuresSlug === 'index' ? (
+              <FeaturesExamplesCatalog />
+            ) : null}
+            {isFeaturesDocsSlug(params.slug) && featuresSlug && featuresSlug !== 'index' ? (
+              <FeaturesRelatedExamples slug={featuresSlug} />
+            ) : null}
           </div>
         </SuggestEditsRoot>
       </DocsBody>

@@ -3,6 +3,22 @@
   "icon": "Layers",
   "pages": [
     "index",
-    "..."
+    "---Product---",
+    "rounds",
+    "flow",
+    "research",
+    "videos",
+    "tournaments-debaters",
+    "---Practice & coaching---",
+    "ai-coach",
+    "---Collaboration---",
+    "team-collaboration",
+    "app-ui",
+    "plugin-tools",
+    "---Reference---",
+    "cite-format",
+    "history",
+    "---Admin---",
+    "tournaments-admin"
   ]
 }
