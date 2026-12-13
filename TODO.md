@@ -7,7 +7,7 @@ same block's `drillSetHref` (`/practice/drills`, a 308 to `/practice/debates?sec
 taken with it. No product call: each saved item should open the page that holds it, not a redirect to that page.
 (Tracker sync: #2891 has merged; the one open PR, #2895, is a docs topbar change outside these lines.)
 
-- [ ] **Round library links open the tool page directly** (branch `claude/gifted-babbage-461moy`, started 2026-12-13)
+- [ ] **Round library links open the tool page directly** (branch `claude/gifted-babbage-461moy`, PR #2897, started 2026-12-13)
       - Goal: every saved-work link `debate-round`'s cloud library builds by default (`buildRecentCloudItems`,
         `fetchRecentCloudItems`, `getSampleCloudLibraryItems`) points at a real page, never at an address
         `next.config.mjs` only 308-redirects.
@@ -28,7 +28,7 @@ taken with it. No product call: each saved item should open the page that holds 
             `git submodule update --init`): 31878 passed, 2 failed (2457 files passed, 2 failed, 4 skipped) — both
             pre-existing on master (checked by re-running with this change stashed): `history-wikipedia-summary.test.ts`
             and `site-footer.test.tsx` (follow-ups below). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2897).
 
 - [ ] Follow-up (pre-existing on master, not caused by this run): `debate-webview/test/components/layout/site-footer.test.tsx`
       ("closes with a Learn column") fails on master since the nav-label renames (#2893 / #2894, e.g. "Learning
