@@ -9,7 +9,7 @@ purchases (title, seller display name, price paid, date); ledger lines carry kin
 `ref` (a Stripe session id or the buyer's account id). File contents stay out (the seller's own document, the buyer's
 saved copy, both in the documents download). (Tracker sync: #2877 has merged; no PRs were open.)
 
-- [ ] **File market download** (branch `claude/gifted-babbage-4lsn7k`, started 2026-12-13)
+- [ ] **File market download** (branch `claude/gifted-babbage-4lsn7k`, PR #2880, started 2026-12-13)
       - Goal: a signed-in debater can download their file market wallet, its ledger, the files they sell and the files
         they bought from the File Market header, and Download everything carries the same part.
       - Scope: new `apps/debate-web/lib/saved-data/saved-file-market.ts` (`exportOwnFileMarketRows`,
@@ -32,7 +32,7 @@ saved copy, both in the documents download). (Tracker sync: #2877 has merged; no
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured.
       - [x] `bun run coverage` (after `git submodule update --init`): 31841 passed, 0 failed (2456 files passed, 4
             skipped).
-      - [ ] PR review.
+      - [ ] PR review (PR #2880).
 - [ ] Follow-up: research publishers (`research_publishers` and their subscriptions) and referral codes / referrals are
       SQL rows linked to the account in no download; each needs a call on what of a subscription is the subscriber's.
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
