@@ -249,7 +249,7 @@ export const LEARNING_LINKS: readonly SidebarToolLink[] = [
 
 /**
  * Formats & Rules and the Glossary: two separate reading pages that sit inside
- * the docs tree's "Learning Resources" folder (its `meta.json` lists them),
+ * the docs tree's "Learn to Debate" folder (its `meta.json` lists them),
  * rather than being pinned above the tree. The tree is fetched at runtime, so
  * the surfaces that cannot render it (the icon rail's flyout, the dock's
  * Learning menu on a phone) list these two directly. Both are MDX under

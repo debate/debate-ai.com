@@ -60,8 +60,9 @@ describe("formats-rules MDX", () => {
     expect(parli).toContain("vary by circuit")
   })
 
-  it("is listed first in the Learning Resources meta, not as an external /practice/rules link", () => {
-    const meta = JSON.parse(readFileSync(META, "utf8")) as { pages: string[] }
+  it("is listed first in the Learn to Debate meta, not as an external /practice/rules link", () => {
+    const meta = JSON.parse(readFileSync(META, "utf8")) as { title: string; pages: string[] }
+    expect(meta.title).toBe("Learn to Debate")
     expect(meta.pages[0]).toBe("formats-rules")
     expect(meta.pages.some((p) => p.includes("/practice/rules"))).toBe(false)
   })
