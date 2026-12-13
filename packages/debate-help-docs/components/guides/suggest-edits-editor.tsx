@@ -339,6 +339,10 @@ export function SuggestEditsEditor() {
           extensions={editorExtensions}
           initialContent={html}
           rebuildKey={contentKey}
+          // SSR-safe: NovelEditor's first paint has `editor: null` until the
+          // shell builds. BubbleMenus / RichTextToolbar subscribe with
+          // `editor.on(...)` (and DragHandle reads `editor.isDestroyed`) with
+          // no null guard — mount them only once the render-prop editor is live.
           immediatelyRender={false}
           className="min-h-[50vh]"
           onEditor={(editor) => {
@@ -346,13 +350,15 @@ export function SuggestEditsEditor() {
           }}
           onUpdate={({ editor }) => onChange(editor.getHTML())}
         >
-          {({ EditorSurface }) => (
+          {({ EditorSurface, editor }) => (
             <div className="flex min-h-[50vh] flex-col">
-              <div className="border-b border-fd-border px-1 py-1">
-                <RichTextToolbar theme={theme} setTheme={setTheme} />
-              </div>
+              {editor ? (
+                <div className="border-b border-fd-border px-1 py-1">
+                  <RichTextToolbar theme={theme} setTheme={setTheme} />
+                </div>
+              ) : null}
               <EditorSurface className="min-h-[46vh] px-3 py-2" />
-              <BubbleMenus />
+              {editor ? <BubbleMenus /> : null}
             </div>
           )}
         </NovelEditor>
