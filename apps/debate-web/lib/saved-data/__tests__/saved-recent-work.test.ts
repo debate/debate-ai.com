@@ -176,6 +176,17 @@ describe("listRecentSavedWork", () => {
     expect((await listRecentSavedWork(db, "a", 2, "")).map((r) => r.title)).toEqual(["NATO", "Tariffs"]);
   });
 
+  it("finds an item by every word of the search, like the palette's own match", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values({ title: "Aff case Lexington", userId: "a", updatedAt: new Date("2024-03-01") });
+    await db.insert(savedFlows).values({ userId: "a", clientId: 5, label: "Lexington octas flow", data: "{}", updatedAt: new Date("2024-02-01") });
+    await db.insert(practiceVsAiDebates).values({ userId: "a", topic: "Tariffs", botName: "Lexington Bot", data: "{}", updatedAt: new Date("2024-01-01") });
+    expect((await listRecentSavedWork(db, "a", 8, "lexington aff")).map((r) => [r.kind, r.title])).toEqual([["docs", "Aff case Lexington"]]);
+    expect((await listRecentSavedWork(db, "a", 8, "flow octas")).map((r) => r.kind)).toEqual(["flows"]);
+    expect((await listRecentSavedWork(db, "a", 8, "tariffs lexington")).map((r) => r.kind)).toEqual(["practiceRounds"]);
+    expect((await listRecentSavedWork(db, "a", 8, "lexington")).map((r) => r.kind)).toEqual(["docs", "flows", "practiceRounds"]);
+  });
+
   describe("tool results", () => {
     async function seedTools() {
       const db = await freshDb();
