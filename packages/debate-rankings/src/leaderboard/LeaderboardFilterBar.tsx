@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "./ui/primitives/select"
 import { Tabs, TabsList, TabsTrigger } from "./ui/primitives/tabs"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react"
 import { Button } from "./ui/primitives/button"
 import { LEADERBOARD_TABS, seasonLabel, stepSeason } from "./leaderboardUtils"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
@@ -133,7 +133,10 @@ export function LeaderboardFilterBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL_TIME_SEASON}>
-              All time
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+                All time
+              </span>
             </SelectItem>
             {years.map((y) => (
               <SelectItem key={y} value={y}>
