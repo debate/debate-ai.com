@@ -30,9 +30,9 @@ taken with it. No product call: each saved item should open the page that holds 
             and `site-footer.test.tsx` (follow-ups below). No lint script.
       - [ ] PR review (PR #2897).
 
-- [ ] Follow-up (pre-existing on master, not caused by this run): `debate-webview/test/components/layout/site-footer.test.tsx`
-      ("closes with a Learn column") fails on master since the nav-label renames (#2893 / #2894, e.g. "Learning
-      Resources" → "Learn to Debate") changed the footer's Learn column links; update the test's expected list.
+- [x] Follow-up (pre-existing on master, not caused by this run): `debate-webview/test/components/layout/site-footer.test.tsx`
+      ("closes with a Learn column") failed on master after the nav-label renames (#2893 / #2894). Fixed on master by
+      #2896, which the conflict bot merged into this branch; it passes here now.
 - [ ] Follow-up (small): `debate-round`'s `round/flow-tool-links.ts` still links Practice Drills as `/practice/drills`
       (a 308 to `/practice/debates?section=drills`). Change it together with `PracticeDebates.tsx`'s
       `RoundToolsCrossLinks currentHref="/practice/drills"`, which relies on the same string to hide the Drills tab's
