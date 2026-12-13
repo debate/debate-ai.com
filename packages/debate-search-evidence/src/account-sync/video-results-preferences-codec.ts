@@ -30,11 +30,25 @@ function validHiddenStyles(value: unknown): number[] {
   return out;
 }
 
+/** Positive finite epoch ms, or undefined when missing/invalid. */
+function validSeenThroughMs(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
+  return Math.floor(value);
+}
+
 /** Valid preferences from an untrusted object. */
-function validPreferences(value: unknown): { hiddenStyles?: number[] } {
+function validPreferences(value: unknown): {
+  hiddenStyles?: number[];
+  newBadgesSeenThroughMs?: number;
+} {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const styles = validHiddenStyles((value as { hiddenStyles?: unknown }).hiddenStyles);
-  return styles.length ? { hiddenStyles: styles } : {};
+  const record = value as { hiddenStyles?: unknown; newBadgesSeenThroughMs?: unknown };
+  const styles = validHiddenStyles(record.hiddenStyles);
+  const seenThrough = validSeenThroughMs(record.newBadgesSeenThroughMs);
+  const out: { hiddenStyles?: number[]; newBadgesSeenThroughMs?: number } = {};
+  if (styles.length) out.hiddenStyles = styles;
+  if (seenThrough !== undefined) out.newBadgesSeenThroughMs = seenThrough;
+  return out;
 }
 
 /** Wraps the stored object as one record; empty preferences yield no records. */
@@ -55,15 +69,21 @@ export function encodeVideoResultsPreferences(records: readonly unknown[]): unkn
   return null;
 }
 
-/** Merges local and remote preferences; the account wins on conflicts. */
+/** Merges local and remote preferences; the account wins on hide-set conflicts. */
 export function mergeVideoResultsPreferences(local: unknown, remote: unknown): unknown {
   const left = validPreferences(local);
   const right = validPreferences(remote);
   const styles = validHiddenStyles([...(left.hiddenStyles ?? []), ...(right.hiddenStyles ?? [])]);
   // Remote's list wins when both set styles: prefer the account's current hide set.
   const hiddenStyles = right.hiddenStyles?.length ? right.hiddenStyles : styles;
+  // Furthest "seen through" wins so Clear all new on either device sticks.
+  const seenCandidates = [left.newBadgesSeenThroughMs, right.newBadgesSeenThroughMs].filter(
+    (value): value is number => typeof value === "number",
+  );
+  const newBadgesSeenThroughMs = seenCandidates.length ? Math.max(...seenCandidates) : undefined;
   return {
     id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
     ...(hiddenStyles.length ? { hiddenStyles } : {}),
+    ...(newBadgesSeenThroughMs !== undefined ? { newBadgesSeenThroughMs } : {}),
   };
 }

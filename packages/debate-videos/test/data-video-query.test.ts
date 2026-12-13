@@ -490,6 +490,68 @@ describe("applyWatchedClearsToNewBadgeCounts", () => {
       lectureCategories: categories,
     });
   });
+
+  it("zeros new counts without rows when Clear all stamped a near-now watermark", () => {
+    const now = Date.parse("2026-12-13T12:00:00Z");
+    const counts = {
+      total: 10,
+      rounds: 5,
+      lectures: 5,
+      lecturesOnly: 1,
+      topPicks: 2,
+      byStyle: { 1: 3 },
+      newTopPicks: 4,
+      newByStyle: { 1: 2 },
+    };
+    const categories = [{ key: "demo_debates", label: "Demo Debates", count: 3, newCount: 2, maxViews: 1 }];
+    const cleared = applyWatchedClearsToNewBadgeCounts(
+      counts,
+      categories,
+      null,
+      new Set(),
+      now,
+      now,
+    );
+    expect(cleared.counts.newTopPicks).toBe(0);
+    expect(cleared.counts.newByStyle).toEqual({});
+    expect(cleared.lectureCategories[0]?.newCount).toBe(0);
+    expect(cleared.lectureCategories[0]?.count).toBe(3);
+  });
+
+  it("drops recent rows at or before the Clear-all watermark from newCount", () => {
+    const now = Date.parse("2026-12-12T00:00:00Z");
+    const freshDemo = row({
+      id: "demo-new",
+      date: "2026-12-05",
+      category: "Demo Debates",
+      views: 50,
+      title: "Fresh demo",
+    });
+    const pool = [...ROWS, freshDemo];
+    const baseCategories = computeLectureCategories(pool, now);
+    const baseNew = countNewVideoBadgeFields(pool, now);
+    expect(baseCategories.find((c) => c.key === "demo_debates")?.newCount).toBeGreaterThanOrEqual(1);
+
+    const cleared = applyWatchedClearsToNewBadgeCounts(
+      {
+        total: pool.length,
+        rounds: 0,
+        lectures: 0,
+        lecturesOnly: 0,
+        topPicks: 0,
+        byStyle: {},
+        newTopPicks: baseNew.newTopPicks,
+        newByStyle: baseNew.newByStyle,
+      },
+      baseCategories,
+      pool,
+      new Set(),
+      now,
+      now,
+    );
+    expect(cleared.counts.newTopPicks).toBe(0);
+    expect(cleared.lectureCategories.find((c) => c.key === "demo_debates")?.newCount).toBe(0);
+  });
 });
 
 describe("Miscellaneous (unsorted lectures)", () => {

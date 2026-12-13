@@ -16,11 +16,17 @@ export const VIDEO_RESULTS_PREFERENCES_KEY = "debate-videos:results-preferences"
 export interface VideoResultsPreferences {
   /** Debate styles the user has chosen to hide from All Videos results. */
   hiddenStyles?: DebateStyle[];
+  /**
+   * Epoch ms: uploads published at or before this no longer count as New
+   * (result badges and category new-count pills). Set by Clear all new.
+   */
+  newBadgesSeenThroughMs?: number;
 }
 
 /** What a viewer who never chose gets. */
 export const DEFAULT_VIDEO_RESULTS_PREFERENCES: Required<VideoResultsPreferences> = {
   hiddenStyles: [],
+  newBadgesSeenThroughMs: 0,
 };
 
 /** Whether an untrusted value is a known {@link DebateStyle}. */
@@ -42,6 +48,10 @@ export function sanitizeVideoResultsPreferences(value: unknown): VideoResultsPre
   const out: VideoResultsPreferences = {};
   if (styles && styles.length) {
     out.hiddenStyles = [...new Set(styles)] as DebateStyle[];
+  }
+  const seenThrough = record.newBadgesSeenThroughMs;
+  if (typeof seenThrough === "number" && Number.isFinite(seenThrough) && seenThrough > 0) {
+    out.newBadgesSeenThroughMs = Math.floor(seenThrough);
   }
   return out;
 }
@@ -65,6 +75,7 @@ export function readVideoResultsPreferences(): Required<VideoResultsPreferences>
     const sanitized = sanitizeVideoResultsPreferences(JSON.parse(raw));
     cachedPreferences = {
       hiddenStyles: sanitized.hiddenStyles ?? [],
+      newBadgesSeenThroughMs: sanitized.newBadgesSeenThroughMs ?? 0,
     };
     return cachedPreferences;
   } catch {
@@ -82,6 +93,7 @@ export function writeVideoResultsPreferences(next: VideoResultsPreferences): voi
   const sanitized = sanitizeVideoResultsPreferences(next);
   cachedPreferences = {
     hiddenStyles: sanitized.hiddenStyles ?? [],
+    newBadgesSeenThroughMs: sanitized.newBadgesSeenThroughMs ?? 0,
   };
   const value = JSON.stringify(sanitized);
   if (typeof localStorage !== "undefined") {
@@ -120,6 +132,23 @@ export function setStyleHidden(style: DebateStyle, hidden: boolean): Required<Vi
   else set.delete(style);
   const next: Required<VideoResultsPreferences> = {
     hiddenStyles: DEBATE_STYLE_ORDER.filter((s) => set.has(s)),
+    newBadgesSeenThroughMs: current.newBadgesSeenThroughMs,
+  };
+  writeVideoResultsPreferences(next);
+  return next;
+}
+
+/**
+ * Marks every currently-new upload as seen so result New badges and category
+ * new-count pills clear (Clear all new). Later uploads still count as new.
+ *
+ * @param nowMs - Injectable clock, for tests.
+ */
+export function markAllNewBadgesSeen(nowMs: number = Date.now()): Required<VideoResultsPreferences> {
+  const current = readVideoResultsPreferences();
+  const next: Required<VideoResultsPreferences> = {
+    hiddenStyles: current.hiddenStyles,
+    newBadgesSeenThroughMs: Math.max(current.newBadgesSeenThroughMs, nowMs),
   };
   writeVideoResultsPreferences(next);
   return next;

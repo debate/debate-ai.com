@@ -30,6 +30,7 @@ export {
   DEFAULT_VIDEO_RESULTS_PREFERENCES,
   VIDEO_RESULTS_PREFERENCES_KEY,
   hiddenStyleSet,
+  markAllNewBadgesSeen,
   readVideoResultsPreferences,
   resetVideoResultsPreferences,
   sanitizeVideoResultsPreferences,

@@ -24,6 +24,7 @@ import { resetVideoIndexForTests } from "../src/state/videoIndexCache";
 import {
   DEFAULT_VIDEO_RESULTS_PREFERENCES,
   VIDEO_RESULTS_PREFERENCES_KEY,
+  markAllNewBadgesSeen,
   readVideoResultsPreferences,
   resetVideoResultsPreferences,
   setStyleHidden,
@@ -97,19 +98,23 @@ describe("videoNewBadgeDismissals", () => {
 });
 
 describe("videoResultsPreferences", () => {
-  it("defaults to no hidden styles", () => {
+  it("defaults to no hidden styles and no seen-through watermark", () => {
     expect(readVideoResultsPreferences()).toEqual(DEFAULT_VIDEO_RESULTS_PREFERENCES);
   });
 
-  it("hides and restores styles", () => {
+  it("hides and restores styles without dropping the Clear-all watermark", () => {
+    markAllNewBadgesSeen(1_700_000_000_000);
     setStyleHidden(2, true);
     setStyleHidden(3, true);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([2, 3]);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
     expect(localStorage.getItem(VIDEO_RESULTS_PREFERENCES_KEY)).toContain("2");
     setStyleHidden(2, false);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([3]);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
     resetVideoResultsPreferences();
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([]);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(0);
   });
 
   it("drops unknown styles on write", () => {
