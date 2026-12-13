@@ -267,8 +267,15 @@ this browser's lists. A tool is starred from its page's header (`ToolPageHeader`
 (`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
 `FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
 removed, so the page now opens with the Latest videos marquee. The strip's catalog
-pruning (`pruneUnknown`) went with it, so nothing currently removes a star whose tool
-left the catalog; the palette skips such entries.
+pruning moved to the palette: `GlobalCommandPalette` (mounted on every page by
+`AppShell`) calls `useFavoriteTools().pruneUnknown` with the starrable catalog hrefs
+once the list loads and again on every change, so a star whose tool left the catalog
+is dropped locally and, signed in, with one batch `removeFavoriteTools` op (resolved
+server-side against the stored list). A clean list writes nothing. Before that,
+`readLocal` maps each stored href through `canonicalCategoryHref` (as
+`parseFavoriteTools` does for the account copy), so a guest's star saved at a
+pre-move path (`/versus-ai`) is read at its new one rather than pruned. Tests:
+`test/components/layout/global-command-palette-prune.test.tsx`.
 
 The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
 (`/rank`, `/news`, `/research`, `/reason-editor`, `/research/docs`,
@@ -307,6 +314,10 @@ Known gaps:
 - Any other query shape (a second param, a `tab=`) is still refused; a future
   catalog entry linked that way gets no star until `isValidToolHref` learns it,
   and `palette-favorites.test.ts` fails when a catalog href isn't starrable.
+- The prune trusts the catalog this tab's build shipped. During a deploy, a tab
+  still on the older build can prune a tool another tab on the newer build has
+  just starred (the account copy too, since the op is synced). A reload of the
+  new build lets it be starred again.
 
 ## Continue where you left off
 
