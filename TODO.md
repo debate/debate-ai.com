@@ -1,3 +1,32 @@
+# Account data & tool integration (scheduled run, 2026-12-13 q, saved-work search matches kind labels)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-webview.mdx` (saved-work search): the account-wide search "matches titles
+only … and unlike the palette's match over the newest five it doesn't match the kind label ("flow", "drills")". So
+"aff flow" listed a flow named "Aff" only while it was among the newest five, and "drills" found no drill set whose
+title lacked the word. No product call: the palette already matches the label locally; this makes the SQL side agree.
+(Tracker sync: #2918, #2921–#2925 have merged; open PR #2920 touches the homepage Features list, none of these files.)
+
+- [ ] **Saved-work search matches kind labels** (branch `claude/gifted-babbage-5b4qbs`, PR #2926, started 2026-12-13)
+      - Goal: in the Ctrl/Cmd-K palette, a signed-in debater can narrow the account-wide saved-work search by what an
+        item is ("aff flow", "drills", "decision neg", "vs ai"), as the newest-five match already does.
+      - Scope: `apps/debate-web/lib/saved-data/saved-recent-work.ts` — `SAVED_WORK_KIND_LABELS` (mirrors
+        `recentKindLabel`) and `kindSearchQuery(kind, q)`: each kind is read with `q` minus the words its label
+        contains; `listRecentSavedWork` uses it.
+      - Non-goals: the per-kind Manage list's `?q=` (`/api/settings/saved-data/<kind>`, still titles only); content
+        search; a word that only matches across "title + label" joined; any schema or route change.
+      - [x] Acceptance: "aff flow" finds flows titled "Aff…" and no other kind; "flow" alone lists the newest flows;
+            "drills" / "word count" / "sent speech" / "decision <name>" find those tool results; a word in neither title
+            nor label still finds nothing; only the caller's rows; a blank query and the 8-word cap are unchanged.
+      - [x] Tests: `saved-recent-work.test.ts` (`kindSearchQuery`: 3 cases incl. labels equal `recentKindLabel`;
+            `listRecentSavedWork`: 2 new).
+      - [x] Docs: `features/app-ui.mdx` (palette Saved work), dev-docs `packages/debate-webview.mdx` (search paragraph,
+            Known gap reworded).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 32030 passed, 0 failed (2474 files passed, 4
+            skipped). `history-wikipedia-summary.test.ts` no longer fails on master.
+      - [ ] PR review (PR #2926).
+
 # Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,7 +35,7 @@ top bar; go back to the start screen." No product call: `DebateFlowPage` already
 for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
 #2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+- [x] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13, merged 2026-12-13)
       - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
         their account (saved flows and rounds plus its synced collections) without going back to the start screen.
       - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
@@ -25,10 +54,11 @@ for the open workspace's top bar, and the link is the same `/debate` export the 
       - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
             failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
             (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
-      - [ ] PR review (PR #2925).
-- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      - [x] PR review (PR #2925, merged).
+- [x] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
       and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
-      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map. (Already on
+      master by 2026-12-13 q: both entries are in the map and the test passes.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -59,9 +89,9 @@ and #2912 have merged; no PRs were open.)
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
       - [x] PR review (PR #2913, merged).
-- [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
+- [x] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
-      (In progress in open PR #2918.)
+      (Done in PR #2918, merged 2026-12-13.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
@@ -298,10 +328,11 @@ pictures. (Tracker sync: #2887 has merged; no PRs were open.)
             `git submodule update --init`): 31881 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is pre-existing on master (see follow-up below). No lint script.
       - [x] PR review (PR #2889, merged).
-- [ ] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
+- [x] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
       fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
       summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).
       Either restore the section's place or update the test — the maintainer's call, since the edit was deliberate.
+      (Passes on master as of the 2026-12-13 q run's full coverage.)
 - [x] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) are still in no download. (Taken by the 2026-12-13 m run above.)
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.

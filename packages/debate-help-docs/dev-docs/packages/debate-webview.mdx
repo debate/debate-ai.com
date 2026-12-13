@@ -394,7 +394,13 @@ the palette is where a signed-in user finds those by name now that Settings no
 longer lists saved work. Each comes back with its existing per-item deep link
 (`wordCountRoundHref`, `drillSetHref`, `judgeDecisionHref`, `speechSendHref`)
 and a chip label ("Word count", "Drills", "Decision", "Sent speech",
-`recentKindLabel`). Ties on `updatedAt` put working files first. The homepage
+`recentKindLabel`). Ties on `updatedAt` put working files first. Like
+`matchRecentWork`, a word may be met by the kind label instead of the title:
+`listRecentSavedWork` reads each kind with `kindSearchQuery(kind, q)`, which
+drops the words that kind's label (`SAVED_WORK_KIND_LABELS`, kept equal to
+`recentKindLabel` by a test) contains, so "aff flow" reads flows by "aff" and
+"drills" alone reads the newest drill sets. The per-kind Manage list's `?q=`
+still matches titles only. The homepage
 strip and the palette's empty-box list are unchanged. Tests:
 `test/components/layout/global-command-palette-saved-work.test.tsx`,
 `test/lib/ui/recent-work.test.ts`, `test/lib/ui/continue-work.test.tsx`, and
@@ -414,9 +420,10 @@ Known gaps:
   or visit (the palette refetches on every opening).
 - The account-wide search matches at most `MAX_TITLE_QUERY_WORDS` (8) distinct
   words (each is one `LIKE` per searched column, and D1 binds at most 100
-  parameters); later words are ignored. It matches titles only, never contents,
-  and unlike the palette's match over the newest five it doesn't match the kind
-  label ("flow", "drills").
+  parameters); later words are ignored. It matches titles (and, per kind, the
+  kind label), never contents. A word is checked against the title and the
+  label separately, so one that would only match across the two joined (the
+  palette's `matchRecentWork` reads `"<title> <label>"`) is not found.
 
 ## Sent-speech deep links
 

@@ -23,11 +23,15 @@
  * Settings stopped listing saved work (#2542), the palette is the only place
  * a signed-in user can find one saved on another device by name.
  *
+ * A search word found in a kind's chip label ("flow", "drills", "vs ai") is
+ * met by every item of that kind ({@link kindSearchQuery}), so "aff flow"
+ * finds flows titled "Aff", like the palette's own match over the newest few.
+ *
  * @module lib/saved-data/saved-recent-work
  */
 
 import type { getDBFromContext } from "@/lib/database/context";
-import { listOwnSavedItems, type ItemKind, type SavedItem } from "./saved-data-items";
+import { listOwnSavedItems, titleQueryWords, type ItemKind, type SavedItem } from "./saved-data-items";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -43,6 +47,37 @@ export const RECENT_WORK_KINDS = ["docs", "flows", "rounds", "practiceRounds"] a
  */
 export const SAVED_WORK_SEARCH_KINDS = [...RECENT_WORK_KINDS, "wordCountRounds", "drills", "judgeDecisions", "speeches"] as const satisfies readonly ItemKind[];
 export type RecentWorkKind = (typeof SAVED_WORK_SEARCH_KINDS)[number];
+
+/**
+ * Each kind's chip label, as the palette and the homepage strip show it.
+ * Mirrors `recentKindLabel` in `@debate-ai/webview`
+ * (`src/lib/ui/features/recent-work.ts`); a test keeps the two in step.
+ */
+export const SAVED_WORK_KIND_LABELS = {
+  docs: "Doc",
+  flows: "Flow",
+  rounds: "Round",
+  practiceRounds: "vs AI",
+  wordCountRounds: "Word count",
+  drills: "Drills",
+  judgeDecisions: "Decision",
+  speeches: "Sent speech",
+} as const satisfies Record<RecentWorkKind, string>;
+
+/**
+ * The title search one kind is read with: `query`'s words
+ * ({@link titleQueryWords}) minus those its chip label
+ * ({@link SAVED_WORK_KIND_LABELS}) contains, since every item of that kind
+ * meets them — the palette's `matchRecentWork` matches each word against the
+ * title and the kind label together. "aff flow" reads flows by "aff" alone,
+ * and "flow" alone reads the newest flows. Other kinds keep every word.
+ */
+export function kindSearchQuery(kind: RecentWorkKind, query: string): string {
+  const label = SAVED_WORK_KIND_LABELS[kind].toLowerCase();
+  return titleQueryWords(query)
+    .filter((word) => !label.includes(word))
+    .join(" ");
+}
 
 /** The kinds one request reads: every searchable kind for a non-blank `query`, otherwise the working-file kinds. */
 export function recentWorkKindsFor(query: string): readonly RecentWorkKind[] {
@@ -113,9 +148,10 @@ export function mergeRecentWork(lists: ReadonlyArray<readonly [RecentWorkKind, r
  * The caller's newest documents, flows, rounds and practice debates, merged; at
  * most `limit` rows. A non-blank `query` keeps only rows whose title contains it
  * (a practice debate matches on its topic or its opponent's name) and also
- * searches word-count rounds, drill sets, judge decisions and sent speeches.
+ * searches word-count rounds, drill sets, judge decisions and sent speeches. A
+ * word in a kind's chip label counts as found for that kind ({@link kindSearchQuery}).
  */
 export async function listRecentSavedWork(db: AccountDB, userId: string, limit = RECENT_WORK_DEFAULT_LIMIT, query = ""): Promise<RecentWorkItem[]> {
-  const lists = await Promise.all(recentWorkKindsFor(query).map(async (kind) => [kind, await listOwnSavedItems(db, userId, kind, limit, 0, query)] as const));
+  const lists = await Promise.all(recentWorkKindsFor(query).map(async (kind) => [kind, await listOwnSavedItems(db, userId, kind, limit, 0, kindSearchQuery(kind, query))] as const));
   return mergeRecentWork(lists, limit);
 }
