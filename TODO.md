@@ -23,7 +23,8 @@ title lacked the word. No product call: the palette already matches the label lo
       - [x] Docs: `features/app-ui.mdx` (palette Saved work), dev-docs `packages/debate-webview.mdx` (search paragraph,
             Known gap reworded).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage` (full run in progress at commit time; focused files pass, 47 tests).
+      - [x] `bun run coverage` (after `git submodule update --init`): 32030 passed, 0 failed (2474 files passed, 4
+            skipped). `history-wikipedia-summary.test.ts` no longer fails on master.
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
@@ -327,10 +328,11 @@ pictures. (Tracker sync: #2887 has merged; no PRs were open.)
             `git submodule update --init`): 31881 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is pre-existing on master (see follow-up below). No lint script.
       - [x] PR review (PR #2889, merged).
-- [ ] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
+- [x] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
       fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
       summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).
       Either restore the section's place or update the test — the maintainer's call, since the edit was deliberate.
+      (Passes on master as of the 2026-12-13 q run's full coverage.)
 - [x] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) are still in no download. (Taken by the 2026-12-13 m run above.)
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
