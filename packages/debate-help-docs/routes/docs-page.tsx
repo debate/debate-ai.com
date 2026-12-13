@@ -36,8 +36,12 @@ import {
 } from '../components/guides/suggest-edits';
 import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
 import { getSynergySlayerMdxAccess } from '../lib/synergy-slayer/access';
-import { compileSynergySlayerMdx, synergySlayerPlainMarkdown } from '../lib/synergy-slayer/compile';
-import { isSynergySlayerSqlSlug } from '../lib/synergy-slayer/sql-source';
+import {
+  compileSynergySlayerMdx,
+  mdxRemoteRuntimeEvalSupported,
+  synergySlayerPlainMarkdown,
+} from '../lib/synergy-slayer/compile';
+import { isSynergySlayerSqlSlug, synergySlayerSqlLookupSlugs } from '../lib/synergy-slayer/sql-source';
 
 /** Repo path of a page's source file, from its path in the docs source. */
 function contentPath(path: string): string {
@@ -119,21 +123,42 @@ export default async function Page(props: {
   return <DocsPageView slug={params.slug} />;
 }
 
-/** Load a Synergy Slayer page body from SQL via `@fumadocs/mdx-remote`, when bound. */
+/**
+ * Load a Synergy Slayer page body from SQL via `@fumadocs/mdx-remote`, when
+ * bound. Returns null to use build-time filesystem MDX when:
+ * - D1 access is unbound,
+ * - the slug is not a Synergy paper,
+ * - Workers (no `AsyncFunction` — mdx-remote would throw EvalError → React #441),
+ * - or the row is missing.
+ */
 async function loadSynergySlayerRemote(slug: string[] | undefined) {
   if (!isSynergySlayerSqlSlug(slug)) return null;
+  // Workers cannot eval mdx-remote's compiled function-body; fall back so the
+  // journal page still renders from content/docs (same source as the seed).
+  if (!mdxRemoteRuntimeEvalSupported()) return null;
   const access = getSynergySlayerMdxAccess();
   if (!access) return null;
-  const paperSlug = slug!.slice(1).join('/');
-  const page = await access.get(paperSlug);
+  const lookupSlugs = synergySlayerSqlLookupSlugs(slug);
+  let page = null;
+  for (const candidate of lookupSlugs) {
+    page = await access.get(candidate);
+    if (page) break;
+  }
   if (!page) return null;
   const paperPrefix = `${slug![1]}/`;
   const paperPages = (await access.list()).filter(
     (row) => row.slug === slug![1] || row.slug.startsWith(paperPrefix),
   );
-  const compiled = await compileSynergySlayerMdx({ page, paperPages });
+  let compiled;
+  try {
+    compiled = await compileSynergySlayerMdx({ page, paperPages });
+  } catch (error) {
+    // Belt-and-suspenders for isolates that pass the probe but still reject eval.
+    if (error instanceof EvalError) return null;
+    throw error;
+  }
   return {
-    title: page.title || (compiled.frontmatter as { title?: string }).title || paperSlug,
+    title: page.title || (compiled.frontmatter as { title?: string }).title || page.slug,
     description:
       page.description || (compiled.frontmatter as { description?: string }).description || '',
     body: compiled.body,

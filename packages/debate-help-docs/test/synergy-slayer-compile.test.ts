@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { compileSynergySlayerMdx } from "../lib/synergy-slayer/compile";
+import { compileSynergySlayerMdx, mdxRemoteRuntimeEvalSupported } from "../lib/synergy-slayer/compile";
 
 describe("compileSynergySlayerMdx", () => {
   it("compiles Synergy MDX with highlights and without Accordion imports", async () => {
+    expect(mdxRemoteRuntimeEvalSupported()).toBe(true);
     const page = {
       slug: "critiques/demo",
       title: "Demo",

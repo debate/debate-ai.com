@@ -74,3 +74,16 @@ export function isSynergySlayerSqlSlug(slugs: string[] | undefined): boolean {
     paper === 'collective-consciousness'
   );
 }
+
+/**
+ * SQL row slug candidates for a docs-source slug under `journal/`.
+ * Fumadocs maps `/journal/critiques` → `critiques/index.mdx`, while SQL rows
+ * store `critiques/index` — so a bare paper folder also tries `/index`.
+ */
+export function synergySlayerSqlLookupSlugs(docsSlug: string[] | undefined): string[] {
+  if (!isSynergySlayerSqlSlug(docsSlug)) return [];
+  const paperSlug = docsSlug!.slice(1).join('/');
+  if (!paperSlug) return [];
+  if (paperSlug.includes('/')) return [paperSlug];
+  return [paperSlug, `${paperSlug}/index`];
+}
