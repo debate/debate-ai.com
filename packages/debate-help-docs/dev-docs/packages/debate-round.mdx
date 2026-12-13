@@ -23,6 +23,17 @@ behind `useOpenFullDebateFromLink`'s in-flight open). Until those finish it rend
 host (`ViewerDebateFlowPage`) passes a random `LoadingAnimation` so `/debate` never
 flashes empty featured/history lists before IndexedDB hydration completes.
 
+## Host slots
+
+`DebateFlowPage` takes two host-supplied control slots. `startScreenActions` goes
+in the start screen's header (next to New flow / New round / All rounds).
+`roundActions` goes first in `SpeechControlsTopBar` (`leadingActions`). That bar
+renders on every screen, so `roundWorkspaceActions`
+(`src/utils/round-workspace-actions.ts`) passes `roundActions` through only while
+a flow is open and the pinned ebb Flow tab isn't active. The web host uses both
+slots for the account **Download** (`ViewerDebateFlowPage`). Tests:
+`test/round-workspace-actions.test.tsx`, `test/SpeechControlsTopBar.test.tsx`.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

@@ -1,38 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-13 s, saved-work search matches every word)
+# Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The open follow-ups are taken or are product calls: #2918 (section tools under Recent), #2921 (prune retired stars)
-and #2922 (Continue strip on window focus) are in review, #2917 fixes the `package-exports` /
-`history-wikipedia-summary` failures, and direct messages / YouTube Start clips / speech redos / the Workers Builds
-preview failure still wait on a maintainer. This run takes the dev-docs Known gap "the palette's account-wide search
-matches titles as one phrase (SQL `LIKE`), while its match over the newest five needs every word"
-(`debate-webview.mdx`, Continue where you left off): typing "lexington aff" in Ctrl/Cmd-K listed "Aff case Lexington"
-only if it was among the newest five, never from the account search. No product call: the palette's own match
-already needs every word; this makes the SQL side agree. (Tracker sync: #2913 has merged; none of the open PRs
-touches `saved-data-items.ts`.)
+Takes the dev-docs Known gap in `debate-webview.mdx` (tool downloads): "An open round or flow has no Download in its
+top bar; go back to the start screen." No product call: `DebateFlowPage` already had an unused `roundActions` slot
+for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
+#2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **Saved-work search matches every word, in any order** (branch `claude/gifted-babbage-rw034u`, PR #2923, started 2026-12-13)
-      - Goal: the palette's account-wide Saved work search (`/api/settings/saved-data/recent?q=`) and the per-kind
-        `?q=` list find a saved doc, flow, round, practice debate, word-count round, drill set, judge decision or sent
-        speech whose title holds every typed word, in any order, case-insensitive.
-      - Scope: `apps/debate-web/lib/saved-data/saved-data-items.ts` (`titleQueryWords`, `titleMatchesQuery`,
-        `MAX_TITLE_QUERY_WORDS`; `titleContains` takes one column or several and ANDs one `LIKE` per word; derived
-        titles filter per word); route doc comments; `recent-work.ts` doc comment.
-      - Non-goals: matching the kind label server-side ("flow", "drills"); searching contents; full-text search;
-        any schema, route-shape or client change.
-      - [x] Acceptance: "lexington aff" finds "Aff case Lexington"; a practice debate matches when each word is in
-            its topic or its opponent; derived titles match per word; `%`, `_`, `\` stay literal per word; blank
-            queries filter nothing; a query's words are de-duplicated and capped at 8 so a 100-character query stays
-            under D1's 100 bound parameters.
-      - [x] Tests: `saved-data-items.test.ts` (5 new cases), `saved-recent-work.test.ts` (1 new case, fails without
-            the source change).
-      - [x] Docs: `features/app-ui.mdx` (Saved work search), dev-docs `packages/debate-webview.mdx` (behaviour
-            described; Known gap replaced by the word cap and the kind-label difference).
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+      - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
+        their account (saved flows and rounds plus its synced collections) without going back to the start screen.
+      - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
+        `DebateRoundPanel.tsx` routes `roundActions` through it; `ViewerDebateFlowPage.tsx` passes
+        `ToolDataDownloadLink` as `roundActions`; `ToolDataDownloadLink` gains `size="xs"` (h-7).
+      - Non-goals: a Download on the ebb Flow tab (separate local-first store, not in the `/debate` file); a
+        per-round export; any `/api/settings/saved-data` or schema change.
+      - [x] Acceptance: signed in, an open round/flow shows **Download** first in its top bar, linking
+            `toolDataExportHref("/debate", "Debate FIAT")`; signed out it's absent; the start screen still shows
+            exactly one (its header's); the ebb Flow tab shows none; a caller's own `roundActions` come first.
+      - [x] Tests: new `debate-round/test/round-workspace-actions.test.tsx` (4 cases);
+            `viewer-debate-flow-page.test.tsx` (3 new); `tool-data-download-link.test.tsx` (`xs` size).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known
+            gap replaced) and `packages/debate-round.mdx` (new Host slots section).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage` (after `git submodule update --init`): 31988 passed, 2 failed (2469 files passed, 2
-            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
-            and `debate-rankings/test/package-exports.test.ts` (both fixed by open PR #2917).
-      - [ ] PR review (PR #2923).
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
+      - [ ] PR review (PR #2925).
+- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -42,7 +38,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+- [x] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13, merged 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -62,9 +58,10 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2913).
+      - [x] PR review (PR #2913, merged).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      (In progress in open PR #2918.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
