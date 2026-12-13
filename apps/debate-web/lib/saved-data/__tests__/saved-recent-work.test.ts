@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedWordCountRounds, user } from "../../database/schema";
+import { recentKindLabel } from "@debate-ai/webview/lib/ui/features/recent-work";
+import { MAX_TITLE_QUERY_WORDS } from "../saved-data-items";
 import {
+  kindSearchQuery,
   listRecentSavedWork,
   mergeRecentWork,
   parseRecentWorkLimit,
@@ -15,6 +18,7 @@ import {
   RECENT_WORK_MAX_LIMIT,
   RECENT_WORK_QUERY_MAX,
   recentWorkKindsFor,
+  SAVED_WORK_KIND_LABELS,
   SAVED_WORK_SEARCH_KINDS,
 } from "../saved-recent-work";
 
@@ -68,6 +72,30 @@ describe("recentWorkKindsFor", () => {
     expect(recentWorkKindsFor("aff")).toEqual(SAVED_WORK_SEARCH_KINDS);
     expect(SAVED_WORK_SEARCH_KINDS.slice(0, RECENT_WORK_KINDS.length)).toEqual([...RECENT_WORK_KINDS]);
     expect(SAVED_WORK_SEARCH_KINDS.slice(RECENT_WORK_KINDS.length)).toEqual(["wordCountRounds", "drills", "judgeDecisions", "speeches"]);
+  });
+});
+
+describe("kindSearchQuery", () => {
+  it("labels every searchable kind as the palette does", () => {
+    expect(Object.keys(SAVED_WORK_KIND_LABELS).sort()).toEqual([...SAVED_WORK_SEARCH_KINDS].sort());
+    for (const kind of SAVED_WORK_SEARCH_KINDS) expect(SAVED_WORK_KIND_LABELS[kind]).toBe(recentKindLabel(kind));
+  });
+
+  it("drops the words a kind's label contains, for that kind only", () => {
+    expect(kindSearchQuery("flows", "Aff FLOW")).toBe("aff");
+    expect(kindSearchQuery("docs", "Aff FLOW")).toBe("aff flow");
+    expect(kindSearchQuery("practiceRounds", "vs ai tariffs")).toBe("tariffs");
+    expect(kindSearchQuery("speeches", "sent 1ac")).toBe("1ac");
+    expect(kindSearchQuery("wordCountRounds", "word count lex")).toBe("lex");
+    // Part of a label counts, as in the palette's substring match.
+    expect(kindSearchQuery("drills", "drill")).toBe("");
+    expect(kindSearchQuery("judgeDecisions", "decision neg")).toBe("neg");
+  });
+
+  it("keeps a blank query blank and the word cap", () => {
+    expect(kindSearchQuery("flows", "   ")).toBe("");
+    const many = Array.from({ length: MAX_TITLE_QUERY_WORDS + 2 }, (_, i) => `w${i}`);
+    expect(kindSearchQuery("docs", many.join(" ")).split(" ")).toHaveLength(MAX_TITLE_QUERY_WORDS);
   });
 });
 
@@ -187,6 +215,26 @@ describe("listRecentSavedWork", () => {
     expect((await listRecentSavedWork(db, "a", 8, "lexington")).map((r) => r.kind)).toEqual(["docs", "flows", "practiceRounds"]);
   });
 
+  it("matches a word against the kind label too, like the palette's own match", async () => {
+    const db = await freshDb();
+    await db.insert(documents).values({ title: "Aff case", userId: "a", updatedAt: new Date("2024-03-01") });
+    await db.insert(savedFlows).values([
+      { userId: "a", clientId: 5, label: "Aff octas", data: "{}", updatedAt: new Date("2024-02-01") },
+      { userId: "a", clientId: 6, label: "Neg quarters", data: "{}", updatedAt: new Date("2024-01-01") },
+    ]);
+    await db.insert(savedRounds).values({ userId: "a", clientId: 9, label: "Aff finals", data: "{}", updatedAt: new Date("2024-04-01") });
+    await db.insert(practiceVsAiDebates).values({ userId: "a", topic: "Tariffs", botName: "Bot", data: "{}", updatedAt: new Date("2024-05-01") });
+    await db.insert(savedFlows).values({ userId: "b", clientId: 7, label: "Their flow", data: "{}", updatedAt: new Date("2024-06-01") });
+
+    // "flow" is in no title, but every flow is a Flow; other kinds still need it in the title.
+    expect((await listRecentSavedWork(db, "a", 8, "aff flow")).map((r) => [r.kind, r.title])).toEqual([["flows", "Aff octas"]]);
+    expect((await listRecentSavedWork(db, "a", 8, "FLOW")).map((r) => r.title)).toEqual(["Aff octas", "Neg quarters"]);
+    expect((await listRecentSavedWork(db, "a", 8, "vs ai")).map((r) => r.kind)).toEqual(["practiceRounds"]);
+    expect((await listRecentSavedWork(db, "a", 8, "round aff")).map((r) => [r.kind, r.title])).toEqual([["rounds", "Aff finals"]]);
+    // A word in no label and no title still finds nothing.
+    expect(await listRecentSavedWork(db, "a", 8, "flow zzz")).toEqual([]);
+  });
+
   describe("tool results", () => {
     async function seedTools() {
       const db = await freshDb();
@@ -230,6 +278,14 @@ describe("listRecentSavedWork", () => {
       expect((await listRecentSavedWork(db, "a", 2, "lex")).map((r) => r.kind)).toEqual(["docs", "wordCountRounds"]);
       expect((await listRecentSavedWork(db, "a", 10, "tabula")).map((r) => r.kind)).toEqual(["judgeDecisions"]);
       expect(await listRecentSavedWork(db, "b", 10, "tabula")).toEqual([]);
+    });
+
+    it("finds them by their kind label, newest first", async () => {
+      const db = await seedTools();
+      expect((await listRecentSavedWork(db, "a", 10, "drills")).map((r) => [r.kind, r.title])).toEqual([["drills", "Round lex-4 · 1 drill"]]);
+      expect((await listRecentSavedWork(db, "a", 10, "decision lexington")).map((r) => r.kind)).toEqual(["judgeDecisions"]);
+      expect((await listRecentSavedWork(db, "a", 10, "sent speech")).map((r) => r.title)).toEqual(["1AC vs Lexington"]);
+      expect((await listRecentSavedWork(db, "a", 10, "word count")).map((r) => r.href)).toEqual(["/word-count?round=lex-12"]);
     });
   });
 });
