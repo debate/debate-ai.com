@@ -7,8 +7,9 @@
  * of tiles at the top of the homepage (same ticker as Latest videos / Latest
  * outline files). Signed-out visitors (401), an empty account, or any failed
  * fetch render nothing, so the homepage looks the same as before. The strip
- * reloads when the tab is shown again (at most every
- * `RECENT_WORK_REFRESH_MIN_MS`), so work saved in another tab appears without
+ * reloads when the tab is shown again or its window regains focus (at most
+ * every `RECENT_WORK_REFRESH_MIN_MS`), so work saved in another tab — or in a
+ * window left open side by side, which never hides this one — appears without
  * a page reload; a refresh that fails keeps the tiles already shown.
  *
  * Shared helpers live in `./recent-work` (also used by the command palette);
@@ -66,8 +67,9 @@ export function ContinueWorkStrip({ items }: { items: readonly RecentWorkItem[];
 
 /**
  * Fetches the signed-in user's recent work and renders {@link ContinueWorkStrip}.
- * Loads once on mount and again whenever the tab becomes visible after at least
- * `RECENT_WORK_REFRESH_MIN_MS`. Only the newest request may update the tiles;
+ * Loads once on mount and again whenever the tab becomes visible or the window
+ * gains focus after at least `RECENT_WORK_REFRESH_MIN_MS` (one gate for both,
+ * so switching tabs, which fires both events, loads once). Only the newest request may update the tiles;
  * a refresh that couldn't load (`null`) leaves them as they were, while a
  * signed-out answer (`[]`) hides the strip.
  */
@@ -88,15 +90,17 @@ export function ContinueWork() {
         setItems(next);
       });
     };
-    const onVisibilityChange = () => {
+    const refreshIfDue = () => {
       if (isRecentWorkRefreshDue(lastLoadAt, Date.now(), document.visibilityState)) load();
     };
     load();
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("visibilitychange", refreshIfDue);
+    window.addEventListener("focus", refreshIfDue);
     return () => {
       disposed = true;
       controller?.abort();
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("visibilitychange", refreshIfDue);
+      window.removeEventListener("focus", refreshIfDue);
     };
   }, []);
   return <ContinueWorkStrip items={items} />;

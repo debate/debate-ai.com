@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { FeaturesPanel } from "../../lib/ui/features/FeaturesPanel"
 import { SiteFooter } from "../../components/layout/footer/SiteFooter"
+import { HomepageHeader } from "../../components/layout/homepage-header/HomepageHeader"
 
 export default function FeaturesPage() {
   return (
@@ -15,11 +16,17 @@ export default function FeaturesPage() {
     // lectures" pill this page used to float over its hero. It is a page in the
     // app, not a page away from it.
     //
+    // `HomepageHeader` is the Untitled UI–style mega-menu topbar. It mounts
+    // here so both hosts that load this page get the same module, but the
+    // header itself returns null off `/` — `/practice/features` keeps the
+    // ordinary app chrome without a second marketing nav.
+    //
     // The footer is the one piece the sidebar does not provide: the sidebar's
     // own link row lives under the nav tree, in a 300px column, while this is
     // the bottom of a full-width page and previously ended at the catalog with
     // nothing after it.
     <div className="relative flex min-h-screen flex-col bg-background">
+      <HomepageHeader />
       <div className="flex-1">
         <Suspense>
           <FeaturesPanel />

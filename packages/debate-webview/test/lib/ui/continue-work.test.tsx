@@ -40,6 +40,13 @@ async function showTabAt(at: number) {
   await flush();
 }
 
+/** Focuses the window at `at` ms (Date.now) without changing visibility, as a side-by-side window does. */
+async function focusWindowAt(at: number) {
+  vi.spyOn(Date, "now").mockReturnValue(at);
+  window.dispatchEvent(new Event("focus"));
+  await flush();
+}
+
 function tileTitles(): string[] {
   return Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-testid="continue-work"] .da-marquee-track > a')).map(
     (a) => a.title,
@@ -220,6 +227,43 @@ describe("ContinueWork", () => {
     expect(tileTitles()).toEqual(["Semis round"]);
   });
 
+  it("reloads when its window regains focus, so work saved in a side-by-side window appears", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    let feed: RecentWorkItem[] = ITEMS;
+    const { calls } = mockFetch([{ match: "saved-data/recent", respond: () => ({ items: feed }) }]);
+    mount(<ContinueWork />);
+    await flush();
+    expect(tileTitles()).toEqual(["Octas flow", "Aff case"]);
+
+    feed = [NEWER, ...ITEMS];
+    await focusWindowAt(NOW + RECENT_WORK_REFRESH_MIN_MS - 1);
+    expect(calls).toHaveLength(1);
+    await focusWindowAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].url).toBe(RECENT_WORK_URL);
+    expect(tileTitles()).toEqual(["Semis round", "Octas flow", "Aff case"]);
+  });
+
+  it("ignores focus while the page is hidden", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const { calls } = mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }]);
+    mount(<ContinueWork />);
+    await flush();
+    setVisibility("hidden");
+    await focusWindowAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("loads once when showing the tab fires both visibilitychange and focus", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const { calls } = mockFetch([{ match: "saved-data/recent", respond: { items: ITEMS } }]);
+    mount(<ContinueWork />);
+    await flush();
+    await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    await focusWindowAt(NOW + RECENT_WORK_REFRESH_MIN_MS + 5);
+    expect(calls).toHaveLength(2);
+  });
+
   it("stops listening and aborts its request when unmounted", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     let signal: AbortSignal | null | undefined;
@@ -235,6 +279,7 @@ describe("ContinueWork", () => {
     cleanup();
     expect(signal?.aborted).toBe(true);
     await showTabAt(NOW + RECENT_WORK_REFRESH_MIN_MS);
+    await focusWindowAt(NOW + 2 * RECENT_WORK_REFRESH_MIN_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

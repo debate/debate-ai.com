@@ -256,6 +256,7 @@ function Highlighted({ text, ranges }: { text: string; ranges: MatchRange[] }) {
 
 /** Catalog hrefs that can be starred from the palette (plain paths only). */
 const STARRABLE_TOOL_HREFS = starrableToolHrefs(ALL_TOOLS.map((tool) => tool.href))
+const STARRABLE_TOOL_HREF_LIST: readonly string[] = [...STARRABLE_TOOL_HREFS]
 
 /** One palette row: icon tile, label + description, an optional trailing
  *  badge, and an Enter hint that appears on the selected row. */
@@ -307,8 +308,18 @@ export function GlobalCommandPalette() {
   const [selected, setSelected] = useState("")
   const router = useRouter()
   const pathname = usePathname()
-  const { favorites, toggleFavorite } = useFavoriteTools()
+  const { favorites, loaded: favoritesLoaded, toggleFavorite, pruneUnknown } = useFavoriteTools()
   const [starAnnouncement, setStarAnnouncement] = useState("")
+
+  // Drop stars whose tool left the catalog. They never render here, but they
+  // stay in `user_settings.favorite_tools` and count toward the cap, so a
+  // person could see "Favorites are full" with fewer stars than that. Runs on
+  // every list change (`pruneUnknown` changes with it), so a stale list that
+  // arrives later from the account is pruned too; a list with nothing stale
+  // writes and syncs nothing.
+  useEffect(() => {
+    if (favoritesLoaded) pruneUnknown(STARRABLE_TOOL_HREF_LIST)
+  }, [favoritesLoaded, pruneUnknown])
   const { recent, recordVisit } = useRecentTools()
   const docs = useOptionalReasonDocs()
   const [engine, setEngine] = useState<StoredCmir | null>(storedCmirIfLoaded)

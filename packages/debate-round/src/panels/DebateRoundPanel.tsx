@@ -62,6 +62,7 @@ import { readPinnedDebateIds, togglePinnedDebate } from "../state/pinnedDebates"
 import { readFlowHistory } from "../state/flowHistoryEntries"
 import { hydrateBulkStorage } from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
 import { selectSidebarRound } from "../utils/sidebar-round"
+import { roundWorkspaceActions } from "../utils/round-workspace-actions"
 import {
   buildFeaturedRound,
   featuredRoundBySlug,
@@ -77,7 +78,9 @@ import {
 export interface DebateFlowPageProps {
   /** Extra controls for the start screen's header. */
   startScreenActions?: ReactNode
-  /** Extra controls for the open round/flow workspace's top bar. */
+  /** Extra controls for the open round/flow workspace's top bar. Shown only
+   *  while a round or flow is open — not on the start screen or the ebb Flow
+   *  tab (`roundWorkspaceActions`). */
   roundActions?: ReactNode
   /** The signed-in viewer's email, so the round sidebar can highlight the
    *  speeches they give. The "My Team" profile emails are checked too. */
@@ -838,7 +841,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
         roundRecording={roundRecording}
         showRecordingMenu={state.isMobile || !sidebarRound}
         showViewControls={!viewControlsInSidebar}
-        leadingActions={roundActions}
+        leadingActions={roundWorkspaceActions(roundActions, { ebbActive, hasOpenFlow: Boolean(currentFlow) })}
       />
       {/* Main Layout */}
       <div className="flex-1 overflow-hidden">

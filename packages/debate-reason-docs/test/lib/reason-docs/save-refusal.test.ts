@@ -7,6 +7,8 @@ import {
   isRefusedMove,
   openFailedMessage,
   saveRefusalMessage,
+  unsavedCopies,
+  unsavedCopyLabel,
 } from "../../../src/lib/reason-docs/save-refusal"
 
 describe("save refusal", () => {
@@ -78,5 +80,37 @@ describe("save refusal", () => {
   it("says a file that couldn't be read can be tried again", () => {
     expect(openFailedMessage("Brief")).toBe("\u201cBrief\u201d couldn't be opened. Check your connection and try again.")
     expect(openFailedMessage("   ")).toBe("That file couldn't be opened. Check your connection and try again.")
+  })
+
+  it("keeps the edited gone files' live HTML, in gone order, skipping folders and unedited or blank files", () => {
+    const docs = [
+      { id: 2, title: "Folder", isFolder: true },
+      { id: 3, title: " Child ", parentId: 2 },
+      { id: 4, title: "Untouched", parentId: 2 },
+      { id: 5, title: "", parentId: 3 },
+      { id: 6, title: "Blank", parentId: 2 },
+      { id: 9, title: "Elsewhere" },
+    ]
+    const live = new Map([
+      [2, "<p>folder?</p>"],
+      [5, "<p>grandchild</p>"],
+      [3, "<p>child</p>"],
+      [6, "  "],
+      [9, "<p>not gone</p>"],
+    ])
+    expect(unsavedCopies(docs, [2, 3, 4, 6, 5], live)).toEqual([
+      { id: 3, title: "Child", html: "<p>child</p>" },
+      { id: 5, title: "Untitled", html: "<p>grandchild</p>" },
+    ])
+  })
+
+  it("keeps nothing when no gone file was edited here or the id is unknown", () => {
+    expect(unsavedCopies([{ id: 1, title: "Case" }], [1], new Map())).toEqual([])
+    expect(unsavedCopies([], [1], new Map([[1, "<p>x</p>"]]))).toEqual([])
+  })
+
+  it("labels the download for one copy or several", () => {
+    expect(unsavedCopyLabel(1)).toBe("Download your unsaved copy")
+    expect(unsavedCopyLabel(3)).toBe("Download your 3 unsaved copies")
   })
 })
