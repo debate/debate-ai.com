@@ -5,7 +5,7 @@ Takes the follow-up "`debate-round`'s `round/flow-tool-links.ts` still links Pra
 carried from the 2026-12-13 j run. No product call: the link should open the Drills tab itself, not the 308 to it.
 (Tracker sync: #2897 has merged; no PRs were open.)
 
-- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, started 2026-12-13)
+- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, PR #2906, started 2026-12-13)
       - Goal: the "Other round tools" row (`FLOW_TOOL_LINKS`) on `/outline`, Outcomes and AI Coach links Practice
         Drills to `/practice/debates?section=drills`, and the Drills tab still hides its own entry.
       - Scope: `packages/debate-round/src/round/flow-tool-links.ts` (Practice Drills href);
@@ -19,7 +19,17 @@ carried from the 2026-12-13 j run. No product call: the link should open the Dri
             Drills tab: own entry hidden, no `/practice/drills` link).
       - [x] Docs: dev-docs `packages/debate-round.mdx` ("Cloud library links": Known gap closed). No features page names
             this href.
-      - [ ] Verification and PR.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31883 passed, 2 failed (2458 files passed, 2 failed, 4 skipped) — both
+            pre-existing on master (checked on a detached `origin/master`): `history-wikipedia-summary.test.ts` and
+            `debate-editor`'s `decrypt-docx.test.ts` (flaky: runs at ~5.0–5.2 s against Vitest's 5 s default timeout,
+            passing or failing on master alike). No lint script.
+      - [ ] PR review (PR #2906).
+
+- [ ] Follow-up (pre-existing, not caused by this run): `packages/debate-editor/test/decrypt-docx.test.ts` ("decrypts
+      with the correct password to a valid .docx the importer reads") is flaky — the real ECMA-376 key derivation runs
+      ~5 s, right at Vitest's default timeout, so it passes or fails by machine load (seen both ways on master). Give
+      that one case an explicit timeout or a cheaper fixture (lower spin count) rather than skipping it.
 
 # Account data & tool integration (scheduled run, 2026-12-13 j, round library links skip redirects)
 
