@@ -1,6 +1,6 @@
 export const APP_FILE_LIST = [
-  '/_next/static/b7f8d13d-38f1-4aca-b92c-d57d806255a4/_buildManifest.js',
-  '/_next/static/b7f8d13d-38f1-4aca-b92c-d57d806255a4/_ssgManifest.js',
+  '/_next/static/a912d063-7c47-40d3-8771-43f95a2b1e5c/_buildManifest.js',
+  '/_next/static/a912d063-7c47-40d3-8771-43f95a2b1e5c/_ssgManifest.js',
   '/_next/static/chunks/-51VFOeo.js',
   '/_next/static/chunks/-CwnivUf.js',
   '/_next/static/chunks/-dKXTLjJ.js',
