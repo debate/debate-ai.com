@@ -38,6 +38,7 @@ describe("StatisticsPage", () => {
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: null }),
     );
     expect(html).toContain("Healthcare");
+    expect(html).not.toContain("Top Channels Stats");
     expect(html).not.toContain("YouTube Channel Statistics");
   });
 
@@ -46,6 +47,7 @@ describe("StatisticsPage", () => {
       createElement(StatisticsPage, { topics: TOPICS, youtubeStats: YOUTUBE_STATS }),
     );
     expect(html).toContain("Healthcare");
+    expect(html).not.toContain("Top Channels Stats");
     expect(html).not.toContain("YouTube Channel Statistics");
     expect(html).not.toContain("Test Channel");
     expect(html).not.toContain("Views Over Time");

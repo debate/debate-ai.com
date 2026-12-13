@@ -1,5 +1,6 @@
 /**
  * @fileoverview Search bar with debounced text input plus season, style, and icon-button filters.
+ * Sort order is owned by {@link LibraryResultsControls}, not this bar.
  * @module components/video-search/VideoSearchBar
  */
 
@@ -26,8 +27,6 @@ import { SearchBarIconButtons } from "./SearchBarIconButtons"
 interface VideoSearchBarProps {
   /** Current value of the search input. */
   searchTerm: string
-  /** Currently active sort order (e.g. `"Recency"` or `"Views"`). */
-  sortOrder: string
   /** Whether the search input is focused; controls the glowing outline effect. */
   isSearchFocused: boolean
   /** Whether video thumbnails are currently visible in the grid. */
@@ -42,8 +41,6 @@ interface VideoSearchBarProps {
   onSearchBlur: () => void
   /** Callback invoked when the clear-search (×) button is clicked. */
   onClearSearch: () => void
-  /** Callback invoked with the newly selected sort option value. */
-  onSortChange: (value: string) => void
   /** Current results layout. When omitted, the grid/list toggle button is hidden. */
   viewMode?: VideoViewMode
   /** Callback invoked with the new layout when the grid/list toggle is clicked. */
@@ -98,7 +95,7 @@ interface VideoSearchBarProps {
 /**
  * Toolbar row containing a debounced text search input, an optional season-year
  * dropdown, an optional debate-style dropdown, a compact icon-button strip
- * (sort, favourites, top picks, rankings), and a total-video count badge.
+ * (layout, favourites, top picks, rankings), and a total-video count badge.
  *
  * Input changes are debounced by 2 s before propagating to the parent via
  * {@link VideoSearchBarProps.onSearchChange}, keeping expensive filter passes
@@ -108,7 +105,6 @@ interface VideoSearchBarProps {
  */
 export function VideoSearchBar({
   searchTerm,
-  sortOrder,
   isSearchFocused,
   showThumbnails,
   selectedYear,
@@ -116,7 +112,6 @@ export function VideoSearchBar({
   onSearchFocus,
   onSearchBlur,
   onClearSearch,
-  onSortChange,
   viewMode,
   onViewModeChange,
   onYearChange,
@@ -194,8 +189,6 @@ export function VideoSearchBar({
       {afterSeasonElement}
 
       <SearchBarIconButtons
-        sortOrder={sortOrder}
-        onSortChange={onSortChange}
         viewMode={viewMode}
         onViewModeChange={onViewModeChange}
         showFavoritesOnly={showFavoritesOnly}
