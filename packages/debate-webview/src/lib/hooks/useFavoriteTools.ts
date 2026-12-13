@@ -42,6 +42,7 @@ import {
   isValidToolHref,
   MAX_FAVORITE_TOOLS,
 } from "@debate-ai/round"
+import { canonicalCategoryHref } from "@debate-ai/research-evidence/src/routes/category-paths"
 
 const STORAGE_KEY = "favorite-tools"
 const CHANGE_EVENT = "favorite-tools-changed"
@@ -52,7 +53,12 @@ function readLocal(): string[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter(isValidToolHref) : []
+    if (!Array.isArray(parsed)) return []
+    // Stars saved before a tool moved under its sidebar category hold the old
+    // path (`/drills`); read them at the new one (`/practice/drills`), the way
+    // the account copy is (`parseFavoriteTools`), so the catalog prune in the
+    // command palette keeps them instead of dropping them as unknown.
+    return [...new Set(parsed.filter(isValidToolHref).map(canonicalCategoryHref))]
   } catch {
     return []
   }
@@ -152,11 +158,11 @@ export function useFavoriteTools() {
   )
 
   // A favorite whose tool was since renamed/removed from the catalog would
-  // otherwise sit inertly in the saved list forever, since nothing ever
-  // removes it (the command palette just skips rendering it — see
-  // `state/favoriteTools.ts`'s header comment). A consumer that knows the
-  // real catalog calls this once loaded to prune and best-effort sync the
-  // cleanup, the same way any other favorites change persists. Synced as a batch
+  // otherwise sit inertly in the saved list forever — hidden, yet still
+  // counting toward MAX_FAVORITE_TOOLS. The command palette (mounted on every
+  // page by `AppShell`, and the one consumer that knows the real catalog)
+  // calls this whenever the list changes after load, pruning and best-effort
+  // syncing the cleanup the same way any other favorites change persists. Synced as a batch
   // `removeFavoriteTools` op — resolved server-side against the account's
   // *current* list — rather than a whole-list `favoriteTools` replace of
   // this browser's own (possibly already-stale) copy, which used to be able

@@ -67,6 +67,20 @@ describe("useFavoriteTools", () => {
     expect(result.current.isFavorite("/timer")).toBe(true)
   })
 
+  it("reads stars saved at a tool's old path at its current one, without duplicates", async () => {
+    localStorage.setItem(
+      "favorite-tools",
+      JSON.stringify(["/drills", "/practice/drills", "/team-calendar", "/cards?section=x", "/rank"]),
+    )
+    const { result } = await mountHook()
+    expect(result.current.favorites).toEqual([
+      "/practice/drills",
+      "/coaching/calendar",
+      "/research/cards?section=x",
+      "/rank",
+    ])
+  })
+
   it("treats corrupt or non-array storage as no favorites", async () => {
     localStorage.setItem("favorite-tools", "{not json")
     const first = await mountHook()
