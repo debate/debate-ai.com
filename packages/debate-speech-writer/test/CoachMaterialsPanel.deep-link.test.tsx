@@ -153,6 +153,81 @@ describe("CoachMaterialsPanel deep link", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
+  describe("a material waiting for review", () => {
+    const pendingSection = () =>
+      Array.from(view.container.querySelectorAll<HTMLElement>("section, div")).find((node) =>
+        (node.firstElementChild?.textContent ?? "").startsWith("Pending review ("),
+      ) ?? null;
+
+    it("is outlined in Pending review, next to its Approve/Reject buttons, not in the main list", async () => {
+      const { CoachMaterialsPanel, materials } = await load();
+      materials.saveCoachMaterial(material("m1"));
+      materials.saveCoachMaterial(material("m2", { status: "pending" }));
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="m2" />);
+      await flush();
+
+      const rows = linked();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].getAttribute("aria-current")).toBe("true");
+      expect(rows[0].className).toContain("border-primary");
+      expect(rows[0].textContent).toContain("Title m2");
+      expect(rows[0].textContent).toContain("Approve");
+      expect(rows[0].textContent).toContain("Reject");
+      expect(rows[0].textContent).not.toContain("History");
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(status()).toEqual([]);
+    });
+
+    it("stays outlined while the search filter hides it from the main list", async () => {
+      const { CoachMaterialsPanel, materials } = await load();
+      materials.saveCoachMaterial(material("m1"));
+      materials.saveCoachMaterial(material("m2", { status: "pending" }));
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="m2" />);
+      await flush();
+
+      await type(query<HTMLInputElement>(view.container, "#coach-material-search"), "Title m1");
+      expect(linked()).toHaveLength(1);
+      expect(linked()[0].textContent).toContain("Approve");
+      expect(status()).toEqual([]);
+    });
+
+    it("moves the outline to the main list once approved, without scrolling again", async () => {
+      const { CoachMaterialsPanel, materials } = await load();
+      materials.saveCoachMaterial(material("m2", { status: "pending" }));
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="m2" />);
+      await flush();
+      expect(linked()[0].textContent).toContain("Approve");
+
+      await type(query<HTMLInputElement>(view.container, "#coach-material-reviewer"), "Coach Kim");
+      await click(buttonByText(view.container, "Approve"));
+      await flush();
+
+      expect(pendingSection()).toBeNull();
+      const rows = linked();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toContain("Title m2");
+      expect(rows[0].textContent).toContain("History");
+      expect(rows[0].textContent).toContain("Approved");
+      expect(rows[0].textContent).not.toContain("Reject");
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it("is outlined in Pending review when it only arrives with the account merge", async () => {
+      const { CoachMaterialsPanel } = await load({
+        account: [{ ...material("remote", { status: "pending" }), updatedAt: Date.now() } as CoachMaterial],
+      });
+      view = await mount(<CoachMaterialsPanel linkedMaterialId="remote" />);
+      await flush();
+      await flush();
+
+      const rows = linked();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toContain("Approve");
+      expect(status()).toEqual([]);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("while the account merge runs", () => {
     /** A merge the test finishes by calling `release()`. */
     function heldMerge() {
