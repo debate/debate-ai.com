@@ -29,6 +29,13 @@ describe("plugin tools features page", () => {
     expect(source).toContain("## Desktop editor plugins (shipping) [#desktop-editor-plugins]")
   })
 
+  it("uses Preview/Code chrome for the API examples", () => {
+    expect(source).toContain("<PreviewCode")
+    expect(source).toContain('title="Card search"')
+    expect(source).toContain('title="Typed client"')
+    expect(source).toContain("debate-api-client")
+  })
+
   it("covers registering, installing, and security with proposed marketplace labels", () => {
     expect(source).toContain("## Proposed marketplace protocol [#proposed-marketplace-protocol]")
     expect(source).toContain("> **Proposed.**")
