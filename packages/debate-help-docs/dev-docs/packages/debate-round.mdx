@@ -279,9 +279,13 @@ default is a real page, never an address `apps/debate-web/next.config.mjs` only
 `test/cloudLibrary.test.ts` lists the redirect-only `/practice/*` addresses and
 fails if a default, real or sample, points at one.
 
-Known gaps: `round/flow-tool-links.ts` still links Practice Drills as
-`/practice/drills`, because `buildCrossLinks` also uses that href to hide the
-Drills tab's own entry; it still works, through the redirect.
+The round-tool cross-links (`round/flow-tool-links.ts`, `FLOW_TOOL_LINKS`) follow
+the same rule: Practice Drills links `/practice/debates?section=drills`, and the
+Drills tab passes that same string as `currentHref` so `buildCrossLinks` hides
+its own entry. `test/flowToolLinks.test.ts` fails if any entry is a
+redirect-only address.
+
+Known gaps: none for these links.
 
 ## Tests
 

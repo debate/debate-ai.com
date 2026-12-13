@@ -33,7 +33,7 @@ import {
 } from "@debate-ai/practice-rounds"
 import { panel, type HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
-import { PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
+import { practiceDebatesHref, PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
 
 /** localStorage key remembering the last open tab. */
 const SECTION_KEY = "practiceDebatesSection"
@@ -107,7 +107,7 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
         {section === "challenges" ? <ChallengesPanel /> : null}
         {section === "drills" ? (
           <div className="flex flex-col gap-4">
-            <RoundToolsCrossLinks currentHref="/practice/drills" />
+            <RoundToolsCrossLinks currentHref={practiceDebatesHref("drills")} />
             <RebuttalRedosPanel />
             <RebuttalPlaylistsPanel />
             <DrillSetsPanel />

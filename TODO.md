@@ -1,3 +1,26 @@
+# Account data & tool integration (scheduled run, 2026-12-13 k, round-tool cross-links skip redirects)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up "`debate-round`'s `round/flow-tool-links.ts` still links Practice Drills as `/practice/drills`",
+carried from the 2026-12-13 j run. No product call: the link should open the Drills tab itself, not the 308 to it.
+(Tracker sync: #2897 has merged; no PRs were open.)
+
+- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, started 2026-12-13)
+      - Goal: the "Other round tools" row (`FLOW_TOOL_LINKS`) on `/outline`, Outcomes and AI Coach links Practice
+        Drills to `/practice/debates?section=drills`, and the Drills tab still hides its own entry.
+      - Scope: `packages/debate-round/src/round/flow-tool-links.ts` (Practice Drills href);
+        `packages/debate-webview/src/components/practice/PracticeDebates.tsx` (`currentHref` →
+        `practiceDebatesHref("drills")`, the same string).
+      - Non-goals: other `/practice/drills` references (recent-tools records, sidebar active matching, the redirect).
+      - [x] Acceptance: no `FLOW_TOOL_LINKS` entry is a redirect-only address; Drills tab hides only its own entry and
+            keeps Rebuttal Redos.
+      - [x] Tests: `packages/debate-round/test/flowToolLinks.test.ts` (3 new; all 3 fail against the old href, checked);
+            new `packages/debate-webview/test/components/practice/practice-drills-cross-links.test.tsx` (renders the
+            Drills tab: own entry hidden, no `/practice/drills` link).
+      - [x] Docs: dev-docs `packages/debate-round.mdx` ("Cloud library links": Known gap closed). No features page names
+            this href.
+      - [ ] Verification and PR.
+
 # Account data & tool integration (scheduled run, 2026-12-13 j, round library links skip redirects)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,7 +30,7 @@ same block's `drillSetHref` (`/practice/drills`, a 308 to `/practice/debates?sec
 taken with it. No product call: each saved item should open the page that holds it, not a redirect to that page.
 (Tracker sync: #2891 has merged; the one open PR, #2895, is a docs topbar change outside these lines.)
 
-- [ ] **Round library links open the tool page directly** (branch `claude/gifted-babbage-461moy`, PR #2897, started 2026-12-13)
+- [x] **Round library links open the tool page directly** (branch `claude/gifted-babbage-461moy`, PR #2897, started 2026-12-13, merged 2026-12-13)
       - Goal: every saved-work link `debate-round`'s cloud library builds by default (`buildRecentCloudItems`,
         `fetchRecentCloudItems`, `getSampleCloudLibraryItems`) points at a real page, never at an address
         `next.config.mjs` only 308-redirects.
@@ -28,15 +51,16 @@ taken with it. No product call: each saved item should open the page that holds 
             `git submodule update --init`): 31878 passed, 2 failed (2457 files passed, 2 failed, 4 skipped) — both
             pre-existing on master (checked by re-running with this change stashed): `history-wikipedia-summary.test.ts`
             and `site-footer.test.tsx` (follow-ups below). No lint script.
-      - [ ] PR review (PR #2897).
+      - [x] PR review (PR #2897, merged).
 
 - [x] Follow-up (pre-existing on master, not caused by this run): `debate-webview/test/components/layout/site-footer.test.tsx`
       ("closes with a Learn column") failed on master after the nav-label renames (#2893 / #2894). Fixed on master by
       #2896, which the conflict bot merged into this branch; it passes here now.
-- [ ] Follow-up (small): `debate-round`'s `round/flow-tool-links.ts` still links Practice Drills as `/practice/drills`
+- [x] Follow-up (small): `debate-round`'s `round/flow-tool-links.ts` still links Practice Drills as `/practice/drills`
       (a 308 to `/practice/debates?section=drills`). Change it together with `PracticeDebates.tsx`'s
       `RoundToolsCrossLinks currentHref="/practice/drills"`, which relies on the same string to hide the Drills tab's
       own entry, and with `flowToolLinks.test.ts` / `round-tools-and-ai-parsing.coverage.test.tsx`.
+      (Taken by the 2026-12-13 k run above.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 i, opponent personas in the Practice vs AI download)
 
