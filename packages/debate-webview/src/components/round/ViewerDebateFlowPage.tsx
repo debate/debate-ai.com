@@ -24,8 +24,12 @@ const DEBATE_EXPORT_HREF = toolDataExportHref("/debate", DEBATE_TOOL_LABEL)
  * `/debate` has no `ToolPageHeader`, so the start screen's header (next to
  * New flow / New round / All rounds) carries its account **Download**
  * (`ToolDataDownloadLink`, shown only while signed in), after any
- * `startScreenActions` the caller passes. `debate-round` never imports this
- * package; it only renders the slot.
+ * `startScreenActions` the caller passes. An open round or flow gets the same
+ * Download in its top bar (`roundActions`, `size="xs"` to match that bar's
+ * h-7 controls), after any `roundActions` the caller passes; `DebateFlowPage`
+ * shows that slot only while a round or flow is open, so the start screen
+ * never has two. `debate-round` never imports this package; it only renders
+ * the slots.
  *
  * Passes {@link DebatePageLoading} as the hydrate fallback so `/debate`
  * shows a centered random loader until stored flows are ready.
@@ -42,6 +46,14 @@ export function ViewerDebateFlowPage(props: Omit<DebateFlowPageProps, "viewerEma
           {props.startScreenActions}
           {DEBATE_EXPORT_HREF ? (
             <ToolDataDownloadLink href={DEBATE_EXPORT_HREF} label={DEBATE_TOOL_LABEL} size="sm" />
+          ) : null}
+        </>
+      }
+      roundActions={
+        <>
+          {props.roundActions}
+          {DEBATE_EXPORT_HREF ? (
+            <ToolDataDownloadLink href={DEBATE_EXPORT_HREF} label={DEBATE_TOOL_LABEL} size="xs" />
           ) : null}
         </>
       }

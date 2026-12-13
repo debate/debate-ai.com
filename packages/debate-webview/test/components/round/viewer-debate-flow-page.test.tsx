@@ -38,6 +38,13 @@ function startActions(): HTMLElement {
   return host
 }
 
+/** The open round/flow top bar's host actions, rendered on their own. */
+function roundActions(): HTMLElement {
+  const host = document.createElement("div")
+  host.innerHTML = renderToStaticMarkup(<>{flow.props?.roundActions as never}</>)
+  return host
+}
+
 describe("ViewerDebateFlowPage", () => {
   it("passes the viewer, files-only docs panel, and debate loading fallback", () => {
     renderToStaticMarkup(<ViewerDebateFlowPage />)
@@ -74,5 +81,29 @@ describe("ViewerDebateFlowPage", () => {
     const children = Array.from(host.children)
     expect(children.map((el) => el.tagName)).toEqual(["B", "A"])
     expect(children[0].hasAttribute("data-host-action")).toBe(true)
+  })
+
+  it("puts the same Download in an open round's top bar, sized to its h-7 controls", () => {
+    signIn()
+    renderToStaticMarkup(<ViewerDebateFlowPage />)
+    const link = roundActions().querySelector<HTMLAnchorElement>("a[data-tool-data-export]")
+    expect(link).not.toBeNull()
+    expect(link!.getAttribute("href")).toBe(toolDataExportHref("/debate", "Debate FIAT"))
+    expect(link!.hasAttribute("download")).toBe(true)
+    expect(link!.className).toContain("h-7")
+    expect(link!.className).not.toContain("h-8")
+  })
+
+  it("shows no top bar Download signed out", () => {
+    renderToStaticMarkup(<ViewerDebateFlowPage />)
+    expect(roundActions().querySelector("a[data-tool-data-export]")).toBeNull()
+  })
+
+  it("keeps the caller's round actions before the top bar Download", () => {
+    signIn()
+    renderToStaticMarkup(<ViewerDebateFlowPage roundActions={<b data-host-round-action />} />)
+    const children = Array.from(roundActions().children)
+    expect(children.map((el) => el.tagName)).toEqual(["B", "A"])
+    expect(children[0].hasAttribute("data-host-round-action")).toBe(true)
   })
 })

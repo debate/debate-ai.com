@@ -99,6 +99,7 @@ import { NewTopicFolderDialog, OrganizeTopicsDialog, type OrganizeState } from "
 import type { TopicStarterChange } from "../lib/topic-starters/changes"
 import { filterItemsByTopic } from "../lib/topic-starters/topic-scope"
 import { DEFAULT_TOPIC_CODE } from "../lib/reason-docs/topic-doc-paths"
+import { unsavedCopyLabel } from "../lib/reason-docs/save-refusal"
 import { usePersonalUsername } from "./use-personal-username"
 import { useReasonDocs } from "./ReasonDocsProvider"
 
@@ -428,6 +429,8 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     moveDocument,
     saveRefusal,
     dismissSaveRefusal,
+    unsavedCopies,
+    downloadUnsavedCopies,
     updateTitle,
     selectTopicDocument,
     importFiles,
@@ -684,6 +687,15 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
     },
     [downloadDocument],
   )
+
+  // The copy of a file deleted elsewhere that this tab had edited: its
+  // failure goes under the tree like any other download's.
+  const downloadUnsaved = useCallback(() => {
+    setDownloadError(null)
+    void downloadUnsavedCopies().then((result) => {
+      if (!result.ok) setDownloadError(result.error)
+    })
+  }, [downloadUnsavedCopies])
 
   const downloadTopicFile = useCallback(
     (item: TopicStarterItem) => {
@@ -1112,7 +1124,19 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
               {downloadError && <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{downloadError}</p>}
               {saveRefusal && (
                 <div role="alert" className="flex shrink-0 items-start gap-1 px-3 pb-2 text-xs text-destructive">
-                  <p className="min-w-0 flex-1">{saveRefusal}</p>
+                  <div className="min-w-0 flex-1">
+                    <p>{saveRefusal}</p>
+                    {unsavedCopies.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={downloadUnsaved}
+                        className="mt-1 inline-flex items-center gap-1 rounded font-medium underline underline-offset-2 hover:no-underline"
+                      >
+                        <Download className="size-3" aria-hidden />
+                        {unsavedCopyLabel(unsavedCopies.length)}
+                      </button>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={dismissSaveRefusal}

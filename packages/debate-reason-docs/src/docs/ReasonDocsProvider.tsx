@@ -41,6 +41,8 @@ import {
   isRefusedMove,
   openFailedMessage,
   saveRefusalMessage,
+  unsavedCopies as collectUnsavedCopies,
+  type UnsavedCopy,
 } from "../lib/reason-docs/save-refusal"
 import {
   canReopenTab as canReopen,
@@ -124,8 +126,8 @@ const MY_FILES_FETCH_BY_ID_LIMIT = 8
 const CMIR_ENCODE_DELAY_MS = 600
 
 /** Triggers a browser download of `.docx` bytes under `filename` — shared by
- *  `downloadDocument` and `downloadTopicDocument`, which differ only in where
- *  the bytes and filename come from. */
+ *  `downloadDocument`, `downloadTopicDocument` and `downloadUnsavedCopies`,
+ *  which differ only in where the bytes and filename come from. */
 function triggerDocxDownload(bytes: Uint8Array, filename: string): void {
   // `Blob` wants an `ArrayBuffer`-backed part; `toDocx`'s `Uint8Array` is
   // typed over the wider `ArrayBufferLike`, so slice out a concrete one.
@@ -208,8 +210,16 @@ export interface ReasonDocsContextValue {
    * already been undone on screen; this says why.
    */
   saveRefusal: string | null
-  /** Clears `saveRefusal`. */
+  /** Clears `saveRefusal` and `unsavedCopies`. */
   dismissSaveRefusal: () => void
+  /**
+   * The in-session edits of files a save found deleted elsewhere (404), kept
+   * after those files left the tree so they can still be downloaded. Empty
+   * unless `saveRefusal` is that 404's line; any other line clears it.
+   */
+  unsavedCopies: UnsavedCopy[]
+  /** Downloads each of `unsavedCopies` as a `.docx`. */
+  downloadUnsavedCopies: () => Promise<DownloadOutcome>
   /** True while an upload is being converted and stored. */
   importing: boolean
   /** Fetches documents and topic starters once, on first request. */
@@ -356,7 +366,14 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
   // One queue for the whole app: per-document debounces, merged patches,
   // retry on failure, and a flush when the page goes away. See
   // `lib/reason-docs/save-queue.ts` for why each of those is load-bearing.
-  const [saveRefusal, setSaveRefusal] = useState<string | null>(null)
+  const [saveRefusal, setSaveRefusalLine] = useState<string | null>(null)
+  const [unsavedCopies, setUnsavedCopies] = useState<UnsavedCopy[]>([])
+  // Every refusal line replaces the last one, and with it any copies kept for
+  // the last one: only a 404 on a save passes copies.
+  const setSaveRefusal = useCallback((line: string | null, copies: UnsavedCopy[] = []) => {
+    setSaveRefusalLine(line)
+    setUnsavedCopies(copies)
+  }, [])
   // Each moved file's folder as the server last confirmed it, so a move the
   // server refuses (400) can be put back where it really is instead of
   // staying in the wrong folder until the next reload.
@@ -379,8 +396,11 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
           const known = documentsRef.current
           const title = known.find((d) => d.id === rejection.id)?.title
           const gone = goneDocumentIds(known, rejection.id)
+          // Keep what this tab typed into them before their live HTML is
+          // dropped, so the refused edit can still be downloaded.
+          const copies = collectUnsavedCopies(known, gone, openHtmlRef.current)
           dropGoneDocumentsRef.current(gone)
-          setSaveRefusal(saveRefusalMessage(rejection, title))
+          setSaveRefusal(saveRefusalMessage(rejection, title), copies)
           return
         }
         if (isRefusedMove(rejection) && confirmedParentRef.current.has(rejection.id)) {
@@ -1459,7 +1479,25 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
     }
   }, [suspendedTabs, saveDocument])
 
-  const dismissSaveRefusal = useCallback(() => setSaveRefusal(null), [])
+  const dismissSaveRefusal = useCallback(() => setSaveRefusal(null), [setSaveRefusal])
+
+  const downloadUnsavedCopies = useCallback(async (): Promise<DownloadOutcome> => {
+    for (const copy of unsavedCopies) {
+      try {
+        const { htmlToDocxBytes } = await loadStoredCmir()
+        triggerDocxDownload(await htmlToDocxBytes(copy.html), docxDownloadFilename(copy.title))
+      } catch (error) {
+        console.error("[reason-docs] could not convert an unsaved copy to .docx", error)
+        return {
+          ok: false,
+          error: `Your copy of ${copy.title} could not be downloaded (${
+            error instanceof Error ? error.message : String(error)
+          }).`,
+        }
+      }
+    }
+    return { ok: true }
+  }, [unsavedCopies])
 
   const value = useMemo<ReasonDocsContextValue>(
     () => ({
@@ -1478,6 +1516,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       saveFailed: saveState.failedIds.length > 0,
       saveRefusal,
       dismissSaveRefusal,
+      unsavedCopies,
+      downloadUnsavedCopies,
       importing,
       ensureLoaded,
       openDocument,
@@ -1526,6 +1566,8 @@ export function ReasonDocsProvider({ children }: { children: ReactNode }) {
       saveState,
       saveRefusal,
       dismissSaveRefusal,
+      unsavedCopies,
+      downloadUnsavedCopies,
       importing,
       ensureLoaded,
       openDocument,

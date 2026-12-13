@@ -1,40 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-13 q, prune retired favorite tools)
+# Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The open follow-ups are taken or are product calls: #2918 (section tools under Recent) is in review, the
-`debate-rankings` `package-exports` failure is fixed by open PR #2917, and direct messages / `history-wikipedia-summary`
-/ YouTube Start clips / speech redos still wait on a maintainer. This run takes the dev-docs gap "nothing currently
-removes a star whose tool left the catalog; the palette skips such entries" (`debate-webview.mdx`, Starred and
-recently opened tools): `useFavoriteTools().pruneUnknown` has had no caller since the Features "Your tools" strip was
-removed, so a retired tool's star stayed in `user_settings.favorite_tools` for good, hidden, and still took one of the
-`MAX_FAVORITE_TOOLS` (50) slots, so the palette could say "Favorites are full" with fewer stars showing. No product
-call: the hook and the batch `removeFavoriteTools` op already exist for exactly this. (Tracker sync: #2913 has merged.)
+Takes the dev-docs Known gap in `debate-webview.mdx` (tool downloads): "An open round or flow has no Download in its
+top bar; go back to the start screen." No product call: `DebateFlowPage` already had an unused `roundActions` slot
+for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
+#2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **The command palette prunes stars on retired tools** (branch `claude/gifted-babbage-h3f4c3`, PR #2921, started 2026-12-13)
-      - Goal: a starred href that is no longer a `/tools` catalog entry is dropped from this browser's list and,
-        signed in, from `user_settings.favorite_tools`, on the next page load.
-      - Scope: `GlobalCommandPalette.tsx` calls `pruneUnknown` with the starrable catalog hrefs once favorites load
-        and on every change; `useFavoriteTools.ts`'s `readLocal` maps stored hrefs through `canonicalCategoryHref`
-        (deduped) so a guest's pre-move path (`/versus-ai`) is read at its new one, not pruned.
-      - Non-goals: pruning `recent_tools` (capped and self-rotating, and the palette already skips unknown entries);
-        any `/api/settings` or schema change; a server-side prune (the server does not know the catalog).
-      - [x] Acceptance: a stale local star is dropped, order kept, nothing synced when signed out; a stale star that
-            arrives from the account is dropped and one `removeFavoriteTools` op is sent; a clean list writes and
-            syncs nothing; an old-path star is kept, listed under Favorites at its new path, storage untouched.
-      - [x] Tests: new `debate-webview/test/components/layout/global-command-palette-prune.test.tsx` (4 cases; the
-            two prune cases fail without the palette change); `cov-app-useFavoriteTools.test.tsx` (1 new:
-            old-path canonicalization and dedupe).
-      - [x] Docs: `features/app-ui.mdx` (Stars on retired tools clear themselves), dev-docs
-            `packages/debate-webview.mdx` (gap replaced by the behaviour; new Known gap: a tab on an older build
-            can prune a tool starred on a newer build during a deploy) and `database/app-schema.md` (`favorite_tools`).
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+      - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
+        their account (saved flows and rounds plus its synced collections) without going back to the start screen.
+      - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
+        `DebateRoundPanel.tsx` routes `roundActions` through it; `ViewerDebateFlowPage.tsx` passes
+        `ToolDataDownloadLink` as `roundActions`; `ToolDataDownloadLink` gains `size="xs"` (h-7).
+      - Non-goals: a Download on the ebb Flow tab (separate local-first store, not in the `/debate` file); a
+        per-round export; any `/api/settings/saved-data` or schema change.
+      - [x] Acceptance: signed in, an open round/flow shows **Download** first in its top bar, linking
+            `toolDataExportHref("/debate", "Debate FIAT")`; signed out it's absent; the start screen still shows
+            exactly one (its header's); the ebb Flow tab shows none; a caller's own `roundActions` come first.
+      - [x] Tests: new `debate-round/test/round-workspace-actions.test.tsx` (4 cases);
+            `viewer-debate-flow-page.test.tsx` (3 new); `tool-data-download-link.test.tsx` (`xs` size).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known
+            gap replaced) and `packages/debate-round.mdx` (new Host slots section).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage` (after `git submodule update --init`): 31987 passed, 2 failed (2470 files passed, 2
-            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
-            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (fixed by open PR #2917).
-      - [ ] PR review (PR #2921). The Cloudflare preview build (`Workers Builds: d-ebate-app`) is red on every open
-            PR head (#2916–#2920 too) while local `bun run build` passes; noted on the PR.
-- [ ] Follow-up (needs Cloudflare dashboard access): find why `Workers Builds: d-ebate-app` preview builds fail on
-      PR heads since about #2916 while master's production build passes; `Approve and merge` waits on it.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
+      - [ ] PR review (PR #2925).
+- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -44,7 +38,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+- [x] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13, merged 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -64,9 +58,10 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2913).
+      - [x] PR review (PR #2913, merged).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      (In progress in open PR #2918.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 

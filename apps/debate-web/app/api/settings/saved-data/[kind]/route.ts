@@ -9,7 +9,7 @@ import { deleteOwnSavedItem, exportOwnSavedItem, MAX_ITEMS, MAX_QUERY_LENGTH, is
  *          practiceRounds / wordCountRounds / drills / judgeDecisions / speeches,
  *          newest first (no content).
  *        ?offset=<n>&limit=<n> — page through them; the response carries `hasMore`.
- *        ?q=<text> — only rows whose title contains it (case-insensitive); combines with offset/limit.
+ *        ?q=<text> — only rows whose title contains every word of it, in any order (case-insensitive); combines with offset/limit.
  *        ?id=<n> — instead downloads that one row's full content as JSON; 404 if it isn't theirs.
  * DELETE ?id=<n> — removes one of the caller's own rows; 404 if it isn't theirs,
  *          405 for kinds Settings can't delete (wordCountRounds, drills,
