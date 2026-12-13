@@ -11,7 +11,7 @@ only if it was among the newest five, never from the account search. No product 
 already needs every word; this makes the SQL side agree. (Tracker sync: #2913 has merged; none of the open PRs
 touches `saved-data-items.ts`.)
 
-- [ ] **Saved-work search matches every word, in any order** (branch `claude/gifted-babbage-rw034u`, PR pending, started 2026-12-13)
+- [ ] **Saved-work search matches every word, in any order** (branch `claude/gifted-babbage-rw034u`, PR #2923, started 2026-12-13)
       - Goal: the palette's account-wide Saved work search (`/api/settings/saved-data/recent?q=`) and the per-kind
         `?q=` list find a saved doc, flow, round, practice debate, word-count round, drill set, judge decision or sent
         speech whose title holds every typed word, in any order, case-insensitive.
@@ -29,8 +29,10 @@ touches `saved-data-items.ts`.)
       - [x] Docs: `features/app-ui.mdx` (Saved work search), dev-docs `packages/debate-webview.mdx` (behaviour
             described; Known gap replaced by the word cap and the kind-label difference).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage` (after `git submodule update --init`): COVERAGE_RESULT
-      - [ ] PR review.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31988 passed, 2 failed (2469 files passed, 2
+            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
+            and `debate-rankings/test/package-exports.test.ts` (both fixed by open PR #2917).
+      - [ ] PR review (PR #2923).
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
