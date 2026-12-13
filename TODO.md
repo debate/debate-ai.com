@@ -5,7 +5,7 @@ Takes the follow-up "`debate-round`'s `round/flow-tool-links.ts` still links Pra
 carried from the 2026-12-13 j run. No product call: the link should open the Drills tab itself, not the 308 to it.
 (Tracker sync: #2897 has merged; no PRs were open.)
 
-- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, started 2026-12-13)
+- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, PR #2906, started 2026-12-13)
       - Goal: the "Other round tools" row (`FLOW_TOOL_LINKS`) on `/outline`, Outcomes and AI Coach links Practice
         Drills to `/practice/debates?section=drills`, and the Drills tab still hides its own entry.
       - Scope: `packages/debate-round/src/round/flow-tool-links.ts` (Practice Drills href);
@@ -24,7 +24,7 @@ carried from the 2026-12-13 j run. No product call: the link should open the Dri
             pre-existing on master (checked on a detached `origin/master`): `history-wikipedia-summary.test.ts` and
             `debate-editor`'s `decrypt-docx.test.ts` (flaky: runs at ~5.0–5.2 s against Vitest's 5 s default timeout,
             passing or failing on master alike). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2906).
 
 - [ ] Follow-up (pre-existing, not caused by this run): `packages/debate-editor/test/decrypt-docx.test.ts` ("decrypts
       with the correct password to a valid .docx the importer reads") is flaky — the real ECMA-376 key derivation runs
