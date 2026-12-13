@@ -1,18 +1,22 @@
 /**
  * @fileoverview The Debates portion of the sidebar tree — the destinations
- * under its Debates heading (Watch Debates and Hall of Fame). The former
- * Debates tool rows (Practice, Tournaments, rankings, …) follow those library
- * rows in the same section ({@link VIDEOS_SECTION_DEBATE_LINKS} in
- * `sidebar-tool-sections`). Lectures lives under Learning
- * (`LEARNING_LINKS`); {@link VIDEO_STRATEGY_LECTURES_LINK} remains for the
- * lectures page tiles and route metadata.
+ * under its Debates heading (Watch Debates). The former Debates tool rows
+ * (Practice, Tournaments, rankings, …) follow those library rows in the same
+ * section ({@link VIDEOS_SECTION_DEBATE_LINKS} in `sidebar-tool-sections`).
+ * Lectures lives under Learning (`LEARNING_LINKS`);
+ * {@link VIDEO_STRATEGY_LECTURES_LINK} remains for the lectures page tiles
+ * and route metadata. Hall of Fame (`{@link VIDEO_GOAT_LINK}`) is not a
+ * sidebar row — it appears on the videos page format cards and quick-link
+ * tiles only; `/videos/goat` still resolves.
  *
- * Three surfaces render these links and used to each restate them: the
- * sidebar tree (`VideoSidebarTree`), the mobile quick-link tiles
+ * Three surfaces render {@link SIDEBAR_VIDEO_LINKS} and used to each restate
+ * them: the sidebar tree (`VideoSidebarTree`), the mobile quick-link tiles
  * (`QuickLinksGrid`, which adds a logo and gradient per id), and — since the
  * sidebar itself is `md+` only — the app dock's Settings menu, the one menu
- * a phone has on every route. Deriving all three from this list is what
- * keeps a link that exists in the sidebar from going missing on mobile.
+ * a phone has on every route. Deriving those from this list is what keeps a
+ * link that exists in the sidebar from going missing on mobile. Hall of Fame
+ * is listed only in {@link VIDEO_LIBRARY_QUICK_LINKS} so the tiles keep it
+ * without putting it back in the tree, rail, dock menu, or footer.
  *
  * `id` is the key the video pages already use for `activeId` and for the
  * per-category counts from `/api/videos/meta`, so it doubles as the join key
@@ -81,8 +85,9 @@ export const VIDEO_STRATEGY_LECTURES_LINK: SidebarVideoLink = {
   glyph: Presentation,
 };
 
-/** The Hall of Fame collection (formerly Greatest of All-Time), a peer of the
- *  destinations above. */
+/** The Hall of Fame collection (formerly Greatest of All-Time). Not a sidebar
+ *  row — shown on the videos page format cards and {@link VIDEO_LIBRARY_QUICK_LINKS}
+ *  tiles; `/videos/goat` remains the route. */
 export const VIDEO_GOAT_LINK: SidebarVideoLink = {
   id: "topPicks",
   href: "/videos/goat",
@@ -128,10 +133,10 @@ export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
 ];
 
 /** Every library destination the Debates section lists before the former
- *  Debates rows, in tree order. */
+ *  Debates rows, in tree order. Hall of Fame stays off this list so the
+ *  sidebar tree, icon rail, dock menu and footer do not show it. */
 export const SIDEBAR_VIDEO_LINKS: SidebarVideoLink[] = [
   VIDEO_ROUNDS_LINK,
-  VIDEO_GOAT_LINK,
 ];
 
 /**

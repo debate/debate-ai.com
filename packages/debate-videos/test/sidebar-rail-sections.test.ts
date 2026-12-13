@@ -50,13 +50,15 @@ describe("getSidebarRailSections", () => {
     }
   });
 
-  it("lists the rows under the tree's Debates node", () => {
+  it("lists the rows under the tree's Debates node without Hall of Fame", () => {
     const videos = sections.find((section) => section.id === "videos")!;
     expect(videos.title).toBe("Debate");
     expect(videos.links.map((link) => [link.title, link.href])).toEqual([
-      ...[VIDEO_ROUNDS_LINK, VIDEO_GOAT_LINK].map((link) => [link.title, link.href]),
+      [VIDEO_ROUNDS_LINK.title, VIDEO_ROUNDS_LINK.href],
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
     ]);
+    expect(videos.links.map((link) => link.href)).not.toContain(VIDEO_GOAT_LINK.href);
+    expect(videos.links.map((link) => link.title)).not.toContain(VIDEO_GOAT_LINK.title);
   });
 
   it("lists Learning's pinned links and the docs home, opened with a page load", () => {

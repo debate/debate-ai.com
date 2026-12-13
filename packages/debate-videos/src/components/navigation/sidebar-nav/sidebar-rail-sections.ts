@@ -29,7 +29,6 @@ import {
   type SidebarToolLink,
 } from "./sidebar-tool-sections";
 import {
-  VIDEO_GOAT_LINK,
   VIDEO_ROUNDS_LINK,
   type SidebarVideoLink,
 } from "./sidebar-video-links";
@@ -62,7 +61,6 @@ function videoLinks(): SidebarRailLink[] {
   ): SidebarRailLink => ({ href, title, icon: glyph, aliases });
   return [
     link(VIDEO_ROUNDS_LINK),
-    link(VIDEO_GOAT_LINK),
     ...VIDEOS_SECTION_DEBATE_LINKS,
   ];
 }
