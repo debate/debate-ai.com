@@ -2,8 +2,8 @@
  * @fileoverview The desktop panes open at percentage widths, never pixels.
  *
  * The regression this pins: react-resizable-panels v4 reads a bare number as
- * pixels, so `defaultSize={20} minSize={10}` made the results, card and AI
- * panes 20px wide with a 10px floor. The page loaded with its text wrapping one
+ * pixels, so `defaultSize={20} minSize={10}` made the results and card panes
+ * 20px wide with a 10px floor. The page loaded with its text wrapping one
  * character per line. Panel sizes are percentages, and a bare number handed to
  * `ResizablePanel` is now converted instead of passed through as pixels.
  */
@@ -52,11 +52,10 @@ describe("DESKTOP_PANEL_SIZES", () => {
     }
   })
 
-  it("fills the whole group at its default layout, with and without the AI pane", () => {
-    const { results, card, ai } = DESKTOP_PANEL_SIZES
+  it("fills the whole group at its default search | MDX page layout", () => {
+    const { results, card } = DESKTOP_PANEL_SIZES
     const sum = (...sizes: string[]) => sizes.reduce((total, s) => total + parseFloat(s), 0)
-    expect(sum(results.defaultSize, card.defaultSize, ai.defaultSize)).toBe(100)
-    expect(sum(results.defaultSize, card.collapsedDefaultSize)).toBe(100)
+    expect(sum(results.defaultSize, card.defaultSize)).toBe(100)
   })
 })
 
