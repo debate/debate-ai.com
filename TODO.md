@@ -1,3 +1,33 @@
+# Account data & tool integration (scheduled run, 2026-12-13 g, referral program download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up "referral codes / referrals (`referral_codes`, `referrals`) are still in no download", carried since
+the 2026-12-13 c run. The product call ("what of a referral belongs to the referrer") is settled the way the earlier runs
+settled theirs: the file holds what the referral dialog (`ReferralDialog`, `GET /api/referrals`) already shows the
+caller — code, link, credits earned, rewarded / pending friend *counts*, and the code the caller signed up with — never
+which friends. Referral credits land in the File Market wallet, so it rides in the `fileMarket` part. (Tracker sync:
+#2877, #2880, #2885 and #2886 have merged; no PRs were open.)
+
+- [ ] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, PR #2887, started 2026-12-13)
+      - Goal: a signed-in debater's File Market download (and Download everything) also holds their Give $10, Get $10
+        referral details.
+      - Scope: `saved-file-market.ts` gains `readOwnReferral` and a `referral` field on `fileMarket` (`null` when there
+        is none); `hasFileMarketData` counts it; Restore's message names referrals; `isMissingFileMarketTable` knows
+        the referral tables (created on first use).
+      - Non-goals: referred friends' identities; restoring referrals; minting a code on export; direct messages.
+      - [x] Acceptance: only the caller's code, ledger and referral rows are read; friends appear as counts only; the
+            link encodes the code; no code and no referrer → `referral: null`; exporting never inserts a
+            `referral_codes` row; missing referral tables read as `null`; the list cap doesn't cut it.
+      - [x] Tests: `saved-file-market.test.ts` (4 new: dialog contents and no friend names, null + never mints, link
+            encoding under a cap, Restore / `hasFileMarketData`; missing-table case drops the referral tables too);
+            `settings-saved-data-file-market-export-route.test.ts` shape updated.
+      - [x] Docs: `features/research.mdx` (File Market Download), `features/app-ui.mdx`, dev-docs
+            `packages/debate-webview.mdx` (Tool page downloads, Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` pass. `bun run coverage` (after
+            `git submodule update --init`): 31870 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2887).
+- [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
+
 # Account data & tool integration (scheduled run, 2026-12-13 f, restore publication details)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -5,7 +35,7 @@ Takes the 2026-12-13 e follow-up "Restore could write a document's `publication`
 restorer runs". No product call is left: the rule is the one **Edit details** already applies (`saveFileMetadata`: you
 can only publish under a publisher you run). (Tracker sync: #2885 has merged; no PRs were open.)
 
-- [ ] **Restore publication details** (branch `claude/gifted-babbage-lapnf5`, PR #2886, started 2026-12-13)
+- [x] **Restore publication details** (branch `claude/gifted-babbage-lapnf5`, PR #2886, started 2026-12-13, merged 2026-12-13)
       - Goal: restoring a documents download (or Download everything) brings each document's publication details back
         with it, so a debater's published files keep their research group, students, seasons, date and summary.
       - Scope: `saved-document-publications.ts` gains `restoreDocumentPublication` and `publisherSlugFromHref`;
@@ -21,8 +51,8 @@ can only publish under a publisher you run). (Tracker sync: #2885 has merged; no
       - [x] Docs: `features/research.mdx`, `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31866 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2886).
-- [ ] Follow-up: referral codes / referrals — still open, see the 2026-12-13 e run below.
+      - [x] PR review (PR #2886, merged).
+- [x] Follow-up: referral codes / referrals — taken by the 2026-12-13 g run above.
 
 # Account data & tool integration (scheduled run, 2026-12-13 e, document publication details)
 
@@ -32,7 +62,7 @@ account through `documents` yet in no download". The product call is settled the
 file holds what the file's **Edit details** dialog already shows its owner — publisher (name and page link, never its
 id), research group, students, seasons, publication date, summary. (Tracker sync: #2883 has merged; no PRs were open.)
 
-- [ ] **Publication details in the documents download** (branch `claude/gifted-babbage-app3pc`, PR #2885, started 2026-12-13)
+- [x] **Publication details in the documents download** (branch `claude/gifted-babbage-app3pc`, PR #2885, started 2026-12-13, merged 2026-12-13)
       - Goal: every export of a signed-in debater's documents (one file, the Reason Editor / documents header download,
         Download everything) carries each document's publication details as `publication`.
       - Scope: new `apps/debate-web/lib/saved-data/saved-document-publications.ts` (`readOwnDocumentPublications`,
@@ -49,7 +79,7 @@ id), research group, students, seasons, publication date, summary. (Tracker sync
       - [x] `bun run typecheck` (35/35) and `bun run build` pass. `bun run coverage` (after
             `git submodule update --init`): 31859 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
       - [x] PR review (PR #2885, merged).
-- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download (carried over from
+- [x] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download (carried over from
       the 2026-12-13 d run); needs a call on what of a referral belongs to the referrer.
 - [x] Follow-up: Restore could write a document's `publication` back when its publisher is one the restorer runs —
       taken by the 2026-12-13 f run above.
@@ -91,7 +121,7 @@ File Market header download stays the whole of that tool's data. (Tracker sync: 
       - [x] PR review (PR #2883, merged).
 - [x] Follow-up: publication details of the caller's own files (`document_metadata`) — taken by the 2026-12-13 e run
       below.
-- [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download — carried into the
+- [x] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download — carried into the
       2026-12-13 e run's follow-ups above.
 
 # Account data & tool integration (scheduled run, 2026-12-13 c, file market download)
@@ -105,7 +135,7 @@ purchases (title, seller display name, price paid, date); ledger lines carry kin
 `ref` (a Stripe session id or the buyer's account id). File contents stay out (the seller's own document, the buyer's
 saved copy, both in the documents download). (Tracker sync: #2877 has merged; no PRs were open.)
 
-- [ ] **File market download** (branch `claude/gifted-babbage-4lsn7k`, PR #2880, started 2026-12-13)
+- [x] **File market download** (branch `claude/gifted-babbage-4lsn7k`, PR #2880, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater can download their file market wallet, its ledger, the files they sell and the files
         they bought from the File Market header, and Download everything carries the same part.
       - Scope: new `apps/debate-web/lib/saved-data/saved-file-market.ts` (`exportOwnFileMarketRows`,
@@ -128,8 +158,8 @@ saved copy, both in the documents download). (Tracker sync: #2877 has merged; no
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured.
       - [x] `bun run coverage` (after `git submodule update --init`): 31841 passed, 0 failed (2456 files passed, 4
             skipped).
-      - [ ] PR review (PR #2880).
-- [ ] Follow-up: research publishers (`research_publishers` and their subscriptions) and referral codes / referrals are
+      - [x] PR review (PR #2880, merged).
+- [x] Follow-up: research publishers (`research_publishers` and their subscriptions) and referral codes / referrals are
       SQL rows linked to the account in no download; each needs a call on what of a subscription is the subscriber's.
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
@@ -143,7 +173,7 @@ the practice challenges run settled it: the file holds what the Contacts page al
 account's name and email, as `ContactsPanel` lists them), never ids, pictures or presence. (Tracker sync: #2875 and
 #2876 have merged; no PRs were open.)
 
-- [ ] **Contacts download** (branch `claude/gifted-babbage-lqaqxr`, PR #2877, started 2026-12-13)
+- [x] **Contacts download** (branch `claude/gifted-babbage-lqaqxr`, PR #2877, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater can download their contacts, pending requests, blocked accounts and contact groups
         from the Contacts header, and Download everything carries the same part.
       - Scope: new `apps/debate-web/lib/saved-data/saved-contacts.ts` (`exportOwnContactRows`, `exportOwnContacts`,
@@ -175,13 +205,13 @@ account's name and email, as `ContactsPanel` lists them), never ids, pictures or
             `debate-editor/test/decrypt-docx.test.ts` "decrypts with the correct password…", a 5 s timeout on a
             CPU-bound decrypt (6.5 s here, also alone); untouched by this change and passing in the previous run. No
             lint script is configured.
-      - [ ] PR review (PR #2877).
+      - [x] PR review (PR #2877, merged).
 - [ ] Follow-up (environment): `decrypt-docx.test.ts` "decrypts with the correct password…" can exceed Vitest's 5 s
       default on a slow runner; give that test its own timeout if it fails in CI too.
 - [ ] Follow-up (product call): direct messages (`direct_messages`) are in no download; each row is one account's
       words to another, so a file needs a call on whether the caller gets both sides of a conversation.
-- [ ] Follow-up: the file market (`wallets`, purchases, listings) is now the last SQL tool page with no header download
-      (the 2026-12-12 f follow-up, unchanged).
+- [x] Follow-up: the file market (`wallets`, purchases, listings) is now the last SQL tool page with no header download
+      (the 2026-12-12 f follow-up) — done by PR #2880.
 
 # Account data & tool integration (scheduled run, 2026-12-13, Practice Partners challenges)
 

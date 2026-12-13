@@ -169,8 +169,8 @@ with member names — each other account by `name` and `email` only (what
 oldest first, a cut-off part flags `contacts`. Export all carries the same
 `contacts` part; Restore never writes it back. The File Market links
 `?export=fileMarket`: `saved-file-market.ts` writes `{ exportedAt, fileMarket:
-{ wallet, transactions, listings, purchases, publishers, subscriptions },
-truncated, limitPerKind }` — the caller's `wallets` row (`null` if they never
+{ wallet, transactions, listings, purchases, publishers, subscriptions,
+referral }, truncated, limitPerKind }` — the caller's `wallets` row (`null` if they never
 opened one), their `wallet_transactions` (`kind`, `amountCents`, the listing's
 title, the publisher's name for `subscription` / `subscription_sale` lines read
 from `ref`, never `ref` itself, which holds a Stripe session id or a buyer's
@@ -179,7 +179,11 @@ buyers or `content`), their `file_purchases` (title, seller display name, price
 paid), the `research_publishers` they own (as the page shows them, `page` link,
 live `subscribers` count, never subscribers) and their
 `research_publisher_subscriptions` (publisher name, `page`, price, `startedAt`,
-`expiresAt`, `active`); each list capped and oldest first, a cut-off list flags
+`expiresAt`, `active`), and `referral` (`readOwnReferral`: the caller's
+`referral_codes` code and `/?ref=` link, `referral_reward` credits earned, how
+many `referrals` they made are `rewarded` / `pending` — counts, never which
+friends — and the code they signed up with; `null` when there is none, and
+reading it never mints a code, unlike `getReferralSummary`); each list capped and oldest first, a cut-off list flags
 `fileMarket`, and a publisher table not yet created (they are made on first
 use) reads as empty. Export all carries the same
 part; Restore never writes it back (it would mint money). Practice Debates links
@@ -209,7 +213,8 @@ Known gaps:
 - Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal drills, online debates or
   the practice-board listings (Practice Partners profile, Judge Pool listing)
   or Practice Partners challenges back (shared/live records; the server skips them).
-- The File Market file leaves out referral codes and referrals. The
+- The File Market file holds the referral program as counts only; it never
+  names the friends a referrer brought in. The
   publication details of the caller's own files (`document_metadata`) ride on
   each exported document as `publication` (`saved-document-publications.ts`:
   publisher name and page link, never its id; blank rows and missing tables

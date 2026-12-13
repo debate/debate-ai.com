@@ -13,10 +13,18 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { fileListings, filePurchases, researchPublishers, researchPublisherSubscriptions, user, wallets, walletTransactions } from "../../database/schema";
+import { fileListings, filePurchases, referralCodes, referrals, researchPublishers, researchPublisherSubscriptions, user, wallets, walletTransactions } from "../../database/schema";
 import { exportAllOwnSavedData } from "../saved-data-items";
 import { parseRestoreFile } from "../saved-data-restore";
-import { exportOwnFileMarket, exportOwnFileMarketRows, FILE_MARKET_KEY, hasFileMarketData, isMissingFileMarketTable, subscriptionPublisherId } from "../saved-file-market";
+import {
+  exportOwnFileMarket,
+  exportOwnFileMarketRows,
+  FILE_MARKET_KEY,
+  hasFileMarketData,
+  isMissingFileMarketTable,
+  readOwnReferral,
+  subscriptionPublisherId,
+} from "../saved-file-market";
 
 const NOW = new Date("2026-12-13T12:00:00.000Z");
 const at = (minutesAgo: number) => new Date(Math.floor((NOW.getTime() - minutesAgo * 60_000) / 1000) * 1000);
@@ -99,6 +107,7 @@ describe("exportOwnFileMarketRows", () => {
       purchases: [{ title: "Ann's K file", seller: "Ann", priceCents: 300, boughtAt: iso(20) }],
       publishers: [],
       subscriptions: [],
+      referral: null,
     });
     const text = JSON.stringify(fileMarket);
     expect(text).not.toContain("Bob's DA file");
@@ -114,7 +123,7 @@ describe("exportOwnFileMarketRows", () => {
   it("answers no wallet and empty lists for someone who never used the market", async () => {
     const db = await freshDb();
     expect(await exportOwnFileMarketRows(db, "me", 100)).toEqual({
-      fileMarket: { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [] },
+      fileMarket: { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [], referral: null },
       truncated: false,
     });
   });
@@ -152,14 +161,19 @@ describe("exportOwnFileMarketRows", () => {
     await db.run(sql`DROP TABLE research_publisher_subscriptions`);
     await db.run(sql`DROP TABLE document_metadata`);
     await db.run(sql`DROP TABLE research_publishers`);
+    await db.run(sql`DROP TABLE referrals`);
+    await db.run(sql`DROP TABLE referral_codes`);
     expect(await exportOwnFileMarketRows(db, "me", 10)).toEqual({
-      fileMarket: { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [] },
+      fileMarket: { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [], referral: null },
       truncated: false,
     });
     expect(isMissingFileMarketTable(new Error("x", { cause: new Error("SQLITE_ERROR: no such table: wallet_transactions") }))).toBe(true);
     expect(isMissingFileMarketTable(new Error('no such table: "file_listings"'))).toBe(true);
     expect(isMissingFileMarketTable(new Error("no such table: research_publishers"))).toBe(true);
     expect(isMissingFileMarketTable(new Error("no such table: research_publisher_subscriptions"))).toBe(true);
+    expect(isMissingFileMarketTable(new Error("no such table: referral_codes"))).toBe(true);
+    expect(isMissingFileMarketTable(new Error('no such table: "referrals"'))).toBe(true);
+    expect(isMissingFileMarketTable(new Error("no such table: referrals_old"))).toBe(false);
     expect(isMissingFileMarketTable(new Error("no such table: wallets_archive"))).toBe(false);
     expect(isMissingFileMarketTable(new Error("no such table: prediction_wallets"))).toBe(false);
     expect(isMissingFileMarketTable("no such table: wallets")).toBe(false);
@@ -287,6 +301,93 @@ describe("research publishers in the file market part", () => {
   });
 });
 
+describe("the referral program in the file market part", () => {
+  const referral = (id: string, referrerUserId: string, refereeUserId: string, code: string, status: string, minutesAgo: number) => ({
+    id,
+    referrerUserId,
+    refereeUserId,
+    code,
+    status,
+    createdAt: at(minutesAgo),
+    rewardedAt: status === "rewarded" ? at(minutesAgo - 1) : null,
+  });
+
+  it("holds what the referral dialog shows the caller, never which friends", async () => {
+    const db = await freshDb(["me", "ann", "bob", "cat", "dan"]);
+    await db.insert(referralCodes).values([
+      { userId: "me", code: "MYCODE22", createdAt: at(100) },
+      { userId: "dan", code: "DANCODE9", createdAt: at(100) },
+    ]);
+    await db.insert(referrals).values([
+      referral("r-ann", "me", "ann", "MYCODE22", "rewarded", 50),
+      referral("r-bob", "me", "bob", "MYCODE22", "pending", 40),
+      referral("r-cat", "me", "cat", "MYCODE22", "pending", 30),
+      referral("r-me", "dan", "me", "DANCODE9", "rewarded", 90),
+    ]);
+    await db.insert(walletTransactions).values([
+      tx("t1", "me", "referral_reward", 1000, "referral-reward:r-ann", 49),
+      tx("t2", "me", "referral_welcome", 1000, "referral-welcome:r-me", 89),
+      tx("t3", "dan", "referral_reward", 1000, "referral-reward:r-me", 89),
+    ]);
+
+    const { fileMarket } = await exportOwnFileMarketRows(db, "me", 100, NOW);
+    expect(fileMarket.referral).toEqual({
+      code: "MYCODE22",
+      link: "/?ref=MYCODE22",
+      earnedCents: 1000,
+      rewardedFriends: 1,
+      pendingFriends: 2,
+      referredWith: { code: "DANCODE9", status: "rewarded" },
+    });
+    const text = JSON.stringify(fileMarket.referral);
+    expect(text).not.toMatch(/Ann|Bob|Cat|Dan\b|@example\.com|r-ann|r-me/);
+
+    expect(await readOwnReferral(db, "dan")).toEqual({
+      code: "DANCODE9",
+      link: "/?ref=DANCODE9",
+      earnedCents: 1000,
+      rewardedFriends: 1,
+      pendingFriends: 0,
+      referredWith: null,
+    });
+    expect(await readOwnReferral(db, "bob")).toEqual({
+      code: null,
+      link: null,
+      earnedCents: 0,
+      rewardedFriends: 0,
+      pendingFriends: 0,
+      referredWith: { code: "MYCODE22", status: "pending" },
+    });
+  });
+
+  it("is null for someone who never opened it, and exporting never mints a code", async () => {
+    const db = await freshDb();
+    expect(await readOwnReferral(db, "me")).toBeNull();
+    expect((await exportOwnFileMarketRows(db, "me", 100, NOW)).fileMarket.referral).toBeNull();
+    expect(await db.select().from(referralCodes)).toEqual([]);
+  });
+
+  it("encodes the code in the link and is read whatever the list cap", async () => {
+    const db = await freshDb();
+    await db.insert(referralCodes).values({ userId: "me", code: "AB CD", createdAt: at(10) });
+    await db.insert(walletTransactions).values([tx("t1", "me", "topup", 1000, "stripe:a", 3), tx("t2", "me", "topup", 1000, "stripe:b", 2)]);
+    const { fileMarket, truncated } = await exportOwnFileMarketRows(db, "me", 1, NOW);
+    expect(truncated).toBe(true);
+    expect(fileMarket.referral?.link).toBe("/?ref=AB%20CD");
+  });
+
+  it("Restore says a referral-only file stays in the file", () => {
+    const referralOnly = { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [], referral: { code: "MYCODE22" } };
+    expect(hasFileMarketData(referralOnly)).toBe(true);
+    expect(hasFileMarketData({ ...referralOnly, referral: null })).toBe(false);
+    expect(hasFileMarketData({ ...referralOnly, referral: ["x"] })).toBe(false);
+    expect(parseRestoreFile({ exportedAt: NOW.toISOString(), fileMarket: referralOnly })).toEqual({
+      ok: false,
+      error: "File market balances, purchases, publishers, subscriptions and referrals can't be restored; they stay in the file.",
+    });
+  });
+});
+
 describe("exportOwnFileMarket", () => {
   it("is one file with the fileMarket part, a cut-off flag and the cap", async () => {
     const db = await freshDb();
@@ -319,11 +420,11 @@ describe("Export all and Restore", () => {
   it("Restore says a file-market-only file stays in the file instead of nothing to restore", () => {
     expect(parseRestoreFile({ exportedAt: NOW.toISOString(), fileMarket: { wallet: { balanceCents: 0 }, transactions: [], listings: [], purchases: [] } })).toEqual({
       ok: false,
-      error: "File market balances, purchases, publishers and subscriptions can't be restored; they stay in the file.",
+      error: "File market balances, purchases, publishers, subscriptions and referrals can't be restored; they stay in the file.",
     });
     expect(
       parseRestoreFile({ exportedAt: NOW.toISOString(), fileMarket: { wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [{ publisher: "Lab" }] } }),
-    ).toEqual({ ok: false, error: "File market balances, purchases, publishers and subscriptions can't be restored; they stay in the file." });
+    ).toEqual({ ok: false, error: "File market balances, purchases, publishers, subscriptions and referrals can't be restored; they stay in the file." });
     expect(parseRestoreFile({ exportedAt: NOW.toISOString(), fileMarket: { wallet: null, transactions: [], listings: [], purchases: [] } })).toEqual({
       ok: false,
       error: "This export file has nothing to restore.",
