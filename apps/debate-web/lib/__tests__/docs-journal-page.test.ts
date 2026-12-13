@@ -2,7 +2,7 @@
  * @fileoverview Pins the Journal of Argument Intelligence landing page
  * (`packages/debate-help-docs/content/docs/journal/index.mdx`): the journal's
  * masthead name and "Research Journal" subtitle, the Learning sidebar/nav
- * folder title (`Debate AI Journal`), retired names staying out of the landing
+ * folder title (`AI Journal`), retired names staying out of the landing
  * page and masthead, and the Site format section with its citation rules (on
  * the Call for Papers page, `content/docs/journal/call-for-papers.mdx`).
  *
@@ -19,7 +19,7 @@ const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/jour
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 
 const MASTHEAD_NAME = "Journal of Argument Intelligence"
-const NAV_LABEL = "Debate AI Journal"
+const NAV_LABEL = "AI Journal"
 
 describe("journal name", () => {
   it("is the Journal of Argument Intelligence, with Research Journal as its tagline", () => {
@@ -28,7 +28,7 @@ describe("journal name", () => {
     expect(JOURNAL.shortName).toBe("JAI")
   })
 
-  it("labels the Learning sidebar folder Debate AI Journal (nav only)", () => {
+  it("labels the Learning sidebar folder AI Journal (nav only)", () => {
     expect(JSON.parse(read("meta.json")).title).toBe(NAV_LABEL)
   })
 
@@ -39,6 +39,7 @@ describe("journal name", () => {
     )
     for (const text of [read("index.mdx"), mastheadSource]) {
       expect(text).not.toContain(NAV_LABEL)
+      expect(text).not.toContain("Debate AI Journal")
       expect(text).not.toContain("Debate AI Research Journal")
       expect(text).not.toContain("Debate Argument Intelligence Journal")
       expect(text).not.toContain("DAIJ")

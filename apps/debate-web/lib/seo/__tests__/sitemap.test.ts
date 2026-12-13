@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { SIDEBAR_VIDEO_LINKS } from "@debate-ai/videos";
+import { SIDEBAR_VIDEO_LINKS, VIDEO_GOAT_LINK } from "@debate-ai/videos";
 
 import {
   authorSitemapEntries,
@@ -69,6 +69,10 @@ describe("staticSitemapEntries", () => {
       if (link.href === "/videos/favorites" || link.href === "/videos/history") continue;
       expect(paths, `expected ${link.href} in the sitemap`).toContain(link.href);
     }
+  });
+
+  it("still indexes Hall of Fame even though it is off the sidebar", () => {
+    expect(paths).toContain(VIDEO_GOAT_LINK.href);
   });
 
   it("omits the per-user library views", () => {

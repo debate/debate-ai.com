@@ -25,7 +25,7 @@
  * @module lib/seo/sitemap
  */
 
-import { SIDEBAR_VIDEO_LINKS } from "@debate-ai/videos";
+import { SIDEBAR_VIDEO_LINKS, VIDEO_GOAT_LINK } from "@debate-ai/videos";
 import { absoluteUrl } from "./site-url";
 import type { VideoSitemapEntry } from "@/lib/videos/video-repository";
 
@@ -77,15 +77,18 @@ const STATIC_PAGES: ReadonlyArray<{ path: string; priority: number; changeFreque
 ];
 
 /**
- * The video library's category pages, read off the sidebar's own link data
- * (`SIDEBAR_VIDEO_LINKS`) rather than restated here.
+ * The video library's category pages: sidebar destinations
+ * (`SIDEBAR_VIDEO_LINKS`) plus Hall of Fame (`VIDEO_GOAT_LINK`), which is
+ * videos-page only and not a sidebar row.
  *
  * The two destinations deliberately left out are the ones whose content is the
  * visitor's, not the site's: `/videos/favorites` and `/videos/history` render
- * from the signed-in user's own library. Everything else the sidebar links to
- * is a fixed page.
+ * from the signed-in user's own library.
  */
 const EXCLUDED_VIDEO_LINKS = new Set(["/videos/favorites", "/videos/history"]);
+
+/** Public video category pages the sitemap indexes. */
+const VIDEO_CATEGORY_SITEMAP_LINKS = [...SIDEBAR_VIDEO_LINKS, VIDEO_GOAT_LINK];
 
 /** Paths the sitemap builds, with a stable priority tier per group. */
 const PRIORITY = {
@@ -114,10 +117,10 @@ export function staticSitemapEntries(): SitemapEntry[] {
     byUrl.set(absoluteUrl(path), { url: absoluteUrl(path), changeFrequency, priority });
   }
 
-  // Walk the sidebar destinations; favourites / history are not in that list
-  // (they live in the library toolbar) but stay in EXCLUDED_VIDEO_LINKS as a
-  // belt-and-braces filter if they ever reappear.
-  for (const link of SIDEBAR_VIDEO_LINKS) {
+  // Walk public video category destinations; favourites / history are not in
+  // that list (they live in the library toolbar) but stay in
+  // EXCLUDED_VIDEO_LINKS as a belt-and-braces filter if they ever reappear.
+  for (const link of VIDEO_CATEGORY_SITEMAP_LINKS) {
     if (EXCLUDED_VIDEO_LINKS.has(link.href)) continue;
     const url = absoluteUrl(link.href);
     if (byUrl.has(url)) continue;

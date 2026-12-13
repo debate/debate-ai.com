@@ -15,7 +15,7 @@
  * ({@link GoatTopTeamsTicker}). Beside the trophy, links open each division's
  * All time rankings ({@link GoatRankingsLinks}).
  *
- * The trophy links to `/videos/goat` (the sidebar Hall of Fame). Hovering or
+ * The trophy links to `/videos/goat` (Hall of Fame). Hovering or
  * clicking still plays a randomly chosen effect (spin, bounce, wobble, flip,
  * glow, confetti burst…), never the same one twice in a row, without blocking
  * that navigation. Reduced motion turns these effects off too.

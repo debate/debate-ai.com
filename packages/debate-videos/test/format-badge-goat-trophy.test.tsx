@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Greatest of All-Time trophy sits in a matching badge card
+ * @fileoverview The Hall of Fame trophy sits in a matching badge card
  * frame in front of the College Policy format badge.
  */
 
@@ -36,12 +36,13 @@ const { VIDEO_GOAT_LINK } = await import(
   "../src/components/navigation/sidebar-nav/sidebar-video-links"
 );
 
-describe("GOAT trophy before College Policy badge", () => {
-  it("links the GOAT card to the sidebar Hall of Fame route before College Policy", () => {
+describe("Hall of Fame trophy before College Policy badge", () => {
+  it("links the Hall of Fame card to /videos/goat before College Policy", () => {
     const html = renderToStaticMarkup(createElement(FormatBadgeCards, {}));
     const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
     const college = html.indexOf('href="/videos/college"');
     expect(VIDEO_GOAT_LINK.href).toBe("/videos/goat");
+    expect(VIDEO_GOAT_LINK.title).toBe("Hall of Fame");
     expect(goat).toBeGreaterThan(-1);
     expect(college).toBeGreaterThan(-1);
     expect(goat).toBeLessThan(college);
@@ -50,7 +51,7 @@ describe("GOAT trophy before College Policy badge", () => {
     expect(html).toContain("goat-trophy-fx");
   });
 
-  it("wraps the GOAT trophy in the same bordered card frame as the format badges", () => {
+  it("wraps the Hall of Fame trophy in the same bordered card frame as the format badges", () => {
     const html = renderToStaticMarkup(
       createElement(FormatBadgeCards, { counts: { topPicks: 88, college: 12 } }),
     );
@@ -58,13 +59,14 @@ describe("GOAT trophy before College Policy badge", () => {
     expect(html).toContain(frameClass);
     expect(html).toContain("border-[0.75px]");
     expect(html).toContain("rounded-lg");
-    expect(html).toContain(">GOAT<");
+    expect(html).toContain(">Hall of Fame<");
+    expect(html).not.toContain(">GOAT<");
     expect(html).toContain(">88<");
     expect(html).not.toContain("rounded-full focus:outline-none");
     // Badge trophy keeps h-24; inline-block makes those dimensions stick.
     expect(html).toContain("inline-block h-24 w-24");
     const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
-    const goatLabel = html.indexOf(">GOAT<");
+    const goatLabel = html.indexOf(">Hall of Fame<");
     const college = html.indexOf('href="/videos/college"');
     expect(goatLabel).toBeGreaterThan(goat);
     expect(goatLabel).toBeLessThan(college);
