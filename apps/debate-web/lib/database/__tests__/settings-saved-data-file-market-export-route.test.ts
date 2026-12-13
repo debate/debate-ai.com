@@ -82,6 +82,6 @@ describe("GET /api/settings/saved-data?export=fileMarket", () => {
   it("still gives a file to someone who never used the market", async () => {
     signedInAs = "user-9";
     const file = await (await get("/api/settings/saved-data?export=fileMarket")).json();
-    expect(file.fileMarket).toEqual({ wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [] });
+    expect(file.fileMarket).toEqual({ wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [], referral: null });
   });
 });

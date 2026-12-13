@@ -55,10 +55,11 @@ import { exportOwnFileMarket } from "@/lib/saved-data/saved-file-market"
  *     header links here (`TOOL_EXPORT_MODES`). Restore never writes these back.
  *     ?export=fileMarket — downloads the caller's file market wallet, its
  *     ledger, the files they list, the files they bought, the research
- *     publishers they run and their publisher subscriptions (`{ exportedAt,
- *     fileMarket: { wallet, transactions, listings, purchases, publishers,
- *     subscriptions }, truncated, limitPerKind }`, Export all's `fileMarket`
- *     part; never buyers, subscribers, ids or file contents). The File market header links here
+ *     publishers they run, their publisher subscriptions and their referral
+ *     program (`{ exportedAt, fileMarket: { wallet, transactions, listings,
+ *     purchases, publishers, subscriptions, referral }, truncated,
+ *     limitPerKind }`, Export all's `fileMarket` part; never buyers,
+ *     subscribers, referred friends, ids or file contents). The File market header links here
  *     (`TOOL_EXPORT_MODES`). Restore never writes these back.
  *     ?export=practiceDebates — downloads everything Practice Debates keeps:
  *     drill sets, online debates (the caller's seat), topic-board notes, topic

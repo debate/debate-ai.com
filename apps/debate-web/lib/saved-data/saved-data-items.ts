@@ -941,7 +941,7 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   const people = await exportOwnContactRows(db, userId, maxPerKind);
   archive[CONTACTS_KEY] = people.contacts;
   // The file market wallet, ledger, listings and purchases (`saved-file-market.ts`) ride along under
-  // `fileMarket: { wallet, transactions, listings, purchases, publishers, subscriptions }`; Restore leaves them in the file.
+  // `fileMarket: { wallet, transactions, listings, purchases, publishers, subscriptions, referral }`; Restore leaves them in the file.
   const market = await exportOwnFileMarketRows(db, userId, maxPerKind, now);
   archive[FILE_MARKET_KEY] = market.fileMarket;
   archive.truncated = [

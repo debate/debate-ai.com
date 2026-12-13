@@ -4,12 +4,14 @@
  * (`wallet_transactions`), the files they list for sale (`file_listings`) and
  * the files they bought (`file_purchases`), plus the research publishers they
  * run (`research_publishers`) and the publishers they subscribe to
- * (`research_publisher_subscriptions`).
+ * (`research_publisher_subscriptions`), and their referral program
+ * (`referral_codes`, `referrals`: Give $10, Get $10 credits land in this
+ * wallet).
  *
  * Every one of those rows is linked to the account, yet none was in any
  * download. **Download everything** carries them under the top-level
  * `fileMarket` key (`{ wallet, transactions, listings, purchases, publishers,
- * subscriptions }`), and the
+ * subscriptions, referral }`), and the
  * File market header **Download** (`?export=fileMarket`, `TOOL_EXPORT_MODES`
  * in `debate-webview`) downloads them on their own.
  *
@@ -23,7 +25,11 @@
  * publisher instead. A publisher's owner gets each publisher as its page shows
  * it, with the live subscriber count — never who subscribed. A subscriber gets
  * the publisher's name and page, the price paid, when the month started and
- * ends, and whether it is still live. Ids, emails, pictures and the
+ * ends, and whether it is still live. The referral part holds what the
+ * referral dialog shows: the caller's code and link, credits earned, how many
+ * friends were rewarded or still wait on payment, and the code the caller
+ * signed up with (and its status) — never which friends, and reading it never
+ * mints a code. Ids, emails, pictures and the
  * file contents are never written: a listing's contents are a snapshot of the
  * seller's own document, and a bought copy is saved to the buyer's documents,
  * so both are already in the documents download.
@@ -39,12 +45,14 @@
  * it without a cycle.
  */
 
-import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, sum } from "drizzle-orm";
 import { publisherHref, readStudents } from "@debate-ai/file-market";
 import type { getDBFromContext } from "@/lib/database/context";
 import {
   fileListings,
   filePurchases,
+  referralCodes,
+  referrals,
   researchPublishers,
   researchPublisherSubscriptions,
   user,
@@ -133,6 +141,25 @@ export interface PublisherSubscriptionExport {
   active: boolean;
 }
 
+/**
+ * The caller's referral program, as the referral dialog shows it; `null` when
+ * they never opened it and never signed up with a code.
+ */
+export interface ReferralExport {
+  /** Their shareable code; `null` when they never opened the referral dialog (exporting never mints one). */
+  code: string | null;
+  /** Their share link, `/?ref=<code>`; `null` without a code. */
+  link: string | null;
+  /** Total `referral_reward` credits on their ledger. */
+  earnedCents: number;
+  /** Friends whose first Pro charge earned the caller a reward (a count, never who). */
+  rewardedFriends: number;
+  /** Friends who used the code and still wait on their first Pro charge (a count, never who). */
+  pendingFriends: number;
+  /** The code the caller signed up with, and whether it paid out yet. */
+  referredWith: { code: string; status: string } | null;
+}
+
 export interface FileMarketExport {
   wallet: FileMarketWalletExport | null;
   transactions: WalletTransactionExport[];
@@ -140,6 +167,7 @@ export interface FileMarketExport {
   purchases: FilePurchaseExport[];
   publishers: ResearchPublisherExport[];
   subscriptions: PublisherSubscriptionExport[];
+  referral: ReferralExport | null;
 }
 
 /** Whether `error` says a file market table hasn't been created on this database yet. */
@@ -149,7 +177,7 @@ export function isMissingFileMarketTable(error: unknown): boolean {
   while (current && typeof current === "object" && !seen.has(current)) {
     seen.add(current);
     const message = (current as { message?: unknown }).message;
-    if (typeof message === "string" && /no such table:?\s*"?(wallets|wallet_transactions|file_listings|file_purchases|research_publishers|research_publisher_subscriptions)\b/i.test(message)) return true;
+    if (typeof message === "string" && /no such table:?\s*"?(wallets|wallet_transactions|file_listings|file_purchases|research_publishers|research_publisher_subscriptions|referral_codes|referrals)\b/i.test(message)) return true;
     current = (current as { cause?: unknown }).cause;
   }
   return false;
@@ -233,9 +261,55 @@ async function liveSubscriberCounts(db: AccountDB, ids: string[], now: Date): Pr
 }
 
 /**
+ * The caller's referral program as the referral dialog shows it (code, link,
+ * credits earned, rewarded and pending friend counts, the code they signed up
+ * with). Read-only: unlike `getReferralSummary` it never mints a code, and it
+ * never names a friend. `null` when there is nothing to show; a database
+ * without the referral tables (they are created on first use) reads as `null`.
+ */
+export async function readOwnReferral(db: AccountDB, userId: string): Promise<ReferralExport | null> {
+  const [codeRow] = await orEmpty(
+    () => db.select({ code: referralCodes.code }).from(referralCodes).where(eq(referralCodes.userId, userId)).limit(1),
+    [] as Array<{ code: string }>,
+  );
+  const [referredWith] = await orEmpty(
+    () => db.select({ code: referrals.code, status: referrals.status }).from(referrals).where(eq(referrals.refereeUserId, userId)).limit(1),
+    [] as Array<{ code: string; status: string }>,
+  );
+  const friends = await orEmpty(
+    () =>
+      db
+        .select({ status: referrals.status, n: count() })
+        .from(referrals)
+        .where(eq(referrals.referrerUserId, userId))
+        .groupBy(referrals.status),
+    [] as Array<{ status: string; n: number }>,
+  );
+  const [earned] = await orEmpty(
+    () =>
+      db
+        .select({ total: sum(walletTransactions.amountCents) })
+        .from(walletTransactions)
+        .where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.kind, "referral_reward"))),
+    [] as Array<{ total: string | number | null }>,
+  );
+  const friendCount = (status: string) => Number(friends.find((row) => row.status === status)?.n ?? 0);
+  const referral: ReferralExport = {
+    code: codeRow?.code ?? null,
+    link: codeRow ? `/?ref=${encodeURIComponent(codeRow.code)}` : null,
+    earnedCents: Number(earned?.total ?? 0),
+    rewardedFriends: friendCount("rewarded"),
+    pendingFriends: friendCount("pending"),
+    referredWith: referredWith ? { code: referredWith.code, status: referredWith.status } : null,
+  };
+  const empty = !referral.code && !referral.referredWith && referral.earnedCents === 0 && referral.rewardedFriends === 0 && referral.pendingFriends === 0;
+  return empty ? null : referral;
+}
+
+/**
  * The caller's wallet, ledger, listings, purchases, the publishers they run
- * and the publishers they subscribe to, each list oldest first and holding at
- * most `max` entries; `truncated` says whether any list left entries out. Only
+ * and the publishers they subscribe to (each list oldest first and holding at
+ * most `max` entries), and their referral program; `truncated` says whether any list left entries out. Only
  * rows the caller owns are read (a publisher's subscribers only as a count).
  */
 export async function exportOwnFileMarketRows(
@@ -365,6 +439,8 @@ export async function exportOwnFileMarketRows(
     max,
   );
 
+  const referral = await readOwnReferral(db, userId);
+
   const titles = await listingTitles(
     db,
     ledger.rows.flatMap((row) => (row.listingId ? [row.listingId] : [])),
@@ -423,6 +499,7 @@ export async function exportOwnFileMarketRows(
         expiresAt: iso(row.expiresAt),
         active: row.expiresAt instanceof Date && row.expiresAt.getTime() > now.getTime(),
       })),
+      referral,
     },
     truncated: ledger.truncated || listings.truncated || purchases.truncated || publishers.truncated || subscriptions.truncated,
   };
@@ -433,13 +510,14 @@ export function hasFileMarketData(value: unknown): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const part = value as Record<string, unknown>;
   if (part.wallet && typeof part.wallet === "object") return true;
+  if (part.referral && typeof part.referral === "object" && !Array.isArray(part.referral)) return true;
   return ["transactions", "listings", "purchases", "publishers", "subscriptions"].some((key) => Array.isArray(part[key]) && (part[key] as unknown[]).length > 0);
 }
 
 /**
  * The caller's file market data as one download for the File market header
  * (`?export=fileMarket`): `{ exportedAt, fileMarket: { wallet, transactions,
- * listings, purchases, publishers, subscriptions }, truncated, limitPerKind }`, the same `fileMarket`
+ * listings, purchases, publishers, subscriptions, referral }, truncated, limitPerKind }`, the same `fileMarket`
  * part **Download everything** writes. Someone who never used the market still
  * gets a file (no wallet, empty lists).
  */
