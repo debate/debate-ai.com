@@ -1,3 +1,27 @@
+# Account data & tool integration (scheduled run, 2026-12-13 p, section tools under Recent)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up left by the 2026-12-13 o run: opening a section tool (Debater Level, AI Coach Mode, Laptop-less
+Debating, Coaching Programs, Team Calendar, Coach Materials) from the `/research` tab strip recorded only `/research`
+under Recent, so `user_settings.recent_tools` missed it unless it was launched from the palette. No product call: the
+palette already records the section href; this records the same href when the tab opens. (Tracker sync: #2913 has
+merged; the one open PR, #2916, is a help-docs chrome change that does not touch these lines.)
+
+- [ ] **Section tools recorded under Recent when their tab opens** (branch `claude/gifted-babbage-wqrqgo`, started 2026-12-13)
+      - Goal: a section tool opened from the tab strip, a link or `?section=` lands at the front of the palette's
+        Recent and syncs to `user_settings.recent_tools`, like a tool page with a `ToolPageHeader`.
+      - Scope: `packages/debate-webview/src/components/research/ResearchHub.tsx` calls
+        `useRecordToolVisit(researchSectionTool(active.id)?.href)`.
+      - Non-goals: recording tabs that are no catalog tool; any `/api/settings` or schema change (the
+        `recordRecentTool` op already accepts `?section=` hrefs since #2912); changing `/research`'s own visit.
+      - [x] Acceptance: a catalog tab opened from the URL is recorded; tabs opened from the strip are recorded in
+            order; non-catalog tabs record nothing; reopening a tab records it again (moves to the front); the
+            page's `/research` visit (an earlier sibling's effect) is recorded first, leaving the tab's tool in front.
+      - [x] Tests: `cov-app-research-hub.test.tsx` (3 new cases).
+      - [x] Docs: `features/app-ui.mdx` (Star any tool → Recent), dev-docs `packages/debate-webview.mdx` (Known gap
+            removed, behaviour described).
+      - [ ] Verification and PR (see below).
+
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,7 +30,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+- [x] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13, merged 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -26,9 +50,9 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2913).
-- [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
-      palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      - [x] PR review (PR #2913, merged).
+- [x] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent —
+      taken by the 2026-12-13 p run.
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
