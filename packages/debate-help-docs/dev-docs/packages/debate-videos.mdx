@@ -70,6 +70,13 @@ the complete bubbles from a reply cut off by the token limit. `DebateFlowChartGr
 draws it with `d3-force`, `d3-zoom` and `d3-drag`, imported inside an effect so they are
 client-only: aff bubbles blue on the left, neg red on the right, sub-bubbles hung off their
 argument, dashed links for answers, extensions and related arguments.
+`FlowChartView` exposes a 0-based **view variant** switch: **0 · Graph** is that D3 mind map
+(speech chips + columns/free layout); **1 · Claim tree** is `KialoFlowChartView` — the same
+`DebateFlowChart` as a navigable Kialo-style tree (`lib/flow-chart-kialo.ts` builds the thesis
+root, grafts answer/extend links into Pros/Cons, and scores branch impact). The claim tree
+shows a tree/sunburst minimap, ancestor stack, focused claim, and Pros | Cons columns.
+Tests: `test/flow-chart-kialo.test.ts`, `test/kialo-flow-chart-view.test.tsx`,
+`test/flow-chart-view.test.tsx`.
 
 ## Live flow
 
@@ -132,7 +139,7 @@ when there are fewer than two; at most 16 sections, the rest folded into the las
 `§2`, …, in one `/api/reason-ai` call. The reply uses the round chart's JSON contract and
 `parseFlowChartResponse`, with sections in place of speeches: each section is a column (its header
 reads `§2 Heading`, via the column's `title`), aff bubbles are the page's own claims and neg bubbles
-the views it raises or answers. The chart view (legend, focus chips, layout switch, graph, details)
+the views it raises or answers. The chart view (legend, 0/1 variant switch, focus chips, layout switch, graph or claim tree)
 is `FlowChartView.tsx`, shared with the watch page's dialog.
 
 Each page's last chart is kept in `src/state/pageFlowChartStore.ts`: one array under

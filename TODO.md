@@ -1,3 +1,31 @@
+# Account data & tool integration (scheduled run, 2026-12-13 l, decrypt-docx test timeouts)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up "`decrypt-docx.test.ts` (\"decrypts with the correct password…\") is flaky", carried from the
+2026-12-13 k run (and the 2026-12-13 b run before it). It ranks first: a red `bun run coverage` hides real failures
+in the account-data work. No product call: the test is correct, only its time budget is too tight.
+(Tracker sync: #2906 has merged; no PRs were open.)
+
+- [ ] **`decrypt-docx` tests get a timeout sized to the key derivation** (branch `claude/gifted-babbage-h9i7xr`, PR #2907, started 2026-12-13)
+      - Goal: `bun run coverage` no longer passes or fails by machine load on `debate-editor`'s encrypted-.docx tests.
+      - Scope: `packages/debate-editor/test/decrypt-docx.test.ts` only — one `PER_DERIVATION_TIMEOUT_MS` (15 s); the
+        correct-password case (one derivation, had Vitest's 5 s default) gets 15 s; the wrong-password and determinism
+        cases (two derivations each, had 20 s) get 30 s. The stray "slow under coverage" comment moves into the
+        constant's note.
+      - Non-goals: a cheaper fixture (the 100k-spin file is a real Word export; re-encrypting it with a lower spin
+        count would stop testing what Word produces); the decrypt code itself; `history-wikipedia-summary.test.ts`
+        (maintainer's call, tracked below).
+      - [x] Acceptance: no case in the file relies on Vitest's 5 s default while running a key derivation; no test
+            skipped or weakened (all 8 assertions unchanged).
+      - [x] Tests: measured locally — correct password 5.0 s (was at the 5 s line), wrong password 7.2 s, determinism
+            10.9 s (was 20 s budget for two derivations); 8/8 pass.
+      - [x] Docs: none — test-only; no features or internals page describes the test's timeout.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31884 passed, 1 failed (2459 files passed, 1 failed, 4 skipped) —
+            `decrypt-docx.test.ts` passes; the one failure is `history-wikipedia-summary.test.ts`, pre-existing on
+            master and tracked below. No lint script.
+      - [ ] PR review (PR #2907).
+
 # Account data & tool integration (scheduled run, 2026-12-13 k, round-tool cross-links skip redirects)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -5,7 +33,7 @@ Takes the follow-up "`debate-round`'s `round/flow-tool-links.ts` still links Pra
 carried from the 2026-12-13 j run. No product call: the link should open the Drills tab itself, not the 308 to it.
 (Tracker sync: #2897 has merged; no PRs were open.)
 
-- [ ] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, PR #2906, started 2026-12-13)
+- [x] **Round-tool cross-links open the Drills tab directly** (branch `claude/gifted-babbage-v29o3y`, PR #2906, started 2026-12-13, merged 2026-12-13)
       - Goal: the "Other round tools" row (`FLOW_TOOL_LINKS`) on `/outline`, Outcomes and AI Coach links Practice
         Drills to `/practice/debates?section=drills`, and the Drills tab still hides its own entry.
       - Scope: `packages/debate-round/src/round/flow-tool-links.ts` (Practice Drills href);
@@ -24,12 +52,13 @@ carried from the 2026-12-13 j run. No product call: the link should open the Dri
             pre-existing on master (checked on a detached `origin/master`): `history-wikipedia-summary.test.ts` and
             `debate-editor`'s `decrypt-docx.test.ts` (flaky: runs at ~5.0–5.2 s against Vitest's 5 s default timeout,
             passing or failing on master alike). No lint script.
-      - [ ] PR review (PR #2906).
+      - [x] PR review (PR #2906, merged).
 
-- [ ] Follow-up (pre-existing, not caused by this run): `packages/debate-editor/test/decrypt-docx.test.ts` ("decrypts
+- [x] Follow-up (pre-existing, not caused by this run): `packages/debate-editor/test/decrypt-docx.test.ts` ("decrypts
       with the correct password to a valid .docx the importer reads") is flaky — the real ECMA-376 key derivation runs
       ~5 s, right at Vitest's default timeout, so it passes or fails by machine load (seen both ways on master). Give
       that one case an explicit timeout or a cheaper fixture (lower spin count) rather than skipping it.
+      (Taken by the 2026-12-13 l run above.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 j, round library links skip redirects)
 
@@ -353,8 +382,9 @@ account's name and email, as `ContactsPanel` lists them), never ids, pictures or
             CPU-bound decrypt (6.5 s here, also alone); untouched by this change and passing in the previous run. No
             lint script is configured.
       - [x] PR review (PR #2877, merged).
-- [ ] Follow-up (environment): `decrypt-docx.test.ts` "decrypts with the correct password…" can exceed Vitest's 5 s
+- [x] Follow-up (environment): `decrypt-docx.test.ts` "decrypts with the correct password…" can exceed Vitest's 5 s
       default on a slow runner; give that test its own timeout if it fails in CI too.
+      (Taken by the 2026-12-13 l run.)
 - [ ] Follow-up (product call): direct messages (`direct_messages`) are in no download; each row is one account's
       words to another, so a file needs a call on whether the caller gets both sides of a conversation.
 - [x] Follow-up: the file market (`wallets`, purchases, listings) is now the last SQL tool page with no header download
