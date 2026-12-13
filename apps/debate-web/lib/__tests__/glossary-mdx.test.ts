@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the Glossary MDX page that replaced the React
- * `/practice/glossary` panel: Learning Resources lists it as a docs page, the
+ * `/practice/glossary` panel: Learn to Debate lists it as a docs page, the
  * letter-jump nav and core terms stay present, and old glossary URLs 308 to
  * `/docs/debate-basics/glossary`.
  *
@@ -23,7 +23,7 @@ const DICTIONARY = join(__dirname, "../../app/api/dictionary/debate-dictionary.j
 const mdx = readFileSync(MDX, "utf8")
 
 describe("glossary MDX", () => {
-  it("is listed in Learning Resources meta, not as an external /practice/glossary link", () => {
+  it("is listed in Learn to Debate meta, not as an external /practice/glossary link", () => {
     const meta = JSON.parse(readFileSync(META, "utf8")) as { pages: string[] }
     expect(meta.pages[1]).toBe("glossary")
     expect(meta.pages.some((p) => p.includes("/practice/glossary"))).toBe(false)
