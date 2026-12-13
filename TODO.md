@@ -8,7 +8,7 @@ YouTube Start clips, speech redos), so this run takes the dev-docs Known gap "a 
 starred or recorded as recents, in the palette or in `user_settings`. No product call: the user-facing page already
 said "can't be starred yet". (Tracker sync: #2910 has merged; no PRs were open.)
 
-- [ ] **Section tools can be starred** (branch `claude/gifted-babbage-dwr05b`, started 2026-12-13)
+- [ ] **Section tools can be starred** (branch `claude/gifted-babbage-dwr05b`, PR #2912, started 2026-12-13)
       - Goal: every `/tools` catalog entry, including the `?section=` ones, gets a palette star, lists under
         Favorites, syncs to `user_settings.favorite_tools`, and is recorded under Recent when opened from the palette.
       - Scope: `packages/debate-round/src/state/favoriteTools.ts` (`TOOL_HREF_PATTERN` takes one optional
@@ -24,9 +24,11 @@ said "can't be starred yet". (Tracker sync: #2910 has merged; no PRs were open.)
             `global-command-palette-star.test.tsx` (the old "no star on Coaching Programs" case now stars it).
       - [x] Docs: `features/app-ui.mdx` (Star any tool), dev-docs `packages/debate-webview.mdx` (Known gaps replaced)
             and `database/app-schema.md` (`favorite_tools`).
-      - [x] `bun run typecheck` (35/35) passes.
-      - [ ] `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31931 passed, 1 failed (2462 files passed, 1 failed, 4 skipped) — the one
+            failure is `history-wikipedia-summary.test.ts`, pre-existing on master and tracked in the 2026-12-13 h
+            entry. No lint script.
+      - [ ] PR review (PR #2912).
 
 # Account data & tool integration (scheduled run, 2026-12-13 m, rebuttal redos download)
 
