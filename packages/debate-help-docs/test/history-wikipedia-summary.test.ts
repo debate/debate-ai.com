@@ -1,7 +1,7 @@
 /**
- * The History Changelog ends the paperless-era years with a short Wikipedia
- * pointer for common HS debate history. Keep the link and three bullets so
- * the page does not lose that context in a later trim.
+ * The History Changelog ends the paperless-era years with a short U.S.
+ * competitive-debate summary and a Wikipedia pointer. Keep the wiki link and
+ * the founding milestones so a later trim does not drop that context.
  */
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -21,9 +21,9 @@ describe("history changelog Wikipedia summary", () => {
     expect(earliestYears).toBeGreaterThan(-1)
     expect(wiki).toBeGreaterThan(earliestYears)
     expect(commitTotals).toBeGreaterThan(wiki)
-    expect(source).toContain("## Competitive debate in the United States")
-    expect(source).toMatch(/\*\*High school debate went national in 1925\*\*/)
-    expect(source).toMatch(/\*\*Core HS formats\*\*/)
-    expect(source).toMatch(/\*\*Evidence went paperless\*\*/)
+    expect(source).toContain("## History of U.S Competitive debate")
+    expect(source).toMatch(/1925: National Forensic League founded/)
+    expect(source).toMatch(/1980: LD becomes an NSDA event/)
+    expect(source).toMatch(/2002: Public Forum invented/)
   })
 })
