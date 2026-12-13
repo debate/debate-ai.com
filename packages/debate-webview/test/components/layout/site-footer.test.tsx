@@ -73,7 +73,7 @@ describe("SiteFooter", () => {
       ["Forums", "/news"],
       ["Lectures", "/lectures"],
       ["Debate AI Journal", "/journal"],
-      ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
+      ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
       ["Help Guide", "/docs/features/app-ui"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
