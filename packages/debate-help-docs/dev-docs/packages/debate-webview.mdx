@@ -230,8 +230,12 @@ Known gaps:
   sign-ups and squads; rebuttal redos are in neither. The
   Prediction Markets file holds the play-money wallet only; real-money (`usd`)
   bets are in it, but the file-market `wallets` balance they debit is not.
-  Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
-  with storage, so they are only in Export all.
+  Opponent personas ride in Practice vs AI's bundle
+  (`table=customOpponentPersonas`): they are built in its Practice Round
+  Simulator, and the old `/practice` address redirects there, so
+  `SAVED_SQL_TOOLS` files them under `/practice/versus-ai` and
+  `TOOLS_WITH_UNEXPORTED_SQL` is empty. The Coach Hub (`/coaching`) shows the
+  same simulator but has no synced collections, so no header Download.
 - Two bundled tools have no `ToolPageHeader`, so they show their Download
   themselves. The Reason Editor's is in the docs sidebar's My Personal Documents
   header: `ReasonDocsWithSession` passes

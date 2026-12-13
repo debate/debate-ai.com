@@ -110,6 +110,13 @@ describe("toolDataExportHref", () => {
     expect(params(toolDataExportHref("/reason-editor")).getAll("table")).toEqual(["quickCards", "learnDecks", "learnCards"])
   })
 
+  it("puts opponent personas in Practice vs AI's file, the page that builds them", () => {
+    const link = toolDataExportHref("/practice/versus-ai", "Practice vs AI")
+    expect(params(link).getAll("kind")).toEqual(["practiceRounds"])
+    expect(params(link).getAll("table")).toEqual(["customOpponentPersonas"])
+    expect(TOOLS_WITH_UNEXPORTED_SQL).not.toContain("/practice")
+  })
+
   it("adds a tool's More saved work tables, and gives pages sharing its collections the same file", () => {
     const research = toolDataExportHref("/research", "Prep")
     expect(params(research).getAll("table")).toEqual(["roundPairings", "strategyRecommendations", "coachMaterials", "sprintSessions"])
