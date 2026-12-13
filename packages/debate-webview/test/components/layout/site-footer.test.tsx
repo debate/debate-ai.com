@@ -75,13 +75,38 @@ describe("SiteFooter", () => {
       ["Debate AI Journal", "/journal"],
       ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
       ["Help Guide", "/docs/features/app-ui"],
-      ["Topics", "/docs/topics/policy-topics"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
     expect(learning).toContain('href="/journal" target="_self"');
     expect(learning).not.toContain("Homepage");
     expect(learning).not.toContain('href="/practice/features"');
+    expect(learning).not.toContain('href="/docs/topics/policy-topics"');
     expect(learning).not.toContain('target="_blank"');
+  });
+
+  it("keeps Topics under Research from shared nav, not a dead docs path under Learn", () => {
+    const learning = html.match(/<nav aria-label="Learn">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const research = html.match(/<nav aria-label="Research">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).not.toContain('href="/docs/topics/policy-topics"');
+    expect(learning).not.toMatch(/>Topics</);
+    expect(research).toContain('href="/topics"');
+    expect(research).toContain("Topics");
+  });
+
+  it("picks up shared-nav Researchers and Practice-above-Tournaments labels/order", () => {
+    const debate = html.match(/<nav aria-label="Debate">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const research = html.match(/<nav aria-label="Research">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(research).toContain("Researchers");
+    expect(research).not.toContain("Research Agents");
+    expect(debate.indexOf("Practice")).toBeGreaterThan(-1);
+    expect(debate.indexOf("Tournaments")).toBeGreaterThan(-1);
+    expect(debate.indexOf("Practice")).toBeLessThan(debate.indexOf("Tournaments"));
+    expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.title)).toEqual([
+      "Live Debate",
+      "Practice",
+      "Tournaments",
+      "Rankings",
+    ]);
   });
 
   it("replaces the Homepage row with Debate AI Journal after Lectures", () => {

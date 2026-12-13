@@ -10,7 +10,7 @@
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
  * (wordmark and slogan) beside three columns that mirror the sidebar's
- * sections — Debates, Research, then Learning — each holding every item the
+ * sections — Debate, Research, then Learn — each holding every item the
  * sidebar lists under that heading. There is no Apps column: the dock's five
  * destinations are the dock icons themselves, not a restated catalog. The
  * brand block also carries, under the slogan, one row of icon buttons for the
@@ -29,7 +29,7 @@
  * Site Links, and
  * `SIDEBAR_VIDEO_LINKS`/`VIDEOS_SECTION_DEBATE_LINKS`/
  * `SIDEBAR_TOOL_SECTIONS` are the nav tree's sections and tools (the same
- * sources `dock-menu-sections` uses for Debates / Research / Learning). Adding
+ * sources `dock-menu-sections` uses for Debate / Research / Learn). Adding
  * a link in `debate-videos` puts it in the sidebar, the dock menu and here at
  * once.
  *
@@ -46,7 +46,6 @@ import Link from "next/link";
 import {
   BookOpen,
   FileText,
-  Layers,
   LayoutGrid,
   Library,
   LockKeyhole,
@@ -112,14 +111,16 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 ];
 
 /**
- * Learning, the footer's last column: Introduction at `/docs`, then the
- * sidebar's pinned Learning rows (Forums first, then Lectures;
- * Homepage is printed here as "Debate AI Journal" at `/journal`). The
- * sidebar's Learning section does not list Introduction; that row stays here.
- * After those come the docs tree's top-level folders, Learning Resources, Help
- * Guide and Topics. A docs folder has no page of its own, so each of those
- * three links to the page the folder opens with. `/docs` and `/journal` need a
- * real page load, because that site renders without the app shell.
+ * Learn, the footer's last column: Introduction at `/docs`, then the sidebar's
+ * pinned Learn rows (Forums first, then Lectures; Homepage is printed here as
+ * "Debate AI Journal" at `/journal`). The sidebar's Learn section does not list
+ * Introduction; that row stays here. After those come the docs tree's surviving
+ * top-level folders, Learning Resources and Help Guide — each folder has no
+ * page of its own, so the link opens the page that folder lands on. Topics is
+ * not restated here: the Research column already lists it from
+ * `SIDEBAR_TOOL_SECTIONS` at `/topics`, and the old `/docs/topics/…` path is
+ * gone. `/docs` and `/journal` need a real page load, because that site renders
+ * without the app shell.
  */
 const JOURNAL_HREF = "/journal";
 
@@ -137,7 +138,6 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
   }),
   { href: "/docs/debate-basics/debate-resource-links", label: "Learning Resources", icon: Library },
   { href: "/docs/features/app-ui", label: "Help Guide", icon: LayoutGrid },
-  { href: "/docs/topics/policy-topics", label: "Topics", icon: Layers },
 ];
 
 /**
