@@ -18,7 +18,7 @@ import { sql } from "drizzle-orm";
 import type { NdtSchoolHistory } from "@debate-ai/rankings/src/sync/ndt-school-history";
 import type { getDBFromContext } from "@/lib/database/context";
 import { getCloudflareContext } from "@/lib/database/context";
-import { countNdtSchools } from "./ndt-school-history-store";
+import { countNdtSchools, countNdtTeamResults } from "./ndt-school-history-store";
 import { buildNdtSeedStatements, RANKINGS_DDL } from "./rankings-seed-sql";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -92,8 +92,21 @@ export async function seedNdtSchoolHistoryFromBundle(db: Database): Promise<{ sc
 let ensureInFlight: Promise<{ schools: number; seeded: boolean }> | null = null;
 
 /**
- * When `ndt_schools` is empty, load the bundled snapshot into D1 so rankings
- * NDT surfaces work after a fresh deploy without a manual
+ * Whether D1's NDT history can build college all-time rankings. Schools-only
+ * rows (years populated, `ndt_team_results` empty) look "seeded" to a school
+ * count check but leave College Policy GOAT / all-seasons tables without NDT
+ * elims — the legends ticker then shows only HS teams.
+ */
+export async function isNdtSchoolHistoryComplete(db: Database): Promise<boolean> {
+  const schools = await countNdtSchools(db);
+  if (schools === 0) return false;
+  return (await countNdtTeamResults(db)) > 0;
+}
+
+/**
+ * When `ndt_schools` is empty **or** schools exist without any team results
+ * (a partial seed), load the bundled snapshot into D1 so rankings NDT
+ * surfaces work after a fresh or incomplete deploy without a manual
  * `bun run db:seed:rankings:d1`. Concurrent callers share one seed.
  */
 export async function ensureNdtSchoolHistorySeeded(
@@ -101,8 +114,9 @@ export async function ensureNdtSchoolHistorySeeded(
 ): Promise<{ schools: number; seeded: boolean }> {
   if (ensureInFlight) return ensureInFlight;
   ensureInFlight = (async () => {
-    const existing = await countNdtSchools(db);
-    if (existing > 0) return { schools: existing, seeded: false };
+    if (await isNdtSchoolHistoryComplete(db)) {
+      return { schools: await countNdtSchools(db), seeded: false };
+    }
     const { schools } = await seedNdtSchoolHistoryFromBundle(db);
     return { schools, seeded: true };
   })().finally(() => {

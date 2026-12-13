@@ -9,6 +9,7 @@ import type { NdtSchoolHistory } from "@debate-ai/rankings/src/sync/ndt-school-h
 import * as schema from "../../database/schema";
 import {
   countNdtSchools,
+  countNdtTeamResults,
   markRankingsJsonSeed,
   readNdtSchoolHistory,
   readRankingsJsonSeedHash,
@@ -47,6 +48,7 @@ describe.each(DRIVERS)("NDT school-history store (%s)", (_driver, open) => {
   it("returns null before anything is saved", async () => {
     expect(await readNdtSchoolHistory(freshDb())).toBeNull();
     expect(await countNdtSchools(freshDb())).toBe(0);
+    expect(await countNdtTeamResults(freshDb())).toBe(0);
   });
 
   it("round-trips schools with nested awards", async () => {
@@ -55,6 +57,7 @@ describe.each(DRIVERS)("NDT school-history store (%s)", (_driver, open) => {
     await saveNdtSchoolHistory(db, schools);
     expect(await readNdtSchoolHistory(db)).toEqual(schools);
     expect(await countNdtSchools(db)).toBe(2);
+    expect(await countNdtTeamResults(db)).toBe(2);
   });
 
   it("replaces prior rows on a second save", async () => {

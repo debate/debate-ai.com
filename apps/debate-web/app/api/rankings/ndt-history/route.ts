@@ -1,10 +1,12 @@
 /**
  * GET /api/rankings/ndt-history — every school's NDT history from D1
- * (`lib/rankings/ndt-school-history-store.ts`). When D1 is empty, one-shot
- * seeds from the committed snapshot (`/_data/ndt-school-history.json` via
- * ASSETS, or the package JSON in dev) so a post-migrate deploy still returns
- * data without a manual `db:seed:rankings:d1`. An empty result after that is
- * a 200 with `schools: []` (no 503 spam); only a hard D1 failure is 503.
+ * (`lib/rankings/ndt-school-history-store.ts`). When D1 is empty, or schools
+ * exist without any `ndt_team_results` (a partial seed that cannot build
+ * college all-time / GOAT), one-shot (re)seeds from the committed snapshot
+ * (`/_data/ndt-school-history.json` via ASSETS, or the package JSON in
+ * dev) so a post-migrate or incomplete deploy still returns data without a
+ * manual `db:seed:rankings:d1`. An empty result after that is a 200 with
+ * `schools: []` (no 503 spam); only a hard D1 failure is 503.
  */
 
 import { NextResponse } from "next/server";
