@@ -13,6 +13,7 @@ import {
   clearedNewVideoIds,
 } from "../src/state/videoNewBadgeDismissals";
 import {
+  markAllNewBadgesSeen,
   readVideoResultsPreferences,
   resetVideoResultsPreferences,
 } from "../src/state/videoResultsPreferences";
@@ -64,17 +65,19 @@ const SAMPLE_STATS = {
 };
 
 describe("LibraryResultsControls", () => {
-  it("clears visible new ids, hides a category, and resets", async () => {
+  it("clears visible new ids, stamps seen-through, hides a category, and resets", async () => {
     view = await mount(
       <TooltipProvider>
         <LibraryResultsControls visibleNewVideoIds={["vid-a", "vid-b"]} />
       </TooltipProvider>,
     );
 
+    const beforeClear = Date.now();
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
     await click(view.container.querySelector('[data-testid="clear-all-new"]')!);
     expect(clearedNewVideoIds().has("vid-a")).toBe(true);
     expect(clearedNewVideoIds().has("vid-b")).toBe(true);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBeGreaterThanOrEqual(beforeClear);
 
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
     await click(view.container.querySelector('[data-testid="hide-categories"]')!);
@@ -91,6 +94,14 @@ describe("LibraryResultsControls", () => {
     await click(view.container.querySelector('[data-testid="reset-results-defaults"]')!);
     expect(clearedNewVideoIds().size).toBe(0);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([]);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(0);
+  });
+
+  it("markAllNewBadgesSeen advances the watermark without clearing per-id dismissals", () => {
+    markAllNewBadgesSeen(1_700_000_000_000);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
+    markAllNewBadgesSeen(1_600_000_000_000);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
   });
 
   it("opens YouTube stats and Add to the library after Reset all hidden", async () => {

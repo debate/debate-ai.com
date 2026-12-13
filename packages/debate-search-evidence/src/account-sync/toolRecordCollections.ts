@@ -1029,8 +1029,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "debate-videos:results-preferences",
     idField: "id",
     // Library results controls (`@debate-ai/videos/src/state/videoResultsPreferences.ts`):
-    // which debate styles to hide from All Videos — one object, synced as a
-    // single `preferences` record.
+    // which debate styles to hide from All Videos, plus Clear-all-new's
+    // `newBadgesSeenThroughMs` watermark — one object, synced as a single
+    // `preferences` record.
     label: "Video Results Preferences",
     href: "/videos",
     section: "Videos",

@@ -15,6 +15,9 @@ describe("video-results-preferences-codec", () => {
     expect(decodeVideoResultsPreferences({ hiddenStyles: [2, 99, 3] })).toEqual([
       { id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, hiddenStyles: [2, 3] },
     ]);
+    expect(decodeVideoResultsPreferences({ newBadgesSeenThroughMs: 1_700_000_000_000 })).toEqual([
+      { id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, newBadgesSeenThroughMs: 1_700_000_000_000 },
+    ]);
     expect(decodeVideoResultsPreferences({})).toEqual([]);
   });
 
@@ -24,12 +27,31 @@ describe("video-results-preferences-codec", () => {
         { id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, hiddenStyles: [1, 4] },
       ]),
     ).toEqual({ hiddenStyles: [1, 4] });
+    expect(
+      encodeVideoResultsPreferences([
+        {
+          id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
+          hiddenStyles: [2],
+          newBadgesSeenThroughMs: 99,
+        },
+      ]),
+    ).toEqual({ hiddenStyles: [2], newBadgesSeenThroughMs: 99 });
     expect(encodeVideoResultsPreferences([])).toBeNull();
   });
 
-  it("merges preferring the remote hide set when present", () => {
+  it("merges preferring the remote hide set and the furthest seen-through", () => {
     expect(
       mergeVideoResultsPreferences({ hiddenStyles: [2] }, { hiddenStyles: [3] }),
     ).toEqual({ id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, hiddenStyles: [3] });
+    expect(
+      mergeVideoResultsPreferences(
+        { newBadgesSeenThroughMs: 100 },
+        { newBadgesSeenThroughMs: 50, hiddenStyles: [1] },
+      ),
+    ).toEqual({
+      id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
+      hiddenStyles: [1],
+      newBadgesSeenThroughMs: 100,
+    });
   });
 });
