@@ -286,10 +286,19 @@ typed result and `<group>-<href>` for a browse row), `isFavoriteShortcut`, and
 full" at `MAX_FAVORITE_TOOLS`). The toggle is `useFavoriteTools().toggleFavorite`,
 so it syncs to `user_settings.favorite_tools` like the header star.
 
+`/research` skips `ToolPageHeader`, so a section tool gets its header star
+elsewhere: `ResearchHub` looks the active tab up with `researchSectionTool`
+(`components/research/research-section-tool.ts`, the `ALL_TOOLS` entry whose
+href is `/research?section=<id>`) and passes a `FavoriteToolButton` as the
+`actions` of that tab's `HubSectionIntro`. Tabs that are no catalog tool get no
+star. Tests: `test/components/research/research-section-tool.test.ts` (every
+catalog section href maps to a real, starrable tab) and
+`cov-app-research-hub.test.tsx` (star follows the active tab).
+
 Known gaps:
 
-- A section tool has no header star: it opens a section of `/research`, which
-  skips `ToolPageHeader`, so the palette is the one place it can be starred.
+- Opening a section tool from its tab (rather than the palette) still records
+  only `/research` under Recent, not the section tool.
 - Any other query shape (a second param, a `tab=`) is still refused; a future
   catalog entry linked that way gets no star until `isValidToolHref` learns it,
   and `palette-favorites.test.ts` fails when a catalog href isn't starrable.

@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has no header star: it opens a section of
+`/research`, which skips `ToolPageHeader`, so the palette is the one place it can be starred". No product call: the
+star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
+and #2912 have merged; no PRs were open.)
+
+- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+      - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
+        Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
+        toggles the same `user_settings.favorite_tools` entry as the palette star.
+      - Scope: new `packages/debate-webview/src/components/research/research-section-tool.ts`
+        (`researchSectionHref`, `researchSectionTool`); `ResearchHub.tsx` passes a `FavoriteToolButton` as
+        `HubSectionIntro`'s `actions`; doc comments in `routes/research/page.tsx` and `FavoriteToolButton.tsx`.
+      - Non-goals: recording a section tool under Recent when its tab is opened from the tab strip (new Known gap);
+        stars on tabs that are no catalog tool; the Coach Workspace tab (hides its intro, no catalog entry); any
+        schema or `/api/settings` change.
+      - [x] Acceptance: each of the six tabs shows a star named for its tool, pressed when already a favorite; clicking
+            toggles `/research?section=<id>`; switching tabs moves the star; non-catalog tabs have none; every catalog
+            `?section=` href maps to a real, starrable workspace tab.
+      - [x] Tests: new `debate-webview/test/components/research/research-section-tool.test.ts` (5 cases);
+            `cov-app-research-hub.test.tsx` (4 new: star + toggle, pressed state, follows tab, none on other tabs).
+      - [x] Docs: `features/app-ui.mdx` (Star any tool), dev-docs `packages/debate-webview.mdx` (Known gap replaced).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
+            failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
+            tracked in the 2026-12-13 h entry.
+      - [ ] PR review (PR #2913).
+- [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
+      palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +40,7 @@ YouTube Start clips, speech redos), so this run takes the dev-docs Known gap "a 
 starred or recorded as recents, in the palette or in `user_settings`. No product call: the user-facing page already
 said "can't be starred yet". (Tracker sync: #2910 has merged; no PRs were open.)
 
-- [ ] **Section tools can be starred** (branch `claude/gifted-babbage-dwr05b`, PR #2912, started 2026-12-13)
+- [x] **Section tools can be starred** (branch `claude/gifted-babbage-dwr05b`, PR #2912, started 2026-12-13, merged 2026-12-13)
       - Goal: every `/tools` catalog entry, including the `?section=` ones, gets a palette star, lists under
         Favorites, syncs to `user_settings.favorite_tools`, and is recorded under Recent when opened from the palette.
       - Scope: `packages/debate-round/src/state/favoriteTools.ts` (`TOOL_HREF_PATTERN` takes one optional
@@ -28,7 +60,7 @@ said "can't be starred yet". (Tracker sync: #2910 has merged; no PRs were open.)
             `git submodule update --init`): 31931 passed, 1 failed (2462 files passed, 1 failed, 4 skipped) — the one
             failure is `history-wikipedia-summary.test.ts`, pre-existing on master and tracked in the 2026-12-13 h
             entry. No lint script.
-      - [ ] PR review (PR #2912).
+      - [x] PR review (PR #2912, merged).
 
 # Account data & tool integration (scheduled run, 2026-12-13 m, rebuttal redos download)
 
@@ -41,7 +73,7 @@ Rebuttal Redos board (`loadRedoBoard`) already shows that person — everything 
 next read). Both people by display name only; never ids, emails, the round key or the recording key. (Tracker sync:
 #2907 has merged; no PRs were open.)
 
-- [ ] **Rebuttal redos in the Practice Debates download** (branch `claude/gifted-babbage-g7wrwo`, PR #2910, started 2026-12-13)
+- [x] **Rebuttal redos in the Practice Debates download** (branch `claude/gifted-babbage-g7wrwo`, PR #2910, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
         (`?export=sql&key=rebuttalRedos`) hold every Rebuttal Redo they judge or were sent.
       - Scope: new `apps/debate-web/lib/saved-data/saved-rebuttal-redos.ts` (`exportOwnRebuttalRedoRows`,
@@ -62,7 +94,7 @@ next read). Both people by display name only; never ids, emails, the round key o
             `git submodule update --init`): 31914 passed, 1 failed (2462 files passed, 1 failed, 4 skipped) — the one
             failure is `history-wikipedia-summary.test.ts`, pre-existing on master and tracked in the 2026-12-13 h
             entry. No lint script.
-      - [ ] PR review (PR #2910).
+      - [x] PR review (PR #2910, merged).
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-13 l, decrypt-docx test timeouts)
