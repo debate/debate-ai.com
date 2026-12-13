@@ -2,14 +2,25 @@
 /**
  * Docs suggest-edit surface: reason-editor embed, Approve/Cancel at the
  * bottom, and Edit outline opening the DnD file-tree modal.
+ *
+ * NovelEditor's first paint (with `immediatelyRender={false}`) exposes
+ * `editor: null`. Toolbar / BubbleMenus must wait for a live editor — they
+ * call `editor.on(...)` without a null guard inside react-reason-editor.
  */
-import { act } from "react"
+import { act, useEffect, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SuggestEditsRoot } from "../components/guides/suggest-edits-context"
 import { SuggestEditsEditor } from "../components/guides/suggest-edits-editor"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+/**
+ * When set, mock NovelEditor stays at `editor: null` until this resolve is
+ * called — mirrors `immediatelyRender={false}` before the shell builds.
+ */
+let releaseEditor: (() => void) | null = null
+let holdEditorNull = false
 
 vi.mock("react-reason-editor/editor-kit", () => ({
   NovelEditor: ({
@@ -21,18 +32,30 @@ vi.mock("react-reason-editor/editor-kit", () => ({
       editor: { getHTML(): string } | null
       EditorSurface: (props: { className?: string }) => unknown
     }) => unknown
-  }) => (
-    <div data-testid="reason-editor">
-      {children({
-        editor: { getHTML: () => String(initialContent ?? "") },
-        EditorSurface: ({ className }: { className?: string }) => (
-          <div data-testid="editor-surface" className={className} />
-        ),
-      }) as never}
-    </div>
-  ),
+  }) => {
+    const [editor, setEditor] = useState<{ getHTML(): string } | null>(() =>
+      holdEditorNull ? null : { getHTML: () => String(initialContent ?? "") },
+    )
+    useEffect(() => {
+      if (!holdEditorNull) return
+      releaseEditor = () => setEditor({ getHTML: () => String(initialContent ?? "") })
+      return () => {
+        releaseEditor = null
+      }
+    }, [initialContent])
+    return (
+      <div data-testid="reason-editor">
+        {children({
+          editor,
+          EditorSurface: ({ className }: { className?: string }) => (
+            <div data-testid="editor-surface" className={className} />
+          ),
+        }) as never}
+      </div>
+    )
+  },
   RichTextToolbar: () => <div data-testid="rich-text-toolbar" />,
-  BubbleMenus: () => null,
+  BubbleMenus: () => <div data-testid="bubble-menus" />,
   buildExtensions: () => [],
   createDefaultConfig: () => ({}),
 }))
@@ -62,6 +85,8 @@ let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
+  holdEditorNull = false
+  releaseEditor = null
   container = document.createElement("div")
   document.body.append(container)
   root = createRoot(container)
@@ -78,6 +103,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  holdEditorNull = false
+  releaseEditor = null
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -124,5 +151,19 @@ describe("SuggestEditsEditor", () => {
     expect(document.querySelector("[data-docs-outline-modal]")).toBeTruthy()
     expect(document.querySelector("[data-testid='outline-file-tree']")).toBeTruthy()
     expect(document.querySelector("[data-testid='outline-file-tree']")!.textContent).toMatch(/Title/)
+  })
+
+  it("defers toolbar and bubble menus until NovelEditor's editor is live", async () => {
+    holdEditorNull = true
+    await mountEditor()
+    expect(container.querySelector("[data-testid='editor-surface']")).toBeTruthy()
+    expect(container.querySelector("[data-testid='rich-text-toolbar']")).toBeNull()
+    expect(container.querySelector("[data-testid='bubble-menus']")).toBeNull()
+
+    await act(async () => {
+      releaseEditor?.()
+    })
+    expect(container.querySelector("[data-testid='rich-text-toolbar']")).toBeTruthy()
+    expect(container.querySelector("[data-testid='bubble-menus']")).toBeTruthy()
   })
 })
