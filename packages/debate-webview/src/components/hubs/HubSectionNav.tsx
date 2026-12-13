@@ -117,8 +117,9 @@ export interface HubSectionNavProps<Id extends string> {
    */
   rows?: number
   /**
-   * Lay the tabs out under a small heading per {@link HubSection.group}, one
-   * group per line (default `false`). Tabs without a group fall under the
+   * Lay the tabs out as SiteFooter-style columns: one uppercase heading per
+   * {@link HubSection.group}, with the group's tabs stacked as muted text
+   * links underneath (default `false`). Tabs without a group fall under the
    * previous tab's group. Takes precedence over `rows`; the sections must
    * already be ordered so each group's tabs are contiguous.
    */
@@ -198,9 +199,16 @@ export function HubSectionNav<Id extends string>({
       <div
         role="tablist"
         aria-label={label}
-        className={cn(multiRow ? "flex flex-col gap-1" : "scrollbar-hide flex gap-1 overflow-x-auto")}
+        className={cn(
+          tabGroups
+            ? "grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:gap-x-8"
+            : multiRow
+              ? "flex flex-col gap-1"
+              : "scrollbar-hide flex gap-1 overflow-x-auto",
+        )}
       >
         {tabRows.map((row, rowIndex) => {
+          const groupLabel = tabGroups?.[rowIndex]?.label
           const tabs = row.map((section) => {
             const index = sections.indexOf(section)
             const selected = section.id === active
@@ -222,19 +230,34 @@ export function HubSectionNav<Id extends string>({
                 onClick={() => onChange(section.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  selected
-                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                    : "border-border bg-background text-foreground hover:bg-accent",
+                  tabGroups
+                    ? cn(
+                        "inline-flex w-full items-center gap-1.5 rounded-sm py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+                        selected
+                          ? "font-semibold text-foreground"
+                          : "font-normal text-muted-foreground hover:text-foreground",
+                      )
+                    : cn(
+                        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                          : "border-border bg-background text-foreground hover:bg-accent",
+                      ),
                 )}
               >
-                <Icon className="h-4 w-4" aria-hidden="true" />
+                <Icon className={cn("shrink-0", tabGroups ? "size-3.5" : "h-4 w-4")} aria-hidden="true" />
                 {section.label}
                 {showPanelCounts ? (
                   <span
                     className={cn(
                       "rounded-full px-1.5 text-[10px] tabular-nums",
-                      selected ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground",
+                      tabGroups
+                        ? selected
+                          ? "bg-muted text-muted-foreground"
+                          : "bg-transparent text-muted-foreground/80"
+                        : selected
+                          ? "bg-primary-foreground/20"
+                          : "bg-muted text-muted-foreground",
                     )}
                     aria-label={`${section.panels.length} panels`}
                   >
@@ -244,27 +267,25 @@ export function HubSectionNav<Id extends string>({
               </button>
             )
           })
-          const groupLabel = tabGroups?.[rowIndex]?.label
           if (tabGroups) {
             return (
-              <div
+              <nav
                 key={rowIndex}
-                role="presentation"
+                aria-label={groupLabel || label}
                 data-tab-group={groupLabel ?? ""}
-                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
+                data-testid={groupLabel ? `hub-tab-group-${groupLabel}` : "hub-tab-group"}
               >
                 {groupLabel ? (
-                  <span
-                    aria-hidden="true"
-                    className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:w-36"
-                  >
+                  <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-foreground">
                     {groupLabel}
-                  </span>
+                  </h2>
                 ) : null}
-                <div role="presentation" className="flex flex-wrap gap-1">
-                  {tabs}
-                </div>
-              </div>
+                <ul className="flex flex-col">
+                  {row.map((section, i) => (
+                    <li key={section.id}>{tabs[i]}</li>
+                  ))}
+                </ul>
+              </nav>
             )
           }
           return multiRow ? (
