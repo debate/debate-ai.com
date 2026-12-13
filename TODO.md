@@ -1,3 +1,42 @@
+# Account data & tool integration (scheduled run, 2026-12-13 h, judge hire requests download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the judge-hire half of the follow-up "rebuttal redos and judge hire requests (`judge_hire_requests`, organizer
+and judge) are still in no download", carried since the 2026-12-12 h run. The product call ("which fields are the
+caller's") is settled the way the practice challenges run settled its own: the file holds what the Judge Pool already
+shows both people (`listHiresFor`) — the caller's side, both people by display name (judges are listed by name and a
+request is a message between the two), tournament, weekend, offer, message, status, dates; never ids, emails or
+pictures. (Tracker sync: #2887 has merged; no PRs were open.)
+
+- [ ] **Judge hire requests in the Practice Debates download** (branch `claude/gifted-babbage-wgqlfj`, started 2026-12-13)
+      - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
+        (`?export=sql&key=judgeHireRequests`) hold every Judge Pool hire request they sent or received.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-judge-hires.ts` (`exportOwnJudgeHireRows`,
+        `exportOwnJudgeHires`, `isMissingJudgeHireTable`, `JUDGE_HIRE_REQUESTS_KEY`); `moreSavedWork.judgeHireRequests`
+        in Export all and `exportOwnPracticeDebates` (`PRACTICE_DEBATES_PARTS`); `exportOwnSqlTool` serves the key;
+        Restore skips it with a reason.
+      - Non-goals: rebuttal redos (student matched by email before they have an account — still a product call);
+        direct messages; restoring hire requests.
+      - [x] Acceptance: only requests the caller sent or received; `role` is their side; both people by name, a gone
+            account as "Deleted account" (as the page); no ids or emails; oldest first, capped, cut-off flagged; a
+            missing table reads as empty; same list in all three files; Restore skips it and leaves live rows alone.
+      - [x] Tests: new `saved-judge-hires.test.ts` (11 cases); `settings-saved-data-sql-export-route.test.ts` (route by
+            key), `settings-saved-data-practice-debates-export-route.test.ts`, `saved-data-items.test.ts` and
+            `storage-key-coverage.test.ts` updated for the new key.
+      - [x] Docs: `features/team-collaboration.mdx`, `features/app-ui.mdx`, dev-docs `database/app-schema.md` and
+            `packages/debate-webview.mdx` (shape, Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31881 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
+            failure is pre-existing on master (see follow-up below). No lint script.
+      - [ ] PR review.
+- [ ] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
+      fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
+      summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).
+      Either restore the section's place or update the test — the maintainer's call, since the edit was deliberate.
+- [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
+      an account) are still in no download.
+- [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
+
 # Account data & tool integration (scheduled run, 2026-12-13 g, referral program download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +47,7 @@ caller — code, link, credits earned, rewarded / pending friend *counts*, and t
 which friends. Referral credits land in the File Market wallet, so it rides in the `fileMarket` part. (Tracker sync:
 #2877, #2880, #2885 and #2886 have merged; no PRs were open.)
 
-- [ ] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, PR #2887, started 2026-12-13)
+- [x] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, PR #2887, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater's File Market download (and Download everything) also holds their Give $10, Get $10
         referral details.
       - Scope: `saved-file-market.ts` gains `readOwnReferral` and a `referral` field on `fileMarket` (`null` when there
@@ -25,7 +64,7 @@ which friends. Referral credits land in the File Market wallet, so it rides in t
             `packages/debate-webview.mdx` (Tool page downloads, Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` pass. `bun run coverage` (after
             `git submodule update --init`): 31870 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2887).
+      - [x] PR review (PR #2887, merged).
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-13 f, restore publication details)
@@ -250,6 +289,7 @@ has merged; #2875, open, owns topic sign-ups and squads; this run adds one key n
       - [x] Reviewed and merged (PR #2876).
 - [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
+      (Judge hire requests: taken by the 2026-12-13 h run; rebuttal redos carried there.)
 
 # Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
 

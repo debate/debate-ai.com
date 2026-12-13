@@ -94,4 +94,21 @@ describe("GET /api/settings/saved-data?export=sql", () => {
     expect(JSON.stringify(file)).not.toContain("Theirs");
     expect(JSON.stringify(file)).not.toContain("room-secret");
   });
+
+  it("downloads the Judge Pool hire requests the caller sent or received by key", async () => {
+    await db.insert(schema.user).values({ id: "user-3", name: "user-3", email: "user-3@example.com", createdAt: new Date(), updatedAt: new Date() });
+    await db.insert(schema.judgeHireRequests).values([
+      { id: "jh1", organizerId: "user-1", judgeId: "user-2", tournamentName: "Mine", weekend: "2027-01-09", offer: "$100" },
+      { id: "jh9", organizerId: "user-2", judgeId: "user-3", tournamentName: "Theirs", weekend: "2027-01-09" },
+    ]);
+    const res = await exportSql("judgeHireRequests");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="moreSavedWork-judgehirerequests-\d{4}-\d{2}-\d{2}\.json"$/);
+    const file = await res.json();
+    expect(file.moreSavedWork.judgeHireRequests).toEqual([
+      expect.objectContaining({ id: "jh1", role: "organizer", judge: "user-2", tournamentName: "Mine", offer: "$100", status: "pending" }),
+    ]);
+    expect(JSON.stringify(file)).not.toContain("Theirs");
+    expect(JSON.stringify(file)).not.toContain("@example.com");
+  });
 });

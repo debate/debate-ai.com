@@ -124,9 +124,14 @@ but **Export all** writes them as `moreSavedWork.practiceProfile` /
 `moreSavedWork.judgePoolListing` (a one-row list, or `[]`) and the per-table
 export serves each by that key (`lib/saved-data/saved-practice-listings.ts`):
 no `user_id`, JSON columns parsed (kept as text when they don't parse), past
-weekends kept. Known gaps: Restore skips both with a reason (they are edited on
-the board), and judge hire requests (`judge_hire_requests`, two accounts per
-row) are in no export. Each `tools` list entry (one `saved_tool_records`
+weekends kept. Judge hire requests (`judge_hire_requests`, two accounts per
+row) ride along as `moreSavedWork.judgeHireRequests` (Export all, the Practice
+Debates download, `?export=sql&key=judgeHireRequests`;
+`lib/saved-data/saved-judge-hires.ts`): every request the caller sent or
+received, oldest first and capped, as the Judge Pool shows it — `role`
+(`organizer` / `judge`), both people by display name only ("Deleted account"
+when gone), no ids or emails. Known gaps: Restore skips all three with a reason
+(they are edited on the board or answered in the Judge Pool). Each `tools` list entry (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
