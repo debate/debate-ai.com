@@ -837,7 +837,7 @@ Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,int
 
 ### site_feedback
 
-Messages sent from the **Feedback** button in the settings sidebar footer (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors (who must send an email); signed-in callers omit `email` and the route stores the account address. Optional screen recordings arrive as multipart `recording` and are stored in the `ROUND_RECORDINGS` R2 bucket under `site-feedback/` (see `lib/feedback/recording-storage.ts`); admins download them from `GET /api/admin/feedback/recording?id=…`. One submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
+Messages sent from the **Feedback** button in the settings sidebar footer or the site footer's legal row (`POST /api/feedback`), read and deleted on the admin page's Feedback tab (`/api/admin/feedback`). Open to signed-out visitors (who must send an email); signed-in callers omit `email` and the route stores the account address. Optional screen recordings arrive as multipart `recording` and are stored in the `ROUND_RECORDINGS` R2 bucket under `site-feedback/` (see `lib/feedback/recording-storage.ts`); admins download them from `GET /api/admin/feedback/recording?id=…`. One submission an hour per client address, account or email. Created on first use by `lib/feedback/store.ts` (not in `schema.ts`).
 
 | Column | Type | Null | Default | Purpose |
 | --- | --- | --- | --- | --- |
