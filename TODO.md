@@ -5,7 +5,7 @@ Takes the 2026-12-13 e follow-up "Restore could write a document's `publication`
 restorer runs". No product call is left: the rule is the one **Edit details** already applies (`saveFileMetadata`: you
 can only publish under a publisher you run). (Tracker sync: #2885 has merged; no PRs were open.)
 
-- [ ] **Restore publication details** (branch `claude/gifted-babbage-lapnf5`, started 2026-12-13)
+- [ ] **Restore publication details** (branch `claude/gifted-babbage-lapnf5`, PR #2886, started 2026-12-13)
       - Goal: restoring a documents download (or Download everything) brings each document's publication details back
         with it, so a debater's published files keep their research group, students, seasons, date and summary.
       - Scope: `saved-document-publications.ts` gains `restoreDocumentPublication` and `publisherSlugFromHref`;
@@ -21,7 +21,7 @@ can only publish under a publisher you run). (Tracker sync: #2885 has merged; no
       - [x] Docs: `features/research.mdx`, `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31866 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2886).
 - [ ] Follow-up: referral codes / referrals — still open, see the 2026-12-13 e run below.
 
 # Account data & tool integration (scheduled run, 2026-12-13 e, document publication details)
