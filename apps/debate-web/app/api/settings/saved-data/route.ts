@@ -8,6 +8,7 @@ import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
 import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
 import { exportOwnContacts } from "@/lib/saved-data/saved-contacts"
+import { exportOwnFileMarket } from "@/lib/saved-data/saved-file-market"
 
 /**
  * GET — per-kind counts of the signed-in user's work saved in SQL (documents,
@@ -52,6 +53,12 @@ import { exportOwnContacts } from "@/lib/saved-data/saved-contacts"
  *     requests, blocked, groups }, truncated, limitPerKind }`, Export all's
  *     `contacts` part; other accounts by name and email only). The Contacts
  *     header links here (`TOOL_EXPORT_MODES`). Restore never writes these back.
+ *     ?export=fileMarket — downloads the caller's file market wallet, its
+ *     ledger, the files they list and the files they bought (`{ exportedAt,
+ *     fileMarket: { wallet, transactions, listings, purchases }, truncated,
+ *     limitPerKind }`, Export all's `fileMarket` part; never buyers, ids or
+ *     file contents). The File market header links here
+ *     (`TOOL_EXPORT_MODES`). Restore never writes these back.
  *     ?export=practiceDebates — downloads everything Practice Debates keeps:
  *     drill sets, online debates (the caller's seat), topic-board notes, topic
  *     sign-ups and squads, rebuttal drills, the Practice Partners profile and challenges (as the
@@ -122,6 +129,12 @@ export async function GET(req: NextRequest) {
   }
   if (req.nextUrl.searchParams.get("export") === "contacts") {
     const file = await exportOwnContacts(db, userId, new Date(), EXPORT_MAX_ITEMS)
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "fileMarket") {
+    const file = await exportOwnFileMarket(db, userId, new Date(), EXPORT_MAX_ITEMS)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })

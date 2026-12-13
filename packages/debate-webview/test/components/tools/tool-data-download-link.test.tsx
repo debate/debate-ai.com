@@ -60,7 +60,7 @@ describe("ToolPageHeader Download link", () => {
 
   it("is absent for tools no single export covers, even signed in", async () => {
     signIn()
-    for (const href of ["/rank", "/research/market"]) {
+    for (const href of ["/rank"]) {
       expect(download(await mount(href)), href).toBeNull()
     }
   })
@@ -99,6 +99,14 @@ describe("ToolPageHeader Download link", () => {
     const link = download(await mount("/contacts", "Contacts"))
     expect(link).not.toBeNull()
     expect(link!.getAttribute("href")).toBe("/api/settings/saved-data?export=contacts")
+    expect(link!.hasAttribute("download")).toBe(true)
+  })
+
+  it("links the File Market page's own export mode", async () => {
+    signIn()
+    const link = download(await mount("/research/market", "File Market"))
+    expect(link).not.toBeNull()
+    expect(link!.getAttribute("href")).toBe("/api/settings/saved-data?export=fileMarket")
     expect(link!.hasAttribute("download")).toBe(true)
   })
 

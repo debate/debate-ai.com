@@ -364,6 +364,10 @@ const NOT_LOCAL_STORAGE = new Set([
   // in apps/debate-web/lib/saved-data/saved-contacts.ts): rows in the `contacts` / `user_blocks` / `contact_groups`
   // D1 tables, never written to the browser.
   "contacts",
+  // Export all / `?export=fileMarket` key for the caller's file market wallet, ledger, listings and purchases
+  // (`FILE_MARKET_KEY` in apps/debate-web/lib/saved-data/saved-file-market.ts): rows in the `wallets` /
+  // `wallet_transactions` / `file_listings` / `file_purchases` D1 tables, never written to the browser.
+  "fileMarket",
   // `moreSavedWork` keys for the caller's topic sign-ups and research squads (`TOPIC_SIGNUPS_KEY` / `TOPIC_SQUADS_KEY`
   // in apps/debate-web/lib/saved-data/saved-topic-signups.ts): rows in the `topic_signups` / `topic_squads` D1 tables.
   "topicSignups",

@@ -10,6 +10,7 @@ import { exportOwnPracticeChallengeRows, exportOwnPracticeChallenges, PRACTICE_C
 import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnNotificationRows, NOTIFICATIONS_KEY } from "./saved-notifications";
 import { CONTACTS_KEY, exportOwnContactRows } from "./saved-contacts";
+import { exportOwnFileMarketRows, FILE_MARKET_KEY } from "./saved-file-market";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnTopicBoardList, exportOwnTopicBoardRows, isTopicBoardKey, TOPIC_SIGNUPS_KEY, TOPIC_SQUADS_KEY } from "./saved-topic-signups";
 import { exportOwnSettings } from "./saved-data-settings";
@@ -509,6 +510,7 @@ export interface SavedDataArchive {
    * `predictions` holds the caller's Prediction Markets wallet and bets (`{ wallet, bets }`, `saved-predictions.ts`); Restore leaves them in the file.
    * `notifications` holds the caller's account notifications, oldest first (`saved-notifications.ts`); Restore leaves them in the file.
    * `contacts` holds the caller's contacts, pending requests, blocked accounts and contact groups (`{ contacts, requests, blocked, groups }`, `saved-contacts.ts`); Restore leaves them in the file.
+   * `fileMarket` holds the caller's file market wallet, ledger, listings and purchases (`{ wallet, transactions, listings, purchases }`, `saved-file-market.ts`); Restore leaves them in the file.
    */
   body: string;
 }
@@ -932,12 +934,17 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // `contacts: { contacts, requests, blocked, groups }`; Restore leaves them in the file.
   const people = await exportOwnContactRows(db, userId, maxPerKind);
   archive[CONTACTS_KEY] = people.contacts;
+  // The file market wallet, ledger, listings and purchases (`saved-file-market.ts`) ride along under
+  // `fileMarket: { wallet, transactions, listings, purchases }`; Restore leaves them in the file.
+  const market = await exportOwnFileMarketRows(db, userId, maxPerKind);
+  archive[FILE_MARKET_KEY] = market.fileMarket;
   archive.truncated = [
     ...truncated,
     ...(online.truncated ? [ONLINE_DEBATES_KEY] : []),
     ...(predictions.truncated ? [PREDICTIONS_KEY] : []),
     ...(notices.truncated ? [NOTIFICATIONS_KEY] : []),
     ...(people.truncated ? [CONTACTS_KEY] : []),
+    ...(market.truncated ? [FILE_MARKET_KEY] : []),
   ];
   archive.limitPerKind = maxPerKind;
   const tools = await exportOwnToolRecords(db, userId);
