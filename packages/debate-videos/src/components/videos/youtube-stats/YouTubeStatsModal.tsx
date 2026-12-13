@@ -34,12 +34,12 @@ export function YouTubeStatsModal({ stats, open, onOpenChange }: YouTubeStatsMod
         <Suspense
           fallback={
             <div className="flex h-48 items-center justify-center">
-              <DialogTitle className="sr-only">YouTube Channel Statistics</DialogTitle>
+              <DialogTitle className="sr-only">Top Channels Stats</DialogTitle>
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           }
         >
-          <DialogTitle className="sr-only">YouTube Channel Statistics</DialogTitle>
+          <DialogTitle className="sr-only">Top Channels Stats</DialogTitle>
           <YouTubeStatsCharts stats={stats} />
         </Suspense>
       </DialogContent>
