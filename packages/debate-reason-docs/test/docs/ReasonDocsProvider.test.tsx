@@ -365,6 +365,75 @@ describe("ReasonDocsProvider", () => {
     expect(calls.slice(before).filter((c) => c.method === "PUT")).toEqual([]);
   });
 
+  it("keeps the edits of files deleted elsewhere as copies to download", async () => {
+    await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/2", status: 404, respond: { error: "Document not found" } },
+    ]);
+    act(() => ctx.openDocument(3));
+    act(() => ctx.updateContent(3, "<p>child, edited</p>"));
+    act(() => ctx.updateTitle(2, "Renamed folder"));
+    expect(ctx.unsavedCopies).toEqual([]);
+
+    pagehide();
+    await flush();
+    // The folder has no body; the child edited under it does. Grandchild 4 was
+    // never edited here, so there is nothing of it to keep.
+    expect(ctx.documents.map((d) => d.id).sort()).toEqual([1, 5]);
+    expect(ctx.unsavedCopies).toEqual([{ id: 3, title: "Child", html: "<p>child, edited</p>" }]);
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await ctx.downloadUnsavedCopies();
+    });
+    expect(outcome).toEqual({ ok: true });
+    expect(engine.htmlToDocxBytes).toHaveBeenCalledWith("<p>child, edited</p>");
+    expect(anchorClicks).toEqual([{ href: "blob:fake", download: "Child.docx" }]);
+
+    engine.htmlToDocxBytes.mockRejectedValueOnce(new Error("bad html"));
+    await act(async () => {
+      outcome = await ctx.downloadUnsavedCopies();
+    });
+    expect(outcome).toEqual({ ok: false, error: "Your copy of Child could not be downloaded (bad html)." });
+
+    act(() => ctx.dismissSaveRefusal());
+    expect(ctx.saveRefusal).toBeNull();
+    expect(ctx.unsavedCopies).toEqual([]);
+  });
+
+  it("keeps a .cmir file's edit that was still waiting to be encoded when its save answered 404", async () => {
+    await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/5", status: 404, respond: { error: "Document not found" } },
+    ]);
+    act(() => ctx.openDocument(5));
+    act(() => ctx.updateContent(5, "<p>new brief</p>"));
+    act(() => ctx.updateTitle(5, "Brief v2.cmir"));
+    pagehide();
+    await flush();
+    expect(ctx.documents.some((d) => d.id === 5)).toBe(false);
+    expect(ctx.unsavedCopies).toEqual([{ id: 5, title: "Brief v2.cmir", html: "<p>new brief</p>" }]);
+    await act(async () => {
+      await ctx.downloadUnsavedCopies();
+    });
+    expect(anchorClicks.at(-1)!.download).toBe("Brief v2.docx");
+  });
+
+  it("drops the kept copies when a later refusal replaces the 404's line", async () => {
+    await mountLoaded([
+      { method: "PUT", match: "/api/doc/documents/1", status: 404, respond: { error: "Document not found" } },
+      { method: "PUT", match: "/api/doc/documents/3", status: 400, respond: { error: "No." } },
+    ]);
+    act(() => ctx.updateContent(1, "<p>aff, edited</p>"));
+    pagehide();
+    await flush();
+    expect(ctx.unsavedCopies).toHaveLength(1);
+
+    await act(async () => ctx.moveDocument(3, 99));
+    pagehide();
+    await flush();
+    expect(ctx.saveRefusal).toBe("That move wasn't saved: No. The file is back where it was.");
+    expect(ctx.unsavedCopies).toEqual([]);
+  });
+
   it("puts a refused second move back to the folder the first one saved", async () => {
     let n = 0;
     await mountLoaded([

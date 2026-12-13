@@ -1,3 +1,33 @@
+# Account data & tool integration (scheduled run, 2026-12-13 t, keep a deleted file's unsaved edit)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the REASON docs Known gap "the edit the 404 refused is dropped with the tab rather than offered as a download"
+(dev-docs `packages/debate-reason-docs.mdx`). It ranks as data integrity: a document saved to the account's
+`documents` table that was deleted on another device took the user's last typing with it. No product call: the gap
+named the fix. (Tracker sync: #2913 has merged; #2918, #2921, #2922 and #2923 (runs p-s) are open and touch none of
+these files.)
+
+- [ ] **A file deleted elsewhere keeps its unsaved edit as a download** (branch `claude/gifted-babbage-fhph56`, started 2026-12-13)
+      - Goal: when a save answers 404, the sidebar line that says the file was deleted elsewhere offers
+        **Download your unsaved copy**, a `.docx` of what this tab last had in it.
+      - Scope: `packages/debate-reason-docs/src/lib/reason-docs/save-refusal.ts` (`unsavedCopies`, `unsavedCopyLabel`);
+        `ReasonDocsProvider.tsx` (`unsavedCopies`, `downloadUnsavedCopies`; every other refusal line clears them);
+        `ReasonDocsSidebarPanels.tsx` (button in the refusal alert, failures on the download error line).
+      - Non-goals: keeping copies across a reload (IndexedDB); a copy for a file only renamed here; restoring the
+        file to the account (a new row would need its own call on folder and publication links); the other gaps in
+        that list (files already loaded that are deleted elsewhere leave only on the next save).
+      - [x] Acceptance: a 404 on a save keeps the newest editor HTML of every gone file this tab edited (folders,
+            unedited and blank files skipped; a `.cmir` edit still waiting on its encode included); the button
+            downloads one `.docx` per copy; a failed conversion shows its reason; dismissing the line or a later
+            refusal clears the copies; no button for other refusals.
+      - [x] Tests: `save-refusal.test.ts` (3 new), `ReasonDocsProvider.test.tsx` (3 new: folder + edited child,
+            pending `.cmir` encode, cleared by a later refusal), `sidebar-panels.test.tsx` (2 new).
+      - [x] Docs: `features/research.mdx` (My Files), dev-docs `packages/debate-reason-docs.mdx` (404 paragraph,
+            Known gap replaced).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [ ] `bun run coverage` (after `git submodule update --init`): running.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
