@@ -7,7 +7,7 @@ under Recent, so `user_settings.recent_tools` missed it unless it was launched f
 palette already records the section href; this records the same href when the tab opens. (Tracker sync: #2913 has
 merged; the one open PR, #2916, is a help-docs chrome change that does not touch these lines.)
 
-- [ ] **Section tools recorded under Recent when their tab opens** (branch `claude/gifted-babbage-wqrqgo`, started 2026-12-13)
+- [ ] **Section tools recorded under Recent when their tab opens** (branch `claude/gifted-babbage-wqrqgo`, PR #2918, started 2026-12-13)
       - Goal: a section tool opened from the tab strip, a link or `?section=` lands at the front of the palette's
         Recent and syncs to `user_settings.recent_tools`, like a tool page with a `ToolPageHeader`.
       - Scope: `packages/debate-webview/src/components/research/ResearchHub.tsx` calls
@@ -24,7 +24,7 @@ merged; the one open PR, #2916, is a help-docs chrome change that does not touch
       - [x] `bun run coverage` (after `git submodule update --init`): 31960 passed, 2 failed (2464 files passed, 2
             failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
             (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
-      - [ ] PR review.
+      - [ ] PR review (PR #2918).
 - [ ] Follow-up: `debate-rankings/test/package-exports.test.ts` fails on master since #2914 — `package.json`
       `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats(.tsx)` and
       `./src/leaderboard/profile/roundReportArgs(.ts)`. Adding those four entries should turn it green.
