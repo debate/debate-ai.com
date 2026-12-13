@@ -17,6 +17,7 @@ import { cn } from "../../ui/lib/utils"
 import { CardContentViewer } from "./CardContentViewer"
 import { SourceArticlePanel } from "./SourceArticlePanel"
 import { SourceUrlStatusIcon } from "./SourceUrlStatusIcon"
+import { getSharedCitesPageTools } from "./shared-cites-page-tools"
 import { findCardSourceUrl } from "../../lib/card-source-url"
 import type { SearchResult } from "../../types"
 
@@ -69,6 +70,9 @@ export function MobileCardView({
 }: MobileCardViewProps) {
   const [tab, setTab] = useState<TabId>("quote")
   const sourceUrl = findCardSourceUrl(result)
+  const tools = getSharedCitesPageTools()
+  /** Prefer fumadocs MDX page layout when host tools are bound; else card UI. */
+  const quoteLayout = tools?.Viewer ? "page" : "card"
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background" data-testid="mobile-card-view">
@@ -109,11 +113,13 @@ export function MobileCardView({
       >
         {tab === "quote" && (
           <CardContentViewer
+            layout={quoteLayout}
             selectedResult={result}
             viewMode={viewMode}
             setViewMode={setViewMode}
             wordCount={result.word_count || 0}
             showSourceControls={false}
+            showTitle={quoteLayout === "card"}
           />
         )}
 

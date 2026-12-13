@@ -1,12 +1,11 @@
 /**
  * @fileoverview Root component for the CARD (Crowdsourced Annotated Research for Debates) search interface.
  *
- * Composes the full search experience from four sub-modules:
+ * Composes the full search experience from:
  * - {@link useSearchState} — search term, filters, sorting, API fetching, and result selection
- * - {@link useAiAnalysis} — AI prompt, generation, and clipboard actions
- * - {@link DesktopLayout} — three-panel layout (search | card page | actions)
+ * - {@link useAiAnalysis} — AI summary for the mobile card tab
+ * - {@link DesktopLayout} — two-panel layout (search | fumadocs MDX page)
  * - {@link MobileCardView} — below `md`, one card with Quote / AI summary / Full page tabs
- * - {@link FloatingActions} — FAB to reopen the collapsed actions rail (desktop)
  *
  * Below `md` the result list is the default screen; tapping a card replaces it
  * with that card, and Back returns to the list.
@@ -23,7 +22,6 @@ import { ResearchSearchSidebar } from "./ResearchSearchSidebar"
 import { useSearchState } from "../../hooks/useSearchState"
 import { useAiAnalysis } from "../../hooks/useAiAnalysis"
 import { DesktopLayout } from "../../layout/DesktopLayout"
-import { FloatingActions } from "../../layout/FloatingActions"
 
 /**
  * Top-level search interface that wires together hooks and layout components.
@@ -41,9 +39,6 @@ export function SearchInterface() {
 
   /** Whether the mobile layout shows the opened card rather than the list. */
   const [mobileCardOpen, setMobileCardOpen] = useState(false)
-  // The AI Analysis panel starts open on desktop: selecting a card fills it
-  // with that card's saved find-flaws-and-extensions analysis.
-  const [isAiCollapsed, setIsAiCollapsed] = useState(false)
 
   /**
    * Wraps {@link search.selectResult} to also open the card on mobile, so a tap
@@ -60,7 +55,7 @@ export function SearchInterface() {
 
   return (
     <div className="h-full min-h-0 flex-1 flex flex-col relative overflow-hidden">
-      {/* Desktop resizable three-panel layout (hidden below md) */}
+      {/* Desktop resizable two-panel layout (hidden below md) */}
       <DesktopLayout
         searchTerm={search.searchTerm}
         setSearchTerm={search.setSearchTerm}
@@ -77,15 +72,6 @@ export function SearchInterface() {
         selectedResult={search.selectedResult}
         viewMode={viewMode}
         setViewMode={setViewMode}
-        isAiAnalysisSidebarCollapsed={isAiCollapsed}
-        onCollapseAi={() => setIsAiCollapsed(true)}
-        onCloseAi={() => {}}
-        customPrompt={ai.customPrompt}
-        setCustomPrompt={ai.setCustomPrompt}
-        aiResult={ai.aiResult}
-        generating={ai.generating}
-        handleGenerate={ai.handleGenerate}
-        handleCopy={ai.handleCopy}
       />
 
       {/* Mobile: the result list is the default screen; a tapped card replaces it. */}
@@ -117,15 +103,6 @@ export function SearchInterface() {
           />
         )}
       </div>
-
-      {/* Floating action buttons */}
-      <FloatingActions
-        isAiCollapsed={isAiCollapsed}
-        onOpenAi={() => {
-          setIsAiCollapsed(false)
-        }}
-      />
-
     </div>
   )
 }
