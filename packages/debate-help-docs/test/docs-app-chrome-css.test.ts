@@ -14,28 +14,32 @@ describe("docs.css app chrome", () => {
     expect(css).toMatch(/display:\s*flex\s*!important/)
   })
 
-  it("parks the MDX controls in the right TOC sidebar above the outline", () => {
+  it("keeps the MDX controls in one sticky topbar spanning article + TOC", () => {
     expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)/)
-    expect(css).toMatch(/"sidebar sidebar main header \."/)
+    expect(css).toMatch(/"sidebar sidebar header header \."/)
     expect(css).toMatch(/"sidebar sidebar main toc \."/)
-    expect(css).toMatch(/--fd-header-height:\s*6\.75rem/)
+    expect(css).toMatch(/--fd-header-height:\s*4\.75rem/)
     expect(css).toMatch(/\.docs-header-toolbar\s*\{/)
     expect(css).toMatch(/min-width:\s*3\.35rem/)
     expect(css).toMatch(/padding:\s*0\.4rem 0\.55rem 0\.35rem/)
   })
 
-  it("lays MDX controls in exactly two rows in the right sidebar", () => {
-    expect(css).toMatch(/grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/)
-    expect(css).toMatch(/grid-template-rows:\s*repeat\(2,\s*auto\)/)
+  it("lays MDX controls in one horizontal topbar row (not a 5×2 TOC grid)", () => {
     expect(css).toMatch(/\.docs-page-tools-stack\s*>\s*\.docs-header-toolbar/)
+    expect(css).toMatch(
+      /\.docs-page-tools-stack\s*>\s*\.docs-header-toolbar\s*\{[\s\S]*?flex-wrap:\s*nowrap/,
+    )
     expect(css).toMatch(/#docs-header-toolbar[\s\S]*?display:\s*contents/)
     expect(css).toMatch(/#docs-header-toolbar\s*>\s*\.docs-header-toolbar[\s\S]*?display:\s*contents/)
+    expect(css).not.toMatch(/grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/)
+    expect(css).not.toMatch(/grid-template-rows:\s*repeat\(2,\s*auto\)/)
   })
 
-  it("opens page-tool panels as a full sidebar under the topbar button grid", () => {
+  it("opens page-tool panels as a full sidebar under the topbar button row", () => {
     expect(css).toMatch(/\.docs-tools-sidebar-panel/)
     expect(css).toMatch(/data-docs-tools-sidebar-panel/)
-    expect(css).toMatch(/grid-row:\s*1\s*\/\s*-1/)
+    expect(css).toMatch(/grid-area:\s*tools/)
+    expect(css).toMatch(/"sidebar sidebar main tools \."/)
     expect(css).toMatch(
       /\.docs-tools-sidebar-panel\s*\{[\s\S]*?height:\s*100%[\s\S]*?max-height:\s*none/,
     )
