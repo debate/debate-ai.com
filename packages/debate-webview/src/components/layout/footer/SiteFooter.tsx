@@ -15,9 +15,10 @@
  * destinations are the dock icons themselves, not a restated catalog. The
  * brand block also carries, under the slogan, one row of icon buttons for the
  * site and community links and then the copyright with a row of labelled
- * links (each with a Lucide icon): Terms, Privacy, Docs and Support. The
- * column fills the space beside the taller link columns. There is no bottom
- * bar.
+ * links (each with a Lucide icon): Terms, Privacy, Docs, Support and
+ * Feedback. Feedback opens the same {@link FeedbackDialog} the settings
+ * sidebar footer uses (not a mailto). The column fills the space beside the
+ * taller link columns. There is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -42,6 +43,7 @@
  * @module components/layout/footer/SiteFooter
  */
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -50,6 +52,7 @@ import {
   Library,
   LockKeyhole,
   Mail,
+  MessageSquareText,
   ScrollText,
 } from "lucide-react";
 import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
@@ -67,6 +70,7 @@ import {
 
 import { DebateAiLogo } from "@debate-ai/icons/brand";
 import { APP_EMAIL, APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site";
+import { FeedbackDialog } from "../../settings/FeedbackDialog";
 
 interface FooterSectionLink {
   /** In-app path, or an absolute URL for an outside site. */
@@ -143,7 +147,9 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
 /**
  * The labelled links printed after the copyright: Terms of Service and Privacy
  * Policy (same glyphs as `FOOTER_LINKS`), then the docs features index and the
- * support inbox. `/docs/features` needs a real page load (no app shell).
+ * support inbox. Feedback is not in this list — it is a button that opens
+ * {@link FeedbackDialog}, the same form as the settings sidebar footer.
+ * `/docs/features` needs a real page load (no app shell).
  */
 const LEGAL_LINKS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms", icon: ScrollText },
@@ -157,6 +163,9 @@ const LEGAL_LINKS: FooterSectionLink[] = [
  * One small size, one muted color, one regular weight.
  */
 const FINE_PRINT_CLASS = "text-xs font-normal text-muted-foreground";
+
+/** Fine-print class shared by legal `<a>`s (via {@link FooterRow}) and the Feedback button. */
+const LEGAL_LINK_CLASS = `inline-flex items-center gap-1.5 rounded-sm py-1 ${FINE_PRINT_CLASS} transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none`;
 
 /**
  * The footer's three link columns, laid out the way the sidebar is: Debates
@@ -252,6 +261,8 @@ function FooterRow({
  * @returns The footer element: brand block (wordmark, slogan, icons, copyright, legal links) and link columns.
  */
 export function SiteFooter() {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
       <div className="mx-auto max-w-6xl pl-4 pr-8 py-6 sm:pl-6 sm:pr-12">
@@ -289,8 +300,19 @@ export function SiteFooter() {
                       <FooterRow {...link} finePrint />
                     </li>
                   ))}
+                  <li>
+                    <button
+                      type="button"
+                      className={LEGAL_LINK_CLASS}
+                      onClick={() => setFeedbackOpen(true)}
+                    >
+                      <MessageSquareText aria-hidden="true" className="size-3 shrink-0" />
+                      Feedback
+                    </button>
+                  </li>
                 </ul>
               </nav>
+              <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
             </div>
           </div>
 

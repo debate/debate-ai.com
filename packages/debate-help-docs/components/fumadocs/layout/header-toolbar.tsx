@@ -1,9 +1,10 @@
 'use client';
 /**
  * @file header-toolbar.tsx
- * @description The docs page toolbar (Copy, Ask AI, the Synergy Slayer tools,
- * Info, Flow chart), shown in the docs header right after the Search button.
- * The page puts its Navigation menu (`page-navigation-menu.tsx`) first.
+ * @description The docs page toolbar (Navigation, Ask AI, Edit / Synergy tools,
+ * Info, then Appearance), shown in the docs header right after the Search
+ * button. The page puts its Navigation menu (`page-navigation-menu.tsx`) first
+ * and Appearance last (after Info) via `ThemesToolbarButton`.
  *
  * The buttons belong to the page (they need its Markdown URL, title, stats),
  * but the header belongs to the layout. So the layout's search slot,
@@ -15,8 +16,9 @@
  *
  * On wide docs pages with an "On this page" column, `styles/docs.css` parks
  * `#nd-subnav` in that right sidebar across the two grid rows above `#nd-toc`
- * and lays Search + page tools + Appearance in exactly two rows, so the
- * tools stay sticky above the outline and never float over the article.
+ * and lays Search + page tools (including Appearance after Info) in exactly
+ * two rows, so the tools stay sticky above the outline and never float over
+ * the article.
  *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
@@ -51,12 +53,14 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
 /**
  * The layout's `searchTrigger.full` slot: a Search button styled like the
  * toolbar's buttons (icon over a label, named again with its hotkey in a
- * tooltip), then the toolbar's spot, then the Appearance menu, so Appearance
- * sits in the same button group. Open tool panels (Marks, Ask AI, …) fill
- * `#docs-tools-sidebar` under that button grid. On xl with a TOC, `docs.css`
- * flattens the toolbar root (via `display: contents` on the portal host) into
- * a 5×2 grid in the right sidebar. Like fumadocs' own search box it shows
- * from `md` up; below that the header keeps its icons (`SearchWithThemesIcon`).
+ * tooltip), then the toolbar's spot. Appearance is a page-toolbar item after
+ * Info (`ThemesToolbarButton` in `HeaderToolbar`), so it portals with the
+ * other tools instead of sitting as a separate layout-slot control. Open tool
+ * panels (Marks, Ask AI, …) fill `#docs-tools-sidebar` under that button grid.
+ * On xl with a TOC, `docs.css` flattens the toolbar root (via `display: contents`
+ * on the portal host) into a 5×2 grid in the right sidebar. Like fumadocs' own
+ * search box it shows from `md` up; below that the header keeps its icons
+ * (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
@@ -84,7 +88,6 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
           </ToolbarItem>
         )}
         <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-wrap items-center gap-1.5 max-lg:hidden" />
-        <ThemesToolbarButton />
       </div>
       {/* lg+: page tools portal here; below lg the inline HeaderToolbar owns the host. */}
       <DocsToolsSidebarHost className="max-lg:hidden" />
@@ -92,8 +95,12 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
   );
 }
 
-/** The Appearance menu as one more toolbar button, from `md` up (the narrow header has `SearchWithThemesIcon`). */
-function ThemesToolbarButton() {
+/**
+ * Appearance as one more page-toolbar button (after Info). From `md` up the
+ * narrow header still uses `SearchWithThemesIcon` when the page toolbar is
+ * not mounted (welcome / developer docs via `SearchWithThemesSlot`).
+ */
+export function ThemesToolbarButton() {
   const [open, setOpen] = useState(false);
   return (
     <ToolbarItem label="Appearance" tip="Zoom, fonts, light/dark and color themes" suppressTip={open}>

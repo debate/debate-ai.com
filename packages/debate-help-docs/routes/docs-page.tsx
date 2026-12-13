@@ -21,7 +21,7 @@ import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
 import { InlinePageToc } from '../components/fumadocs/layout/inline-page-toc';
 import { hasInlineToc } from '../lib/fumadocs/inline-toc';
-import { HeaderToolbar, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
+import { HeaderToolbar, ThemesToolbarButton, ToolbarItem } from '../components/fumadocs/layout/header-toolbar';
 import { PageNavigationMenu } from '../components/fumadocs/layout/page-navigation-menu';
 import { PageInfoButton } from '../components/guides/page-info';
 import { SentenceSelect } from '../components/guides/sentence-select';
@@ -285,6 +285,8 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             <ToolbarItem label="Info">
               <PageInfoButton stats={stats} lastUpdated={lastUpdated} showHighlights={synergySlayer} />
             </ToolbarItem>
+            {/* After Info in the page tools group (not a separate layout-slot pill). */}
+            <ThemesToolbarButton />
           </HeaderToolbar>
 
           {/* Argument Overviews pages are long: list their sections up front, in the body. */}

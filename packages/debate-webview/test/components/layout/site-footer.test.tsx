@@ -5,7 +5,7 @@
  * tear the app down and lose the sidebar and the persistent player).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   FOOTER_LINKS,
@@ -15,6 +15,13 @@ import {
 } from "@debate-ai/videos";
 
 import { APP_EMAIL } from "../../../src/lib/config/site";
+
+vi.mock("../../../src/components/settings/FeedbackDialog", () => ({
+  FeedbackDialog: ({ open }: { open: boolean }) => (
+    <div data-testid="feedback-dialog" data-open={String(open)} />
+  ),
+}));
+
 import { SiteFooter } from "../../../src/components/layout/footer/SiteFooter";
 
 /** Static markup escapes `&`, as in a title that carries one. */
@@ -73,7 +80,7 @@ describe("SiteFooter", () => {
       ["Forums", "/news"],
       ["Lectures", "/lectures"],
       ["AI Journal", "/journal"],
-      ["Learning Resources", "/docs/debate-basics/debate-resource-links"],
+      ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
       ["Help Guide", "/docs/features/app-ui"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
@@ -135,8 +142,10 @@ describe("SiteFooter", () => {
     expect(copyright?.[1]).toBe(fine);
 
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
-    const classes = [...legal.matchAll(/<a [^>]*class="([^"]*)"/g)].map((match) => match[1] ?? "");
-    expect(classes).toHaveLength(4);
+    const classes = [
+      ...legal.matchAll(/<(?:a|button) [^>]*class="([^"]*)"/g),
+    ].map((match) => match[1] ?? "");
+    expect(classes).toHaveLength(5);
     for (const className of classes) {
       expect(className).toContain("text-xs");
       expect(className).toContain("font-normal");
@@ -149,6 +158,7 @@ describe("SiteFooter", () => {
     expect(legal).toContain('href="/legal/privacy"');
     expect(legal).toContain('href="/docs/features"');
     expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
+    expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
   });
 
   it("reaches every external/legal footer link the dock menu does", () => {
@@ -231,7 +241,7 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("sm:justify-between");
   });
 
-  it("prints Terms, Privacy, Docs, then Support after the copyright, and Support is a mailto link", () => {
+  it("prints Terms, Privacy, Docs, Support, then Feedback after the copyright", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const at = (needle: string) => legal.indexOf(needle);
     const order = [
@@ -239,11 +249,16 @@ describe("SiteFooter", () => {
       at(">Privacy</a>"),
       at('href="/docs/features"'),
       at(`href="mailto:${APP_EMAIL}"`),
+      at(">Feedback</button>"),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
     expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>[\s\S]*Support<\/a>/);
     expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
+    // Feedback opens FeedbackDialog (same form as Settings), not a mailto/Discord href.
+    expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
+    expect(html).toContain('data-testid="feedback-dialog"');
+    expect(html).toContain('data-open="false"');
     expect(legal).not.toContain(">Email<");
     expect(html).not.toContain(">Email<");
   });
