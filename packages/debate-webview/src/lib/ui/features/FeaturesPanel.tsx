@@ -33,7 +33,6 @@ import {
   Dumbbell,
   ExternalLink,
   FileText,
-  LayoutGrid,
   Library,
   Play,
   Radar,
@@ -116,7 +115,6 @@ import {
  * destination.
  */
 const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string }>> = {
-  workspaces: LayoutGrid,
   evidence: Library,
   collaboration: Users,
   round: Table2,
@@ -125,7 +123,7 @@ const CATEGORY_ICONS: Record<FeatureCategory, ComponentType<{ className?: string
   documents: FileText,
 };
 
-/** Slug of the CARDS tab, which sits ahead of the feature categories. */
+/** Slug of the Mission & Overview tab, which sits ahead of the feature categories. */
 const CARDS_TAB = "cards";
 
 /**
@@ -196,9 +194,9 @@ function DocumentsFolder() {
 
 /**
  * Practice & Coaching tab callout: Alternatives / rebuttal-redos thumbnail +
- * caption. Kept out of `APP_FEATURES` because `/videos` is already the Core
- * Workspaces Video Archive card (hrefs must stay unique). Rendered only while
- * that tab is selected — other catalog tabs must not show it.
+ * caption. Kept out of `APP_FEATURES` so the catalog's unique-route rule is
+ * free to list other `/videos` destinations later. Rendered only while that
+ * tab is selected — other catalog tabs must not show it.
  */
 function PracticeOutcomesPromo() {
   return (
@@ -576,7 +574,7 @@ export interface FeaturesPanelProps {
   /** Catalog to render; defaults to every feature in the app. */
   entries?: FeatureEntry[];
   /**
-   * Whether the CARDS overview is the first tab (and the landing tab). Defaults
+   * Whether Mission & Overview is the first tab (and the landing tab). Defaults
    * to `true`; pass `false` to render the feature categories alone.
    */
   cards?: boolean;
@@ -754,13 +752,13 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
     [entries, query],
   );
 
-  // One tab is shown at a time. The CARDS tab comes first and is the landing
-  // tab; the feature categories follow in catalog order, starting with Core
-  // Workspaces. A `#<category>` hash (the old jump-row links) picks its tab
-  // instead, and `#cards` / `#cards-vision` picks CARDS. Typing a search while
-  // CARDS is only the default lands on the first category that still matches;
-  // when a search empties the selected category, the first category that still
-  // has matches is shown rather than an empty panel.
+  // One tab is shown at a time. Mission & Overview comes first and is the
+  // landing tab; the feature categories follow in catalog order. A
+  // `#<category>` hash (the old jump-row links) picks its tab instead, and
+  // `#cards` / `#cards-vision` picks Mission & Overview. Typing a search while
+  // Mission & Overview is only the default lands on the first category that
+  // still matches; when a search empties the selected category, the first
+  // category that still has matches is shown rather than an empty panel.
   const [activeCategory, setActiveCategory] = useState<FeatureCategory | typeof CARDS_TAB | null>(null);
   const requestedTab = activeCategory ?? (cardsEnabled && !query.trim() ? CARDS_TAB : null);
   const showCards = cardsEnabled && requestedTab === CARDS_TAB;
@@ -774,7 +772,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
       ? [
           {
             key: CARDS_TAB as FeatureCategory | typeof CARDS_TAB,
-            label: "CARDS",
+            label: "Mission & Overview",
             count: CARDS_VISION.length,
             Icon: Sparkles as ComponentType<{ className?: string }>,
             selected: showCards,
@@ -1162,7 +1160,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             id="cards-vision"
             role={tabCount > 1 ? "tabpanel" : undefined}
             aria-labelledby={tabCount > 1 ? `features-tab-${CARDS_TAB}` : undefined}
-            aria-label={tabCount > 1 ? undefined : "CARDS vision"}
+            aria-label={tabCount > 1 ? undefined : "Mission & Overview"}
             data-testid={`features-tabpanel-${CARDS_TAB}`}
             className="scroll-mt-20"
           >
