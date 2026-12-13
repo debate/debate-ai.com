@@ -1,3 +1,42 @@
+# Account data & tool integration (scheduled run, 2026-12-13 c, file market download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the 2026-12-13 b / 2026-12-12 f follow-up "the file market (`wallets`, purchases, listings) is the last SQL tool
+page with no header download". The product call ("what of a sale belongs to the buyer") is settled the way the
+contacts and practice challenges runs settled theirs: the file holds what the market already shows the caller. A
+seller gets their listings (title, price, on sale, sales count, dates) but never who bought; a buyer gets their
+purchases (title, seller display name, price paid, date); ledger lines carry kind, amount, date and listing title, never
+`ref` (a Stripe session id or the buyer's account id). File contents stay out (the seller's own document, the buyer's
+saved copy, both in the documents download). (Tracker sync: #2877 has merged; no PRs were open.)
+
+- [ ] **File market download** (branch `claude/gifted-babbage-4lsn7k`, started 2026-12-13)
+      - Goal: a signed-in debater can download their file market wallet, its ledger, the files they sell and the files
+        they bought from the File Market header, and Download everything carries the same part.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-file-market.ts` (`exportOwnFileMarketRows`,
+        `exportOwnFileMarket`, `hasFileMarketData`, `FILE_MARKET_KEY`): `{ wallet, transactions, listings, purchases }`,
+        each list oldest first and capped (a cut-off list flags `fileMarket`), a missing table reads as nothing saved.
+        `GET /api/settings/saved-data?export=fileMarket`; Export all's top-level `fileMarket`; Restore says balances and
+        purchases stay in the file. `TOOL_EXPORT_MODES` links `/research/market`.
+      - Non-goals: research publishers and subscriptions; referral codes/referrals; restoring money or purchases; direct
+        messages (still a product call).
+      - [x] Acceptance: signed in, the File Market header links `?export=fileMarket` as a `download`; the file holds
+            only the caller's wallet, ledger, listings and purchases (never buyers, ids, emails, pictures, `ref` or file
+            contents); someone who never used the market gets `wallet: null` and empty lists; a cut-off list is flagged;
+            signed out, 401; Restore says the part stays in the file.
+      - [x] Tests: new `saved-file-market.test.ts` (8), new `settings-saved-data-file-market-export-route.test.ts` (3);
+            `tool-data-export.test.ts` and `tool-data-download-link.test.tsx` (1 new each, `/research/market` dropped from
+            the "no download" lists), `storage-key-coverage.test.ts` (`fileMarket` as `NOT_LOCAL_STORAGE`). The
+            predictions route test's `TOOL_EXPORT_MODES` case now covers `/research/market` too.
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), `features/research.mdx` (File Market), dev-docs
+            `packages/debate-webview.mdx` ("Tool page downloads", Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script is configured.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31841 passed, 0 failed (2456 files passed, 4
+            skipped).
+      - [ ] PR review.
+- [ ] Follow-up: research publishers (`research_publishers` and their subscriptions) and referral codes / referrals are
+      SQL rows linked to the account in no download; each needs a call on what of a subscription is the subscriber's.
+- [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
+
 # Account data & tool integration (scheduled run, 2026-12-13 b, contacts download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
