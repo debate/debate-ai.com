@@ -69,6 +69,10 @@ describe("toolDataExportHref", () => {
     expect(toolDataExportHref("/contacts", "Contacts")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=contacts`)
   })
 
+  it("exports the file market wallet, ledger, listings and purchases through their own export mode", () => {
+    expect(toolDataExportHref("/research/market", "File Market")).toBe(`${SAVED_DATA_EXPORT_PATH}?export=fileMarket`)
+  })
+
   it("exports everything Practice Debates keeps through its own export mode, on every tab", () => {
     for (const href of ["/practice/debates", "/practice/debates?section=drills", "/practice/debates?section=topics"]) {
       expect(toolDataExportHref(href, "Practice Debates"), href).toBe(`${SAVED_DATA_EXPORT_PATH}?export=practiceDebates`)
@@ -84,7 +88,7 @@ describe("toolDataExportHref", () => {
   })
 
   it("offers nothing for an unmapped SQL tool, a derived page or an unknown route", () => {
-    for (const href of ["/research/market", "/rank", "/news", "/not-a-tool"]) {
+    for (const href of ["/rank", "/news", "/not-a-tool"]) {
       expect(toolDataExportHref(href, "x"), href).toBeNull()
     }
   })

@@ -36,14 +36,6 @@ const GEAR: {
       "A backlit Bluetooth keyboard with a built-in trackpad and USB-C charging. It pairs directly with your phone, no dongle needed, and the trackpad lets you move around the round workspace without touching the screen.",
   },
   {
-    name: "LISEN 60W USB-C to USB-C Cable (5-Pack)",
-    role: "Fast-charging cables for phone & keyboard",
-    href: "https://amzn.to/4d4CMEu",
-    image: "https://i.imgur.com/NloJILx.jpeg",
-    blurb:
-      "A five-pack of 60W USB-C cables in lengths from 3.3 ft to 10 ft, enough to charge a phone and keyboard and still reach an outlet while the phone is mounted. The braided design holds up to being packed and unpacked.",
-  },
-  {
     name: "Anker 20,000mAh Power Bank",
     role: "Keep the phone alive all day",
     href: "https://amzn.to/4ryVFW3",
@@ -108,6 +100,14 @@ const GEAR: {
     image: "https://i.imgur.com/SdbNFAx.jpeg",
     blurb:
       "A 25,000 mAh power bank that can deliver up to 145W — enough to top up a laptop as well as a phone and keyboard on long tournament days. CCC certified, with USB-C PD output so one pack covers the whole laptop-less kit when outlets are scarce.",
+  },
+  {
+    name: "LISEN 60W USB-C to USB-C Cable (5-Pack)",
+    role: "Fast-charging cables for phone & keyboard",
+    href: "https://amzn.to/4d4CMEu",
+    image: "https://i.imgur.com/NloJILx.jpeg",
+    blurb:
+      "A five-pack of 60W USB-C cables in lengths from 3.3 ft to 10 ft, enough to charge a phone and keyboard and still reach an outlet while the phone is mounted. The braided design holds up to being packed and unpacked.",
   },
 ]
 

@@ -156,6 +156,7 @@ import { isTopicBoardKey, TOPIC_BOARD_LABELS } from "./saved-topic-signups";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
 import { CONTACTS_KEY, hasContactData } from "./saved-contacts";
+import { FILE_MARKET_KEY, hasFileMarketData } from "./saved-file-market";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -268,6 +269,10 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
     // Contacts, requests, blocks and groups (`contacts`, `saved-contacts.ts`) are exported but never written back.
     if (hasContactData(value[CONTACTS_KEY])) {
       return { ok: false, error: "Contacts can't be restored; send the requests again from Contacts. They stay in the file." };
+    }
+    // The file market wallet, ledger, listings and purchases (`fileMarket`, `saved-file-market.ts`) are exported but never written back.
+    if (hasFileMarketData(value[FILE_MARKET_KEY])) {
+      return { ok: false, error: "File market balances and purchases can't be restored; they stay in the file." };
     }
     return { ok: false, error: "This export file has nothing to restore." };
   }
