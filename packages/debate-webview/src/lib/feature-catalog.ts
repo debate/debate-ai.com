@@ -4,10 +4,8 @@
  * The app ships roughly fifty distinct surfaces, but nothing lists them all:
  * the global dock exposes four destinations plus a long, flat Settings menu;
  * `/research` and `/coaching` tab across the panels of one package each, but
- * none of them mention the core workspaces (card search, the flow
- * spreadsheet, the video archive, the Reason editor) or the rankings and
- * standings surfaces at all, so a new debater has no single page that
- * outlines what the app actually does.
+ * none of them mention the rankings and standings surfaces at all, so a
+ * new debater has no single page that outlines what the app actually does.
  *
  * `APP_FEATURES` is that outline: every user-facing surface's title,
  * one-line description, route, category, and — where one exists — its
@@ -45,7 +43,6 @@ export const GITHUB_DOCS_BASE_URL = "https://github.com/debate/debate-ai.com/blo
  * package a surface happens to live in.
  */
 export type FeatureCategory =
-  | "workspaces"
   | "evidence"
   | "collaboration"
   | "round"
@@ -55,7 +52,6 @@ export type FeatureCategory =
 
 /** Display order and label for each category, broadest surfaces first. */
 export const FEATURE_CATEGORY_LABELS: Record<FeatureCategory, string> = {
-  workspaces: "Core Workspaces",
   evidence: "Evidence & Research",
   collaboration: "Team Collaboration",
   round: "Flowing & Round Analysis",
@@ -66,7 +62,6 @@ export const FEATURE_CATEGORY_LABELS: Record<FeatureCategory, string> = {
 
 /** One line under each category heading explaining what the group is for. */
 export const FEATURE_CATEGORY_DESCRIPTIONS: Record<FeatureCategory, string> = {
-  workspaces: "The main destinations — everything else is reachable from one of these.",
   evidence: "Find, cut, score, review, and organize the cards a squad runs.",
   collaboration: "Shared prep spaces, note handoffs, and coach-run team programs.",
   round: "Turn a flowed round into outlines, summaries, annotations, and exposure charts.",
@@ -120,53 +115,6 @@ export interface FeatureEntry {
  * Settings menu.
  */
 export const APP_FEATURES: FeatureEntry[] = [
-  // ── Core workspaces ────────────────────────────────────────────────────
-  {
-    id: "videos",
-    title: "Video Archive & Lectures",
-    description:
-      "Thousands of recorded rounds and instructional videos, searchable by title, channel, year, or view count, with inline playback",
-    href: "/videos",
-    category: "workspaces",
-    tags: ["learn", "lectures", "rounds", "youtube", "archive", "@debate-ai/videos"],
-    doc: "video-library.md",
-  },
-  {
-    id: "card-search",
-    title: "Shared Cites",
-    description:
-      "Full-text search across tagged, annotated evidence cards, with highlight, underline, and plain reading modes",
-    href: "/research/cards",
-    category: "workspaces",
-    tags: ["cards", "evidence", "highlight", "cut", "debate-card-search"],
-  },
-  {
-    id: "debate-flow",
-    title: "Debate Flow (FIAT)",
-    description:
-      "The multi-column flow spreadsheet: format-specific speech columns, inline editing, timers, and a shareable round URL",
-    href: "/debate",
-    category: "workspaces",
-    tags: ["fiat", "flow", "spreadsheet", "timer", "round", "@debate-ai/round"],
-  },
-  {
-    id: "research-workspace",
-    title: "Prep Tools",
-    description:
-      "Squad research, round-prep, and coaching hub in labelled tab groups: coverage, briefings, scout-to-strategy, AI coach mode, coaching programs, team calendar, coach materials, task routing, quests, leaderboards, and peer review",
-    href: "/research",
-    category: "workspaces",
-    tags: ["hub", "squad", "crowdsourcing", "briefings", "scouting", "opponents", "judges", "case choice", "matchup", "coach"],
-  },
-  {
-    id: "research-agents",
-    title: "Research Agents",
-    description:
-      "The quick-search research agents (research chat plus the document editor), opened beside the main sidebar rather than full screen",
-    href: "/research/agents",
-    category: "workspaces",
-    tags: ["research", "chat", "agents", "quick search", "ai"],
-  },
   // ── Evidence & research ────────────────────────────────────────────────
   {
     id: "topic-starters",
@@ -619,7 +567,7 @@ export function featureDocUrl(entry: FeatureEntry, options: FeatureDocUrlOptions
 
 /**
  * Renders a short summary line for the page header, e.g.
- * "50 features across 8 categories: Core Workspaces (8), …".
+ * "50 features across 6 categories: Evidence & Research (8), …".
  *
  * @param sections - Sections to summarize.
  * @returns A single plain-text line.

@@ -1,6 +1,7 @@
 /**
- * @fileoverview The CARDS overview — the mission statement, capabilities and
- * condensed vision that the features page renders in its "CARDS vision" section.
+ * @fileoverview The Mission & Overview content — the mission statement,
+ * capabilities and condensed vision that the features page renders in its
+ * first tab (slug still `cards` / `#cards-vision` for deep links).
  *
  * @module features/cards-vision
  */

@@ -16,10 +16,10 @@ export default function RootDocsLayout({ children }: { children: ReactNode }) {
       tree={source.pageTree}
       {...baseOptions}
       // The header's search box is followed by a spot for the page's toolbar
-      // (Copy, Ask AI, … Info), which each page portals in (header-toolbar.tsx), then
-      // by the Appearance menu; below `md` the Appearance icon sits beside the search icon.
-      // On xl+ with a TOC, docs.css parks this sticky header in the right sidebar
-      // two grid rows above `#nd-toc`, as an exact two-row control grid.
+      // (Navigation, Ask AI, … Info, Appearance), which each page portals in
+      // (header-toolbar.tsx); below `md` the Appearance icon sits beside search.
+      // On xl+ with a TOC, docs.css keeps this sticky header as one topbar row
+      // spanning the article + TOC columns.
       slots={{ searchTrigger: { sm: SearchWithThemesIcon, full: SearchWithToolbarSlot } }}
     >
       {/* The page tree again, as a section of the app's sidebar (desktop). */}

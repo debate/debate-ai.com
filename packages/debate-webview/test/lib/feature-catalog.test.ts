@@ -102,11 +102,18 @@ describe("APP_FEATURES", () => {
   // `doc` field wired up; pinned individually (rather than a filename-derived
   // sweep) since a doc's filename doesn't always match its entry's `id`.
   it.each([
-    ["videos", "video-library.md"],
     ["common-argument-library", "argument-library-collections.md"],
     ["practice-debates", "online-challenges.md"],
   ])("wires %s to its doc file", (id, doc) => {
     expect(APP_FEATURES.find((feature) => feature.id === id)?.doc).toBe(doc);
+  });
+
+  it("no longer lists the Core Workspaces tab or its former entries", () => {
+    expect(Object.keys(FEATURE_CATEGORY_LABELS)).not.toContain("workspaces");
+    expect(Object.values(FEATURE_CATEGORY_LABELS)).not.toContain("Core Workspaces");
+    for (const id of ["videos", "card-search", "debate-flow", "research-workspace", "research-agents"]) {
+      expect(APP_FEATURES.find((feature) => feature.id === id)).toBeUndefined();
+    }
   });
 
   it("lists Topic Starters under Evidence & Research and omits Team Outlines / My Outlines", () => {
@@ -130,12 +137,12 @@ describe("buildFeatureSections", () => {
   it("orders sections by FEATURE_CATEGORY_LABELS and omits empty ones", () => {
     const sections = buildFeatureSections([
       entry({ id: "r", category: "recognition" }),
-      entry({ id: "w", category: "workspaces" }),
+      entry({ id: "p", category: "practice" }),
       entry({ id: "e", category: "evidence" }),
     ]);
     expect(sections.map((section) => section.category)).toEqual([
-      "workspaces",
       "evidence",
+      "practice",
       "recognition",
     ]);
   });
@@ -213,13 +220,13 @@ describe("buildFeatureCatalogSummaryText", () => {
   it("counts features and categories with a per-category breakdown", () => {
     const text = buildFeatureCatalogSummaryText(
       buildFeatureSections([
-        entry({ id: "w", category: "workspaces" }),
+        entry({ id: "p", category: "practice" }),
         entry({ id: "e1", category: "evidence" }),
         entry({ id: "e2", category: "evidence" }),
       ]),
     );
     expect(text).toBe(
-      "3 features across 2 categories: Core Workspaces (1), Evidence & Research (2)",
+      "3 features across 2 categories: Evidence & Research (2), Practice & Coaching (1)",
     );
   });
 

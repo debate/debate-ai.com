@@ -48,29 +48,37 @@ import { APP_FEATURES } from "@debate-ai/webview/lib/feature-catalog"
 import { WORKSPACE_LINKS } from "../../../../packages/debate-editor/src/editor/workspace-links"
 
 /**
- * `/tools` entries that intentionally have no `/practice/features` counterpart — a
- * companion guide page bundled under the Mobile Setup group, not a distinct
- * user-facing surface — and Contacts and Notifications, whose pages stay on
- * /tools but whose cards were taken off the /features page.
+ * `/tools` entries that intentionally have no `/practice/features` counterpart —
+ * a companion guide page bundled under the Mobile Setup group, not a distinct
+ * user-facing surface; Contacts and Notifications, whose pages stay on /tools
+ * but whose cards were taken off the /features page; and Prep Tools / Research
+ * Agents, which lived under the removed Core Workspaces features tab (they
+ * remain on /tools and in the Reason Editor Workspace menu).
  */
-const FEATURES_EXCLUDE_FROM_TOOLS = new Set(["/research?section=laptopless", "/contacts", "/notifications"])
+const FEATURES_EXCLUDE_FROM_TOOLS = new Set([
+  "/research?section=laptopless",
+  "/contacts",
+  "/notifications",
+  "/research",
+  "/research/agents",
+])
 
 /**
- * `/practice/features` entries that intentionally have no `/tools` counterpart — core
- * nav destinations reachable from the app dock rather than tools listed on
- * the `/tools` grid, and the two library pages taken off the tools grid when
- * card search gained its own "Submit card" popup (their routes stay for deep
- * links such as the browser extension's `?checkUrl=`).
+ * `/practice/features` entries that intentionally have no `/tools` counterpart —
+ * the two library pages taken off the tools grid when card search gained its
+ * own "Submit card" popup (their routes stay for deep links such as the
+ * browser extension's `?checkUrl=`).
  *
  * `/vcx27` is a FeaturesPanel / cards-workspace deep-link into the Topic
  * Starters catalogue — not a separate tool on `/tools`, and not a
  * main-sidebar Research row. (My Outlines uses `/reason-editor`, which is
  * already on `/tools` as Reason Editor.)
+ *
+ * `/videos`, `/research/cards`, and `/debate` used to be Core Workspaces
+ * features entries with no `/tools` counterpart; that tab is gone, so they
+ * are catalog-less dock destinations under {@link ROUTES_WITHOUT_A_CATALOG_ENTRY}.
  */
 const TOOLS_EXCLUDE_FROM_FEATURES = new Set([
-  "/videos",
-  "/research/cards",
-  "/debate",
   "/research/cards/library",
   "/research/cards/argument-library",
   "/vcx27",
@@ -157,8 +165,10 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  *
  * `/lectures`, `/practice/rankings` and `/topics` are views of the video library page (the same page
  * `/videos` renders), given their own routes under their sidebar category.
- * `/videos` is listed through its dock entry; these are its sidebar rows.
- * `/practice/statistics` only redirects to `/topics`.
+ * `/videos`, `/research/cards`, and `/debate` are dock / main-nav destinations
+ * that used to be Core Workspaces cards on `/practice/features`; that tab is
+ * gone, so they are catalog-less like `/lectures`. `/practice/statistics`
+ * only redirects to `/topics`.
  *
  * `/import/docx` is where the browser extension's "Open in Debate AI editor"
  * (on a `.docx` link) lands: it imports the file and moves on to the editor.
@@ -218,6 +228,9 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/coaching/outcomes",
   "/practice/level",
   "/lectures",
+  "/videos",
+  "/research/cards",
+  "/debate",
   "/practice/rankings",
   "/topics",
   // Older Topics & Statistics address; redirects to `/topics`.

@@ -14,11 +14,10 @@
  * into it. On narrow screens (and wherever the slot is missing, e.g. the dev
  * docs) the toolbar stays in the page body instead, under the title.
  *
- * On wide docs pages with an "On this page" column, `styles/docs.css` parks
- * `#nd-subnav` in that right sidebar across the two grid rows above `#nd-toc`
- * and lays Search + page tools (including Appearance after Info) in exactly
- * two rows, so the tools stay sticky above the outline and never float over
- * the article.
+ * On wide docs pages with an "On this page" column, `styles/docs.css` keeps
+ * `#nd-subnav` as one sticky topbar spanning the article + TOC columns, with
+ * Search + page tools (Appearance after Info) in a single horizontal row.
+ * Open tool panels retarget that header into the right column under the row.
  *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
@@ -56,11 +55,11 @@ export const HEADER_TOOLBAR_QUERY = '(min-width: 1024px)';
  * tooltip), then the toolbar's spot. Appearance is a page-toolbar item after
  * Info (`ThemesToolbarButton` in `HeaderToolbar`), so it portals with the
  * other tools instead of sitting as a separate layout-slot control. Open tool
- * panels (Marks, Ask AI, …) fill `#docs-tools-sidebar` under that button grid.
- * On xl with a TOC, `docs.css` flattens the toolbar root (via `display: contents`
- * on the portal host) into a 5×2 grid in the right sidebar. Like fumadocs' own
- * search box it shows from `md` up; below that the header keeps its icons
- * (`SearchWithThemesIcon`).
+ * panels (Marks, Ask AI, …) fill `#docs-tools-sidebar` under that button row
+ * once the header moves into the right column. On xl with a TOC, `docs.css`
+ * flattens the toolbar root (via `display: contents` on the portal host) into
+ * one horizontal topbar row. Like fumadocs' own search box it shows from `md`
+ * up; below that the header keeps its icons (`SearchWithThemesIcon`).
  */
 export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof FullSearchTrigger>) {
   const { enabled, hotKey, setOpenSearch } = useSearchContext();
@@ -177,8 +176,8 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
     );
   }
   // No role here: the layout slot already exposes one toolbar; `docs.css` may
-  // also flatten this node with `display: contents` into the 5×2 sidebar grid.
-  // The tools sidebar host lives on SearchWithToolbarSlot under the button grid.
+  // also flatten this node with `display: contents` into the single topbar row.
+  // The tools sidebar host lives on SearchWithToolbarSlot under the button row.
   return createPortal(
     <div ref={toolbarIconAnimationRef} className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5">
       {children}
