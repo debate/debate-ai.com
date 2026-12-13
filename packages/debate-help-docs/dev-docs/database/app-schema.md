@@ -130,8 +130,18 @@ Debates download, `?export=sql&key=judgeHireRequests`;
 `lib/saved-data/saved-judge-hires.ts`): every request the caller sent or
 received, oldest first and capped, as the Judge Pool shows it — `role`
 (`organizer` / `judge`), both people by display name only ("Deleted account"
-when gone), no ids or emails. Known gaps: Restore skips all three with a reason
-(they are edited on the board or answered in the Judge Pool). Each `tools` list entry (one `saved_tool_records`
+when gone), no ids or emails. Rebuttal redos (`rebuttal_redos`, a judge and a
+debater matched by email) ride along the same way as `moreSavedWork.rebuttalRedos`
+(`?export=sql&key=rebuttalRedos`; `lib/saved-data/saved-rebuttal-redos.ts`), as
+the Rebuttal Redos board shows them: every redo the caller judges (all
+statuses), and redos they are the debater of only once sent (`assigned`,
+`submitted`, `reviewed`) — by `student_id`, or unclaimed with the caller's
+email (non-anonymous; read only, never claimed). `role` (`judge` / `student`),
+both people by display name (an account-less debater by the email's local
+part, as the board shows them), `hasAudio` instead of the R2 key, no
+`round_key`, ids or emails; `fiatPoints` from `fiatPointsFor`. Known gaps:
+Restore skips all four with a reason (they are edited on the board or answered
+in the Judge Pool). Each `tools` list entry (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of

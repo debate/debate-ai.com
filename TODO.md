@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-13 m, rebuttal redos download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up "rebuttal redos (`rebuttal_redos`, student matched by email before they have an account) are still
+in no download", carried since the 2026-12-06 d run. The product call ("which fields are the caller's", "does a
+pre-account email match count") is settled the way the judge hire run settled its own: the file holds what the
+Rebuttal Redos board (`loadRedoBoard`) already shows that person — everything they judge, and redos sent to them
+(`assigned` / `submitted` / `reviewed`, by account or an unclaimed redo with their email, which the board claims on its
+next read). Both people by display name only; never ids, emails, the round key or the recording key. (Tracker sync:
+#2907 has merged; no PRs were open.)
+
+- [ ] **Rebuttal redos in the Practice Debates download** (branch `claude/gifted-babbage-g7wrwo`, started 2026-12-13)
+      - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
+        (`?export=sql&key=rebuttalRedos`) hold every Rebuttal Redo they judge or were sent.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-rebuttal-redos.ts` (`exportOwnRebuttalRedoRows`,
+        `exportOwnRebuttalRedos`); `saved-data-items.ts` (Export all, `PRACTICE_DEBATES_PARTS`, per-table key);
+        `saved-data-restore.ts` (skip with a reason).
+      - Non-goals: restoring redos; the recordings themselves (R2 audio; the file says `hasAudio`); claiming unclaimed
+        rows on export (read-only); direct messages.
+      - [x] Acceptance: only the caller's redos are read; a debater's file leaves out unsent drafts and skipped redos;
+            an unclaimed redo with the caller's email is included but not claimed (never for an anonymous account);
+            no ids, emails, round keys or audio keys; oldest first, capped and flagged; a missing table reads as
+            empty; the same list in all three files; Restore skips it and leaves live rows alone.
+      - [x] Tests: new `saved-rebuttal-redos.test.ts` (13 cases); `settings-saved-data-sql-export-route.test.ts`
+            (route by key), `settings-saved-data-practice-debates-export-route.test.ts`, `saved-data-items.test.ts`
+            and `storage-key-coverage.test.ts` updated for the new key.
+      - [x] Docs: `features/rounds.mdx` (Rebuttal Redos), `features/app-ui.mdx`, dev-docs `database/app-schema.md` and
+            `packages/debate-webview.mdx` (shape, Known gaps).
+      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage`.
+      - [ ] PR review.
+- [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
+
 # Account data & tool integration (scheduled run, 2026-12-13 l, decrypt-docx test timeouts)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -6,7 +38,7 @@ Takes the follow-up "`decrypt-docx.test.ts` (\"decrypts with the correct passwor
 in the account-data work. No product call: the test is correct, only its time budget is too tight.
 (Tracker sync: #2906 has merged; no PRs were open.)
 
-- [ ] **`decrypt-docx` tests get a timeout sized to the key derivation** (branch `claude/gifted-babbage-h9i7xr`, PR #2907, started 2026-12-13)
+- [x] **`decrypt-docx` tests get a timeout sized to the key derivation** (branch `claude/gifted-babbage-h9i7xr`, PR #2907, started 2026-12-13, merged 2026-12-13)
       - Goal: `bun run coverage` no longer passes or fails by machine load on `debate-editor`'s encrypted-.docx tests.
       - Scope: `packages/debate-editor/test/decrypt-docx.test.ts` only — one `PER_DERIVATION_TIMEOUT_MS` (15 s); the
         correct-password case (one derivation, had Vitest's 5 s default) gets 15 s; the wrong-password and determinism
@@ -24,7 +56,7 @@ in the account-data work. No product call: the test is correct, only its time bu
             `git submodule update --init`): 31884 passed, 1 failed (2459 files passed, 1 failed, 4 skipped) —
             `decrypt-docx.test.ts` passes; the one failure is `history-wikipedia-summary.test.ts`, pre-existing on
             master and tracked below. No lint script.
-      - [ ] PR review (PR #2907).
+      - [x] PR review (PR #2907, merged).
 
 # Account data & tool integration (scheduled run, 2026-12-13 k, round-tool cross-links skip redirects)
 
@@ -170,8 +202,8 @@ pictures. (Tracker sync: #2887 has merged; no PRs were open.)
       fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
       summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).
       Either restore the section's place or update the test — the maintainer's call, since the edit was deliberate.
-- [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
-      an account) are still in no download.
+- [x] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
+      an account) are still in no download. (Taken by the 2026-12-13 m run above.)
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-13 g, referral program download)
@@ -425,9 +457,9 @@ has merged; #2875, open, owns topic sign-ups and squads; this run adds one key n
             `git submodule update --init`): 31800 passed, 0 failed (2451 files passed, 4 skipped). No lint script is
             configured.
       - [x] Reviewed and merged (PR #2876).
-- [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
+- [x] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
-      (Judge hire requests: taken by the 2026-12-13 h run; rebuttal redos carried there.)
+      (Judge hire requests: taken by the 2026-12-13 h run; rebuttal redos: the 2026-12-13 m run.)
 
 # Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
 
@@ -1227,7 +1259,8 @@ drills slice (topic-board notes already shipped):
       (text `?id=`), a Restore skip with a reason, and a Settings remove hint. Missing table → "nothing saved".
       Tests: `saved-rebuttal-drills.test.ts`, `settings-saved-data-more-route.test.ts`. Docs: `app-ui.mdx`,
       `rounds.mdx`, dev-docs `app-schema.md`.
-- [ ] Follow-up: list **rebuttal redos** (`rebuttal_redos`) the same way. Needs a product call on ownership — a redo
+- [x] Follow-up: list **rebuttal redos** (`rebuttal_redos`) the same way. (Exported by the 2026-12-13 m run; not
+      listed in Manage.) Needs a product call on ownership — a redo
       belongs to a judge and a student, and the student is matched by `student_email` before they have an account —
       and on whether the judge's instructions/feedback belong in the student's export.
 - [x] Follow-up: Restore doesn't write topic-board notes or rebuttal drills back (both are shared/live records,
