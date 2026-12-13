@@ -5,8 +5,9 @@
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Prep Tools (which also holds the former Coaching page's tabs) and Topics
  * sit under Research. Forums leads the Learning pinned rows. The
- * merged Debates section leads with Round Videos, then Hall of Fame, then
- * the Debates tools (Live Debate, Practice, Tournaments, Rankings).
+ * merged Debates section leads with Round Videos, then the Debates tools
+ * (Live Debate, Practice, Tournaments, Rankings). Hall of Fame is videos-page
+ * only (format cards / quick links), not a sidebar row.
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
  * Prep Tools Coaching tab; `/practice/predictions` remains an alias of Prep
  * Tools so the page keeps the tool sidebar. Practice covers the Practice
@@ -134,8 +135,8 @@ export const PRACTICE_DEBATES_SECTION_ID = "coaching";
 
 /**
  * Former Debates tool rows, now listed under the Debates section after Round
- * Videos and Hall of Fame. Kept as its own list so the Debates tree, icon
- * rail, dock menu and route map all share one source.
+ * Videos. Kept as its own list so the Debates tree, icon rail, dock menu and
+ * route map all share one source.
  */
 export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Live flow workspace (FIAT). Same destination as the dock's Debate icon;

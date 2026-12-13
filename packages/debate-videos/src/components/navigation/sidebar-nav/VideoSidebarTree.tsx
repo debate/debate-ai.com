@@ -2,11 +2,11 @@
  * @fileoverview Collapsible navigation tree shown in the persistent left
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
- *     -> Watch Debates / Hall of Fame
- *        (h2, plain links), then the former Debates rows (Practice,
- *        Tournaments, Rankings).
- *        My Playlists and Watch History live beside the library search bar
- *        (`LibraryToolbarControls`).
+ *     -> Watch Debates (h2, plain link), then the former Debates rows
+ *        (Practice, Tournaments, Rankings). Hall of Fame is not a sidebar
+ *        row — it lives on the videos page format cards / quick links;
+ *        `/videos/goat` still works. My Playlists and Watch History live
+ *        beside the library search bar (`LibraryToolbarControls`).
  *   Research (h1, expandable) -> tool links (including Topics)
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
@@ -45,7 +45,6 @@ import { DocsNavTree } from "./DocsNavTree";
 import {
   VIDEO_ROUNDS_LINK,
   VIDEO_STRATEGY_LECTURES_LINK,
-  VIDEO_GOAT_LINK,
 } from "./sidebar-video-links";
 import { VIDEOS_SECTION_DEBATE_LINKS } from "./sidebar-tool-sections";
 import {
@@ -124,16 +123,6 @@ export function VideoSidebarTree({
           count={counts?.[VIDEO_ROUNDS_LINK.id]}
           exactCount={VIDEO_ROUNDS_LINK.exactCount}
           isActive={activeId === VIDEO_ROUNDS_LINK.id}
-        />
-
-        <TreeItem
-          level={2}
-          plain
-          href={VIDEO_GOAT_LINK.href}
-          title={VIDEO_GOAT_LINK.title}
-          icon={VIDEO_GOAT_LINK.glyph}
-          count={counts?.[VIDEO_GOAT_LINK.id]}
-          isActive={activeId === VIDEO_GOAT_LINK.id}
         />
 
         {VIDEOS_SECTION_DEBATE_LINKS.map((tool) => (

@@ -1,6 +1,6 @@
 /**
  * @fileoverview The Greatest of All-Time trophy. Primary click opens the same
- * `/videos/goat` list as the sidebar "Hall of Fame" link. Hovering
+ * `/videos/goat` Hall of Fame list. Hovering
  * (and click, without blocking navigation) plays a randomly chosen effect
  * (spin, bounce, wobble, flip, glow, confetti…), never the same one twice in
  * a row. Reduced motion turns the effects off. Used on the GOAT banner and in
@@ -175,11 +175,11 @@ function TrophyConfetti() {
 
 /**
  * The trophy-goat icon. By default it links to {@link VIDEO_GOAT_LINK} (the
- * sidebar Hall of Fame route). Each hover or click picks a fresh
+ * Hall of Fame route). Each hover or click picks a fresh
  * random effect without calling `preventDefault`, so navigation stays primary;
  * `run` bumps on every trigger so the same element restarts its animation
  * even when React would otherwise reuse it. Pass `href={false}` when a parent
- * link already owns navigation (e.g. the format-badge GOAT card).
+ * link already owns navigation (e.g. the format-badge Hall of Fame card).
  */
 /** Banner trophy box in px — fixed so the SVG cannot balloon past this. */
 export const GOAT_BANNER_TROPHY_PX = 160;
@@ -202,7 +202,7 @@ export function GoatTrophyButton({
   /** Whether to inject the trophy FX stylesheet (omit when a parent already has it). */
   injectStyles?: boolean;
   /**
-   * Destination for the trophy. Defaults to the sidebar Hall of Fame href
+   * Destination for the trophy. Defaults to the Hall of Fame href
    * (`/videos/goat`). Pass `false` when a parent link owns navigation.
    */
   href?: string | false;

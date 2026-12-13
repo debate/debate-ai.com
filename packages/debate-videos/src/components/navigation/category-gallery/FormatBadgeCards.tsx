@@ -3,7 +3,7 @@
  * Forum and Individual — each just a logo, a label and a video count. They
  * open the lecture library's category bar and sit at the top of every
  * division page (`/videos/college`, `/videos/policy`, `/videos/pf`,
- * `/videos/ld`), the open one drawn selected. The Greatest of All-Time trophy
+ * `/videos/ld`), the open one drawn selected. The Hall of Fame trophy card
  * sits in the same bordered card frame before College Policy. Styles hidden
  * in results preferences are omitted from the row.
  */
@@ -40,7 +40,7 @@ export const MAIN_FORMAT_BADGES: MainFormatBadge[] = [
   { id: "ld", title: "Individual", href: "/videos/ld", division: "VLD", style: 3 },
 ];
 
-/** Shared frame for GOAT and the four format badges. */
+/** Shared frame for Hall of Fame and the four format badges. */
 export const FORMAT_BADGE_CARD_CLASS =
   "group flex h-full flex-col items-center gap-0.5 overflow-hidden rounded-lg border-[0.75px] border-border bg-background text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-accent";
 
@@ -66,7 +66,7 @@ interface FormatBadgeCardsProps {
   activeId?: string;
 }
 
-/** The row of four format cards, with the GOAT trophy card before College Policy. */
+/** The row of four format cards, with the Hall of Fame trophy card before College Policy. */
 export function FormatBadgeCards({ counts, newCounts, activeId }: FormatBadgeCardsProps) {
   const { hiddenStyles } = useVideoResultsPreferences();
   const badges = MAIN_FORMAT_BADGES.filter((badge) => !hiddenStyles.has(badge.style));
@@ -87,7 +87,7 @@ export function FormatBadgeCards({ counts, newCounts, activeId }: FormatBadgeCar
   );
 }
 
-/** GOAT card: same frame as the format badges; opens the sidebar GOAT list. */
+/** Hall of Fame card: same frame as the format badges; opens `/videos/goat`. */
 function GoatTrophyBadgeCard({ count, newCount }: { count?: number; newCount?: number }) {
   return (
     <li className="list-none">
@@ -104,7 +104,7 @@ function GoatTrophyBadgeCard({ count, newCount }: { count?: number; newCount?: n
           className="relative z-20 inline-block h-24 w-24 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         />
         <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">
-          GOAT
+          {VIDEO_GOAT_LINK.title}
         </span>
         {(count !== undefined || (newCount != null && newCount > 0)) && (
           <span className="inline-flex items-center gap-0.5">

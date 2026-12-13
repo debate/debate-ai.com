@@ -72,12 +72,13 @@ function htmlEscaped(title: string): string {
 describe("SIDEBAR_VIDEO_LINKS", () => {
   it("is the library rows under Debates, Watch Debates first", () => {
     // Lectures moved under Learning; My Playlists / Watch History are
-    // toolbar controls, not sidebar rows. Former Debates tools follow these
-    // library rows via VIDEOS_SECTION_DEBATE_LINKS.
+    // toolbar controls, not sidebar rows. Hall of Fame is videos-page only.
+    // Former Debates tools follow these library rows via VIDEOS_SECTION_DEBATE_LINKS.
     expect(SIDEBAR_VIDEO_LINKS).toEqual([
       VIDEO_ROUNDS_LINK,
-      VIDEO_GOAT_LINK,
     ]);
+    expect(SIDEBAR_VIDEO_LINKS.map((link) => link.href)).not.toContain(VIDEO_GOAT_LINK.href);
+    expect(VIDEO_LIBRARY_QUICK_LINKS).toContainEqual(VIDEO_GOAT_LINK);
     expect(VIDEO_LIBRARY_LINKS.map((link) => link.id)).toEqual(["favorites", "history"]);
   });
 
@@ -160,8 +161,8 @@ describe("the surfaces that render them", () => {
       expect(VIDEOS_SECTION_DEBATE_LINKS.some((row) => row.href === link.href)).toBe(false);
       expect(tiles).not.toContain(link.href);
     }
-    expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
-    expect(html.indexOf(">Hall of Fame<")).toBeLessThan(html.indexOf(">Live Debate<"));
+    expect(html).not.toContain(">Hall of Fame<");
+    expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Live Debate<"));
     expect(html.indexOf(">Live Debate<")).toBeLessThan(html.indexOf(">Practice<"));
     expect(html.indexOf(">Practice<")).toBeLessThan(html.indexOf(">Tournaments<"));
   });

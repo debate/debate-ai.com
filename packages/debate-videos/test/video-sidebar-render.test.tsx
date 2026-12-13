@@ -118,11 +118,12 @@ describe("VideoSidebarTree", () => {
 
   it("renders the Videos entries at regular weight, active or not", () => {
     for (const html of [renderSidebar(), renderSidebar({ activeId: "rounds" })]) {
-      for (const title of ["Watch Debates", "Hall of Fame"]) {
+      for (const title of ["Watch Debates"]) {
         const match = html.match(new RegExp(`<h2 class="([^"]*)">${title}`));
         expect(match, title).not.toBeNull();
         expect(match![1]).not.toMatch(/font-(bold|semibold|medium)/);
       }
+      expect(html).not.toContain(">Hall of Fame<");
     }
     // The Debates heading itself keeps its weight, in small caps.
     expect(renderSidebar()).toMatch(
@@ -169,25 +170,28 @@ describe("the sidebar's heading structure", () => {
 
   it("keeps every video link on one level under Debate", () => {
     const html = renderSidebar();
-    for (const title of ["Watch Debates", "Hall of Fame"]) {
+    for (const title of ["Watch Debates"]) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`));
       expect(html).not.toMatch(new RegExp(`<span[^>]*>${title}</span>`));
     }
+    expect(html).not.toContain(">Hall of Fame<");
     // One expand control in the section — the Debates heading itself.
     expect(html).not.toContain("Collapse Watch Debates");
     expect(html).not.toContain("Expand Watch Debates");
   });
 
-  it("lists Watch Debates and GOAT under Debate, Lectures under Learn", () => {
+  it("lists Watch Debates under Debate without Hall of Fame, Lectures under Learn", () => {
     // The lecture categories live on the lectures page as a card bar; the
     // sidebar carries Lectures first under Learning, and no All
-    // Videos or per-format rows under Debates.
+    // Videos, Hall of Fame, or per-format rows under Debates.
     const html = renderSidebar();
     expect(html).toContain("Lectures");
     expect(html).not.toMatch(/<h1[^>]*>Lectures<\/h1>/);
     expect(html).toMatch(/<a[^>]*href="\/lectures"/);
     expect(html).toMatch(/<a[^>]*href="\/videos\/rounds"/);
-    expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Hall of Fame<"));
+    expect(html).not.toContain(">Hall of Fame<");
+    expect(html).not.toContain('href="/videos/goat"');
+    expect(html.indexOf(">Watch Debates<")).toBeLessThan(html.indexOf(">Live Debate<"));
     expect(html.indexOf(">Learn<")).toBeLessThan(html.indexOf("Lectures"));
     for (const gone of ["All Videos", "All Lectures", "College Policy", "HS Policy", "HS Individual", "HS Forum"]) {
       expect(html).not.toContain(gone);
@@ -255,7 +259,7 @@ describe("the sidebar's heading structure", () => {
     // ...alongside the Debates node's own links and Learning's Lectures.
     expect(html).toContain("Watch Debates");
     expect(html).toContain("Lectures");
-    expect(html).toContain("Hall of Fame");
+    expect(html).not.toContain("Hall of Fame");
   });
 
   it("prints all totals in k format in the tree", () => {
