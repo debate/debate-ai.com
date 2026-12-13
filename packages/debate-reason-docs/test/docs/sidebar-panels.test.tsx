@@ -156,6 +156,8 @@ function makeDocs(overrides: Record<string, unknown> = {}) {
     moveDocument: vi.fn(async () => {}),
     saveRefusal: null,
     dismissSaveRefusal: vi.fn(),
+    unsavedCopies: [],
+    downloadUnsavedCopies: vi.fn(async () => ({ ok: true })),
     updateTitle: vi.fn(),
     selectTopicDocument: vi.fn(),
     importFiles: vi.fn(async () => ({ created: [], failures: [] })),
@@ -868,6 +870,36 @@ describe("ReasonDocsSidebarPanels", () => {
     expect(alert?.textContent).toContain("That move wasn't saved: That folder no longer exists.");
     click(alert!.querySelector("button[aria-label=Dismiss]")!);
     expect(docs.dismissSaveRefusal).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the edit of a file deleted elsewhere as a download, and shows a failed one", async () => {
+    const downloadUnsavedCopies = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, error: "Your copy of Case could not be downloaded (x)." });
+    const docs = makeDocs({
+      saveRefusal: "\u201cCase\u201d was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+      unsavedCopies: [{ id: 1, title: "Case", html: "<p>aff</p>" }],
+      downloadUnsavedCopies,
+    });
+    docsState.value = docs;
+    mount(<ReasonDocsSidebarPanels />);
+    const alert = document.querySelector("[role=alert]")!;
+    const download = Array.from(alert.querySelectorAll("button")).find((b) => b.textContent === "Download your unsaved copy");
+    expect(download).toBeDefined();
+    click(download!);
+    await flush();
+    expect(downloadUnsavedCopies).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).not.toContain("could not be downloaded");
+    click(download!);
+    await flush();
+    expect(document.body.textContent).toContain("Your copy of Case could not be downloaded (x).");
+  });
+
+  it("offers no download with a refusal that kept no copy", () => {
+    docsState.value = makeDocs({ saveRefusal: "That move wasn't saved, so the file is back where it was." });
+    mount(<ReasonDocsSidebarPanels />);
+    expect(document.querySelector("[role=alert]")!.textContent).not.toContain("unsaved cop");
   });
 
   it("shows no refusal line when nothing was refused", () => {

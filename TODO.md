@@ -1,33 +1,34 @@
-# Account data & tool integration (scheduled run, 2026-12-13 r, Continue strip refreshes on window focus)
+# Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The open follow-ups are taken or are product calls: #2918 (section tools under Recent) and #2921 (prune retired
-stars) are in review, #2917 fixes the `package-exports` / `history-wikipedia-summary` failures, and direct messages /
-YouTube Start clips / speech redos / the homepage showing tool results still wait on a maintainer. This run takes the
-dev-docs Known gap "the homepage strip refreshes only when the tab is shown again; work saved in another window that
-stays visible side by side shows on the next tab switch or visit" (`debate-webview.mdx`, Continue where you left off).
-No product call: the strip already refreshes on return; this adds the one return signal it missed. (Tracker sync:
-#2913 has merged; #2917, #2918, #2920 and #2921 are open and none touches `ContinueWork.tsx`.)
+Takes the dev-docs Known gap in `debate-webview.mdx` (tool downloads): "An open round or flow has no Download in its
+top bar; go back to the start screen." No product call: `DebateFlowPage` already had an unused `roundActions` slot
+for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
+#2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **Continue where you left off refreshes when its window regains focus** (branch `claude/gifted-babbage-7x7mgr`, PR #2922, started 2026-12-13)
-      - Goal: a doc, flow, round or practice debate saved in a window open beside the homepage shows in its
-        Continue strip as soon as the user clicks back into the homepage window, without a reload or tab switch.
-      - Scope: `packages/debate-webview/src/lib/ui/features/ContinueWork.tsx` listens to `window` `focus` with the
-        same `isRecentWorkRefreshDue` gate as `visibilitychange`.
-      - Non-goals: polling while the window stays unfocused; the palette (it refetches on every opening); listing
-        more kinds in the strip (product call, 2026-12-07 h entry); any route or schema change.
-      - [x] Acceptance: focus 30 s after the last load refetches and shows the new tile; focus sooner does nothing;
-            focus while the page is hidden does nothing; showing a tab (both events) loads once; unmounting removes
-            the focus listener too.
-      - [x] Tests: `debate-webview/test/lib/ui/continue-work.test.tsx` (3 new cases, unmount case extended; the
-            focus-refresh case fails without the source change).
-      - [x] Docs: `features/app-ui.mdx` (Continue where you left off), dev-docs `packages/debate-webview.mdx`
-            (behaviour described, Known gap narrowed).
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
+      - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
+        their account (saved flows and rounds plus its synced collections) without going back to the start screen.
+      - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
+        `DebateRoundPanel.tsx` routes `roundActions` through it; `ViewerDebateFlowPage.tsx` passes
+        `ToolDataDownloadLink` as `roundActions`; `ToolDataDownloadLink` gains `size="xs"` (h-7).
+      - Non-goals: a Download on the ebb Flow tab (separate local-first store, not in the `/debate` file); a
+        per-round export; any `/api/settings/saved-data` or schema change.
+      - [x] Acceptance: signed in, an open round/flow shows **Download** first in its top bar, linking
+            `toolDataExportHref("/debate", "Debate FIAT")`; signed out it's absent; the start screen still shows
+            exactly one (its header's); the ebb Flow tab shows none; a caller's own `roundActions` come first.
+      - [x] Tests: new `debate-round/test/round-workspace-actions.test.tsx` (4 cases);
+            `viewer-debate-flow-page.test.tsx` (3 new); `tool-data-download-link.test.tsx` (`xs` size).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known
+            gap replaced) and `packages/debate-round.mdx` (new Host slots section).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage` (after `git submodule update --init`): 31985 passed, 2 failed (2469 files passed, 2
-            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
-            and `debate-rankings/test/package-exports.test.ts` (both fixed by open PR #2917).
-      - [ ] PR review (PR #2922).
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
+            failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
+            (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
+      - [ ] PR review (PR #2925).
+- [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
+      and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
+      `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -37,7 +38,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
+- [x] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13, merged 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -57,9 +58,10 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2913).
+      - [x] PR review (PR #2913, merged).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
+      (In progress in open PR #2918.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 

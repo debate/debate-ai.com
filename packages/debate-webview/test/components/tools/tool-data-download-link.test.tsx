@@ -120,7 +120,7 @@ describe("ToolPageHeader Download link", () => {
 })
 
 describe("ToolDataDownloadLink sizes", () => {
-  async function mountLink(size?: "default" | "sm") {
+  async function mountLink(size?: "default" | "sm" | "xs") {
     const host = document.createElement("div")
     document.body.appendChild(host)
     await act(async () => createRoot(host).render(<ToolDataDownloadLink href="/x" label="X" size={size} />))
@@ -133,5 +133,13 @@ describe("ToolDataDownloadLink sizes", () => {
     const small = await mountLink("sm")
     expect(small.className).toContain("h-8")
     expect(small.className).not.toContain("h-9")
+  })
+
+  it("matches an open round's h-7 top bar controls with size=xs", async () => {
+    signIn()
+    const tiny = await mountLink("xs")
+    expect(tiny.className).toContain("h-7")
+    expect(tiny.className).not.toContain("h-8")
+    expect(tiny.className).not.toContain("h-9")
   })
 })

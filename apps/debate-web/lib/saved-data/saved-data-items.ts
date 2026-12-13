@@ -67,14 +67,48 @@ export interface SavedItem {
 export const MAX_QUERY_LENGTH = 100;
 
 /**
- * Case-insensitive "title contains" filter for the Manage list's search box.
- * `%`, `_` and `\` in the query are matched literally. Blank queries filter nothing.
+ * Most distinct words of a title search that narrow the list. Each word is one
+ * `LIKE` per searched column, and D1 binds at most 100 parameters per
+ * statement, so a long query's later words are ignored rather than failing
+ * the read.
  */
-export function titleContains(column: AnySQLiteColumn, query: string): SQL | undefined {
-  const q = query.trim();
-  if (!q) return undefined;
-  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  return sql`${column} LIKE ${pattern} ESCAPE '\\'`;
+export const MAX_TITLE_QUERY_WORDS = 8;
+
+/**
+ * The words of a title search, lowercased and de-duplicated in order, at most
+ * {@link MAX_TITLE_QUERY_WORDS}. Blank input gives `[]` (no filter). The
+ * palette's own match over the newest items (`matchRecentWork` in
+ * `@debate-ai/webview`) splits the same way, so the account-wide search finds
+ * what it would: every word, in any order.
+ */
+export function titleQueryWords(query: string): string[] {
+  const words = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  return words.slice(0, MAX_TITLE_QUERY_WORDS);
+}
+
+/** True when `title` contains every word of `query` (case-insensitive, any order); a blank query matches everything. */
+export function titleMatchesQuery(title: string, query: string): boolean {
+  const haystack = title.toLowerCase();
+  return titleQueryWords(query).every((word) => haystack.includes(word));
+}
+
+/**
+ * Case-insensitive title filter for the Manage list's search box and the
+ * palette's account-wide search: every word of `query` must appear, in any
+ * order, in at least one of `columns` (a practice debate is found by its topic
+ * or its opponent's name, so "lincoln tariffs" finds Lincoln's debate on
+ * tariffs). `%`, `_` and `\` in the query are matched literally. Blank queries
+ * filter nothing.
+ */
+export function titleContains(columns: AnySQLiteColumn | readonly AnySQLiteColumn[], query: string): SQL | undefined {
+  const words = titleQueryWords(query);
+  if (words.length === 0) return undefined;
+  const cols = Array.isArray(columns) ? columns : [columns as AnySQLiteColumn];
+  const wordClause = (word: string) => {
+    const pattern = `%${word.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    return or(...cols.map((column) => sql`${column} LIKE ${pattern} ESCAPE '\\'`));
+  };
+  return and(...words.map(wordClause));
 }
 
 const iso = (value: Date | null | undefined) => (value ? value.toISOString() : new Date(0).toISOString());
@@ -224,14 +258,13 @@ export function speechSendTitle(rawData: string): string {
  * filtered in memory (titles aren't columns, and the list never sends `data`).
  */
 function pageDerivedTitles<T extends { id: number; data: string; updatedAt: Date | null }>(rows: T[], title: (row: T) => string, href: (row: T) => string, query: string, limit: number, offset: number, paged: boolean): SavedItem[] {
-  const q = query.trim().toLowerCase();
-  const items = rows.map((r) => ({ id: r.id, title: title(r), updatedAt: iso(r.updatedAt), href: href(r) })).filter((item) => !q || item.title.toLowerCase().includes(q));
+  const items = rows.map((r) => ({ id: r.id, title: title(r), updatedAt: iso(r.updatedAt), href: href(r) })).filter((item) => titleMatchesQuery(item.title, query));
   return paged ? items : items.slice(offset, offset + limit);
 }
 
 /**
  * Newest-first list of one kind of the caller's saved work (titles only, never content), at most `limit` rows after skipping `offset`.
- * A non-blank `query` keeps only rows whose stored title contains it (practice debates: topic or opponent name).
+ * A non-blank `query` keeps only rows whose stored title contains every word of it, in any order (practice debates: each word in the topic or the opponent name).
  */
 export async function listOwnSavedItems(db: AccountDB, userId: string, kind: ItemKind, limit = MAX_ITEMS, offset = 0, query = ""): Promise<SavedItem[]> {
   switch (kind) {
@@ -269,7 +302,7 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
       const rows: Array<{ id: number; topic: string; botName: string; updatedAt: Date | null }> = await db
         .select({ id: practiceVsAiDebates.id, topic: practiceVsAiDebates.topic, botName: practiceVsAiDebates.botName, updatedAt: practiceVsAiDebates.updatedAt })
         .from(practiceVsAiDebates)
-        .where(and(eq(practiceVsAiDebates.userId, userId), query.trim() ? or(titleContains(practiceVsAiDebates.topic, query), titleContains(practiceVsAiDebates.botName, query)) : undefined))
+        .where(and(eq(practiceVsAiDebates.userId, userId), titleContains([practiceVsAiDebates.topic, practiceVsAiDebates.botName], query)))
         .orderBy(desc(practiceVsAiDebates.updatedAt), desc(practiceVsAiDebates.id))
         .limit(limit)
         .offset(offset);
@@ -288,10 +321,9 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
         .from(savedWordCountRounds)
         .where(eq(savedWordCountRounds.userId, userId))
         .orderBy(desc(savedWordCountRounds.updatedAt), desc(savedWordCountRounds.id));
-      const q = query.trim().toLowerCase();
       return rows
         .map((r) => ({ id: r.id, title: wordCountRoundTitle(r.data), updatedAt: iso(r.updatedAt), href: wordCountRoundHref(r.clientId) }))
-        .filter((item) => !q || item.title.toLowerCase().includes(q))
+        .filter((item) => titleMatchesQuery(item.title, query))
         .slice(offset, offset + limit);
     }
     case "drills": {

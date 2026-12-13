@@ -51,7 +51,7 @@ export function recentWorkUrl(limit: number): string {
 export const SAVED_WORK_SEARCH_MAX = 100
 
 /**
- * URL for up to `limit` saved items whose title contains `query`, searched
+ * URL for up to `limit` saved items whose title contains every word of `query`, searched
  * across everything in the account rather than just the newest few. The query
  * is trimmed and clipped to {@link SAVED_WORK_SEARCH_MAX} characters; a blank
  * one gives the plain newest-first URL.
