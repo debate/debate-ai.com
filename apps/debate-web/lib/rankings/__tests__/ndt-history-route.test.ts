@@ -54,11 +54,15 @@ function openDb(): Db {
   return drizzle(createClient({ url: ":memory:" }), { schema }) as unknown as Db;
 }
 
-function school(name: string): NdtSchoolHistory {
+function school(name: string, withElim = true): NdtSchoolHistory {
   return {
     school: name,
     years: [2020],
-    elims: [],
+    // A row with team results so ensureNdtSchoolHistorySeeded treats D1 as
+    // complete and does not replace the fixture with the full snapshot.
+    elims: withElim
+      ? [{ year: 2020, team: "Ada & Bo", round: "Quarters", record: "5-1", seed: 4 }]
+      : [],
     championships: [],
     atLargeBids: [],
     copelandWinners: [],

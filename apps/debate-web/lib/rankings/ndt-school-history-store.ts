@@ -215,6 +215,18 @@ export async function countNdtSchools(db: Database): Promise<number> {
 }
 
 /**
+ * How many NDT team-result rows are stored (elims, championships, bids,
+ * Copeland). 0 when the table is empty or missing. A non-zero school count
+ * with zero team results means a partial seed that cannot build college
+ * all-time / GOAT rankings.
+ */
+export async function countNdtTeamResults(db: Database): Promise<number> {
+  await ensureTables(db);
+  const rows = (await db.all(sql`SELECT COUNT(*) AS n FROM ndt_team_results`)) as Array<{ n: number }>;
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
  * Replaces every NDT history row with `schools`. Prefer the seed SQL builder
  * for bulk loads; this path is for tests and small fixtures.
  */
