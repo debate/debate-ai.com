@@ -128,20 +128,21 @@
 
 /*
  * MDX page tools (`#nd-subnav` + `.docs-header-toolbar`): on wide viewports
- * with an "On this page" column, park the sticky controls in that right
- * sidebar above `#nd-toc` — never spanning the article. Tools lay out in
- * exactly two rows (5 columns). Overflow stays visible so Navigation /
- * Ask AI / Info / Appearance (after Info) menus can open past the box.
- * Below `xl` the default notebook header spanning + inline mobile toolbar
- * are kept.
+ * with an "On this page" column, keep Search + page tools (Appearance after
+ * Info) in ONE horizontal sticky topbar spanning the article + TOC columns.
+ * A 5×2 TOC-rail grid used to wrap Info / Appearance onto a second row and
+ * truncate labels — that is the wrap this block avoids. Overflow stays
+ * visible so Navigation / Ask AI / Info / Appearance menus can open past the
+ * box. When a tools sidepane opens (Marks / Ask AI / …), the same header
+ * moves into the right column and fills it under the button row. Below `xl`
+ * the default notebook header spanning + inline mobile toolbar are kept.
  */
 @media (min-width: 80rem) {
   #nd-notebook-layout:has(> #nd-toc),
   #nd-notebook-layout:has(> #nd-toc-placeholder) {
-    --fd-header-height: 6.75rem;
+    --fd-header-height: 4.75rem;
     grid-template:
-      "sidebar sidebar main header ."
-      "sidebar sidebar main header ."
+      "sidebar sidebar header header ."
       "sidebar sidebar main toc ." 1fr
       / minmax(min-content, 1fr) var(--fd-sidebar-col)
         minmax(
@@ -156,33 +157,36 @@
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav {
-    width: var(--fd-toc-width);
-    max-width: var(--fd-toc-width);
+    grid-area: header;
+    width: auto;
+    max-width: none;
     min-width: 0;
     justify-self: stretch;
-    align-self: start;
-    border-inline-start: 1px solid var(--color-fd-border);
+    align-self: stretch;
+    border-inline-start: none;
+    border-bottom: 1px solid var(--color-fd-border);
     overflow: visible;
     z-index: 40;
   }
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body],
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] {
-    height: auto;
+    height: 100%;
     min-height: 0;
     max-height: none;
     flex-wrap: nowrap;
-    align-content: start;
+    align-content: center;
+    align-items: center;
     justify-content: flex-start;
     gap: 0;
-    padding-inline: 0.35rem;
-    padding-block: 0.3rem;
+    padding-inline: 0.5rem;
+    padding-block: 0.25rem;
     overflow: visible;
   }
 
   /*
    * Drop empty flex grow slots from the notebook header chrome so the tools
-   * fill only the TOC width. Leave the tools root alone.
+   * pack left in the spanning topbar. Leave the tools root alone.
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:empty,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .flex-1:empty {
@@ -195,8 +199,8 @@
   }
 
   /*
-   * Stack: button grid on top, open tool panel (Marks / Ask AI / …) filling
-   * the rest of the TOC column under those eight controls.
+   * Stack: one button row on top; open tool panels (Marks / Ask AI / …) only
+   * show once the header has moved into the right column (see below).
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-page-tools-stack,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-page-tools-stack {
@@ -211,22 +215,20 @@
 
   /*
    * Flatten Search + portaled page tools (Appearance after Info) into one
-   * 5×2 grid so every control sits in the right sidebar in exactly two rows,
-   * without spilling over the article.
+   * horizontal row so every control stays on the sticky topbar.
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: row;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
     flex: 0 0 auto;
-    width: 100%;
+    width: auto;
     max-width: 100%;
     min-width: 0;
-    gap: 0.2rem 0.15rem;
-    align-content: start;
-    justify-items: stretch;
+    gap: 0.35rem;
     overflow: visible;
   }
 
@@ -237,15 +239,40 @@
     display: contents;
   }
 
-  /* When a tools panel is open, the parked header fills the TOC column. */
+  /*
+   * When a tools panel is open, retarget the notebook grid so the header
+   * occupies the full right column (buttons on top, panel under) without
+   * covering the article — spanning `header header` + `grid-row: 1 / -1`
+   * would paint over `main`.
+   */
+  #nd-notebook-layout:has(> #nd-toc):has([data-docs-tools-sidebar-panel]:not([hidden])),
+  #nd-notebook-layout:has(> #nd-toc-placeholder):has([data-docs-tools-sidebar-panel]:not([hidden])) {
+    grid-template:
+      "sidebar sidebar main tools ."
+      "sidebar sidebar main tools ." 1fr
+      / minmax(min-content, 1fr) var(--fd-sidebar-col)
+        minmax(
+          0,
+          calc(
+            var(--fd-layout-width, 97rem) - var(--fd-sidebar-col) -
+              var(--fd-toc-col)
+          )
+        )
+        var(--fd-toc-col) minmax(min-content, 1fr) !important;
+  }
+
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav {
-    grid-row: 1 / -1;
+    grid-area: tools;
+    width: var(--fd-toc-width);
+    max-width: var(--fd-toc-width);
     align-self: stretch;
     display: flex;
     flex-direction: column;
     height: auto;
     max-height: calc(100dvh - var(--fd-banner-height, 0px));
     min-height: 0;
+    border-inline-start: 1px solid var(--color-fd-border);
+    border-bottom: none;
     overflow: hidden;
     /* Keep wheel/touch over the sidepane from chaining into the article. */
     overscroll-behavior: contain;
@@ -257,6 +284,7 @@
     flex: 1 1 auto;
     height: 100%;
     min-height: 0;
+    align-items: stretch;
   }
 
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav [data-header-body] > .docs-page-tools-stack {
@@ -265,70 +293,23 @@
     min-height: 0;
   }
 
+  /* Narrow rail while open: allow the button row to wrap inside the TOC width. */
+  #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav
+    [data-header-body]
+    > .docs-page-tools-stack
+    > .docs-header-toolbar {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 0.2rem 0.15rem;
+  }
+
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-toc,
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-toc-placeholder {
     visibility: hidden;
     pointer-events: none;
   }
 
-  /* Parked cells: fit five across the 268px TOC column. */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item],
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] {
-    min-width: 0;
-    width: 100%;
-    justify-content: center;
-  }
-
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn {
-    width: 100%;
-    min-width: 0;
-    padding: 0.3rem 0.2rem 0.25rem;
-    gap: 0.15rem;
-    font-size: 0.625rem;
-  }
-
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > svg,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > svg,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > svg,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > svg,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg {
-    width: 1.15rem;
-    height: 1.15rem;
-  }
-
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > span,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > span,
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > button > span,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > div > button > span,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span {
-    max-width: 100%;
-  }
-
-  /*
-   * Navigation hangs off the right-column topbar: open the main panel toward
-   * the article, and open row submenus to the left so they stay on-screen.
-   */
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Navigation"] > div.absolute {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-toolbar-item="Navigation"] li.relative > div.absolute {
-    inset-inline-start: auto;
-    inset-inline-end: 100%;
-    padding-inline-start: 0;
-    padding-inline-end: 0.25rem;
-  }
-
-  /* Open tool panels fill the column under the button grid (not floating menus). */
+  /* Open tool panels fill the column under the button row (not floating menus). */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav .docs-tools-sidebar,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav .docs-tools-sidebar {
     flex: 1 1 auto;
@@ -345,7 +326,6 @@
   }
 
   #nd-notebook-layout:has(> #nd-toc) > #nd-toc {
-    /* Header already occupies the two rows above; less top pad than default pt-12. */
     padding-top: 0.5rem;
   }
 
@@ -858,8 +838,8 @@ html[data-references-resizing] * {
  * readable label. Each `[data-toolbar-item]` holds one of the page's own
  * buttons (Copy, Ask AI, Underlining, … Info), restyled here so they keep
  * their own markup; only those trigger buttons are matched, not their menus
- * or panels. Roomier than the TOC-column squeeze so icons/labels stay usable
- * while the sticky topbar still wraps in that column.
+ * or panels. Roomier icon + label chrome for the spanning sticky topbar
+ * (and the inline / open-sidepane fallbacks that may still wrap).
  */
 .docs-header-toolbar [data-toolbar-item] > button,
 .docs-header-toolbar [data-toolbar-item] > div > button,
@@ -925,7 +905,7 @@ html[data-references-resizing] * {
   text-overflow: ellipsis;
 }
 
-/* Keep portaled page tools (incl. Appearance after Info) wrapping with Search in the TOC column. */
+/* Default toolbar packing; xl closed state forces nowrap via the media query. */
 .docs-header-toolbar {
   flex-wrap: wrap;
   align-content: center;
