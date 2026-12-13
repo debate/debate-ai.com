@@ -58,6 +58,6 @@ describe("GET /api/settings/saved-data?export=practiceDebates", () => {
   it("still gives a file to someone with nothing saved", async () => {
     signedInAs = "user-3";
     const file = await (await get(LINK)).json();
-    expect(file.moreSavedWork).toEqual({ topicNotes: [], rebuttalDrills: [], practiceProfile: [], judgePoolListing: [] });
+    expect(file.moreSavedWork).toEqual({ topicNotes: [], rebuttalDrills: [], practiceProfile: [], judgePoolListing: [], practiceChallenges: [] });
   });
 });

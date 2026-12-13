@@ -79,4 +79,19 @@ describe("GET /api/settings/saved-data?export=sql", () => {
     const listing = await (await exportSql("judgePoolListing")).json();
     expect(listing.moreSavedWork).toEqual({ judgePoolListing: [] });
   });
+
+  it("downloads the Practice Partners challenges the caller is in by key", async () => {
+    await db.insert(schema.user).values({ id: "user-3", name: "user-3", email: "user-3@example.com", createdAt: new Date(), updatedAt: new Date() });
+    await db.insert(schema.practiceChallenges).values([
+      { id: "pc1", challengerId: "user-1", opponentId: "user-2", status: "accepted", format: "pf", topic: "Mine", roomId: "room-secret" },
+      { id: "pc9", challengerId: "user-2", opponentId: "user-3", status: "accepted", format: "pf", topic: "Theirs", roomId: "room-other" },
+    ]);
+    const res = await exportSql("practiceChallenges");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="moreSavedWork-practicechallenges-\d{4}-\d{2}-\d{2}\.json"$/);
+    const file = await res.json();
+    expect(file.moreSavedWork.practiceChallenges).toEqual([expect.objectContaining({ id: "pc1", role: "challenger", opponent: "user-2", topic: "Mine" })]);
+    expect(JSON.stringify(file)).not.toContain("Theirs");
+    expect(JSON.stringify(file)).not.toContain("room-secret");
+  });
 });

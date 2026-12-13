@@ -1,3 +1,41 @@
+# Account data & tool integration (scheduled run, 2026-12-13, Practice Partners challenges)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the `practice_challenges` part of the 2026-12-12 h follow-up. A challenge names up to three accounts, which
+needed a call on what is the caller's; this run settles it by holding the file to what the Practice Debates board
+already shows the caller (`listChallengesFor`), so a download never reveals more than the page. (Tracker sync: #2873
+has merged; #2875, open, owns topic sign-ups and squads; this run adds one key next to its lines in
+`saved-data-items.ts` / `saved-data-restore.ts`, so whichever merges second has a one-line conflict to resolve.)
+
+- [ ] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, PR #2876, started
+      2026-12-13)
+      - Goal: a signed-in debater's Practice Debates download and Download everything hold every practice challenge
+        they sent, received or judge, as the board shows it to them.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-practice-challenges.ts` (`exportOwnPracticeChallengeRows`,
+        `exportOwnPracticeChallenges`; caller in any seat, oldest first, capped with `moreSavedWorkTruncated`, a
+        missing table reads as nothing saved). Rows carry `role`, status, display names (the other debater anonymous
+        until accepted, as on the board), judge status, format, topic, message and times — never ids, emails,
+        pictures or the webcam `room_id`. Export all, `exportOwnPracticeDebates` (`PRACTICE_DEBATES_PARTS`) and
+        `?export=sql&key=practiceChallenges` serve it; Restore skips it with a reason.
+      - Non-goals: a Settings "More saved work" row / Manage list; restoring challenges; rebuttal redos and judge hire
+        requests (still need a product call); contacts; the file market.
+      - [x] Acceptance: the list is in Export all, the Practice Debates file and the per-table export, identical and
+            only the caller's; pending/declined/cancelled challenges keep the other debater anonymous; a cut-off list is
+            flagged; someone in no challenge (or a database without the table) gets an empty list; Restore leaves live
+            rows alone and says why.
+      - [x] Tests: new `saved-practice-challenges.test.ts` (10); `settings-saved-data-sql-export-route.test.ts` (1
+            new), `saved-data-items.test.ts` and `settings-saved-data-practice-debates-export-route.test.ts` (key lists),
+            `storage-key-coverage.test.ts` (`practiceChallenges` classified as `NOT_LOCAL_STORAGE`).
+      - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx` (Practice Partners), dev-docs
+            `database/app-schema.md` (`practice_challenges`), `packages/debate-webview.mdx` (Practice Debates file,
+            Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31800 passed, 0 failed (2451 files passed, 4 skipped). No lint script is
+            configured.
+      - [ ] PR review.
+- [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
+      an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
+
 # Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

@@ -518,10 +518,10 @@ describe("bulk export", () => {
 });
 
 describe("More saved work in the export", () => {
-  it("puts every SAVED_SQL_TOOLS table, topic-board notes, rebuttal drills and the practice-board listings in the archive, empty for a user with nothing saved", async () => {
+  it("puts every SAVED_SQL_TOOLS table, topic-board notes, rebuttal drills, the practice-board listings and practice challenges in the archive, empty for a user with nothing saved", async () => {
     const body = JSON.parse((await exportAllOwnSavedData(await freshDb(), "a")).body);
     expect(Object.keys(body.moreSavedWork).sort()).toEqual(
-      [...SAVED_SQL_TOOLS.map((t) => t.key), "topicNotes", "rebuttalDrills", "practiceProfile", "judgePoolListing"].sort(),
+      [...SAVED_SQL_TOOLS.map((t) => t.key), "topicNotes", "rebuttalDrills", "practiceProfile", "judgePoolListing", "practiceChallenges"].sort(),
     );
     for (const rows of Object.values(body.moreSavedWork)) expect(rows).toEqual([]);
     expect(body.moreSavedWorkTruncated).toEqual([]);
