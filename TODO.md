@@ -25,7 +25,9 @@ these files.)
       - [x] Docs: `features/research.mdx` (My Files), dev-docs `packages/debate-reason-docs.mdx` (404 paragraph,
             Known gap replaced).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage` (after `git submodule update --init`): running.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2469 files passed, 2
+            failed, 4 skipped). Both failures are pre-existing on master and untouched here:
+            `history-wikipedia-summary.test.ts` and `debate-rankings/test/package-exports.test.ts` (open PR #2917).
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
