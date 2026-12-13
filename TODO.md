@@ -1,3 +1,34 @@
+# Account data & tool integration (scheduled run, 2026-12-13 r, Continue strip refreshes on window focus)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The open follow-ups are taken or are product calls: #2918 (section tools under Recent) and #2921 (prune retired
+stars) are in review, #2917 fixes the `package-exports` / `history-wikipedia-summary` failures, and direct messages /
+YouTube Start clips / speech redos / the homepage showing tool results still wait on a maintainer. This run takes the
+dev-docs Known gap "the homepage strip refreshes only when the tab is shown again; work saved in another window that
+stays visible side by side shows on the next tab switch or visit" (`debate-webview.mdx`, Continue where you left off).
+No product call: the strip already refreshes on return; this adds the one return signal it missed. (Tracker sync:
+#2913 has merged; #2917, #2918, #2920 and #2921 are open and none touches `ContinueWork.tsx`.)
+
+- [ ] **Continue where you left off refreshes when its window regains focus** (branch `claude/gifted-babbage-7x7mgr`, PR pending, started 2026-12-13)
+      - Goal: a doc, flow, round or practice debate saved in a window open beside the homepage shows in its
+        Continue strip as soon as the user clicks back into the homepage window, without a reload or tab switch.
+      - Scope: `packages/debate-webview/src/lib/ui/features/ContinueWork.tsx` listens to `window` `focus` with the
+        same `isRecentWorkRefreshDue` gate as `visibilitychange`.
+      - Non-goals: polling while the window stays unfocused; the palette (it refetches on every opening); listing
+        more kinds in the strip (product call, 2026-12-07 h entry); any route or schema change.
+      - [x] Acceptance: focus 30 s after the last load refetches and shows the new tile; focus sooner does nothing;
+            focus while the page is hidden does nothing; showing a tab (both events) loads once; unmounting removes
+            the focus listener too.
+      - [x] Tests: `debate-webview/test/lib/ui/continue-work.test.tsx` (3 new cases, unmount case extended; the
+            focus-refresh case fails without the source change).
+      - [x] Docs: `features/app-ui.mdx` (Continue where you left off), dev-docs `packages/debate-webview.mdx`
+            (behaviour described, Known gap narrowed).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31985 passed, 2 failed (2469 files passed, 2
+            failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
+            and `debate-rankings/test/package-exports.test.ts` (both fixed by open PR #2917).
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

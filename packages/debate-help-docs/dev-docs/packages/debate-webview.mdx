@@ -330,9 +330,12 @@ opens with the Latest videos marquee. This is saved work, not the removed
 "Your tools" strip above. The section has no visible heading; it is named by
 `aria-label` only.
 
-The strip reloads on `visibilitychange` when the tab is visible again and the
-last load started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
-(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). It reads
+The strip reloads on `visibilitychange` when the tab is visible again, and on
+the window's `focus` (a window left open side by side never hides, so only
+focus says the user came back), when the page is visible and the last load
+started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
+(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). Both
+events share that gate, so showing a tab, which fires both, loads once. It reads
 through `loadRecentWork`, which tells the cases apart: parsed items on success,
 `[]` on a 401/403 (signed out in another tab — the strip hides), and `null` on
 a server error, bad JSON, a network failure or an abort — a refresh that gets
@@ -380,9 +383,9 @@ Known gaps:
   are derived from the stored JSON) and filters in memory, once per paused
   query. Fine for the few rows a user has; a user with thousands of sent
   speeches would make each search slower.
-- The homepage strip refreshes only when the tab is shown again; work saved in
-  another window that stays visible side by side shows on the next tab switch
-  or visit (the palette refetches on every opening).
+- The homepage strip refreshes only when its tab is shown or its window gains
+  focus; while the user keeps working in a window beside it, the strip waits
+  until they click back (the palette refetches on every opening).
 - The palette's account-wide search matches titles as one phrase (SQL `LIKE`),
   while its match over the newest five needs every word; it doesn't search
   contents.
