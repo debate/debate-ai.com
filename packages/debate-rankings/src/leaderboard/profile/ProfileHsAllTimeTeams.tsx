@@ -160,10 +160,12 @@ export function HsAllTimeTeamsRankings({
             Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard and Glenbrooks finishes at{" "}
             {HS_ALL_TIME_MULTIPLIER}× the high school points (champion {p.Champion}, finalist {p.Finalist}, semifinalist{" "}
             {p.Semifinalist}, top speaker {p["Top speaker"]}), and {NDT_PRE_ERA_MULTIPLIER}× before{" "}
-            {NDT_ERA_CUTOFF_YEAR}. College credit is real NDT championship and finish points
+            {NDT_ERA_CUTOFF_YEAR}, so college NDT careers count for more than high school nationals.
+            College credit is real NDT championship and finish points
             {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`} (an NDT
-            title is 30, ahead of a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}). On Policy and Public Forum pairs,
-            when either partner has college NDT points both partners get those points on the team
+            title is 30, ahead of a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}), attributed to each
+            debater by name. On Policy and Public Forum pairs, when either partner has college NDT points
+            both partners get those points on the team
             {collegeLoaded ? "" : " (loading college records…)"}
             . A debater's third and later partnerships fold into their top two.
             {schoolKey ? " This school's teams are highlighted." : ""}

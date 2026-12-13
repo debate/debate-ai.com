@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * @fileoverview Shared Cites Actions compose the same MDX docs page tools.
- * Edit and Flow chart nest under Marks; the top-level rail keeps seven tools
- * (Appearance after Info).
+ * @fileoverview Shared Cites page chrome composes DocsPageHeader + the same
+ * MDX docs page tools (HeaderToolbar). Edit and Flow chart nest under Marks;
+ * the top-level toolbar keeps seven tools (Appearance after Info).
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createElement } from "react"
@@ -50,7 +50,23 @@ vi.mock("../components/fumadocs/layout/page-navigation-menu", () => ({
   PageNavigationMenu: () => createElement("button", { type: "button" }, "Navigation"),
 }))
 
+vi.mock("../components/fumadocs/layout/docs-page-header", () => ({
+  DocsPageHeader: ({ title }: { title: unknown }) =>
+    createElement("header", { "data-testid": "docs-page-header" }, createElement("h1", null, title as never)),
+}))
+
 vi.mock("../components/fumadocs/layout/header-toolbar", () => ({
+  HeaderToolbar: ({ children }: { children?: unknown }) =>
+    createElement(
+      "div",
+      {
+        role: "toolbar",
+        "aria-label": "Page tools",
+        className: "docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5",
+      },
+      children as never,
+      createElement("div", { "data-docs-tools-sidebar": "", id: "docs-tools-sidebar" }),
+    ),
   ToolbarItem: ({ label, children }: { label: string; children?: unknown }) =>
     createElement("div", { "data-toolbar-item": label }, children as never),
   ThemesToolbarButton: () =>
@@ -146,7 +162,9 @@ describe("sharedCitesPageTools", () => {
     expect(host.querySelector('[data-toolbar-item="Edit"]')).toBeNull()
     expect(host.querySelector('[data-toolbar-item="Flow chart"]')).toBeNull()
     expect(host.querySelector('[data-testid="card-action-tools"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="docs-page-header"]')?.textContent).toContain("Warming")
     expect(host.querySelector("[data-docs-tools-sidebar]")).not.toBeNull()
+    expect(host.querySelector(".docs-header-toolbar")?.className).toMatch(/flex-row/)
     expect(sharedCitesPageTools.Viewer).toBeTypeOf("function")
   })
 })

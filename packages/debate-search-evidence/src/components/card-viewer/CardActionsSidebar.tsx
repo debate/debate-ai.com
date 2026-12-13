@@ -1,10 +1,11 @@
 /**
- * @fileoverview Actions rail for Shared Cites / `/cite/…`.
+ * @fileoverview Legacy Actions rail for Shared Cites / `/cite/…`.
  *
- * Hosts the exact MDX docs page-tool menus (Navigation, Ask AI, Edit, Marks,
- * Voice, References, Info, Flow chart) via {@link getSharedCitesPageTools}.
- * The web app registers those menus from `@debate-ai/help-docs` so this package
- * never imports help-docs (dependency cycle). Collapse stays in the header.
+ * Desktop Shared Cites now mounts the MDX page-tool menus in the article chrome
+ * ({@link HeaderToolbar} via registered Toolbar) instead of this column.
+ * Kept for tests and any unbound host that still mounts it. Hosts the same
+ * menus via {@link getSharedCitesPageTools}; the web app registers them from
+ * `@debate-ai/help-docs` so this package never imports help-docs.
  */
 
 "use client"

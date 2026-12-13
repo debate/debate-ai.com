@@ -6,12 +6,12 @@ load-bearing packages in the repo.
 
 Owns the evidence card research interface (search bar, result list, fumadocs MDX
 selected-card page: host-registered `Viewer` compiles card Markdown via
-`/api/shared-cites/compile` + `@fumadocs/mdx-remote`, with an Actions rail that
-mounts the docs MDX page-tool menus themselves (Navigation with outline, Ask AI,
-Edit / reason-editor, Marks, Voice, References, Info, Flow chart; registered from
-help-docs by the web app), plus collapse) plus the shared **evidence/argument
-library**, **LLM card scoring**, revision incentives, the **review queue**, and
-the topic coverage dashboard.
+`/api/shared-cites/compile` + `@fumadocs/mdx-remote`, with DocsPageHeader +
+HeaderToolbar mounting the docs MDX page-tool menus themselves (Navigation with
+outline, Ask AI, Edit / reason-editor, Marks, Voice, References, Info,
+Appearance / Flow chart; registered from help-docs by the web app)) plus the
+shared **evidence/argument library**, **LLM card scoring**, revision incentives,
+the **review queue**, and the topic coverage dashboard.
 
 ## You are the foundation
 

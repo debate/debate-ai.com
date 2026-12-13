@@ -1,26 +1,29 @@
 /**
  * @fileoverview The greatest high school teams of all time in Policy,
  * Lincoln-Douglas and Public Forum, the high school counterpart of the
- * college "Greatest of All Time" list. A team scores its national championship
- * finishes at the high school championships, weighted alike at the college
- * list's high school points ({@link HS_ALL_TIME_POINTS}, a TOC title is 10 to
- * an NDT title's 30) times {@link HS_ALL_TIME_MULTIPLIER} and the era
- * multiplier (before 2000, 0.6): every Tournament of Champions result on
- * record (1972 on), every NDCA championship result (2006 on) and the Barkley
- * Forum's Silver Key champions and top speakers (2018, 2021 on), and the Cal
- * Invitational at UC Berkeley's LD and PF finals and top speakers (2017–2019,
- * 2022, 2024), Harvard National LD/PF championships, and the Glenbrooks'
- * Policy, LD and PF finals, named semifinalists and top speakers (1980 on).
+ * college "Greatest of All Time" list, scored with that list's weights so
+ * college counts for more than high school. A team scores its national
+ * championship finishes at the high school championships, weighted alike at
+ * the college list's high school points ({@link HS_ALL_TIME_POINTS}, a TOC
+ * title is 10 to an NDT title's 30) times its high school multiplier
+ * (`NDT_POINTS_MULTIPLIERS.highSchool`, 0.5) and the era multiplier (before
+ * 2000, 0.6): every Tournament of Champions result on record (1972 on), every
+ * NDCA championship result (2006 on) and the Barkley Forum's Silver Key
+ * champions and top speakers (2018, 2021 on), and the Cal Invitational at UC
+ * Berkeley's LD and PF finals and top speakers (2017–2019, 2022, 2024),
+ * Harvard National LD/PF championships, and the Glenbrooks' Policy, LD and PF
+ * finals, named semifinalists and top speakers (1980 on).
  *
  * College credit is real all-seasons NDT championship and finish points only
  * (high school credit left out so it isn't counted twice), at
  * {@link HS_ALL_TIME_COLLEGE_SHARE} so an NDT title (30) outweighs a TOC title
- * after the HS multiplier (15). There is no flat "participated in college"
+ * after the HS multiplier (5). There is no flat "participated in college"
  * point. On a Policy or Public Forum pair, when either partner has those
  * college NDT points, both partners are credited with that same college total
  * in the team score (a partner without their own NDT record inherits the
  * other's points as `participation: "partner"`). Lincoln-Douglas has no
- * partner to share with.
+ * partner to share with. Debater-name college attribution is that per-name
+ * NDT total (shared onto both Policy/PF partners when only one has a record).
  *
  * A "team" is a pair in Policy and Public Forum and one debater in
  * Lincoln-Douglas, at one school, across every year it debated. Sources
@@ -49,6 +52,7 @@ import { NDCA_HISTORY, NDCA_NAME_ALIASES, ndcaEvent, type NdcaResult } from "../
 import {
   HS_NDCA_FINISH_POINTS,
   HS_TOC_POINTS,
+  NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
   type NdtAllSeasonsTable,
 } from "./ndtAllSeasons"
@@ -65,9 +69,10 @@ export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard"
 
 /**
  * What each debater's college NDT championship/finish points are multiplied by
- * when added to their high school team. Full value (1): an NDT title is 30,
- * ahead of a TOC title at {@link HS_ALL_TIME_MULTIPLIER}×10 = 15, so college
- * championships outweigh high school championships.
+ * when added to their high school team: in full, as the college list counts
+ * them. An NDT title is 30, ahead of a TOC title at
+ * {@link HS_ALL_TIME_MULTIPLIER}×10 = 5, so college championships outweigh
+ * high school championships and NDT careers dominate HS Policy GOAT ranking.
  */
 export const HS_ALL_TIME_COLLEGE_SHARE = 1
 
@@ -111,11 +116,12 @@ export const HS_ALL_TIME_POINTS: Record<string, number> = {
 }
 
 /**
- * What a high school finish's base points are multiplied by. Above the college
- * list's 0.5× highSchool share, so national championship careers weigh more
- * against college padding.
+ * What a high school finish's base points are multiplied by: the college
+ * list's high school multiplier (`NDT_POINTS_MULTIPLIERS.highSchool`, 0.5),
+ * restored from the Nov 2026 college-over-HS GOAT weights (#1878) so NDT
+ * points attributed to each debater name weigh much more than HS nationals.
  */
-export const HS_ALL_TIME_MULTIPLIER = 1.5
+export const HS_ALL_TIME_MULTIPLIER = NDT_POINTS_MULTIPLIERS.highSchool
 
 /** How many partnerships one debater may keep as separate rows; further ones fold into these. */
 export const HS_ALL_TIME_MAX_PARTNERSHIPS = 2

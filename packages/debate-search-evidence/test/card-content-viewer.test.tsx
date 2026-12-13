@@ -120,6 +120,27 @@ describe("CardContentViewer", () => {
     expect(markup).toContain('data-content-mode="show-all"')
   })
 
+  it("omits the in-article title when DocsPageHeader owns it", () => {
+    registerSharedCitesPageTools(stubViewerTools)
+    const markup = renderToStaticMarkup(
+      <CardContentViewer
+        layout="page"
+        showTitle={false}
+        selectedResult={result()}
+        viewMode="read"
+        setViewMode={() => {}}
+        wordCount={80}
+        articleUrl={null}
+        onArticleUrlChange={() => {}}
+      />,
+    )
+
+    expect(markup).toContain('data-testid="card-page"')
+    expect(markup).not.toContain("<h1")
+    expect(markup).toContain('data-testid="structured-cite"')
+    expect(markup).toContain('data-testid="shared-cites-mdx-body"')
+  })
+
   it("shows the tag once when the card body opens with its own tag heading", () => {
     const tag = "Nuclear deterrence solves existential threats"
     const markup = render(

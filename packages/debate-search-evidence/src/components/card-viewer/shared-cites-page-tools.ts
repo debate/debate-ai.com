@@ -3,8 +3,8 @@
  * MDX card body on Shared Cites. `debate-research-evidence` cannot import
  * `@debate-ai/help-docs` (help-docs → webview/videos/editor → research-evidence),
  * so the app binds the real menus + viewer once at startup.
- * {@link CardActionsSidebar} / {@link CardContentViewer} then render those
- * components instead of a parallel copy.
+ * {@link DesktopLayout} / {@link CardContentViewer} then render those
+ * components instead of a card-result UI or parallel Actions copy.
  */
 
 import type { ComponentType, ReactNode } from "react"
@@ -72,7 +72,7 @@ export interface SharedCitesPageToolsModule {
   Root: ComponentType<{ context: SharedCitesActionsContext; children: ReactNode }>
   /** Swaps the card article for reason-editor while Edit mode is on. */
   Surface: ComponentType<{ children: ReactNode }>
-  /** The MDX page-tool menus (Navigation … Flow chart). */
+  /** Docs page header + horizontal page-tool toolbar (Navigation … Appearance). */
   Toolbar: ComponentType<{ context: SharedCitesActionsContext }>
   /** Fumadocs MDX article body for the selected card. */
   Viewer: ComponentType<{
