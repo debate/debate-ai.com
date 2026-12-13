@@ -1,7 +1,7 @@
 /**
- * @fileoverview Results listing controls: clear New badges, hide debate-style
- * categories, YouTube channel stats, add-to-library, and reset those
- * preferences. Icon-only trigger matching the sticky toolbar's other buttons.
+ * @fileoverview Results listing controls: sort by date/views, clear New badges,
+ * hide debate-style categories, Top Channels Stats, add-to-library, and reset
+ * those preferences. Icon-only trigger matching the sticky toolbar's other buttons.
  *
  * @module components/videos/search/LibraryResultsControls
  */
@@ -46,10 +46,14 @@ export interface LibraryResultsControlsProps {
    */
   visibleNewVideoIds?: readonly string[]
   /**
-   * `/api/youtube-stats` payload. When null/unavailable the Channel Statistics
+   * `/api/youtube-stats` payload. When null/unavailable the Top Channels Stats
    * menu entry is omitted (same rule as the old standalone modal button).
    */
   youtubeStats?: YouTubeStats | null
+  /** Active sort (`"Recency"` = by date, `"Views"`). */
+  sortOrder?: string
+  /** Toggles between date and views sort when the menu item is chosen. */
+  onSortChange?: (value: string) => void
 }
 
 /**
@@ -68,12 +72,14 @@ export function collectClearableNewVideoIds(
 }
 
 /**
- * SlidersHorizontal menu for clearing New badges, hiding style categories,
- * channel stats, and submitting to the library.
+ * SlidersHorizontal menu for sort order, clearing New badges, hiding style
+ * categories, channel stats, and submitting to the library.
  */
 export function LibraryResultsControls({
   visibleNewVideoIds = [],
   youtubeStats = null,
+  sortOrder = "Recency",
+  onSortChange,
 }: LibraryResultsControlsProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
@@ -114,6 +120,13 @@ export function LibraryResultsControls({
     setCategoriesOpen(false)
   }
 
+  function toggleSort() {
+    onSortChange?.(sortOrder === "Recency" ? "Views" : "Recency")
+    setMenuOpen(false)
+  }
+
+  const sortedByDate = sortOrder === "Recency"
+
   return (
     <div ref={rootRef} className="relative shrink-0">
       <Tooltip>
@@ -140,6 +153,17 @@ export function LibraryResultsControls({
           aria-label="Results controls"
           className="absolute right-0 top-full z-50 mt-1 min-w-48 rounded-md border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
+          {onSortChange ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="sort-by-date"
+              className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+              onClick={toggleSort}
+            >
+              {sortedByDate ? "Sort by views" : "Sort by date"}
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"
@@ -174,14 +198,14 @@ export function LibraryResultsControls({
             <button
               type="button"
               role="menuitem"
-              data-testid="youtube-channel-statistics"
+              data-testid="top-channels-stats"
               className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
               onClick={() => {
                 setMenuOpen(false)
                 setStatsOpen(true)
               }}
             >
-              YouTube Channel Statistics
+              Top Channels Stats
             </button>
           ) : null}
           <button

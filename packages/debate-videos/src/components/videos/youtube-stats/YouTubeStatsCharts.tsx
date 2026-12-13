@@ -155,7 +155,7 @@ export function YouTubeStatsCharts({ stats }: { stats: YouTubeStats }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="mb-2 text-base font-semibold">YouTube Channel Statistics</h2>
+        <h2 className="mb-2 text-base font-semibold">Top Channels Stats</h2>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {channelColumns.map((column, columnIndex) => (
             <div key={columnIndex}>
