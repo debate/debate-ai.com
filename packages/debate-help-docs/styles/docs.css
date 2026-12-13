@@ -371,6 +371,21 @@
   color: var(--color-fd-foreground);
 }
 
+/* Sticky breadcrumb strip under the docs topbar (Untitled UI–style chrome). */
+.docs-page-header .docs-page-breadcrumbs {
+  top: var(--fd-header-height, 3.5rem);
+}
+
+/* Features example / related cards — catalog feel without Untitled branding. */
+.features-example-card:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+}
+
+.preview-code [role='tab'][aria-selected='true'] {
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-fd-foreground) 8%, transparent);
+}
+
 .prose pre {
   background-color: var(--color-fd-muted);
   border: 1px solid var(--color-fd-border);

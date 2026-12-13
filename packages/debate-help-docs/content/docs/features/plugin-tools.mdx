@@ -111,10 +111,17 @@ A minimal tool today:
 2. **Create a key** in Settings (or ask each installing user to create one).
 3. **Call the API.** Example card search:
 
-```bash
-curl "https://debate-ai.com/api/search?q=hegemony&event=PF" \
-  --header "Authorization: Bearer dai_your_key_here"
-```
+<PreviewCode
+  title="Card search"
+  language="bash"
+  code={'curl "https://debate-ai.com/api/search?q=hegemony&event=PF" \\\n  --header "Authorization: Bearer dai_your_key_here"'}
+>
+  <p className="font-medium text-fd-foreground">Authenticated card search</p>
+  <p className="mt-1 text-fd-muted-foreground">
+    Hits <code>GET /api/search</code> with a bearer key. Filter by event
+    (<code>PF</code>) and free-text query (<code>hegemony</code>).
+  </p>
+</PreviewCode>
 
 4. **Handle errors.** Check HTTP status and JSON error bodies. On **401**,
    stop and ask the user to reset their key — do not retry with the same secret.
@@ -124,20 +131,18 @@ curl "https://debate-ai.com/api/search?q=hegemony&event=PF" \
 
 When you need typed calls from TypeScript:
 
-```ts
-import { createClient, searchCards } from "debate-api-client";
-
-const client = createClient({
-  baseUrl: "https://debate-ai.com/api",
-  headers: { Authorization: `Bearer ${process.env.DEBATE_AI_API_KEY}` },
-});
-
-const { data, error } = await searchCards(
-  { query: { q: "hegemony", event: "PF" } },
-  { client },
-);
-if (error) throw new Error(error);
-```
+<PreviewCode
+  title="Typed client"
+  language="ts"
+  code={`import { createClient, searchCards } from "debate-api-client";\n\nconst client = createClient({\n  baseUrl: "https://debate-ai.com/api",\n  headers: { Authorization: \`Bearer \${process.env.DEBATE_AI_API_KEY}\` },\n});\n\nconst { data, error } = await searchCards(\n  { query: { q: "hegemony", event: "PF" } },\n  { client },\n);\nif (error) throw new Error(error);`}
+>
+  <p className="font-medium text-fd-foreground">debate-api-client</p>
+  <p className="mt-1 text-fd-muted-foreground">
+    Generated TypeScript client. Prefer checking <code>error</code> — the
+    helper resolves <code>{"{ data?, error? }"}</code> and does not throw on
+    HTTP failure.
+  </p>
+</PreviewCode>
 
 The client resolves `{ data?, error? }` and never throws on HTTP failure —
 always check `error` first.
