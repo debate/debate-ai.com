@@ -9,7 +9,7 @@ stays visible side by side shows on the next tab switch or visit" (`debate-webvi
 No product call: the strip already refreshes on return; this adds the one return signal it missed. (Tracker sync:
 #2913 has merged; #2917, #2918, #2920 and #2921 are open and none touches `ContinueWork.tsx`.)
 
-- [ ] **Continue where you left off refreshes when its window regains focus** (branch `claude/gifted-babbage-7x7mgr`, PR pending, started 2026-12-13)
+- [ ] **Continue where you left off refreshes when its window regains focus** (branch `claude/gifted-babbage-7x7mgr`, PR #2922, started 2026-12-13)
       - Goal: a doc, flow, round or practice debate saved in a window open beside the homepage shows in its
         Continue strip as soon as the user clicks back into the homepage window, without a reload or tab switch.
       - Scope: `packages/debate-webview/src/lib/ui/features/ContinueWork.tsx` listens to `window` `focus` with the
@@ -27,7 +27,7 @@ No product call: the strip already refreshes on return; this adds the one return
       - [x] `bun run coverage` (after `git submodule update --init`): 31985 passed, 2 failed (2469 files passed, 2
             failed, 4 skipped). Both pre-existing on master and untouched here: `history-wikipedia-summary.test.ts`
             and `debate-rankings/test/package-exports.test.ts` (both fixed by open PR #2917).
-      - [ ] PR review.
+      - [ ] PR review (PR #2922).
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
