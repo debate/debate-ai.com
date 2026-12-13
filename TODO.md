@@ -1,3 +1,36 @@
+# Account data & tool integration (scheduled run, 2026-12-13 i, opponent personas in the Practice vs AI download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the last entry of `TOOLS_WITH_UNEXPORTED_SQL` (`/practice`, opponent personas), carried since the 2026-12-12
+combined-downloads run ("`/practice` has no tool page with storage"). It does have one: `/practice` redirects to
+`/practice/versus-ai` (`next.config.mjs`), whose Practice Round Simulator is where personas are built, and each persona
+already opens there (`sqlToolItemHref`). So that page's header **Download** said it held everything the tool keeps
+while leaving the personas out. No product call: personas are the caller's own rows, exported and restored by Export
+all already. (Tracker sync: #2889 has merged; no PRs were open.)
+
+- [ ] **Opponent personas in the Practice vs AI download** (branch `claude/gifted-babbage-q7f07n`, PR #2891, started 2026-12-13)
+      - Goal: a signed-in debater's Practice vs AI header Download holds their custom opponent personas with their
+        practice debates, and restores them through Restore.
+      - Scope: `SAVED_SQL_TOOLS.customOpponentPersonas.href` → `/practice/versus-ai` (the page that makes them, not
+        the redirect); `TOOL_SQL_BUNDLE_KEYS["/practice/versus-ai"]` gains `tables: ["customOpponentPersonas"]`;
+        `TOOLS_WITH_UNEXPORTED_SQL` is left empty (kept as the guard for a future table).
+      - Non-goals: the Coach Hub (`/coaching`, no synced collections, so no header Download); the round library's
+        `customOpponentPersonaHref` default in `debate-round` (still `/practice`, which redirects); restore changes.
+      - [x] Acceptance: the Practice vs AI link carries its collections, `kind=practiceRounds` and
+            `table=customOpponentPersonas`; the file holds only the caller's personas and restores them; Settings →
+            More saved work opens personas on `/practice/versus-ai`; the guard test fails if the table is dropped.
+      - [x] Tests: `tool-data-export.test.ts` (1 new: the link's kinds and tables),
+            `settings-saved-data-tool-export-route.test.ts` (1 new: the page's own link holds only the caller's personas
+            and restores them). `saved-data-tool-storage.test.ts` already guards it: dropping the table from the bundle
+            fails 2 cases (checked).
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), dev-docs `packages/debate-webview.mdx` (Known gaps).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31871 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
+            failure is the pre-existing `history-wikipedia-summary.test.ts` follow-up below. No lint script.
+      - [ ] PR review (PR #2891).
+- [ ] Follow-up (small, optional): `debate-round`'s round library still defaults `customOpponentPersonaHref` (and
+      `practiceRoundHref`) to `/practice`, which redirects to `/practice/versus-ai`; point them at the page directly.
+
 # Account data & tool integration (scheduled run, 2026-12-13 h, judge hire requests download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +41,7 @@ shows both people (`listHiresFor`) — the caller's side, both people by display
 request is a message between the two), tournament, weekend, offer, message, status, dates; never ids, emails or
 pictures. (Tracker sync: #2887 has merged; no PRs were open.)
 
-- [ ] **Judge hire requests in the Practice Debates download** (branch `claude/gifted-babbage-wgqlfj`, PR #2889, started 2026-12-13)
+- [x] **Judge hire requests in the Practice Debates download** (branch `claude/gifted-babbage-wgqlfj`, PR #2889, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
         (`?export=sql&key=judgeHireRequests`) hold every Judge Pool hire request they sent or received.
       - Scope: new `apps/debate-web/lib/saved-data/saved-judge-hires.ts` (`exportOwnJudgeHireRows`,
@@ -28,7 +61,7 @@ pictures. (Tracker sync: #2887 has merged; no PRs were open.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31881 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is pre-existing on master (see follow-up below). No lint script.
-      - [ ] PR review (PR #2889).
+      - [x] PR review (PR #2889, merged).
 - [ ] Follow-up (pre-existing on master, not caused by this run): `debate-help-docs/test/history-wikipedia-summary.test.ts`
       fails since master commit `f7783d7` edited `features/history.mdx` (the "Competitive debate in the United States"
       summary no longer sits between "## 2008 — Structured online debates" and "# Commit totals" as the test expects).

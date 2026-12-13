@@ -7,6 +7,7 @@
  * several) give one file with a list per key, named by `name`. A tool that
  * also keeps SQL rows adds `kind` and `table` params: the same file then holds
  * its work kinds and "More saved work" tables too, and restores as a whole.
+ * Practice vs AI's own header link carries its opponent personas that way.
  */
 
 import { drizzle } from "drizzle-orm/libsql";
@@ -14,6 +15,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as schema from "@/lib/database/schema";
+import { toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
@@ -147,5 +149,30 @@ describe("GET /api/settings/saved-data?export=tool", () => {
     const file = await res.json();
     expect(file.judgeDecisions).toEqual([]);
     expect(file).not.toHaveProperty("toolRecords");
+  });
+  it("Practice vs AI's header link holds the caller's opponent personas with their practice debates, and restores them", async () => {
+    const persona = (id: string, name: string) => JSON.stringify({ id, name, notes: "Runs a K.", shared: false, createdAt: 1, updatedAt: 2 });
+    await db.insert(schema.savedCustomOpponentPersonas).values([
+      { userId: "user-1", clientId: "p1", shared: true, data: persona("p1", "Coach bot") },
+      { userId: "user-2", clientId: "p9", data: persona("p9", "Theirs bot") },
+    ]);
+    const link = toolDataExportHref("/practice/versus-ai", "Practice vs AI");
+    expect(link).not.toBeNull();
+    expect(new URL(link!, "http://localhost").searchParams.getAll("table")).toEqual(["customOpponentPersonas"]);
+    const res = await GET(new NextRequest(`http://localhost${link}`));
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    const file = JSON.parse(body);
+    expect(file.practiceRounds).toEqual([]);
+    expect(file.moreSavedWork.customOpponentPersonas).toMatchObject([{ clientId: "p1", shared: true, data: { name: "Coach bot" } }]);
+    expect(body).not.toContain("Theirs bot");
+
+    await db.delete(schema.savedCustomOpponentPersonas);
+    const restored = await POST(new NextRequest("http://localhost/api/settings/saved-data", { method: "POST", body }));
+    expect(restored.status).toBe(200);
+    expect((await restored.json()).restoredMoreSavedWork).toEqual({ customOpponentPersonas: 1 });
+    expect(await db.select({ userId: schema.savedCustomOpponentPersonas.userId, clientId: schema.savedCustomOpponentPersonas.clientId }).from(schema.savedCustomOpponentPersonas)).toEqual([
+      { userId: "user-1", clientId: "p1" },
+    ]);
   });
 });

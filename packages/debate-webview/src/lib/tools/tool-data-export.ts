@@ -24,7 +24,8 @@
  * - a synced tool that also keeps SQL rows (the main items of a
  *   `TOOL_SQL_ALONGSIDE` tool — Reason Editor documents, practice debates vs
  *   AI, judge decisions, flows and rounds — or a "More saved work" table —
- *   Prep's briefings, outcome charts, best-card comments…), listed in
+ *   Prep's briefings, outcome charts, best-card comments, opponent
+ *   personas…), listed in
  *   {@link TOOL_SQL_BUNDLE_KEYS} → the collections plus `&kind=<kind>` and
  *   `&table=<key>` for each SQL list, all in one file.
  *
@@ -104,7 +105,7 @@ export interface ToolSqlBundle {
 export const TOOL_SQL_BUNDLE_KEYS: Readonly<Record<string, ToolSqlBundle>> = {
   "/reason-editor": { kinds: ["docs"], tables: ["quickCards", "learnDecks", "learnCards"] },
   "/debate": { kinds: ["flows", "rounds"] },
-  "/practice/versus-ai": { kinds: ["practiceRounds"] },
+  "/practice/versus-ai": { kinds: ["practiceRounds"], tables: ["customOpponentPersonas"] },
   "/practice/judge-decision": { kinds: ["judgeDecisions"] },
   "/research": { tables: ["roundPairings", "strategyRecommendations", "coachMaterials", "sprintSessions"] },
   "/coaching/outcomes": { tables: ["counselPanelAssessments"] },
@@ -113,11 +114,13 @@ export const TOOL_SQL_BUNDLE_KEYS: Readonly<Record<string, ToolSqlBundle>> = {
 
 /**
  * Paths that own a `SAVED_SQL_TOOLS` table no bundle covers, so no Download
- * is offered there (nor on pages sharing their collections). `/practice`
- * (opponent personas) has no synced collections today; it stays listed so a
- * collection added under it can't silently get a partial file.
+ * is offered there (nor on pages sharing their collections). Empty today:
+ * opponent personas, once filed under `/practice`, belong to the page that
+ * builds them (`/practice/versus-ai`, where `/practice` redirects) and ride in
+ * its bundle. Kept so a table added before its exporter can't silently get a
+ * partial file.
  */
-export const TOOLS_WITH_UNEXPORTED_SQL: readonly string[] = ["/practice"]
+export const TOOLS_WITH_UNEXPORTED_SQL: readonly string[] = []
 
 function path(href: string): string {
   return href.split("?")[0]
