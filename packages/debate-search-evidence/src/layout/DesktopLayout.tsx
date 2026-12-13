@@ -3,10 +3,12 @@
  *
  * Renders a horizontal {@link ResizablePanelGroup} with:
  * - **Left panel**: Search sidebar with filters and result list
- * - **Center panel**: fumadocs MDX card article (`layout="page"`)
- * - **Right panel** (collapsible): MDX docs page-tool Actions rail
+ * - **Center panel**: fumadocs MDX card page (`DocsPageHeader` + page-tools
+ *   toolbar + MDX body) when host tools are registered
  *
- * Each panel is separated by a draggable {@link ResizableHandle}.
+ * The old third-column Actions rail / card-result HTML pane is not used when
+ * tools are bound — page tools sit in the article chrome like other fumadocs
+ * pages. Each panel is separated by a draggable {@link ResizableHandle}.
  * Hidden on mobile (`hidden md:block`).
  *
  * @module components/debate/DebateCardSearch/layout/DesktopLayout
@@ -18,7 +20,6 @@ import { useEffect, useMemo, useState } from "react"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "../ui/primitives/resizable"
 import { ResearchSearchSidebar, type SearchFilters } from "../components/search/ResearchSearchSidebar"
 import { CardContentViewer } from "../components/card-viewer/CardContentViewer"
-import { CardActionsSidebar } from "../components/card-viewer/CardActionsSidebar"
 import {
   getSharedCitesPageTools,
   type SharedCitesOutlineItem,
@@ -36,9 +37,8 @@ import type { SetSearchTermOptions } from "../hooks/useSearchState"
  * as pixels, which once opened the page with 20px panes.
  */
 export const DESKTOP_PANEL_SIZES = {
-  results: { defaultSize: "25%", minSize: "15%", maxSize: "50%" },
-  card: { defaultSize: "50%", collapsedDefaultSize: "75%", minSize: "25%", maxSize: "80%" },
-  ai: { defaultSize: "25%", minSize: "15%", maxSize: "50%" },
+  results: { defaultSize: "30%", minSize: "15%", maxSize: "50%" },
+  card: { defaultSize: "70%", minSize: "40%", maxSize: "85%" },
 } as const
 
 /** Props for the {@link DesktopLayout} component. */
@@ -73,28 +73,26 @@ interface DesktopLayoutProps {
   viewMode: "read" | "highlight" | "underline"
   /** Setter for the card view mode. */
   setViewMode: (mode: "read" | "highlight" | "underline") => void
-  /** Whether the AI / actions sidebar is collapsed. */
-  isAiAnalysisSidebarCollapsed: boolean
-  /** Callback to collapse the AI sidebar. */
-  onCollapseAi: () => void
-  /** Callback to close the AI sidebar overlay on mobile. */
-  onCloseAi: () => void
-  /** Custom AI prompt text. */
-  customPrompt: string
-  /** Setter for the AI prompt. */
-  setCustomPrompt: (prompt: string) => void
-  /** AI-generated analysis text. */
-  aiResult: string
-  /** Whether the AI is currently generating. */
-  generating: boolean
-  /** Trigger AI generation. */
-  handleGenerate: () => void
+  /**
+   * @deprecated Actions rail removed; kept so callers need not change yet.
+   */
+  isAiAnalysisSidebarCollapsed?: boolean
+  /** @deprecated No-op. */
+  onCollapseAi?: () => void
+  /** @deprecated No-op. */
+  onCloseAi?: () => void
+  /** @deprecated Legacy AI panel props; unused. */
+  customPrompt?: string
+  setCustomPrompt?: (prompt: string) => void
+  aiResult?: string
+  generating?: boolean
+  handleGenerate?: () => void
   /** @deprecated Legacy plain Copy; formats live in the MDX Edit menu now. */
-  handleCopy: () => void
+  handleCopy?: () => void
 }
 
 /**
- * Desktop-only resizable three-panel layout.
+ * Desktop-only resizable two-panel layout (search | fumadocs MDX page).
  *
  * Hidden on screens smaller than `md`. Panel sizes are expressed as
  * percentages of the total group width.
@@ -107,7 +105,6 @@ export function DesktopLayout(props: DesktopLayoutProps) {
     filters, setFilters, searchResults, totalResults,
     selectedIndex, selectResult, isLoading, searchError,
     selectedResult, viewMode, setViewMode,
-    isAiAnalysisSidebarCollapsed, onCollapseAi, onCloseAi,
   } = props
 
   const [articleUrl, setArticleUrl] = useState<string | null>(null)
@@ -148,16 +145,23 @@ export function DesktopLayout(props: DesktopLayoutProps) {
   )
 
   const cardPane = (
-    <CardContentViewer
-      layout="page"
-      selectedResult={selectedResult}
-      viewMode={viewMode}
-      setViewMode={setViewMode}
-      wordCount={selectedResult?.word_count || 0}
-      articleUrl={articleUrl}
-      onArticleUrlChange={setArticleUrl}
-      onOutlineChange={setOutline}
-    />
+    <div className="flex h-full min-h-0 flex-col overflow-hidden" data-testid="shared-cites-mdx-page">
+      {tools ? <tools.Toolbar context={toolsContext} /> : null}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <CardContentViewer
+          layout="page"
+          selectedResult={selectedResult}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+          wordCount={selectedResult?.word_count || 0}
+          articleUrl={articleUrl}
+          onArticleUrlChange={setArticleUrl}
+          onOutlineChange={setOutline}
+          /** Title lives in DocsPageHeader when tools are registered. */
+          showTitle={!tools}
+        />
+      </div>
+    </div>
   )
 
   const panels = (
@@ -182,30 +186,9 @@ export function DesktopLayout(props: DesktopLayoutProps) {
 
         <ResizableHandle withHandle />
 
-        <ResizablePanel
-          minSize={DESKTOP_PANEL_SIZES.card.minSize}
-          maxSize={DESKTOP_PANEL_SIZES.card.maxSize}
-          defaultSize={
-            isAiAnalysisSidebarCollapsed
-              ? DESKTOP_PANEL_SIZES.card.collapsedDefaultSize
-              : DESKTOP_PANEL_SIZES.card.defaultSize
-          }
-        >
+        <ResizablePanel {...DESKTOP_PANEL_SIZES.card}>
           {tools ? <tools.Surface>{cardPane}</tools.Surface> : cardPane}
         </ResizablePanel>
-
-        {!isAiAnalysisSidebarCollapsed && (
-          <>
-            <ResizableHandle withHandle />
-            <ResizablePanel {...DESKTOP_PANEL_SIZES.ai}>
-              <CardActionsSidebar
-                toolsContext={toolsContext}
-                onClose={onCloseAi}
-                onCollapse={onCollapseAi}
-              />
-            </ResizablePanel>
-          </>
-        )}
       </ResizablePanelGroup>
     </div>
   )

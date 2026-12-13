@@ -1,12 +1,14 @@
 /**
  * @fileoverview Full content viewer for research evidence cards.
  *
- * Desktop (`layout="page"`) is a fumadocs MDX article pane when the host has
- * registered {@link getSharedCitesPageTools}.Viewer (same `@fumadocs/mdx-remote`
- * path as Synergy): tag, structured cite, and compiled Markdown body — action
- * tools live in {@link CardActionsSidebar}. Without a registered viewer (tests /
- * unbound hosts), the body falls back to sanitized HTML. Mobile (`layout="card"`,
- * default) keeps a compact header with Embiggen and {@link CardCopyMenu}.
+ * Desktop / selected-cite (`layout="page"`) is a fumadocs MDX article body when
+ * the host has registered {@link getSharedCitesPageTools}.Viewer (same
+ * `@fumadocs/mdx-remote` path as Synergy). Title + page-tool toolbar are owned
+ * by the registered Toolbar (DocsPageHeader + HeaderToolbar) in
+ * {@link DesktopLayout}; this pane keeps the structured cite and MDX body.
+ * Without a registered viewer (tests / unbound hosts), the body falls back to
+ * sanitized HTML. Mobile (`layout="card"`, default) keeps a compact header with
+ * Embiggen and {@link CardCopyMenu} for the quote tab when MDX tools are unbound.
  */
 
 "use client"
@@ -109,12 +111,13 @@ interface CardContentViewerProps {
   /**
    * Offer "Open page" / "Full article" beside the card. The mobile card view
    * turns this off because it carries the full page as a tab of its own.
-   * Ignored when `layout="page"` — those tools live in {@link CardActionsSidebar}.
+   * Ignored when `layout="page"` — source tools live in the MDX page chrome.
    */
   showSourceControls?: boolean
   /**
-   * `"page"` — fumadocs MDX article main pane (desktop). `"card"` — bordered
-   * card with compact header actions (mobile).
+   * `"page"` — fumadocs MDX article main pane (desktop / selected cite).
+   * `"card"` — bordered card with compact header actions (mobile quote tab
+   * without registered tools).
    */
   layout?: "card" | "page"
   /** Controlled source URL for the full-article panel (desktop page layout). */
@@ -123,6 +126,11 @@ interface CardContentViewerProps {
   onArticleUrlChange?: (url: string | null) => void
   /** Receives the compiled MDX TOC for Navigation → On this page. */
   onOutlineChange?: (outline: SharedCitesOutlineItem[]) => void
+  /**
+   * When false, omit the in-article `<h1>` (DocsPageHeader already shows the
+   * tag). Defaults to true.
+   */
+  showTitle?: boolean
 }
 
 /**
@@ -130,8 +138,8 @@ interface CardContentViewerProps {
  *
  * Shows the complete content of a selected research card with
  * citation information and formatted content. Renders a short prompt when no
- * card is selected. Desktop page layout leaves Embiggen / Copy / stars / source
- * tools to {@link CardActionsSidebar}.
+ * card is selected. Page layout leaves title / Embiggen / Copy / page tools to
+ * the fumadocs Toolbar chrome when it is registered.
  */
 export function CardContentViewer({
   selectedResult,
@@ -143,6 +151,7 @@ export function CardContentViewer({
   articleUrl: articleUrlProp,
   onArticleUrlChange,
   onOutlineChange,
+  showTitle = true,
 }: CardContentViewerProps) {
   const [articleUrlState, setArticleUrlState] = useState<string | null>(null)
   const articleControlled = onArticleUrlChange !== undefined
@@ -266,13 +275,21 @@ export function CardContentViewer({
     />
   )
 
+  const mdxLoading = (
+    <p className="text-sm text-muted-foreground" data-testid="shared-cites-mdx-loading">
+      Compiling card…
+    </p>
+  )
+
+  // Page layout prefers fumadocs MDX only — no HTML card-result fallback while
+  // loading (that reintroduced the old card UI). Unbound hosts still use HTML.
   const mdxBody =
     layout === "page" && tools?.Viewer ? (
       <tools.Viewer
         markdown={bodyMarkdown}
         contentMode={contentMode}
         onOutlineChange={onOutlineChange}
-        fallback={htmlBody}
+        fallback={mdxLoading}
       />
     ) : (
       htmlBody
@@ -299,7 +316,9 @@ export function CardContentViewer({
           data-docs-zoom=""
         >
           <header className="mb-6 space-y-3 border-b pb-4">
-            <h1 className="text-2xl font-semibold leading-snug tracking-tight">{selectedResult.tag}</h1>
+            {showTitle ? (
+              <h1 className="text-2xl font-semibold leading-snug tracking-tight">{selectedResult.tag}</h1>
+            ) : null}
             {citeBlock}
           </header>
           {mdxBody}
