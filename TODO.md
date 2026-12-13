@@ -6,7 +6,7 @@ Takes the dev-docs Known gap left by the 2026-12-13 n run: "a section tool has n
 star is the same `FavoriteToolButton` every tool page header has, placed in the tab's intro card. (Tracker sync: #2910
 and #2912 have merged; no PRs were open.)
 
-- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, started 2026-12-13)
+- [ ] **Section tools get a star on their own `/research` tab** (branch `claude/gifted-babbage-2561ih`, PR #2913, started 2026-12-13)
       - Goal: on Prep Tools, the six tabs that are `/tools` catalog entries (Debater Level, AI Coach Mode, Laptop-less
         Debating, Coaching Programs, Team Calendar, Coach Materials) show a favorite star in their intro card that
         toggles the same `user_settings.favorite_tools` entry as the palette star.
@@ -26,7 +26,7 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review.
+      - [ ] PR review (PR #2913).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
 
