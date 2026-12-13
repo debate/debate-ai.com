@@ -14,6 +14,7 @@ import { exportOwnFileMarketRows, FILE_MARKET_KEY } from "./saved-file-market";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnTopicBoardList, exportOwnTopicBoardRows, isTopicBoardKey, TOPIC_SIGNUPS_KEY, TOPIC_SQUADS_KEY } from "./saved-topic-signups";
 import { exportOwnSettings } from "./saved-data-settings";
+import { readOwnDocumentPublications } from "./saved-document-publications";
 import { documents, practiceVsAiDebates, savedCoachMaterialVersions, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds } from "../database/schema";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -407,7 +408,12 @@ async function selectExportDocs(db: AccountDB, userId: string, kind: ItemKind, {
         .orderBy(desc(documents.updatedAt), desc(documents.id))
         .limit(limit)
         .offset(offset);
-      return rows.map((r: Pick<typeof documents.$inferSelect, "id" | "title" | "createdAt" | "updatedAt" | "format" | "content">) => base(r.id, r.title || "Untitled", r.createdAt, r.updatedAt, { format: r.format, content: r.content }));
+      // A file's publication details ride along as `publication` when it has any.
+      const publications = await readOwnDocumentPublications(db, userId, rows.map((r: { id: number }) => r.id));
+      return rows.map((r: Pick<typeof documents.$inferSelect, "id" | "title" | "createdAt" | "updatedAt" | "format" | "content">) => {
+        const publication = publications.get(r.id);
+        return base(r.id, r.title || "Untitled", r.createdAt, r.updatedAt, { format: r.format, content: r.content, ...(publication ? { publication } : {}) });
+      });
     }
     case "flows": {
       const rows = await db
