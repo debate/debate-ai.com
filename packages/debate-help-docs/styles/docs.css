@@ -121,8 +121,7 @@
    * portaled but invisible. App chrome now uses `flex max-md:hidden`; keep the
    * column visible here too if that pattern regresses.
    */
-  aside[data-app-chrome]:not([data-collapsed]),
-  aside[data-app-chrome][data-peek] {
+  aside[data-app-chrome]:not([data-collapsed]) {
     display: flex !important;
   }
 }
