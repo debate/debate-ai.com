@@ -1,3 +1,28 @@
+# Account data & tool integration (scheduled run, 2026-12-13 r, pending coach material deep links)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-speech-writer.mdx` (coach material deep links): "a material waiting for review
+is outlined in the main list, not in **Pending review**." The Settings → More saved work → **Manage** link to a saved
+coach material (`saved_coach_materials`) landed away from the Approve/Reject buttons a reviewer opened it for. No
+product call: the outline moves to the row that already lists the material. (Tracker sync: #2926 has merged; open PR
+#2920 touches the homepage Features list, none of these files.)
+
+- [ ] **Pending coach material links land in Pending review** (branch `claude/gifted-babbage-0uo94e`, PR #2928, started 2026-12-13)
+      - Goal: opening `/research?section=materials&material=<id>` for a material still waiting for review outlines and
+        scrolls to its **Pending review** row, next to Approve/Reject.
+      - Scope: `packages/debate-speech-writer/src/panels/CoachMaterialsPanel.tsx` (`linkedInPending`, `isLinkedRow`).
+      - Non-goals: any change to the link URL, the sync hook, `saved_coach_materials`, or the review workflow.
+      - [x] Acceptance: a pending linked material is outlined (`data-linked`, `aria-current`) and scrolled to once in
+            Pending review, never also in the main list; a search/tag filter doesn't hide it or show the "hidden" note;
+            after Approve the outline moves to the main-list row without a second scroll; it works when the material
+            only arrives with the account merge; approved/legacy materials behave as before.
+      - [x] Tests: `CoachMaterialsPanel.deep-link.test.tsx` (4 new cases under "a material waiting for review").
+      - [x] Docs: `features/ai-coach.mdx` (coach material links), dev-docs `packages/debate-speech-writer.mdx` (Known
+            gap replaced by the behaviour).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage`: 32034 passed, 0 failed (2474 files passed, 4 skipped).
+      - [ ] PR review (PR #2928).
+
 # Account data & tool integration (scheduled run, 2026-12-13 q, saved-work search matches kind labels)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

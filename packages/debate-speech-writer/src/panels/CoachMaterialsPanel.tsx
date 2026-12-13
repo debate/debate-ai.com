@@ -81,7 +81,9 @@
  * link Settings → More saved work → **Manage** puts on each saved coach
  * material, `saved_coach_materials`, whose `client_id` is the material's `id`)
  * names one material: it is outlined, marked `aria-current` and scrolled into
- * view once, also when it only arrives with the account merge. While that
+ * view once, also when it only arrives with the account merge. A material
+ * waiting for review is outlined in Pending review (next to Approve/Reject)
+ * instead of the main list; once reviewed, the outline moves to the main list. While that
  * merge is still running, an id that isn't here yet shows "Looking for the
  * linked material in your account…"; once it settles, an id still missing
  * shows a note saying whether the account was checked. A material the
@@ -303,9 +305,17 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
   const linkedNotFound = linkedId !== null && allMaterialIds !== null && !linkedOnDevice
   const linkedPending = linkedNotFound && !syncReady
   const linkedMissing = linkedNotFound && syncReady
+  // A material waiting for review is outlined in Pending review, where its
+  // Approve/Reject buttons are; that list ignores the search/tag filter, so
+  // it is never hidden by one.
+  const linkedInPending = linkedOnDevice && pendingMaterials.some((material) => material.id === linkedId)
   const linkedShown =
     linkedOnDevice &&
-    (library?.groups.some((group) => group.materials.some((material) => material.id === linkedId)) ?? false)
+    (linkedInPending ||
+      (library?.groups.some((group) => group.materials.some((material) => material.id === linkedId)) ?? false))
+  /** Whether `material` gets the link's outline in the list `inPending` says it is rendered in. */
+  const isLinkedRow = (material: CoachMaterial, inPending: boolean) =>
+    material.id === linkedId && inPending === linkedInPending
 
   // Scrolls the linked material into view once — after it first renders,
   // which can be after the account merge adopts it.
@@ -643,7 +653,13 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
 
           <div className="space-y-2">
             {pendingMaterials.map((material) => (
-              <div key={material.id} className="rounded-md border border-border px-3 py-2 space-y-2">
+              <div
+                key={material.id}
+                ref={isLinkedRow(material, true) ? linkedRef : undefined}
+                data-linked={isLinkedRow(material, true) || undefined}
+                aria-current={isLinkedRow(material, true) ? "true" : undefined}
+                className={`rounded-md border px-3 py-2 space-y-2 ${isLinkedRow(material, true) ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium text-foreground">{material.title}</span>
                   <Badge variant="outline">{KIND_LABELS[material.kind]}</Badge>
@@ -750,10 +766,10 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
                 {group.materials.map((material) => (
                   <div
                     key={material.id}
-                    ref={material.id === linkedId ? linkedRef : undefined}
-                    data-linked={material.id === linkedId || undefined}
-                    aria-current={material.id === linkedId ? "true" : undefined}
-                    className={`rounded-md border px-3 py-2 ${material.id === linkedId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+                    ref={isLinkedRow(material, false) ? linkedRef : undefined}
+                    data-linked={isLinkedRow(material, false) || undefined}
+                    aria-current={isLinkedRow(material, false) ? "true" : undefined}
+                    className={`rounded-md border px-3 py-2 ${isLinkedRow(material, false) ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">

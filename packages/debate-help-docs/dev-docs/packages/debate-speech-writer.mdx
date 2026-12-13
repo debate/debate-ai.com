@@ -54,8 +54,12 @@ Materials, ahead of the remembered tab. Tests:
 `@debate-ai/webview`'s `test/components/coach/coaching-material-deep-link.test.tsx`
 and the "coach material deep link" cases in `cov-app-coach-hub.test.tsx`.
 
-Known gaps: a material waiting for review is outlined in the main list, not in
-**Pending review**.
+A material waiting for review (`status: "pending"`) is outlined in
+**Pending review** instead, next to its Approve/Reject buttons; that list
+ignores the search and tag filters, so it never shows the "hidden by the
+filter" note. Once it is approved or rejected the outline moves to its row in
+the main list, without scrolling again. Tests: the "a material waiting for
+review" cases in `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
 ## Package layout
 
