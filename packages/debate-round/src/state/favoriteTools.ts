@@ -35,8 +35,16 @@ export const DEFAULT_FAVORITE_TOOLS: FavoriteToolsPayload = {
 /** Generous but bounded, so a buggy or malicious client can't grow the row without limit. */
 export const MAX_FAVORITE_TOOLS = 50;
 
-/** An in-app tool route: `/`, then lowercase path segments — matches how every `Tool.href` in `app/tools/tool-groups.tsx` is written. No protocol, host, query, or hash. */
-const TOOL_HREF_PATTERN = /^\/[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*$/;
+/**
+ * An in-app tool route: `/`, then lowercase path segments — matches how every
+ * `Tool.href` in `routes/tools/tool-groups.ts` is written. No protocol, host or
+ * hash. The one query allowed is a single `?section=<slug>`, the shape of the
+ * catalog tools that open a section of another page (`/research?section=programs`,
+ * `/research?section=ai-coach`), so those can be starred and recorded as recents
+ * too; any other query (a second param, uppercase, an empty value) is refused.
+ */
+const TOOL_HREF_PATTERN =
+  /^\/[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*(?:\?section=[a-z0-9][a-z0-9-]*)?$/;
 
 export function isValidToolHref(value: unknown): value is string {
   return typeof value === "string" && value.length <= 200 && TOOL_HREF_PATTERN.test(value);

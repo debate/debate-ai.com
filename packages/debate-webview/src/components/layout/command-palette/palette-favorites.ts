@@ -19,10 +19,10 @@
 import { isValidToolHref, MAX_FAVORITE_TOOLS } from "@debate-ai/round"
 
 /**
- * The catalog hrefs a favorite can hold. A tool whose href carries a query
- * (`/research?section=programs`) can't be saved — `isValidToolHref`, which the
- * `/api/settings` `favoriteTools` field also enforces, takes plain paths only —
- * so its row gets no star rather than a star that does nothing.
+ * The catalog hrefs a favorite can hold: the ones `isValidToolHref` (which the
+ * `/api/settings` `favoriteTools` field also enforces) accepts — plain paths and
+ * section tools (`/research?section=programs`). Anything else gets no star
+ * rather than a star that does nothing.
  */
 export function starrableToolHrefs(hrefs: Iterable<string>): ReadonlySet<string> {
   const out = new Set<string>()

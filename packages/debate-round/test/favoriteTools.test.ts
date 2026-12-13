@@ -20,6 +20,27 @@ describe("isValidToolHref", () => {
     },
   );
 
+  it.each(["/research?section=programs", "/research?section=ai-coach", "/practice/debates?section=drills"])(
+    "accepts a catalog section tool %p (one ?section=<slug>)",
+    (href) => {
+      expect(isValidToolHref(href)).toBe(true);
+    },
+  );
+
+  it.each([
+    "/research?section=",
+    "/research?section=Programs",
+    "/research?section=-x",
+    "/research?section=programs&x=1",
+    "/research?section=programs#top",
+    "/research?tab=programs",
+    "/research?section=a?section=b",
+    "/research/?section=programs",
+    "?section=programs",
+  ])("rejects any other query shape %p", (href) => {
+    expect(isValidToolHref(href)).toBe(false);
+  });
+
   it.each([
     "not-a-path",
     "",
@@ -333,5 +354,22 @@ describe("applyFavoriteToolOp", () => {
     const afterAdd = applyFavoriteToolOp(starting, { addFavoriteTool: "/practice/drills" });
     const afterPrune = applyFavoriteToolOp(afterAdd, { removeFavoriteTools: ["/stale-tool"] });
     expect(afterPrune).toEqual(["/tools", "/practice/drills"]);
+  });
+});
+
+describe("section tools (?section=) as favorites", () => {
+  const href = "/research?section=ai-coach";
+
+  it("is accepted as an add op by the /api/settings validator and round-trips through the column", () => {
+    expect(normalizeFavoriteToolOpPatch({ addFavoriteTool: href })).toEqual({
+      valid: { addFavoriteTool: href },
+      errors: [],
+    });
+    const stored = serializeFavoriteTools(applyFavoriteToolOp(["/rank"], { addFavoriteTool: href }));
+    expect(parseFavoriteTools(stored)).toEqual(["/rank", href]);
+  });
+
+  it("still refuses an add op carrying any other query", () => {
+    expect(normalizeFavoriteToolOpPatch({ addFavoriteTool: "/research?section=ai-coach&x=1" }).valid).toEqual({});
   });
 });

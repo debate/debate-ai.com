@@ -112,11 +112,18 @@ describe("GlobalCommandPalette stars", () => {
     const settings = rows().find((r) => r.getAttribute("data-value") === "go-/settings")
     expect(settings).toBeDefined()
     expect(settings!.querySelector("[data-palette-star]")).toBeNull()
-    // Tools linked with a query can't be saved as favorites.
+  })
+
+  it("stars a section tool (href with ?section=) and lists it under Favorites", () => {
     type("coaching programs")
-    const programs = rowFor("Coaching Programs")
-    expect(programs).toBeDefined()
-    expect(programs!.querySelector("[data-palette-star]")).toBeNull()
+    const star = rowFor("Coaching Programs")!.querySelector<HTMLButtonElement>("[data-palette-star]")!
+    expect(star.getAttribute("aria-pressed")).toBe("false")
+    act(() => star.click())
+    expect(storedFavorites()).toEqual(["/research", "/research?section=programs"])
+    expect(push).not.toHaveBeenCalled()
+    expect(status()).toBe("Added Coaching Programs to favorites")
+    type("")
+    expect(rows().some((r) => r.getAttribute("data-value") === "fav-/research?section=programs")).toBe(true)
   })
 
   it("does nothing on Ctrl-D when the selected row isn't starrable", () => {
