@@ -21,6 +21,10 @@
  * - **Progress & Rewards** — Progress, Research Progress, Rewards,
  *   Leaderboard, Debater Level.
  *
+ * A tab that is itself a `/tools` catalog entry (Debater Level, AI Coach Mode,
+ * Laptop-less Debating, Coaching Programs, Team Calendar, Coach Materials)
+ * shows a favorite star in its intro card (`research-section-tool.ts`).
+ *
  * Each panel already reads (and writes) its own localStorage store, so this is
  * purely navigation: the tab strip, the sample-data bar and identity card that
  * wrap the research tabs, and `?section=` URL sync
@@ -50,6 +54,8 @@ import type { PrepSectionId } from "./prep-section-ids"
 import type { CoachingSectionId } from "./coaching-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { FavoriteToolButton } from "../tools/favorites/FavoriteToolButton"
+import { researchSectionTool } from "./research-section-tool"
 
 /** localStorage key remembering the last open section. */
 const SECTION_KEY = "researchHubSection"
@@ -131,6 +137,9 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
   const coachingSection = isCoachingSectionId(active.id) ? active.id : null
+  // A tab that is a `/tools` catalog entry (`/research?section=programs`) gets
+  // the same star a tool page's header has (this page skips that header).
+  const sectionTool = researchSectionTool(active.id)
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,7 +154,16 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
       />
       {researchSection ? <ResearchSampleBar state={research} /> : null}
       {researchSection ? <ResearchIdentityCard state={research} /> : null}
-      {coachingSection === "workspace" ? null : <HubSectionIntro section={active} />}
+      {coachingSection === "workspace" ? null : (
+        <HubSectionIntro
+          section={active}
+          actions={
+            sectionTool ? (
+              <FavoriteToolButton key={sectionTool.href} href={sectionTool.href} label={sectionTool.label} />
+            ) : null
+          }
+        />
+      )}
 
       <HubSectionPanel key={researchSection ? research.sampleVersion : active.id} id={active.id}>
         {researchSection ? (
