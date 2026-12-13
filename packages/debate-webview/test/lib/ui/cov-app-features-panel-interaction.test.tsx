@@ -64,13 +64,13 @@ afterEach(() => {
 });
 
 describe("FeaturesPanel interaction", () => {
-  it("lands on the CARDS tab, with Core Workspaces second, and switches tab on click", async () => {
+  it("lands on the Mission & Overview tab, with Evidence & Research second, and switches tab on click", async () => {
     mount(<FeaturesPanel />);
     await flush();
     expect(panelId()).toBe("features-tabpanel-cards");
-    expect(tabs()[0].textContent).toContain("CARDS");
+    expect(tabs()[0].textContent).toContain("Mission & Overview");
     expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
-    expect(tabs()[1].textContent).toContain("Core Workspaces");
+    expect(tabs()[1].textContent).toContain("Evidence & Research");
     expect(tabs()).toHaveLength(sections.length + 1);
     const second = tabs()[1];
     click(second);
@@ -137,7 +137,7 @@ describe("FeaturesPanel interaction", () => {
     expect(panelId()).toBe("features-tabpanel-cards");
   });
 
-  it("opens the CARDS tab for the #cards hash", async () => {
+  it("opens the Mission & Overview tab for the #cards hash", async () => {
     window.history.replaceState({}, "", `/#${sections[2].category}`);
     mount(<FeaturesPanel />);
     await flush();
@@ -155,7 +155,7 @@ describe("FeaturesPanel interaction", () => {
     const sidebar = document.querySelector("[data-testid=features-sidebar]")!;
     expect(sidebar.querySelectorAll("[role=tab]")).toHaveLength(sections.length + 1);
     for (const tab of tabs()) expect(tab.querySelector("svg")).toBeTruthy();
-    expect(tabs()[0].textContent).toBe("CARDS4");
+    expect(tabs()[0].textContent).toBe("Mission & Overview4");
     expect(tabs()[1].textContent).toBe(`${sections[0].label}${sections[0].entries.length}`);
     click(tabs()[1]);
     expect(document.querySelector("[data-testid=features-layout]")!.contains(document.querySelector("[data-testid^=features-tabpanel-]"))).toBe(true);
@@ -169,14 +169,14 @@ describe("FeaturesPanel interaction", () => {
     const target = sections.at(-1)!.entries[0];
     change(searchBox(), target.title);
     expect(tabs().length).toBeLessThan(sections.length + 1);
-    // CARDS is only the default, so a search lands on a category that matches.
+    // Mission & Overview is only the default, so a search lands on a category that matches.
     expect(panelId()).not.toBe("features-tabpanel-cards");
     expect(panelId()).not.toBe(`features-tabpanel-${sections[0].category}`);
     expect(document.querySelector(`[data-testid^=features-tabpanel-] a[href="${target.href}"]`)).toBeTruthy();
 
     change(searchBox(), "zzzz-no-such-feature-zzzz");
     expect(document.body.textContent).toContain('No features match "zzzz-no-such-feature-zzzz".');
-    // A lone CARDS tab needs no tab row.
+    // A lone Mission & Overview tab needs no tab row.
     expect(tabs()).toHaveLength(0);
 
     change(searchBox(), "");
@@ -193,7 +193,7 @@ describe("FeaturesPanel interaction", () => {
     expect(panelId()).toBe(`features-tabpanel-${sections[1].category}`);
   });
 
-  it("leaves CARDS when a search is typed on it", async () => {
+  it("leaves Mission & Overview when a search is typed on it", async () => {
     mount(<FeaturesPanel />);
     await flush();
     click(tabs()[0]);

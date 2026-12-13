@@ -82,7 +82,7 @@ describe("FeaturesPanel", () => {
     expect(skeleton).toContain('data-slot="skeleton"');
   });
 
-  it("lands on the CARDS tab: only its panel renders on load, no feature category", () => {
+  it("lands on the Mission & Overview tab: only its panel renders on load, no feature category", () => {
     const sections = buildFeatureSections(APP_FEATURES);
     expect(html).toContain('data-testid="features-tabpanel-cards"');
     for (const section of sections) {
@@ -90,9 +90,9 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("renders the Core Workspaces features when only the categories are shown", () => {
+  it("renders the Evidence & Research features when only the categories are shown", () => {
     const [first, ...rest] = buildFeatureSections(APP_FEATURES);
-    expect(first.label).toBe("Core Workspaces");
+    expect(first.label).toBe("Evidence & Research");
     const categories = renderToStaticMarkup(<FeaturesPanel cards={false} />);
     expect(categories).toContain(`data-testid="features-tabpanel-${first.category}"`);
     expect(categories).not.toContain('data-testid="features-tabpanel-cards"');
@@ -104,17 +104,17 @@ describe("FeaturesPanel", () => {
     }
   });
 
-  it("renders CARDS first, Core Workspaces second, then the categories in order with their counts", () => {
+  it("renders Mission & Overview first, then the categories in order with their counts", () => {
     const sections = buildFeatureSections(APP_FEATURES);
     expect(html).toContain('role="tablist"');
     const ids = [...html.matchAll(/id="features-tab-([a-z]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(["cards", ...sections.map((section) => section.category)]);
-    expect(ids[1]).toBe("workspaces");
+    expect(ids[1]).toBe("evidence");
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(html).toMatch(/id="features-tab-cards" aria-selected="true"/);
-    expect(html).toMatch(/CARDS<\/span><span class="tabular-nums opacity-60" data-testid="features-tab-count-cards">4<\/span>/);
+    expect(html).toMatch(/Mission &amp; Overview<\/span><span class="tabular-nums opacity-60" data-testid="features-tab-count-cards">4<\/span>/);
     expect(CARDS_VISION).toHaveLength(4);
-    expect(html).toContain("Core Workspaces");
+    expect(html).not.toContain("Core Workspaces");
     // Server rendering escapes the ampersand.
     expect(html).toContain("Recognition &amp; Progress");
     for (const section of sections) {
@@ -293,7 +293,7 @@ describe("FeaturesPanel", () => {
     expect(html).toContain(`href="${README_VIDEO.watchUrl}"`);
   });
 
-  it("renders the CARDS overview and every point of its vision", () => {
+  it("renders the Mission & Overview content and every point of its vision", () => {
     expect(html).toContain('id="cards-vision"');
     expect(html).toContain("Overview");
     expect(html).toContain("Features &amp; Capabilities");
