@@ -11,7 +11,7 @@ lines for `subscription` / `subscription_sale` now name the publisher (read from
 Publishers belong to the File Market tool (`debate-file-market`), so they ride in the same `fileMarket` part and the
 File Market header download stays the whole of that tool's data. (Tracker sync: #2880 has merged; no PRs were open.)
 
-- [ ] **Research publishers in the file market download** (branch `claude/gifted-babbage-dh66t9`, started 2026-12-13)
+- [ ] **Research publishers in the file market download** (branch `claude/gifted-babbage-dh66t9`, PR #2883, started 2026-12-13)
       - Goal: a signed-in debater's File Market download (and Download everything) also holds the research publishers
         they run and the publishers they subscribe to.
       - Scope: `apps/debate-web/lib/saved-data/saved-file-market.ts` gains `publishers` and `subscriptions` lists (oldest
@@ -32,7 +32,7 @@ File Market header download stays the whole of that tool's data. (Tracker sync: 
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31853 passed, 0 failed (2457 files passed, 4 skipped). No lint script is
             configured.
-      - [ ] PR.
+      - [ ] PR review (PR #2883).
 - [ ] Follow-up: publication details of the caller's own files (`document_metadata`) are linked to the account through
       `documents` yet in no download; the documents download could carry them per document.
 - [ ] Follow-up: referral codes / referrals (`referral_codes`, `referrals`) are still in no download; needs a call on
