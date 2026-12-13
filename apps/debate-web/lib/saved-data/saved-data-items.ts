@@ -6,6 +6,7 @@ import { SAVED_SQL_TOOLS } from "./saved-data";
 import { exportOwnRebuttalDrillRows, exportOwnRebuttalDrills, REBUTTAL_DRILLS_KEY } from "./saved-rebuttal-drills";
 import { exportOwnOnlineDebateRows, ONLINE_DEBATES_KEY } from "./saved-online-debates";
 import { exportOwnPracticeListing, exportOwnPracticeListingRows, isPracticeListingKey } from "./saved-practice-listings";
+import { exportOwnPracticeChallengeRows, exportOwnPracticeChallenges, PRACTICE_CHALLENGES_KEY } from "./saved-practice-challenges";
 import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnNotificationRows, NOTIFICATIONS_KEY } from "./saved-notifications";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
@@ -728,8 +729,9 @@ export async function exportOwnSqlTools(
  * with only that table, owner-scoped and oldest first. Returns `null` for a
  * key that is not in `SAVED_SQL_TOOLS`, `topicNotes` (topic-board notes,
  * `exportOwnTopicNotes`), `rebuttalDrills` (`exportOwnRebuttalDrills`),
- * `practiceProfile` or `judgePoolListing` (`exportOwnPracticeListing`); Restore
- * doesn't read those four back yet. A table with no rows still gets a
+ * `practiceProfile` or `judgePoolListing` (`exportOwnPracticeListing`) and
+ * `practiceChallenges` (`exportOwnPracticeChallenges`); Restore doesn't read
+ * those five back yet. A table with no rows still gets a
  * file, with an empty list. Coach materials carry their earlier versions
  * ({@link attachCoachMaterialVersions}). **Restore from export…** reads it
  * back for the tables in `RESTORABLE_SQL_TOOLS` (all of them today).
@@ -744,6 +746,7 @@ export async function exportOwnSqlTool(
   if (key === TOPIC_NOTES_KEY) return exportOwnTopicNotes(db, userId, now, maxRows);
   if (key === REBUTTAL_DRILLS_KEY) return exportOwnRebuttalDrills(db, userId, now, maxRows);
   if (isPracticeListingKey(key)) return exportOwnPracticeListing(db, userId, key, now);
+  if (key === PRACTICE_CHALLENGES_KEY) return exportOwnPracticeChallenges(db, userId, now, maxRows);
   if (!SAVED_SQL_TOOLS.some((tool) => tool.key === key)) return null;
   const { moreSavedWork, truncated } = await exportOwnSqlTools(db, userId, maxRows, key);
   const file = { exportedAt: now.toISOString(), moreSavedWork: { [key]: moreSavedWork[key] ?? [] }, moreSavedWorkTruncated: truncated };
@@ -849,16 +852,18 @@ export async function exportOwnToolBundle(
 export const PRACTICE_DEBATES_EXPORT = "practiceDebates";
 
 /** Every list the Practice Debates download holds: Export all keys (`drills`, `onlineDebates`) and `moreSavedWork` keys. */
-export const PRACTICE_DEBATES_PARTS = ["drills", ONLINE_DEBATES_KEY, TOPIC_NOTES_KEY, REBUTTAL_DRILLS_KEY, "practiceProfile", "judgePoolListing"] as const;
+export const PRACTICE_DEBATES_PARTS = ["drills", ONLINE_DEBATES_KEY, TOPIC_NOTES_KEY, REBUTTAL_DRILLS_KEY, "practiceProfile", "judgePoolListing", PRACTICE_CHALLENGES_KEY] as const;
 
 /**
  * Everything Practice Debates (`/practice/debates`) keeps in the account, as
  * one file for its header **Download**: drill sets (the `drills` work kind),
  * the caller's seat in each online debate (`onlineDebates`), topic-board notes,
- * rebuttal drills, the Practice Partners profile and the Judge Pool listing.
+ * rebuttal drills, the Practice Partners profile and challenges, and the Judge
+ * Pool listing.
  * It uses Export all's shape with only those parts (`{ exportedAt, drills,
  * onlineDebates, truncated, limitPerKind, moreSavedWork: { topicNotes,
- * rebuttalDrills, practiceProfile, judgePoolListing }, moreSavedWorkTruncated }`),
+ * rebuttalDrills, practiceProfile, judgePoolListing, practiceChallenges },
+ * moreSavedWorkTruncated }`),
  * each list identical to Export all's, so **Restore** reads it back unchanged:
  * drill sets are restored, the rest stay in the file (Restore skips them, as
  * it does in Export all). Someone with nothing saved still gets a file.
@@ -869,14 +874,19 @@ export async function exportOwnPracticeDebates(db: AccountDB, userId: string, no
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
   const rebuttals = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
   const listings = await exportOwnPracticeListingRows(db, userId);
+  const challenges = await exportOwnPracticeChallengeRows(db, userId, maxPerKind);
   const file = {
     exportedAt: now.toISOString(),
     drills: drills.docs,
     [ONLINE_DEBATES_KEY]: online.rows,
     truncated: [...(drills.truncated ? ["drills"] : []), ...(online.truncated ? [ONLINE_DEBATES_KEY] : [])],
     limitPerKind: maxPerKind,
-    moreSavedWork: { [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: rebuttals.rows, ...listings },
-    moreSavedWorkTruncated: [...(notes.truncated ? [TOPIC_NOTES_KEY] : []), ...(rebuttals.truncated ? [REBUTTAL_DRILLS_KEY] : [])],
+    moreSavedWork: { [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: rebuttals.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows },
+    moreSavedWorkTruncated: [
+      ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
+      ...(rebuttals.truncated ? [REBUTTAL_DRILLS_KEY] : []),
+      ...(challenges.truncated ? [PRACTICE_CHALLENGES_KEY] : []),
+    ],
   };
   return { filename: `debate-ai-practice-debates-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
@@ -916,14 +926,18 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // `moreSavedWork.rebuttalDrills` (`saved-topic-notes.ts`, `saved-rebuttal-drills.ts`), and the
   // Practice Partners profile and Judge Pool listing (one row each at most) under
   // `moreSavedWork.practiceProfile` / `.judgePoolListing` (`saved-practice-listings.ts`); Restore skips them for now.
+  // Practice Partners challenges the caller is in, as the board shows them, ride along under
+  // `moreSavedWork.practiceChallenges` (`saved-practice-challenges.ts`); Restore skips them too.
   const notes = await exportOwnTopicNoteRows(db, userId, maxPerKind);
   const drills = await exportOwnRebuttalDrillRows(db, userId, maxPerKind);
   const listings = await exportOwnPracticeListingRows(db, userId);
-  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows, ...listings };
+  const challenges = await exportOwnPracticeChallengeRows(db, userId, maxPerKind);
+  archive.moreSavedWork = { ...sqlTools.moreSavedWork, [TOPIC_NOTES_KEY]: notes.rows, [REBUTTAL_DRILLS_KEY]: drills.rows, ...listings, [PRACTICE_CHALLENGES_KEY]: challenges.rows };
   archive.moreSavedWorkTruncated = [
     ...sqlTools.truncated,
     ...(notes.truncated ? [TOPIC_NOTES_KEY] : []),
     ...(drills.truncated ? [REBUTTAL_DRILLS_KEY] : []),
+    ...(challenges.truncated ? [PRACTICE_CHALLENGES_KEY] : []),
   ];
   archive.settings = await exportOwnSettings(db, userId);
   return { filename: `debate-ai-saved-data-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(archive, null, 2) };

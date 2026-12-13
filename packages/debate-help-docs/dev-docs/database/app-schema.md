@@ -1023,6 +1023,12 @@ _Drizzle export `practiceChallenges`, `schema.ts:2354`._
 
 - Indexes: `idx_practice_challenges_challenger` on (challenger_id, status); `idx_practice_challenges_opponent` on (opponent_id, status); `idx_practice_challenges_judge` on (judge_id); `idx_practice_challenges_open` on (status, judge_id, created_at)
 
+Export all, the Practice Debates download and `?export=sql&key=practiceChallenges` write every row the caller is in
+(any seat) under `moreSavedWork.practiceChallenges`, oldest first and capped (`moreSavedWorkTruncated` when cut off),
+exactly as the board shows it to them (`lib/saved-data/saved-practice-challenges.ts`): `role` (the caller's seat),
+display names only (no ids, emails or pictures; the other debater is the anonymous match until `accepted`), and no
+`room_id`. Restore skips the list with a reason.
+
 ### topic_signups
 
 Topic Sign-ups: one account's sign-up to debate or research one resolution. Created on first use by `lib/topic-signups/ensure-tables.ts`. `topic_squads`, `topic_squad_members` and `topic_notes` (research squads, their members, and research added to a topic) share the same `topic_key`. A user's own `topic_notes` rows are counted, listed and exported by the saved-data API's `more` list as Topic board notes (key `topicNotes`, `lib/saved-data/saved-topic-notes.ts`).
