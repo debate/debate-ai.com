@@ -19,9 +19,23 @@ const key = (k: string, mods: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | 
 })
 
 describe("starrableToolHrefs", () => {
-  it("keeps plain paths and drops hrefs with a query", () => {
-    const set = starrableToolHrefs(["/rank", "/research?section=programs", "/research/docs", "https://x.test/a"])
-    expect([...set]).toEqual(["/rank", "/research/docs"])
+  it("keeps plain paths and section tools, and drops other queries and URLs", () => {
+    const set = starrableToolHrefs([
+      "/rank",
+      "/research?section=programs",
+      "/research/docs",
+      "/research?tab=programs",
+      "/research?section=programs&x=1",
+      "https://x.test/a",
+    ])
+    expect([...set]).toEqual(["/rank", "/research?section=programs", "/research/docs"])
+  })
+
+  it("lets every catalog tool be starred, the section tools included", () => {
+    const hrefs = ALL_TOOLS.map((t) => t.href)
+    const set = starrableToolHrefs(hrefs)
+    expect(hrefs.filter((href) => !set.has(href))).toEqual([])
+    expect(set.has("/research?section=ai-coach")).toBe(true)
   })
 
   it("covers the catalog tools whose pages have no ToolPageHeader", () => {
@@ -45,6 +59,12 @@ describe("toolHrefFromPaletteValue", () => {
 
   it("reads a search result, whose value is the href", () => {
     expect(toolHrefFromPaletteValue("/research/docs", starrable)).toBe("/research/docs")
+  })
+
+  it("reads a section tool's row, whose href carries ?section=", () => {
+    const withSection = new Set([...starrable, "/research?section=ai-coach"])
+    expect(toolHrefFromPaletteValue("/research?section=ai-coach", withSection)).toBe("/research?section=ai-coach")
+    expect(toolHrefFromPaletteValue("fav-/research?section=ai-coach", withSection)).toBe("/research?section=ai-coach")
   })
 
   it("strips a browse row's group prefix", () => {

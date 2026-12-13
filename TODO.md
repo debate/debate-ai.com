@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+The remaining tracker follow-ups are product or maintainer calls (direct messages, `history-wikipedia-summary.test.ts`,
+YouTube Start clips, speech redos), so this run takes the dev-docs Known gap "a tool whose catalog href carries a query
+(`/research?section=level`) can't be starred anywhere" (`debate-webview.mdx`, command palette stars). Six catalog tools
+(Debater Level, AI Coach Mode, Laptop-less Debating, Coaching Programs, Team Calendar, Coach Materials) could not be
+starred or recorded as recents, in the palette or in `user_settings`. No product call: the user-facing page already
+said "can't be starred yet". (Tracker sync: #2910 has merged; no PRs were open.)
+
+- [ ] **Section tools can be starred** (branch `claude/gifted-babbage-dwr05b`, PR #2912, started 2026-12-13)
+      - Goal: every `/tools` catalog entry, including the `?section=` ones, gets a palette star, lists under
+        Favorites, syncs to `user_settings.favorite_tools`, and is recorded under Recent when opened from the palette.
+      - Scope: `packages/debate-round/src/state/favoriteTools.ts` (`TOOL_HREF_PATTERN` takes one optional
+        `?section=<slug>`); `palette-favorites.ts` doc comment.
+      - Non-goals: other query shapes (a second param, `tab=`, a hash) stay refused; a header star on `/research`
+        sections (that page has no `ToolPageHeader`); any schema change (the column already holds strings).
+      - [x] Acceptance: `isValidToolHref` accepts `/research?section=programs` and still refuses `?section=`,
+            uppercase, a second param, a hash, any other key; `/api/settings`' op validator (`normalizeFavoriteToolOpPatch`)
+            accepts it and the column round-trips it; every catalog href is starrable; the palette stars Coaching
+            Programs and lists it under Favorites.
+      - [x] Tests: `debate-round/test/favoriteTools.test.ts` (3 accepted + 9 refused shapes, 2 op/column cases);
+            `palette-favorites.test.ts` (section tools kept, every catalog href starrable, browse-row value);
+            `global-command-palette-star.test.tsx` (the old "no star on Coaching Programs" case now stars it).
+      - [x] Docs: `features/app-ui.mdx` (Star any tool), dev-docs `packages/debate-webview.mdx` (Known gaps replaced)
+            and `database/app-schema.md` (`favorite_tools`).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31931 passed, 1 failed (2462 files passed, 1 failed, 4 skipped) — the one
+            failure is `history-wikipedia-summary.test.ts`, pre-existing on master and tracked in the 2026-12-13 h
+            entry. No lint script.
+      - [ ] PR review (PR #2912).
+
 # Account data & tool integration (scheduled run, 2026-12-13 m, rebuttal redos download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."

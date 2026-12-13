@@ -275,7 +275,11 @@ tab order, so focus never leaves the cmdk input. Ctrl/Cmd-D toggles the selected
 row, through the `Command` root's `onKeyDown`, and prevents the browser's
 bookmark chord only when that row is a starrable tool. The pure pieces live in
 `palette-favorites.ts`: `starrableToolHrefs` (catalog hrefs that pass
-`isValidToolHref`), `toolHrefFromPaletteValue` (a cmdk value is the href for a
+`isValidToolHref` — every catalog entry, since that check, in `debate-round`'s
+`state/favoriteTools.ts`, takes a plain path plus at most one `?section=<slug>`
+query, the shape of the section tools such as `/research?section=programs`; the
+`/api/settings` `favoriteTools` and `recordRecentTool` fields enforce the same
+check), `toolHrefFromPaletteValue` (a cmdk value is the href for a
 typed result and `<group>-<href>` for a browse row), `isFavoriteShortcut`, and
 `favoriteToggleOutcome` / `favoriteToggleMessage`, which feed a polite
 `role="status"` region in the footer ("Added … to favorites", or "Favorites are
@@ -284,10 +288,11 @@ so it syncs to `user_settings.favorite_tools` like the header star.
 
 Known gaps:
 
-- A tool whose catalog href carries a query (`/coaching?section=…`,
-  `/research?section=level`) can't be starred anywhere: `isValidToolHref`, which
-  the `/api/settings` `favoriteTools` field also enforces, accepts plain paths only,
-  so the palette shows no star on those rows.
+- A section tool has no header star: it opens a section of `/research`, which
+  skips `ToolPageHeader`, so the palette is the one place it can be starred.
+- Any other query shape (a second param, a `tab=`) is still refused; a future
+  catalog entry linked that way gets no star until `isValidToolHref` learns it,
+  and `palette-favorites.test.ts` fails when a catalog href isn't starrable.
 
 ## Continue where you left off
 
