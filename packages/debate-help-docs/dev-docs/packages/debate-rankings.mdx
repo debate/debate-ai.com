@@ -82,8 +82,9 @@ and tournament-results stores (`src/state/`), the topic formatters (`src/topics/
 bundled topics, champions, tournaments, NDT history and school-name data (`data/`, exported as
 `./data/*`). Runtime topic years live in D1 `debate_topic_years` (seeded from that JSON);
 admins can research and approve new LD / PF / Policy (HS + college) rows into the modern
-source via Admin → Debate cards → Topics (`/api/admin/topics/discover` +
-`/api/admin/topics/approve`) without rewriting the seed file.
+source via Admin → Debate cards → Topics (`/api/admin/topics/discover`,
+`/api/admin/topics/check-nsda` for the NSDA topics-page scrape → LLM extract →
+catalog diff, and `/api/admin/topics/approve`) without rewriting the seed file.
 
 The tournament-results store has a page: `TournamentResultsPanel`
 (`src/leaderboard/standings/`, exported from `./leaderboard`), mounted by `debate-webview` at
