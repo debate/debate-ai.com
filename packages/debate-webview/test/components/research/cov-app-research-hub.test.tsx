@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   search: new URLSearchParams(),
   sampleChange: null as null | (() => void),
   sprintProps: null as null | { onShowTopic?: (topic: string) => void },
+  favorites: [] as string[],
+  toggled: [] as string[],
 }));
 
 vi.mock("next/link", () => ({
@@ -18,6 +20,13 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.search }));
 vi.mock("../../../src/lib/hooks/useSession", () => ({ useSession: () => mocks.session }));
+vi.mock("../../../src/lib/hooks/useFavoriteTools", () => ({
+  useFavoriteTools: () => ({
+    loaded: true,
+    isFavorite: (href: string) => mocks.favorites.includes(href),
+    toggleFavorite: (href: string) => mocks.toggled.push(href),
+  }),
+}));
 vi.mock("../../../src/components/hubs/SampleDataBar", () => ({
   SampleDataBar: ({ onChange }: { onChange: () => void }) => {
     mocks.sampleChange = onChange;
@@ -106,6 +115,8 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/research");
   mocks.session = { user: null };
   mocks.search = new URLSearchParams();
+  mocks.favorites = [];
+  mocks.toggled = [];
 });
 afterEach(() => cleanup());
 
@@ -193,6 +204,40 @@ describe("ResearchHub", () => {
     mocks.search = new URLSearchParams({ section: "level" });
     view.rerender(<ResearchHub initialSection="scoring" />);
     expect(stubs()).toEqual(["DebaterLevelPanel"]);
+  });
+
+  it("stars a tab that is a /tools catalog tool from its intro card", () => {
+    mocks.search = new URLSearchParams({ section: "programs" });
+    mount(<ResearchHub />);
+    const star = document.querySelector<HTMLButtonElement>('button[aria-label="Add Coaching Programs to favorites"]');
+    expect(star).toBeTruthy();
+    expect(star!.getAttribute("aria-pressed")).toBe("false");
+    click(star!);
+    expect(mocks.toggled).toEqual(["/research?section=programs"]);
+  });
+
+  it("shows the star as pressed when the section tool is already a favorite", () => {
+    mocks.favorites = ["/research?section=level"];
+    mocks.search = new URLSearchParams({ section: "level" });
+    mount(<ResearchHub />);
+    const star = document.querySelector<HTMLButtonElement>('button[aria-label="Remove Debater Level from favorites"]');
+    expect(star?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("follows the active tab: the star names the new tab's tool, and other tabs get none", () => {
+    mocks.search = new URLSearchParams({ section: "calendar" });
+    mount(<ResearchHub />);
+    expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeTruthy();
+    click(tab("Coach Materials"));
+    expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeNull();
+    expect(document.querySelector('button[aria-label="Add Coach Materials to favorites"]')).toBeTruthy();
+    click(tab("Judge Profiles"));
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
+  });
+
+  it("puts no star on a tab that is not a catalog tool", () => {
+    mount(<ResearchHub />);
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
 
   it("has no Library or Evidence tab", () => {
