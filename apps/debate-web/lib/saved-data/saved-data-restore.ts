@@ -155,6 +155,7 @@ import { PRACTICE_CHALLENGES_KEY, PRACTICE_CHALLENGES_LABEL } from "./saved-prac
 import { isTopicBoardKey, TOPIC_BOARD_LABELS } from "./saved-topic-signups";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
+import { CONTACTS_KEY, hasContactData } from "./saved-contacts";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
@@ -263,6 +264,10 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
     const notices = value[NOTIFICATIONS_KEY];
     if (Array.isArray(notices) && notices.length > 0) {
       return { ok: false, error: "Notifications can't be restored; they stay in the file." };
+    }
+    // Contacts, requests, blocks and groups (`contacts`, `saved-contacts.ts`) are exported but never written back.
+    if (hasContactData(value[CONTACTS_KEY])) {
+      return { ok: false, error: "Contacts can't be restored; send the requests again from Contacts. They stay in the file." };
     }
     return { ok: false, error: "This export file has nothing to restore." };
   }

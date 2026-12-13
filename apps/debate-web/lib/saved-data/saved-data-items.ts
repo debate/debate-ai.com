@@ -9,6 +9,7 @@ import { exportOwnPracticeListing, exportOwnPracticeListingRows, isPracticeListi
 import { exportOwnPracticeChallengeRows, exportOwnPracticeChallenges, PRACTICE_CHALLENGES_KEY } from "./saved-practice-challenges";
 import { exportOwnPredictionRows, PREDICTIONS_KEY } from "./saved-predictions";
 import { exportOwnNotificationRows, NOTIFICATIONS_KEY } from "./saved-notifications";
+import { CONTACTS_KEY, exportOwnContactRows } from "./saved-contacts";
 import { exportOwnTopicNoteRows, exportOwnTopicNotes, TOPIC_NOTES_KEY } from "./saved-topic-notes";
 import { exportOwnTopicBoardList, exportOwnTopicBoardRows, isTopicBoardKey, TOPIC_SIGNUPS_KEY, TOPIC_SQUADS_KEY } from "./saved-topic-signups";
 import { exportOwnSettings } from "./saved-data-settings";
@@ -507,6 +508,7 @@ export interface SavedDataArchive {
    * `settings` holds the caller's saved account settings (`exportOwnSettings`); Restore fills in only the ones the account lacks.
    * `predictions` holds the caller's Prediction Markets wallet and bets (`{ wallet, bets }`, `saved-predictions.ts`); Restore leaves them in the file.
    * `notifications` holds the caller's account notifications, oldest first (`saved-notifications.ts`); Restore leaves them in the file.
+   * `contacts` holds the caller's contacts, pending requests, blocked accounts and contact groups (`{ contacts, requests, blocked, groups }`, `saved-contacts.ts`); Restore leaves them in the file.
    */
   body: string;
 }
@@ -926,11 +928,16 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   // Account notifications (`notifications` table, `saved-notifications.ts`) ride along as a list; Restore leaves them in the file.
   const notices = await exportOwnNotificationRows(db, userId, maxPerKind);
   archive[NOTIFICATIONS_KEY] = notices.rows;
+  // Contacts, requests, blocks and contact groups (`saved-contacts.ts`) ride along under
+  // `contacts: { contacts, requests, blocked, groups }`; Restore leaves them in the file.
+  const people = await exportOwnContactRows(db, userId, maxPerKind);
+  archive[CONTACTS_KEY] = people.contacts;
   archive.truncated = [
     ...truncated,
     ...(online.truncated ? [ONLINE_DEBATES_KEY] : []),
     ...(predictions.truncated ? [PREDICTIONS_KEY] : []),
     ...(notices.truncated ? [NOTIFICATIONS_KEY] : []),
+    ...(people.truncated ? [CONTACTS_KEY] : []),
   ];
   archive.limitPerKind = maxPerKind;
   const tools = await exportOwnToolRecords(db, userId);

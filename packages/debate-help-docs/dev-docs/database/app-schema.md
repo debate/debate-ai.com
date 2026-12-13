@@ -1517,7 +1517,7 @@ _Drizzle export `notifications`, `schema.ts:1532`._
 
 ### contacts
 
-Contact requests and accepted contacts, one row per pair of users.
+Contact requests and accepted contacts, one row per pair of users. **Export all** and the Contacts header download (`?export=contacts`, `lib/saved-data/saved-contacts.ts`) carry the caller's rows as `contacts.contacts` / `contacts.requests`, with `user_blocks` rows they made as `contacts.blocked` and their `contact_groups` (with members) as `contacts.groups`; the other account appears by name and email only. Restore skips them.
 
 _Drizzle export `contacts`, `schema.ts:1716`._
 

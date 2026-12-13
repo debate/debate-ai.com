@@ -159,7 +159,15 @@ same `predictions` part Export all now carries. Restore never writes it back
 limitPerKind }` — every `notifications` row of the caller, oldest first, even
 types a Notices switch hides from the feed, never `user_id` — the same list
 Export all carries; Restore never writes it back. Prep-note assignee notices
-are browser-only and stay out. Practice Debates links
+are browser-only and stay out. Contacts links `?export=contacts`:
+`saved-contacts.ts` writes `{ exportedAt, contacts: { contacts, requests,
+blocked, groups }, truncated, limitPerKind }` — accepted `contacts` rows either
+way (`startedBy`, `requestedAt`, `since`), pending ones as `requests`
+(`direction`), the caller's own `user_blocks`, and the `contact_groups` they own
+with member names — each other account by `name` and `email` only (what
+`ContactsPanel` shows), never ids, pictures or presence; each part capped and
+oldest first, a cut-off part flags `contacts`. Export all carries the same
+`contacts` part; Restore never writes it back. Practice Debates links
 `?export=practiceDebates`: the app's `exportOwnPracticeDebates`
 (`saved-data-items.ts`) writes Export all's shape with only that page's lists
 (`PRACTICE_DEBATES_PARTS`) — `drills`, `onlineDebates`, `truncated`,
@@ -186,8 +194,9 @@ Known gaps:
 - Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal drills, online debates or
   the practice-board listings (Practice Partners profile, Judge Pool listing)
   or Practice Partners challenges back (shared/live records; the server skips them).
-- No header download for SQL tools with no exporter (contacts, the file
-  market). The Practice Debates file holds the lists Export all holds for that
+- No header download for the file market (no exporter yet). The Contacts file
+  leaves out direct messages (`direct_messages`, two accounts' words) and the
+  organization teammates the page lists while an organization is active. The Practice Debates file holds the lists Export all holds for that
   page, including Practice Partners challenges (`practice_challenges`, as the
   board shows them to the caller), topic sign-ups and squads; rebuttal redos and
   judge hire requests are in neither. The

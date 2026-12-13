@@ -360,6 +360,10 @@ const NOT_LOCAL_STORAGE = new Set([
   // Export all / `?export=notifications` key for the caller's account notifications (`NOTIFICATIONS_KEY` in
   // apps/debate-web/lib/saved-data/saved-notifications.ts): rows in the `notifications` D1 table.
   "notifications",
+  // Export all / `?export=contacts` key for the caller's contacts, requests, blocks and contact groups (`CONTACTS_KEY`
+  // in apps/debate-web/lib/saved-data/saved-contacts.ts): rows in the `contacts` / `user_blocks` / `contact_groups`
+  // D1 tables, never written to the browser.
+  "contacts",
   // `moreSavedWork` keys for the caller's topic sign-ups and research squads (`TOPIC_SIGNUPS_KEY` / `TOPIC_SQUADS_KEY`
   // in apps/debate-web/lib/saved-data/saved-topic-signups.ts): rows in the `topic_signups` / `topic_squads` D1 tables.
   "topicSignups",

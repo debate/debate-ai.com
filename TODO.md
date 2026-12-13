@@ -1,3 +1,47 @@
+# Account data & tool integration (scheduled run, 2026-12-13 b, contacts download)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the contacts part of the 2026-12-07 i follow-up "contacts … and the file market still have no header download".
+Contacts, requests, blocks and contact groups are SQL rows linked to the account, yet in no download, and the
+`/contacts` header showed no **Download**. The product call ("what of a contact belongs in a file") is settled the way
+the practice challenges run settled it: the file holds what the Contacts page already shows the caller (the other
+account's name and email, as `ContactsPanel` lists them), never ids, pictures or presence. (Tracker sync: #2875 and
+#2876 have merged; no PRs were open.)
+
+- [ ] **Contacts download** (branch `claude/gifted-babbage-lqaqxr`, started 2026-12-13)
+      - Goal: a signed-in debater can download their contacts, pending requests, blocked accounts and contact groups
+        from the Contacts header, and Download everything carries the same part.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-contacts.ts` (`exportOwnContactRows`, `exportOwnContacts`,
+        `hasContactData`, `CONTACTS_KEY`): `{ contacts, requests, blocked, groups }`, each oldest first and capped (a
+        cut-off part flags `contacts`), a missing table reads as nothing saved. `GET
+        /api/settings/saved-data?export=contacts`; Export all's top-level `contacts`; Restore says contacts stay in
+        the file. `TOOL_EXPORT_MODES` links `/contacts`.
+      - Non-goals: direct messages (two accounts' words, needs a product call); organization teammates shown as
+        contacts while an org is active (organization membership, not contacts rows); restoring contacts; the file
+        market.
+      - [x] Acceptance: signed in, the Contacts header links `?export=contacts` as a `download`; the file holds only
+            the caller's rows (accepted either way, requests both ways with direction, blocks the caller made, groups
+            the caller owns with member names and emails, never ids / pictures / presence); someone with nothing gets
+            empty lists; a cut-off part is flagged; signed out, 401; Restore says contacts stay in the file.
+      - [x] Tests: new `saved-contacts.test.ts` (8), new `settings-saved-data-contacts-export-route.test.ts` (3);
+            `tool-data-export.test.ts` and `tool-data-download-link.test.tsx` (1 new each, `/contacts` dropped from the
+            "no download" lists), `storage-key-coverage.test.ts` (`contacts` as `NOT_LOCAL_STORAGE`). The predictions
+            route test's `TOOL_EXPORT_MODES` case now covers `/contacts` too.
+      - [x] Docs: `features/app-ui.mdx` (Download one tool's data), `features/team-collaboration.mdx` (Contacts),
+            dev-docs `packages/debate-webview.mdx` ("Tool page downloads", Known gaps), `database/app-schema.md`
+            (`contacts`).
+      - [x] Fixed on the way (own commit): master was red. The merge of master into #2875 (`43b306e`) kept #2876's side
+            of each conflict, so `saved-topic-signups.ts` landed unwired — Export all, the Practice Debates file and
+            `?export=sql&key=topicSignups|topicSquads` lacked the lists, Restore lost its skip, and
+            `saved-topic-signups.test.ts` (4) and `storage-key-coverage.test.ts` failed. Re-applied `98fd5bd`'s wiring,
+            test and doc lines next to the practice challenges ones.
+      - [ ] `bun run typecheck`, `bun run coverage` and `bun run build` pass.
+      - [ ] PR review.
+- [ ] Follow-up (product call): direct messages (`direct_messages`) are in no download; each row is one account's
+      words to another, so a file needs a call on whether the caller gets both sides of a conversation.
+- [ ] Follow-up: the file market (`wallets`, purchases, listings) is now the last SQL tool page with no header download
+      (the 2026-12-12 f follow-up, unchanged).
+
 # Account data & tool integration (scheduled run, 2026-12-13, Practice Partners challenges)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,7 +51,7 @@ already shows the caller (`listChallengesFor`), so a download never reveals more
 has merged; #2875, open, owns topic sign-ups and squads; this run adds one key next to its lines in
 `saved-data-items.ts` / `saved-data-restore.ts`, so whichever merges second has a one-line conflict to resolve.)
 
-- [ ] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, PR #2876, started
+- [x] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, PR #2876, started
       2026-12-13)
       - Goal: a signed-in debater's Practice Debates download and Download everything hold every practice challenge
         they sent, received or judge, as the board shows it to them.
@@ -32,7 +76,7 @@ has merged; #2875, open, owns topic sign-ups and squads; this run adds one key n
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31800 passed, 0 failed (2451 files passed, 4 skipped). No lint script is
             configured.
-      - [ ] PR review.
+      - [x] Reviewed and merged (PR #2876).
 - [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
       an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
 
@@ -322,7 +366,7 @@ have no single-table export to link". Both tools keep exactly one SQL work kind 
       online challenges, drill sets, practice profiles, judge pool) still have no header download; each needs an
       exporter (or a multi-list file) first, and contacts / blocks may need a product call on what belongs in a file.
       (Predictions: PR #2870; notifications: PR #2871; `/practice/debates`: Download everything by PR #2869, its header
-      download in the 2026-12-12 h entry. Contacts and the file market remain.)
+      download in the 2026-12-12 h entry; contacts: the 2026-12-13 b entry. The file market remains.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h, per-tool downloads)
 
@@ -364,7 +408,8 @@ this run doesn't touch the files it changes.)
 - [ ] Follow-up: SQL-only tools other than Standings (Word Count, Speech Documents, contacts, notifications,
       predictions, `/practice/debates`) have no single-table export to link; Word Count and Speech Documents could
       reuse the work-kind export Export all already builds. (Word Count and Speech Documents: in progress, see the
-      2026-12-07 i entry, merged as PR #2617; contacts, notifications, predictions and `/practice/debates` remain.)
+      2026-12-07 i entry, merged as PR #2617; notifications, predictions and `/practice/debates` since got their own
+      export modes, contacts in the 2026-12-13 b entry.)
 
 # Account data & tool integration (scheduled run, 2026-12-07 h)
 

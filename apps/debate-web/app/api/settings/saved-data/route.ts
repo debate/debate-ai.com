@@ -7,6 +7,7 @@ import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@
 import { exportOwnSettingsFile } from "@/lib/saved-data/saved-data-settings"
 import { exportOwnPredictions } from "@/lib/saved-data/saved-predictions"
 import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
+import { exportOwnContacts } from "@/lib/saved-data/saved-contacts"
 
 /**
  * GET — per-kind counts of the signed-in user's work saved in SQL (documents,
@@ -46,6 +47,11 @@ import { exportOwnNotifications } from "@/lib/saved-data/saved-notifications"
  *     (`{ exportedAt, notifications: [...], truncated, limitPerKind }`, Export
  *     all's `notifications` list, oldest first). The Notifications header links
  *     here (`TOOL_EXPORT_MODES`). Restore never writes these back.
+ *     ?export=contacts — downloads the caller's contacts, pending requests,
+ *     blocked accounts and contact groups (`{ exportedAt, contacts: { contacts,
+ *     requests, blocked, groups }, truncated, limitPerKind }`, Export all's
+ *     `contacts` part; other accounts by name and email only). The Contacts
+ *     header links here (`TOOL_EXPORT_MODES`). Restore never writes these back.
  *     ?export=practiceDebates — downloads everything Practice Debates keeps:
  *     drill sets, online debates (the caller's seat), topic-board notes, topic
  *     sign-ups and squads, rebuttal drills, the Practice Partners profile and challenges (as the
@@ -110,6 +116,12 @@ export async function GET(req: NextRequest) {
   }
   if (req.nextUrl.searchParams.get("export") === "notifications") {
     const file = await exportOwnNotifications(db, userId, new Date(), EXPORT_MAX_ITEMS)
+    return new NextResponse(file.body, {
+      headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
+    })
+  }
+  if (req.nextUrl.searchParams.get("export") === "contacts") {
+    const file = await exportOwnContacts(db, userId, new Date(), EXPORT_MAX_ITEMS)
     return new NextResponse(file.body, {
       headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${file.filename}"` },
     })

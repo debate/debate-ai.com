@@ -60,7 +60,7 @@ describe("ToolPageHeader Download link", () => {
 
   it("is absent for tools no single export covers, even signed in", async () => {
     signIn()
-    for (const href of ["/contacts", "/rank", "/research/market"]) {
+    for (const href of ["/rank", "/research/market"]) {
       expect(download(await mount(href)), href).toBeNull()
     }
   })
@@ -91,6 +91,14 @@ describe("ToolPageHeader Download link", () => {
     const link = download(await mount("/notifications", "Notifications"))
     expect(link).not.toBeNull()
     expect(link!.getAttribute("href")).toBe("/api/settings/saved-data?export=notifications")
+    expect(link!.hasAttribute("download")).toBe(true)
+  })
+
+  it("links the Contacts page's own export mode", async () => {
+    signIn()
+    const link = download(await mount("/contacts", "Contacts"))
+    expect(link).not.toBeNull()
+    expect(link!.getAttribute("href")).toBe("/api/settings/saved-data?export=contacts")
     expect(link!.hasAttribute("download")).toBe(true)
   })
 
