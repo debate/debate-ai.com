@@ -33,7 +33,7 @@
  * despite being exactly the same "SQL-backed round history, discoverable
  * from the tools page" shape as `saved_rounds`.
  *
- * A seventh kind, Practice Drills' generated drill sets (`/practice/drills`), joined
+ * A seventh kind, Practice Drills' generated drill sets (`/practice/debates?section=drills`), joined
  * next: `saved_drill_sets` already synced a signed-in user's `DrillSetRecord`s
  * (`debate-practice-drills`, keyed by `roundId`, same "no separate display
  * label" shape as {@link CloudWordCountRoundSummary}) per-user across
@@ -635,7 +635,7 @@ export function buildRecentCloudItems(
     wordCountRoundHref = "/word-count",
     debateHref = "/practice/versus-ai",
     speechOutcomeHref = "/videos",
-    drillSetHref = "/practice/drills",
+    drillSetHref = "/practice/debates?section=drills",
     judgeDecisionHref = "/practice/judge-decision",
     counselPanelAssessmentHref = "/coaching/outcomes",
     roundPairingHref = "/research?section=briefings",
@@ -643,12 +643,12 @@ export function buildRecentCloudItems(
     sprintSessionHref = "/research",
     speechSendLogEntryHref = "/speech-documents",
     learnDeckHref = "/reason-editor",
-    customOpponentPersonaHref = "/practice",
+    customOpponentPersonaHref = "/practice/versus-ai",
     flowAnnotationHref = "/annotations",
     quickCardHref = "/reason-editor",
     prepNoteHref = "/research?section=workspace&stage=prep",
     evidenceLibraryEntryHref = "/research/cards/library",
-    practiceRoundHref = "/practice",
+    practiceRoundHref = "/practice/versus-ai",
     coachMaterialHref = "/research?section=materials",
   } = opts;
 
@@ -967,7 +967,7 @@ export function getSampleCloudLibraryItems(
     flowHref = "/debate",
     roundHref = "/debate",
     debateHref = "/practice/versus-ai",
-    drillSetHref = "/practice/drills",
+    drillSetHref = "/practice/debates?section=drills",
     judgeDecisionHref = "/practice/judge-decision",
   } = opts;
 

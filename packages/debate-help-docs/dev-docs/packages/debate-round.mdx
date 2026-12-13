@@ -267,6 +267,22 @@ keeps its source's link. Box tags (`argumentType`, `evidenceStatus`) are not
 written. Responses are paragraphs, not an editor table. There is currently
 no FIAT sidebar UI to trigger a save.
 
+## Cloud library links
+
+`state/cloudLibrary.ts` (`buildRecentCloudItems`, `fetchRecentCloudItems`,
+`getSampleCloudLibraryItems`) gives each saved-work kind a default link, which a
+caller can override per kind (`drillSetHref`, `practiceRoundHref`, …). Every
+default is a real page, never an address `apps/debate-web/next.config.mjs` only
+308-redirects: custom opponent personas and practice rounds open
+`/practice/versus-ai` (not `/practice`), and drill sets open
+`/practice/debates?section=drills` (not `/practice/drills`).
+`test/cloudLibrary.test.ts` lists the redirect-only `/practice/*` addresses and
+fails if a default, real or sample, points at one.
+
+Known gaps: `round/flow-tool-links.ts` still links Practice Drills as
+`/practice/drills`, because `buildCrossLinks` also uses that href to hide the
+Drills tab's own entry; it still works, through the redirect.
+
 ## Tests
 
 ```bash
