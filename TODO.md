@@ -7,7 +7,7 @@ Takes the REASON docs Known gap "the edit the 404 refused is dropped with the ta
 named the fix. (Tracker sync: #2913 has merged; #2918, #2921, #2922 and #2923 (runs p-s) are open and touch none of
 these files.)
 
-- [ ] **A file deleted elsewhere keeps its unsaved edit as a download** (branch `claude/gifted-babbage-fhph56`, started 2026-12-13)
+- [ ] **A file deleted elsewhere keeps its unsaved edit as a download** (branch `claude/gifted-babbage-fhph56`, PR #2924, started 2026-12-13)
       - Goal: when a save answers 404, the sidebar line that says the file was deleted elsewhere offers
         **Download your unsaved copy**, a `.docx` of what this tab last had in it.
       - Scope: `packages/debate-reason-docs/src/lib/reason-docs/save-refusal.ts` (`unsavedCopies`, `unsavedCopyLabel`);
@@ -28,7 +28,7 @@ these files.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2469 files passed, 2
             failed, 4 skipped). Both failures are pre-existing on master and untouched here:
             `history-wikipedia-summary.test.ts` and `debate-rankings/test/package-exports.test.ts` (open PR #2917).
-      - [ ] PR review.
+      - [ ] PR review (PR #2924).
 
 # Account data & tool integration (scheduled run, 2026-12-13 o, section tool tab stars)
 
@@ -58,7 +58,7 @@ and #2912 have merged; no PRs were open.)
       - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
             failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
             tracked in the 2026-12-13 h entry.
-      - [ ] PR review (PR #2913).
+      - [ ] PR review (PR #2924).(PR #2913).
 - [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
       palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
 
