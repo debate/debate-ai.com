@@ -31,7 +31,10 @@ export const FLOW_TOOL_LINKS: FlowToolLink[] = [
     description: "Generate a filterable outline of this round's flow, grouped by heading.",
   },
   {
-    href: "/practice/drills",
+    // The Drills tab itself, not `/practice/drills` (a 308 to this address in
+    // `apps/debate-web/next.config.mjs`). `PracticeDebates.tsx` passes this
+    // same string as `currentHref` to hide the tab's own entry.
+    href: "/practice/debates?section=drills",
     label: "Practice Drills",
     description: "Generate quick practice drills from this round's flowed arguments.",
   },
