@@ -15,8 +15,8 @@
  * The rows are exported as stored: JSON columns are parsed (a value that
  * isn't valid JSON is kept as its text), and past weekends stay in the
  * listing — the board hides them on read, the file keeps what was saved.
- * Judge hire requests (two accounts per row) are left out; see the dev-docs
- * Known gaps.
+ * Judge hire requests (two accounts per row) have their own module,
+ * `saved-judge-hires.ts`.
  *
  * Read-only: **Restore from export…** skips both keys with a reason (a
  * profile or listing is edited on the board, and restoring one would

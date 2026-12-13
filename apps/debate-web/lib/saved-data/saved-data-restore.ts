@@ -155,6 +155,7 @@ import { REBUTTAL_DRILLS_KEY, REBUTTAL_DRILLS_TOOL } from "./saved-rebuttal-dril
 import { TOPIC_NOTES_KEY, TOPIC_NOTES_TOOL } from "./saved-topic-notes";
 import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-listings";
 import { PRACTICE_CHALLENGES_KEY, PRACTICE_CHALLENGES_LABEL } from "./saved-practice-challenges";
+import { JUDGE_HIRE_REQUESTS_KEY, JUDGE_HIRE_REQUESTS_LABEL } from "./saved-judge-hires";
 import { isTopicBoardKey, TOPIC_BOARD_LABELS } from "./saved-topic-signups";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
@@ -907,6 +908,10 @@ export async function restoreOwnSqlTools(
     }
     if (key === PRACTICE_CHALLENGES_KEY) {
       skip(PRACTICE_CHALLENGES_LABEL, rows.length, "Restore doesn't bring these back; challenges are made and answered on the Practice Debates board.");
+      continue;
+    }
+    if (key === JUDGE_HIRE_REQUESTS_KEY) {
+      skip(JUDGE_HIRE_REQUESTS_LABEL, rows.length, "Restore doesn't bring these back; hire requests are sent and answered in the Judge Pool.");
       continue;
     }
     if (!known) {

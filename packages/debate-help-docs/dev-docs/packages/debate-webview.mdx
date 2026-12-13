@@ -191,7 +191,7 @@ part; Restore never writes it back (it would mint money). Practice Debates links
 (`saved-data-items.ts`) writes Export all's shape with only that page's lists
 (`PRACTICE_DEBATES_PARTS`) — `drills`, `onlineDebates`, `truncated`,
 `limitPerKind`, and `moreSavedWork.topicNotes` / `topicSignups` / `topicSquads` /
-`rebuttalDrills` / `practiceProfile` / `judgePoolListing` / `practiceChallenges` with `moreSavedWorkTruncated` — each
+`rebuttalDrills` / `practiceProfile` / `judgePoolListing` / `practiceChallenges` / `judgeHireRequests` with `moreSavedWorkTruncated` — each
 list identical to Export all's. Restore brings the drill sets back and skips
 the rest, as it does in Export all. `saved-data-tool-storage.test.ts` fails if
 a SQL list of that page is left out of `PRACTICE_DEBATES_PARTS`. A synced tool that also keeps SQL
@@ -212,7 +212,7 @@ Known gaps:
 
 - Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal drills, online debates or
   the practice-board listings (Practice Partners profile, Judge Pool listing)
-  or Practice Partners challenges back (shared/live records; the server skips them).
+  or Practice Partners challenges or Judge Pool hire requests back (shared/live records; the server skips them).
 - The File Market file holds the referral program as counts only; it never
   names the friends a referrer brought in. The
   publication details of the caller's own files (`document_metadata`) ride on
@@ -225,8 +225,9 @@ Known gaps:
   leaves out direct messages (`direct_messages`, two accounts' words) and the
   organization teammates the page lists while an organization is active. The Practice Debates file holds the lists Export all holds for that
   page, including Practice Partners challenges (`practice_challenges`, as the
-  board shows them to the caller), topic sign-ups and squads; rebuttal redos and
-  judge hire requests are in neither. The
+  board shows them to the caller), Judge Pool hire requests
+  (`judge_hire_requests`, as the Judge Pool shows them: names only), topic
+  sign-ups and squads; rebuttal redos are in neither. The
   Prediction Markets file holds the play-money wallet only; real-money (`usd`)
   bets are in it, but the file-market `wallets` balance they debit is not.
   Opponent personas (`/practice`, `TOOLS_WITH_UNEXPORTED_SQL`) have no tool page
