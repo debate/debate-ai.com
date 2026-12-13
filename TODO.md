@@ -6,7 +6,7 @@ top bar; go back to the start screen." No product call: `DebateFlowPage` already
 for the open workspace's top bar, and the link is the same `/debate` export the start screen offers. (Tracker sync:
 #2913 has merged; open PRs #2917, #2918, #2920–#2924 touch other gaps and none of these files' lines.)
 
-- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR pending, started 2026-12-13)
+- [ ] **Account Download in an open round's top bar** (branch `claude/gifted-babbage-2xjlnl`, PR #2925, started 2026-12-13)
       - Goal: while a round or flow is open on `/debate`, a signed-in debater can download what Debate FIAT saved to
         their account (saved flows and rounds plus its synced collections) without going back to the start screen.
       - Scope: new `packages/debate-round/src/utils/round-workspace-actions.ts` (`roundWorkspaceActions`);
@@ -25,7 +25,7 @@ for the open workspace's top bar, and the link is the same `/debate` export the 
       - [x] `bun run coverage` (after `git submodule update --init`): 31990 passed, 2 failed (2470 files passed, 2
             failed, 4 skipped). Both failures are on master and outside this change: `history-wikipedia-summary.test.ts`
             (tracked in the 2026-12-13 h entry) and `debate-rankings/test/package-exports.test.ts` (follow-up below).
-      - [ ] PR review.
+      - [ ] PR review (PR #2925).
 - [ ] Follow-up: `debate-rankings` `package.json` `exports` lacks `./src/leaderboard/profile/ProfileCaselistArgStats`
       and `./src/leaderboard/profile/roundReportArgs` (added by f728ea6, "aggregate caselist round-report args"), so
       `test/package-exports.test.ts` fails on master. Add both (bare and with extension) to the exports map.
