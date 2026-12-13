@@ -232,7 +232,7 @@ export function LecturesVideoGridView({
 }: LecturesVideoGridViewProps) {
   const params = useParams()
   const pathname = usePathname()
-  const { hiddenStyles } = useVideoResultsPreferences()
+  const { hiddenStyles, preferences: resultsPreferences } = useVideoResultsPreferences()
   const slug = useMemo(
     () => librarySlug(params?.category, pathname),
     [params, pathname],
@@ -247,17 +247,20 @@ export function LecturesVideoGridView({
   const watchHistory = useWatchHistory()
   const visibleNewVideoIds = useMemo(() => {
     const ids: string[] = []
+    const seenThroughMs = resultsPreferences.newBadgesSeenThroughMs
     for (const video of currentVideos) {
       const videoId = video[0]
       const date = video[2]
       if (!videoId || typeof date !== "string") continue
-      if (!isRecentlyPublished(publishedMsForDate(date))) continue
+      const publishedMs = publishedMsForDate(date)
+      if (!isRecentlyPublished(publishedMs)) continue
+      if (seenThroughMs > 0 && publishedMs <= seenThroughMs) continue
       if (clearedNew.has(videoId)) continue
       if (watchStatus(watchHistory.get(videoId) ?? null) !== "unwatched") continue
       ids.push(videoId)
     }
     return ids
-  }, [currentVideos, clearedNew, watchHistory])
+  }, [currentVideos, clearedNew, watchHistory, resultsPreferences.newBadgesSeenThroughMs])
 
   // Whether the page is browsing the lecture library at all. The tree's
   // lecture-category rows highlight only then: `selectedCategory` stays at

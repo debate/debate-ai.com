@@ -30,6 +30,7 @@ import {
   clearAllNewBadgeDismissals,
   clearNewBadgesForVideos,
 } from "../../../state/videoNewBadgeDismissals"
+import { markAllNewBadgesSeen } from "../../../state/videoResultsPreferences"
 import { getVideoIndexRows } from "../../../state/videoIndexCache"
 import { isRecentlyPublished } from "../../../data/video-rows"
 import { cn } from "../../../ui/lib/utils"
@@ -98,7 +99,11 @@ export function LibraryResultsControls({
   }, [menuOpen])
 
   function clearAllNew() {
-    clearNewBadgesForVideos(collectClearableNewVideoIds(visibleNewVideoIds))
+    // Watermark zeros category new-count pills even before the index remaps
+    // every id; per-id dismissals still clear result badges immediately.
+    const nowMs = Date.now()
+    markAllNewBadgesSeen(nowMs)
+    clearNewBadgesForVideos(collectClearableNewVideoIds(visibleNewVideoIds), () => new Date(nowMs))
     setMenuOpen(false)
   }
 

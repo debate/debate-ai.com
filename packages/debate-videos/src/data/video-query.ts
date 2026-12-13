@@ -344,6 +344,11 @@ export interface ComputeLectureCategoriesOptions {
    * (watched videos that should clear the yellow badge). Totals still count them.
    */
   excludeVideoIds?: ReadonlySet<string>;
+  /**
+   * Epoch ms from Clear all new: uploads published at or before this are not
+   * new. Totals still count them.
+   */
+  seenThroughMs?: number;
 }
 
 /**
@@ -352,17 +357,20 @@ export interface ComputeLectureCategoriesOptions {
  * @param rows - Library rows.
  * @param nowMs - Clock for the two-week "new" window.
  * @param excludeVideoIds - Watched ids that no longer count as new.
+ * @param seenThroughMs - Clear-all watermark; publishes at or before are not new.
  */
 export function countNewVideoBadgeFields(
   rows: VideoRow[],
   nowMs: number = Date.now(),
   excludeVideoIds?: ReadonlySet<string>,
+  seenThroughMs: number = 0,
 ): { newTopPicks: number; newByStyle: Record<number, number> } {
   let newTopPicks = 0;
   const newByStyle: Record<number, number> = {};
   for (const row of rows) {
     if (excludeVideoIds?.has(row.videoId)) continue;
     if (!isRecentlyPublished(row.publishedMs, nowMs)) continue;
+    if (seenThroughMs > 0 && row.publishedMs <= seenThroughMs) continue;
     if (row.isTopPick) newTopPicks += 1;
     if (row.style !== null) {
       newByStyle[row.style] = (newByStyle[row.style] ?? 0) + 1;
@@ -371,15 +379,20 @@ export function countNewVideoBadgeFields(
   return { newTopPicks, newByStyle };
 }
 
+/** Clock skew allowed when zeroing counts without library rows after Clear all. */
+const CLEAR_ALL_SKEW_MS = 60_000;
+
 /**
- * Rebuilds yellow "new" counts so watched videos no longer inflate badges.
- * Leaves totals and other meta fields alone.
+ * Rebuilds yellow "new" counts so watched / dismissed videos no longer inflate
+ * badges. Leaves totals and other meta fields alone.
  *
  * @param counts - Meta counts (totals kept; `new*` replaced when rows exist).
  * @param lectureCategories - Category cards whose `newCount` is replaced.
- * @param rows - Cached library rows; when missing, inputs are returned unchanged.
- * @param excludeVideoIds - Watched video ids that clear the new badge.
+ * @param rows - Cached library rows; when missing, inputs are returned unchanged
+ *   unless Clear all new just stamped a watermark covering "now".
+ * @param excludeVideoIds - Watched / dismissed video ids that clear the new badge.
  * @param nowMs - Clock for the two-week window.
+ * @param seenThroughMs - Clear-all watermark from results preferences.
  */
 export function applyWatchedClearsToNewBadgeCounts(
   counts: VideoCounts,
@@ -387,14 +400,30 @@ export function applyWatchedClearsToNewBadgeCounts(
   rows: VideoRow[] | null | undefined,
   excludeVideoIds: ReadonlySet<string>,
   nowMs: number = Date.now(),
+  seenThroughMs: number = 0,
 ): {
   counts: VideoCounts;
   lectureCategories: LectureCategoryFacet[];
 } {
-  if (!rows) return { counts, lectureCategories };
+  if (!rows) {
+    // Without rows we cannot remap ids → categories, but a Clear-all watermark
+    // at/near "now" means nothing in the live window still counts as new.
+    if (seenThroughMs > 0 && seenThroughMs >= nowMs - CLEAR_ALL_SKEW_MS) {
+      return {
+        counts: { ...counts, newTopPicks: 0, newByStyle: {} },
+        lectureCategories: lectureCategories.map((cat) => ({ ...cat, newCount: 0 })),
+      };
+    }
+    return { counts, lectureCategories };
+  }
 
-  const { newTopPicks, newByStyle } = countNewVideoBadgeFields(rows, nowMs, excludeVideoIds);
-  const recomputed = computeLectureCategories(rows, nowMs, { excludeVideoIds });
+  const { newTopPicks, newByStyle } = countNewVideoBadgeFields(
+    rows,
+    nowMs,
+    excludeVideoIds,
+    seenThroughMs,
+  );
+  const recomputed = computeLectureCategories(rows, nowMs, { excludeVideoIds, seenThroughMs });
   const newByKey = new Map(recomputed.map((cat) => [cat.key, cat.newCount]));
 
   return {
@@ -420,6 +449,7 @@ export function computeLectureCategories(
   options?: ComputeLectureCategoriesOptions,
 ): LectureCategoryFacet[] {
   const excludeVideoIds = options?.excludeVideoIds;
+  const seenThroughMs = options?.seenThroughMs ?? 0;
   const byLabel = new Map<string, LectureCategoryFacet>();
 
   const openPublic: LectureCategoryFacet = {
@@ -432,7 +462,9 @@ export function computeLectureCategories(
 
   for (const row of rows) {
     const isNew =
-      isRecentlyPublished(row.publishedMs, nowMs) && !excludeVideoIds?.has(row.videoId);
+      isRecentlyPublished(row.publishedMs, nowMs) &&
+      !(seenThroughMs > 0 && row.publishedMs <= seenThroughMs) &&
+      !excludeVideoIds?.has(row.videoId);
     // Open Public is a view over two other categories, so a row counts toward
     // its own card and this one.
     if (isOpenPublicRow(row)) {

@@ -9,7 +9,7 @@
  * @module hooks/useVideoFeed
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import grab from "grab-url";
 import type { VideoQueryParams } from "../data/video-query";
 import { applyWatchedClearsToNewBadgeCounts } from "../data/video-query";
@@ -20,6 +20,11 @@ import {
   queryVideoIndexMeta,
 } from "../state/videoIndexCache";
 import { idsClearingNewBadges } from "../state/videoNewBadgeDismissals";
+import {
+  DEFAULT_VIDEO_RESULTS_PREFERENCES,
+  readVideoResultsPreferences,
+  subscribeToVideoResultsPreferences,
+} from "../state/videoResultsPreferences";
 import { useVideoIndexReady } from "./useVideoIndex";
 import { useWatchHistory } from "./useWatchHistory";
 import { useClearedNewVideoIds } from "./useVideoNewBadge";
@@ -476,6 +481,12 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
   const watchHistory = useWatchHistory();
   // Dismissed New badges share the category clear set with watch history.
   const clearedNew = useClearedNewVideoIds();
+  const resultsPreferences = useSyncExternalStore(
+    subscribeToVideoResultsPreferences,
+    readVideoResultsPreferences,
+    () => DEFAULT_VIDEO_RESULTS_PREFERENCES,
+  );
+  const seenThroughMs = resultsPreferences.newBadgesSeenThroughMs;
 
   const suggestionParams = useMemo(() => {
     const params = new URLSearchParams();
@@ -537,10 +548,10 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
     };
   }, [suggestionParams]);
 
-  // Yellow "new" badges shrink as the viewer watches those uploads or
-  // dismisses a result badge. The raw meta from `/api/videos/meta` / the index
-  // is library-wide; watch history + cleared-new (localStorage for guests,
-  // synced for signed-in users) clear each id.
+  // Yellow "new" badges shrink as the viewer watches those uploads, dismisses
+  // a result badge, or Clear all new. The raw meta from `/api/videos/meta` /
+  // the index is library-wide; watch history + cleared-new + the seen-through
+  // watermark (localStorage for guests, synced for signed-in users) clear them.
   const { counts, lectureCategories } = useMemo(() => {
     const baseCounts = meta?.counts ?? EMPTY_COUNTS;
     const baseCategories = meta?.lectureCategories ?? [];
@@ -550,8 +561,10 @@ export function useVideoMeta(suggestionFilters?: VideoFeedFilters): VideoMetaSta
       baseCategories,
       rows,
       idsClearingNewBadges(watchHistory),
+      Date.now(),
+      seenThroughMs,
     );
-  }, [meta, indexReady, watchHistory, clearedNew]);
+  }, [meta, indexReady, watchHistory, clearedNew, seenThroughMs]);
 
   const suggestions = useMemo(() => meta?.suggestions ?? EMPTY_SUGGESTIONS, [meta]);
 
