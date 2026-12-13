@@ -3,8 +3,8 @@
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
  *     -> Watch Debates / Hall of Fame
- *        (h2, plain links), then the former Debates rows (Tournaments,
- *        Practice, Rankings).
+ *        (h2, plain links), then the former Debates rows (Practice,
+ *        Tournaments, Rankings).
  *        My Playlists and Watch History live beside the library search bar
  *        (`LibraryToolbarControls`).
  *   Research (h1, expandable) -> tool links (including Topics)

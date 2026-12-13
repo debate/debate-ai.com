@@ -231,12 +231,16 @@ describe("Tournaments and Tabroom", () => {
     expect(hrefs).not.toContain("/practice/tabroom");
   });
 
-  it("list Live Debate above Tournaments among the Videos debate rows, and only there", () => {
+  it("list Live Debate above Practice above Tournaments among the Videos debate rows, and only there", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[0]).toMatchObject({
       href: "/debate",
       title: "Live Debate",
     });
-    expect(VIDEOS_SECTION_DEBATE_LINKS[1]?.href).toBe("/tournament");
+    expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
+      href: "/practice/debates",
+      title: "Practice",
+    });
+    expect(VIDEOS_SECTION_DEBATE_LINKS[2]?.href).toBe("/tournament");
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       expect(section.tools.some((tool) => tool.href === "/tournament")).toBe(false);
       expect(section.tools.some((tool) => tool.href === "/debate")).toBe(false);
@@ -351,13 +355,14 @@ describe("the REASON docs workspace", () => {
   });
 });
 
-describe("Research Agents and Prep Tools", () => {
+describe("Researchers and Prep Tools", () => {
   const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
 
-  it("lists Research Agents directly above Prep Tools, and no Prep Workspace", () => {
+  it("lists Researchers directly above Prep Tools, and no Prep Workspace", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
     expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
+    expect(research?.tools.find((tool) => tool.href === "/research/agents")?.title).toBe("Researchers");
     expect(research?.tools.find((tool) => tool.href === "/research")?.title).toBe("Prep Tools");
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
     expect(hrefs).not.toContain("/practice/prep");

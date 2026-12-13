@@ -1,7 +1,7 @@
 /**
  * @fileoverview The Debates portion of the sidebar tree — the destinations
  * under its Debates heading (Watch Debates and Hall of Fame). The former
- * Debates tool rows (Tournaments, Practice, rankings, …) follow those library
+ * Debates tool rows (Practice, Tournaments, rankings, …) follow those library
  * rows in the same section ({@link VIDEOS_SECTION_DEBATE_LINKS} in
  * `sidebar-tool-sections`). Lectures lives under Learning
  * (`LEARNING_LINKS`); {@link VIDEO_STRATEGY_LECTURES_LINK} remains for the

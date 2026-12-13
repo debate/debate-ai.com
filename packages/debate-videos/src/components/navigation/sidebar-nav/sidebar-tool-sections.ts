@@ -1,12 +1,12 @@
 /**
  * @fileoverview The Research tool section rendered in the videos sidebar
  * underneath the Debates node, plus the former Debates rows that now live
- * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Research Agents, the
+ * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Researchers, the
  * Research Workspace (which also holds the former Prep Workspace's tabs), the
  * Prep Tools (which also holds the former Coaching page's tabs) and Topics
  * sit under Research. Forums leads the Learning pinned rows. The
  * merged Debates section leads with Round Videos, then Hall of Fame, then
- * the Debates tools (Live Debate, Tournaments, Practice, Rankings).
+ * the Debates tools (Live Debate, Practice, Tournaments, Rankings).
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
  * Prep Tools Coaching tab; `/practice/predictions` remains an alias of Prep
  * Tools so the page keeps the tool sidebar. Practice covers the Practice
@@ -141,10 +141,6 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Live flow workspace (FIAT). Same destination as the dock's Debate icon;
   // listed here so the Debates tree reaches it without opening the dock.
   { href: "/debate", title: "Live Debate", icon: MessageSquare },
-  // Tournaments is this app's own view (live Tabroom plus the tournaments
-  // hosted here). The framed beta.tabroom.com page (`/practice/tabroom`) is
-  // still routed but deliberately has no sidebar row.
-  { href: "/tournament", title: "Tournaments", icon: Trophy },
   // Online Challenges, Practice Drills and Practice Partners, one tabbed
   // page, merged with Practice vs AI into this one row. Their old addresses
   // redirect to its tabs, so those prefixes are this row's too.
@@ -156,6 +152,10 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
     icon: Award,
     aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
   },
+  // Tournaments is this app's own view (live Tabroom plus the tournaments
+  // hosted here). The framed beta.tabroom.com page (`/practice/tabroom`) is
+  // still routed but deliberately has no sidebar row.
+  { href: "/tournament", title: "Tournaments", icon: Trophy },
   // Team and school standings, then debate-wide data (the former Inference
   // section). Prediction Markets is reached from the tournaments toolbar and
   // Prep Tools' Coaching tab, not as its own Debates row.
@@ -174,7 +174,7 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // The quick-search research agents (research chat and the document
       // editor), opened inside this sidebar rather than taking over the
       // screen like the `/research/docs` dock destination does.
-      { href: "/research/agents", title: "Research Agents", icon: Bot },
+      { href: "/research/agents", title: "Researchers", icon: Bot },
       // Team Research's tabs (Topic Coverage, Prep Room, Review Queue, Task
       // Inbox, Contributions, Brainstorm, Debater Level), the former Prep
       // Workspace's (Pre-Round Briefings, Scout-to-Strategy, Opponent Team
