@@ -131,7 +131,7 @@
  * with an "On this page" column, park the sticky controls in that right
  * sidebar above `#nd-toc` — never spanning the article. Tools lay out in
  * exactly two rows (5 columns). Overflow stays visible so Navigation /
- * Ask AI / Info / Appearance menus can open past the box.
+ * Ask AI / Info / Appearance (after Info) menus can open past the box.
  * Below `xl` the default notebook header spanning + inline mobile toolbar
  * are kept.
  */
@@ -210,9 +210,9 @@
   }
 
   /*
-   * Flatten Search + portaled page tools + Appearance into one 5×2 grid so
-   * every control sits in the right sidebar in exactly two rows, without
-   * spilling over the article.
+   * Flatten Search + portaled page tools (Appearance after Info) into one
+   * 5×2 grid so every control sits in the right sidebar in exactly two rows,
+   * without spilling over the article.
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar,
   #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar {
@@ -925,7 +925,7 @@ html[data-references-resizing] * {
   text-overflow: ellipsis;
 }
 
-/* Keep portaled page tools wrapping with Search / Appearance in the TOC column. */
+/* Keep portaled page tools (incl. Appearance after Info) wrapping with Search in the TOC column. */
 .docs-header-toolbar {
   flex-wrap: wrap;
   align-content: center;

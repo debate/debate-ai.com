@@ -2,10 +2,10 @@
 /**
  * @file shared-cites-page-tools.tsx
  * @description The exact MDX docs page-tool menus (Navigation, Ask AI, Marks
- * [with Edit + Flow chart nested], Voice, References, Info) composed for
- * Shared Cites, plus the fumadocs MDX card body viewer. Registered into
- * `@debate-ai/research-evidence` by the web app so the card Actions rail and
- * center pane reuse these components rather than a parallel copy.
+ * [with Edit + Flow chart nested], Voice, References, Info, Appearance)
+ * composed for Shared Cites, plus the fumadocs MDX card body viewer. Registered
+ * into `@debate-ai/research-evidence` by the web app so the card Actions rail
+ * and center pane reuse these components rather than a parallel copy.
  *
  * Types mirror `SharedCitesPageToolsModule` in research-evidence (structural)
  * so this package does not depend on research-evidence (cycle / heavy graph).
@@ -15,7 +15,7 @@ import { PageFlowChartButton } from "@debate-ai/videos/page-flow-chart"
 import { DOCS_AI_PROVIDERS } from "../../lib/fumadocs/ask-ai-providers"
 import { pageStats } from "../../lib/fumadocs/page-stats"
 import { DocsToolsSidebarHost } from "../fumadocs/layout/docs-tools-sidebar"
-import { ToolbarItem } from "../fumadocs/layout/header-toolbar"
+import { ThemesToolbarButton, ToolbarItem } from "../fumadocs/layout/header-toolbar"
 import { PageNavigationMenu } from "../fumadocs/layout/page-navigation-menu"
 import { MarksMenu } from "./highlight-toggle"
 import { PageAskAI } from "./page-ask-ai"
@@ -171,6 +171,7 @@ function SharedCitesActionsToolbar({ context }: { context: SharedCitesActionsCon
         <ToolbarItem label="Info">
           <PageInfoButton stats={stats} showHighlights />
         </ToolbarItem>
+        <ThemesToolbarButton />
       </div>
       <DocsToolsSidebarHost />
     </div>

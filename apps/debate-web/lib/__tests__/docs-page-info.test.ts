@@ -1,6 +1,7 @@
 /**
- * Every docs page's toolbar sits in the header after the search box and ends
- * with an Info button showing the page's stats (lib/fumadocs/page-stats.ts).
+ * Every docs page's toolbar sits in the header after the search box, ends
+ * with Info (page stats) then Appearance (zoom / theme), and portals into
+ * the layout search slot (lib/fumadocs/page-stats.ts).
  */
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -107,11 +108,19 @@ describe("docs page toolbar", () => {
     expect(page).toContain("<HeaderToolbar>")
   })
 
-  it("ends with the Info button", () => {
+  it("ends with Info then Appearance in the page toolbar", () => {
     const info = page.indexOf('<ToolbarItem label="Info">')
+    const appearance = page.indexOf("<ThemesToolbarButton", info)
+    const close = page.indexOf("</HeaderToolbar>")
     expect(info).toBeGreaterThan(-1)
     expect(page.indexOf("<PageInfoButton", info)).toBeGreaterThan(info)
-    expect(page.indexOf("</HeaderToolbar>")).toBeGreaterThan(info)
-    expect(page.slice(info, page.indexOf("</HeaderToolbar>"))).not.toContain("<ToolbarItem label=\"Export\"")
+    expect(appearance).toBeGreaterThan(info)
+    expect(close).toBeGreaterThan(appearance)
+    expect(page.slice(info, close)).not.toContain('<ToolbarItem label="Export"')
+    // Appearance lives in the page tools group, not as a layout-slot sibling.
+    const slot = helpDocs("components/fumadocs/layout/header-toolbar.tsx")
+    const slotFn = slot.indexOf("export function SearchWithToolbarSlot")
+    const nextExport = slot.indexOf("\nexport function", slotFn + 1)
+    expect(slot.slice(slotFn, nextExport)).not.toContain("<ThemesToolbarButton")
   })
 })
