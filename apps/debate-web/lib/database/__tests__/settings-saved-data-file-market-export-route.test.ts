@@ -1,8 +1,8 @@
 /**
  * @fileoverview `GET /api/settings/saved-data?export=fileMarket` (the File
  * Market header download) against a real SQLite database: sign-in required,
- * only the caller's wallet, ledger, listings and purchases in the file (never
- * buyers or ids), and a file even with nothing saved. Every
+ * only the caller's wallet, ledger, listings, purchases, publishers and
+ * subscriptions in the file (never buyers, subscribers or ids), and a file even with nothing saved. Every
  * `TOOL_EXPORT_MODES` link (including this one) is checked in
  * `settings-saved-data-predictions-export-route.test.ts`.
  */
@@ -46,6 +46,15 @@ describe("GET /api/settings/saved-data?export=fileMarket", () => {
       { listingId: "l-2", buyerId: "user-1", priceCents: 300 },
       { listingId: "l-1", buyerId: "user-3", priceCents: 500 },
     ]);
+    await db.insert(schema.researchPublishers).values([
+      { id: "p-1", slug: "my-lab", ownerId: "user-1", name: "My Lab", priceCents: 400 },
+      { id: "p-2", slug: "their-lab", ownerId: "user-2", name: "Their Lab", priceCents: 200 },
+    ]);
+    const later = new Date(Date.now() + 86_400_000);
+    await db.insert(schema.researchPublisherSubscriptions).values([
+      { publisherId: "p-2", userId: "user-1", priceCents: 200, expiresAt: later },
+      { publisherId: "p-1", userId: "user-3", priceCents: 400, expiresAt: later },
+    ]);
   });
 
   it("rejects a signed-out caller", async () => {
@@ -61,6 +70,8 @@ describe("GET /api/settings/saved-data?export=fileMarket", () => {
     expect(file.fileMarket.wallet).toEqual(expect.objectContaining({ balanceCents: 1200 }));
     expect(file.fileMarket.listings).toEqual([expect.objectContaining({ title: "My file", priceCents: 500 })]);
     expect(file.fileMarket.purchases).toEqual([expect.objectContaining({ title: "Their file", seller: "Name user-2", priceCents: 300 })]);
+    expect(file.fileMarket.publishers).toEqual([expect.objectContaining({ name: "My Lab", page: "/research/publishers/my-lab", priceCents: 400, subscribers: 1 })]);
+    expect(file.fileMarket.subscriptions).toEqual([expect.objectContaining({ publisher: "Their Lab", page: "/research/publishers/their-lab", priceCents: 200, active: true })]);
     expect(file.truncated).toEqual([]);
     const text = JSON.stringify(file);
     expect(text).not.toContain("user-3");
@@ -71,6 +82,6 @@ describe("GET /api/settings/saved-data?export=fileMarket", () => {
   it("still gives a file to someone who never used the market", async () => {
     signedInAs = "user-9";
     const file = await (await get("/api/settings/saved-data?export=fileMarket")).json();
-    expect(file.fileMarket).toEqual({ wallet: null, transactions: [], listings: [], purchases: [] });
+    expect(file.fileMarket).toEqual({ wallet: null, transactions: [], listings: [], purchases: [], publishers: [], subscriptions: [] });
   });
 });

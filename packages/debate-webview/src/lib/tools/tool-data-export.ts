@@ -72,8 +72,9 @@ export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
  * debates, topic notes, rebuttal drills, partner profile, judge pool listing;
  * `exportOwnPracticeDebates` in `saved-data-items.ts`); `/contacts` → the
  * caller's contacts, requests, blocks and contact groups (`saved-contacts.ts`);
- * `/research/market` → the caller's file market wallet, ledger, listings and
- * purchases (`saved-file-market.ts`). The app's
+ * `/research/market` → the caller's file market wallet, ledger, listings,
+ * purchases, research publishers and publisher subscriptions
+ * (`saved-file-market.ts`). The app's
  * `settings-saved-data-predictions-export-route.test.ts` checks the route
  * answers each mode.
  */
