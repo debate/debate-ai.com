@@ -19,7 +19,8 @@ can only publish under a publisher you run). (Tracker sync: #2885 has merged; no
       - [x] Tests: `saved-document-publications.test.ts` (7 new: slug parsing, own publisher, foreign / missing
             publisher, blank and invalid details, missing tables, Download everything → Restore round trip, report line).
       - [x] Docs: `features/research.mdx`, `features/app-ui.mdx`, dev-docs `packages/debate-webview.mdx` (Known gaps).
-      - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31866 passed, 0 failed (2458 files passed, 4 skipped). No lint script.
       - [ ] PR review.
 - [ ] Follow-up: referral codes / referrals — still open, see the 2026-12-13 e run below.
 
