@@ -1,35 +1,40 @@
-# Account data & tool integration (scheduled run, 2026-12-12 i, topic sign-ups and squads)
+# Account data & tool integration (scheduled run, 2026-12-13, Practice Partners challenges)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the topic-board part of the 2026-12-12 h follow-up: `topic_signups` rows are one account's own and squads the
-user is in or started are visible to them on the board, so neither needs the two-account product call the other
-tables in that follow-up do. (Tracker sync: #2873 has merged; no PRs were open.)
+Takes the `practice_challenges` part of the 2026-12-12 h follow-up. A challenge names up to three accounts, which
+needed a call on what is the caller's; this run settles it by holding the file to what the Practice Debates board
+already shows the caller (`listChallengesFor`), so a download never reveals more than the page. (Tracker sync: #2873
+has merged; #2875, open, owns topic sign-ups and squads; this run adds one key next to its lines in
+`saved-data-items.ts` / `saved-data-restore.ts`, so whichever merges second has a one-line conflict to resolve.)
 
-- [ ] **Downloads carry your topic sign-ups and research squads** (branch `claude/gifted-babbage-6tkvqz`, PR #2875, started
-      2026-12-12)
-      - Goal: a signed-in debater's Practice Debates download and Download everything hold every topic they signed up
-        for (role, side, note) and every research squad they are in or started.
-      - Scope: new `apps/debate-web/lib/saved-data/saved-topic-signups.ts` (`exportOwnTopicSignupRows`,
-        `exportOwnTopicSquadRows`, `exportOwnTopicBoardRows`, `exportOwnTopicBoardList`; owner-only, oldest first,
-        capped with a `moreSavedWorkTruncated` flag, a missing table reads as nothing saved). Squads carry the board
-        fields plus `startedByYou` / `member` / `joinedAt`, never `creator_id` or another member. Export all,
-        `exportOwnPracticeDebates` (`PRACTICE_DEBATES_PARTS`) and `?export=sql&key=topicSignups|topicSquads` serve them;
-        Restore skips both with a reason.
-      - Non-goals: Settings "More saved work" rows / Manage lists for them; restoring them; practice challenges,
-        rebuttal redos, judge hire requests (two accounts per row, product call).
-      - [x] Acceptance: both lists are in Export all and the Practice Debates file, identical, only the caller's; a
-            cut-off list is flagged; someone with nothing saved (or a database without the tables) gets empty lists;
-            Restore leaves live rows alone and says why.
-      - [x] Tests: new `saved-topic-signups.test.ts` (13); `saved-data-items.test.ts`,
-            `settings-saved-data-practice-debates-export-route.test.ts` (key lists), `storage-key-coverage.test.ts`
-            (both keys classified as `NOT_LOCAL_STORAGE`).
-      - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx` (Topic Sign-ups), dev-docs
-            `database/app-schema.md` (`topic_signups`), `packages/debate-webview.mdx` (Practice Debates file, Known gaps).
+- [ ] **Downloads carry your Practice Partners challenges** (branch `claude/gifted-babbage-l6cf3k`, PR #2876, started
+      2026-12-13)
+      - Goal: a signed-in debater's Practice Debates download and Download everything hold every practice challenge
+        they sent, received or judge, as the board shows it to them.
+      - Scope: new `apps/debate-web/lib/saved-data/saved-practice-challenges.ts` (`exportOwnPracticeChallengeRows`,
+        `exportOwnPracticeChallenges`; caller in any seat, oldest first, capped with `moreSavedWorkTruncated`, a
+        missing table reads as nothing saved). Rows carry `role`, status, display names (the other debater anonymous
+        until accepted, as on the board), judge status, format, topic, message and times — never ids, emails,
+        pictures or the webcam `room_id`. Export all, `exportOwnPracticeDebates` (`PRACTICE_DEBATES_PARTS`) and
+        `?export=sql&key=practiceChallenges` serve it; Restore skips it with a reason.
+      - Non-goals: a Settings "More saved work" row / Manage list; restoring challenges; rebuttal redos and judge hire
+        requests (still need a product call); contacts; the file market.
+      - [x] Acceptance: the list is in Export all, the Practice Debates file and the per-table export, identical and
+            only the caller's; pending/declined/cancelled challenges keep the other debater anonymous; a cut-off list is
+            flagged; someone in no challenge (or a database without the table) gets an empty list; Restore leaves live
+            rows alone and says why.
+      - [x] Tests: new `saved-practice-challenges.test.ts` (10); `settings-saved-data-sql-export-route.test.ts` (1
+            new), `saved-data-items.test.ts` and `settings-saved-data-practice-debates-export-route.test.ts` (key lists),
+            `storage-key-coverage.test.ts` (`practiceChallenges` classified as `NOT_LOCAL_STORAGE`).
+      - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx` (Practice Partners), dev-docs
+            `database/app-schema.md` (`practice_challenges`), `packages/debate-webview.mdx` (Practice Debates file,
+            Known gaps).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
-            `git submodule update --init`): 31801 passed, 1 failed (2455 files) — the failure is
-            `debate-editor/test/decrypt-docx.test.ts` timing out at 5 s on this container's key derivation; it passes
-            with `--testTimeout=60000` and no file under `packages/debate-editor` changed. No lint script is configured.
+            `git submodule update --init`): 31800 passed, 0 failed (2451 files passed, 4 skipped). No lint script is
+            configured.
       - [ ] PR review.
+- [ ] Follow-up (product call, unchanged): rebuttal redos (`rebuttal_redos`, student matched by email before they have
+      an account) and judge hire requests (`judge_hire_requests`, organizer and judge) are still in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-12 h, Practice Debates download)
 

@@ -163,9 +163,8 @@ are browser-only and stay out. Practice Debates links
 `?export=practiceDebates`: the app's `exportOwnPracticeDebates`
 (`saved-data-items.ts`) writes Export all's shape with only that page's lists
 (`PRACTICE_DEBATES_PARTS`) — `drills`, `onlineDebates`, `truncated`,
-`limitPerKind`, and `moreSavedWork.topicNotes` / `topicSignups` / `topicSquads` /
-`rebuttalDrills` / `practiceProfile` / `judgePoolListing` with
-`moreSavedWorkTruncated` — each
+`limitPerKind`, and `moreSavedWork.topicNotes` / `rebuttalDrills` /
+`practiceProfile` / `judgePoolListing` / `practiceChallenges` with `moreSavedWorkTruncated` — each
 list identical to Export all's. Restore brings the drill sets back and skips
 the rest, as it does in Export all. `saved-data-tool-storage.test.ts` fails if
 a SQL list of that page is left out of `PRACTICE_DEBATES_PARTS`. A synced tool that also keeps SQL
@@ -184,12 +183,13 @@ kind or table another page owns.
 
 Known gaps:
 
-- Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal
-  drills, online debates or the practice-board listings (Practice Partners
-  profile, Judge Pool listing) back (shared/live records; the server skips them).
+- Restore doesn't write topic-board notes, rebuttal drills, online debates or
+  the practice-board listings (Practice Partners profile, Judge Pool listing)
+  or Practice Partners challenges back (shared/live records; the server skips them).
 - No header download for SQL tools with no exporter (contacts, the file
   market). The Practice Debates file holds the lists Export all holds for that
-  page; open practice challenges (`practice_challenges`), rebuttal redos and
+  page, including Practice Partners challenges (`practice_challenges`, as the
+  board shows them to the caller); topic signups and squads, rebuttal redos and
   judge hire requests are in neither. The
   Prediction Markets file holds the play-money wallet only; real-money (`usd`)
   bets are in it, but the file-market `wallets` balance they debit is not.
