@@ -9,7 +9,7 @@ Rebuttal Redos board (`loadRedoBoard`) already shows that person — everything 
 next read). Both people by display name only; never ids, emails, the round key or the recording key. (Tracker sync:
 #2907 has merged; no PRs were open.)
 
-- [ ] **Rebuttal redos in the Practice Debates download** (branch `claude/gifted-babbage-g7wrwo`, started 2026-12-13)
+- [ ] **Rebuttal redos in the Practice Debates download** (branch `claude/gifted-babbage-g7wrwo`, PR #2910, started 2026-12-13)
       - Goal: a signed-in debater's Practice Debates download, Download everything and the per-table export
         (`?export=sql&key=rebuttalRedos`) hold every Rebuttal Redo they judge or were sent.
       - Scope: new `apps/debate-web/lib/saved-data/saved-rebuttal-redos.ts` (`exportOwnRebuttalRedoRows`,
@@ -26,8 +26,11 @@ next read). Both people by display name only; never ids, emails, the round key o
             and `storage-key-coverage.test.ts` updated for the new key.
       - [x] Docs: `features/rounds.mdx` (Rebuttal Redos), `features/app-ui.mdx`, dev-docs `database/app-schema.md` and
             `packages/debate-webview.mdx` (shape, Known gaps).
-      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31914 passed, 1 failed (2462 files passed, 1 failed, 4 skipped) — the one
+            failure is `history-wikipedia-summary.test.ts`, pre-existing on master and tracked in the 2026-12-13 h
+            entry. No lint script.
+      - [ ] PR review (PR #2910).
 - [ ] Follow-up (product call, unchanged): direct messages (`direct_messages`) are in no download.
 
 # Account data & tool integration (scheduled run, 2026-12-13 l, decrypt-docx test timeouts)
