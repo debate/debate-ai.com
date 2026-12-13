@@ -83,3 +83,38 @@ function quoted(title: string | undefined, fallback: string): string {
 function withStop(text: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`
 }
+
+/** A copy of a gone file's in-session edit, kept so the user can download it
+ *  after the file has left the tree (`ReasonDocsProvider`'s `unsavedCopies`). */
+export interface UnsavedCopy {
+  id: number
+  title: string
+  html: string
+}
+
+/** The gone files (from {@link goneDocumentIds}) this tab edited this session,
+ *  in that order, with the HTML the editor last reported. A folder, or a file
+ *  with no live HTML (never edited here) or only blank HTML, has nothing to
+ *  keep. The HTML is the newest the editor had, so it holds the change the
+ *  404 refused even when that change was still waiting to be encoded. */
+export function unsavedCopies(
+  documents: readonly { id: number; title?: string | null; isFolder?: boolean | null }[],
+  goneIds: readonly number[],
+  liveHtml: ReadonlyMap<number, string>,
+): UnsavedCopy[] {
+  const byId = new Map(documents.map((doc) => [doc.id, doc]))
+  const copies: UnsavedCopy[] = []
+  for (const id of goneIds) {
+    const doc = byId.get(id)
+    if (!doc || doc.isFolder) continue
+    const html = liveHtml.get(id)
+    if (!html?.trim()) continue
+    copies.push({ id, title: doc.title?.trim() || "Untitled", html })
+  }
+  return copies
+}
+
+/** The label of the button that downloads {@link unsavedCopies}. */
+export function unsavedCopyLabel(count: number): string {
+  return count === 1 ? "Download your unsaved copy" : `Download your ${count} unsaved copies`
+}

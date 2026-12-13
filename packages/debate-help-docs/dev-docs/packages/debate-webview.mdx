@@ -247,8 +247,13 @@ Known gaps:
   package. `/debate`'s is on its start screen: `ViewerDebateFlowPage` appends
   `ToolDataDownloadLink` (`size="sm"`, `toolDataExportHref("/debate", "Debate
   FIAT")`) to `DebateFlowPage`'s `startScreenActions` slot, after any the caller
-  passes. An open round or flow has no Download in its top bar; go back to the
-  start screen.
+  passes. An open round or flow gets the same link (`size="xs"`, matching the
+  h-7 controls) in `DebateFlowPage`'s `roundActions` slot, which
+  `SpeechControlsTopBar` renders first. That bar is on every `/debate` screen,
+  so `debate-round`'s `roundWorkspaceActions` (`utils/round-workspace-actions.ts`)
+  shows the slot only while a flow is open and the ebb Flow tab isn't active:
+  the start screen never shows two, and ebb (its own store, not in this file)
+  shows none.
 - A bundle link names every collection, kind and table in the query string;
   Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
   more collections would want a server-side tool key instead.
@@ -262,8 +267,15 @@ this browser's lists. A tool is starred from its page's header (`ToolPageHeader`
 (`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
 `FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
 removed, so the page now opens with the Latest videos marquee. The strip's catalog
-pruning (`pruneUnknown`) went with it, so nothing currently removes a star whose tool
-left the catalog; the palette skips such entries.
+pruning moved to the palette: `GlobalCommandPalette` (mounted on every page by
+`AppShell`) calls `useFavoriteTools().pruneUnknown` with the starrable catalog hrefs
+once the list loads and again on every change, so a star whose tool left the catalog
+is dropped locally and, signed in, with one batch `removeFavoriteTools` op (resolved
+server-side against the stored list). A clean list writes nothing. Before that,
+`readLocal` maps each stored href through `canonicalCategoryHref` (as
+`parseFavoriteTools` does for the account copy), so a guest's star saved at a
+pre-move path (`/versus-ai`) is read at its new one rather than pruned. Tests:
+`test/components/layout/global-command-palette-prune.test.tsx`.
 
 The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
 (`/rank`, `/news`, `/research`, `/reason-editor`, `/research/docs`,
@@ -291,17 +303,24 @@ elsewhere: `ResearchHub` looks the active tab up with `researchSectionTool`
 (`components/research/research-section-tool.ts`, the `ALL_TOOLS` entry whose
 href is `/research?section=<id>`) and passes a `FavoriteToolButton` as the
 `actions` of that tab's `HubSectionIntro`. Tabs that are no catalog tool get no
-star. Tests: `test/components/research/research-section-tool.test.ts` (every
+star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
+section tool opened from the tab strip, a link or `?section=` is recorded under
+Recent too (and again whenever its tab is reopened); `/research` itself is
+recorded first by the page's earlier-sibling `RecordToolVisit`, leaving the
+tab's tool at the front. Tests: `test/components/research/research-section-tool.test.ts` (every
 catalog section href maps to a real, starrable tab) and
-`cov-app-research-hub.test.tsx` (star follows the active tab).
+`cov-app-research-hub.test.tsx` (star follows the active tab; catalog tabs are
+recorded, other tabs are not).
 
 Known gaps:
 
-- Opening a section tool from its tab (rather than the palette) still records
-  only `/research` under Recent, not the section tool.
 - Any other query shape (a second param, a `tab=`) is still refused; a future
   catalog entry linked that way gets no star until `isValidToolHref` learns it,
   and `palette-favorites.test.ts` fails when a catalog href isn't starrable.
+- The prune trusts the catalog this tab's build shipped. During a deploy, a tab
+  still on the older build can prune a tool another tab on the newer build has
+  just starred (the account copy too, since the op is synced). A reload of the
+  new build lets it be starred again.
 
 ## Continue where you left off
 
@@ -330,9 +349,12 @@ opens with the Latest videos marquee. This is saved work, not the removed
 "Your tools" strip above. The section has no visible heading; it is named by
 `aria-label` only.
 
-The strip reloads on `visibilitychange` when the tab is visible again and the
-last load started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
-(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). It reads
+The strip reloads on `visibilitychange` when the tab is visible again, and on
+the window's `focus` (a window left open side by side never hides, so only
+focus says the user came back), when the page is visible and the last load
+started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
+(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). Both
+events share that gate, so showing a tab, which fires both, loads once. It reads
 through `loadRecentWork`, which tells the cases apart: parsed items on success,
 `[]` on a 401/403 (signed out in another tab — the strip hides), and `null` on
 a server error, bad JSON, a network failure or an abort — a refresh that gets
@@ -356,6 +378,13 @@ follow the local ones, de-duplicated by kind and id (`mergeSavedWorkResults`),
 up to `PALETTE_SAVED_WORK_SEARCH_LIMIT` (8) rows. Results for an older query
 are dropped; signed out or after a failed opening read, no search request is
 made.
+
+The account-wide search needs every word too, in any order, like
+`matchRecentWork`: `listOwnSavedItems` (`apps/debate-web/lib/saved-data/saved-data-items.ts`)
+splits `q` with `titleQueryWords` (lowercased, de-duplicated) and `titleContains`
+ANDs one `LIKE` per word (a practice debate's word may be in its topic or its
+opponent's name); derived titles filter with `titleMatchesQuery`. The Manage
+list's `?q=` on `/api/settings/saved-data/<kind>` uses the same match.
 
 A title search reaches more kinds than the newest list: the route's
 `recentWorkKindsFor(q)` (`apps/debate-web/lib/saved-data/saved-recent-work.ts`)
@@ -383,9 +412,11 @@ Known gaps:
 - The homepage strip refreshes only when the tab is shown again; work saved in
   another window that stays visible side by side shows on the next tab switch
   or visit (the palette refetches on every opening).
-- The palette's account-wide search matches titles as one phrase (SQL `LIKE`),
-  while its match over the newest five needs every word; it doesn't search
-  contents.
+- The account-wide search matches at most `MAX_TITLE_QUERY_WORDS` (8) distinct
+  words (each is one `LIKE` per searched column, and D1 binds at most 100
+  parameters); later words are ignored. It matches titles only, never contents,
+  and unlike the palette's match over the newest five it doesn't match the kind
+  label ("flow", "drills").
 
 ## Sent-speech deep links
 
