@@ -8,7 +8,7 @@ already opens there (`sqlToolItemHref`). So that page's header **Download** said
 while leaving the personas out. No product call: personas are the caller's own rows, exported and restored by Export
 all already. (Tracker sync: #2889 has merged; no PRs were open.)
 
-- [ ] **Opponent personas in the Practice vs AI download** (branch `claude/gifted-babbage-q7f07n`, started 2026-12-13)
+- [ ] **Opponent personas in the Practice vs AI download** (branch `claude/gifted-babbage-q7f07n`, PR #2891, started 2026-12-13)
       - Goal: a signed-in debater's Practice vs AI header Download holds their custom opponent personas with their
         practice debates, and restores them through Restore.
       - Scope: `SAVED_SQL_TOOLS.customOpponentPersonas.href` → `/practice/versus-ai` (the page that makes them, not
@@ -27,7 +27,7 @@ all already. (Tracker sync: #2889 has merged; no PRs were open.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31871 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is the pre-existing `history-wikipedia-summary.test.ts` follow-up below. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2891).
 - [ ] Follow-up (small, optional): `debate-round`'s round library still defaults `customOpponentPersonaHref` (and
       `practiceRoundHref`) to `/practice`, which redirects to `/practice/versus-ai`; point them at the page directly.
 
