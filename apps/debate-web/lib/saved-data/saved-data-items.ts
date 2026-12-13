@@ -510,7 +510,7 @@ export interface SavedDataArchive {
    * `predictions` holds the caller's Prediction Markets wallet and bets (`{ wallet, bets }`, `saved-predictions.ts`); Restore leaves them in the file.
    * `notifications` holds the caller's account notifications, oldest first (`saved-notifications.ts`); Restore leaves them in the file.
    * `contacts` holds the caller's contacts, pending requests, blocked accounts and contact groups (`{ contacts, requests, blocked, groups }`, `saved-contacts.ts`); Restore leaves them in the file.
-   * `fileMarket` holds the caller's file market wallet, ledger, listings and purchases (`{ wallet, transactions, listings, purchases }`, `saved-file-market.ts`); Restore leaves them in the file.
+   * `fileMarket` holds the caller's file market wallet, ledger, listings, purchases, the research publishers they run and their publisher subscriptions (`{ wallet, transactions, listings, purchases, publishers, subscriptions }`, `saved-file-market.ts`); Restore leaves them in the file.
    */
   body: string;
 }
@@ -935,8 +935,8 @@ export async function exportAllOwnSavedData(db: AccountDB, userId: string, now =
   const people = await exportOwnContactRows(db, userId, maxPerKind);
   archive[CONTACTS_KEY] = people.contacts;
   // The file market wallet, ledger, listings and purchases (`saved-file-market.ts`) ride along under
-  // `fileMarket: { wallet, transactions, listings, purchases }`; Restore leaves them in the file.
-  const market = await exportOwnFileMarketRows(db, userId, maxPerKind);
+  // `fileMarket: { wallet, transactions, listings, purchases, publishers, subscriptions }`; Restore leaves them in the file.
+  const market = await exportOwnFileMarketRows(db, userId, maxPerKind, now);
   archive[FILE_MARKET_KEY] = market.fileMarket;
   archive.truncated = [
     ...truncated,

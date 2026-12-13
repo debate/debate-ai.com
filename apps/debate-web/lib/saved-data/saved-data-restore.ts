@@ -270,9 +270,9 @@ export function parseRestoreFile(value: unknown): ParsedRestoreFile {
     if (hasContactData(value[CONTACTS_KEY])) {
       return { ok: false, error: "Contacts can't be restored; send the requests again from Contacts. They stay in the file." };
     }
-    // The file market wallet, ledger, listings and purchases (`fileMarket`, `saved-file-market.ts`) are exported but never written back.
+    // The file market wallet, ledger, listings, purchases, publishers and subscriptions (`fileMarket`, `saved-file-market.ts`) are exported but never written back.
     if (hasFileMarketData(value[FILE_MARKET_KEY])) {
-      return { ok: false, error: "File market balances and purchases can't be restored; they stay in the file." };
+      return { ok: false, error: "File market balances, purchases, publishers and subscriptions can't be restored; they stay in the file." };
     }
     return { ok: false, error: "This export file has nothing to restore." };
   }
