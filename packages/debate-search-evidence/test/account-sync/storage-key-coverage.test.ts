@@ -360,6 +360,10 @@ const NOT_LOCAL_STORAGE = new Set([
   // Export all / `?export=notifications` key for the caller's account notifications (`NOTIFICATIONS_KEY` in
   // apps/debate-web/lib/saved-data/saved-notifications.ts): rows in the `notifications` D1 table.
   "notifications",
+  // `moreSavedWork` keys for the caller's topic sign-ups and research squads (`TOPIC_SIGNUPS_KEY` / `TOPIC_SQUADS_KEY`
+  // in apps/debate-web/lib/saved-data/saved-topic-signups.ts): rows in the `topic_signups` / `topic_squads` D1 tables.
+  "topicSignups",
+  "topicSquads",
   // Speech Decider prompt section key (`AS_GIVEN_KEY` in packages/debate-videos/src/lib/speech-decider.ts), not a store.
   "as_given",
   // Worker env-var names read through `readKey` → `getEnv` in apps/debate-web/lib/admin/amplitude-users.ts. The scan
