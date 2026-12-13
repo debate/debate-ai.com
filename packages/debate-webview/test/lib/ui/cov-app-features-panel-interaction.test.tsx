@@ -394,19 +394,6 @@ describe("iOS sideload download", () => {
     expect(again.getAttribute("href")).toBe(IPA);
   });
 
-  it("opens only the dialog from the .ipa (sideload) link, without opening the guide", async () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    mount(<FeaturesPanel />);
-    await flush();
-    const link = [...cell().querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent === ".ipa (sideload)")!;
-    expect(link.getAttribute("href")).toBe(IPA);
-    link.addEventListener("click", (e) => e.preventDefault(), { once: true });
-    click(link);
-    await flush();
-    expect(open).not.toHaveBeenCalled();
-    expect(document.querySelector("[data-testid=ios-sideload-dialog]")).not.toBeNull();
-  });
-
   it("does not open the dialog from the other platforms' downloads, and does not call window.open from the dialog's links", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     mount(<FeaturesPanel />);

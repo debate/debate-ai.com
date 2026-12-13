@@ -38,6 +38,10 @@ export interface DesktopPlatform {
   id: "windows" | "macos" | "linux" | "ios";
   /** OS name shown on the button. */
   name: string;
+  /**
+   * Available installers for this OS. Only the first is linked from the
+   * homepage badge; the rest are kept here for release inventory.
+   */
   installers: DesktopInstaller[];
 }
 

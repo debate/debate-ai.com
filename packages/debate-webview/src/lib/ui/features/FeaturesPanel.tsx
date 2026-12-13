@@ -437,7 +437,7 @@ function ChromeExtensionCell({
   );
 }
 
-/** Google Play, as a cell of the same size as the desktop and iOS cells; it has no format captions. */
+/** Google Play, as a cell of the same size as the desktop and iOS cells. */
 function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () => void }) {
   return (
     <div
@@ -454,14 +454,16 @@ function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () =
 }
 
 /**
- * One platform's installer badge with its format links underneath.
+ * One platform's installer badge (recommended format only — no format names
+ * under the button).
  *
- * Every cell is a plain link to the installer, so it downloads without JS. The
- * iOS cell adds a click handler on top: the build is an unsigned `.ipa` that has
- * to be sideloaded, so the same click that lets the download start also opens
- * a dialog with the steps. The external guide is not opened automatically —
- * the dialog has a manual "Open sideload guide" link. The default action is
- * left alone so the browser still follows the `href` to fetch the file.
+ * Every cell is a plain link to the primary installer, so it downloads without
+ * JS. The iOS cell adds a click handler on top: the build is an unsigned `.ipa`
+ * that has to be sideloaded, so the same click that lets the download start
+ * also opens a dialog with the steps. The external guide is not opened
+ * automatically — the dialog has a manual "Open sideload guide" link. The
+ * default action is left alone so the browser still follows the `href` to
+ * fetch the file.
  */
 function DesktopDownloadCell({
   platform,
@@ -494,17 +496,10 @@ function DesktopDownloadCell({
             platform={platform.id}
             href={primary.href}
             newTab={false}
-            alt={`Download for ${platform.name} (${primary.label})`}
+            alt={`Download for ${platform.name}`}
             autoHighlight
           />
         </StoreBadgeFrame>
-        <span className="flex flex-wrap justify-center gap-x-2 text-xs text-muted-foreground">
-          {platform.installers.map((installer) => (
-            <a key={installer.label} href={installer.href} className="hover:text-foreground hover:underline">
-              {installer.label}
-            </a>
-          ))}
-        </span>
         <UniqueDownloadCount count={count} target={platform.id} />
       </div>
       {isIos ? (
