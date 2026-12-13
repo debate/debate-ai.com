@@ -1,3 +1,43 @@
+# Account data & tool integration (scheduled run, 2026-12-13 j, round library links skip redirects)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up "`debate-round`'s round library still defaults `customOpponentPersonaHref` (and
+`practiceRoundHref`) to `/practice`, which redirects to `/practice/versus-ai`", carried from the 2026-12-13 i run. The
+same block's `drillSetHref` (`/practice/drills`, a 308 to `/practice/debates?section=drills`) is the same defect and is
+taken with it. No product call: each saved item should open the page that holds it, not a redirect to that page.
+(Tracker sync: #2891 has merged; the one open PR, #2895, is a docs topbar change outside these lines.)
+
+- [ ] **Round library links open the tool page directly** (branch `claude/gifted-babbage-461moy`, PR #2897, started 2026-12-13)
+      - Goal: every saved-work link `debate-round`'s cloud library builds by default (`buildRecentCloudItems`,
+        `fetchRecentCloudItems`, `getSampleCloudLibraryItems`) points at a real page, never at an address
+        `next.config.mjs` only 308-redirects.
+      - Scope: `packages/debate-round/src/state/cloudLibrary.ts` defaults — `customOpponentPersonaHref` and
+        `practiceRoundHref` → `/practice/versus-ai`; `drillSetHref` (both functions) →
+        `/practice/debates?section=drills`.
+      - Non-goals: `round/flow-tool-links.ts` (its `/practice/drills` href is also how the Drills tab hides its own
+        cross-link, so it needs its own change); favorite-tools lists users already saved; the redirects themselves.
+      - [x] Acceptance: personas and practice rounds link to `/practice/versus-ai`, drill sets (real and sample) to
+            `/practice/debates?section=drills`; caller overrides still win; a guard test fails if any default is one of
+            the redirect-only `/practice/*` addresses.
+      - [x] Tests: `packages/debate-round/test/cloudLibrary.test.ts` — defaults updated; 2 new cases (no default of
+            `buildRecentCloudItems` across all 21 kinds, nor of `getSampleCloudLibraryItems`, is a redirect-only
+            `/practice/*` address). Against the old defaults 3 cases fail (checked); 59/59 pass with the fix.
+      - [x] Docs: dev-docs `packages/debate-round.mdx` (new "Cloud library links" section, Known gaps). No features
+            page names these links, so none changes.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31878 passed, 2 failed (2457 files passed, 2 failed, 4 skipped) — both
+            pre-existing on master (checked by re-running with this change stashed): `history-wikipedia-summary.test.ts`
+            and `site-footer.test.tsx` (follow-ups below). No lint script.
+      - [ ] PR review (PR #2897).
+
+- [x] Follow-up (pre-existing on master, not caused by this run): `debate-webview/test/components/layout/site-footer.test.tsx`
+      ("closes with a Learn column") failed on master after the nav-label renames (#2893 / #2894). Fixed on master by
+      #2896, which the conflict bot merged into this branch; it passes here now.
+- [ ] Follow-up (small): `debate-round`'s `round/flow-tool-links.ts` still links Practice Drills as `/practice/drills`
+      (a 308 to `/practice/debates?section=drills`). Change it together with `PracticeDebates.tsx`'s
+      `RoundToolsCrossLinks currentHref="/practice/drills"`, which relies on the same string to hide the Drills tab's
+      own entry, and with `flowToolLinks.test.ts` / `round-tools-and-ai-parsing.coverage.test.tsx`.
+
 # Account data & tool integration (scheduled run, 2026-12-13 i, opponent personas in the Practice vs AI download)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +48,7 @@ already opens there (`sqlToolItemHref`). So that page's header **Download** said
 while leaving the personas out. No product call: personas are the caller's own rows, exported and restored by Export
 all already. (Tracker sync: #2889 has merged; no PRs were open.)
 
-- [ ] **Opponent personas in the Practice vs AI download** (branch `claude/gifted-babbage-q7f07n`, PR #2891, started 2026-12-13)
+- [x] **Opponent personas in the Practice vs AI download** (branch `claude/gifted-babbage-q7f07n`, PR #2891, started 2026-12-13, merged 2026-12-13)
       - Goal: a signed-in debater's Practice vs AI header Download holds their custom opponent personas with their
         practice debates, and restores them through Restore.
       - Scope: `SAVED_SQL_TOOLS.customOpponentPersonas.href` → `/practice/versus-ai` (the page that makes them, not
@@ -27,9 +67,10 @@ all already. (Tracker sync: #2889 has merged; no PRs were open.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
             `git submodule update --init`): 31871 passed, 1 failed (2458 files passed, 1 failed, 4 skipped) — the one
             failure is the pre-existing `history-wikipedia-summary.test.ts` follow-up below. No lint script.
-      - [ ] PR review (PR #2891).
-- [ ] Follow-up (small, optional): `debate-round`'s round library still defaults `customOpponentPersonaHref` (and
+      - [x] PR review (PR #2891, merged).
+- [x] Follow-up (small, optional): `debate-round`'s round library still defaults `customOpponentPersonaHref` (and
       `practiceRoundHref`) to `/practice`, which redirects to `/practice/versus-ai`; point them at the page directly.
+      (Taken by the 2026-12-13 j run above.)
 
 # Account data & tool integration (scheduled run, 2026-12-13 h, judge hire requests download)
 

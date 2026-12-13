@@ -32,6 +32,32 @@ import {
 import type { SavedFlowSummary } from "../src/state/savedFlows";
 import type { SavedRoundSummary } from "../src/state/savedRounds";
 
+/**
+ * Addresses `apps/debate-web/next.config.mjs` only answers with a 308 to
+ * another page (its "folded into a tab of another page" redirects). A default
+ * library link must open the page that holds the item, never one of these.
+ */
+const REDIRECT_ONLY_PRACTICE_PATHS = [
+  "/practice",
+  "/practice/briefings",
+  "/practice/challenges",
+  "/practice/drills",
+  "/practice/forums",
+  "/practice/judges",
+  "/practice/level",
+  "/practice/opponents",
+  "/practice/partners",
+  "/practice/prep",
+  "/practice/prep-notes",
+  "/practice/strategy",
+  "/practice/statistics",
+];
+
+/** The path part of an in-app href (no query string or hash). */
+function hrefPath(href: string): string {
+  return href.split(/[?#]/)[0] ?? href;
+}
+
 describe("parseCloudTimestamp", () => {
   it("parses an ISO date string", () => {
     expect(parseCloudTimestamp("2026-08-30T12:00:00.000Z")).toBe(Date.parse("2026-08-30T12:00:00.000Z"));
@@ -548,7 +574,7 @@ describe("buildRecentCloudItems", () => {
     expect(byKind.wordCountRound).toBe("/word-count");
     expect(byKind.debate).toBe("/practice/versus-ai");
     expect(byKind.speechOutcome).toBe("/videos");
-    expect(byKind.drillSet).toBe("/practice/drills");
+    expect(byKind.drillSet).toBe("/practice/debates?section=drills");
     expect(byKind.judgeDecision).toBe("/practice/judge-decision");
     expect(byKind.counselPanelAssessment).toBe("/coaching/outcomes");
     expect(byKind.roundPairing).toBe("/research?section=briefings");
@@ -556,12 +582,12 @@ describe("buildRecentCloudItems", () => {
     expect(byKind.sprintSession).toBe("/research");
     expect(byKind.speechSendLogEntry).toBe("/speech-documents");
     expect(byKind.learnDeck).toBe("/reason-editor");
-    expect(byKind.customOpponentPersona).toBe("/practice");
+    expect(byKind.customOpponentPersona).toBe("/practice/versus-ai");
     expect(byKind.flowAnnotation).toBe("/annotations");
     expect(byKind.quickCard).toBe("/reason-editor");
     expect(byKind.prepNote).toBe("/research?section=workspace&stage=prep");
     expect(byKind.evidenceLibraryEntry).toBe("/research/cards/library");
-    expect(byKind.practiceRound).toBe("/practice");
+    expect(byKind.practiceRound).toBe("/practice/versus-ai");
     expect(byKind.coachMaterial).toBe("/research?section=materials");
 
     const overridden = buildRecentCloudItems({ flows }, { flowHref: "/custom-flow-route" });
@@ -656,6 +682,39 @@ describe("buildRecentCloudItems", () => {
       { coachMaterialHref: "/custom-coach-materials-route" },
     );
     expect(overriddenCoachMaterial[0]?.href).toBe("/custom-coach-materials-route");
+  });
+
+  it("never defaults an item's link to an address that only redirects to its page", () => {
+    const items = buildRecentCloudItems(
+      {
+        documents,
+        flows,
+        rounds,
+        wordCountRounds,
+        debates,
+        speechOutcomes,
+        drillSets,
+        judgeDecisions,
+        counselPanelAssessments,
+        roundPairings,
+        strategyRecommendations,
+        sprintSessions,
+        speechSendLogEntries,
+        learnDecks,
+        customOpponentPersonas,
+        flowAnnotations,
+        quickCards,
+        prepNotes,
+        evidenceLibraryEntries,
+        practiceRounds,
+        coachMaterials,
+      },
+      { limit: 21 },
+    );
+    expect(items).toHaveLength(21);
+    for (const item of items) {
+      expect(REDIRECT_ONLY_PRACTICE_PATHS, `${item.kind} → ${item.href}`).not.toContain(hrefPath(item.href));
+    }
   });
 
   it("falls back to an untitled label per kind when the title/label/roundId/topic/speechKey is blank", () => {
@@ -802,6 +861,16 @@ describe("getSampleCloudLibraryItems", () => {
     const byKind = new Map(items.map((item) => [item.kind, item]));
     expect(byKind.get("document")?.href).toBe("/custom-doc");
     expect(byKind.get("flow")?.href).toBe("/custom-flow");
+  });
+
+  it("defaults the drill set sample to the Practice Debates drills tab, not a redirect", () => {
+    const items = getSampleCloudLibraryItems();
+    const byKind = new Map(items.map((item) => [item.kind, item]));
+    expect(byKind.get("drillSet")?.href).toBe("/practice/debates?section=drills");
+    expect(byKind.get("debate")?.href).toBe("/practice/versus-ai");
+    for (const item of items) {
+      expect(REDIRECT_ONLY_PRACTICE_PATHS, `${item.kind} → ${item.href}`).not.toContain(hrefPath(item.href));
+    }
   });
 
   it("never produces an item flagged as a sample from buildRecentCloudItems", () => {
