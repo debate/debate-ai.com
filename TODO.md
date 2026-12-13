@@ -23,8 +23,12 @@ and #2912 have merged; no PRs were open.)
             `cov-app-research-hub.test.tsx` (4 new: star + toggle, pressed state, follows tab, none on other tabs).
       - [x] Docs: `features/app-ui.mdx` (Star any tool), dev-docs `packages/debate-webview.mdx` (Known gap replaced).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage`.
+      - [x] `bun run coverage` (after `git submodule update --init`): 31941 passed, 1 failed (2463 files passed, 1
+            failed, 4 skipped) — the one failure is `history-wikipedia-summary.test.ts`, pre-existing on master and
+            tracked in the 2026-12-13 h entry.
       - [ ] PR review.
+- [ ] Follow-up: opening a section tool from the `/research` tab strip records only `/research` under Recent (the
+      palette records the section href). `RecordToolVisit` on the page could record the active tab's catalog href too.
 
 # Account data & tool integration (scheduled run, 2026-12-13 n, star section tools)
 
