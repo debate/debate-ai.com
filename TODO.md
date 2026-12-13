@@ -8,7 +8,7 @@ the practice challenges run settled it: the file holds what the Contacts page al
 account's name and email, as `ContactsPanel` lists them), never ids, pictures or presence. (Tracker sync: #2875 and
 #2876 have merged; no PRs were open.)
 
-- [ ] **Contacts download** (branch `claude/gifted-babbage-lqaqxr`, started 2026-12-13)
+- [ ] **Contacts download** (branch `claude/gifted-babbage-lqaqxr`, PR #2877, started 2026-12-13)
       - Goal: a signed-in debater can download their contacts, pending requests, blocked accounts and contact groups
         from the Contacts header, and Download everything carries the same part.
       - Scope: new `apps/debate-web/lib/saved-data/saved-contacts.ts` (`exportOwnContactRows`, `exportOwnContacts`,
@@ -35,8 +35,14 @@ account's name and email, as `ContactsPanel` lists them), never ids, pictures or
             `?export=sql&key=topicSignups|topicSquads` lacked the lists, Restore lost its skip, and
             `saved-topic-signups.test.ts` (4) and `storage-key-coverage.test.ts` failed. Re-applied `98fd5bd`'s wiring,
             test and doc lines next to the practice challenges ones.
-      - [ ] `bun run typecheck`, `bun run coverage` and `bun run build` pass.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. `bun run coverage` (after
+            `git submodule update --init`): 31826 passed, 1 failed (2453 files passed, 4 skipped). The one failure is
+            `debate-editor/test/decrypt-docx.test.ts` "decrypts with the correct password…", a 5 s timeout on a
+            CPU-bound decrypt (6.5 s here, also alone); untouched by this change and passing in the previous run. No
+            lint script is configured.
+      - [ ] PR review (PR #2877).
+- [ ] Follow-up (environment): `decrypt-docx.test.ts` "decrypts with the correct password…" can exceed Vitest's 5 s
+      default on a slow runner; give that test its own timeout if it fails in CI too.
 - [ ] Follow-up (product call): direct messages (`direct_messages`) are in no download; each row is one account's
       words to another, so a file needs a call on whether the caller gets both sides of a conversation.
 - [ ] Follow-up: the file market (`wallets`, purchases, listings) is now the last SQL tool page with no header download
