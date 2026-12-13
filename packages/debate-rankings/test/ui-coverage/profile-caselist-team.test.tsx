@@ -1,7 +1,22 @@
 // @vitest-environment jsdom
+import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { click, flush, mount, type Mounted } from "../helpers/mount"
 
+vi.mock("recharts", () => ({
+  ResponsiveContainer: ({ children }: { children: ReactNode }) => <>{children}</>,
+  BarChart: ({ data, children }: { data: unknown[]; children: ReactNode }) => (
+    <svg data-testid="mock-bar-chart" data-bars={data.length}>
+      {children}
+    </svg>
+  ),
+  Bar: () => null,
+  CartesianGrid: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  Legend: () => null,
+  Tooltip: () => null,
+}))
 vi.mock("../../src/leaderboard/profile/ProfileCaselistDocuments", () => ({
   ProfileCaselistDocuments: ({ school, team }: { school: string; team: string }) => <div data-testid="docs">{`${school}|${team}`}</div>,
 }))
@@ -275,6 +290,61 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
     await open(base({ seasons: [] }))
     expect(view!.container.querySelector("select")).toBeNull()
     expect(text()).toContain("HS Policy 2025-26 · AB")
+  })
+})
+
+describe("ProfileCaselistTeam argument profile", () => {
+  it("shows an empty note when reports have no parseable argument lines", async () => {
+    await open(base({ rounds: [round(1, { report: "Long round report text" })] }))
+    await openTab("Argument profile")
+    expect(view!.container.querySelector('[data-testid="arg-profile-empty"]')).not.toBeNull()
+    expect(text()).toContain("No parseable argument lines")
+  })
+
+  it("charts goes-for / wins-on / loses-to totals from labelled reports", async () => {
+    await open(
+      base({
+        rounds: [
+          round(1, {
+            side: "N",
+            sideLabel: "Neg",
+            report: "1AC: Warming\n2NR: States CP, Politics DA\nDecision: Neg",
+          }),
+          round(2, {
+            side: "N",
+            sideLabel: "Neg",
+            report: "2NR: States CP\nDecision: Neg",
+          }),
+          round(3, {
+            side: "A",
+            sideLabel: "Aff",
+            report: "1AC: Space Colonization\n2NR: Cap K\nDecision: Neg",
+            opponentRound: {
+              roundId: 30,
+              school: "Emory",
+              team: "EY",
+              debaters: [],
+              side: "N",
+              sideLabel: "Neg",
+              report: "2NR: Cap K\nDecision: Neg",
+              pageUrl: "/@emory-ey",
+              file: null,
+            },
+          }),
+        ],
+      }),
+    )
+    expect(tab("Argument profile").textContent).toMatch(/Argument profile \(\d+\)/)
+    await openTab("Argument profile")
+    const profile = view!.container.querySelector('[data-testid="arg-profile"]')!
+    expect(profile).not.toBeNull()
+    expect(profile.querySelector('[data-testid="arg-profile-chart"]')).not.toBeNull()
+    expect(profile.textContent).toContain("Goes for")
+    expect(profile.textContent).toContain("Wins on")
+    expect(profile.textContent).toContain("Loses to")
+    expect(profile.textContent).toMatch(/States CP|Politics DA|Cap K|Space Colonization/)
+    expect(profile.textContent).toContain("Recurring specifics")
+    expect(profile.textContent).toContain("States")
   })
 })
 

@@ -3,12 +3,11 @@
  * videos: openCaselist rounds and wiki cites, modelled on openCaselist's own
  * team page.
  *
- * Layout under the Videos section: metric tiles, then **Full debates**
- * (paired Aff+Neg rounds where both sides have a Read control — stored
- * speech-doc text, the same bar as server `isStoredFullDebate`), then the
- * standard one-side caselist table. Wiki cites stay on their own tab.
- * Paired rounds that only disclose files (or both-side outlines) without
- * readable text stay in the one-side list.
+ * Layout under the Videos section: metric tiles, then tabs for **Rounds &
+ * files** (Full debates + one-side table), **Argument profile** (goes-for /
+ * wins-on / loses-to totals parsed from round reports), and **Cited
+ * arguments** (wiki cites). Paired rounds that only disclose files (or
+ * both-side outlines) without readable text stay in the one-side list.
  *
  * Data comes from `/api/caselist-team` (the host resolves the ranked team to
  * its caselist page). When the server has no openCaselist session, or no
@@ -36,9 +35,11 @@ import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/primitives/tabs"
 import { CitedArgumentBody, useRecutStore } from "./CaselistCiteCards"
+import { ProfileCaselistArgStats } from "./ProfileCaselistArgStats"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
 import { CaselistSyncButton } from "./CaselistSyncButton"
 import { StatTile } from "./StatTile"
+import { aggregateTeamRoundArgs, hasArgAggregateContent } from "./roundReportArgs"
 
 /** One round, as `/api/caselist-team` returns it. */
 export interface CaselistTeamRound {
@@ -860,6 +861,12 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
     () => (view?.cites ?? []).filter((cite) => side === "all" || cite.side === side),
     [view, side],
   )
+  const argMentionCount = useMemo(() => {
+    const aggregate = aggregateTeamRoundArgs(rounds)
+    return hasArgAggregateContent(aggregate)
+      ? aggregate.goesFor.totalMentions + aggregate.winsOn.totalMentions + aggregate.losesTo.totalMentions
+      : 0
+  }, [rounds])
 
   if (loading) {
     return (
@@ -968,6 +975,9 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
               <FileText className="mr-1 h-3.5 w-3.5" />
               Rounds &amp; files ({view.rounds.length})
             </TabsTrigger>
+            <TabsTrigger value="args" data-testid="arg-profile-tab">
+              Argument profile{argMentionCount > 0 ? ` (${argMentionCount})` : ""}
+            </TabsTrigger>
             <TabsTrigger value="cites">Cited arguments ({view.cites.length})</TabsTrigger>
           </TabsList>
           <SideFilterChips value={side} onChange={setSide} labels={sideLabels} />
@@ -1007,6 +1017,9 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
               ? ` Synced from openCaselist ${new Date(payload.syncedAt * 1000).toLocaleDateString()}.`
               : ""}
           </p>
+        </TabsContent>
+        <TabsContent value="args">
+          <ProfileCaselistArgStats rounds={rounds} />
         </TabsContent>
         <TabsContent value="cites">
           <CitesList cites={cites} />
