@@ -9,12 +9,17 @@
  * documents the caller owns, by id, so another account's details never land
  * in the file. `document_metadata` and `research_publishers` are created on
  * first use (`ensurePublisherTables`), so a database without them reads as no
- * details saved. Restore leaves them in the file: re-publishing needs a
- * publisher the restorer runs, which `saveFileMetadata` checks.
+ * details saved.
+ *
+ * Restore writes them back onto the restored document
+ * (`restoreDocumentPublication`): the details always, the publisher only when
+ * its page link names a publisher the restorer runs — the same rule
+ * `saveFileMetadata` applies to **Edit details**.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import type { getDBFromContext } from "@/lib/database/context";
-import { publisherHref, readStudents } from "@debate-ai/file-market";
+import { parseFileMetadata, publisherHref, readStudents } from "@debate-ai/file-market";
+import { ensurePublisherTables } from "@/lib/market/publishers";
 import { documentMetadata, documents, researchPublishers } from "../database/schema";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -113,4 +118,90 @@ export async function readOwnDocumentPublications(db: AccountDB, userId: string,
     if (hasPublicationDetails(publication)) found.set(row.documentId, publication);
   }
   return found;
+}
+
+/** What writing one restored document's publication details did. */
+export interface PublicationRestoreOutcome {
+  /** Whether a `document_metadata` row was written (never over one the document already has). */
+  written: boolean;
+  /** Why part (or all) of the details stayed in the file, for the restore report; absent when nothing was left out. */
+  leftOut?: string;
+}
+
+/** The publisher slug in an exported page link (`/research/publishers/<slug>`), or `null`. */
+export function publisherSlugFromHref(href: unknown): string | null {
+  if (typeof href !== "string") return null;
+  const prefix = publisherHref("");
+  if (!href.startsWith(prefix)) return null;
+  const encoded = href.slice(prefix.length);
+  if (!encoded || encoded.includes("/")) return null;
+  try {
+    const slug = decodeURIComponent(encoded);
+    return publisherHref(slug) === href ? slug : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Writes an exported document's `publication` back onto `documentId` (a
+ * document the restore just created for `userId`). The details pass the same
+ * checks as **Edit details** (`parseFileMetadata`); the publisher is linked
+ * only when the exported page link names a publisher `userId` runs, otherwise
+ * the rest is written without it and `leftOut` says why. Nothing to carry (no
+ * `publication`, or only blank details) writes no row.
+ */
+export async function restoreDocumentPublication(
+  db: AccountDB,
+  userId: string,
+  documentId: number,
+  publication: unknown,
+  now: Date,
+): Promise<PublicationRestoreOutcome> {
+  if (publication === undefined || publication === null) return { written: false };
+  if (typeof publication !== "object" || Array.isArray(publication)) return { written: false, leftOut: "Its publication details aren't valid; they stayed in the file." };
+  const exported = publication as Record<string, unknown>;
+  const parsed = parseFileMetadata({ ...exported, author: "", publisherId: null });
+  if (!parsed.ok) return { written: false, leftOut: "Its publication details aren't valid; they stayed in the file." };
+  const details = parsed.value;
+
+  await ensurePublisherTables(db);
+  let publisherId: string | null = null;
+  let leftOut: string | undefined;
+  const exportedPublisher = exported.publisher;
+  if (exportedPublisher !== null && exportedPublisher !== undefined) {
+    const named = typeof exportedPublisher === "object" ? (exportedPublisher as Record<string, unknown>) : {};
+    const name = typeof named.name === "string" ? named.name.trim().slice(0, 80) : "";
+    const slug = publisherSlugFromHref(named.href);
+    const [owned] = slug
+      ? await db
+          .select({ id: researchPublishers.id })
+          .from(researchPublishers)
+          .where(and(eq(researchPublishers.slug, slug), eq(researchPublishers.ownerId, userId)))
+          .limit(1)
+      : [];
+    if (owned) publisherId = owned.id;
+    else leftOut = `Restored without its publisher${name ? `, ${name}` : ""}: you can only publish under a publisher you run. Pick one in Edit details.`;
+  }
+
+  const hasDetails =
+    publisherId !== null || details.researchGroup !== "" || details.students.length > 0 || details.years !== "" || details.publishedOn !== "" || details.summary !== "";
+  if (!hasDetails) return leftOut ? { written: false, leftOut } : { written: false };
+  const inserted = await db
+    .insert(documentMetadata)
+    .values({
+      documentId,
+      publisherId,
+      researchGroup: details.researchGroup,
+      students: JSON.stringify(details.students),
+      years: details.years,
+      publishedOn: details.publishedOn,
+      summary: details.summary,
+      updatedAt: now,
+    })
+    // Insert-only like the rest of Restore: details already on the document stay.
+    .onConflictDoNothing()
+    .returning({ documentId: documentMetadata.documentId });
+  const written = inserted.length > 0;
+  return leftOut ? { written, leftOut } : { written };
 }

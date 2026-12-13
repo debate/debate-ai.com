@@ -1,13 +1,20 @@
-/** @fileoverview Publication details (`document_metadata`) in the documents download, against in-memory SQLite. */
+/** @fileoverview Publication details (`document_metadata`) in the documents download and Restore, against in-memory SQLite. */
 import { createClient } from "@libsql/client";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documentMetadata, documents, researchPublishers, user } from "../../database/schema";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSavedKind } from "../saved-data-items";
-import { hasPublicationDetails, isMissingPublicationTable, readOwnDocumentPublications } from "../saved-document-publications";
+import { restoreOwnSavedData } from "../saved-data-restore";
+import {
+  hasPublicationDetails,
+  isMissingPublicationTable,
+  publisherSlugFromHref,
+  readOwnDocumentPublications,
+  restoreDocumentPublication,
+} from "../saved-document-publications";
 
 const NOW = new Date("2026-12-13T12:00:00Z");
 
@@ -114,5 +121,100 @@ describe("document publication details", () => {
     const all = JSON.parse((await exportAllOwnSavedData(db, "me", NOW)).body);
     expect(all.docs).toEqual(kind.docs);
     expect(JSON.stringify(all)).not.toContain("Secret");
+  });
+});
+
+describe("restoring publication details", () => {
+  const exported = {
+    publisher: { name: "Lab Briefs", href: "/research/publishers/lab-briefs" },
+    researchGroup: "Lab HS",
+    students: ["Ada", "Grace"],
+    years: "2025–2026",
+    publishedOn: "2026-11-01",
+    summary: "Tariffs aff.",
+    updatedAt: NOW.toISOString(),
+  };
+  const LATER = new Date("2026-12-14T08:00:00Z");
+  const metadataOf = async (db: Awaited<ReturnType<typeof freshDb>>["db"], documentId: number) =>
+    (await db.select().from(documentMetadata).where(eq(documentMetadata.documentId, documentId)))[0];
+
+  it("reads a publisher slug only out of a publisher page link", () => {
+    expect(publisherSlugFromHref("/research/publishers/lab-briefs")).toBe("lab-briefs");
+    expect(publisherSlugFromHref("/research/publishers/caf%C3%A9")).toBe("café");
+    expect(publisherSlugFromHref("/research/publishers/")).toBeNull();
+    expect(publisherSlugFromHref("/research/publishers/a/b")).toBeNull();
+    expect(publisherSlugFromHref("/research/publishers/%E0%A4%A")).toBeNull();
+    expect(publisherSlugFromHref("https://evil.example/research/publishers/lab-briefs")).toBeNull();
+    expect(publisherSlugFromHref(42)).toBeNull();
+  });
+
+  it("writes the details back under a publisher the restorer runs", async () => {
+    const { db, plain } = await freshDb();
+    expect(await restoreDocumentPublication(db, "me", plain, exported, LATER)).toEqual({ written: true });
+    expect(await metadataOf(db, plain)).toMatchObject({
+      publisherId: "p-lab",
+      researchGroup: "Lab HS",
+      students: JSON.stringify(["Ada", "Grace"]),
+      years: "2025–2026",
+      publishedOn: "2026-11-01",
+      summary: "Tariffs aff.",
+      updatedAt: LATER,
+    });
+  });
+
+  it("leaves out a publisher the restorer doesn't run, and says so", async () => {
+    const { db, theirs } = await freshDb();
+    const [copy] = await db.insert(documents).values({ title: "Ann's copy", userId: "ann", content: "<p>d</p>" }).returning({ id: documents.id });
+    const outcome = await restoreDocumentPublication(db, "ann", copy.id, exported, LATER);
+    expect(outcome).toEqual({
+      written: true,
+      leftOut: "Restored without its publisher, Lab Briefs: you can only publish under a publisher you run. Pick one in Edit details.",
+    });
+    expect(await metadataOf(db, copy.id)).toMatchObject({ publisherId: null, summary: "Tariffs aff." });
+    // Details a document already has are never overwritten.
+    expect(await restoreDocumentPublication(db, "ann", theirs, { ...exported, publisher: null }, LATER)).toEqual({ written: false });
+    expect(await metadataOf(db, theirs)).toMatchObject({ summary: "Secret" });
+
+    const { db: other, plain } = await freshDb();
+    const gone = await restoreDocumentPublication(other, "me", plain, { publisher: { name: "Lab Briefs", href: "/research/publishers/missing" } }, LATER);
+    expect(gone).toEqual({ written: false, leftOut: expect.stringContaining("Restored without its publisher, Lab Briefs") });
+    expect(await metadataOf(other, plain)).toBeUndefined();
+  });
+
+  it("writes nothing for missing, blank or invalid details", async () => {
+    const { db, plain } = await freshDb();
+    expect(await restoreDocumentPublication(db, "me", plain, undefined, LATER)).toEqual({ written: false });
+    expect(await restoreDocumentPublication(db, "me", plain, { publisher: null, researchGroup: "  ", students: [] }, LATER)).toEqual({ written: false });
+    expect(await restoreDocumentPublication(db, "me", plain, "nope", LATER)).toEqual({ written: false, leftOut: expect.stringContaining("aren't valid") });
+    expect(await restoreDocumentPublication(db, "me", plain, { publishedOn: "Nov 1" }, LATER)).toEqual({ written: false, leftOut: expect.stringContaining("aren't valid") });
+    expect(await metadataOf(db, plain)).toBeUndefined();
+  });
+
+  it("creates the publication tables on a database that doesn't have them yet", async () => {
+    const { db, plain } = await freshDb();
+    await db.run(sql`DROP TABLE document_metadata`);
+    expect(await restoreDocumentPublication(db, "me", plain, { ...exported, publisher: null }, LATER)).toEqual({ written: true });
+    expect(await metadataOf(db, plain)).toMatchObject({ researchGroup: "Lab HS" });
+  });
+
+  it("round-trips through Download everything and Restore, without touching a document still in the account", async () => {
+    const { db, mine } = await freshDb();
+    const file = JSON.parse((await exportAllOwnSavedData(db, "me", NOW)).body);
+    await db.delete(documents).where(eq(documents.id, mine));
+
+    const report = await restoreOwnSavedData(db, "me", file.docs.map((doc: Record<string, unknown>) => ({ kind: "docs", doc })), { now: LATER });
+    expect(report.restored.docs).toBe(1);
+    expect(report.skipped).toEqual([{ kind: "docs", title: "Plain file", reason: "Already in your account." }]);
+    const [restored] = await db.select().from(documents).where(eq(documents.title, "Published brief"));
+    expect(await readOwnDocumentPublications(db, "me", [restored.id])).toEqual(
+      new Map([[restored.id, { ...exported, updatedAt: LATER.toISOString() }]]),
+    );
+  });
+
+  it("reports a publisher left out next to the restored document", async () => {
+    const { db } = await freshDb();
+    const report = await restoreOwnSavedData(db, "ann", [{ kind: "docs", doc: { title: "Copied brief", content: "<p>x</p>", publication: exported } }], { now: LATER });
+    expect(report.restored.docs).toBe(1);
+    expect(report.skipped).toEqual([{ kind: "docs", title: "Copied brief (publication details)", reason: expect.stringContaining("Lab Briefs") }]);
   });
 });

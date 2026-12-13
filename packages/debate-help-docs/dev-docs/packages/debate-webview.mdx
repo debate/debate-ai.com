@@ -213,7 +213,10 @@ Known gaps:
   publication details of the caller's own files (`document_metadata`) ride on
   each exported document as `publication` (`saved-document-publications.ts`:
   publisher name and page link, never its id; blank rows and missing tables
-  are left out), but Restore doesn't write them back. The Contacts file
+  are left out). Restore writes them back onto the restored document
+  (`restoreDocumentPublication`, insert-only, checked by `parseFileMetadata`);
+  the publisher is linked only when its page link names one the restorer runs,
+  otherwise a `skipped` line says it was left out. The Contacts file
   leaves out direct messages (`direct_messages`, two accounts' words) and the
   organization teammates the page lists while an organization is active. The Practice Debates file holds the lists Export all holds for that
   page, including Practice Partners challenges (`practice_challenges`, as the
