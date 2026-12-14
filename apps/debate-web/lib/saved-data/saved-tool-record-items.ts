@@ -86,6 +86,29 @@ const sideLabel = (value: unknown): string => (value === "aff" ? "Aff" : value =
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 /**
+ * A saved video flow chart's title, read from its `chart` string (the
+ * watch page's `serializeFlowChart` JSON, or an older chart kept as the
+ * model's reply, possibly in a ```json fence): its one-line `summary`, else
+ * the label of its first top-level bubble, else of its first bubble. `""`
+ * when the chart isn't a string or not whole JSON. Deliberately not
+ * `parseFlowChartResponse`: its salvage pass for cut-off replies re-parses
+ * every brace, which is too slow for a list of rows on the server.
+ */
+export function videoFlowChartTitle(chart: unknown): string {
+  if (typeof chart !== "string") return "";
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = child(JSON.parse(chart.replace(/^\s*```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/, "")));
+  } catch {
+    return "";
+  }
+  const nodes = Array.isArray(parsed.nodes) ? parsed.nodes.map(child) : [];
+  const label = (node: Record<string, unknown> | undefined) => (node ? firstText(node.label, node.title, node.name) : "");
+  const topLevel = nodes.find((node) => !plain(node.parent) && label(node));
+  return firstText(parsed.summary, label(topLevel), label(nodes.find((node) => label(node))));
+}
+
+/**
  * Titles for collections whose records hold none of
  * {@link TOOL_RECORD_TITLE_FIELDS} — or hold only a `topic` every record of
  * that tool shares — read from the fields that do say what a record is
@@ -105,6 +128,8 @@ const roundCount = (value: unknown): value is number => typeof value === "number
  *   **Contributor Award Nominations** `{ note }`.
  * - **Speech Outcome Runs** `{ speechKey, lens }` → "2NR · flow+lay".
  * - **Docs Page Flow Charts** `{ pageKey }` → the docs page's path.
+ * - **Video Flow Charts** `{ videoId, chart }` → the chart's one-line `summary` (what the round came down to),
+ *   else its first top-level bubble's label (`videoFlowChartTitle`).
  * - Records filed under a shared `topic` read their own text first: the argument (`argBlock`) for the
  *   Argument Library, Evidence Library and Contributions Feed, the note for Sprint Notes, the Sprint Whiteboard
  *   and the Prep Room checklist, and the task's argument for completed and pending research tasks.
@@ -140,6 +165,7 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
   contributorAwardNominations: (data) => plain(data.note),
   speechOutcomeRuns: (data) => (plain(data.speechKey) ? joinParts(data.speechKey, data.lens) : ""),
   pageFlowCharts: (data) => sameSitePath(data.pageKey) ?? "",
+  videoFlowCharts: (data) => videoFlowChartTitle(data.chart),
   trackedArguments: (data) => plain(data.argBlock),
   evidenceLibraryEntries: (data) => plain(data.argBlock),
   contributions: (data) => plain(data.argBlock),

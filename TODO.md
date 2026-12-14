@@ -1,36 +1,41 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 n, Opponent Team Profiles titles in Manage)
+# Account data & tool integration (scheduled run, 2026-12-14 o, Video Flow Charts titles in Manage)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes one collection from the follow-up "Manage titles for the other round/profile-keyed tool collections"
-(logged by PR #2955, still open): Opponent Team Profiles (`opponentTeamProfiles`, `{ teamId, record }`) were listed
-as "Opponent Team Profiles · <teamId>" with no win-loss. (Tracker sync: #2953 has merged and is moved to Completed
-below; #2955 was open at the start of this run and is not touched — its edits sit in different hunks.)
+Every remaining "Manage titles for … round/judge/day-keyed collections" follow-up already has an open PR (#2955 flow
+summaries, #2957 judge profiles, #2958 practice rounds, #2959 argument trees, #2960 award announcements), and the
+topic-note / rebuttal-drill Restore follow-up needs a product call. This run takes the other half of the same
+`app-schema.md` Known gap: video flow charts (`videoFlowCharts`, `{ videoId, chart, savedAt }`) listed as
+"Video Flow Charts · <videoId>", though the stored chart carries its own one-line summary. (Tracker sync: #2956 has
+merged and is moved to Completed below; the open PRs above are not touched.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, PR #2956, started 2026-12-14)
-      - Goal: an Opponent Team Profiles row in Manage reads like the Opponent Team Profiles table: team, then W-L.
-      - Scope: `RECORD_TITLE_BUILDERS.opponentTeamProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
-        its test, and the dev-docs `database/app-schema.md` Known gap.
-      - Non-goals: judge profiles, practice rounds, argument trees, award announcements (one collection per PR);
-        per-record links (the Opponent Team Profiles panel has no URL for one team).
-      - [x] Acceptance: titled `<teamId> · <wins>-<losses>` (whitespace collapsed); just `<teamId>` when `record`
-            is missing or either count isn't a whole number ≥ 0; the generic `<label> · <id>` fallback when
-            `teamId` is blank or missing.
-      - [x] Tests: `saved-tool-record-items.test.ts` "titles an opponent team profile by its team and win-loss record".
-      - [x] Docs: `app-schema.md` lists the new title and drops opponent profiles (and "team") from the
-            "lists them by id" gap.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
-            (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2956).
+- [ ] **Settings → Saved data → Manage titles a video flow chart by its summary** (branch `claude/gifted-babbage-gvpjuz`, started 2026-12-14)
+      - Goal: a Video Flow Charts row in Manage says what the round came down to instead of a bare YouTube id.
+      - Scope: `videoFlowChartTitle` + `RECORD_TITLE_BUILDERS.videoFlowCharts` in
+        `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, its test, and the dev-docs
+        `database/app-schema.md` builder list and Known gap.
+      - Non-goals: video favorites / hidden videos (need a server-side video-index lookup — follow-up below);
+        changing how charts are stored; the row's link (already `/videos/watch/<videoId>`).
+      - [x] Acceptance: titled by the chart's `summary` (tags stripped, whitespace collapsed); else the first
+            top-level bubble's `label` (or `title` / `name`), else the first bubble's; the generic
+            `<label> · <videoId>` fallback when `chart` isn't a string, isn't whole JSON (after an optional
+            ```json fence) or has no summary and no labelled bubble. Reads the JSON directly rather than
+            `parseFlowChartResponse`, whose brace-salvage pass is quadratic on malformed input.
+      - [x] Tests: `saved-tool-record-items.test.ts` "titles a video flow chart by its summary, else its first
+            top-level bubble" (round-trips `serializeFlowChart`, a fenced legacy reply, malformed charts).
+      - [x] Docs: `app-schema.md` lists the new title and narrows the "lists them by id" gap to favorites and
+            hidden videos.
+      - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
+      - `RECORD_TITLE_BUILDERS.opponentTeamProfiles` → `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35,
+        build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
-      - dev-docs `database/app-schema.md`: rows open `/practice/debates?section=challenges&challenge=<id>` via
-        `onlineDebateHref` → `buildChallengeOpenHref`. Docs only. Verified: typecheck 35/35, build 4/4,
-        coverage 32187 passed / 0 failed.
 - [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
@@ -39,9 +44,12 @@ below; #2955 was open at the start of this run and is not touched — its edits 
   Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
   (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
   restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/judge/day-keyed tool collections** — judge profiles, practice rounds,
-  argument trees and award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow
-  summaries are PR #2955, opponent team profiles this run). Audit each record shape; one collection per PR.
+- **Manage titles for the remaining round/judge/day-keyed tool collections** — in review as #2955, #2957–#2960;
+  move to Completed as they merge.
+- **Manage titles video favorites and hidden videos by the video's title** — they store only a `videoId`, and
+  the video index lives in the browser (`@debate-ai/videos` `videoIndexCache`); D1 has only `video_durations`.
+  Needs a server-side id → title source (or titling these rows client-side from the cached index) — a design
+  choice, so scope it before taking it.
 
 # Ideas for New Contributors
 

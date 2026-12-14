@@ -20,7 +20,9 @@ import {
   toolRecordItemTitle,
   UNLISTED_TOOL_COLLECTIONS,
   VIDEO_RECORD_COLLECTIONS,
+  videoFlowChartTitle,
 } from "../saved-tool-record-items";
+import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -113,6 +115,24 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("opponentTeamProfiles", { teamId: "Westlake AB" })).toBe("Westlake AB");
     expect(title("opponentTeamProfiles", { teamId: "  ", record }, "t-1")).toBe("Tool · t-1");
     expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
+  });
+
+  it("titles a video flow chart by its summary, else its first top-level bubble", () => {
+    const VIDEO = "dQw4w9WgXcQ";
+    const nodes = [
+      { id: "a1w1", side: "aff" as const, label: "Warrant: rising prices", explanation: "", parent: "a1" },
+      { id: "a1", side: "aff" as const, label: "Contention 1:  Jobs", explanation: "Jobs go up." },
+    ];
+    const saved = serializeFlowChart({ summary: "Neg won on the  DA outweighing", nodes, links: [] });
+    expect(title("videoFlowCharts", { videoId: VIDEO, chart: saved, savedAt: 1 }, VIDEO)).toBe("Neg won on the DA outweighing");
+    expect(title("videoFlowCharts", { videoId: VIDEO, chart: serializeFlowChart({ nodes, links: [] }) }, VIDEO)).toBe("Contention 1: Jobs");
+    // An older chart kept as the model's fenced reply, bubbles named `title`, every one with a parent.
+    const legacy = '```json\n{"summary":"  ","nodes":[{"id":"x","side":"neg","title":"DA — Midterms","parent":"y"}]}\n```';
+    expect(title("videoFlowCharts", { videoId: VIDEO, chart: legacy }, VIDEO)).toBe("DA — Midterms");
+    for (const chart of ["{not json", '{"nodes":[]}', '{"nodes":"x"}', "[]", 42, undefined]) {
+      expect(title("videoFlowCharts", { videoId: VIDEO, chart }, VIDEO), String(chart)).toBe(`Tool · ${VIDEO}`);
+    }
+    expect(videoFlowChartTitle('{"summary":"<b>Aff</b> won"}')).toBe("Aff won");
   });
 
   it("clips a built title and never reads a builder off the object prototype", () => {
