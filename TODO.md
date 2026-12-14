@@ -9,7 +9,7 @@ sync: #2952 has merged and is moved to Completed below; no PRs were open at the 
 
 ## In Progress
 
-- [ ] **The app-schema note says each Online debates row opens its own challenge** (branch `claude/gifted-babbage-63f5k8`, started 2026-12-14)
+- [ ] **The app-schema note says each Online debates row opens its own challenge** (branch `claude/gifted-babbage-63f5k8`, PR #2953, started 2026-12-14)
       - Goal: the dev-docs table reference matches the Saved data code for Online debates links.
       - Scope: `packages/debate-help-docs/dev-docs/database/app-schema.md` (the Online debates paragraph).
       - Non-goals: code changes; the other Known gaps in that paragraph (Restore skipping topic notes and
@@ -21,7 +21,9 @@ sync: #2952 has merged and is moved to Completed below; no PRs were open at the 
             (`onlineDebateHref("c1")` equals `buildChallengeOpenHref("c1")`).
       - [x] Tests: none needed, since no behaviour changes; the existing `saved-online-debates.test.ts` already
             covers the link.
-      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage` dry-run; PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32187 passed, 0 failed
+            (2484 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2953).
 
 ## Completed
 
