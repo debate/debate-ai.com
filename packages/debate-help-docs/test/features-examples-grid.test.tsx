@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Features examples catalog and related-guides grid.
+ * Features examples catalog grid.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -22,10 +22,7 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-import {
-  FeaturesExamplesCatalog,
-  FeaturesRelatedExamples,
-} from '../components/fumadocs/layout/features-examples-grid'
+import { FeaturesExamplesCatalog } from '../components/fumadocs/layout/features-examples-grid'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -54,22 +51,12 @@ describe('FeaturesExamplesCatalog', () => {
     expect(container.textContent).toContain('Plugin Tools & Apps Marketplace')
     expect(container.querySelector('a[href="/docs/features/plugin-tools"]')).toBeTruthy()
   })
-})
 
-describe('FeaturesRelatedExamples', () => {
-  it('lists related guides for a Features page', async () => {
+  it('does not render a Related guides section', async () => {
     await act(async () => {
-      root.render(<FeaturesRelatedExamples slug="plugin-tools" />)
+      root.render(<FeaturesExamplesCatalog />)
     })
-    expect(container.textContent).toContain('Related guides')
-    expect(container.querySelector('a[href="/docs/features/app-ui"]')).toBeTruthy()
-    expect(container.querySelector('a[href="/docs/features/plugin-tools"]')).toBeNull()
-  })
-
-  it('renders nothing when there are no related pages', async () => {
-    await act(async () => {
-      root.render(<FeaturesRelatedExamples slug="missing-page" />)
-    })
-    expect(container.textContent).toBe('')
+    expect(container.textContent).not.toContain('Related guides')
+    expect(container.textContent).not.toContain('More Help Guide pages in the same workflows.')
   })
 })
