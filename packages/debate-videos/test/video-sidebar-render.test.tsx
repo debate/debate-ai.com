@@ -131,11 +131,12 @@ describe("VideoSidebarTree", () => {
     );
   });
 
-  it("packs sections densely so more rows fit in the column", () => {
+  it("spaces section labels apart while keeping compact row padding", () => {
     const html = renderSidebar();
-    // Narrow gap between Debates / Research / Learning.
-    expect(html).toMatch(/<nav class="[^"]*gap-1[^"]*"/);
-    expect(html).not.toMatch(/<nav class="[^"]*gap-3[^"]*"/);
+    // Room above Debate / Research / Learn — same gap-3 rhythm the
+    // column used before densifying row padding (docs separators use mt-4).
+    expect(html).toMatch(/<nav class="[^"]*gap-3[^"]*"/);
+    expect(html).not.toMatch(/<nav class="[^"]*gap-1[^"]*"/);
     // Compact row padding on every tree link, including section headings.
     expect(html).toMatch(/py-1 pl-1\.5 pr-1\.5/);
     expect(html).not.toMatch(/py-1\.5 pl-2 pr-2/);
