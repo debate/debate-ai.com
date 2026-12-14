@@ -148,7 +148,11 @@ collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
 `TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
-JSON, falling back to `<tool label> · <client_id>`. Collections whose records
+JSON, falling back to `<tool label> · <client_id>`. The Ctrl/Cmd-K palette's
+**Tool data** group searches those titles across every listable collection at
+once (`GET /api/settings/saved-data/tools?q=`,
+`lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
+tool's label, the newest 2000 rows scanned). Collections whose records
 hold none of those fields, or only a `topic` every record shares, are titled by
 their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·

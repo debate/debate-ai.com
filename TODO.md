@@ -1,54 +1,48 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 o, Judge Profiles titles in Manage)
+# Account data & tool integration (scheduled run, 2026-12-14 o, Tool data search in the Ctrl/Cmd-K palette)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes the next collection from the follow-up "Manage titles for the remaining round/judge/day-keyed tool
-collections": Judge Profiles (`judgeProfiles`, `JudgeProfile` in `@debate-ai/speech-writer`) were listed as
-"Judge Profiles · <judgeId>" with no round count. (Tracker sync: #2956 has merged and is moved to Completed below;
-#2955 is still open and is not touched — it edits the same "lists them by id" sentence in `app-schema.md`, so
-whichever merges second needs a one-line rebase.)
+Settings no longer mounts the per-collection Manage lists, so the tool-record titles those lists build
+(and that PRs #2955, #2957–#2963 keep refining) had no UI. This run surfaces them: a signed-in user finds any
+tool's saved item by name from Ctrl/Cmd-K. (Tracker sync: #2956 has merged and moves to Completed. Open PRs
+#2955 and #2957–#2963 each title one more collection in Manage; they are other runs' work and are not
+touched — #2957 and #2963 both title judge profiles, so one of them should be closed as a duplicate.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a judge profile by the judge and rounds judged** (branch `claude/gifted-babbage-44dp5y`, PR #2963, started 2026-12-14)
-      - Goal: a Judge Profiles row in Manage reads like the Judge Profiles roster: judge, then rounds judged.
-      - Scope: `RECORD_TITLE_BUILDERS.judgeProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
-        its test, and the dev-docs `database/app-schema.md` Known gap.
-      - Non-goals: practice rounds, argument trees, award announcements (one collection per PR); per-record links
-        (the Judge Profiles panel has no URL for one judge).
-      - [x] Acceptance: titled `<judgeId> · <n> rounds` ("1 round" for one; whitespace collapsed); just `<judgeId>`
-            when `roundsJudged` is missing or not a whole number ≥ 0; the generic `<label> · <id>` fallback when
-            `judgeId` is blank or missing.
-      - [x] Tests: `saved-tool-record-items.test.ts` "titles a judge profile by the judge and the rounds judged";
-            the generic listing tests that used `judgeProfiles` fixtures with a made-up `name` field now use
-            `judgeRoundRecords` (no builder), so they still exercise the generic title path.
-      - [x] Docs: `app-schema.md` lists the new title and drops judge profiles from the "lists them by id" gap.
-      - [x] Tests: `settings-saved-data-tools-route.test.ts` now stores a real judge-profile shape and expects
-            `j1 · 3 rounds` from the route.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
-            (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2963).
+- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, PR #2964, started 2026-12-14)
+      - Goal: judge profiles, opponent team profiles, flashcards, dictionary words… are reachable by name in the UI again.
+      - Scope: `GET /api/settings/saved-data/tools?q=&limit=` (`lib/saved-data/saved-tool-record-search.ts`),
+        `src/lib/ui/features/tool-record-search.ts` and a **Tool data** group in `GlobalCommandPalette`; docs in
+        `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx`, `dev-docs/database/app-schema.md`.
+      - Non-goals: an empty-box list of tool records; Delete; restoring a Settings Manage UI; SQL-side prefiltering.
+      - [x] Acceptance: every word must be in the title or the tool's label; newest first; only the caller's
+            listable collections (watch history and unknown collections skipped); blank `q` → `[]`; `limit` 1–25,
+            `q` ≤ 100 chars else 400; signed out 401. Palette searches with the saved-work gate and 200 ms pause,
+            lists Tool data after Saved work, opens `href` (a `null` link just closes), drops stale results.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
+            `tool-record-search.test.ts`.
+      - [x] Docs: user page, webview internals (+ Known gap: only the newest 2000 records are searched), app-schema.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32210 passed, 0 failed
+            (2487 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2964).
 
 ## Completed
 
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
-      - `RECORD_TITLE_BUILDERS.opponentTeamProfiles` → `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35,
-        build 4/4, coverage 32188 passed / 0 failed.
+      - `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
-      - dev-docs `database/app-schema.md`: rows open `/practice/debates?section=challenges&challenge=<id>` via
-        `onlineDebateHref` → `buildChallengeOpenHref`. Docs only. Verified: typecheck 35/35, build 4/4,
-        coverage 32187 passed / 0 failed.
 - [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
 
-- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — both are listed in
-  Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
-  (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
-  restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/day-keyed tool collections** — practice rounds, argument trees and
-  award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow summaries are PR #2955,
-  opponent team profiles #2956, judge profiles this run). Audit each record shape; one collection per PR.
+- **Tool data search beyond the newest 2000 records** — `searchOwnToolRecords` titles rows in memory, so older
+  records aren't found. A per-collection `LIKE` prefilter over `data` (as `derivedTitleRowFilter` does for
+  saved work) would let it scan further; needs care for builder titles that strip HTML.
+- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
+  call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
+- **Manage titles for the remaining collections** — all candidates now have open PRs (#2955, #2957–#2963);
+  close the duplicate judge-profile PR once one merges.
 
 # Ideas for New Contributors
 
