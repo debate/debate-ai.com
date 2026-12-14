@@ -10,7 +10,7 @@ touched — #2957 and #2963 both title judge profiles, so one of them should be 
 
 ## In Progress
 
-- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, started 2026-12-14)
+- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, PR #2964, started 2026-12-14)
       - Goal: judge profiles, opponent team profiles, flashcards, dictionary words… are reachable by name in the UI again.
       - Scope: `GET /api/settings/saved-data/tools?q=&limit=` (`lib/saved-data/saved-tool-record-search.ts`),
         `src/lib/ui/features/tool-record-search.ts` and a **Tool data** group in `GlobalCommandPalette`; docs in
@@ -25,7 +25,7 @@ touched — #2957 and #2963 both title judge profiles, so one of them should be 
       - [x] Docs: user page, webview internals (+ Known gap: only the newest 2000 records are searched), app-schema.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32210 passed, 0 failed
             (2487 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2964).
 
 ## Completed
 
