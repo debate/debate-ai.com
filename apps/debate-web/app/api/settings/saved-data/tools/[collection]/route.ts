@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext, getDBFromContext } from "@/lib/database/context"
 import { getUserId } from "@/lib/auth/session"
 import { MAX_ITEMS, MAX_QUERY_LENGTH } from "@/lib/saved-data/saved-data-items"
-import { exportOwnToolRecordItem, findListableToolCollection, listOwnToolRecordItemsPage } from "@/lib/saved-data/saved-tool-record-items"
+import {
+  createVideoTitleLookup,
+  exportOwnToolRecordItem,
+  findListableToolCollection,
+  listOwnToolRecordItemsPage,
+  VIDEO_TITLED_COLLECTIONS,
+} from "@/lib/saved-data/saved-tool-record-items"
 
 /**
  * GET — titles of the signed-in user's records in one synced tool collection
@@ -12,6 +18,8 @@ import { exportOwnToolRecordItem, findListableToolCollection, listOwnToolRecordI
  *       `{ items, hasMore, deletable: false }`.
  *     ?offset=<n>&limit=<n> — page through them.
  *     ?q=<text> — only records whose title contains it (case-insensitive).
+ *       Video Favorites and Hidden Videos are titled by the video's title,
+ *       read from the corpus `videos` table.
  *     ?id=<n> — instead downloads that one record as JSON, in the shape of
  *       Export all's `toolRecords`; 404 if it isn't theirs.
  * 404 for a collection that isn't in the catalog (or is watch history). There
@@ -43,5 +51,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ coll
   if (query.length > MAX_QUERY_LENGTH) {
     return NextResponse.json({ error: `Search is limited to ${MAX_QUERY_LENGTH} characters.` }, { status: 400 })
   }
-  return NextResponse.json(await listOwnToolRecordItemsPage(db, userId, collection, limit, offset, query))
+  const lookupVideoTitles = VIDEO_TITLED_COLLECTIONS.has(collection) ? createVideoTitleLookup(await getCorpusDBFromContext()) : undefined
+  return NextResponse.json(await listOwnToolRecordItemsPage(db, userId, collection, limit, offset, query, lookupVideoTitles))
 }
