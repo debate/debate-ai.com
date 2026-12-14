@@ -1,38 +1,43 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 k, ask for a linked round first)
+# Account data & tool integration (scheduled run, 2026-12-14 l, Online debates schema note)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Takes the dev-docs Known gap in `debate-round-practice-ai.mdx` (Paging Debate History): "A `?debate=` link still
-pages through up to 10 older pages before the one-round lookup, rather than asking for the round first." Settings →
-Saved data links every saved Practice vs AI round (`practice_vs_ai_debates`), so a link to a round past the newest 50
-cost up to 10 page reads before it opened. No product call. (Tracker sync: this file was reset to the ideas list in
-`e4337e5b`; the earlier run log is in its history. #2950 has merged; the only open PR, #2951, touches libSQL query
-tests, none of these files. The new ideas below — fallacy detection, offline drafting — already ship in
-`debate-speech-writer` / the service worker, so this run stays on the account-data idea.)
+This run takes the follow-up the previous run logged: `dev-docs/database/app-schema.md` still called every Online
+debates row a link to the challenges board, though `onlineDebateHref` has opened the one challenge
+(`buildChallengeOpenHref`, `?challenge=<id>`) since the deep link shipped. Docs only; no product call. (Tracker
+sync: #2952 has merged and is moved to Completed below; no PRs were open at the start of this run.)
 
-- [ ] **A Debate History link asks for its round by id before paging** (branch `claude/gifted-babbage-kbxo30`, PR #2952, started 2026-12-14)
-      - Goal: `?debate=<id>` for a round not on the first page opens it with one `GET /api/vsbot/history?id=`
-        request; paging through older rounds is only the fallback when that lookup fails.
-      - Scope: `packages/debate-round-practice-ai` — `ui/DebateHistory.tsx` (lookup effect runs while `searching`,
-        paging effect only after a failed lookup, a page that listed the round first keeps its copy, status line),
-        `ui/history-link.ts` (doc comments).
-      - Non-goals: server-side search; changing the page size, the 10-page fallback budget or the API.
-      - [x] Acceptance: a link the first page lacks (older rounds remain) asks by id once and lists the round last,
-            expanded, with no page reads; a later page that holds it moves it into place; a 404 says "isn't in your
-            account" and reads no pages; a single page that lacks it says so with no lookup; "Looking for…" while
-            the lookup runs; a thrown lookup falls back to the page search (budget, failed-page and manual-retry
-            behaviour unchanged) and is never asked again.
-      - [x] Tests: `test/debate-history.test.tsx` (deep-link block: 4 new — asks by id first, looking while it
-            runs, a page's copy stays in place, no lookup on a single page; 5 updated to the fallback path).
-      - [x] Docs: `features/rounds.mdx` (Reach every round you've saved); dev-docs
-            `packages/debate-round-practice-ai.mdx` (Paging Debate History deep-link bullets; Known gap replaced by
-            "a fetched round is listed out of date order until its page loads").
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32186 passed, 0 failed (2483 files passed,
-            4 skipped). No lint script.
-      - [ ] PR review (PR #2952).
-      - Follow-up (docs, small): `dev-docs/database/app-schema.md` still says every Online debates row "links to the
-        challenges board, not to the one challenge"; `onlineDebateHref` has linked the one challenge since
-        `?challenge=` shipped. Not fixed here to keep this PR to one tool.
+## In Progress
+
+- [ ] **The app-schema note says each Online debates row opens its own challenge** (branch `claude/gifted-babbage-63f5k8`, started 2026-12-14)
+      - Goal: the dev-docs table reference matches the Saved data code for Online debates links.
+      - Scope: `packages/debate-help-docs/dev-docs/database/app-schema.md` (the Online debates paragraph).
+      - Non-goals: code changes; the other Known gaps in that paragraph (Restore skipping topic notes and
+        rebuttal drills, no Delete for them).
+      - [x] Acceptance: the stale "Known gap: every row links to the challenges board" sentence is replaced by
+            what the code does — rows open `/practice/debates?section=challenges&challenge=<id>` via
+            `onlineDebateHref` → `buildChallengeOpenHref`, the count row links `ONLINE_DEBATES_HREF`.
+            Checked against `apps/debate-web/lib/saved-data/saved-online-debates.ts` and its test
+            (`onlineDebateHref("c1")` equals `buildChallengeOpenHref("c1")`).
+      - [x] Tests: none needed, since no behaviour changes; the existing `saved-online-debates.test.ts` already
+            covers the link.
+      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage` dry-run; PR review.
+
+## Completed
+
+- [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
+      - `?debate=<id>` for a round not on the first page opens it with one `GET /api/vsbot/history?id=`
+        request; paging older rounds is only the fallback. `packages/debate-round-practice-ai`
+        (`ui/DebateHistory.tsx`, `ui/history-link.ts`), `test/debate-history.test.tsx`, `features/rounds.mdx`,
+        dev-docs `packages/debate-round-practice-ai.mdx`. Verified: typecheck 35/35, build 4/4, coverage 32186
+        passed / 0 failed.
+
+## Follow-ups (Ideas)
+
+- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — both are listed in
+  Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
+  (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
+  restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
 
 # Ideas for New Contributors
 
