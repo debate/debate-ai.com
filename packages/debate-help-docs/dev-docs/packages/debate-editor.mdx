@@ -43,10 +43,21 @@ scrolls its row into view, or posts an info notice for an id this device's
 library doesn't hold. Either way it drops `?quickCard=` (keeping `?doc=` and
 every other parameter) so a reload doesn't reopen the window.
 
+The "not found" notice keeps a watch (`QuickCardLinkDeps.watch`,
+`QuickCardLateArrivalWatch`): `openLinkedQuickCard` subscribes to
+`quickCardsStore`, and the first change that brings the card in — another
+tab's save (`WebSharedStore`'s external change), the desktop host's
+`onQuickCardsChanged`, a 409 adopting the account's copy — opens the overlay
+on it, once, and withdraws the notice (`clearNotice`). Each change first
+checks `hasNotice('quick-card-link:<id>')` (added to `status-notices.ts`); once
+the user has dismissed the notice (or it was pushed out of the chip's 50), the
+watch unsubscribes without opening. Tests: `test/quick-card-link.test.ts`
+("a card that arrives later", and the location cases),
+`test/status-notices.test.ts` (`hasNotice`).
+
 Known gaps: the link only acts where the editor boots, so a page that never
-mounts it ignores the parameter; a card that arrives in a later merge (another
-tab's change after load) isn't picked up — the link has already said "not
-found".
+mounts it ignores the parameter. The late-arrival watch lives in that tab's
+memory: a reload after the notice drops it (the parameter is already gone).
 
 ## Flashcard deck deep links
 
@@ -72,7 +83,7 @@ once; an id this device doesn't hold posts an info notice instead. Either way
 it drops `?flashcardDeck=` and keeps every other parameter.
 
 Known gaps: as for quick cards, only a page where the editor boots acts on the
-link, and a deck that arrives after the merge isn't picked up.
+link; unlike quick cards, a deck that arrives after the merge isn't picked up.
 
 ## Flashcard deep links
 
@@ -100,7 +111,8 @@ notice ("Flashcard not found") instead. Either way it drops `?flashcard=` and
 keeps every other parameter.
 
 Known gaps: as for quick cards and decks, only a page where the editor boots
-acts on the link, and a card that arrives after the merge isn't picked up.
+acts on the link; as for decks, a card that arrives after the merge isn't
+picked up.
 The Flashcards filter starts empty and suspended cards are shown, so the
 linked card is always in the list when the overlay opens; typing a filter that
 hides it is the user's choice.
