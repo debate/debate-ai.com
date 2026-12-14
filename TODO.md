@@ -1,37 +1,40 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 n, Opponent Team Profiles titles in Manage)
+# Account data & tool integration (scheduled run, 2026-12-14 o, Judge Profiles titles in Manage)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes one collection from the follow-up "Manage titles for the other round/profile-keyed tool collections"
-(logged by PR #2955, still open): Opponent Team Profiles (`opponentTeamProfiles`, `{ teamId, record }`) were listed
-as "Opponent Team Profiles · <teamId>" with no win-loss. (Tracker sync: #2953 has merged and is moved to Completed
-below; #2955 was open at the start of this run and is not touched — its edits sit in different hunks.)
+This run takes the next collection from the follow-up "Manage titles for the remaining round/judge/day-keyed tool
+collections": Judge Profiles (`judgeProfiles`, `{ judgeId, roundsJudged, sideBias }`) were listed by the generic
+fields, which real profiles never hold, so a row read "Judge Profiles · <judgeId>". (Tracker sync: #2956 has merged
+and is moved to Completed below; #2955 was open at the start of this run and is not touched — its builder and
+tracker edits sit in different hunks.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, PR #2956, started 2026-12-14)
-      - Goal: an Opponent Team Profiles row in Manage reads like the Opponent Team Profiles table: team, then W-L.
-      - Scope: `RECORD_TITLE_BUILDERS.opponentTeamProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
-        its test, and the dev-docs `database/app-schema.md` Known gap.
-      - Non-goals: judge profiles, practice rounds, argument trees, award announcements (one collection per PR);
-        per-record links (the Opponent Team Profiles panel has no URL for one team).
-      - [x] Acceptance: titled `<teamId> · <wins>-<losses>` (whitespace collapsed); just `<teamId>` when `record`
-            is missing or either count isn't a whole number ≥ 0; the generic `<label> · <id>` fallback when
-            `teamId` is blank or missing.
-      - [x] Tests: `saved-tool-record-items.test.ts` "titles an opponent team profile by its team and win-loss record".
-      - [x] Docs: `app-schema.md` lists the new title and drops opponent profiles (and "team") from the
+- [ ] **Settings → Saved data → Manage titles a judge profile by its judge, rounds and side record** (branch `claude/gifted-babbage-jjysv6`, started 2026-12-14)
+      - Goal: a Judge Profiles row in Manage reads like the Judge Profiles roster: judge, rounds judged, Aff W-L Neg.
+      - Scope: `RECORD_TITLE_BUILDERS.judgeProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
+        its tests, and the dev-docs `database/app-schema.md` Known gap.
+      - Non-goals: practice rounds, argument trees, award announcements (one collection per PR); per-record links
+        (the Judge Profiles panel has no URL for one judge).
+      - [x] Acceptance: titled `<judgeId> · <n> rounds · Aff <affWins>-<negWins> Neg` (whitespace collapsed,
+            "1 round" singular); each count left out unless it is a whole number ≥ 0 (the side record needs
+            both); the generic `<label> · <id>` fallback when `judgeId` is blank or missing.
+      - [x] Tests: `saved-tool-record-items.test.ts` "titles a judge profile by its judge, rounds judged and side
+            record"; the `listOwnToolRecordItemsPage` fixtures now use the real profile shape (they used a
+            `name` field profiles never store) and still cover the id fallback; so does the
+            `settings-saved-data-tools-route.test.ts` fixture.
+      - [x] Docs: `app-schema.md` lists the new title and drops judge profiles (and "judge") from the
             "lists them by id" gap.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run test`: 32189 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2956).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
+      - `<teamId> · <wins>-<losses>` via `RECORD_TITLE_BUILDERS.opponentTeamProfiles`. Verified: typecheck 35/35,
+        build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
-      - dev-docs `database/app-schema.md`: rows open `/practice/debates?section=challenges&challenge=<id>` via
-        `onlineDebateHref` → `buildChallengeOpenHref`. Docs only. Verified: typecheck 35/35, build 4/4,
-        coverage 32187 passed / 0 failed.
-- [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
 
@@ -39,9 +42,9 @@ below; #2955 was open at the start of this run and is not touched — its edits 
   Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
   (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
   restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/judge/day-keyed tool collections** — judge profiles, practice rounds,
-  argument trees and award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow
-  summaries are PR #2955, opponent team profiles this run). Audit each record shape; one collection per PR.
+- **Manage titles for the remaining round/day-keyed tool collections** — practice rounds, argument trees and award
+  announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow summaries are PR #2955, judge
+  profiles this run). Audit each record shape; one collection per PR.
 
 # Ideas for New Contributors
 

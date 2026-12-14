@@ -99,6 +99,9 @@ const roundCount = (value: unknown): value is number => typeof value === "number
  * - **Opponent Team Profiles** `{ teamId, record: { wins, losses } }` → "Westlake AB · 5-3": the team and its
  *   win-loss as the Opponent Team Profiles table shows them (the record is left out unless both counts are
  *   whole numbers ≥ 0).
+ * - **Judge Profiles** `{ judgeId, roundsJudged, sideBias: { affWins, negWins } }` → "Jane Doe · 12 rounds ·
+ *   Aff 7-5 Neg": the judge, rounds judged and side record as the Judge Profiles roster shows them (a count is
+ *   left out unless it is a whole number ≥ 0; the side record needs both).
  * - **Flow Annotations** `{ note, tag, videoTitle, speechId }` → the note, else its tag or video, with the speech.
  * - **Personal Dictionary** `{ word }`, **Flow Edit Log** `{ content }`, **AI Card Assessments** `{ verdict }`,
  *   **Card Reuse Checks** `{ url }`, **Prep Note Notifications** `{ noteText }`, **Daily Quests** `{ description }`,
@@ -126,6 +129,17 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     if (!team) return "";
     const { wins, losses } = child(data.record);
     return joinParts(team, roundCount(wins) && roundCount(losses) ? `${wins}-${losses}` : "");
+  },
+  judgeProfiles: (data) => {
+    const judge = plain(data.judgeId);
+    if (!judge) return "";
+    const rounds = data.roundsJudged;
+    const { affWins, negWins } = child(data.sideBias);
+    return joinParts(
+      judge,
+      roundCount(rounds) ? `${rounds} ${rounds === 1 ? "round" : "rounds"}` : "",
+      roundCount(affWins) && roundCount(negWins) ? `Aff ${affWins}-${negWins} Neg` : "",
+    );
   },
   flowAnnotations: (data) => {
     const what = firstText(data.note, data.tag, data.videoTitle);

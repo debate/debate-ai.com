@@ -115,6 +115,18 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
   });
 
+  it("titles a judge profile by its judge, rounds judged and side record", () => {
+    const sideBias = { affWins: 7, negWins: 5, affWinRate: 0.58, negWinRate: 0.42, hasNotableSideBias: false };
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", roundsJudged: 12, sideBias }, "Jane Doe")).toBe("Jane Doe · 12 rounds · Aff 7-5 Neg");
+    expect(title("judgeProfiles", { judgeId: " Pat  Lee ", roundsJudged: 1, sideBias: { affWins: 1, negWins: 0 } })).toBe("Pat Lee · 1 round · Aff 1-0 Neg");
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", roundsJudged: 0, sideBias: { affWins: 0, negWins: 0 } })).toBe("Jane Doe · 0 rounds · Aff 0-0 Neg");
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", roundsJudged: "12", sideBias: { affWins: 7, negWins: 2.5 } })).toBe("Jane Doe");
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", roundsJudged: -1, sideBias })).toBe("Jane Doe · Aff 7-5 Neg");
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", roundsJudged: 12, sideBias: null })).toBe("Jane Doe · 12 rounds");
+    expect(title("judgeProfiles", { judgeId: "  ", roundsJudged: 12, sideBias }, "j-1")).toBe("Tool · j-1");
+    expect(title("judgeProfiles", { roundsJudged: 12, sideBias }, "j-1")).toBe("Tool · j-1");
+  });
+
   it("clips a built title and never reads a builder off the object prototype", () => {
     const long = title("spellcheckDictionary", { word: "w".repeat(300) });
     expect(long).toHaveLength(SQL_TOOL_TITLE_MAX);
@@ -278,11 +290,11 @@ describe("listOwnToolRecordItemsPage", () => {
   async function seeded() {
     const db = await freshDb();
     await db.insert(savedToolRecords).values([
-      { userId: "a", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "j1", name: "Judge Lee" }), updatedAt: new Date("2026-11-01") },
-      { userId: "a", collection: "judgeProfiles", clientId: "j2", data: JSON.stringify({ judgeId: "j2", name: "Judge Kim" }), updatedAt: new Date("2026-11-03") },
-      { userId: "a", collection: "judgeProfiles", clientId: "j3", data: JSON.stringify({ judgeId: "j3" }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "Judge Lee", roundsJudged: 4, sideBias: { affWins: 3, negWins: 1 } }), updatedAt: new Date("2026-11-01") },
+      { userId: "a", collection: "judgeProfiles", clientId: "j2", data: JSON.stringify({ judgeId: "Judge Kim", roundsJudged: 2 }), updatedAt: new Date("2026-11-03") },
+      { userId: "a", collection: "judgeProfiles", clientId: "j3", data: JSON.stringify({}), updatedAt: new Date("2026-11-02") },
       { userId: "a", collection: "pinnedDebates", clientId: "r1", data: JSON.stringify({ roundId: "r1" }) },
-      { userId: "b", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
+      { userId: "b", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "Theirs" }) },
     ]);
     return db;
   }
@@ -292,9 +304,9 @@ describe("listOwnToolRecordItemsPage", () => {
     const page = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((item) => [item.title, item.href])).toEqual([
-      ["Judge Kim", "/research"],
+      ["Judge Kim · 2 rounds", "/research"],
       ["Judge Profiles · j3", "/research"],
-      ["Judge Lee", "/research"],
+      ["Judge Lee · 4 rounds · Aff 3-1 Neg", "/research"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
   });
@@ -302,17 +314,17 @@ describe("listOwnToolRecordItemsPage", () => {
   it("pages with limit and offset", async () => {
     const db = await seeded();
     const first = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 2, 0);
-    expect(first!.items.map((item) => item.title)).toEqual(["Judge Kim", "Judge Profiles · j3"]);
+    expect(first!.items.map((item) => item.title)).toEqual(["Judge Kim · 2 rounds", "Judge Profiles · j3"]);
     expect(first!.hasMore).toBe(true);
     const second = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 2, 2);
-    expect(second!.items.map((item) => item.title)).toEqual(["Judge Lee"]);
+    expect(second!.items.map((item) => item.title)).toEqual(["Judge Lee · 4 rounds · Aff 3-1 Neg"]);
     expect(second!.hasMore).toBe(false);
   });
 
   it("filters by title, case-insensitively", async () => {
     const db = await seeded();
     const page = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "  LEE ");
-    expect(page!.items.map((item) => item.title)).toEqual(["Judge Lee"]);
+    expect(page!.items.map((item) => item.title)).toEqual(["Judge Lee · 4 rounds · Aff 3-1 Neg"]);
     expect((await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "zzz"))!.items).toEqual([]);
   });
 
