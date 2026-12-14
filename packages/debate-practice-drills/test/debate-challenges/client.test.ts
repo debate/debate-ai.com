@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   fetchChallengeBoard,
+  fetchDebateChallenge,
   searchChallengeOpponents,
   sendDebateChallenge,
   updateDebateChallenge,
@@ -104,5 +105,22 @@ describe("challenges client", () => {
       expect(await searchChallengeOpponents("ann", { fetchImpl: as(fetchOf(reply(500))) })).toEqual([]);
       expect(await searchChallengeOpponents("ann", { fetchImpl: as(fetchOf(reply(200, {}))) })).toEqual([]);
     });
+  });
+
+  it("looks up one challenge by id, null when it isn't the viewer's, and throws on other failures", async () => {
+    const one = { id: "a b" };
+    const f = fetchOf(reply(200, { challenge: one }));
+    expect(await fetchDebateChallenge("a b", { fetchImpl: as(f) })).toBe(one);
+    expect(f.mock.calls[0]?.[0]).toBe("/api/debate-challenges/a%20b");
+    for (const code of [400, 401, 404]) {
+      expect(await fetchDebateChallenge("x", { fetchImpl: as(fetchOf(reply(code))) })).toBeNull();
+    }
+    await expect(fetchDebateChallenge("x", { fetchImpl: as(fetchOf(reply(500, { error: "Down" }))) })).rejects.toThrow("Down");
+    await expect(fetchDebateChallenge("x", { fetchImpl: as(fetchOf(reply(200, {}))) })).rejects.toThrow(
+      "Could not look up the challenge.",
+    );
+    await expect(fetchDebateChallenge("x", { fetchImpl: as(fetchOf(reply(200, null))) })).rejects.toThrow(
+      "Could not look up the challenge.",
+    );
   });
 });

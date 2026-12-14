@@ -256,6 +256,29 @@ newest twenty; a linked finished round older than that is added at the end.
 An id that isn't on the viewer's board shows a `role="status"` note above the
 record; signed out or on a load error there is no note.
 
+The board reads at most the viewer's newest 200 challenges (`CHALLENGE_LIMIT`
+in `apps/debate-web/lib/debate-challenges/store.ts`). When the board has
+loaded without the linked id, the panel asks for that one challenge once:
+`fetchDebateChallenge(id)` (client, `null` on 400 / 401 / 404, throws
+otherwise) → `GET /api/debate-challenges/<id>`, which settles an overdue round
+(`settleRow`) and answers `{ challenge }` only to its debaters (404 for anyone
+else). A round the board's read doesn't hold comes back with `reward: null` and
+no `claim` move — rewards are worked out over the board's rounds and
+`PATCH … claim` checks against those — so the panel's automatic claim loop
+(which only walks `board.challenges` anyway) never pays for it. While the
+lookup runs, `useLinkedItem`'s `settled` is `false` and a `role="status"` line
+(`data-testid="challenge-link-status"`) says "Looking for the linked challenge
+in your account…". A found challenge is appended to the board's list for
+display only, so it lands last in **Your turn**, **Waiting on your opponent**
+or **Finished**, outlined, expanded and scrolled to. A challenge that isn't the
+viewer's (or an answer for a different id) shows the "isn't on your board"
+note; a failed lookup says looking it up didn't work, with the reason. It is
+asked once per linked id per visit; no lookup runs signed out, on a board
+error, or when the board already holds the challenge. Tests: the "older than
+the board" cases in `test/debate-challenges/ChallengesPanel.deep-link.test.tsx`,
+`fetchDebateChallenge` in `test/debate-challenges/client.test.ts`, and the
+GET cases in `apps/debate-web/lib/debate-challenges/__tests__/debate-challenges-routes.test.ts`.
+
 The account's per-item list of online debates (`GET /api/settings/saved-data/onlineDebates`,
 `listOwnOnlineDebatesPage` in `apps/debate-web/lib/saved-data/saved-online-debates.ts`)
 links each row with the same deep link (`onlineDebateHref`, which is
@@ -264,9 +287,9 @@ still opens the bare board. Tests: `saved-online-debates.test.ts`.
 
 Known gaps:
 
-- The board reads at most the viewer's newest 200 challenges
-  (`CHALLENGE_LIMIT` in `apps/debate-web/lib/debate-challenges/store.ts`); a
-  link to an older one shows the "isn't on your board" note.
+- The board itself still holds only the newest 200 challenges, so the record,
+  streak, trophies and reward claims count only those; a challenge older than
+  that is listed only when a link names it, and its XP can't be collected.
 - Notifications written before challenge links shipped still carry the bare
   `/practice/challenges` link; they aren't rewritten.
 
