@@ -43,9 +43,11 @@ Locally the same schema runs on SQLite through libSQL.
   them under a top-level `onlineDebates` list (`onlineDebates` joins `truncated`
   past the ceiling); Restore ignores them, and a file holding only online debates
   answers "Online debates can't be restored; they stay in the file." Every read
-  answers "nothing saved" when the table can't be created or read. Known gap: every
-  row links to the challenges board, not to the one challenge, since the board has
-  no link that opens one. Tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
+  answers "nothing saved" when the table can't be created or read. Every row opens
+  its own challenge on the board (`onlineDebateHref` → `buildChallengeOpenHref`,
+  `/practice/debates?section=challenges&challenge=<id>`, the link challenge
+  notifications carry); the count row links the board itself
+  (`ONLINE_DEBATES_HREF`). Tools' own tables (`SAVED_SQL_TOOLS`: briefings, strategies,
   outcome charts, opponent personas, coach materials, topic sprints, quick cards,
   flashcard decks, flashcards, best-card comments, tournament results) are counted
   in the `more` list (`GET /api/settings/saved-data/more/<key>`), linked to their page;
