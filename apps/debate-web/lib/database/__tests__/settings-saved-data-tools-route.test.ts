@@ -39,7 +39,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const rows = await db
       .insert(schema.savedToolRecords)
       .values([
-        { userId: "user-1", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "j1", name: "Mine" }) },
+        { userId: "user-1", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "j1", roundsJudged: 3 }) },
         { userId: "user-2", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
       ])
       .returning({ id: schema.savedToolRecords.id });
@@ -70,7 +70,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const res = await get("judgeProfiles");
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "Mine", href: "/research" }] });
+    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "j1 · 3 rounds", href: "/research" }] });
     expect(JSON.stringify(body)).not.toContain("Theirs");
   });
 
@@ -78,7 +78,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const res = await get("judgeProfiles", `?id=${mineId}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="toolRecords-judgeprofiles-${mineId}.json"`);
-    expect((await res.json()).toolRecords.judgeProfiles).toEqual([{ judgeId: "j1", name: "Mine" }]);
+    expect((await res.json()).toolRecords.judgeProfiles).toEqual([{ judgeId: "j1", roundsJudged: 3 }]);
     expect((await get("judgeProfiles", `?id=${theirsId}`)).status).toBe(404);
     expect((await get("judgeProfiles", "?id=abc")).status).toBe(400);
   });

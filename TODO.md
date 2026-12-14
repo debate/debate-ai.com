@@ -1,52 +1,48 @@
-# Account data & tool integration (scheduled run, 2026-12-14 o, Video Favorites / Hidden Videos titles in Manage)
+
+# Account data & tool integration (scheduled run, 2026-12-14 o, Tool data search in the Ctrl/Cmd-K palette)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes the one Manage-title gap no open PR covers: Video Favorites and Hidden Videos (records that store
-only `{ videoId, savedAt|hiddenAt }`) were listed as "Video Favorites · <videoId>" — unreadable to a user. The
-round/judge/day-keyed collections are already in flight as PRs #2955, #2957, #2958, #2959, #2960 and #2961 (video
-flow charts) and are not touched here. (Tracker sync: #2956 has merged and is moved to Completed below.)
+Settings no longer mounts the per-collection Manage lists, so the tool-record titles those lists build
+(and that PRs #2955, #2957–#2963 keep refining) had no UI. This run surfaces them: a signed-in user finds any
+tool's saved item by name from Ctrl/Cmd-K. (Tracker sync: #2956 has merged and moves to Completed. Open PRs
+#2955 and #2957–#2963 each title one more collection in Manage; they are other runs' work and are not
+touched — #2957 and #2963 both title judge profiles, so one of them should be closed as a duplicate.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a favourite or hidden video by the video's title** (branch `claude/gifted-babbage-dy4zv1`, PR #2962, started 2026-12-14)
-      - Goal: a Video Favorites / Hidden Videos row in Manage reads as the video ("2024 TOC Finals …"), and search
-        matches it.
-      - Scope: `VIDEO_TITLED_COLLECTIONS`, `createVideoTitleLookup` and an optional `lookupVideoTitles` argument to
-        `listOwnToolRecordItemsPage` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`; the
-        `GET /api/settings/saved-data/tools/[collection]` route passes a lookup over the corpus DB
-        (`getCorpusDBFromContext`) for those two collections only; tests; dev-docs `database/app-schema.md`.
-      - Non-goals: video flow charts (PR #2961), video reports and speech outcome runs (already titled), reading the
-        JSON-backed video library, per-record export changes.
-      - [x] Acceptance: titled by `videos.title` (whitespace and tags collapsed, clipped to 80) when the library holds
-            the id; `<label> · <id>` when it doesn't, the id is malformed, or the read fails; one lookup per page/scan
-            via a single `json_each` parameter (no D1 100-parameter limit); other collections never call the lookup.
-      - [x] Tests: `saved-tool-record-items.test.ts` ("titles video favorites and hidden videos by the video's title",
-            "only asks for video titles…", `createVideoTitleLookup` suite incl. 250 ids and a failing read) and
-            `settings-saved-data-tools-route.test.ts` ("titles a favourite video by its title…").
-      - [x] Docs: `app-schema.md` describes the lookup and narrows the "lists them by id" Known gap.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32194 passed, 0 failed
-            (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2962).
+- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, PR #2964, started 2026-12-14)
+      - Goal: judge profiles, opponent team profiles, flashcards, dictionary words… are reachable by name in the UI again.
+      - Scope: `GET /api/settings/saved-data/tools?q=&limit=` (`lib/saved-data/saved-tool-record-search.ts`),
+        `src/lib/ui/features/tool-record-search.ts` and a **Tool data** group in `GlobalCommandPalette`; docs in
+        `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx`, `dev-docs/database/app-schema.md`.
+      - Non-goals: an empty-box list of tool records; Delete; restoring a Settings Manage UI; SQL-side prefiltering.
+      - [x] Acceptance: every word must be in the title or the tool's label; newest first; only the caller's
+            listable collections (watch history and unknown collections skipped); blank `q` → `[]`; `limit` 1–25,
+            `q` ≤ 100 chars else 400; signed out 401. Palette searches with the saved-work gate and 200 ms pause,
+            lists Tool data after Saved work, opens `href` (a `null` link just closes), drops stale results.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
+            `tool-record-search.test.ts`.
+      - [x] Docs: user page, webview internals (+ Known gap: only the newest 2000 records are searched), app-schema.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32210 passed, 0 failed
+            (2487 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2964).
 
 ## Completed
 
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
-      - `RECORD_TITLE_BUILDERS.opponentTeamProfiles` → `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35,
-        build 4/4, coverage 32188 passed / 0 failed.
+      - `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
 - [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
 
-- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — both are listed in
-  Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
-  (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
-  restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/judge/day-keyed tool collections** — in flight as PRs #2955 (flow
-  summaries), #2957 (judge profiles), #2958 (practice rounds), #2959 (argument trees), #2960 (award
-  announcements), #2961 (video flow charts). Track to merge; no new work until they land.
-- **Manage titles videos the JSON-backed library holds** — the title lookup reads only the corpus `videos` table;
-  a deployment serving videos from the JSON index (`VideoBackend` "json") still lists favourites by id.
+- **Tool data search beyond the newest 2000 records** — `searchOwnToolRecords` titles rows in memory, so older
+  records aren't found. A per-collection `LIKE` prefilter over `data` (as `derivedTitleRowFilter` does for
+  saved work) would let it scan further; needs care for builder titles that strip HTML.
+- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
+  call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
+- **Manage titles for the remaining collections** — all candidates now have open PRs (#2955, #2957–#2963);
+  close the duplicate judge-profile PR once one merges.
 
 # Ideas for New Contributors
 
