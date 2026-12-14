@@ -9,7 +9,7 @@ client-only. No product call. (Tracker sync: #2947 has merged; open PRs #2920, #
 #2935, #2937, #2938, #2943, #2945, #2946, #2948 touch the homepage, NSDA topics admin, footer, Research Team copy,
 rankings, signup, help-doc pages, sidebar spacing and theme colors, none of these files.)
 
-- [ ] **Rebuttal drill links open drills older than the board's newest 300** (branch `claude/gifted-babbage-31qyr0`, started 2026-12-14)
+- [ ] **Rebuttal drill links open drills older than the board's newest 300** (branch `claude/gifted-babbage-31qyr0`, PR #2949, started 2026-12-14)
       - Goal: `?rebuttalDrill=<id>` for the viewer's drill that the board's 300-drill read leaves out looks it up by
         id once, lists it last in Your drills, outlined and scrolled to; a drill that isn't theirs keeps the note.
       - Scope: `packages/debate-practice-drills` — `rebuttal-playlists/client.ts` (`fetchRebuttalDrill`),
@@ -28,7 +28,7 @@ rankings, signup, help-doc pages, sidebar spacing and theme colors, none of thes
             (one-drill lookup paragraph; Known gap narrowed to progress / Your drills counting the newest 300).
       - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32122 passed, 0 failed (2476 files passed,
             4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2949).
       - Follow-up (not started): the same one-item lookup for Online Challenges `?challenge=` links past
         `CHALLENGE_LIMIT` (200) — needs a `GET /api/debate-challenges/<id>` read for the challenge's players.
 
