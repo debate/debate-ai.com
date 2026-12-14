@@ -1,7 +1,7 @@
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
-/** Subscribe to opens of the referral (“Give $10, Get $10”) dialog. */
+/** Subscribe to opens of the referral (“Give $50, Get $50”) dialog. */
 export function subscribeToReferralDialog(listener: Listener): () => void {
   listeners.add(listener);
   return () => {

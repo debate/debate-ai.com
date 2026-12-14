@@ -30,6 +30,7 @@ import {
   readReferralInviteAwareness,
   wasReferralInviteModalShown,
 } from "../../lib/referrals/pending-code"
+import { REFERRAL_WELCOME_DOLLARS } from "../../lib/referrals/constants"
 
 /**
  * Opens once per captured referral code on this browser. Closing keeps the
@@ -64,8 +65,8 @@ export function ReferralInviteDialog() {
             You&apos;ve been invited
           </DialogTitle>
           <DialogDescription>
-            A friend shared Debate AI with you. Upgrade to Pro anytime to unlock higher AI limits
-            and get $10 in wallet credits as a welcome bonus — no need to subscribe right now.
+            A friend shared Debate AI with you. Upgrade to Pro anytime to unlock higher AI limits and get $
+            {REFERRAL_WELCOME_DOLLARS} in wallet credits as a welcome bonus — no need to subscribe right now.
           </DialogDescription>
         </DialogHeader>
         {code ? (

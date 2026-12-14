@@ -26,6 +26,8 @@ describe("notification categories", () => {
     expect(categoryForNoticeType("brand_new_type")).toBeNull();
     expect(categoryForEmailKind("round-invite")).toBe("round-invites");
     expect(categoryForEmailKind("file-invite")).toBe("shared-cards-contacts");
+    expect(categoryForEmailKind("teammate-invite")).toBe("shared-cards-contacts");
+    expect(categoryForNoticeType("teammate_invite")).toBe("shared-cards-contacts");
     // Product-update mail (welcome, campaigns, coach tips) and announcement
     // notices are not preference-gated — only the global email unsubscribe applies.
     expect(categoryForEmailKind("welcome")).toBeNull();

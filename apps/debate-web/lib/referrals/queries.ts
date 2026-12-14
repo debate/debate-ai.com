@@ -227,7 +227,7 @@ async function creditOnce(
 
 /**
  * When a referred friend's subscription is past trial and charged (`active`),
- * credit both wallets once: $10 to the referrer (`referral_reward`) and $10
+ * credit both wallets once: $50 to the referrer (`referral_reward`) and $50
  * welcome to the friend (`referral_welcome`). No-ops while trialing, when the
  * referrer already hit the 5-reward cap, or when the global monthly
  * distribution cap would be exceeded. Safe to call on every subscription

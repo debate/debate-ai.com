@@ -251,7 +251,7 @@ get created.
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
-- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback)
+- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites)
 - **Billing and teams:** [`stripe_subscriptions`](#stripe_subscriptions), [`usage_counters`](#usage_counters), [`team_students`](#team_students), [`team_assignments`](#team_assignments)
 - **Prediction markets:** [`prediction_wallets`](#prediction_wallets), [`prediction_markets`](#prediction_markets), [`prediction_bets`](#prediction_bets)
 - **Search index and bookkeeping:** [`debate_cards_fts`](#debate_cards_fts), [`debate_cards_vocab`](#debate_cards_vocab), [`debate_cards_fts_state`](#debate_cards_fts_state), [`debate_cards_body_fts`](#debate_cards_body_fts), [`_d1_applied_migrations`](#_d1_applied_migrations)
@@ -863,6 +863,25 @@ Messages sent from the **Feedback** button in the settings sidebar footer or the
 | `created_at` | integer | no | _(SQL expr)_ | When it was sent (unix seconds). |
 
 - Indexes: `idx_site_feedback_created` on (created_at); `idx_site_feedback_ip` on (ip_hash, created_at); `idx_site_feedback_email` on (email, created_at)
+
+### teammate_invites
+
+First-login onboarding invites: a new account invites school teammates by email (`POST /api/onboarding/teammate-invites`). When the invitee signs in, `POST /api/onboarding/accept-invite` marks the row accepted and creates a `debater_xp_grants` row (+100 XP, source `teammate_invite`) for the inviter, capped at 10 rewarded invites. Created on demand by `lib/onboarding/ensure-tables.ts`.
+
+_Drizzle export `teammateInvites`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | text | no |  | Primary key. _(PK)_ |
+| `inviter_user_id` | text | no |  | Account that sent the invite (`user.id`). _(→ `user.id` (on delete cascade))_ |
+| `invitee_email` | text | no |  | Lowercased invitee address. |
+| `school_or_team_name` | text | no | `''` | School or team name from onboarding (display only). |
+| `status` | text | no | `pending` | `pending` until the invitee signs up; then `accepted`. |
+| `rewarded_at` | integer | yes |  | When the inviter's +100 XP grant was created. |
+| `accepted_by_user_id` | text | yes |  | Invitee's `user.id` when accepted. _(→ `user.id` (on delete set null))_ |
+| `created_at` | integer | no | _(SQL expr)_ | When the invite was created. |
+
+- Indexes: `idx_teammate_invites_inviter_email` (unique) on (inviter_user_id, invitee_email); `idx_teammate_invites_invitee` on (invitee_email, status); `idx_teammate_invites_inviter_status` on (inviter_user_id, status)
 
 ## Practice
 

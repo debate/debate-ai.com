@@ -1,30 +1,27 @@
 "use client"
 
 /**
- * @fileoverview The first-sign-in welcome notification.
+ * @fileoverview First-sign-in onboarding: school/team name, teammate invites
+ * (with referral / XP reward copy), then the key product links.
  *
- * A reader who just signed in for the first time on this
- * browser gets one dialog outlining the app's key links —
- * the docs, the practice rounds and the video library — with
- * the NDT 2015 Finals practice debate as the suggested first
- * round to open: a real final round whose speech docs sit
- * beside the video, so every tool (flow, timer, speech docs)
- * is visible in one place.
- *
- * The provider (`FirstLoginWelcomeProvider`) decides when to
- * show it; this is only the content. The link rows are their
- * own component so a test can pin them without a portal.
+ * The provider (`FirstLoginWelcomeProvider`) decides when to show it; this
+ * owns the multi-step content. Link rows stay their own component so tests
+ * can pin them without a portal.
  *
  * @module components/layout/auth/FirstLoginWelcomeDialog
  */
 
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react"
 import Link from "next/link"
 import {
   BookOpen,
   Bot,
+  Loader2,
   PlayCircle,
+  School,
   Swords,
   Trophy,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -38,7 +35,25 @@ import {
   DialogClose,
 } from "../../../ui/primitives/dialog"
 import { Button } from "../../../ui/primitives/button"
+import { Input } from "../../../ui/primitives/input"
+import { Label } from "../../../ui/primitives/label"
 import { APP_NAME } from "../../../lib/config/site"
+import { authClient } from "../../../lib/auth/client"
+import { slugifyOrganizationName } from "../../../lib/nav/organization-slug"
+import { ORGANIZATION_CHANGED_EVENT } from "@debate-ai/team-collaboration"
+import {
+  onboardingRewardCopy,
+  saveOnboardingSchoolOrTeam,
+  searchOnboardingSchools,
+  sendTeammateInvites,
+  type SchoolSearchHit,
+} from "../../../lib/onboarding/api"
+import {
+  ONBOARDING_REFERRAL_REWARD_DISPLAY,
+  TEAMMATE_INVITE_MAX,
+  TEAMMATE_SIGNUP_XP,
+  TEAMMATE_SIGNUP_XP_MAX,
+} from "../../../lib/onboarding/constants"
 
 export interface WelcomeLink {
   /** In-app path the row follows. */
@@ -149,6 +164,8 @@ export function WelcomeLinkList({ links = WELCOME_LINKS }: { links?: readonly We
   )
 }
 
+type OnboardingStep = "school" | "invites" | "links"
+
 export interface FirstLoginWelcomeDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -157,9 +174,8 @@ export interface FirstLoginWelcomeDialogProps {
 }
 
 /**
- * The first-sign-in notification: the key links, with the NDT
- * 2015 Finals practice debate suggested as the first round to
- * open.
+ * First-sign-in onboarding: pick a school or team, invite teammates, then
+ * the key product links.
  */
 export function FirstLoginWelcomeDialog({
   open,
@@ -167,26 +183,254 @@ export function FirstLoginWelcomeDialog({
   name,
 }: FirstLoginWelcomeDialogProps) {
   const firstName = name?.trim().split(/\s+/)[0]
+  const [step, setStep] = useState<OnboardingStep>("school")
+  const [schoolOrTeamName, setSchoolOrTeamName] = useState("")
+  const [schoolQuery, setSchoolQuery] = useState("")
+  const [hits, setHits] = useState<SchoolSearchHit[]>([])
+  const [searching, setSearching] = useState(false)
+  const [inviteEmails, setInviteEmails] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const schoolInputId = useId()
+  const inviteInputId = useId()
+
+  useEffect(() => {
+    if (!open) {
+      setStep("school")
+      setSchoolOrTeamName("")
+      setSchoolQuery("")
+      setHits([])
+      setInviteEmails("")
+      setError(null)
+      setBusy(false)
+    }
+  }, [open])
+
+  useEffect(() => {
+    const q = schoolQuery.trim()
+    if (q.length < 1) {
+      setHits([])
+      return
+    }
+    let cancelled = false
+    setSearching(true)
+    const handle = window.setTimeout(() => {
+      void searchOnboardingSchools(q).then((results) => {
+        if (cancelled) return
+        setHits(results)
+        setSearching(false)
+      })
+    }, 200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(handle)
+    }
+  }, [schoolQuery])
+
+  const pickSchool = useCallback((hit: SchoolSearchHit) => {
+    setSchoolOrTeamName(hit.name)
+    setSchoolQuery(hit.name)
+    setHits([])
+    setError(null)
+  }, [])
+
+  async function submitSchool(event: FormEvent) {
+    event.preventDefault()
+    const trimmed = (schoolOrTeamName || schoolQuery).trim()
+    if (!trimmed) {
+      setError("Enter or choose a school or team name.")
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const saved = await saveOnboardingSchoolOrTeam(trimmed)
+      if (!saved) {
+        setError("Could not save your school or team. Try again.")
+        return
+      }
+      // Create an organization so the name shows in the account team switcher.
+      // A slug collision is non-fatal — the school name is already on the account.
+      const { error: createError } = await authClient.organization.create({
+        name: trimmed,
+        slug: slugifyOrganizationName(trimmed),
+      })
+      if (!createError && typeof window !== "undefined") {
+        window.dispatchEvent(new Event(ORGANIZATION_CHANGED_EVENT))
+      }
+      setSchoolOrTeamName(trimmed)
+      setStep("invites")
+    } catch {
+      setError("Could not save your school or team. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitInvites(event: FormEvent) {
+    event.preventDefault()
+    const emails = inviteEmails
+      .split(/[\s,;]+/)
+      .map((e) => e.trim())
+      .filter(Boolean)
+      .slice(0, TEAMMATE_INVITE_MAX)
+    setBusy(true)
+    setError(null)
+    try {
+      if (emails.length > 0) {
+        const result = await sendTeammateInvites(emails, schoolOrTeamName)
+        if (!result) {
+          setError("Could not send invites. You can skip and invite later.")
+          return
+        }
+      }
+      setStep("links")
+    } catch {
+      setError("Could not send invites. You can skip and invite later.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const rewardCopy = onboardingRewardCopy(
+    ONBOARDING_REFERRAL_REWARD_DISPLAY,
+    TEAMMATE_SIGNUP_XP,
+    TEAMMATE_SIGNUP_XP_MAX,
+    TEAMMATE_INVITE_MAX,
+  )
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            Welcome to {APP_NAME}
-            {firstName ? `, ${firstName}` : ""}
-          </DialogTitle>
-          <DialogDescription>
-            Start here — the key links to get the most out of the app:
-          </DialogDescription>
-        </DialogHeader>
-        <WelcomeLinkList />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" className="w-full sm:w-auto">
-              Start exploring
-            </Button>
-          </DialogClose>
-        </DialogFooter>
+        {step === "school" ? (
+          <form onSubmit={submitSchool} className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <School className="size-5 text-muted-foreground" aria-hidden />
+                Welcome to {APP_NAME}
+                {firstName ? `, ${firstName}` : ""}
+              </DialogTitle>
+              <DialogDescription>
+                Create a school or team name — search schools, or type your own team name.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Label htmlFor={schoolInputId}>School or team name</Label>
+              <Input
+                id={schoolInputId}
+                value={schoolQuery}
+                onChange={(e) => {
+                  setSchoolQuery(e.target.value)
+                  setSchoolOrTeamName(e.target.value)
+                }}
+                placeholder="Search schools or type a team name"
+                autoFocus
+                autoComplete="organization"
+                maxLength={200}
+              />
+              {searching ? (
+                <p className="text-xs text-muted-foreground">Searching…</p>
+              ) : null}
+              {hits.length > 0 ? (
+                <ul className="max-h-40 overflow-y-auto rounded-md border">
+                  {hits.map((hit) => (
+                    <li key={`${hit.source}-${hit.name}`}>
+                      <button
+                        type="button"
+                        className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-accent/50"
+                        onClick={() => pickSchool(hit)}
+                      >
+                        <span className="font-medium">{hit.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {hit.source === "academic"
+                            ? [hit.level === "college" ? "College" : "High school", hit.state]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : "Debate rankings"}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={busy || !(schoolOrTeamName || schoolQuery).trim()}>
+                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Continue
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
+
+        {step === "invites" ? (
+          <form onSubmit={submitInvites} className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Users className="size-5 text-muted-foreground" aria-hidden />
+                Invite teammates
+              </DialogTitle>
+              <DialogDescription>
+                Invite teammates at {schoolOrTeamName || "your school"} by email. {rewardCopy}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Label htmlFor={inviteInputId}>Email addresses</Label>
+              <Input
+                id={inviteInputId}
+                value={inviteEmails}
+                onChange={(e) => setInviteEmails(e.target.value)}
+                placeholder="partner@school.edu, coach@school.edu"
+                autoFocus
+                autoComplete="off"
+              />
+              <p className="text-xs text-muted-foreground">
+                Separate emails with commas. Up to {TEAMMATE_INVITE_MAX} invites.
+              </p>
+              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            </div>
+            <DialogFooter className="gap-2 sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setError(null)
+                  setStep("links")
+                }}
+              >
+                Skip for now
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {inviteEmails.trim() ? "Send invites" : "Continue"}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
+
+        {step === "links" ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                You&apos;re set
+                {firstName ? `, ${firstName}` : ""}
+              </DialogTitle>
+              <DialogDescription>
+                Start here — the key links to get the most out of the app:
+              </DialogDescription>
+            </DialogHeader>
+            <WelcomeLinkList />
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" className="w-full sm:w-auto">
+                  Start exploring
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </>
+        ) : null}
       </DialogContent>
     </Dialog>
   )

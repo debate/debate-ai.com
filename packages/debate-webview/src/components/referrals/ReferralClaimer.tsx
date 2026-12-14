@@ -16,6 +16,7 @@ import {
   readPendingReferralCode,
   saveReferralInviteAwareness,
 } from "../../lib/referrals/pending-code"
+import { REFERRAL_WELCOME_DOLLARS } from "../../lib/referrals/constants"
 
 function isAnonymousUser(user: { isAnonymous?: boolean | null } | null): boolean {
   return !!user?.isAnonymous
@@ -47,10 +48,12 @@ export function ReferralClaimer() {
           clearPendingReferralCode()
           if (body.status === "rewarded") {
             clearReferralInviteAwareness()
-            toast.success("Welcome bonus applied — $10 credits are in your wallet.")
+            toast.success(
+              `Welcome bonus applied — $${REFERRAL_WELCOME_DOLLARS} credits are in your wallet.`,
+            )
           } else {
             toast.success(
-              "Referral saved. Your $10 welcome bonus unlocks after your first Pro payment (past any trial).",
+              `Referral saved. Your $${REFERRAL_WELCOME_DOLLARS} welcome bonus unlocks after your first Pro payment (past any trial).`,
             )
           }
           return

@@ -34,6 +34,7 @@ import { SubscriptionDialog } from "../pricing/SubscriptionDialog"
 import { ReferralDialog } from "../referrals/ReferralDialog"
 import { ReferralInviteDialog } from "../referrals/ReferralInviteDialog"
 import { ReferralClaimer } from "../referrals/ReferralClaimer"
+import { TeammateInviteClaimer } from "../onboarding/TeammateInviteClaimer"
 import { DirectMessageDockHost } from "../contacts/DirectMessageDockHost"
 import { ServiceWorkerRegistrar } from "./providers/ServiceWorkerRegistrar"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
@@ -136,6 +137,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="ReferralClaimer">
             <ReferralClaimer />
+          </ChromeErrorBoundary>
+          <ChromeErrorBoundary label="TeammateInviteClaimer">
+            <TeammateInviteClaimer />
           </ChromeErrorBoundary>
           <ChromeErrorBoundary label="DirectMessageDock">
             <DirectMessageDockHost />
@@ -243,6 +247,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ReferralClaimer">
         <ReferralClaimer />
+      </ChromeErrorBoundary>
+      <ChromeErrorBoundary label="TeammateInviteClaimer">
+        <TeammateInviteClaimer />
       </ChromeErrorBoundary>
       <ChromeErrorBoundary label="DirectMessageDock">
         <DirectMessageDockHost />
