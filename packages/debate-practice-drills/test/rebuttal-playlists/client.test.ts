@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchRebuttalBoard, startRebuttalDrill, updateRebuttalDrill } from "../../src/rebuttal-playlists/client";
+import { fetchRebuttalBoard, fetchRebuttalDrill, startRebuttalDrill, updateRebuttalDrill } from "../../src/rebuttal-playlists/client";
 
 function reply(status: number, body?: unknown, jsonThrows = false): Response {
   return {
@@ -68,5 +68,24 @@ describe("rebuttal drills client", () => {
     expect(JSON.parse(init.body as string)).toEqual({ action: "coach", text: "draft" });
     await expect(updateRebuttalDrill("1", { action: "submit" }, { fetchImpl: as(fetchOf(reply(409, { error: "Already in." }))) })).rejects.toThrow("Already in.");
     await expect(updateRebuttalDrill("1", { action: "submit" }, { fetchImpl: as(fetchOf(reply(500, {}, true))) })).rejects.toThrow("Could not update the drill.");
+  });
+
+  it("looks up one drill by id, null when it isn't the viewer's", async () => {
+    const one = { id: "d 1", topic: "Old round" };
+    const ok = fetchOf(reply(200, { drill: one }));
+    expect(await fetchRebuttalDrill("d 1", { fetchImpl: as(ok) })).toBe(one);
+    expect(ok.mock.calls[0]?.[0]).toBe("/api/rebuttal-drills/d%201");
+    expect(ok.mock.calls[0]?.[1]).toBeUndefined();
+    const custom = fetchOf(reply(200, { drill: one }));
+    await fetchRebuttalDrill("d1", { fetchImpl: as(custom), basePath: "/drills" });
+    expect(custom.mock.calls[0]?.[0]).toBe("/drills/d1");
+    for (const status of [400, 401, 404]) {
+      expect(await fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(status, { error: "x" }))) })).toBeNull();
+    }
+    await expect(fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(500, { error: "Down" }))) })).rejects.toThrow("Down");
+    await expect(fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(500, {}, true))) })).rejects.toThrow("Could not look up the drill.");
+    await expect(fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(200, {}))) })).rejects.toThrow("Could not look up the drill.");
+    await expect(fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(200, null))) })).rejects.toThrow("Could not look up the drill.");
+    await expect(fetchRebuttalDrill("d1", { fetchImpl: as(fetchOf(reply(200, { drill: { id: 7 } }))) })).rejects.toThrow("Could not look up the drill.");
   });
 });
