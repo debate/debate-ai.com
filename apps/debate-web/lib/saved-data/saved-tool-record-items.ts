@@ -216,6 +216,17 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const what = firstText(contribution.argBlock, contribution.topic);
     return what ? joinParts(data.dayKey, what) : "";
   },
+  contributorAwardAnnouncements: (data) => {
+    const day = plain(data.dayKey);
+    if (!day) return "";
+    const awards = (Array.isArray(data.awards) ? data.awards : [])
+      .map(child)
+      .map((award) => ({ label: plain(award.label), winner: plain(award.contributorId) }))
+      .filter((award) => award.label && award.winner);
+    const [first] = awards;
+    if (!first) return day;
+    return joinParts(day, `${first.label}: ${first.winner}`, awards.length > 1 ? `+${awards.length - 1} more` : "");
+  },
 };
 
 /**
