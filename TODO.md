@@ -27,17 +27,12 @@ touched — #2957 and #2963 both title judge profiles, so one of them should be 
             (2487 files passed, 4 skipped). No lint script.
       - [ ] PR review (PR #2964).
 
-- [ ] **Settings → Saved data → Manage titles a contributor award announcement by its day and winners** (branch `claude/gifted-babbage-10vbmb`, PR #2960, started 2026-12-14)
-      - `RECORD_TITLE_BUILDERS.contributorAwardAnnouncements`: `<dayKey> · <label>: <contributorId>` from the first
-        award holding both, plus ` · +<n> more`; just `<dayKey>` when no award is well-formed; generic
-        `<label> · <id>` when `dayKey` is blank. Test "titles a contributor award announcement by its day, first
-        winner and how many more"; `app-schema.md` builder list and Known gap updated.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
-            (before the master merge). No lint script.
-      - [ ] PR review (PR #2960).
-
 ## Completed
 
+- [x] **Settings → Saved data → Manage titles a contributor award announcement by its day and winners** (PR #2960, merged 2026-12-14)
+      - `<dayKey> · <label>: <contributorId> · +<n> more`. Verified: typecheck 35/35, build 4/4, coverage
+        32189 passed / 0 failed. The builder's doc-comment bullet, dropped in the last master merge, is restored
+        on `claude/gifted-babbage-10vbmb`.
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
       - `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
