@@ -237,6 +237,12 @@ newest twenty; a linked finished round older than that is added at the end.
 An id that isn't on the viewer's board shows a `role="status"` note above the
 record; signed out or on a load error there is no note.
 
+The account's per-item list of online debates (`GET /api/settings/saved-data/onlineDebates`,
+`listOwnOnlineDebatesPage` in `apps/debate-web/lib/saved-data/saved-online-debates.ts`)
+links each row with the same deep link (`onlineDebateHref`, which is
+`buildChallengeOpenHref(id)`); only the kind's summary row (`ONLINE_DEBATES_HREF`)
+still opens the bare board. Tests: `saved-online-debates.test.ts`.
+
 Known gaps:
 
 - The board reads at most the viewer's newest 200 challenges
@@ -244,8 +250,6 @@ Known gaps:
   link to an older one shows the "isn't on your board" note.
 - Notifications written before challenge links shipped still carry the bare
   `/practice/challenges` link; they aren't rewritten.
-- Online debate rows from `GET /api/settings/saved-data/more/<key>` (key `onlineDebates`)
-  still link the board, not the one challenge.
 
 ## AI Judge Decision: saved-round picker and per-round paradigm
 
