@@ -23,6 +23,7 @@ import {
   VIDEO_RECORD_COLLECTIONS,
   VIDEO_TITLED_COLLECTIONS,
 } from "../saved-tool-record-items";
+import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
