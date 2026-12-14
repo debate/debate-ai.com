@@ -6,7 +6,7 @@ import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { documents, practiceVsAiDebates, savedCustomOpponentPersonas, savedLearnCards, savedQuickCards, savedStrategyRecommendations, savedDrillSets, savedFlows, savedJudgeDecisions, savedRounds, savedSpeechSendLog, savedToolRecords, savedWordCountRounds, user } from "../../database/schema";
 import { SAVED_SQL_TOOLS } from "../saved-data";
-import { exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolBundle, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, MAX_TITLE_QUERY_WORDS, titleContains, titleMatchesQuery, titleQueryWords, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
+import { derivedTitleRowFilter, derivedTitleRowWords, exportOwnSavedKind, exportOwnSqlTool, exportOwnSqlTools, DRILL_SETS_HREF, EXPORT_MAX_ITEMS, exportOwnToolBundle, exportOwnToolCollection, exportOwnToolCollections, exportOwnToolRecords, TOOL_RECORD_EXPORT_PAGE_SIZE, JUDGE_DECISIONS_HREF, SPEECHES_HREF, WORD_COUNT_HREF, judgeDecisionTitle, speechSendTitle, EXPORT_PAGE_SIZE, MAX_ITEMS, deleteOwnSavedItem, drillSetTitle, exportAllOwnSavedData, exportOwnSavedItem, isDeletableItemKind, isItemKind, listOwnSavedItems, listOwnSavedItemsPage, MAX_TITLE_QUERY_WORDS, titleContains, titleMatchesQuery, titleQueryWords, wordCountRoundTitle, WORD_COUNT_TITLE_ROUND_ID_MAX } from "../saved-data-items";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -211,6 +211,76 @@ describe("saved item management", () => {
   it("marks drill sets, word-count rounds, judge decisions and sent speeches read-only and every other kind deletable", () => {
     for (const kind of ["drills", "wordCountRounds", "judgeDecisions", "speeches"] as const) expect(isDeletableItemKind(kind)).toBe(false);
     for (const kind of ["docs", "flows", "rounds", "practiceRounds"] as const) expect(isDeletableItemKind(kind)).toBe(true);
+  });
+});
+
+describe("derived-title search narrowing", () => {
+  it("keeps only words the title can get from the stored row alone", () => {
+    expect(derivedTitleRowWords("speeches", "Lexington 1AC tariffs")).toEqual(["lexington", "1ac", "tariffs"]);
+    // Fixed title text ("Round", "drills", "wins", "Sent speech") and its fragments never narrow the read.
+    expect(derivedTitleRowWords("drills", "round 3 drills aff s")).toEqual(["aff"]);
+    expect(derivedTitleRowWords("judgeDecisions", "neg WINS first side tabula")).toEqual(["neg", "tabula"]);
+    expect(derivedTitleRowWords("speeches", "sent speech")).toEqual([]);
+    expect(derivedTitleRowWords("wordCountRounds", "word-count round speeches lex")).toEqual(["lex"]);
+    // An all-digit word may be the count in "3 speeches" / "2 drills", but not in a judge decision or sent speech.
+    expect(derivedTitleRowWords("wordCountRounds", "12 lex")).toEqual(["lex"]);
+    expect(derivedTitleRowWords("drills", "12")).toEqual([]);
+    expect(derivedTitleRowWords("speeches", "2024")).toEqual(["2024"]);
+    // Words JSON writes differently ("quote", back\slash, non-ASCII, the clipping "…") are matched only in memory.
+    expect(derivedTitleRowWords("speeches", '"quote" back\\slash café naïve clip… plain')).toEqual(["plain"]);
+    expect(derivedTitleRowWords("speeches", "   ")).toEqual([]);
+    expect(derivedTitleRowFilter("speeches", savedSpeechSendLog.data, "sent speech")).toBeUndefined();
+    expect(derivedTitleRowFilter("speeches", savedSpeechSendLog.data, "tariffs")).toBeDefined();
+  });
+
+  it("finds the same rows as the in-memory match, reading only rows that hold every narrowing word", async () => {
+    const db = await freshDb();
+    const entry = (id: string, preview: string, text = preview) => JSON.stringify({ id, text, preview, atEnd: true, sentAt: 1 });
+    await db.insert(savedSpeechSendLog).values([
+      { userId: "a", clientId: "s1", data: entry("s1", "Tariffs raise prices"), updatedAt: new Date("2024-01-01") },
+      { userId: "a", clientId: "s2", data: entry("s2", "Café \"quoted\" tariffs"), updatedAt: new Date("2024-02-01") },
+      { userId: "a", clientId: "s3", data: entry("s3", "Unrelated 1AR"), updatedAt: new Date("2024-03-01") },
+      { userId: "a", clientId: "s4", data: entry("s4", "", "   "), updatedAt: new Date("2024-04-01") },
+      { userId: "b", clientId: "s5", data: entry("s5", "Tariffs theirs") },
+    ]);
+    const titles = async (q: string) => (await listOwnSavedItems(db, "a", "speeches", MAX_ITEMS, 0, q)).map((i) => i.title);
+    expect(await titles("TARIFFS")).toEqual(['Café "quoted" tariffs', "Tariffs raise prices"]);
+    // Words matched only in memory still find their rows.
+    expect(await titles("café tariffs")).toEqual(['Café "quoted" tariffs']);
+    expect(await titles('"quoted"')).toEqual(['Café "quoted" tariffs']);
+    expect(await titles("sent")).toEqual(["Sent speech"]);
+    expect(await titles("tariffs 1ar")).toEqual([]);
+    // The narrowing is a SQL condition on the stored JSON.
+    const narrowed = db.select({ id: savedSpeechSendLog.id }).from(savedSpeechSendLog).where(derivedTitleRowFilter("speeches", savedSpeechSendLog.data, "tariffs café")).toSQL();
+    expect(narrowed.sql).toMatch(/like/i);
+    expect(narrowed.params).toEqual(["%tariffs%"]);
+  });
+
+  it("narrows drill sets by their round id as well as the stored JSON", async () => {
+    const db = await freshDb();
+    const drills = (n: number) => JSON.stringify({ drills: Array.from({ length: n }, (_, i) => ({ id: `d${i}` })) });
+    await db.insert(savedDrillSets).values([
+      { userId: "a", clientId: "lex-quarters", data: drills(2), updatedAt: new Date("2024-01-01") },
+      { userId: "a", clientId: "glenbrooks", data: drills(1), updatedAt: new Date("2024-02-01") },
+    ]);
+    const titles = async (q: string) => (await listOwnSavedItems(db, "a", "drills", MAX_ITEMS, 0, q)).map((i) => i.title);
+    expect(await titles("LEX")).toEqual(["Round lex-quarters · 2 drills"]);
+    expect(await titles("2 drills")).toEqual(["Round lex-quarters · 2 drills"]);
+    expect(await titles("drill")).toEqual(["Round glenbrooks · 1 drill", "Round lex-quarters · 2 drills"]);
+  });
+
+  it("pages word-count rounds from SQL without a search, as the other derived kinds do", async () => {
+    const db = await freshDb();
+    await db.insert(savedWordCountRounds).values(
+      [1, 2, 3].map((n) => ({ userId: "a", clientId: `r${n}`, data: JSON.stringify({ roundId: `R${n}`, submittedSpeeches: [] }), updatedAt: new Date(2024, 0, n) })),
+    );
+    const first = await listOwnSavedItemsPage(db, "a", "wordCountRounds", 2, 0);
+    expect(first.items.map((i) => i.title)).toEqual(["Round R3 · 0 speeches", "Round R2 · 0 speeches"]);
+    expect(first.hasMore).toBe(true);
+    const second = await listOwnSavedItemsPage(db, "a", "wordCountRounds", 2, 2);
+    expect(second.items.map((i) => i.title)).toEqual(["Round R1 · 0 speeches"]);
+    expect(second.hasMore).toBe(false);
+    expect((await listOwnSavedItems(db, "a", "wordCountRounds", MAX_ITEMS, 0, "r2 0")).map((i) => i.title)).toEqual(["Round R2 · 0 speeches"]);
   });
 });
 
