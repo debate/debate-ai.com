@@ -76,6 +76,16 @@ export interface DebateStore {
    */
   listDebatePage?(email: string, page: { cursor?: string; limit: number }): Promise<DebateHistoryPage>
   /**
+   * One of the user's saved debates by id, or `null` when the user has no
+   * debate with that id (never saved, removed, or someone else's). Same
+   * ownership rule as `deleteDebate`: the in-memory store checks `email`, a
+   * host store scoped to one user checks its own owner. Lets
+   * `GET /vsbot/history?id=` open a `?debate=` link to a round older than the
+   * pages Debate History loads on its own. Not part of the Go port, and
+   * optional: without it (the guest store) the lookup answers 404.
+   */
+  getOwnDebate?(id: string, email: string): Promise<DebateVsBotRecord | null>
+  /**
    * Remove one of the user's saved debates for good. Resolves `true` when a
    * debate was removed, `false` when the user has no debate with that id
    * (never saved, already removed, or someone else's). Implementations must
@@ -190,6 +200,10 @@ export function createInMemoryDebateStore(): DebateStore {
       return older.length > page.length && last
         ? { debates: page, nextCursor: `${last.createdAt}|${last.id}` }
         : { debates: page }
+    },
+    async getOwnDebate(id, email) {
+      const debate = debates.get(id)
+      return debate && debate.email === email ? debate : null
     },
     async deleteDebate(id, email) {
       const debate = debates.get(id)
