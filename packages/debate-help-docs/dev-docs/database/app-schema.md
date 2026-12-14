@@ -155,7 +155,12 @@ reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
 <round> · <side> vs <opponent>`, a dictionary word its `word`, an
 opponent team profile `<team> · <wins>-<losses>`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
-their own argument or note before the topic; search scans the newest
+their own argument or note before the topic. Video Favorites and Hidden
+Videos (`VIDEO_TITLED_COLLECTIONS`, records that hold only a `videoId`) are
+titled by that video's `videos.title`, looked up once per page from the corpus
+database (`createVideoTitleLookup`, one `json_each` statement; a failed read or
+a video the library doesn't hold falls back to `<tool label> · <client_id>`),
+so search matches the video title too; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
@@ -185,9 +190,9 @@ or one with control characters opens the tool page. A pre-round briefing
 with the same id checks. Known gaps: every other collection's records link
 to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have no title field and no builder
-lists them by id — notably video favorites, hidden videos and video flow
-charts (they store only a `videoId`; a title needs a lookup in the video
-index), and records keyed only by a round, judge or day id (practice
+lists them by id — notably video flow charts (they store only a
+`videoId`), a favourite or hidden video the `videos` table doesn't hold (the
+JSON-backed library isn't read), and records keyed only by a round, judge or day id (practice
 rounds, flow summaries, argument trees, judge profiles, award
 announcements). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in

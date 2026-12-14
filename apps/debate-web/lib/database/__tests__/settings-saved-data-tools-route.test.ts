@@ -50,6 +50,13 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     for (const collection of ["docs", "learnDecks", "debateVideoWatchHistory", "nope"]) expect((await get(collection)).status).toBe(404);
   });
 
+  it("titles a favourite video by its title from the video library", async () => {
+    await db.insert(schema.videos).values({ videoId: "dQw4w9WgXcQ", source: "round", title: "2024 TOC Finals" });
+    await db.insert(schema.savedToolRecords).values({ userId: "user-1", collection: "debateVideosFavorites", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ videoId: "dQw4w9WgXcQ" }) });
+    const body = await (await get("debateVideosFavorites")).json();
+    expect(body.items.map((item: { title: string; href: string }) => [item.title, item.href])).toEqual([["2024 TOC Finals", "/videos/watch/dQw4w9WgXcQ"]]);
+  });
+
   it("rejects a signed-out caller", async () => {
     signedInAs = null;
     expect((await get("judgeProfiles")).status).toBe(401);

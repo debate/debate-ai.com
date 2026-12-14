@@ -13,13 +13,13 @@
  * @module lib/saved-data/saved-tool-record-items
  */
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
 import type { getDBFromContext } from "@/lib/database/context";
-import { savedToolRecords } from "../database/schema";
+import { savedToolRecords, videos } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
 import { MAX_ITEMS, type SavedItemExport, type SavedItemsPage } from "./saved-data-items";
 import { SQL_TOOL_SEARCH_SCAN_MAX, SQL_TOOL_TITLE_MAX } from "./saved-sql-tool-items";
@@ -194,6 +194,59 @@ export const VIDEO_RECORD_COLLECTIONS: ReadonlySet<string> = new Set([
   "videoFlowCharts",
 ]);
 
+/**
+ * Collections whose records store nothing but a `videoId` (and a timestamp):
+ * a favourite `{ videoId, savedAt }` and a hidden video `{ videoId, hiddenAt }`
+ * (`@debate-ai/videos` `state/videoLibrary.ts`). Their Manage rows are titled
+ * by the video's title from the `videos` table ({@link VideoTitleLookup}).
+ */
+export const VIDEO_TITLED_COLLECTIONS: ReadonlySet<string> = new Set(["debateVideosFavorites", "debateVideosHidden"]);
+
+/** Video titles by YouTube id; ids the library doesn't hold are simply absent. */
+export type VideoTitleLookup = (videoIds: readonly string[]) => Promise<ReadonlyMap<string, string>>;
+
+/**
+ * The video a {@link VIDEO_TITLED_COLLECTIONS} record names — its `videoId`,
+ * else the row's client id (both collections are keyed by it) — or `null`
+ * when neither is a well-formed YouTube id.
+ */
+function recordVideoId(rawData: string, clientId: string): string | null {
+  const data = parseObject(rawData);
+  const fromData = typeof data.videoId === "string" ? data.videoId.trim() : "";
+  const videoId = fromData || clientId.trim();
+  return VIDEO_ID.test(videoId) ? videoId : null;
+}
+
+/**
+ * A {@link VideoTitleLookup} over the `videos` table of `db` (the corpus
+ * database, `getCorpusDBFromContext`). One statement per call: the ids go in
+ * as a single JSON parameter (`json_each`), so a 2,000-record search scan
+ * never hits D1's 100-parameter limit. Ids are de-duplicated and only
+ * well-formed YouTube ids are asked for. Any failure (no `videos` table, a
+ * read error) answers an empty map, so Manage falls back to `<label> · <id>`
+ * rather than failing the whole list.
+ */
+export function createVideoTitleLookup(db: AccountDB): VideoTitleLookup {
+  return async (videoIds) => {
+    const ids = [...new Set(videoIds.filter((id) => VIDEO_ID.test(id)))];
+    const titles = new Map<string, string>();
+    if (ids.length === 0) return titles;
+    try {
+      const rows: Array<{ videoId: string; title: string }> = await db
+        .select({ videoId: videos.videoId, title: videos.title })
+        .from(videos)
+        .where(sql`${videos.videoId} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`);
+      for (const row of rows) {
+        const title = plain(row.title);
+        if (title) titles.set(String(row.videoId), title);
+      }
+    } catch {
+      titles.clear();
+    }
+    return titles;
+  };
+}
+
 const parseObject = (raw: string): Record<string, unknown> => {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -361,7 +414,10 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
  * ({@link toolRecordItemHref}), or has no link when that page is gone —
  * {@link UNLINKED_TOOL_COLLECTIONS}. A non-blank `query` keeps only
  * records whose title contains it; titles are read from JSON, so a search
- * scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX} records. Returns `null`
+ * scans the newest {@link SQL_TOOL_SEARCH_SCAN_MAX} records. A favourite or
+ * hidden video ({@link VIDEO_TITLED_COLLECTIONS}) is titled by its video's
+ * title when `lookupVideoTitles` knows it (one lookup per page or scan, so a
+ * search matches the video title too), else as any other record. Returns `null`
  * for a collection not in the catalog, or one in
  * {@link UNLISTED_TOOL_COLLECTIONS}. Another user's records are never read.
  */
@@ -372,6 +428,7 @@ export async function listOwnToolRecordItemsPage(
   limit = MAX_ITEMS,
   offset = 0,
   query = "",
+  lookupVideoTitles?: VideoTitleLookup,
 ): Promise<SavedItemsPage | null> {
   const meta = findListableToolCollection(collection);
   if (!meta) return null;
@@ -385,10 +442,15 @@ export async function listOwnToolRecordItemsPage(
     ? await base.limit(SQL_TOOL_SEARCH_SCAN_MAX)
     : await base.limit(limit + 1).offset(offset);
   const unlinked = UNLINKED_TOOL_COLLECTIONS.has(collection);
+  const videoIdOf = (row: { data: string; clientId: string }) => recordVideoId(String(row.data ?? ""), String(row.clientId ?? ""));
+  const videoTitles =
+    lookupVideoTitles && VIDEO_TITLED_COLLECTIONS.has(collection)
+      ? await lookupVideoTitles(rows.map(videoIdOf).filter((id): id is string => id !== null))
+      : new Map<string, string>();
   const items = rows
     .map((row) => ({
       id: Number(row.id),
-      title: toolRecordItemTitle(meta.label, String(row.data ?? ""), String(row.clientId ?? ""), collection),
+      title: titleFromVideo(videoTitles, videoIdOf(row)) ?? toolRecordItemTitle(meta.label, String(row.data ?? ""), String(row.clientId ?? ""), collection),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
       href: unlinked ? null : toolRecordItemHref(collection, meta.href, String(row.data ?? ""), String(row.clientId ?? "")),
     }))
@@ -396,6 +458,12 @@ export async function listOwnToolRecordItemsPage(
   const window = q ? items.slice(offset, offset + limit + 1) : items;
   return { items: window.slice(0, limit), hasMore: window.length > limit, deletable: false };
 }
+
+/** The looked-up title of `videoId`, clipped, or `null` when there is none. */
+const titleFromVideo = (titles: ReadonlyMap<string, string>, videoId: string | null): string | null => {
+  const title = videoId === null ? "" : (titles.get(videoId) ?? "");
+  return title ? clip(title) : null;
+};
 
 const parseRecord = (raw: string): unknown => {
   try {
