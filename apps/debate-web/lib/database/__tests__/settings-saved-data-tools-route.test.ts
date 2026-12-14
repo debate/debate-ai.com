@@ -39,8 +39,8 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const rows = await db
       .insert(schema.savedToolRecords)
       .values([
-        { userId: "user-1", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "Mine", roundsJudged: 3 }) },
-        { userId: "user-2", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "Theirs" }) },
+        { userId: "user-1", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "j1", roundsJudged: 3 }) },
+        { userId: "user-2", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
       ])
       .returning({ id: schema.savedToolRecords.id });
     [mineId, theirsId] = rows.map((r) => r.id);
@@ -48,6 +48,13 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
 
   it("404s a collection that isn't listable tool data", async () => {
     for (const collection of ["docs", "learnDecks", "debateVideoWatchHistory", "nope"]) expect((await get(collection)).status).toBe(404);
+  });
+
+  it("titles a favourite video by its title from the video library", async () => {
+    await db.insert(schema.videos).values({ videoId: "dQw4w9WgXcQ", source: "round", title: "2024 TOC Finals" });
+    await db.insert(schema.savedToolRecords).values({ userId: "user-1", collection: "debateVideosFavorites", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ videoId: "dQw4w9WgXcQ" }) });
+    const body = await (await get("debateVideosFavorites")).json();
+    expect(body.items.map((item: { title: string; href: string }) => [item.title, item.href])).toEqual([["2024 TOC Finals", "/videos/watch/dQw4w9WgXcQ"]]);
   });
 
   it("rejects a signed-out caller", async () => {
@@ -63,7 +70,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const res = await get("judgeProfiles");
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "Mine · 3 rounds", href: "/research" }] });
+    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "j1 · 3 rounds", href: "/research" }] });
     expect(JSON.stringify(body)).not.toContain("Theirs");
   });
 
@@ -71,7 +78,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const res = await get("judgeProfiles", `?id=${mineId}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="toolRecords-judgeprofiles-${mineId}.json"`);
-    expect((await res.json()).toolRecords.judgeProfiles).toEqual([{ judgeId: "Mine", roundsJudged: 3 }]);
+    expect((await res.json()).toolRecords.judgeProfiles).toEqual([{ judgeId: "j1", roundsJudged: 3 }]);
     expect((await get("judgeProfiles", `?id=${theirsId}`)).status).toBe(404);
     expect((await get("judgeProfiles", "?id=abc")).status).toBe(400);
   });
