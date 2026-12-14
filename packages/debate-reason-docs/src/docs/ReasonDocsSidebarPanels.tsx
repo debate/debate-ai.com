@@ -64,7 +64,6 @@ import {
   Loader2,
   Sparkles,
   Upload,
-  X,
 } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -90,6 +89,7 @@ import { SellFileDialog } from "../market/SellFileDialog"
 import { FileMetadataNote } from "./metadata/FileMetadataNote"
 import { useReasonSession } from "../session"
 import { FileManagerDialog } from "./file-manager/FileManagerDialog"
+import { FileNotices, SaveRefusalLine } from "./file-manager/FileNotices"
 import { FileTree } from "./file-manager/FileTree"
 import { LocalFolderTree } from "./local-folders/LocalFolderTree"
 import { useLocalFolders } from "./local-folders/use-local-folders"
@@ -99,7 +99,6 @@ import { NewTopicFolderDialog, OrganizeTopicsDialog, type OrganizeState } from "
 import type { TopicStarterChange } from "../lib/topic-starters/changes"
 import { filterItemsByTopic } from "../lib/topic-starters/topic-scope"
 import { DEFAULT_TOPIC_CODE } from "../lib/reason-docs/topic-doc-paths"
-import { unsavedCopyLabel } from "../lib/reason-docs/save-refusal"
 import { usePersonalUsername } from "./use-personal-username"
 import { useReasonDocs } from "./ReasonDocsProvider"
 
@@ -1122,31 +1121,13 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
                 </ul>
               )}
               {downloadError && <p className="shrink-0 px-3 pb-2 text-xs text-destructive">{downloadError}</p>}
-              {saveRefusal && (
-                <div role="alert" className="flex shrink-0 items-start gap-1 px-3 pb-2 text-xs text-destructive">
-                  <div className="min-w-0 flex-1">
-                    <p>{saveRefusal}</p>
-                    {unsavedCopies.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={downloadUnsaved}
-                        className="mt-1 inline-flex items-center gap-1 rounded font-medium underline underline-offset-2 hover:no-underline"
-                      >
-                        <Download className="size-3" aria-hidden />
-                        {unsavedCopyLabel(unsavedCopies.length)}
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={dismissSaveRefusal}
-                    aria-label="Dismiss"
-                    className="shrink-0 rounded p-0.5 hover:bg-destructive/10"
-                  >
-                    <X className="size-3" aria-hidden />
-                  </button>
-                </div>
-              )}
+              <SaveRefusalLine
+                message={saveRefusal}
+                unsavedCopyCount={unsavedCopies.length}
+                onDownloadUnsaved={downloadUnsaved}
+                onDismiss={dismissSaveRefusal}
+                className="px-3 pb-2"
+              />
             </>
           )}
         </SidebarSection>
@@ -1195,6 +1176,16 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
         onDownloadTopic={downloadTopicFile}
         onSaveTopicCopy={(item, parentId) => saveTopicCopy(item, parentId)}
         onPublish={publishFile}
+        notice={
+          <FileNotices
+            importErrors={importErrors}
+            downloadErrors={[downloadError, topicDownloadError]}
+            saveRefusal={saveRefusal}
+            unsavedCopyCount={unsavedCopies.length}
+            onDownloadUnsaved={downloadUnsaved}
+            onDismiss={dismissSaveRefusal}
+          />
+        }
       />
       <SellFileDialog documentId={sellingId} onClose={() => setSellingId(null)} />
       <NewTopicFolderDialog

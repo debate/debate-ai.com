@@ -214,4 +214,22 @@ describe("FileManagerDialog", () => {
     })
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
+
+  it("shows its notice above the widget while open, and nothing when closed", async () => {
+    const h = handlers()
+    const notice = <p data-testid="notice">That move wasn&apos;t saved.</p>
+    const { rerender } = mount(
+      <FileManagerDialog open={false} onOpenChange={vi.fn()} documents={DOCS} topics={[]} notice={notice} {...h} />,
+    )
+    expect(document.querySelector("[data-testid=notice]")).toBeNull()
+    rerender(<FileManagerDialog open onOpenChange={vi.fn()} documents={DOCS} topics={[]} notice={notice} {...h} />)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await flush()
+    const shown = document.querySelector("[data-testid=notice]")
+    expect(shown?.textContent).toBe("That move wasn't saved.")
+    const widget = document.querySelector("[data-testid=svar]")!
+    expect(shown!.compareDocumentPosition(widget) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
