@@ -17,6 +17,8 @@ export { FileInviteEmail } from "./templates/FileInviteEmail";
 export type { FileInviteEmailProps } from "./templates/FileInviteEmail";
 export { RoundInviteEmail, roundInviteLabel } from "./templates/RoundInviteEmail";
 export type { RoundInviteEmailProps } from "./templates/RoundInviteEmail";
+export { TeammateInviteEmail, teammateInviteSubject } from "./templates/TeammateInviteEmail";
+export type { TeammateInviteEmailProps } from "./templates/TeammateInviteEmail";
 export { CoachFeaturesEmail } from "./templates/CoachFeaturesEmail";
 export type { CoachFeaturesEmailProps } from "./templates/CoachFeaturesEmail";
 export { DigestEmail, digestSubject, digestToolFeatures } from "./templates/DigestEmail";

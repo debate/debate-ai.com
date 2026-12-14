@@ -44,7 +44,12 @@ const PLAN_CARDS: readonly PlanCard[] = [
     amountCents: PLANS.find((plan) => plan.id === "research-team")!.amount,
     blurb: "Coach a squad with higher AI limits.",
     icon: Users,
-    highlights: describeLimits(TIER_LIMITS["research-team"]).slice(0, 4),
+    // AI headroom plus the coaching lines from `describeLimits` (team lines
+    // start after the five shared usage rows).
+    highlights: (() => {
+      const lines = describeLimits(TIER_LIMITS["research-team"])
+      return [lines[0], lines[3], ...lines.slice(5)]
+    })(),
   },
 ]
 

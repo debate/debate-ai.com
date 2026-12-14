@@ -1,5 +1,5 @@
 /**
- * Features Help Guide catalog: nav groups, Built-with chips, related cards.
+ * Features Help Guide catalog: nav groups and Built-with chips.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -11,7 +11,6 @@ import {
   featureDocsUrl,
   getFeatureCatalogEntry,
   isFeaturesDocsSlug,
-  relatedFeatureEntries,
 } from '../lib/fumadocs/features-catalog'
 
 const META = path.join(import.meta.dirname, '../content/docs/features/meta.json')
@@ -23,8 +22,14 @@ describe('features catalog', () => {
       expect(FEATURE_NAV_GROUPS).toContain(entry.group)
       expect(entry.title.length).toBeGreaterThan(0)
       expect(entry.description.length).toBeGreaterThan(0)
-      expect(entry.builtWith.length).toBeGreaterThan(0)
+      if (entry.slug === 'index') {
+        // Docs top page: no Built with chrome / Debate AI link.
+        expect(entry.builtWith).toEqual([])
+      } else {
+        expect(entry.builtWith.length).toBeGreaterThan(0)
+      }
     }
+    expect(getFeatureCatalogEntry('index')?.builtWith).toEqual([])
     expect(getFeatureCatalogEntry('plugin-tools')?.builtWith.map((c) => c.label)).toEqual(
       expect.arrayContaining(['REST API', 'MCP', 'Debate Editor']),
     )
@@ -40,12 +45,6 @@ describe('features catalog', () => {
     )
     expect(featureDocsUrl('plugin-tools')).toBe('/docs/features/plugin-tools')
     expect(featureDocsUrl('index')).toBe('/docs/features')
-  })
-
-  it('returns related guides without the current page', () => {
-    const related = relatedFeatureEntries('plugin-tools')
-    expect(related.map((r) => r.slug)).toEqual(['app-ui', 'research', 'team-collaboration'])
-    expect(related.every((r) => r.slug !== 'plugin-tools')).toBe(true)
   })
 
   it('keeps meta.json groups aligned with the catalog order', () => {

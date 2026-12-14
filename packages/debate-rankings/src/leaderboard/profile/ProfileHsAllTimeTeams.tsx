@@ -4,11 +4,10 @@
  * Forum as a modal, one tab per event, top 100 each, the high school
  * counterpart of the college Greatest of All Time list. Teams score their
  * TOC, NDCA, Barkley Forum, Cal Invitational, Harvard and Glenbrooks finishes
- * plus each debater's own college NDT championship/finish points in full
- * ({@link buildHsAllTimeTeams}); on Policy and Public Forum pairs, when either
- * partner has those college points both partners are credited with them. The
- * lists open from the bundled high school results at once and add the college
- * records when the NDT history has loaded.
+ * plus each debater's own college NDT championship/finish points (or ~1 pt
+ * for college participation with little/no NDT), never a partner's credit
+ * ({@link buildHsAllTimeTeams}). The lists open from the bundled high school
+ * results at once and add the college records when the NDT history has loaded.
  * This school's teams are highlighted, its best team in the open event is
  * pinned under the list when it ranks below 100, and the modal opens on the
  * event where this school ranks best. Every team name, in every row, links to
@@ -49,9 +48,10 @@ function years(team: HsAllTimeTeam): string {
   return team.firstYear === team.lastYear ? String(team.firstYear) : `${team.firstYear}–${team.lastYear}`
 }
 
-/** A college debater's note as the college line reads: `12 NDT pts` (shared partner lines use the same wording). */
+/** A college debater's note as the college line reads: `12 NDT pts`, or `1 pt` for participation-only. */
 export function collegeNote(college: HsAllTimeCollege): string {
-  return `${college.collegePoints} NDT pts`
+  if (college.collegePoints > 0) return `${college.collegePoints} NDT pts`
+  return `${college.participationPoints} ${college.participationPoints === 1 ? "pt" : "pts"}`
 }
 
 const TOURNAMENT_LABEL: Record<string, string> = {
@@ -157,17 +157,17 @@ export function HsAllTimeTeamsRankings({
             Greatest of all time · high school{controlledEvent ? ` ${controlledEvent}` : ""}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard and Glenbrooks finishes at{" "}
-            {HS_ALL_TIME_MULTIPLIER}× the high school points (champion {p.Champion}, finalist {p.Finalist}, semifinalist{" "}
-            {p.Semifinalist}, top speaker {p["Top speaker"]}), and {NDT_PRE_ERA_MULTIPLIER}× before{" "}
-            {NDT_ERA_CUTOFF_YEAR}, so college NDT careers count for more than high school nationals.
-            College credit is real NDT championship and finish points
+            Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard, Glenbrooks and college
+            NDT titles score about evenly. High school finishes at {HS_ALL_TIME_MULTIPLIER}× the high school points
+            (champion {p.Champion} → {p.Champion * HS_ALL_TIME_MULTIPLIER}, finalist {p.Finalist} →{" "}
+            {p.Finalist * HS_ALL_TIME_MULTIPLIER}, semifinalist {p.Semifinalist} → {p.Semifinalist * HS_ALL_TIME_MULTIPLIER},
+            top speaker {p["Top speaker"]} → {p["Top speaker"] * HS_ALL_TIME_MULTIPLIER}), and {NDT_PRE_ERA_MULTIPLIER}×
+            before {NDT_ERA_CUTOFF_YEAR}. College credit is each debater&apos;s own NDT championship and finish points
             {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`} (an NDT
-            title is 30, ahead of a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}), attributed to each
-            debater by name. On Policy and Public Forum pairs, when either partner has college NDT points
-            both partners get those points on the team
+            title is 30, matching a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}), or about 1 pt when they
+            debated in college with little/no NDT finish — never a partner&apos;s points copied onto the other
             {collegeLoaded ? "" : " (loading college records…)"}
-            . A debater's third and later partnerships fold into their top two.
+            . A debater&apos;s third and later partnerships fold into their top two.
             {schoolKey ? " This school's teams are highlighted." : ""}
           </p>
         </div>
