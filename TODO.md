@@ -8,7 +8,7 @@ should open it once it does arrive. Same shape as #2936 for playlists. No produc
 merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin,
 footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **A linked quick card that arrives late still opens** (branch `claude/gifted-babbage-z9ay87`, started 2026-12-14)
+- [ ] **A linked quick card that arrives late still opens** (branch `claude/gifted-babbage-z9ay87`, PR #2941, started 2026-12-14)
       - Goal: after `?quickCard=<id>` posted "Quick card not found", the card arriving in this tab's library (another
         tab's save, an Electron host change, a sync conflict adoption) opens Quick Cards with it selected and clears
         the notice — as long as the user hasn't dismissed that notice.
@@ -27,7 +27,7 @@ footer, Research Team copy, rankings, signup, the Features doc and sidebar label
             paragraph; quick-card Known gap replaced, deck/flashcard gaps reworded).
       - [x] `bun run typecheck` (35/35), `bun run build` (4/4) pass; `bun run coverage`: 32079 passed, 0 failed
             (2475 files passed, 4 skipped). `sync-upstream.mjs --check` ok. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2941).
       - Follow-up: the same late-arrival open for `?flashcardDeck=` and `?flashcard=` (Known gaps in the same doc).
 
 # Account data & tool integration (scheduled run, 2026-12-14 d, File manager explains refused moves)
