@@ -178,8 +178,22 @@ another device opens once the sign-in merge brings it here. The public page
 (`toolRecordItemHref` in the app's `lib/saved-data/saved-tool-record-items.ts`). Tests:
 `test/playlist-from-query.test.tsx` and the app's `saved-tool-record-items.test.ts`.
 
-Known gaps: an id that never arrives (a deleted playlist, a link from another account) leaves the
-parameter in the URL with no message.
+An id that never arrives (a deleted playlist, a link from another account) is given up on once
+the shared tool-record sync has pulled both `debateVideoPlaylists` and
+`debateVideoFollowedChannels`: `LecturesPage` reads `useToolRecordPullStatus(VIDEO_PLAYLISTS_KEY,
+VIDEO_FOLLOWED_CHANNELS_KEY)` (`src/hooks/useToolRecordPullStatus.ts`, a copy of the round
+package's hook folded over several collections by `combineToolRecordPullStatuses`) and passes it
+as `pullStatus`. While it is `"pending"` the hook waits as before and reports `pendingId`; after
+that it reports `missingId` (and `missingChecked`, whether the account was actually read) and
+writes the shown playlist back into `?playlist=`. `PlaylistLinkNote`
+(`src/components/videos/playlists/PlaylistLinkNote.tsx`) renders a `role="status"` line above the
+playlist manager — "looking…", then "isn't on this device or in your account" or "your account
+couldn't be checked" — with **Dismiss**. Picking another playlist or a later link that opens also
+clears it. Without `pullStatus` the hook waits indefinitely, as it used to.
+
+Known gaps: outside the app shell (no sync provider) the pull reads `"unchecked"`, so an unknown id
+is given up on at once; a playlist that arrives after the give-up (another tab's later change)
+isn't opened — follow the link again.
 
 ## The shared playlist page
 
