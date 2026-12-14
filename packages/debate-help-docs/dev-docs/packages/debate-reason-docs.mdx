@@ -84,9 +84,18 @@ line, doesn't say a change was lost — nothing was edited. Any other failure
 "opening a file known only from the My Files index" block of
 `test/docs/ReasonDocsProvider.test.tsx` and `save-refusal.test.ts`.
 
-Known gaps: rows already orphaned before this check are not repaired. The
-refusal line lives in the sidebar, so a move refused from the File manager
-dialog is undone in the dialog but explained only once it is closed. A file
+The refusal line is `SaveRefusalLine` (`src/docs/file-manager/FileNotices.tsx`).
+The File manager dialog covers the sidebar, so `FileManagerDialog` takes a
+`notice` that it renders between its title and the widget, and the sidebar
+passes `FileNotices` there: the upload failures, the files and Topic Starters
+download errors (blank ones skipped) and the same refusal line, with its
+unsaved-copy download and Dismiss wired to the provider. A move refused from
+the dialog is therefore undone and explained in the dialog; the sidebar keeps
+its own lines under each tree. Tests: `test/docs/file-notices.test.tsx`, the
+`FileManagerDialog` block of `file-manager-view.test.tsx` and the File manager
+cases in `sidebar-panels.test.tsx`.
+
+Known gaps: rows already orphaned before this check are not repaired. A file
 deleted elsewhere that this device already has content for (loaded in the
 tree, or copied to IndexedDB) still only leaves the tree when this tab next
 saves it or on the next reload; reading it sends no request. The unsaved copy
