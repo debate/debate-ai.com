@@ -9,7 +9,7 @@ summaries, #2957 judge profiles and #2958 practice rounds were open at the start
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles an argument tree by its round and first argument** (branch `claude/gifted-babbage-1hre3p`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles an argument tree by its round and first argument** (branch `claude/gifted-babbage-1hre3p`, PR #2959, started 2026-12-14)
       - Goal: an Argument Tree Outline row in Manage reads like the outline card ("Round 12") plus what was argued.
       - Scope: `RECORD_TITLE_BUILDERS.argumentTrees` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its tests, and the dev-docs `database/app-schema.md` Known gap.
@@ -24,7 +24,7 @@ summaries, #2957 judge profiles and #2958 practice rounds were open at the start
       - [x] Docs: `app-schema.md` lists the new title and drops argument trees from the "lists them by id" gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32190 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2959).
 
 ## Completed
 
