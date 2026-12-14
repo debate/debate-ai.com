@@ -1,3 +1,34 @@
+# Account data & tool integration (scheduled run, 2026-12-14 g, Debate History links to older rounds)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-round-practice-ai.mdx` (Paging Debate History): "A `?debate=` deep link to a
+round older than the first page doesn't expand it until that page is loaded." Settings → Saved data links every saved
+Practice vs AI round (`practice_vs_ai_debates`) there, so a link to round #51 or older landed on a list without it and
+said nothing. No product call. (Tracker sync: #2942 has merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934,
+#2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, the Features
+doc and sidebar labels, none of these files.)
+
+- [ ] **Debate History links find rounds past the first page** (branch `claude/gifted-babbage-mb82bo`, PR #2944, started 2026-12-14)
+      - Goal: `/practice/versus-ai?debate=<id>` for a round not on the first page of 50 loads older pages on its own
+        until the round turns up, then expands and scrolls to it; when it can't, a status line says why.
+      - Scope: `packages/debate-round-practice-ai` — `ui/history-link.ts` (`debateLinkLookup`,
+        `DEBATE_LINK_MAX_OLDER_PAGES` = 10), `ui/DebateHistory.tsx` (`loadOlder({ forLink })`, link search effect,
+        in-flight ref, `debate-history-link-status` line).
+      - Non-goals: a server-side "one round by id" lookup or search; changing the page size; the Saved data links.
+      - [x] Acceptance: a linked round on page 3 is fetched (cursors c1, c2) and expanded with no status line left;
+            a link found on the first page fetches nothing more; every page loaded without it says "isn't in your
+            account"; after 10 older pages it stops and points to Load older rounds; a failed page stops the search
+            and says so, with the error under the button; link-driven pages aren't announced as manual loads.
+      - [x] Tests: `test/history-link.test.ts` (5 `debateLinkLookup` cases); `test/debate-history.test.tsx` (5 deep-link
+            cases).
+      - [x] Docs: `features/rounds.mdx` (Reach every round bullet); dev-docs `packages/debate-round-practice-ai.mdx`
+            (Paging bullet; Known gap narrowed to rounds past the ~550 newest and the missing by-id lookup).
+      - [x] `bun run typecheck` (35/35, after `git submodule update --init`) passes; `bun run coverage`: 32099 passed,
+            0 failed (2476 files passed, 4 skipped); `bun run build` (4/4) passes. No lint script.
+      - [ ] PR review (PR #2944).
+      - Follow-up (not started): a `GET /vsbot/history?id=` single-round lookup so a link to a very old round opens
+        without paging through the list.
+
 # Account data & tool integration (scheduled run, 2026-12-14 f, deck and flashcard links that arrive late)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -9,7 +40,7 @@ notices say the item may "not [be] synced here yet", and both links give up on t
 homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none
 of these files.)
 
-- [ ] **Linked flashcard decks and flashcards that arrive late still open** (branch `claude/gifted-babbage-hf3ats`, PR #2942, started 2026-12-14)
+- [x] **Linked flashcard decks and flashcards that arrive late still open** (branch `claude/gifted-babbage-hf3ats`, PR #2942, started 2026-12-14, merged 2026-12-14)
       - Goal: after `?flashcardDeck=<id>` or `?flashcard=<id>` posted its "not found" notice, the item arriving in
         this window's Learn store (the account merge finishing after the 15 s wait, another window's change) opens
         Decks / Manage flashcards on it and clears the notice — as long as the user hasn't dismissed that notice.
@@ -28,7 +59,7 @@ of these files.)
             (shared helper, two behaviour paragraphs, both Known gaps narrowed to the boot/reload limits).
       - [x] `bun run typecheck` (35/35) passes; `sync-upstream.mjs --check` ok. No lint script.
       - [x] `bun run coverage`: 32089 passed, 0 failed (2476 files passed, 4 skipped); `bun run build` (4/4) passes.
-      - [ ] PR review (PR #2942).
+      - [x] PR review (PR #2942, merged 2026-12-14).
 
 # Account data & tool integration (scheduled run, 2026-12-14 e, quick card that arrives after the link)
 

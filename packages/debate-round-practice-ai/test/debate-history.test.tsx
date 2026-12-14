@@ -51,6 +51,80 @@ describe("DebateHistory deep link", () => {
     mounted = await mount(<DebateHistory onBack={() => {}} />);
     expect(mounted.container.textContent).not.toContain("opening for Tariffs");
   });
+
+  const linkStatus = (m: Mounted) =>
+    m.container.querySelector('[data-testid="debate-history-link-status"]')?.textContent ?? null;
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await act(async () => {});
+  };
+
+  it("loads older pages on its own until the linked round turns up, then expands it", async () => {
+    client.listDebateHistoryPage
+      .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
+      .mockResolvedValueOnce({ debates: [record("8", "Middle")], nextCursor: "c2" })
+      .mockResolvedValueOnce({ debates: [record("7", "Linked")], nextCursor: "c3" });
+    mounted = await mount(<DebateHistory onBack={() => {}} apiBaseUrl="/api/x" initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage.mock.calls).toEqual([
+      [{}, { baseUrl: "/api/x" }],
+      [{ cursor: "c1" }, { baseUrl: "/api/x" }],
+      [{ cursor: "c2" }, { baseUrl: "/api/x" }],
+    ]);
+    expect(mounted.container.textContent).toContain("opening for Linked");
+    expect(mounted.container.textContent).not.toContain("opening for Newest");
+    expect(linkStatus(mounted)).toBeNull();
+    // Pages the link search loaded aren't announced as manual loads.
+    expect(mounted.container.querySelector('[data-testid="debate-history-removed"]')?.textContent).toBe("");
+  });
+
+  it("says the linked round isn't in the account once every page is loaded", async () => {
+    client.listDebateHistoryPage
+      .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
+      .mockResolvedValueOnce({ debates: [record("8", "Oldest")] });
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(2);
+    expect(linkStatus(mounted)).toBe("The linked round isn't in your account. It may have been removed.");
+  });
+
+  it("does not fetch more when the linked round is on the first page", async () => {
+    client.listDebateHistoryPage.mockResolvedValueOnce({ debates: [record("7", "Linked")], nextCursor: "c1" });
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(1);
+    expect(linkStatus(mounted)).toBeNull();
+  });
+
+  it("stops after the page budget and leaves Load older rounds to the user", async () => {
+    let page = 0;
+    client.listDebateHistoryPage.mockImplementation(async () => {
+      page += 1;
+      return { debates: [record(`r${page}`, `Round ${page}`)], nextCursor: `c${page}` };
+    });
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    // The first page plus DEBATE_LINK_MAX_OLDER_PAGES (10) older ones.
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(11);
+    expect(linkStatus(mounted)).toBe(
+      "The linked round isn't in your newest 11 rounds. Use Load older rounds below to keep looking.",
+    );
+    expect(mounted.container.querySelector('[data-testid="debate-history-load-older"] button')).not.toBeNull();
+  });
+
+  it("stops on a failed page and says so", async () => {
+    client.listDebateHistoryPage
+      .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
+      .mockRejectedValueOnce(new Error("Failed to load debate history: out of date"));
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(2);
+    expect(linkStatus(mounted)).toBe(
+      "Couldn't finish looking for the linked round. Use Load older rounds below to try again.",
+    );
+    expect(mounted.container.querySelector('[data-testid="debate-history-load-older"] [role="alert"]')?.textContent).toBe(
+      "Failed to load debate history: out of date",
+    );
+  });
 });
 
 describe("DebateHistory fallacy hints summary", () => {
