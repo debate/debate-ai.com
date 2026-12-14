@@ -1,3 +1,37 @@
+# Account data & tool integration (scheduled run, 2026-12-14 i, rebuttal drill links past the newest 300)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-practice-drills.mdx` (Rebuttal Playlists deep links): "The board reads at
+most the viewer's newest 300 drills (`DRILL_LIMIT`); a link to an older one shows the 'isn't on your board' note."
+Settings → Saved data → Rebuttal drills links every `rebuttal_drills` row the user is in, so those links told a user
+their own drill wasn't theirs. `GET /api/rebuttal-drills/<id>` already answers one drill to its debaters, so this is
+client-only. No product call. (Tracker sync: #2947 has merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934,
+#2935, #2937, #2938, #2943, #2945, #2946, #2948 touch the homepage, NSDA topics admin, footer, Research Team copy,
+rankings, signup, help-doc pages, sidebar spacing and theme colors, none of these files.)
+
+- [ ] **Rebuttal drill links open drills older than the board's newest 300** (branch `claude/gifted-babbage-31qyr0`, PR #2949, started 2026-12-14)
+      - Goal: `?rebuttalDrill=<id>` for the viewer's drill that the board's 300-drill read leaves out looks it up by
+        id once, lists it last in Your drills, outlined and scrolled to; a drill that isn't theirs keeps the note.
+      - Scope: `packages/debate-practice-drills` — `rebuttal-playlists/client.ts` (`fetchRebuttalDrill`),
+        `rebuttal-playlists/ui/RebuttalPlaylistsPanel.tsx` (`loadDrill` prop, one lookup per linked id,
+        `useLinkedItem` `settled` while it runs, `rebuttal-drill-link-status` lines).
+      - Non-goals: raising `DRILL_LIMIT` or paging the board; counting the looked-up drill toward progress or XP; the
+        same lookup for Online Challenges (`CHALLENGE_LIMIT` 200) — follow-up below.
+      - [x] Acceptance: a link to a drill the board lacks calls the lookup once and lists the drill last, outlined and
+            scrolled to, with no status line and no XP paid for it; no lookup when the board holds it, without a
+            link, signed out or on a board error; "Looking for…" while it runs; 404 / wrong id → "isn't on your
+            board"; a thrown lookup says looking it up didn't work, with the reason.
+      - [x] Tests: `test/rebuttal-playlists/RebuttalPlaylistsPanel.deep-link.test.tsx` (7 "older than the board"
+            cases; existing cases inject `loadDrill`), `test/rebuttal-playlists/client.test.ts` (1
+            `fetchRebuttalDrill` case).
+      - [x] Docs: `features/rounds.mdx` (Rebuttal Playlists paragraph); dev-docs `packages/debate-practice-drills.mdx`
+            (one-drill lookup paragraph; Known gap narrowed to progress / Your drills counting the newest 300).
+      - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32122 passed, 0 failed (2476 files passed,
+            4 skipped); `bun run build` (4/4) passes. No lint script.
+      - [ ] PR review (PR #2949).
+      - Follow-up (not started): the same one-item lookup for Online Challenges `?challenge=` links past
+        `CHALLENGE_LIMIT` (200) — needs a `GET /api/debate-challenges/<id>` read for the challenge's players.
+
 # Account data & tool integration (scheduled run, 2026-12-14 h, look up one linked round by id)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +42,7 @@ call. (Tracker sync: #2944 has merged; open PRs #2920, #2927, #2929, #2931, #293
 #2945 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, help-doc pages and
 sidebar spacing, none of these files.)
 
-- [ ] **Debate History opens a linked round older than the pages it searches** (branch `claude/gifted-babbage-f676s0`, PR #2947, started 2026-12-14)
+- [x] **Debate History opens a linked round older than the pages it searches** (branch `claude/gifted-babbage-f676s0`, PR #2947, started 2026-12-14, merged 2026-12-14)
       - Goal: once the 10-page link search is spent, Debate History asks for the round by id and opens it at the end
         of the list; a round that isn't the user's says so.
       - Scope: `packages/debate-round-practice-ai` — `DebateStore.getOwnDebate?` (in-memory), `getHistoryDebate`
@@ -28,7 +62,7 @@ sidebar spacing, none of these files.)
             (one-round lookup bullet; Known gap narrowed to paging before the lookup).
       - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32114 passed, 0 failed (2476 files passed,
             4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review (PR #2947).
+      - [x] PR review (PR #2947, merged).
 
 # Account data & tool integration (scheduled run, 2026-12-14 g, Debate History links to older rounds)
 
