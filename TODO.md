@@ -10,7 +10,7 @@ tracker edits sit in different hunks.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a judge profile by its judge, rounds and side record** (branch `claude/gifted-babbage-jjysv6`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a judge profile by its judge, rounds and side record** (branch `claude/gifted-babbage-jjysv6`, PR #2957, started 2026-12-14)
       - Goal: a Judge Profiles row in Manage reads like the Judge Profiles roster: judge, rounds judged, Aff W-L Neg.
       - Scope: `RECORD_TITLE_BUILDERS.judgeProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its tests, and the dev-docs `database/app-schema.md` Known gap.
@@ -27,7 +27,7 @@ tracker edits sit in different hunks.)
             "lists them by id" gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run test`: 32189 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2957).
 
 ## Completed
 
