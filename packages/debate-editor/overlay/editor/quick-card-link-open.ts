@@ -19,6 +19,7 @@
  */
 
 import { readLinkedQuickCardId, searchWithoutQuickCardLink } from './quick-card-link.js';
+import { watchForLateArrival, type LateArrivalWatch } from './link-late-arrival.js';
 
 /** What {@link openLinkedQuickCard} did with a link. */
 export type QuickCardLinkOutcome = 'none' | 'opened' | 'missing';
@@ -36,15 +37,8 @@ export interface QuickCardLinkDeps {
   watch?: QuickCardLateArrivalWatch;
 }
 
-/** How {@link openLinkedQuickCard} waits for a card that wasn't there yet. */
-export interface QuickCardLateArrivalWatch {
-  /** Calls `fn` after every change to the library; returns the unsubscribe. */
-  subscribe: (fn: () => void) => () => void;
-  /** Whether the user is still waiting — the not-found notice is still up. */
-  stillWaiting: () => boolean;
-  /** Withdraws the not-found notice once the card has opened. */
-  clear: () => void;
-}
+/** How {@link openLinkedQuickCard} waits for a card that wasn't there yet (see `link-late-arrival.ts`). */
+export type QuickCardLateArrivalWatch = LateArrivalWatch;
 
 /** The notice for a linked card this device doesn't have. */
 export const MISSING_QUICK_CARD_MESSAGE =
@@ -64,40 +58,11 @@ export async function openLinkedQuickCard(id: string | null, deps: QuickCardLink
   }
   if (!deps.has(trimmed)) {
     deps.notify(MISSING_QUICK_CARD_MESSAGE);
-    if (deps.watch) watchForLateQuickCard(trimmed, deps, deps.watch);
+    if (deps.watch) watchForLateArrival(trimmed, deps.has, deps.open, deps.watch);
     return 'missing';
   }
   await deps.open(trimmed);
   return 'opened';
-}
-
-/**
- * Opens `id` the first time a library change brings it in, once, and clears
- * the not-found notice. Stops without opening as soon as a change finds the
- * notice gone (the user dismissed it and moved on).
- */
-function watchForLateQuickCard(id: string, deps: QuickCardLinkDeps, watch: QuickCardLateArrivalWatch): void {
-  let done = false;
-  let unsubscribe: (() => void) | null = null;
-  const finish = () => {
-    done = true;
-    unsubscribe?.();
-  };
-  unsubscribe = watch.subscribe(() => {
-    if (done) return;
-    if (!watch.stillWaiting()) {
-      finish();
-      return;
-    }
-    if (!deps.has(id)) return;
-    finish();
-    watch.clear();
-    void deps.open(id).catch(() => {
-      // The card is in the library; Quick Cards still lists it.
-    });
-  });
-  // A subscribe that reports synchronously may have finished already.
-  if (done) unsubscribe();
 }
 
 /**

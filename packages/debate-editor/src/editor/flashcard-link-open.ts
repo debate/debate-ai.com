@@ -5,6 +5,11 @@
  * isn't on this device — posts a notice saying so. Either way the parameter
  * is dropped from the address so a reload doesn't act on it again.
  *
+ * The notice says the card may not be synced here yet, so it keeps watching
+ * the Learn store (`link-late-arrival.ts`): if the card arrives while the
+ * notice is still up — a merge that finished after the wait gave up, another
+ * window's change — the Flashcards overlay opens on it and the notice is withdrawn.
+ *
  * Called once from the React shell's boot (`../react/singleton.ts`), beside
  * the quick-card and flashcard-deck links. The engine modules are imported
  * lazily so the shell's boot path doesn't grow, and every collaborator is
@@ -14,6 +19,7 @@
  */
 
 import { readLinkedFlashcardId, searchWithoutFlashcardLink } from './flashcard-link.js';
+import { watchForLateArrival, type LateArrivalWatch } from './link-late-arrival.js';
 
 /** What {@link openLinkedFlashcard} did with a link. */
 export type FlashcardLinkOutcome = 'none' | 'opened' | 'missing';
@@ -27,6 +33,8 @@ export interface FlashcardLinkDeps {
   open: (id: string) => void;
   /** Tells the user the linked card isn't on this device. */
   notify: (message: string) => void;
+  /** When given, a card that is missing at first is opened if it arrives later. */
+  watch?: LateArrivalWatch;
 }
 
 /** The notice for a linked flashcard this device doesn't have. */
@@ -54,6 +62,7 @@ export async function openLinkedFlashcard(id: string | null, deps: FlashcardLink
   }
   if (!deps.has(trimmed)) {
     deps.notify(MISSING_FLASHCARD_MESSAGE);
+    if (deps.watch) watchForLateArrival(trimmed, deps.has, deps.open, deps.watch);
     return 'missing';
   }
   deps.open(trimmed);
@@ -86,12 +95,13 @@ export async function openFlashcardFromLocation(): Promise<FlashcardLinkOutcome>
   if (typeof window === 'undefined') return 'none';
   const id = readLinkedFlashcardId(window.location.search);
   if (!id) return 'none';
-  const [{ learnCardsSync }, { learnStore }, { openLearnManageAt }, { postNotice }] = await Promise.all([
+  const [{ learnCardsSync }, { learnStore }, { openLearnManageAt }, { postNotice, hasNotice, clearNotice }] = await Promise.all([
     import('./learn-cards-sync.js'),
     import('./learn-store-host.js'),
     import('./learn-manage-ui.js'),
     import('./status-notices.js'),
   ]);
+  const noticeKey = `flashcard-link:${id}`;
   const outcome = await openLinkedFlashcard(id, {
     ready: () => settleWithin(learnCardsSync.ready(), FLASHCARD_READY_TIMEOUT_MS),
     has: (cardId) => learnStore.getCard(cardId) !== undefined,
@@ -101,8 +111,13 @@ export async function openFlashcardFromLocation(): Promise<FlashcardLinkOutcome>
         severity: 'info',
         title: 'Flashcard not found',
         body: message,
-        key: `flashcard-link:${id}`,
+        key: noticeKey,
       }),
+    watch: {
+      subscribe: (fn) => learnStore.subscribe(fn),
+      stillWaiting: () => hasNotice(noticeKey),
+      clear: () => clearNotice(noticeKey),
+    },
   });
   const rest = searchWithoutFlashcardLink(window.location.search);
   if (rest !== null) {
