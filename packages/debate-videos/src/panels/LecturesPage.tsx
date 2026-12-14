@@ -52,8 +52,11 @@ import { useWatchHistory } from "../hooks/useWatchHistory"
 import { useVideoResultsPreferences } from "../hooks/useVideoResultsPreferences"
 import { useVideoPlaylists } from "../hooks/useVideoPlaylists"
 import { usePlaylistFromQuery } from "../hooks/usePlaylistFromQuery"
-import { PLAYLIST_QUERY_PARAM, resolvePlaylistFeed } from "../state/videoPlaylists"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
+import { PLAYLIST_QUERY_PARAM, VIDEO_PLAYLISTS_KEY, resolvePlaylistFeed } from "../state/videoPlaylists"
 import { PlaylistManager } from "../components/videos/playlists/PlaylistManager"
+import { PlaylistLinkNote } from "../components/videos/playlists/PlaylistLinkNote"
+import { VIDEO_FOLLOWED_CHANNELS_KEY } from "../state/videoFollowedChannels"
 
 // The statistics view's charts (recharts, ~270 kB) load only when it opens.
 const StatisticsPage = lazy(() =>
@@ -264,13 +267,16 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
 
   // `/videos/favorites?playlist=<id>` opens that playlist (shared-playlist
   // owner links included). Selecting one from the dropdown writes the same
-  // parameter so a reload restores it.
-  usePlaylistFromQuery({
+  // parameter so a reload restores it. An id still unknown once the account
+  // pull of playlists and followed channels has finished gets a note instead.
+  const playlistPull = useToolRecordPullStatus(VIDEO_PLAYLISTS_KEY, VIDEO_FOLLOWED_CHANNELS_KEY)
+  const playlistLink = usePlaylistFromQuery({
     raw: searchParams.get(PLAYLIST_QUERY_PARAM),
     enabled: state.showFavoritesOnly,
     selectedId: playlists.selected.id,
     userPlaylists: playlists.userPlaylists,
     followedChannels: playlists.followedChannels,
+    pullStatus: playlistPull,
     select: playlists.select,
     writeUrl: (id) => {
       const params = new URLSearchParams(searchParams.toString())
@@ -707,7 +713,12 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       accountSlot={accountSlot}
       headerActionsSlot={headerActionsSlot}
       playlistManagerSlot={
-        state.showFavoritesOnly ? <PlaylistManager className="mb-6" videoCount={feed.total} /> : undefined
+        state.showFavoritesOnly ? (
+          <>
+            <PlaylistLinkNote link={playlistLink} className="mb-3" />
+            <PlaylistManager className="mb-6" videoCount={feed.total} />
+          </>
+        ) : undefined
       }
       playlistEmptyState={playlistEmptyState}
     />
