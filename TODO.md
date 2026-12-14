@@ -1,32 +1,39 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 n, Opponent Team Profiles titles in Manage)
+# Account data & tool integration (scheduled run, 2026-12-14 o, Judge Profiles titles in Manage)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes one collection from the follow-up "Manage titles for the other round/profile-keyed tool collections"
-(logged by PR #2955, still open): Opponent Team Profiles (`opponentTeamProfiles`, `{ teamId, record }`) were listed
-as "Opponent Team Profiles · <teamId>" with no win-loss. (Tracker sync: #2953 has merged and is moved to Completed
-below; #2955 was open at the start of this run and is not touched — its edits sit in different hunks.)
+This run takes the next collection from the follow-up "Manage titles for the remaining round/judge/day-keyed tool
+collections": Judge Profiles (`judgeProfiles`, `JudgeProfile` in `@debate-ai/speech-writer`) were listed as
+"Judge Profiles · <judgeId>" with no round count. (Tracker sync: #2956 has merged and is moved to Completed below;
+#2955 is still open and is not touched — it edits the same "lists them by id" sentence in `app-schema.md`, so
+whichever merges second needs a one-line rebase.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, PR #2956, started 2026-12-14)
-      - Goal: an Opponent Team Profiles row in Manage reads like the Opponent Team Profiles table: team, then W-L.
-      - Scope: `RECORD_TITLE_BUILDERS.opponentTeamProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
+- [ ] **Settings → Saved data → Manage titles a judge profile by the judge and rounds judged** (branch `claude/gifted-babbage-44dp5y`, started 2026-12-14)
+      - Goal: a Judge Profiles row in Manage reads like the Judge Profiles roster: judge, then rounds judged.
+      - Scope: `RECORD_TITLE_BUILDERS.judgeProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its test, and the dev-docs `database/app-schema.md` Known gap.
-      - Non-goals: judge profiles, practice rounds, argument trees, award announcements (one collection per PR);
-        per-record links (the Opponent Team Profiles panel has no URL for one team).
-      - [x] Acceptance: titled `<teamId> · <wins>-<losses>` (whitespace collapsed); just `<teamId>` when `record`
-            is missing or either count isn't a whole number ≥ 0; the generic `<label> · <id>` fallback when
-            `teamId` is blank or missing.
-      - [x] Tests: `saved-tool-record-items.test.ts` "titles an opponent team profile by its team and win-loss record".
-      - [x] Docs: `app-schema.md` lists the new title and drops opponent profiles (and "team") from the
-            "lists them by id" gap.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
+      - Non-goals: practice rounds, argument trees, award announcements (one collection per PR); per-record links
+        (the Judge Profiles panel has no URL for one judge).
+      - [x] Acceptance: titled `<judgeId> · <n> rounds` ("1 round" for one; whitespace collapsed); just `<judgeId>`
+            when `roundsJudged` is missing or not a whole number ≥ 0; the generic `<label> · <id>` fallback when
+            `judgeId` is blank or missing.
+      - [x] Tests: `saved-tool-record-items.test.ts` "titles a judge profile by the judge and the rounds judged";
+            the generic listing tests that used `judgeProfiles` fixtures with a made-up `name` field now use
+            `judgeRoundRecords` (no builder), so they still exercise the generic title path.
+      - [x] Docs: `app-schema.md` lists the new title and drops judge profiles from the "lists them by id" gap.
+      - [x] Tests: `settings-saved-data-tools-route.test.ts` now stores a real judge-profile shape and expects
+            `j1 · 3 rounds` from the route.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2956).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
+      - `RECORD_TITLE_BUILDERS.opponentTeamProfiles` → `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35,
+        build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
       - dev-docs `database/app-schema.md`: rows open `/practice/debates?section=challenges&challenge=<id>` via
         `onlineDebateHref` → `buildChallengeOpenHref`. Docs only. Verified: typecheck 35/35, build 4/4,
@@ -39,9 +46,9 @@ below; #2955 was open at the start of this run and is not touched — its edits 
   Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
   (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
   restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/judge/day-keyed tool collections** — judge profiles, practice rounds,
-  argument trees and award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow
-  summaries are PR #2955, opponent team profiles this run). Audit each record shape; one collection per PR.
+- **Manage titles for the remaining round/day-keyed tool collections** — practice rounds, argument trees and
+  award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow summaries are PR #2955,
+  opponent team profiles #2956, judge profiles this run). Audit each record shape; one collection per PR.
 
 # Ideas for New Contributors
 
