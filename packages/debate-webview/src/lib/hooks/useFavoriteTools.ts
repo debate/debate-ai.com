@@ -75,6 +75,16 @@ function writeLocal(list: string[]) {
 let remoteAvailable = false
 let remoteLoadPromise: Promise<void> | null = null
 
+/**
+ * Clears the deduped account-load promise so the next mount fetches again.
+ * Tests that stub `/api/settings` differently per case need this; production
+ * never calls it (a full page load already starts with a clean module).
+ */
+export function resetFavoriteToolsRemoteForTests() {
+  remoteAvailable = false
+  remoteLoadPromise = null
+}
+
 function ensureRemoteLoaded(): Promise<void> {
   if (!remoteLoadPromise) {
     remoteLoadPromise = fetchUserSettings()

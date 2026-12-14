@@ -22,8 +22,14 @@ describe('features catalog', () => {
       expect(FEATURE_NAV_GROUPS).toContain(entry.group)
       expect(entry.title.length).toBeGreaterThan(0)
       expect(entry.description.length).toBeGreaterThan(0)
-      expect(entry.builtWith.length).toBeGreaterThan(0)
+      if (entry.slug === 'index') {
+        // Docs top page: no Built with chrome / Debate AI link.
+        expect(entry.builtWith).toEqual([])
+      } else {
+        expect(entry.builtWith.length).toBeGreaterThan(0)
+      }
     }
+    expect(getFeatureCatalogEntry('index')?.builtWith).toEqual([])
     expect(getFeatureCatalogEntry('plugin-tools')?.builtWith.map((c) => c.label)).toEqual(
       expect.arrayContaining(['REST API', 'MCP', 'Debate Editor']),
     )

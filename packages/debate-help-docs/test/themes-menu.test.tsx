@@ -17,9 +17,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@debate-ai/round", async () => {
   const theme = await import("../../debate-round/src/state/themeSettings");
   const font = await import("../../debate-round/src/state/fontSettings");
+  const custom = await import("../../debate-round/src/state/customThemes");
   return {
     ...theme,
     ...font,
+    ...custom,
     fetchUserSettings: mocks.fetchUserSettings,
     saveUserSettings: mocks.saveUserSettings,
     resetFontFamilyToTheme: mocks.resetFontFamilyToTheme,
@@ -134,6 +136,8 @@ describe("ThemesMenu items", () => {
     expect(colors).toEqual([...THEME_NAMES]);
     expect(colors).toEqual([...themeNames]);
     expect(colors.length).toBeGreaterThan(20);
+    expect(document.querySelector("[data-create-custom-theme]")).not.toBeNull();
+    expect(menu()!.textContent).toContain("Custom theme…");
 
     const fonts = [...document.querySelectorAll("[data-font-family]")].map((el) => el.getAttribute("data-font-family"));
     expect(fonts[0]).toBe("system-default");
@@ -413,5 +417,44 @@ describe("readActiveColorTheme", () => {
     expect(readActiveColorTheme(root)).toBe("doom-64");
     root.className = "theme-not-a-theme";
     expect(readActiveColorTheme(root)).toBe("nature");
+  });
+
+  it("recognises a saved custom theme class", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("../../debate-round/src/state/customThemes");
+    const custom = upsertCustomTheme(createDefaultCustomTheme("Docs Custom"));
+    const root = document.createElement("html");
+    root.className = `theme-${custom.id}`;
+    expect(readActiveColorTheme(root)).toBe(custom.id);
+  });
+});
+
+describe("ThemesMenu custom themes", () => {
+  it("lists a saved custom theme beside the presets and applies it", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("../../debate-round/src/state/customThemes");
+    const custom = upsertCustomTheme({
+      ...createDefaultCustomTheme("Sidebar Green"),
+      light: { ...createDefaultCustomTheme().light, primary: "#00aa55" },
+    });
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+    const row = document.querySelector<HTMLElement>(`[data-color-theme="${custom.id}"]`)!;
+    expect(row).not.toBeNull();
+    expect(row.textContent).toContain("Sidebar Green");
+    await act(async () => {
+      row.click();
+    });
+    expect(localStorage.getItem("color-theme")).toBe(custom.id);
+    expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#00aa55");
+  });
+
+  it("opens the custom theme editor from Custom theme…", async () => {
+    await mount(<ThemesMenu />);
+    await openWithKeyboard();
+    await act(async () => {
+      document.querySelector<HTMLElement>("[data-create-custom-theme]")!.click();
+    });
+    expect(document.querySelector("[data-custom-theme-editor]")).not.toBeNull();
+    expect(document.querySelector("[data-custom-theme-name]")).not.toBeNull();
   });
 });

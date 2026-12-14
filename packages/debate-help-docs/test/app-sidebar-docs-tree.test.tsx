@@ -68,10 +68,15 @@ describe("AppSidebarDocsTree", () => {
       root.render(<AppSidebarDocsTree tree={TREE} />)
     })
 
-    expect(slot.querySelector('nav[aria-label="Docs"]')).not.toBeNull()
+    const nav = slot.querySelector('nav[aria-label="Docs"]')
+    expect(nav).not.toBeNull()
     expect(slot.textContent).toContain("Learn")
     expect(slot.textContent).toContain("Timers")
     expect(slot.textContent).not.toContain("Introduction")
+    // Linear-density row padding (not the older py-1.5 / px-2 chrome).
+    expect(nav?.querySelector("a")?.className).toMatch(/py-1/)
+    expect(nav?.querySelector("a")?.className).not.toMatch(/py-1\.5/)
+    expect(nav?.querySelector("button")?.className).toMatch(/\[font-variant:small-caps\]/)
   })
 
   it("waits for the sidebar slot when it mounts after the docs layout", async () => {
