@@ -254,12 +254,28 @@ while older rounds remain; `?cursor=<nextCursor>` asks for the next page.
   never comes back, so removing it isn't reported as missing. The round
   expands and scrolls into view when its page lands. Tests: the deep-link
   cases in `test/debate-history.test.tsx`, `test/history-link.test.ts`.
+- Once the page budget is spent (`notLoaded`) without a failed page, the UI
+  asks for the one round: `getDebateFromHistory(id)` (client, `null` on 404)
+  → `GET /api/vsbot/history?id=` → `backend.getHistoryDebate` →
+  `DebateStore.getOwnDebate(id, email)`, optional and under the same
+  ownership rule as `deleteDebate` (in-memory matches `email`; the D1 store
+  matches its user and runs `dropMissingSavedDocs` on the round). 400 for a
+  blank id or one that isn't `[A-Za-z0-9_-]{1,64}`; 404 "This round isn't in
+  your account." for a round the caller doesn't have, and for a store without
+  `getOwnDebate` (the guest store). A found round is older than every round
+  loaded, so it is appended at the end of the list and expanded; a later
+  **Load older rounds** page that holds it moves it to that page's place
+  (`appendOlderDebates` drops the earlier copy). A 404 shows "isn't in your
+  account"; a failed lookup leaves the "isn't in your newest N rounds" line.
+  It is asked once per visit. Tests: `test/handlers.test.ts`
+  (`getHistoryDebate`), `test/export-and-client-edge-cases.test.ts`, the
+  deep-link cases in `test/debate-history.test.tsx`, and the app's
+  `store.test.ts` (`getOwnDebate`) and `history-route.test.ts`.
 
 Known gaps: search, the result filter, the record and **Download N rounds**
 cover only the rounds loaded so far; there is no server-side search. A
-`?debate=` link to a round older than the newest ~550 needs **Load older
-rounds** by hand; there is no lookup of one round by id, so each older page
-is fetched in turn.
+`?debate=` link still pages through up to 10 older pages before the one-round
+lookup, rather than asking for the round first.
 
 ## Removing a round
 
