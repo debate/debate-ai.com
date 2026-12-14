@@ -17,10 +17,7 @@ import { isSynergySlayerPage, SYNERGY_SLAYER_CLASS } from '../lib/mdx/remark-deb
 import { docsConfig } from '../lib/fumadocs/customize-docs';
 import { getGithubLastEdit } from 'fumadocs-core/content/github';
 import { DocsPageHeader } from '../components/fumadocs/layout/docs-page-header';
-import {
-  FeaturesExamplesCatalog,
-  FeaturesRelatedExamples,
-} from '../components/fumadocs/layout/features-examples-grid';
+import { FeaturesExamplesCatalog } from '../components/fumadocs/layout/features-examples-grid';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 import { getPageNeighbours } from '../lib/fumadocs/page-neighbours';
 import {
@@ -326,13 +323,9 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
                 <MDX components={getMDXComponents()} />
               )}
             </SuggestEditsSurface>
-            {/* Features Help Guide: index gets the full examples catalog; other
-                Features pages get related-guide cards (Untitled UI–style). */}
+            {/* Features Help Guide index: full examples catalog. */}
             {isFeaturesDocsSlug(params.slug) && featuresSlug === 'index' ? (
               <FeaturesExamplesCatalog />
-            ) : null}
-            {isFeaturesDocsSlug(params.slug) && featuresSlug && featuresSlug !== 'index' ? (
-              <FeaturesRelatedExamples slug={featuresSlug} />
             ) : null}
           </div>
         </SuggestEditsRoot>
