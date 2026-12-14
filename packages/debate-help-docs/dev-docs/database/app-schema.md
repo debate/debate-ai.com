@@ -158,7 +158,8 @@ their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
 <round> · <side> vs <opponent>`, a dictionary word its `word`, an
 opponent team profile `<team> · <wins>-<losses>`, a judge profile
-`<judge> · <n> rounds` ("1 round" for one), a speech outcome
+`<judge> · <n> rounds` ("1 round" for one), a contributor award
+announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden
 Videos (`VIDEO_TITLED_COLLECTIONS`, records that hold only a `videoId`) are
@@ -198,7 +199,7 @@ opens one record; and a collection whose records have no title field and no buil
 lists them by id — notably video favorites, hidden videos and video flow
 charts (they store only a `videoId`; a title needs a lookup in the video
 index), and records keyed only by a round, judge or day id (practice
-rounds, flow summaries, argument trees, award announcements). **Restore from
+rounds, flow summaries, argument trees). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,

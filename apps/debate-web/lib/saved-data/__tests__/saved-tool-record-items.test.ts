@@ -132,6 +132,21 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("judgeProfiles", profile, "j-1")).toBe("Tool · j-1");
   });
 
+  it("titles a contributor award announcement by its day, first winner and how many more", () => {
+    const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
+    const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06", awards }, "2026-12-06")).toBe("2026-12-06 · Best Evidence Finder: alice · +2 more");
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06", awards: [award(" Best  Annotator ", "dana")] })).toBe("2026-12-06 · Best Annotator: dana");
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06", awards: [null, award("", "x"), award("Best Explainer", 7), award("Best Explainer", "bob")] })).toBe(
+      "2026-12-06 · Best Explainer: bob",
+    );
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06", awards: [] })).toBe("2026-12-06");
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06", awards: "alice" })).toBe("2026-12-06");
+    expect(title("contributorAwardAnnouncements", { dayKey: "2026-12-06" })).toBe("2026-12-06");
+    expect(title("contributorAwardAnnouncements", { dayKey: " ", awards }, "d-1")).toBe("Tool · d-1");
+    expect(title("contributorAwardAnnouncements", { awards }, "d-1")).toBe("Tool · d-1");
+  });
+
   it("clips a built title and never reads a builder off the object prototype", () => {
     const long = title("spellcheckDictionary", { word: "w".repeat(300) });
     expect(long).toHaveLength(SQL_TOOL_TITLE_MAX);
