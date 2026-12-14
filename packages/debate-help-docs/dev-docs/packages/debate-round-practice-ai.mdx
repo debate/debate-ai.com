@@ -238,10 +238,28 @@ while older rounds remain; `?cursor=<nextCursor>` asks for the next page.
   enabled. While older rounds remain, the count line ends in "loaded", and
   "No debates yet" isn't shown even if every loaded round was removed.
 
+- A `?debate=` deep link (`initialExpandedId`) to a round not on the first
+  page loads older pages itself. `debateLinkLookup` in `ui/history-link.ts`
+  says where the link stands against the loaded ids: `found`, `searching`
+  (older rounds remain and fewer than `DEBATE_LINK_MAX_OLDER_PAGES` (10)
+  pages were loaded for it), `notLoaded` (budget spent) or `missing` (every
+  page loaded). While `searching`, an effect calls `loadOlder({ forLink:
+  true })`, which counts the page toward the budget and doesn't announce
+  "Loaded N rounds more."; a ref keeps two requests from going out for one
+  cursor. A `role="status"` line (`data-testid="debate-history-link-status"`)
+  says it is looking, that the round isn't in the account, that it isn't in
+  the newest N rounds (use **Load older rounds**), or — after a failed page,
+  which stops the search — that looking didn't finish; a successful manual
+  retry lets the search carry on. Once the round has been listed the line
+  never comes back, so removing it isn't reported as missing. The round
+  expands and scrolls into view when its page lands. Tests: the deep-link
+  cases in `test/debate-history.test.tsx`, `test/history-link.test.ts`.
+
 Known gaps: search, the result filter, the record and **Download N rounds**
 cover only the rounds loaded so far; there is no server-side search. A
-`?debate=` deep link to a round older than the first page doesn't expand it
-until that page is loaded.
+`?debate=` link to a round older than the newest ~550 needs **Load older
+rounds** by hand; there is no lookup of one round by id, so each older page
+is fetched in turn.
 
 ## Removing a round
 
