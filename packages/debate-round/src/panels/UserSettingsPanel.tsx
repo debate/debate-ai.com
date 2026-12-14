@@ -64,6 +64,15 @@ import {
   type ThemeMode,
 } from "../state/themeSettings"
 import {
+  applyCustomThemeVars,
+  clearCustomThemeVars,
+  getCustomTheme,
+  isCustomColorThemeId,
+  readCustomThemes,
+  resolveThemeMode,
+  type CustomTheme,
+} from "../state/customThemes"
+import {
   DEFAULT_FLOW_AUTO_SAVE_MODE,
   isFlowAutoSaveMode,
   readFlowAutoSaveMode,
@@ -102,18 +111,22 @@ type SaveStatus =
   | { kind: "saved-account"; message: string }
   | { kind: "error"; message: string }
 
-function formatThemeName(name: string) {
-  return name
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ")
-}
 
 /** Swaps the `theme-*` class on `<html>` to `colorTheme`, leaving `localStorage`/the cookie untouched — the piece of `applyThemeLocally` that a cross-tab refresh (whose write already landed in `localStorage`/the cookie, a store shared across tabs) still needs to redo, since each tab has its own in-memory `document`. */
 function applyColorThemeClass(colorTheme: string) {
   if (typeof document === "undefined") return
-  THEME_NAMES.forEach((t) => document.documentElement.classList.remove(`theme-${t}`))
-  document.documentElement.classList.add(`theme-${colorTheme}`)
+  const root = document.documentElement
+  const toRemove: string[] = []
+  root.classList.forEach((className) => {
+    if (className.startsWith("theme-")) toRemove.push(className)
+  })
+  for (const className of toRemove) root.classList.remove(className)
+  clearCustomThemeVars(root)
+  root.classList.add(`theme-${colorTheme}`)
+  if (isCustomColorThemeId(colorTheme)) {
+    const custom = getCustomTheme(colorTheme)
+    if (custom) applyCustomThemeVars(custom, resolveThemeMode(root), root)
+  }
 }
 
 /** Applies a resolved colorTheme/themeMode to localStorage/cookie/DOM class, mirroring `ThemeDropdown.tsx`'s `applyColorTheme`/`handleThemeChange` so this panel's Save button and the dock's picker never disagree about how a theme choice is persisted locally. */
@@ -123,6 +136,19 @@ function applyThemeLocally(colorTheme: string, themeMode: ThemeMode, setTheme: (
   localStorage.setItem("color-theme", colorTheme)
   document.cookie = `color-theme=${colorTheme}; path=/; max-age=31536000`
   setTheme(themeMode)
+}
+
+function isSelectableColorTheme(value: string): boolean {
+  return isValidColorTheme(value) || (isCustomColorThemeId(value) && getCustomTheme(value) !== null)
+}
+
+function formatThemeName(name: string, customs: CustomTheme[] = readCustomThemes()) {
+  const custom = customs.find((entry) => entry.id === name)
+  if (custom) return custom.name
+  return name
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ")
 }
 
 /** Save-gated and immediate-apply rows this panel can show. */
@@ -222,7 +248,7 @@ export function UserSettingsPanel({
     const localThemeMode = resolvedTheme || theme
     const initialForm: FormState = {
       ...readLocalUserSettings(),
-      colorTheme: localColorTheme && isValidColorTheme(localColorTheme) ? localColorTheme : DEFAULT_THEME_SETTINGS.colorTheme,
+      colorTheme: localColorTheme && isSelectableColorTheme(localColorTheme) ? localColorTheme : DEFAULT_THEME_SETTINGS.colorTheme,
       themeMode: localThemeMode && isValidThemeMode(localThemeMode) ? localThemeMode : DEFAULT_THEME_SETTINGS.themeMode,
     }
     setForm(initialForm)
@@ -234,11 +260,15 @@ export function UserSettingsPanel({
         if (remote) {
           setRemoteAvailable(true)
           const { debateStyle, fontSize, colorTheme, themeMode } = remote
-          const remoteForm: FormState = { debateStyle, fontSize, colorTheme, themeMode }
+          // Keep an active local custom theme — account sync only stores presets.
+          const keepCustom =
+            localColorTheme && isCustomColorThemeId(localColorTheme) && getCustomTheme(localColorTheme)
+          const resolvedColorTheme = keepCustom ? localColorTheme : colorTheme
+          const remoteForm: FormState = { debateStyle, fontSize, colorTheme: resolvedColorTheme, themeMode }
           setForm(remoteForm)
           baselineRef.current = remoteForm
           applyUserSettingsToLocalStore(remote)
-          applyThemeLocally(colorTheme, themeMode, setTheme)
+          applyThemeLocally(resolvedColorTheme, themeMode, setTheme)
           // Adopt the account's auto-save mode; with none chosen yet, seed it from
           // this device's choice so other devices pick it up.
           // Same for the font: the account's choice wins; with none saved yet, seed it
@@ -296,7 +326,9 @@ export function UserSettingsPanel({
       const next: FormState = {
         ...refreshLocalUserSettingsFromStorage(),
         colorTheme:
-          localColorTheme && isValidColorTheme(localColorTheme) ? localColorTheme : DEFAULT_THEME_SETTINGS.colorTheme,
+          localColorTheme && isSelectableColorTheme(localColorTheme)
+            ? localColorTheme
+            : DEFAULT_THEME_SETTINGS.colorTheme,
         themeMode:
           localThemeMode && isValidThemeMode(localThemeMode) ? localThemeMode : DEFAULT_THEME_SETTINGS.themeMode,
       }
@@ -369,13 +401,38 @@ export function UserSettingsPanel({
       return
     }
 
+    // Custom colour themes are browser-local; `/api/settings` only accepts THEME_NAMES.
+    const accountPatch: Partial<FormState> = { ...localPatch }
+    if (accountPatch.colorTheme && isCustomColorThemeId(accountPatch.colorTheme)) {
+      delete accountPatch.colorTheme
+    }
+
+    if (Object.keys(accountPatch).length === 0) {
+      setStatus({
+        kind: "saved-local",
+        message: "Saved on this device. Custom themes stay on this browser.",
+      })
+      return
+    }
+
     try {
-      const saved = await saveUserSettings(localPatch)
+      const saved = await saveUserSettings(accountPatch)
       const { debateStyle, fontSize, colorTheme, themeMode } = saved
-      const savedForm: FormState = { debateStyle, fontSize, colorTheme, themeMode }
+      const savedForm: FormState = {
+        debateStyle,
+        fontSize,
+        // Keep the local custom id when the account patch omitted it.
+        colorTheme: localPatch.colorTheme && isCustomColorThemeId(localPatch.colorTheme) ? localPatch.colorTheme : colorTheme,
+        themeMode,
+      }
       setForm(savedForm)
       baselineRef.current = savedForm
-      setStatus({ kind: "saved-account", message: "Saved to your account." })
+      setStatus({
+        kind: "saved-account",
+        message: isCustomColorThemeId(form.colorTheme)
+          ? "Saved to your account (custom theme stays on this browser)."
+          : "Saved to your account.",
+      })
     } catch (err) {
       setStatus({
         kind: "error",
@@ -492,10 +549,16 @@ export function UserSettingsPanel({
                     {formatThemeName(name)}
                   </SelectItem>
                 ))}
+                {readCustomThemes().map((custom) => (
+                  <SelectItem key={custom.id} value={custom.id}>
+                    {custom.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              The same picker as the dock's palette icon — changing it here updates both.
+              The same picker as the dock&apos;s palette icon — create or edit a custom theme from
+              Appearance / Themes. Custom themes stay on this browser.
             </p>
           </div>
         ) : null}
