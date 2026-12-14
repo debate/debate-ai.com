@@ -8,6 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "../../ui/primitives/button"
 import { Input } from "../../ui/primitives/input"
 import { subscribeToReferralDialog } from "../../lib/referrals/referral-dialog"
+import {
+  REFERRAL_REWARD_DOLLARS,
+  REFERRAL_WELCOME_DOLLARS,
+} from "../../lib/referrals/constants"
 import { useSession } from "../../lib/hooks/useSession"
 
 interface ReferralSummary {
@@ -27,7 +31,7 @@ function formatDollars(cents: number): string {
 }
 
 /**
- * Give $10, Get $10 — shareable referral link, copy/share, and credits earned.
+ * Give $50, Get $50 — shareable referral link, copy/share, and credits earned.
  * Opened from Settings → Debate Account and the sidebar account menu via
  * `openReferralDialog`. Mounted once by `AppShell`.
  */
@@ -88,7 +92,7 @@ export function ReferralDialog() {
 
   const shareLink = async () => {
     if (!shareUrl || !info) return
-    const title = "Debate AI — Give $10, Get $10"
+    const title = `Debate AI — Give $${REFERRAL_REWARD_DOLLARS}, Get $${REFERRAL_WELCOME_DOLLARS}`
     const text = `Join Debate AI with my link — you get ${formatDollars(info.welcomeCents)} in credits after your first Pro payment (past any trial), and I get ${formatDollars(info.rewardCents)} too.`
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
@@ -107,11 +111,12 @@ export function ReferralDialog() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gift className="size-5 text-muted-foreground" aria-hidden />
-            Give $10, Get $10
+            {`Give $${REFERRAL_REWARD_DOLLARS}, Get $${REFERRAL_WELCOME_DOLLARS}`}
           </DialogTitle>
           <DialogDescription>
-            Share Debate AI with a friend. After their first Pro payment (past any free trial), you both get $10 in
-            wallet credits — up to {info?.maxRewardsPerReferrer ?? 5} successful referrals per account.
+            Share Debate AI with a friend. After their first Pro payment (past any free trial), you both get $
+            {REFERRAL_REWARD_DOLLARS} in wallet credits — up to {info?.maxRewardsPerReferrer ?? 5} successful
+            referrals per account.
           </DialogDescription>
         </DialogHeader>
 

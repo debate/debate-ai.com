@@ -20,11 +20,14 @@ const mocks = vi.hoisted(() => ({
     isDark: false,
     mode: "light",
     colorTheme: "modern-minimal",
+    customThemes: [] as Array<{ id: string; name: string }>,
     toggleLightDark: vi.fn(),
     setMode: vi.fn(),
     handleThemeChange: vi.fn(),
     handleThemePreview: vi.fn(),
     handlePreviewEnd: vi.fn(),
+    refreshCustomThemes: vi.fn(),
+    removeCustomTheme: vi.fn(),
   },
 }));
 
@@ -53,7 +56,13 @@ vi.mock("../../../src/components/theme/ThemeDropdown", () => ({
   themeNames: ["modern-minimal", "ocean"],
   themeColors: { "modern-minimal": { primary: "#111", secondary: "#eee" }, ocean: { primary: "#036", secondary: "#9cf" } },
   formatThemeName: (name: string) => name.toUpperCase(),
+  swatchesForTheme: () => ({ primary: "#111", secondary: "#eee" }),
   useThemeState: () => mocks.theme,
+}));
+vi.mock("../../../src/components/theme/CustomThemeMenuSection", () => ({
+  useCustomThemeEditor: () => ({ openCreate: vi.fn(), openEdit: vi.fn(), dialog: null }),
+  CustomThemeRowActions: ({ theme }: { theme: { name: string } }) => <span>{theme.name}</span>,
+  CreateCustomThemeItemContent: () => <span>Custom theme…</span>,
 }));
 vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),

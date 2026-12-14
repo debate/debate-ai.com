@@ -5,13 +5,16 @@
  * classes to the document root. When signed in, also syncs the selection to the
  * account via `/api/settings` (TODO.md idea #17, follow-up (2)) so it follows
  * the user to another device, falling back to the local-only behavior below
- * when signed out. `CategoryDock` is the only consumer of this hook's state —
- * it renders its own theme-picker UI on top of it.
+ * when signed out. Custom themes (`custom-*`) are stored beside the presets in
+ * localStorage and applied as inline CSS variables — account sync skips them
+ * because `/api/settings` only accepts registered `THEME_NAMES`. `CategoryDock`
+ * is the only consumer of this hook's state — it renders its own theme-picker
+ * UI on top of it.
  */
 
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useTheme } from "next-themes"
 import {
   THEME_NAMES,
@@ -21,7 +24,15 @@ import {
   fetchUserSettings,
   saveUserSettings,
   resetFontFamilyToTheme,
+  isCustomColorThemeId,
+  readCustomThemes,
+  getCustomTheme,
+  applyCustomThemeVars,
+  clearCustomThemeVars,
+  resolveThemeMode,
+  deleteCustomTheme,
   type ThemeMode,
+  type CustomTheme,
 } from "@debate-ai/round"
 
 /** Guest / unsigned fallback when nothing is stored locally or on the account. */
@@ -64,10 +75,38 @@ export const themeColors: Record<string, { primary: string; secondary: string }>
 }
 
 export function formatThemeName(name: string) {
+  if (isCustomColorThemeId(name)) {
+    const custom = getCustomTheme(name)
+    if (custom) return custom.name
+  }
   return name
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
+}
+
+/** Swatch colours for a theme id — presets from {@link themeColors}, customs from their light palette. */
+export function swatchesForTheme(name: string): { primary: string; secondary: string } | undefined {
+  if (themeColors[name]) return themeColors[name]
+  const custom = getCustomTheme(name)
+  if (custom) return { primary: custom.light.primary, secondary: custom.light.accent }
+  return undefined
+}
+
+function removeThemeClasses(root: HTMLElement) {
+  const toRemove: string[] = []
+  root.classList.forEach((className) => {
+    if (className.startsWith("theme-")) toRemove.push(className)
+  })
+  for (const className of toRemove) root.classList.remove(className)
+}
+
+function resolveStoredColorTheme(raw: string | null): string | null {
+  if (!raw) return null
+  const preset = canonicalizeColorTheme(raw)
+  if (preset) return preset
+  if (isCustomColorThemeId(raw) && getCustomTheme(raw)) return raw
+  return null
 }
 
 /**
@@ -76,6 +115,7 @@ export function formatThemeName(name: string) {
 export function useThemeState() {
   const { theme, setTheme, resolvedTheme } = useTheme()
   const [colorTheme, setColorTheme] = useState(DEFAULT_COLOR_THEME)
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([])
   const [mounted, setMounted] = useState(false)
   const [previewTheme, setPreviewTheme] = useState<string | null>(null)
   // Mirrors of `previewTheme`/`colorTheme` for handlers that run from a stale
@@ -88,15 +128,34 @@ export function useThemeState() {
   // attempting instead of firing a doomed request on every theme change.
   const remoteAvailable = useRef(false)
 
-  const applyColorTheme = (newTheme: string) => {
-    themeNames.forEach((t) => document.documentElement.classList.remove(`theme-${t}`))
-    document.documentElement.classList.add(`theme-${newTheme}`)
-  }
+  const refreshCustomThemes = useCallback(() => {
+    setCustomThemes(readCustomThemes())
+  }, [])
+
+  const applyColorTheme = useCallback((newTheme: string) => {
+    const root = document.documentElement
+    removeThemeClasses(root)
+    clearCustomThemeVars(root)
+    root.classList.add(`theme-${newTheme}`)
+    if (isCustomColorThemeId(newTheme)) {
+      const custom = getCustomTheme(newTheme)
+      if (custom) applyCustomThemeVars(custom, resolveThemeMode(root), root)
+    }
+  }, [])
+
+  const reapplyActiveCustomVars = useCallback(() => {
+    const active = colorThemeRef.current
+    if (!isCustomColorThemeId(active)) return
+    const custom = getCustomTheme(active)
+    if (!custom) return
+    applyCustomThemeVars(custom, resolveThemeMode(document.documentElement), document.documentElement)
+  }, [])
 
   useEffect(() => {
     setMounted(true)
+    refreshCustomThemes()
     const savedRaw = localStorage.getItem("color-theme")
-    const saved = canonicalizeColorTheme(savedRaw)
+    const saved = resolveStoredColorTheme(savedRaw)
     if (saved) {
       setColorTheme(saved)
       colorThemeRef.current = saved
@@ -117,14 +176,18 @@ export function useThemeState() {
         remoteAvailable.current = true
         // Account theme wins when present; guests (401 → null) keep the local
         // / default above. Never overwrite a signed-in user's saved theme with
-        // the guest default.
-        const remoteTheme = canonicalizeColorTheme(remote.colorTheme)
-        if (remoteTheme && remoteTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
-          setColorTheme(remoteTheme)
-          colorThemeRef.current = remoteTheme
-          localStorage.setItem("color-theme", remoteTheme)
-          document.cookie = `color-theme=${remoteTheme}; path=/; max-age=31536000`
-          applyColorTheme(remoteTheme)
+        // the guest default. Custom themes are local-only — do not let a remote
+        // preset clobber an active custom selection on this device, but still
+        // adopt the account's light/dark mode.
+        if (!isCustomColorThemeId(colorThemeRef.current)) {
+          const remoteTheme = canonicalizeColorTheme(remote.colorTheme)
+          if (remoteTheme && remoteTheme !== (saved ?? DEFAULT_COLOR_THEME)) {
+            setColorTheme(remoteTheme)
+            colorThemeRef.current = remoteTheme
+            localStorage.setItem("color-theme", remoteTheme)
+            document.cookie = `color-theme=${remoteTheme}; path=/; max-age=31536000`
+            applyColorTheme(remoteTheme)
+          }
         }
         if (isValidThemeMode(remote.themeMode)) {
           setTheme(remote.themeMode)
@@ -135,14 +198,36 @@ export function useThemeState() {
         // local-only theme already applied above rather than blocking.
       })
 
+    const onCustomThemesChanged = () => {
+      refreshCustomThemes()
+      reapplyActiveCustomVars()
+    }
+    window.addEventListener("custom-themes-changed", onCustomThemesChanged)
+    window.addEventListener("storage", onCustomThemesChanged)
+
     return () => {
       cancelled = true
+      window.removeEventListener("custom-themes-changed", onCustomThemesChanged)
+      window.removeEventListener("storage", onCustomThemesChanged)
     }
-  }, [])
+  }, [applyColorTheme, refreshCustomThemes, reapplyActiveCustomVars, setTheme])
+
+  // When light/dark/system flips, refresh custom CSS vars for the new mode.
+  useEffect(() => {
+    if (!mounted) return
+    reapplyActiveCustomVars()
+  }, [mounted, resolvedTheme, theme, reapplyActiveCustomVars])
 
   /** Best-effort account sync — never blocks or surfaces an error to the caller, matching `UserSettingsPanel`'s local-first behavior. */
   const syncToAccount = (patch: { colorTheme?: string; themeMode?: ThemeMode; fontFamily?: string }) => {
     if (!remoteAvailable.current) return
+    // Custom theme ids are not in THEME_NAMES — `/api/settings` would 400.
+    if (patch.colorTheme && isCustomColorThemeId(patch.colorTheme)) {
+      const { colorTheme: _ignored, ...rest } = patch
+      if (Object.keys(rest).length === 0) return
+      saveUserSettings(rest).catch(() => {})
+      return
+    }
     saveUserSettings(patch).catch(() => {
       // Best-effort — the change already applied locally above.
     })
@@ -158,8 +243,9 @@ export function useThemeState() {
     setPreviewTheme(null)
     // A theme carries its own typeface (`--font-sans` in themes.css). Drop any
     // explicit font override so picking the theme also switches the font
-    // across the whole shell (see FontProvider).
-    const fontReset = resetFontFamilyToTheme()
+    // across the whole shell (see FontProvider). Custom themes keep the
+    // current font — they do not ship a `--font-sans` override.
+    const fontReset = isCustomColorThemeId(newTheme) ? false : resetFontFamilyToTheme()
     syncToAccount(fontReset ? { colorTheme: newTheme, fontFamily: "system-default" } : { colorTheme: newTheme })
   }
 
@@ -190,7 +276,29 @@ export function useThemeState() {
     syncToAccount({ themeMode: newMode })
   }
 
+  const removeCustomTheme = (id: string) => {
+    deleteCustomTheme(id)
+    refreshCustomThemes()
+    if (colorThemeRef.current === id) {
+      handleThemeChange(DEFAULT_COLOR_THEME)
+    }
+  }
+
   const isDark = (resolvedTheme || theme) === "dark"
 
-  return { colorTheme, mounted, isDark, mode: theme, handleThemeChange, handleThemePreview, handlePreviewEnd, toggleLightDark, setMode }
+  return {
+    colorTheme,
+    customThemes,
+    mounted,
+    isDark,
+    mode: theme,
+    handleThemeChange,
+    handleThemePreview,
+    handlePreviewEnd,
+    toggleLightDark,
+    setMode,
+    refreshCustomThemes,
+    removeCustomTheme,
+    previewTheme,
+  }
 }

@@ -174,6 +174,11 @@ const DEVICE_LOCAL = new Set([
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
+  // Custom Appearance colour themes (`CUSTOM_THEMES_STORAGE_KEY` in debate-round):
+  // palettes stay on this browser; `/api/settings` only accepts registered THEME_NAMES.
+  "custom-themes",
+  // next-themes light/dark/system preference, read by custom-theme bootstrap / resolveThemeMode.
+  "theme",
   "debate-ai.ownAiKey",
   "debate-ai:debug",
   // packages/debate-videos flow-chart modal: the viewer's edited prompt, a per-browser draft.
@@ -335,6 +340,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "rebuttal-redo-tables",
   "referral-tables",
   "synergy-slayer-mdx-table",
+  "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",
   // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export

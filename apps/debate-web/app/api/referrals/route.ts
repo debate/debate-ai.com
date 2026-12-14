@@ -6,7 +6,7 @@ import { ensureReferralTables } from "@/lib/referrals/ensure-tables";
 import { getReferralSummary, ReferralActionError } from "@/lib/referrals/queries";
 
 /**
- * Referral program — Give $10, Get $10.
+ * Referral program — Give $50, Get $50.
  *
  * GET — the signed-in user's shareable link, earned credits, and pending /
  *   rewarded friend counts. 401 without a real (non-guest) account.

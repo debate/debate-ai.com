@@ -252,6 +252,6 @@ describe("SubscriptionDialog", () => {
     await fire(bus.state.subscription);
     expect(bodyText()).toContain("Your invite is saved");
     expect(bodyText()).toContain("GIVE10ME");
-    expect(bodyText()).toContain("$10 welcome bonus");
+    expect(bodyText()).toContain("$50 welcome bonus");
   });
 });
