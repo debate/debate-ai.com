@@ -111,6 +111,57 @@ export function titleContains(columns: AnySQLiteColumn | readonly AnySQLiteColum
   return and(...words.map(wordClause));
 }
 
+/** Kinds whose list title is built from stored JSON (and, for drill sets, the round id) rather than read from a title column. */
+export type DerivedTitleKind = "wordCountRounds" | "drills" | "judgeDecisions" | "speeches";
+
+/**
+ * Text a derived title can hold that isn't copied from the row: each kind's
+ * fixed words and separators, lowercased. A search word found in it may match
+ * the title without appearing in the stored row, so it is never used to narrow
+ * the SQL read (see {@link derivedTitleRowWords}).
+ */
+const DERIVED_TITLE_FIXED_TEXT: Record<DerivedTitleKind, string> = {
+  wordCountRounds: "word-count round · speech speeches …",
+  drills: "round · drill set drills",
+  judgeDecisions: "judge decision first side second side wins ·",
+  speeches: "sent speech …",
+};
+
+/** Kinds whose derived title holds a count ("3 speeches", "2 drills"), so an all-digit word may match the count rather than the row. */
+const DERIVED_TITLE_HAS_COUNT: ReadonlySet<DerivedTitleKind> = new Set(["wordCountRounds", "drills"]);
+
+/**
+ * Printable ASCII other than `"` and `\`: written the same inside
+ * `JSON.stringify` output as in the title, and case-folded by SQLite's `LIKE`
+ * the way `toLowerCase` folds it.
+ */
+const STORED_AS_TYPED = /^[\x20-\x21\x23-\x5b\x5d-\x7e]+$/;
+
+/**
+ * The words of a derived-title search that must also appear in the stored row
+ * when the title has them, so SQL can skip rows that lack any of them before
+ * titles are built in memory. A word is left out (and checked only against the
+ * built title) when it isn't written verbatim in the stored JSON — a quote,
+ * backslash or non-ASCII letter — or when the title's own fixed text could
+ * supply it: a substring of the kind's fixed words ("round", "wins", "drills",
+ * "s") or, for kinds with a count, an all-digit word. Every row whose title
+ * matches the query therefore passes this narrower read.
+ */
+export function derivedTitleRowWords(kind: DerivedTitleKind, query: string): string[] {
+  const fixed = DERIVED_TITLE_FIXED_TEXT[kind];
+  return titleQueryWords(query).filter((word) => STORED_AS_TYPED.test(word) && !fixed.includes(word) && !(DERIVED_TITLE_HAS_COUNT.has(kind) && /^\d+$/.test(word)));
+}
+
+/**
+ * SQL narrowing for a derived-title search: every word from
+ * {@link derivedTitleRowWords} must appear in one of `columns` (the stored JSON,
+ * plus the round id for drill sets). `undefined` when no word qualifies, so the
+ * caller reads all of its rows as before.
+ */
+export function derivedTitleRowFilter(kind: DerivedTitleKind, columns: AnySQLiteColumn | readonly AnySQLiteColumn[], query: string): SQL | undefined {
+  return titleContains(columns, derivedTitleRowWords(kind, query).join(" "));
+}
+
 const iso = (value: Date | null | undefined) => (value ? value.toISOString() : new Date(0).toISOString());
 
 /** The Word Count tool. */
@@ -254,8 +305,9 @@ export function speechSendTitle(rawData: string): string {
 
 /**
  * Newest-first page of rows whose title is derived from stored JSON. Without a
- * query the page comes from SQL; with one, the caller's rows are titled and
- * filtered in memory (titles aren't columns, and the list never sends `data`).
+ * query the page comes from SQL; with one, the rows SQL kept (see
+ * {@link derivedTitleRowFilter}) are titled and filtered in memory (titles
+ * aren't columns, and the list never sends `data`).
  */
 function pageDerivedTitles<T extends { id: number; data: string; updatedAt: Date | null }>(rows: T[], title: (row: T) => string, href: (row: T) => string, query: string, limit: number, offset: number, paged: boolean): SavedItem[] {
   const items = rows.map((r) => ({ id: r.id, title: title(r), updatedAt: iso(r.updatedAt), href: href(r) })).filter((item) => titleMatchesQuery(item.title, query));
@@ -315,16 +367,16 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
     }
     case "wordCountRounds": {
       // Titles come from the stored JSON, so a search matches the derived title in memory
-      // (rows per user are few; the list never sends `data` to the client).
-      const rows: Array<{ id: number; clientId: string; data: string; updatedAt: Date | null }> = await db
+      // after SQL drops rows missing a word the title can only get from the row
+      // (the list never sends `data` to the client).
+      const paged = !query.trim();
+      const base = db
         .select({ id: savedWordCountRounds.id, clientId: savedWordCountRounds.clientId, data: savedWordCountRounds.data, updatedAt: savedWordCountRounds.updatedAt })
         .from(savedWordCountRounds)
-        .where(eq(savedWordCountRounds.userId, userId))
+        .where(and(eq(savedWordCountRounds.userId, userId), derivedTitleRowFilter("wordCountRounds", savedWordCountRounds.data, query)))
         .orderBy(desc(savedWordCountRounds.updatedAt), desc(savedWordCountRounds.id));
-      return rows
-        .map((r) => ({ id: r.id, title: wordCountRoundTitle(r.data), updatedAt: iso(r.updatedAt), href: wordCountRoundHref(r.clientId) }))
-        .filter((item) => titleMatchesQuery(item.title, query))
-        .slice(offset, offset + limit);
+      const rows: Array<{ id: number; clientId: string; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
+      return pageDerivedTitles(rows, (r) => wordCountRoundTitle(r.data), (r) => wordCountRoundHref(r.clientId), query, limit, offset, paged);
     }
     case "drills": {
       // Reads `data` only to count drills for the title; the content is never sent to the list.
@@ -333,7 +385,7 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
       const base = db
         .select({ id: savedDrillSets.id, roundId: savedDrillSets.clientId, data: savedDrillSets.data, updatedAt: savedDrillSets.updatedAt })
         .from(savedDrillSets)
-        .where(eq(savedDrillSets.userId, userId))
+        .where(and(eq(savedDrillSets.userId, userId), derivedTitleRowFilter("drills", [savedDrillSets.data, savedDrillSets.clientId], query)))
         .orderBy(desc(savedDrillSets.updatedAt), desc(savedDrillSets.id));
       const rows: Array<{ id: number; roundId: string; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
       return pageDerivedTitles(rows, (r) => drillSetTitle(r.roundId, r.data), (r) => drillSetHref(r.roundId), query, limit, offset, paged);
@@ -343,7 +395,7 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
       const base = db
         .select({ id: savedJudgeDecisions.id, clientId: savedJudgeDecisions.clientId, data: savedJudgeDecisions.data, updatedAt: savedJudgeDecisions.updatedAt })
         .from(savedJudgeDecisions)
-        .where(eq(savedJudgeDecisions.userId, userId))
+        .where(and(eq(savedJudgeDecisions.userId, userId), derivedTitleRowFilter("judgeDecisions", savedJudgeDecisions.data, query)))
         .orderBy(desc(savedJudgeDecisions.updatedAt), desc(savedJudgeDecisions.id));
       const rows: Array<{ id: number; clientId: string | null; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
       return pageDerivedTitles(rows, (r) => judgeDecisionTitle(r.data), (r) => judgeDecisionHref(r.clientId), query, limit, offset, paged);
@@ -353,7 +405,7 @@ export async function listOwnSavedItems(db: AccountDB, userId: string, kind: Ite
       const base = db
         .select({ id: savedSpeechSendLog.id, clientId: savedSpeechSendLog.clientId, data: savedSpeechSendLog.data, updatedAt: savedSpeechSendLog.updatedAt })
         .from(savedSpeechSendLog)
-        .where(eq(savedSpeechSendLog.userId, userId))
+        .where(and(eq(savedSpeechSendLog.userId, userId), derivedTitleRowFilter("speeches", savedSpeechSendLog.data, query)))
         .orderBy(desc(savedSpeechSendLog.updatedAt), desc(savedSpeechSendLog.id));
       const rows: Array<{ id: number; clientId: string | null; data: string; updatedAt: Date | null }> = paged ? await base.limit(limit).offset(offset) : await base;
       return pageDerivedTitles(rows, (r) => speechSendTitle(r.data), (r) => speechSendHref(r.clientId), query, limit, offset, paged);
