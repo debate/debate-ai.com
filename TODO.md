@@ -8,7 +8,7 @@ the same link. No product call. (Tracker sync: #2949 has merged; open PRs #2927â
 topics admin, footer, Research Team copy, rankings, signup, help-doc pages, sidebar spacing and theme colors, none of
 these files.)
 
-- [ ] **Challenge links open challenges older than the board's newest 200** (branch `claude/gifted-babbage-equ15x`, PR pending, started 2026-12-14)
+- [ ] **Challenge links open challenges older than the board's newest 200** (branch `claude/gifted-babbage-equ15x`, PR #2950, started 2026-12-14)
       - Goal: `?challenge=<id>` for the viewer's challenge that the board's 200-challenge read leaves out looks it up
         by id once and lists it last in its group, outlined, expanded and scrolled to; a challenge that isn't
         theirs keeps the note.
@@ -33,7 +33,7 @@ these files.)
             and claims counting the newest 200).
       - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32135 passed, 0 failed (2476 files passed,
             4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2950).
 
 # Account data & tool integration (scheduled run, 2026-12-14 i, rebuttal drill links past the newest 300)
 
