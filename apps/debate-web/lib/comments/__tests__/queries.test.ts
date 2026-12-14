@@ -9,17 +9,14 @@
  * a `Date` rather than the number the wire format promises — only show up
  * against a database that answers.
  *
- * So this drives the same drizzle the app uses, over a throwaway libSQL file
- * built from the app schema.
+ * So this drives the same drizzle the app uses, over an in-memory libSQL
+ * database built from the app schema.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   countCommentsForResource,
@@ -30,10 +27,12 @@ import {
   toggleCommentLike,
 } from "@/lib/comments/queries";
 import { commentLikes, comments } from "@/lib/database/schema";
-import { applySchema } from "@/lib/database/__tests__/schema-sql";
+import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import { parseParentId } from "@debate-ai/webview/lib/comments/validation";
 
-let directory: string;
+/** Schema bootstrap can contend with other libSQL suites under coverage; keep headroom past the default 10 s. */
+const SCHEMA_HOOK_TIMEOUT_MS = 30_000;
+
 let client: ReturnType<typeof createClient>;
 let db: ReturnType<typeof drizzle>;
 
@@ -87,8 +86,8 @@ const busyId = (index: number) => `busy-${String(index).padStart(4, "0")}`;
 
 /**
  * Writes `count` comments on one resource, oldest first. One batch is one
- * transaction: 505 separately committed inserts into the file-backed database
- * took long enough on a CI runner under coverage to hit the 5 s test timeout.
+ * transaction: 505 separately committed inserts took long enough on a CI
+ * runner under coverage to hit the 5 s test timeout.
  */
 async function seedBusyThread(count: number): Promise<void> {
   const inserts = Array.from({ length: count }, (_, index) =>
@@ -102,16 +101,14 @@ async function like(commentId: string, userId: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "comment-queries-"));
-  client = createClient({ url: `file:${join(directory, "db.sqlite")}` });
+  // In-memory, not a temp file: file-backed applySchema contended with other
+  // suites under Vitest parallelism and flaked on the 10 s hook timeout in CI.
+  client = await freshSchemaClient();
   db = drizzle(client, { schema: {} });
-
-  await applySchema(client);
-});
+}, SCHEMA_HOOK_TIMEOUT_MS);
 
 afterAll(() => {
   client.close();
-  rmSync(directory, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
