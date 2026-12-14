@@ -9,7 +9,7 @@ by day only. (Tracker sync: #2956 has merged and is moved to Completed below. Fl
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a contributor award announcement by its day and winners** (branch `claude/gifted-babbage-10vbmb`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a contributor award announcement by its day and winners** (branch `claude/gifted-babbage-10vbmb`, PR #2960, started 2026-12-14)
       - Goal: a Contributor Award Announcements row in Manage says who won that day, not just the day.
       - Scope: `RECORD_TITLE_BUILDERS.contributorAwardAnnouncements` in
         `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, its test, and the dev-docs
@@ -22,9 +22,9 @@ by day only. (Tracker sync: #2956 has merged and is moved to Completed below. Fl
       - [x] Tests: `saved-tool-record-items.test.ts` "titles a contributor award announcement by its day, first
             winner and how many more".
       - [x] Docs: `app-schema.md` lists the new title and drops award announcements from the "lists them by id" gap.
-      - [x] `bun run typecheck` (35/35) passes. No lint script.
-      - [ ] `bun run coverage` and `bun run build`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
+            (2484 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2960).
 
 ## Completed
 
