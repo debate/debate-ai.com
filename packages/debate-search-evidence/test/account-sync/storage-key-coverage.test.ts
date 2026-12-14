@@ -335,6 +335,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "rebuttal-redo-tables",
   "referral-tables",
   "synergy-slayer-mdx-table",
+  "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",
   // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export

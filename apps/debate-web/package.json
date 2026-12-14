@@ -135,7 +135,8 @@
     "vinext": "1.4.8",
     "write-language": "^0.1.386",
     "yjs": "^13.6.33",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "@debate-ai/school-rank": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",

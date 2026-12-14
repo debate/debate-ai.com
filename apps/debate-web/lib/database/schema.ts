@@ -4612,3 +4612,47 @@ export const debaterXpGrants = sqliteTable(
 );
 
 export type DebaterXpGrantRow = typeof debaterXpGrants.$inferSelect;
+
+// ── Signup teammate invites ──────────────────────────────────────────────
+// First-login onboarding lets a new account invite school teammates by email
+// (`lib/onboarding`). Pending rows are accepted when the invitee signs in;
+// the inviter then gets a Debater Level XP grant (`teammate_invite` source),
+// capped at TEAMMATE_SIGNUP_XP_MAX. Created on demand by
+// `lib/onboarding/ensure-tables.ts`.
+
+export const teammateInvites = sqliteTable(
+  "teammate_invites",
+  {
+    id: text("id").primaryKey(),
+    inviterUserId: text("inviter_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Lowercased invitee address. */
+    inviteeEmail: text("invitee_email").notNull(),
+    /** School or team name chosen during onboarding (display only). */
+    schoolOrTeamName: text("school_or_team_name").notNull().default(""),
+    /** `pending` until the invitee signs up; then `accepted`. */
+    status: text("status").notNull().default("pending"),
+    /** When the inviter's +100 XP grant was created for this invite. */
+    rewardedAt: integer("rewarded_at", { mode: "timestamp" }),
+    acceptedByUserId: text("accepted_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    inviterEmailIdx: uniqueIndex("idx_teammate_invites_inviter_email").on(
+      table.inviterUserId,
+      table.inviteeEmail,
+    ),
+    inviteeIdx: index("idx_teammate_invites_invitee").on(table.inviteeEmail, table.status),
+    inviterStatusIdx: index("idx_teammate_invites_inviter_status").on(
+      table.inviterUserId,
+      table.status,
+    ),
+  }),
+);
+
+export type TeammateInviteRow = typeof teammateInvites.$inferSelect;
