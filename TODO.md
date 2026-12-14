@@ -1,3 +1,34 @@
+# Account data & tool integration (scheduled run, 2026-12-14 d, File manager explains refused moves)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-reason-docs.mdx` (refused saves): "The refusal line lives in the sidebar, so a
+move refused from the File manager dialog is undone in the dialog but explained only once it is closed." Upload and
+download failures from the dialog had the same problem. No product call. (Tracker sync: #2939 has merged; open PRs
+#2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research
+Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
+
+- [ ] **File manager dialog explains refused moves and failed transfers** (branch `claude/gifted-babbage-ddvmdb`, PR #2940, started 2026-12-14)
+      - Goal: while the REASON File manager is open, the refusal line (with its unsaved-copy download and Dismiss),
+        upload failures and download failures show at the top of the dialog, not only under the sidebar trees it
+        covers.
+      - Scope: `packages/debate-reason-docs` — new `src/docs/file-manager/FileNotices.tsx` (`SaveRefusalLine`,
+        `FileNotices`, `hasFileNotices`), `FileManagerDialog` `notice` prop, `ReasonDocsSidebarPanels` uses both.
+      - Non-goals: changing the refusal rules or wording; repairing already-orphaned rows; gone files this tab already
+        holds; moving the sidebar's own lines.
+      - [x] Acceptance: a refusal shows in the open dialog as `role="alert"` with Dismiss and (when copies were kept)
+            the unsaved-copy download, both wired to the provider; upload and files/Topic Starters download errors are
+            listed (blank skipped); with nothing to say the dialog shows no notice; the sidebar line is unchanged.
+      - [x] Tests: new `test/docs/file-notices.test.tsx` (8 cases); `file-manager-view.test.tsx` (dialog renders
+            `notice` above the widget only while open); `sidebar-panels.test.tsx` (2 File manager cases; existing
+            sidebar refusal cases unchanged and passing).
+      - [x] Docs: `features/research.mdx` (refused-move bullet), dev-docs `packages/debate-reason-docs.mdx` (behaviour
+            paragraph; Known gap removed).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): first run 32064 passed, 6 failed — all in
+            `sidebar-split.test.tsx`, whose provider stub lacked `unsavedCopies` (the sidebar now reads its length on
+            every render); stub completed, and the package's suite re-run passes (77 files, 914 tests).
+      - [ ] PR review (PR #2940).
+
 # Account data & tool integration (scheduled run, 2026-12-14 c, narrow derived-title searches in SQL)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +39,7 @@ same, SQL just stops returning rows that can't match. (Tracker sync: #2936 has m
 #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings,
 signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **Narrow derived-title searches in SQL** (branch `claude/gifted-babbage-qgluvg`, PR #2939, started 2026-12-14)
+- [x] **Narrow derived-title searches in SQL** (branch `claude/gifted-babbage-qgluvg`, PR #2939, started 2026-12-14, merged 2026-12-14)
       - Goal: a search of word-count rounds, drill sets, judge decisions or sent speeches reads only the caller's rows
         whose stored JSON (and, for drill sets, round id) holds each word the title can only get from the row.
       - Scope: `apps/debate-web/lib/saved-data/saved-data-items.ts` — new `derivedTitleRowWords(kind, q)` /
@@ -27,7 +58,7 @@ signup, the Features doc and sidebar labels, none of these files.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32059 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review (PR #2939).
+      - [x] PR review (PR #2939, merged 2026-12-14).
 
 # Account data & tool integration (scheduled run, 2026-12-14 b, playlist that arrives after the give-up)
 
