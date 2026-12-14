@@ -17,7 +17,15 @@
 
 import { useMemo } from "react"
 
-import { canonicalizeColorTheme, DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
+import {
+  applyCustomThemeVars,
+  canonicalizeColorTheme,
+  clearCustomThemeVars,
+  DEFAULT_THEME_SETTINGS,
+  getCustomTheme,
+  isCustomColorThemeId,
+  resolveThemeMode,
+} from "@debate-ai/round"
 import { ThemeProvider } from "../components/theme/ThemeProvider"
 import { AppShell } from "../components/layout/AppShell"
 import { FontProvider } from "../components/layout/providers/FontProvider"
@@ -40,13 +48,19 @@ export function applyStoredAppearance(root: HTMLElement = document.documentEleme
     const stored = localStorage.getItem("color-theme")
     const canonical = canonicalizeColorTheme(stored)
     if (canonical) theme = canonical
+    else if (stored && isCustomColorThemeId(stored) && getCustomTheme(stored)) theme = stored
     else if (stored && /^[a-z0-9-]+$/.test(stored)) theme = stored
     const storedFont = localStorage.getItem("fontFamily")
     if (storedFont && storedFont !== "system-default") font = storedFont
   } catch {
     // Storage blocked: the defaults above.
   }
+  clearCustomThemeVars(root)
   root.classList.add(`theme-${theme}`)
+  if (isCustomColorThemeId(theme)) {
+    const custom = getCustomTheme(theme)
+    if (custom) applyCustomThemeVars(custom, resolveThemeMode(root), root)
+  }
   if (font) root.style.setProperty("--app-font", font)
   else root.style.removeProperty("--app-font")
   document.body?.classList.add("theme-root")

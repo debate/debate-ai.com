@@ -168,8 +168,12 @@ export function TreeItem({
   const imageSrc = isImageIcon(icon) ? icon : null;
   const Glyph = isComponentIcon(icon) ? icon : null;
 
+  // Linear-style density: ~28px nav rows, slightly shorter section headers,
+  // tight horizontal padding — Workspace / Your teams hierarchy without
+  // cloning Linear branding.
   const rowClassName = cn(
-    "flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-1.5 text-left transition-colors hover:bg-muted/60",
+    "flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left transition-colors hover:bg-muted/60",
+    level === 1 ? "py-0.5 pl-1.5 pr-1" : "py-1 pl-1.5 pr-1.5",
   );
 
   const rowContents = (
@@ -182,12 +186,16 @@ export function TreeItem({
       <Heading
         className={cn(
           "min-w-0 flex-1 truncate",
-          // Section labels (Debates / Research / Learning): small-caps so
-          // they read as chrome, not as another nav row at the same weight.
+          // Section labels (Debate / Research / Learn): compact muted chrome
+          // like Linear's Workspace / Your teams headers — small-caps so they
+          // still read as groupings, not peer nav rows.
           level === 1 &&
-            "text-xs font-semibold tracking-wide text-foreground [font-variant:small-caps]",
-          level === 2 && cn("text-sm text-foreground", !plain && "font-medium"),
-          level === 3 && (muted ? "text-xs text-muted-foreground" : "text-sm text-foreground"),
+            "text-[11px] font-medium tracking-wide text-muted-foreground [font-variant:small-caps]",
+          level === 2 && cn("text-[13px] leading-5 text-foreground", !plain && "font-medium"),
+          level === 3 &&
+            (muted
+              ? "text-xs text-muted-foreground"
+              : "text-[13px] leading-5 text-foreground"),
           isActive && "text-primary",
         )}
       >
@@ -202,7 +210,7 @@ export function TreeItem({
   );
 
   const chevron = (
-    <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 transition-transform", expanded && "rotate-90")} />
+    <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-90")} />
   );
 
   return (
@@ -287,7 +295,7 @@ export function TreeItem({
                 onClick={onToggleExpand}
                 aria-expanded={expanded}
                 aria-label={`${expanded ? "Collapse" : "Expand"} ${title}`}
-                className="flex w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="flex w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
               >
                 {chevron}
               </button>
@@ -297,8 +305,9 @@ export function TreeItem({
       </div>
       {expandable && expanded && (
         // Indentation is nesting-based: one step per level of the tree, so a
-        // leaf under a subgroup sits deeper than one hanging off a section.
-        <ul className="mt-0.5 flex flex-col gap-px pl-4">
+        // leaf under a subgroup sits deeper than one hanging off a section —
+        // Linear's team sublinks use a similar tight nest.
+        <ul className="mt-px flex flex-col gap-px pl-3">
           {React.Children.map(children, (child) => (
             <li className="list-none">{child}</li>
           ))}

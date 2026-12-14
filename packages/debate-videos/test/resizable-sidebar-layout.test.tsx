@@ -111,10 +111,13 @@ describe("ResizableSidebarLayout width", () => {
     expect(container.querySelector("main")!.parentElement!.className).toContain("content");
     expect(container.querySelector('[data-testid="group"]')!.className).toContain("row");
     expect(panel.props.defaultSize).toBe(SIDEBAR_DEFAULT_WIDTH);
-    // Column chrome stays denser than the old gap-4 stack so more nav rows fit.
+    // Column chrome matches Linear density (tighter than the old gap-4 / p-3 stack).
     const scrollColumn = aside(container).querySelector(".overflow-y-auto");
-    expect(scrollColumn?.className).toContain("gap-2");
+    expect(scrollColumn?.className).toContain("gap-1.5");
+    expect(scrollColumn?.className).toContain("px-2");
+    expect(scrollColumn?.className).toContain("py-2");
     expect(scrollColumn?.className.split(/\s+/)).not.toContain("gap-4");
+    expect(scrollColumn?.className.split(/\s+/)).not.toContain("p-3");
   });
 
   it("restores the width the user last dragged to", async () => {
@@ -449,7 +452,7 @@ describe("ResizableSidebarLayout collapsedFooter", () => {
 
 describe("clampedSidebarWidth", () => {
   it("opens at the user's own width, clamped, or the default", () => {
-    expect(SIDEBAR_DEFAULT_WIDTH).toBe(252);
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(244);
     expect(clampedSidebarWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
     expect(clampedSidebarWidth(360)).toBe(360);
     expect(clampedSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH);
