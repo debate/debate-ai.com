@@ -156,9 +156,8 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Argument Library, Evidence Library and Contributions Feed, the note for Sprint Notes, the Sprint Whiteboard
  *   and the Prep Room checklist, and the task's argument for completed and pending research tasks.
  * - **Daily Best Card Announcements** `{ dayKey, contribution }` → "2026-12-06 · <argument or topic>".
- * - **Contributor Award Announcements** `{ dayKey, awards: [{ label, contributorId }] }` →
- *   "2026-12-06 · Best Evidence Finder: alice · +2 more": the day, its first award with a category and a
- *   winner, and how many more such awards were announced that day (just the day when none is well-formed).
+ * - **Flow Summaries** `{ roundId, summaries }` → "Round r-12 · Deterrence DA": the round as the Flow Summaries
+ *   panel heads it, then the first non-heading row's argument (left out when every row is a heading or blank).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -205,6 +204,13 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
   prepRoomChecklist: (data) => plain(data.text),
   completedResearchTasks: (data) => plain(child(child(data.assignment).task).argBlock),
   pendingTaskVerifications: (data) => plain(child(child(data.assignment).task).argBlock),
+  flowSummaries: (data) => {
+    const round = plain(data.roundId);
+    if (!round) return "";
+    const rows = Array.isArray(data.summaries) ? data.summaries.map(child) : [];
+    const first = rows.find((row) => row.isHeading !== true && plain(row.argument));
+    return joinParts(`Round ${round}`, first?.argument);
+  },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
     const what = firstText(contribution.argBlock, contribution.topic);
