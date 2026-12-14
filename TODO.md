@@ -8,7 +8,7 @@ flow charts) and are not touched here. (Tracker sync: #2956 has merged and is mo
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a favourite or hidden video by the video's title** (branch `claude/gifted-babbage-dy4zv1`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a favourite or hidden video by the video's title** (branch `claude/gifted-babbage-dy4zv1`, PR #2962, started 2026-12-14)
       - Goal: a Video Favorites / Hidden Videos row in Manage reads as the video ("2024 TOC Finals …"), and search
         matches it.
       - Scope: `VIDEO_TITLED_COLLECTIONS`, `createVideoTitleLookup` and an optional `lookupVideoTitles` argument to
@@ -26,7 +26,7 @@ flow charts) and are not touched here. (Tracker sync: #2956 has merged and is mo
       - [x] Docs: `app-schema.md` describes the lookup and narrows the "lists them by id" Known gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32194 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2962).
 
 ## Completed
 
