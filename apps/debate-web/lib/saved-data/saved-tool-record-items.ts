@@ -85,6 +85,26 @@ const sideLabel = (value: unknown): string => (value === "aff" ? "Aff" : value =
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
+/** Most outline nodes read for an argument tree's title, so a huge or cyclic stored tree stays cheap. */
+export const ARGUMENT_TREE_TITLE_SCAN_MAX = 200;
+
+/**
+ * The first outline row with text in a stored argument tree (`tree`, nested
+ * `children`), read depth-first in outline order — headings included, since a
+ * heading ("Contention 1: Economy") names the argument below it. `""` when the
+ * tree is missing, malformed or blank within {@link ARGUMENT_TREE_TITLE_SCAN_MAX} nodes.
+ */
+const firstTreeText = (tree: unknown): string => {
+  const stack: unknown[] = Array.isArray(tree) ? [...tree].reverse() : [];
+  for (let seen = 0; stack.length > 0 && seen < ARGUMENT_TREE_TITLE_SCAN_MAX; seen += 1) {
+    const node = child(stack.pop());
+    const text = plain(node.content);
+    if (text) return text;
+    if (Array.isArray(node.children)) for (let i = node.children.length - 1; i >= 0; i -= 1) stack.push(node.children[i]);
+  }
+  return "";
+};
+
 /**
  * A saved video flow chart's title, read from its `chart` string (the
  * watch page's `serializeFlowChart` JSON, or an older chart kept as the
