@@ -5792,7 +5792,7 @@ index f0e7cc8..68ca729 100644
  export function formatSpeechFilename(
    speech: string,
 diff --git a/src/editor/status-notices.ts b/src/editor/status-notices.ts
-index cbf4cb0..8f733a0 100644
+index cbf4cb0..e4c9c35 100644
 --- a/src/editor/status-notices.ts
 +++ b/src/editor/status-notices.ts
 @@ -30,6 +30,11 @@ export interface NoticeInput {
@@ -5834,7 +5834,22 @@ index cbf4cb0..8f733a0 100644
      });
      if (notices.length > MAX_NOTICES) notices.length = MAX_NOTICES;
      if (input.toast !== false) showToast(input.body);
-@@ -167,6 +178,19 @@ function closePanel(): void {
+@@ -86,6 +97,14 @@ export function clearNotice(key: string): void {
+   if (notices.length !== before) render();
+ }
+ 
++/** Whether a keyed notice is still filed under the chip — `false` once the
++ *  user dismissed it (or it was cleared or pushed out by newer ones). Lets a
++ *  caller that is still waiting on the condition behind a notice stop when
++ *  the user has moved on. */
++export function hasNotice(key: string): boolean {
++  return notices.some((n) => n.key === key);
++}
++
+ function dismiss(id: number): void {
+   notices = notices.filter((n) => n.id !== id);
+   render();
+@@ -167,6 +186,19 @@ function closePanel(): void {
    window.removeEventListener('keydown', onKeyDown, { capture: true });
  }
  
@@ -5854,7 +5869,7 @@ index cbf4cb0..8f733a0 100644
  const BODY_CLAMP = 280;
  
  function renderPanel(): void {
-@@ -225,6 +249,15 @@ function renderPanel(): void {
+@@ -225,6 +257,15 @@ function renderPanel(): void {
  
      const actions = document.createElement('div');
      actions.className = 'pmd-notice-actions';
