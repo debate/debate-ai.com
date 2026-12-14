@@ -17,9 +17,11 @@ name: Native Wrapper and Browser Extension Release
 # build-desktop (docs/FLATPAK.md, docs/SNAP.md).
 #
 # The MSIX is best-effort too. Tauri does not bundle MSIX, so build-msix
-# converts the x64 .msi from build-desktop with the MSIX Packaging Tool CLI
-# (elevated, on a Windows runner) using the identity in
-# apps/debate-native-wrapper/store.json. Two outputs:
+# packs a Store-identity MSIX from the x64 .msi (administrative extract +
+# Windows SDK makeappx) using apps/debate-native-wrapper/store.json. We do
+# not use MsixPackagingTool create-package: its PrepareComputer step runs
+# dism to install Msix.PackagingTool.Driver (FOD) and that hangs / exits -1
+# on GitHub-hosted Windows Server runners. Two outputs:
 #   - an unsigned package, submitted to the Microsoft Store by publish-store
 #     (msstore CLI; tag pushes, or manual runs with publish_store ticked);
 #   - a copy signed with PFX_BASE64, attached to the release and wrapped in a
@@ -362,7 +364,7 @@ jobs:
           printf 'Attached pacman assets:\n'
           printf '  %s\n' "${ASSETS[@]}"
 
-      # build-msix converts this .msi (docs/APP_STORES.md).
+      # build-msix packs this .msi with makeappx (docs/APP_STORES.md).
       - name: Keep the x64 .msi for the MSIX build
         if: matrix.os == 'windows-latest' && matrix.args == ''
         uses: actions/upload-artifact@v4
@@ -854,11 +856,10 @@ jobs:
           snap: ${{ steps.package.outputs.path }}
           release: ${{ steps.package.outputs.channel }}
 
-  # Converts the x64 .msi to MSIX with the MSIX Packaging Tool CLI, which needs
-  # an elevated shell. GitHub-hosted runners may not support the tool; set the
-  # repository variable MSIX_RUNNER_LABELS to a JSON runs-on value for a
-  # self-hosted Windows runner (run as administrator, with the tool and the
-  # Windows SDK installed), e.g. ["self-hosted","windows","msix"].
+  # Packs the x64 .msi into an MSIX with the Windows SDK makeappx tool
+  # (scripts/build-msix-from-msi.ps1). Needs the Windows SDK on the runner
+  # (present on windows-latest). Optional: set MSIX_RUNNER_LABELS to a JSON
+  # runs-on value for a self-hosted Windows runner with the SDK installed.
   #
   # The package identity comes from apps/debate-native-wrapper/store.json and
   # is checked against the built AppxManifest.xml, because Store submissions
@@ -891,70 +892,32 @@ jobs:
           name: native-wrapper-windows-msi
           path: ${{ runner.temp }}/msi
 
-      - name: Convert the .msi to an unsigned MSIX with the Store identity
+      - name: Pack an unsigned MSIX with the Store identity (makeappx)
         id: package
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-          if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-            throw "MsixPackagingTool.exe create-package must run elevated. Run the self-hosted runner as an administrator."
-          }
-
           $conf = Get-Content "$env:WRAPPER/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
-          $store = (Get-Content "$env:WRAPPER/store.json" -Raw | ConvertFrom-Json).microsoftStore
           $version = ($conf.version -split '[-+]')[0]
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Cannot make an MSIX version from '$($conf.version)'." }
-          $msixVersion = "$version.0"
           $name = $conf.productName -replace ' ', '.'
 
-          $mpt = Get-Command MsixPackagingTool.exe -ErrorAction SilentlyContinue
-          if (-not $mpt) {
-            Write-Host "MsixPackagingTool.exe not found, trying winget (Microsoft Store 9N5LW3JBCXKF)."
-            winget install --id 9N5LW3JBCXKF --source msstore --accept-package-agreements --accept-source-agreements --disable-interactivity
-            $mpt = Get-Command MsixPackagingTool.exe -ErrorAction SilentlyContinue
-          }
-          if (-not $mpt) {
-            throw "MsixPackagingTool.exe is not available on this runner. Use a self-hosted Windows runner with the MSIX Packaging Tool installed (set the MSIX_RUNNER_LABELS variable)."
-          }
-
           $msi = (Get-ChildItem (Join-Path $env:RUNNER_TEMP 'msi') -Filter *.msi | Select-Object -First 1).FullName
+          if (-not $msi) { throw "No .msi found in the downloaded artifact." }
           $outDir = Join-Path $env:RUNNER_TEMP 'msix-store'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           $out = Join-Path $outDir "$($name)_$($version)_x64.msix"
-          $esc = { param($v) [Security.SecurityElement]::Escape($v) }
 
-          $xml = @"
-          <MsixPackagingToolTemplate xmlns="http://schemas.microsoft.com/appx/msixpackagingtool/template/2018">
-            <Installer Path="$(& $esc $msi)" Arguments="/quiet /norestart" />
-            <SaveLocation PackagePath="$(& $esc $out)" />
-            <PackageInformation
-              PackageName="$(& $esc $store.identityName)"
-              PackageDisplayName="$(& $esc $conf.productName)"
-              PublisherName="$(& $esc $store.publisher)"
-              PublisherDisplayName="$(& $esc $store.publisherDisplayName)"
-              Version="$msixVersion" />
-          </MsixPackagingToolTemplate>
-          "@
-          $template = Join-Path $env:RUNNER_TEMP 'msix-template.xml'
-          Set-Content -Path $template -Value $xml -Encoding utf8
+          # Profile iconSource (favicon) — same asset configure/icons use.
+          $icon = Join-Path $env:GITHUB_WORKSPACE 'apps/debate-web/app/favicon-512.png'
+          if (-not (Test-Path $icon)) { throw "Icon source missing: $icon" }
 
-          $p = Start-Process -FilePath $mpt.Source -ArgumentList @('create-package', '--template', "`"$template`"", '-v') -Wait -PassThru -NoNewWindow
-          if ($p.ExitCode -ne 0) { throw "MsixPackagingTool.exe create-package exited with $($p.ExitCode)." }
-          if (-not (Test-Path $out)) { throw "create-package finished without producing $out." }
-
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = [IO.Compression.ZipFile]::OpenRead($out)
-          try {
-            $reader = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
-            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
-          } finally { $zip.Dispose() }
-          $identity = $manifest.Package.Identity
-          $display = $manifest.Package.Properties.PublisherDisplayName
-          if ($identity.Name -ne $store.identityName -or $identity.Publisher -ne $store.publisher -or $display -ne $store.publisherDisplayName) {
-            throw "AppxManifest.xml does not match store.json: Name='$($identity.Name)' Publisher='$($identity.Publisher)' PublisherDisplayName='$display'."
-          }
-          Write-Host "Manifest identity OK: $($identity.Name) / $($identity.Publisher) / $display / $($identity.Version)"
+          & "$env:WRAPPER/scripts/build-msix-from-msi.ps1" `
+            -MsiPath $msi `
+            -WrapperDir $env:WRAPPER `
+            -OutMsix $out `
+            -IconSource $icon
+          if (-not (Test-Path $out)) { throw "MSIX pack finished without producing $out." }
 
           "path=$out" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "built=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8

@@ -6,15 +6,24 @@ account can provision, and (for Apple) manual review — so treat this as a chec
 
 ## Microsoft Store (Windows)
 
-Tauri does not build MSIX, so `native-wrapper-release.yml` converts the x64 `.msi` itself. The
-`build-msix` job runs `MsixPackagingTool.exe create-package --template <file>` (elevated) and
-checks the result's `AppxManifest.xml` against the identity in [`store.json`](../store.json):
+Tauri does not build MSIX, so `build-native-app.yml` packs one from the x64 `.msi`. The
+`build-msix` job runs [`scripts/build-msix-from-msi.ps1`](../scripts/build-msix-from-msi.ps1):
+administrative-extract the MSI (`msiexec /a`), stage a full-trust Appx layout, write
+`AppxManifest.xml` from [`scripts/msix-from-msi.mjs`](../scripts/msix-from-msi.mjs) using the
+identity in [`store.json`](../store.json), and pack with the Windows SDK `makeappx.exe`. It then
+checks the result's `AppxManifest.xml` against that identity:
 
 | `store.json` key | Manifest field |
 | --- | --- |
 | `identityName` (`QwkSearch.DebateAI`) | `Package/Identity/Name` |
 | `publisher` (`CN=C5CBD03F-...`) | `Package/Identity/Publisher` |
 | `publisherDisplayName` (`QwkSearch`) | `Package/Properties/PublisherDisplayName` |
+
+We deliberately do **not** use `MsixPackagingTool.exe create-package`. That tool's PrepareComputer
+step runs `dism /online /add-capability` for `Msix.PackagingTool.Driver~~~~0.0.1.0` (Features on
+Demand). On GitHub-hosted Windows Server runners that DISM call hangs until the tool's timeout and
+fails with exit code `-1` (`FODInstallation` → `create-package` exit 1). MakeAppx needs only the
+Windows SDK already on `windows-latest`.
 
 `storeId`, `packageFamilyName` and `packageSid` are recorded for reference; `storeDeepLink` and
 `webStoreUrl` stay `null` until the product is live. The package version is the app version
@@ -35,11 +44,9 @@ The job produces two copies:
 
 ### Runner
 
-`MsixPackagingTool.exe` is a Windows app (Microsoft Store ID `9N5LW3JBCXKF`) that must run
-elevated, and hosted runners may not support it. If `build-msix` fails with "MsixPackagingTool.exe
-is not available", set the repository variable `MSIX_RUNNER_LABELS` to a JSON `runs-on` value for a
-self-hosted Windows runner, e.g. `["self-hosted","windows","msix"]`. That machine needs the MSIX
-Packaging Tool, the Windows SDK (`signtool.exe`), and the runner service running as administrator.
+`build-msix` defaults to `windows-latest` (Windows SDK provides `makeappx.exe` / `signtool.exe`).
+Optional: set the repository variable `MSIX_RUNNER_LABELS` to a JSON `runs-on` value for a
+self-hosted Windows runner with the Windows SDK, e.g. `["self-hosted","windows","msix"]`.
 
 ### Publishing to the Store
 
