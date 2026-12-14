@@ -25,7 +25,8 @@ signup, the Features doc and sidebar labels, none of these files.)
             everything, plus the ASCII-only `LIKE` folding; dropped the stale "strip refreshes only on tab switch" gap —
             `ContinueWork` already reloads on window focus). No user-facing change, so `features/` is unchanged.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage`.
+      - [x] `bun run coverage` (after `git submodule update --init`): 32059 passed, 0 failed (2474 files passed, 4
+            skipped).
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-14 b, playlist that arrives after the give-up)
