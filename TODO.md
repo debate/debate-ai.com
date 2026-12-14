@@ -1,3 +1,40 @@
+# Account data & tool integration (scheduled run, 2026-12-14 j, challenge links past the newest 200)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up #2949 left (dev-docs `debate-practice-drills.mdx` Known gap): "The board reads at most the
+viewer's newest 200 challenges (`CHALLENGE_LIMIT`); a link to an older one shows the 'isn't on your board' note."
+Settings → Saved data links every `debate_challenges` row the user is in, and every challenge notification carries
+the same link. No product call. (Tracker sync: #2949 has merged; open PRs #2927–#2948 touch the homepage, NSDA
+topics admin, footer, Research Team copy, rankings, signup, help-doc pages, sidebar spacing and theme colors, none of
+these files.)
+
+- [ ] **Challenge links open challenges older than the board's newest 200** (branch `claude/gifted-babbage-equ15x`, PR pending, started 2026-12-14)
+      - Goal: `?challenge=<id>` for the viewer's challenge that the board's 200-challenge read leaves out looks it up
+        by id once and lists it last in its group, outlined, expanded and scrolled to; a challenge that isn't
+        theirs keeps the note.
+      - Scope: `apps/debate-web` — `GET /api/debate-challenges/[challengeId]` (debaters only, settles an overdue
+        round, no reward or `claim` for a round off the board); `packages/debate-practice-drills` —
+        `debate-challenges/client.ts` (`fetchDebateChallenge`), `debate-challenges/ui/ChallengesPanel.tsx`
+        (`loadChallenge` prop, one lookup per linked id, `useLinkedItem` `settled` while it runs,
+        `challenge-link-status` lines).
+      - Non-goals: raising `CHALLENGE_LIMIT` or paging the board; counting the looked-up round toward the record,
+        streak, trophies or XP claims.
+      - [x] Acceptance: GET answers `{ challenge }` to either debater, 404 to anyone else or an unknown id, 400 for
+            a malformed id, 401 signed out, settles an overdue round; a round off the board has `reward: null` and
+            no `claim`. A link the board lacks calls the lookup once and lists the round last in its group,
+            outlined and scrolled to, never claimed; no lookup when the board holds it, without a link, signed out
+            or on a board error; "Looking for…" while it runs; 404 / wrong id → "isn't on your board"; a thrown
+            lookup says looking it up didn't work, with the reason.
+      - [x] Tests: `test/debate-challenges/ChallengesPanel.deep-link.test.tsx` (7 "older than the board" cases),
+            `test/debate-challenges/client.test.ts` (1 `fetchDebateChallenge` case); app
+            `debate-challenges-routes.test.ts` (4 GET cases, 1 extended 404 case).
+      - [x] Docs: `features/rounds.mdx` (Online Challenges notification bullet); dev-docs
+            `packages/debate-practice-drills.mdx` (one-challenge lookup paragraph; Known gap narrowed to the record
+            and claims counting the newest 200).
+      - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32135 passed, 0 failed (2476 files passed,
+            4 skipped); `bun run build` (4/4) passes. No lint script.
+      - [ ] PR review.
+
 # Account data & tool integration (scheduled run, 2026-12-14 i, rebuttal drill links past the newest 300)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -9,7 +46,7 @@ client-only. No product call. (Tracker sync: #2947 has merged; open PRs #2920, #
 #2935, #2937, #2938, #2943, #2945, #2946, #2948 touch the homepage, NSDA topics admin, footer, Research Team copy,
 rankings, signup, help-doc pages, sidebar spacing and theme colors, none of these files.)
 
-- [ ] **Rebuttal drill links open drills older than the board's newest 300** (branch `claude/gifted-babbage-31qyr0`, PR #2949, started 2026-12-14)
+- [x] **Rebuttal drill links open drills older than the board's newest 300** (branch `claude/gifted-babbage-31qyr0`, PR #2949, started 2026-12-14, merged 2026-12-14)
       - Goal: `?rebuttalDrill=<id>` for the viewer's drill that the board's 300-drill read leaves out looks it up by
         id once, lists it last in Your drills, outlined and scrolled to; a drill that isn't theirs keeps the note.
       - Scope: `packages/debate-practice-drills` — `rebuttal-playlists/client.ts` (`fetchRebuttalDrill`),
@@ -28,9 +65,9 @@ rankings, signup, help-doc pages, sidebar spacing and theme colors, none of thes
             (one-drill lookup paragraph; Known gap narrowed to progress / Your drills counting the newest 300).
       - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32122 passed, 0 failed (2476 files passed,
             4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review (PR #2949).
-      - Follow-up (not started): the same one-item lookup for Online Challenges `?challenge=` links past
-        `CHALLENGE_LIMIT` (200) — needs a `GET /api/debate-challenges/<id>` read for the challenge's players.
+      - [x] PR review (PR #2949, merged).
+      - Follow-up: the same one-item lookup for Online Challenges `?challenge=` links past `CHALLENGE_LIMIT`
+        (200) — taken by run j above.
 
 # Account data & tool integration (scheduled run, 2026-12-14 h, look up one linked round by id)
 
