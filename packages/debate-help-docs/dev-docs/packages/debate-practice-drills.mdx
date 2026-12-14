@@ -208,11 +208,30 @@ at the end. An id that isn't on the viewer's board shows a `role="status"`
 note; signed out or on a load error there is no note. The param isn't `drill`
 or `drillSet` (the Practice Drills panel on the same tab owns `?drillSet=`).
 
+The board reads at most the viewer's newest 300 drills (`DRILL_LIMIT` in
+`apps/debate-web/lib/rebuttal-drills/store.ts`). When the board has loaded
+without the linked id, the panel asks for that one drill once:
+`fetchRebuttalDrill(id)` (client, `null` on 400 / 401 / 404, throws otherwise)
+→ `GET /api/rebuttal-drills/<id>`, which answers `{ drill }` only to the
+drill's debaters (404 for anyone else). While it runs, `useLinkedItem`'s
+`settled` is `false` and a `role="status"` line
+(`data-testid="rebuttal-drill-link-status"`) says "Looking for the linked
+rebuttal drill in your account…". A found drill is listed last in **Your
+drills**, outlined and scrolled to; it is kept apart from the board's
+`drills`, so it doesn't count toward playlist progress or pay Debater Level XP
+(a move on it puts it on the board, like any update). A drill that isn't the
+viewer's (or an answer for a different id) shows the "isn't on your board"
+note; a failed lookup says looking it up didn't work, with the reason. It is
+asked once per linked id per visit; no lookup runs signed out, on a board
+error, or when the board already holds the drill. Tests: the "older than the
+board" cases in `test/rebuttal-playlists/RebuttalPlaylistsPanel.deep-link.test.tsx`
+and `fetchRebuttalDrill` in `test/rebuttal-playlists/client.test.ts`.
+
 Known gaps:
 
-- The board reads at most the viewer's newest 300 drills (`DRILL_LIMIT` in
-  `apps/debate-web/lib/rebuttal-drills/store.ts`); a link to an older one shows
-  the "isn't on your board" note.
+- The board itself still holds only the newest 300 drills, so playlist
+  progress, the rank and **Your drills** count only those; a drill older than
+  that is listed only when a link names it.
 - Notifications written before drill links shipped still carry the bare board
   link (`REBUTTAL_DRILLS_LINK`); they aren't rewritten.
 

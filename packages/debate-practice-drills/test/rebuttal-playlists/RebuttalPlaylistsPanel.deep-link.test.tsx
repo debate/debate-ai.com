@@ -4,7 +4,9 @@
  * the link Settings → More saved work → Rebuttal drills → Manage puts on each
  * drill. The named drill is outlined, marked `aria-current` and scrolled into
  * view, and shown even when the board would leave it out (cancelled, or an
- * older judged drill); an id that isn't on the board shows a note instead.
+ * older judged drill). An id the board doesn't hold (it reads the newest 300)
+ * is looked up once by id and listed last; an id that isn't the viewer's shows
+ * a note instead.
  */
 
 import { createElement } from "react";
@@ -53,10 +55,17 @@ const board = (drills: RebuttalDrill[]): RebuttalBoardResponse => ({ viewer, dri
 let view: Mounted | null = null;
 const scrolled: Element[] = [];
 
-async function open(search: string, loadBoard: () => Promise<RebuttalBoardResponse | null>) {
+type LoadDrill = (id: string) => Promise<RebuttalDrill | null>;
+
+async function open(
+  search: string,
+  loadBoard: () => Promise<RebuttalBoardResponse | null>,
+  loadDrill: LoadDrill = async () => null,
+  recordActivity = vi.fn(),
+) {
   nav.params = new URLSearchParams(search);
   const { RebuttalPlaylistsPanel } = await import("../../src/rebuttal-playlists/ui/RebuttalPlaylistsPanel");
-  view = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard, recordActivity: vi.fn() }));
+  view = await mount(createElement(RebuttalPlaylistsPanel, { loadBoard, loadDrill, recordActivity }));
   await flush(async () => {});
   return view.container;
 }
@@ -64,6 +73,9 @@ async function open(search: string, loadBoard: () => Promise<RebuttalBoardRespon
 const cards = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLElement>('[data-testid="rebuttal-drill"]'));
 const linkedCards = (container: HTMLElement) => cards(container).filter((card) => card.getAttribute("aria-current") === "true");
 const MISSING_NOTE = "The linked rebuttal drill isn't on your board.";
+const LOOKING_NOTE = "Looking for the linked rebuttal drill in your account…";
+const linkStatus = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[data-testid="rebuttal-drill-link-status"]')?.textContent ?? null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -168,5 +180,76 @@ describe("RebuttalPlaylistsPanel ?rebuttalDrill= links", () => {
     });
     expect(container.textContent).toContain("Board down");
     expect(container.textContent).not.toContain(MISSING_NOTE);
+  });
+});
+
+describe("RebuttalPlaylistsPanel links to drills older than the board", () => {
+  it("looks up a drill the board doesn't hold and lists it last, outlined", async () => {
+    const loadDrill = vi.fn<LoadDrill>(async (id) => drill(id, { status: "complete", winnerSide: "aff" }));
+    const recordActivity = vi.fn();
+    const container = await open("rebuttalDrill=old", async () => board([drill("d1")]), loadDrill, recordActivity);
+    expect(loadDrill).toHaveBeenCalledTimes(1);
+    expect(loadDrill).toHaveBeenCalledWith("old");
+    const all = cards(container);
+    expect(all).toHaveLength(2);
+    expect(all[1].textContent).toContain("Round old");
+    expect(linkedCards(container)).toEqual([all[1]]);
+    expect(scrolled).toEqual([all[1]]);
+    expect(linkStatus(container)).toBeNull();
+    // An old drill found by id doesn't pay Debater Level XP for its win.
+    expect(recordActivity).not.toHaveBeenCalledWith("practice_win", expect.anything());
+  });
+
+  it("doesn't look up a drill the board already holds", async () => {
+    const loadDrill = vi.fn<LoadDrill>(async () => null);
+    await open("rebuttalDrill=d1", async () => board([drill("d1")]), loadDrill);
+    expect(loadDrill).not.toHaveBeenCalled();
+  });
+
+  it("doesn't look anything up without a link, signed out, or when the board fails", async () => {
+    const loadDrill = vi.fn<LoadDrill>(async () => null);
+    await open("", async () => board([drill("d1")]), loadDrill);
+    await view?.unmount();
+    await open("rebuttalDrill=d1", async () => null, loadDrill);
+    await view?.unmount();
+    await open("rebuttalDrill=d1", async () => {
+      throw new Error("Board down");
+    }, loadDrill);
+    expect(loadDrill).not.toHaveBeenCalled();
+  });
+
+  it("says it is looking while the lookup runs, then shows the missing note when it isn't the viewer's", async () => {
+    let answer: (drill: RebuttalDrill | null) => void = () => {};
+    const loadDrill = vi.fn<LoadDrill>(() => new Promise((resolve) => (answer = resolve)));
+    const container = await open("rebuttalDrill=someone-else", async () => board([drill("d1")]), loadDrill);
+    expect(linkStatus(container)).toBe(LOOKING_NOTE);
+    expect(container.textContent).not.toContain(MISSING_NOTE);
+    await flush(async () => answer(null));
+    expect(linkStatus(container)).toContain(MISSING_NOTE);
+    expect(linkedCards(container)).toHaveLength(0);
+    expect(loadDrill).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a lookup answering a different drill as not found", async () => {
+    const container = await open("rebuttalDrill=old", async () => board([]), async () => drill("other"));
+    expect(linkStatus(container)).toContain(MISSING_NOTE);
+    expect(cards(container)).toHaveLength(0);
+  });
+
+  it("says looking it up failed, with the reason, when the lookup throws", async () => {
+    const container = await open("rebuttalDrill=old", async () => board([drill("d1")]), async () => {
+      throw new Error("Lookup down");
+    });
+    const status = linkStatus(container);
+    expect(status).toContain("looking it up didn't work: Lookup down");
+    expect(status).not.toContain(MISSING_NOTE);
+    expect(linkedCards(container)).toHaveLength(0);
+  });
+
+  it("falls back to a generic reason for a lookup failure without a message", async () => {
+    const container = await open("rebuttalDrill=old", async () => board([]), async () => {
+      throw "nope";
+    });
+    expect(linkStatus(container)).toContain("Could not look up the drill.");
   });
 });
