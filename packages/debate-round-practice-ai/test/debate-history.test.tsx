@@ -8,6 +8,7 @@ const client = vi.hoisted(() => ({
   listDebateHistory: vi.fn(),
   listDebateHistoryPage: vi.fn(),
   deleteDebateFromHistory: vi.fn(),
+  getDebateFromHistory: vi.fn(),
 }));
 vi.mock("../src/client", () => ({
   // Most tests set the first page as a plain list (`listDebateHistory`);
@@ -17,6 +18,7 @@ vi.mock("../src/client", () => ({
     return { debates: await client.listDebateHistory(...args) };
   },
   deleteDebateFromHistory: (...args: unknown[]) => client.deleteDebateFromHistory(...args),
+  getDebateFromHistory: (...args: unknown[]) => client.getDebateFromHistory(...args),
 }));
 
 const { DebateHistory, appendOlderDebates } = await import("../src/ui/DebateHistory");
@@ -35,6 +37,7 @@ afterEach(async () => {
   await mounted?.unmount();
   mounted = null;
   client.listDebateHistoryPage.mockReset();
+  client.getDebateFromHistory.mockReset();
 });
 
 describe("DebateHistory deep link", () => {
@@ -92,15 +95,54 @@ describe("DebateHistory deep link", () => {
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
     expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(1);
+    expect(client.getDebateFromHistory).not.toHaveBeenCalled();
     expect(linkStatus(mounted)).toBeNull();
   });
 
-  it("stops after the page budget and leaves Load older rounds to the user", async () => {
+  const endlessPages = () => {
     let page = 0;
-    client.listDebateHistoryPage.mockImplementation(async () => {
+    client.listDebateHistoryPage.mockImplementation(async (args: { cursor?: string }) => {
+      if (args?.cursor === "older-than-7") return { debates: [record("r99", "Round 99"), record("7", "Linked")] };
       page += 1;
-      return { debates: [record(`r${page}`, `Round ${page}`)], nextCursor: `c${page}` };
+      return { debates: [record(`r${page}`, `Round ${page}`)], nextCursor: page === 11 ? "older-than-7" : `c${page}` };
     });
+  };
+
+  it("after the page budget, opens the linked round fetched by id at the end of the list", async () => {
+    endlessPages();
+    client.getDebateFromHistory.mockResolvedValue(record("7", "Linked"));
+    mounted = await mount(<DebateHistory onBack={() => {}} apiBaseUrl="/api/x" initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(11);
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
+    expect(client.getDebateFromHistory).toHaveBeenCalledWith("7", { baseUrl: "/api/x" });
+    expect(linkStatus(mounted)).toBeNull();
+    expect(mounted.container.textContent).toContain("opening for Linked");
+    const topics = () =>
+      [...mounted!.container.querySelectorAll("button[aria-expanded] p.font-medium")].map((p) => p.textContent);
+    expect(topics().at(-1)).toBe("Linked");
+
+    // The page that holds it later puts it back in order, listed once.
+    await act(async () => {
+      (mounted!.container.querySelector('[data-testid="debate-history-load-older"] button') as HTMLButtonElement).click();
+    });
+    await settle();
+    expect(topics().slice(-2)).toEqual(["Round 99", "Linked"]);
+    expect(topics().filter((t) => t === "Linked")).toHaveLength(1);
+  });
+
+  it("says the linked round isn't in the account when the lookup by id finds nothing", async () => {
+    endlessPages();
+    client.getDebateFromHistory.mockResolvedValue(null);
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
+    expect(linkStatus(mounted)).toBe("The linked round isn't in your account. It may have been removed.");
+  });
+
+  it("stops after the page budget and leaves Load older rounds to the user when the lookup fails", async () => {
+    endlessPages();
+    client.getDebateFromHistory.mockRejectedValue(new Error("Couldn't look up the linked round"));
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
     // The first page plus DEBATE_LINK_MAX_OLDER_PAGES (10) older ones.
@@ -118,6 +160,7 @@ describe("DebateHistory deep link", () => {
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
     expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(2);
+    expect(client.getDebateFromHistory).not.toHaveBeenCalled();
     expect(linkStatus(mounted)).toBe(
       "Couldn't finish looking for the linked round. Use Load older rounds below to try again.",
     );
@@ -621,6 +664,14 @@ describe("DebateHistory older rounds", () => {
     mounted = await mount(<DebateHistory onBack={() => {}} />);
     expect(mounted.container.textContent).not.toContain("No debates yet");
     expect(loadOlder(mounted)).not.toBeNull();
+  });
+
+  it("appendOlderDebates moves a round added out of order to its page's place", () => {
+    const merged = appendOlderDebates([record("9", "A"), record("2", "Linked")] as never, [
+      record("5", "B"),
+      record("2", "Linked"),
+    ] as never);
+    expect(merged.map((d) => d.id)).toEqual(["9", "5", "2"]);
   });
 
   it("appendOlderDebates skips a round already listed", () => {

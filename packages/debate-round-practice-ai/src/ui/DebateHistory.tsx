@@ -35,8 +35,10 @@
  * account holds older ones, **Load older rounds** under the list adds the
  * next page, and the count line says "loaded". A `?debate=` link to a round
  * that isn't on the first page loads older pages on its own (up to
- * `DEBATE_LINK_MAX_OLDER_PAGES`) until the round turns up, and says so when it
- * isn't in the account or wasn't found in those pages.
+ * `DEBATE_LINK_MAX_OLDER_PAGES`) until the round turns up. Past that budget
+ * it asks for the one round by id (`getDebateFromHistory`) and adds it at the
+ * end of the list, so a link to a very old round still opens; the status line
+ * says so when the round isn't in the account or the lookup failed.
  *
  * An expanded round can also be opened as a REASON doc (**Open as doc**,
  * `history-doc.ts` + `saveRoundAsDoc`): the same content is saved as a new
@@ -62,7 +64,7 @@ import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
 import { RoundPlanView } from "./RoundPlanView"
 import { DebateHistoryProgress } from "./DebateHistoryProgress"
 import { FallacyFrequencySummary } from "@debate-ai/speech-writer/src/ui/FallacyFrequencySummary"
-import { deleteDebateFromHistory, linkRoundDoc, listDebateHistoryPage, reasonDocHref, saveRoundAsDoc } from "../client"
+import { deleteDebateFromHistory, getDebateFromHistory, linkRoundDoc, listDebateHistoryPage, reasonDocHref, saveRoundAsDoc } from "../client"
 import { practiceDebateUserSpeeches } from "./history-fallacy-speeches"
 import {
   debateHistoryCollectionFilename,
@@ -115,16 +117,17 @@ function resultBadge(outcome: string | undefined): { label: string; className: s
 }
 
 /**
- * The loaded rounds with an older page added after them, skipping any round
- * already listed, so a page that overlaps the last one never shows a round
- * twice.
+ * The loaded rounds with an older page added after them, never showing a
+ * round twice. A round the page also holds moves to the page's position, so
+ * one added out of order (a linked round fetched by id) ends up where its
+ * page puts it rather than above newer rounds.
  */
 export function appendOlderDebates(
   current: readonly DebateVsBotRecord[],
   older: readonly DebateVsBotRecord[],
 ): DebateVsBotRecord[] {
-  const seen = new Set(current.map((debate) => debate.id))
-  return [...current, ...older.filter((debate) => !seen.has(debate.id))]
+  const incoming = new Set(older.map((debate) => debate.id))
+  return [...current.filter((debate) => !incoming.has(debate.id)), ...older]
 }
 
 /** "1 round" / "3 rounds", for the download-all button and its notice. */
@@ -226,6 +229,8 @@ export function DebateHistory({
   const [linkPagesLoaded, setLinkPagesLoaded] = useState(0)
   // Once the linked round has been listed, removing it later isn't "missing".
   const [linkFound, setLinkFound] = useState(false)
+  // The one-round lookup tried once the page budget is spent.
+  const [linkByIdState, setLinkByIdState] = useState<"idle" | "loading" | "missing" | "failed">("idle")
   const linkLookup = debateLinkLookup({
     linkedId: initialExpandedId,
     loadedIds: debates ? debates.map((debate) => debate.id) : null,
@@ -277,6 +282,24 @@ export function DebateHistory({
     if (linkFound || linkLookup !== "searching" || loadingOlder || olderError) return
     void loadOlder({ forLink: true })
   }, [linkFound, linkLookup, loadingOlder, olderError, nextCursor])
+
+  // Past the page budget, ask for the linked round by id once. It is older
+  // than every round loaded, so it goes at the end of the list; a later
+  // **Load older rounds** page that holds it moves it into place.
+  useEffect(() => {
+    if (linkFound || linkLookup !== "notLoaded" || olderError || linkByIdState !== "idle" || !initialExpandedId) return
+    setLinkByIdState("loading")
+    getDebateFromHistory(initialExpandedId, { baseUrl: apiBaseUrl })
+      .then((debate) => {
+        if (!debate) {
+          setLinkByIdState("missing")
+          return
+        }
+        setDebates((current) => [...(current ?? []).filter((item) => item.id !== debate.id), debate])
+        setLinkByIdState("idle")
+      })
+      .catch(() => setLinkByIdState("failed"))
+  }, [linkFound, linkLookup, olderError, linkByIdState, initialExpandedId, apiBaseUrl])
 
   function handleDownload(debate: DebateVsBotRecord) {
     if (saveMarkdownFile(debateHistoryMarkdown(debate), debateHistoryFilename(debate))) {
@@ -491,9 +514,9 @@ export function DebateHistory({
           data-testid="debate-history-link-status"
           className="mb-4 rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground"
         >
-          {linkLookup === "searching" && !olderError
+          {(linkLookup === "searching" && !olderError) || (linkLookup === "notLoaded" && linkByIdState === "loading")
             ? "Looking for the linked round in your older rounds…"
-            : linkLookup === "missing"
+            : linkLookup === "missing" || (linkLookup === "notLoaded" && linkByIdState === "missing")
               ? "The linked round isn't in your account. It may have been removed."
               : linkLookup === "notLoaded" && !olderError
                 ? `The linked round isn't in your newest ${debates?.length ?? 0} rounds. Use Load older rounds below to keep looking.`

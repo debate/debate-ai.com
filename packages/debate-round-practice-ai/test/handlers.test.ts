@@ -370,6 +370,64 @@ describe("listDebates", () => {
   })
 })
 
+describe("getHistoryDebate", () => {
+  const base = {
+    email: actor.email,
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [{ sender: "User", text: "Tariffs raise prices." }],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+
+  it("returns the actor's round with its transcript", async () => {
+    const { backend, store } = setup()
+    const id = await store.createDebate(base)
+    const result = await backend.getHistoryDebate(actor, ` ${id} `)
+    expect(result.status).toBe(200)
+    expect(result.body).toEqual({ debate: { ...base, id } })
+  })
+
+  it("answers 404 for an unknown id, a removed round or another user's round", async () => {
+    const { backend, store } = setup()
+    const theirs = await store.createDebate({ ...base, email: "someone@example.com" })
+    const removed = await store.createDebate(base)
+    await backend.deleteDebate(actor, removed)
+    for (const id of ["nope", removed, theirs]) {
+      expect(await backend.getHistoryDebate(actor, id)).toEqual({
+        status: 404,
+        body: { error: "This round isn't in your account." },
+      })
+    }
+  })
+
+  it("rejects a missing, blank or malformed id", async () => {
+    const { backend } = setup()
+    for (const id of [null, undefined, "", "   ", 42, "a/b", "x".repeat(65)]) {
+      expect((await backend.getHistoryDebate(actor, id)).status).toBe(400)
+    }
+  })
+
+  it("answers 404 for a store that keeps nothing", async () => {
+    const bareStore = {
+      async createDebate() {
+        return "id-1"
+      },
+      async getDebate() {
+        return null
+      },
+      async getLatestDebate() {
+        return null
+      },
+      async setOutcome() {},
+    }
+    const backend = createPracticeVsAiBackend({ store: bareStore, model: null })
+    expect((await backend.getHistoryDebate(actor, "id-1")).status).toBe(404)
+  })
+})
+
 describe("deleteDebate", () => {
   const base = {
     email: actor.email,
