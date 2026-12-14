@@ -61,13 +61,88 @@ describe("DebateHistory deep link", () => {
     for (let i = 0; i < 20; i++) await act(async () => {});
   };
 
-  it("loads older pages on its own until the linked round turns up, then expands it", async () => {
+  const topicsOf = (m: Mounted) =>
+    [...m.container.querySelectorAll("button[aria-expanded] p.font-medium")].map((p) => p.textContent);
+  const lookupFails = () => client.getDebateFromHistory.mockRejectedValue(new Error("Couldn't look up the linked round"));
+
+  it("asks for the linked round by id first and opens it at the end of the list, without paging", async () => {
+    client.listDebateHistoryPage
+      .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
+      .mockResolvedValueOnce({ debates: [record("8", "Middle"), record("7", "Linked")], nextCursor: "c2" });
+    client.getDebateFromHistory.mockResolvedValue(record("7", "Linked"));
+    mounted = await mount(<DebateHistory onBack={() => {}} apiBaseUrl="/api/x" initialExpandedId="7" />);
+    await settle();
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(1);
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
+    expect(client.getDebateFromHistory).toHaveBeenCalledWith("7", { baseUrl: "/api/x" });
+    expect(linkStatus(mounted)).toBeNull();
+    expect(mounted.container.textContent).toContain("opening for Linked");
+    expect(mounted.container.textContent).not.toContain("opening for Newest");
+    expect(topicsOf(mounted)).toEqual(["Newest", "Linked"]);
+
+    // The page that holds it later puts it back in order, listed once.
+    await act(async () => {
+      (mounted!.container.querySelector('[data-testid="debate-history-load-older"] button') as HTMLButtonElement).click();
+    });
+    await settle();
+    expect(topicsOf(mounted)).toEqual(["Newest", "Middle", "Linked"]);
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it is looking while the lookup by id runs", async () => {
+    client.listDebateHistoryPage.mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" });
+    client.getDebateFromHistory.mockReturnValue(new Promise(() => {}));
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(linkStatus(mounted)).toBe("Looking for the linked round in your older rounds…");
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a page's copy in place when the page lists the round before the lookup answers", async () => {
+    client.listDebateHistoryPage
+      .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
+      .mockResolvedValueOnce({ debates: [record("7", "Linked"), record("6", "Older")] });
+    let answer: (value: unknown) => void = () => {};
+    client.getDebateFromHistory.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    await act(async () => {
+      (mounted!.container.querySelector('[data-testid="debate-history-load-older"] button') as HTMLButtonElement).click();
+    });
+    await settle();
+    await act(async () => answer(record("7", "Linked")));
+    await settle();
+    expect(topicsOf(mounted)).toEqual(["Newest", "Linked", "Older"]);
+    expect(linkStatus(mounted)).toBeNull();
+  });
+
+  it("says the linked round isn't in the account when the lookup by id finds nothing, without paging", async () => {
+    client.listDebateHistoryPage.mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" });
+    client.getDebateFromHistory.mockResolvedValue(null);
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
+    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(1);
+    expect(linkStatus(mounted)).toBe("The linked round isn't in your account. It may have been removed.");
+  });
+
+  it("does not ask by id when the first page is every round", async () => {
+    client.listDebateHistoryPage.mockResolvedValueOnce({ debates: [record("9", "Newest")] });
+    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
+    await settle();
+    expect(client.getDebateFromHistory).not.toHaveBeenCalled();
+    expect(linkStatus(mounted)).toBe("The linked round isn't in your account. It may have been removed.");
+  });
+
+  it("when the lookup fails, loads older pages on its own until the linked round turns up, then expands it", async () => {
     client.listDebateHistoryPage
       .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
       .mockResolvedValueOnce({ debates: [record("8", "Middle")], nextCursor: "c2" })
       .mockResolvedValueOnce({ debates: [record("7", "Linked")], nextCursor: "c3" });
+    lookupFails();
     mounted = await mount(<DebateHistory onBack={() => {}} apiBaseUrl="/api/x" initialExpandedId="7" />);
     await settle();
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
     expect(client.listDebateHistoryPage.mock.calls).toEqual([
       [{}, { baseUrl: "/api/x" }],
       [{ cursor: "c1" }, { baseUrl: "/api/x" }],
@@ -80,10 +155,11 @@ describe("DebateHistory deep link", () => {
     expect(mounted.container.querySelector('[data-testid="debate-history-removed"]')?.textContent).toBe("");
   });
 
-  it("says the linked round isn't in the account once every page is loaded", async () => {
+  it("when the lookup fails, says the linked round isn't in the account once every page is loaded", async () => {
     client.listDebateHistoryPage
       .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
       .mockResolvedValueOnce({ debates: [record("8", "Oldest")] });
+    lookupFails();
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
     expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(2);
@@ -99,68 +175,33 @@ describe("DebateHistory deep link", () => {
     expect(linkStatus(mounted)).toBeNull();
   });
 
-  const endlessPages = () => {
+  it("when the lookup fails, stops after the page budget and leaves Load older rounds to the user", async () => {
     let page = 0;
-    client.listDebateHistoryPage.mockImplementation(async (args: { cursor?: string }) => {
-      if (args?.cursor === "older-than-7") return { debates: [record("r99", "Round 99"), record("7", "Linked")] };
+    client.listDebateHistoryPage.mockImplementation(async () => {
       page += 1;
-      return { debates: [record(`r${page}`, `Round ${page}`)], nextCursor: page === 11 ? "older-than-7" : `c${page}` };
+      return { debates: [record(`r${page}`, `Round ${page}`)], nextCursor: `c${page}` };
     });
-  };
-
-  it("after the page budget, opens the linked round fetched by id at the end of the list", async () => {
-    endlessPages();
-    client.getDebateFromHistory.mockResolvedValue(record("7", "Linked"));
-    mounted = await mount(<DebateHistory onBack={() => {}} apiBaseUrl="/api/x" initialExpandedId="7" />);
-    await settle();
-    expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(11);
-    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
-    expect(client.getDebateFromHistory).toHaveBeenCalledWith("7", { baseUrl: "/api/x" });
-    expect(linkStatus(mounted)).toBeNull();
-    expect(mounted.container.textContent).toContain("opening for Linked");
-    const topics = () =>
-      [...mounted!.container.querySelectorAll("button[aria-expanded] p.font-medium")].map((p) => p.textContent);
-    expect(topics().at(-1)).toBe("Linked");
-
-    // The page that holds it later puts it back in order, listed once.
-    await act(async () => {
-      (mounted!.container.querySelector('[data-testid="debate-history-load-older"] button') as HTMLButtonElement).click();
-    });
-    await settle();
-    expect(topics().slice(-2)).toEqual(["Round 99", "Linked"]);
-    expect(topics().filter((t) => t === "Linked")).toHaveLength(1);
-  });
-
-  it("says the linked round isn't in the account when the lookup by id finds nothing", async () => {
-    endlessPages();
-    client.getDebateFromHistory.mockResolvedValue(null);
+    lookupFails();
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
-    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
-    expect(linkStatus(mounted)).toBe("The linked round isn't in your account. It may have been removed.");
-  });
-
-  it("stops after the page budget and leaves Load older rounds to the user when the lookup fails", async () => {
-    endlessPages();
-    client.getDebateFromHistory.mockRejectedValue(new Error("Couldn't look up the linked round"));
-    mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
-    await settle();
-    // The first page plus DEBATE_LINK_MAX_OLDER_PAGES (10) older ones.
+    // The first page plus DEBATE_LINK_MAX_OLDER_PAGES (10) older ones; asked by id only once.
     expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(11);
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
     expect(linkStatus(mounted)).toBe(
       "The linked round isn't in your newest 11 rounds. Use Load older rounds below to keep looking.",
     );
     expect(mounted.container.querySelector('[data-testid="debate-history-load-older"] button')).not.toBeNull();
   });
 
-  it("stops on a failed page and says so", async () => {
+  it("when the lookup fails, stops on a failed page and says so", async () => {
     client.listDebateHistoryPage
       .mockResolvedValueOnce({ debates: [record("9", "Newest")], nextCursor: "c1" })
       .mockRejectedValueOnce(new Error("Failed to load debate history: out of date"));
+    lookupFails();
     mounted = await mount(<DebateHistory onBack={() => {}} initialExpandedId="7" />);
     await settle();
     expect(client.listDebateHistoryPage).toHaveBeenCalledTimes(2);
-    expect(client.getDebateFromHistory).not.toHaveBeenCalled();
+    expect(client.getDebateFromHistory).toHaveBeenCalledTimes(1);
     expect(linkStatus(mounted)).toBe(
       "Couldn't finish looking for the linked round. Use Load older rounds below to try again.",
     );
