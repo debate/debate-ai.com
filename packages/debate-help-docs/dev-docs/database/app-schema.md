@@ -160,7 +160,12 @@ reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
 opponent team profile `<team> · <wins>-<losses>`, a judge profile
 `<judge> · <n> rounds` ("1 round" for one), a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
-their own argument or note before the topic; search scans the newest
+their own argument or note before the topic. Video Favorites and Hidden
+Videos (`VIDEO_TITLED_COLLECTIONS`, records that hold only a `videoId`) are
+titled by that video's `videos.title`, looked up once per page from the corpus
+database (`createVideoTitleLookup`, one `json_each` statement; a failed read or
+a video the library doesn't hold falls back to `<tool label> · <client_id>`),
+so search matches the video title too; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or

@@ -5,10 +5,11 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { savedToolRecords, user } from "../../database/schema";
+import { savedToolRecords, user, videos } from "../../database/schema";
 import { parseRestoreFile, restoreOwnSavedData } from "../saved-data-restore";
 import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
+  createVideoTitleLookup,
   exportOwnToolRecordItem,
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
@@ -20,6 +21,7 @@ import {
   toolRecordItemTitle,
   UNLISTED_TOOL_COLLECTIONS,
   VIDEO_RECORD_COLLECTIONS,
+  VIDEO_TITLED_COLLECTIONS,
 } from "../saved-tool-record-items";
 
 async function freshDb() {
@@ -351,6 +353,57 @@ describe("listOwnToolRecordItemsPage", () => {
     expect(searched!.items.map((item) => item.title)).toEqual(["solvency"]);
   });
 
+  it("titles video favorites and hidden videos by the video's title", async () => {
+    const db = await freshDb();
+    const KNOWN = "dQw4w9WgXcQ";
+    const OTHER = "aaaaaaaaaaa";
+    const MISSING = "zzzzzzzzzzz";
+    await db.insert(videos).values([
+      { videoId: KNOWN, source: "round", title: "  2024 TOC   Finals <b>PF</b> " },
+      { videoId: OTHER, source: "lecture", title: "Theory lecture" },
+    ]);
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "debateVideosFavorites", clientId: KNOWN, data: JSON.stringify({ videoId: KNOWN, savedAt: "x" }), updatedAt: new Date("2026-11-03") },
+      { userId: "a", collection: "debateVideosFavorites", clientId: MISSING, data: JSON.stringify({ videoId: MISSING }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "debateVideosFavorites", clientId: OTHER, data: "not json", updatedAt: new Date("2026-11-01") },
+      { userId: "a", collection: "debateVideosHidden", clientId: OTHER, data: JSON.stringify({ videoId: OTHER, hiddenAt: "x" }) },
+    ]);
+    const lookup = createVideoTitleLookup(db);
+    const page = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites", 25, 0, "", lookup);
+    expect(page!.items.map((item) => [item.title, item.href])).toEqual([
+      ["2024 TOC Finals PF", `/videos/watch/${KNOWN}`],
+      [`Video Favorites · ${MISSING}`, `/videos/watch/${MISSING}`],
+      ["Theory lecture", `/videos/watch/${OTHER}`],
+    ]);
+    const hidden = await listOwnToolRecordItemsPage(db, "a", "debateVideosHidden", 25, 0, "", lookup);
+    expect(hidden!.items.map((item) => item.title)).toEqual(["Theory lecture"]);
+    const searched = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites", 25, 0, "toc final", lookup);
+    expect(searched!.items.map((item) => item.title)).toEqual(["2024 TOC Finals PF"]);
+    const untitled = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites");
+    expect(untitled!.items[0].title).toBe(`Video Favorites · ${KNOWN}`);
+  });
+
+  it("only asks for video titles in the favourite and hidden collections, once per page", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "debateVideoReports", clientId: "r1", data: JSON.stringify({ id: "r1", videoId: "dQw4w9WgXcQ", title: "Report" }) },
+      { userId: "a", collection: "debateVideosHidden", clientId: "bad id", data: JSON.stringify({ videoId: "bad id" }) },
+      { userId: "a", collection: "debateVideosHidden", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ videoId: "dQw4w9WgXcQ" }) },
+    ]);
+    const calls: string[][] = [];
+    const lookup = async (ids: readonly string[]) => {
+      calls.push([...ids]);
+      return new Map([["dQw4w9WgXcQ", "Found"]]);
+    };
+    const reports = await listOwnToolRecordItemsPage(db, "a", "debateVideoReports", 25, 0, "", lookup);
+    expect(reports!.items.map((item) => item.title)).toEqual(["Report"]);
+    expect(calls).toEqual([]);
+    const hidden = await listOwnToolRecordItemsPage(db, "a", "debateVideosHidden", 25, 0, "", lookup);
+    expect(hidden!.items.map((item) => item.title).sort()).toEqual(["Found", "Hidden Videos · bad id"]);
+    expect(calls).toEqual([["dQw4w9WgXcQ"]]);
+    expect([...VIDEO_TITLED_COLLECTIONS].every((key) => VIDEO_RECORD_COLLECTIONS.has(key))).toBe(true);
+  });
+
   it("returns null for an unknown or unlisted collection", async () => {
     const db = await seeded();
     expect(await listOwnToolRecordItemsPage(db, "a", "nope")).toBeNull();
@@ -410,5 +463,32 @@ describe("exportOwnToolRecordItem", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].clientId).toBe("j1");
     expect(JSON.parse(rows[0].data)).toMatchObject({ name: "Judge Lee" });
+  });
+});
+
+describe("createVideoTitleLookup", () => {
+  it("answers titles for well-formed ids the library holds, de-duplicated and whitespace-collapsed", async () => {
+    const db = await freshDb();
+    await db.insert(videos).values([
+      { videoId: "dQw4w9WgXcQ", source: "round", title: " A   round " },
+      { videoId: "bbbbbbbbbbb", source: "round", title: "   " },
+    ]);
+    const titles = await createVideoTitleLookup(db)(["dQw4w9WgXcQ", "dQw4w9WgXcQ", "bbbbbbbbbbb", "nope", "ccccccccccc"]);
+    expect([...titles]).toEqual([["dQw4w9WgXcQ", "A round"]]);
+    expect((await createVideoTitleLookup(db)([])).size).toBe(0);
+  });
+
+  it("handles more ids than D1 allows parameters in one statement", async () => {
+    const db = await freshDb();
+    const ids = Array.from({ length: 250 }, (_, i) => `v${String(i).padStart(10, "0")}`);
+    await db.insert(videos).values(ids.map((videoId) => ({ videoId, source: "round", title: `T ${videoId}` })));
+    const titles = await createVideoTitleLookup(db)(ids);
+    expect(titles.size).toBe(250);
+    expect(titles.get(ids[249])).toBe(`T ${ids[249]}`);
+  });
+
+  it("answers an empty map when the read fails", async () => {
+    const broken = { select: () => { throw new Error("no such table: videos"); } } as unknown as Parameters<typeof createVideoTitleLookup>[0];
+    expect((await createVideoTitleLookup(broken)(["dQw4w9WgXcQ"])).size).toBe(0);
   });
 });
