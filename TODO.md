@@ -1,3 +1,30 @@
+# Account data & tool integration (scheduled run, 2026-12-14 b, playlist that arrives after the give-up)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the Known gap #2933 left in dev-docs `debate-videos.mdx` (opening one playlist by link): "a playlist that arrives
+after the give-up (another tab's later change) isn't opened — follow the link again." The "isn't on this device or in
+your account" note can be wrong a moment later (another tab or device syncs the playlist in); the page should then
+open it rather than leave a stale note. No product call. (Tracker sync: #2933 has merged; open PRs #2920, #2927,
+#2929, #2931, #2932, #2934 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings and signup,
+none of these files.)
+
+- [ ] **A linked playlist that arrives late still opens** (branch `claude/gifted-babbage-lexwnf`, PR #2936, started 2026-12-14)
+      - Goal: while the missing-playlist note is showing on `/videos/favorites`, the playlist it names arriving on this
+        device (another tab's change, a later sync) selects it, puts it in `?playlist=` and clears the note.
+      - Scope: `packages/debate-videos/src/hooks/usePlaylistFromQuery.ts` only.
+      - Non-goals: reopening after the note was dismissed or another playlist was picked (the user moved on); off My
+        Playlists; tombstones; the public `/videos/playlists/<id>` page; the sync itself.
+      - [x] Acceptance: a given-up id that later resolves (own playlist or followed channel) while its note shows is
+            selected once and the note clears; after Dismiss, or after picking another playlist, a late arrival does
+            nothing; an unrelated playlist arriving keeps the note.
+      - [x] Tests: `playlist-from-query.test.tsx` (6 new "arrives late" cases; the 2 opening cases fail without the fix).
+      - [x] Docs: `features/videos.mdx` (My Playlists link paragraph), dev-docs `packages/debate-videos.mdx` (Known gap
+            replaced by the behaviour).
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 32055 passed, 0 failed (2474 files passed, 4
+            skipped).
+      - [ ] PR review (PR #2936).
+
 # Account data & tool integration (scheduled run, 2026-12-14, playlist links that never arrive)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +35,7 @@ tool-record pull signal (`tool-record-pull-state`) already tells "not here yet" 
 (Tracker sync: #2930 has merged; open PRs #2920, #2927, #2929, #2931, #2932 touch the homepage, NSDA topics admin,
 footer, Research Team copy and rankings, none of these files.)
 
-- [ ] **Playlist links that never arrive say so** (branch `claude/gifted-babbage-bot2z1`, PR #2933, started 2026-12-14)
+- [x] **Playlist links that never arrive say so** (branch `claude/gifted-babbage-bot2z1`, PR #2933, started 2026-12-14, merged 2026-12-14)
       - Goal: `/videos/favorites?playlist=<id>` for a playlist that isn't on this device or in the account stops
         waiting once the account pull has finished, shows why, and puts the shown playlist back in the URL.
       - Scope: `packages/debate-videos` — `usePlaylistFromQuery` (`pullStatus` option, returns `pendingId` /
@@ -29,7 +56,7 @@ footer, Research Team copy and rankings, none of these files.)
       - [x] `bun run typecheck` (35/35) passes. No lint script.
       - [x] `bun run build` (4/4) passes.
       - [x] `bun run coverage`: 32049 passed, 0 failed (2474 files passed, 4 skipped).
-      - [ ] PR review (PR #2933).
+      - [x] PR review (PR #2933, merged 2026-12-14).
 
 # Account data & tool integration (scheduled run, 2026-12-13 s, online debate rows link their challenge)
 
