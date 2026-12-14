@@ -13,6 +13,7 @@ import {
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
   PLAYLIST_ID_MAX,
+  ARGUMENT_TREE_TITLE_SCAN_MAX,
   RECORD_TITLE_BUILDERS,
   SUMMARY_ROUND_ID_MAX,
   listOwnToolRecordItemsPage,
@@ -113,6 +114,27 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("opponentTeamProfiles", { teamId: "Westlake AB" })).toBe("Westlake AB");
     expect(title("opponentTeamProfiles", { teamId: "  ", record }, "t-1")).toBe("Tool · t-1");
     expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
+  });
+
+  it("titles an argument tree by its round and first outlined argument", () => {
+    const node = (content: string, children: unknown[] = [], isHeading = false) => ({ id: content, content, isHeading, children });
+    const tree = [node("", [node("<p>Contention 1:  Economy</p>", [node("Turns case")])], true), node("Second")];
+    expect(title("argumentTrees", { roundId: "12", tree }, "12")).toBe("Round 12 · Contention 1: Economy");
+    expect(title("argumentTrees", { roundId: "12", tree: [node("", [], true), node("  "), node("Dropped DA")] })).toBe("Round 12 · Dropped DA");
+    expect(title("argumentTrees", { roundId: " 7 ", tree: [] })).toBe("Round 7");
+    expect(title("argumentTrees", { roundId: "7", tree: "nope" })).toBe("Round 7");
+    expect(title("argumentTrees", { roundId: "7", tree: [null, 3, { content: 5, children: "x" }, node("Real")] })).toBe("Round 7 · Real");
+    expect(title("argumentTrees", { roundId: "  ", tree }, "r-1")).toBe("Tool · r-1");
+    expect(title("argumentTrees", { tree }, "r-1")).toBe("Tool · r-1");
+  });
+
+  it("stops reading an argument tree after ARGUMENT_TREE_TITLE_SCAN_MAX nodes", () => {
+    const blanks = Array.from({ length: ARGUMENT_TREE_TITLE_SCAN_MAX }, () => ({ content: "" }));
+    expect(title("argumentTrees", { roundId: "3", tree: [...blanks, { content: "Too deep" }] })).toBe("Round 3");
+    expect(title("argumentTrees", { roundId: "3", tree: [...blanks.slice(1), { content: "Last one read" }] })).toBe("Round 3 · Last one read");
+    let deep: Record<string, unknown> = { content: "Buried" };
+    for (let i = 0; i < ARGUMENT_TREE_TITLE_SCAN_MAX; i += 1) deep = { content: "", children: [deep] };
+    expect(title("argumentTrees", { roundId: "3", tree: [deep] })).toBe("Round 3");
   });
 
   it("clips a built title and never reads a builder off the object prototype", () => {
