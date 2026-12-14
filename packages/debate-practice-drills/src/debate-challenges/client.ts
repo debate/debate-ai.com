@@ -86,3 +86,21 @@ export async function searchChallengeOpponents(
   const payload = (await response.json()) as { users?: { id: string; name: string | null; image: string | null }[] };
   return (payload.users ?? []).map((row) => ({ id: row.id, name: row.name || "Debater", imageUrl: row.image ?? null }));
 }
+
+/**
+ * One of the viewer's challenges by id (`GET /api/debate-challenges/<id>`), for
+ * a `?challenge=` link to a challenge older than the board's newest 200. `null`
+ * when the challenge isn't the viewer's (404), the id isn't a challenge id
+ * (400) or the reader is signed out (401); any other failure throws.
+ */
+export async function fetchDebateChallenge(
+  id: string,
+  options: ChallengesClientOptions = {},
+): Promise<DebateChallenge | null> {
+  const response = await doFetch(options)(`${options.basePath ?? DEFAULT_BASE_PATH}/${encodeURIComponent(id)}`);
+  if (response.status === 404 || response.status === 400 || response.status === 401) return null;
+  if (!response.ok) throw await errorFrom(response, "Could not look up the challenge.");
+  const payload = (await response.json()) as { challenge?: DebateChallenge } | null;
+  if (!payload?.challenge || typeof payload.challenge.id !== "string") throw new Error("Could not look up the challenge.");
+  return payload.challenge;
+}
