@@ -33,7 +33,10 @@
  *
  * The list loads 50 rounds at a time (`listDebateHistoryPage`); while the
  * account holds older ones, **Load older rounds** under the list adds the
- * next page, and the count line says "loaded".
+ * next page, and the count line says "loaded". A `?debate=` link to a round
+ * that isn't on the first page loads older pages on its own (up to
+ * `DEBATE_LINK_MAX_OLDER_PAGES`) until the round turns up, and says so when it
+ * isn't in the account or wasn't found in those pages.
  *
  * An expanded round can also be opened as a REASON doc (**Open as doc**,
  * `history-doc.ts` + `saveRoundAsDoc`): the same content is saved as a new
@@ -52,7 +55,7 @@
 
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { DEBATE_HISTORY_PAGE_SIZE, type DebateVsBotRecord } from "../backend/types"
 import { DEFAULT_COACH_PERSONA_ID, resolveCoachPersona } from "@debate-ai/speech-writer"
 import { Button } from "@debate-ai/speech-writer/src/ui/primitives/button"
@@ -68,6 +71,7 @@ import {
   debateHistoryMarkdown,
 } from "./history-export"
 import { debateHistoryDocHtml, debateHistoryDocTitle } from "./history-doc"
+import { debateLinkLookup } from "./history-link"
 import {
   DEBATE_HISTORY_RESULT_OPTIONS,
   debateHistoryCountLabel,
@@ -215,28 +219,64 @@ export function DebateHistory({
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [olderError, setOlderError] = useState<string | null>(null)
+  // Guards against a second request for the same cursor before
+  // `loadingOlder` re-renders (the link search runs from an effect).
+  const loadingOlderRef = useRef(false)
+  // Older pages loaded while looking for the `?debate=` round.
+  const [linkPagesLoaded, setLinkPagesLoaded] = useState(0)
+  // Once the linked round has been listed, removing it later isn't "missing".
+  const [linkFound, setLinkFound] = useState(false)
+  const linkLookup = debateLinkLookup({
+    linkedId: initialExpandedId,
+    loadedIds: debates ? debates.map((debate) => debate.id) : null,
+    hasOlder: nextCursor !== null,
+    olderPagesLoaded: linkPagesLoaded,
+  })
 
-  async function loadOlder() {
-    if (!nextCursor || loadingOlder) return
+  /**
+   * Adds the next older page. `forLink` marks a page the `?debate=` search
+   * asked for: it counts toward that search's budget and isn't announced
+   * (the link's own status line says what is happening).
+   */
+  async function loadOlder({ forLink = false }: { forLink?: boolean } = {}) {
+    if (!nextCursor || loadingOlderRef.current) return
+    loadingOlderRef.current = true
     setLoadingOlder(true)
     setOlderError(null)
     try {
       const page = await listDebateHistoryPage({ cursor: nextCursor }, { baseUrl: apiBaseUrl })
       setDebates((current) => appendOlderDebates(current ?? [], page.debates))
       setNextCursor(page.nextCursor ?? null)
-      setStatusNotice(
-        page.debates.length > 0
-          ? `Loaded ${debateHistoryRoundsLabel(page.debates.length)} more.`
-          : "No older rounds in your account.",
-      )
+      if (forLink) {
+        setLinkPagesLoaded((pages) => pages + 1)
+      } else {
+        setStatusNotice(
+          page.debates.length > 0
+            ? `Loaded ${debateHistoryRoundsLabel(page.debates.length)} more.`
+            : "No older rounds in your account.",
+        )
+      }
     } catch (err) {
       setOlderError(
         err instanceof Error && err.message ? err.message : "Couldn't load older rounds. Try again.",
       )
     } finally {
+      loadingOlderRef.current = false
       setLoadingOlder(false)
     }
   }
+
+  useEffect(() => {
+    if (linkLookup === "found") setLinkFound(true)
+  }, [linkLookup])
+
+  // Keep loading older pages while the linked round hasn't turned up. A
+  // failed page stops the search; the error shows under **Load older
+  // rounds**, and a successful retry there lets it carry on.
+  useEffect(() => {
+    if (linkFound || linkLookup !== "searching" || loadingOlder || olderError) return
+    void loadOlder({ forLink: true })
+  }, [linkFound, linkLookup, loadingOlder, olderError, nextCursor])
 
   function handleDownload(debate: DebateVsBotRecord) {
     if (saveMarkdownFile(debateHistoryMarkdown(debate), debateHistoryFilename(debate))) {
@@ -443,6 +483,22 @@ export function DebateHistory({
             emptyMessage="None of these rounds has a speech of yours yet — send one in a round to see how often the fallacy hints fire."
           />
         </section>
+      )}
+
+      {!error && !linkFound && linkLookup !== "none" && linkLookup !== "found" && (
+        <p
+          role="status"
+          data-testid="debate-history-link-status"
+          className="mb-4 rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground"
+        >
+          {linkLookup === "searching" && !olderError
+            ? "Looking for the linked round in your older rounds…"
+            : linkLookup === "missing"
+              ? "The linked round isn't in your account. It may have been removed."
+              : linkLookup === "notLoaded" && !olderError
+                ? `The linked round isn't in your newest ${debates?.length ?? 0} rounds. Use Load older rounds below to keep looking.`
+                : "Couldn't finish looking for the linked round. Use Load older rounds below to try again."}
+        </p>
       )}
 
       <div className="flex flex-col gap-3">
