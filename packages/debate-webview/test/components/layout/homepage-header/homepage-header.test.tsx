@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview HomepageHeader: renders only on `/`, opens the Resources mega
- * menu, and stays hidden on `/practice/features`.
+ * menu, opens LoginDialog from Log in (no Get started CTA), and stays hidden
+ * on `/practice/features`.
  */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -60,6 +61,9 @@ describe("HomepageHeader", () => {
     expect(document.querySelector("[data-testid=homepage-nav-products]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-nav-resources]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-nav-pricing]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-header-login]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-header-get-started]")).toBeNull()
+    expect(document.body.textContent).not.toContain("Get started")
   })
 
   it("returns null on /practice/features", () => {
@@ -108,13 +112,28 @@ describe("HomepageHeader", () => {
     expect(stripe.openSubscriptionDialog).toHaveBeenCalledTimes(1)
   })
 
-  it("opens the login dialog from Log in", () => {
+  it("opens the login dialog from Log in without navigating to /login", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
+    const login = document.querySelector("[data-testid=homepage-header-login]")!
+    expect(login.closest("a")).toBeNull()
+    expect(login.getAttribute("href")).toBeNull()
     expect(document.querySelector("[data-testid=login-dialog]")?.getAttribute("data-open")).toBe(
       "false",
     )
-    click(document.querySelector("[data-testid=homepage-header-login]")!)
+    click(login)
+    expect(document.querySelector("[data-testid=login-dialog]")?.getAttribute("data-open")).toBe(
+      "true",
+    )
+  })
+
+  it("opens the login dialog from the mobile drawer Log in", () => {
+    nav.pathname = "/"
+    mount(<HomepageHeader />)
+    click(document.querySelector("[data-testid=homepage-header-menu]")!)
+    expect(document.querySelector("[data-testid=homepage-mobile-drawer]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-header-get-started]")).toBeNull()
+    click(document.querySelector("[data-testid=homepage-mobile-login]")!)
     expect(document.querySelector("[data-testid=login-dialog]")?.getAttribute("data-open")).toBe(
       "true",
     )

@@ -197,4 +197,37 @@ describe("useThemeState", () => {
     expect(mocks.setTheme).toHaveBeenLastCalledWith("system");
     expect(mocks.saveUserSettings).toHaveBeenLastCalledWith({ themeMode: "system" });
   });
+
+  it("applies a custom theme's CSS variables and skips account colorTheme sync", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme, clearCustomThemeVars } = await import(
+      "@debate-ai/round"
+    );
+    clearCustomThemeVars(document.documentElement);
+    const custom = upsertCustomTheme({
+      ...createDefaultCustomTheme("Brand"),
+      light: {
+        ...createDefaultCustomTheme().light,
+        primary: "#abcdef",
+      },
+    });
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "nature", themeMode: "light" });
+    const { result } = await mountHook();
+    await flush(() => result.current.handleThemeChange(custom.id));
+    expect(localStorage.getItem("color-theme")).toBe(custom.id);
+    expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#abcdef");
+    expect(mocks.saveUserSettings).not.toHaveBeenCalledWith(
+      expect.objectContaining({ colorTheme: custom.id }),
+    );
+  });
+
+  it("keeps a local custom theme instead of adopting a remote preset", async () => {
+    const { upsertCustomTheme, createDefaultCustomTheme } = await import("@debate-ai/round");
+    const custom = upsertCustomTheme(createDefaultCustomTheme("Keep Me"));
+    localStorage.setItem("color-theme", custom.id);
+    mocks.fetchUserSettings.mockResolvedValue({ colorTheme: "cyberpunk", themeMode: "dark" });
+    const { result } = await mountHook();
+    expect(result.current.colorTheme).toBe(custom.id);
+    expect(document.documentElement.classList.contains(`theme-${custom.id}`)).toBe(true);
+  });
 });

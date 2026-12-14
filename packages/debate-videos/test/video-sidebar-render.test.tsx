@@ -125,21 +125,24 @@ describe("VideoSidebarTree", () => {
       }
       expect(html).not.toContain(">Hall of Fame<");
     }
-    // The Debates heading itself keeps its weight, in small caps.
+    // Section headings stay small-caps chrome (Linear Workspace-style muted).
     expect(renderSidebar()).toMatch(
-      /<h1 class="[^"]*font-semibold[^"]*\[font-variant:small-caps\][^"]*">Debate/,
+      /<h1 class="[^"]*font-medium[^"]*text-muted-foreground[^"]*\[font-variant:small-caps\][^"]*">Debate/,
     );
   });
 
-  it("spaces section labels apart while keeping compact row padding", () => {
+  it("matches Linear density: section rhythm + compact rows", () => {
     const html = renderSidebar();
-    // Room above Debate / Research / Learn — same gap-3 rhythm the
-    // column used before densifying row padding (docs separators use mt-4).
+    // Room between Debate / Research / Learn (Workspace / Your teams rhythm).
     expect(html).toMatch(/<nav class="[^"]*gap-3[^"]*"/);
     expect(html).not.toMatch(/<nav class="[^"]*gap-1[^"]*"/);
-    // Compact row padding on every tree link, including section headings.
+    // Compact nav-row padding; section headers are a half-step shorter.
     expect(html).toMatch(/py-1 pl-1\.5 pr-1\.5/);
+    expect(html).toMatch(/py-0\.5 pl-1\.5 pr-1/);
     expect(html).not.toMatch(/py-1\.5 pl-2 pr-2/);
+    // Nested team-style indent stays tight.
+    expect(html).toMatch(/flex flex-col gap-px pl-3/);
+    expect(html).not.toMatch(/flex flex-col gap-px pl-4/);
     for (const title of ["Debate", "Research", "Learn"]) {
       expect(html).toMatch(
         new RegExp(`<h1 class="[^"]*\\[font-variant:small-caps\\][^"]*">${title}</h1>`),
