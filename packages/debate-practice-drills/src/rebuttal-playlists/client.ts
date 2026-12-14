@@ -67,3 +67,21 @@ export async function updateRebuttalDrill(
   if (!response.ok) throw await errorFrom(response, "Could not update the drill.");
   return (await response.json()) as { drill: RebuttalDrill; coach?: CoachHelp };
 }
+
+/**
+ * One of the viewer's drills by id (`GET /api/rebuttal-drills/<id>`), for a
+ * `?rebuttalDrill=` link to a drill older than the board's newest 300. `null`
+ * when the drill isn't the viewer's (404), the id isn't a drill id (400) or
+ * the reader is signed out (401); any other failure throws.
+ */
+export async function fetchRebuttalDrill(
+  id: string,
+  options: RebuttalDrillsClientOptions = {},
+): Promise<RebuttalDrill | null> {
+  const response = await doFetch(options)(`${options.basePath ?? DEFAULT_BASE_PATH}/${encodeURIComponent(id)}`);
+  if (response.status === 404 || response.status === 400 || response.status === 401) return null;
+  if (!response.ok) throw await errorFrom(response, "Could not look up the drill.");
+  const payload = (await response.json()) as { drill?: RebuttalDrill } | null;
+  if (!payload?.drill || typeof payload.drill.id !== "string") throw new Error("Could not look up the drill.");
+  return payload.drill;
+}
