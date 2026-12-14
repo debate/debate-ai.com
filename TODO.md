@@ -1,55 +1,48 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 o, Practice vs AI round doc scores as a table)
+# Account data & tool integration (scheduled run, 2026-12-14 o, Tool data search in the Ctrl/Cmd-K palette)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Every follow-up below already has an open PR (#2955, #2957–#2964) or needs a product call, so this run takes a
-documented Known gap from `dev-docs/packages/debate-round-practice-ai.mdx` on the debates → docs link: Debate
-History's **Open as doc** wrote the judge's scores as "Phase: You 8 · Kant 6" paragraphs, though the Markdown
-download already used a table. (Tracker sync: #2956 has merged and is moved to Completed below; the open PRs
-above are not touched.)
+Settings no longer mounts the per-collection Manage lists, so the tool-record titles those lists build
+(and that PRs #2955, #2957–#2963 keep refining) had no UI. This run surfaces them: a signed-in user finds any
+tool's saved item by name from Ctrl/Cmd-K. (Tracker sync: #2956 has merged and moves to Completed. Open PRs
+#2955 and #2957–#2963 each title one more collection in Manage; they are other runs' work and are not
+touched — #2957 and #2963 both title judge profiles, so one of them should be closed as a duplicate.)
 
 ## In Progress
 
-- [ ] **Practice vs AI → Open as doc writes the judge's scores as a table** (branch `claude/gifted-babbage-4s67u9`, PR #2965, started 2026-12-14)
-      - Goal: a round saved to REASON reads its scores like the download does — a Phase / You / opponent table.
-      - Scope: `debateHistoryDocHtml` in `packages/debate-round-practice-ai/src/ui/history-doc.ts`, its test, the
-        dev-docs note (and its Known gaps) and the user-facing `features/rounds.mdx`.
-      - Non-goals: bulk "open N rounds as one doc"; changing the Markdown download; restyling existing docs
-        (already-saved files keep their paragraphs).
-      - [x] Acceptance: one `<table>` right after the winner: a bold `Phase | You | <opponent>` row, a row per
-            scored phase (`–` for a missing score, unscored phases left out), a bold Total row; every cell a
-            `<td>` with one `<p>` (what the editor's `table_cell` parses); the opponent's name is escaped; the
-            old score paragraphs are gone. Checked once against the real Debate Editor schema (the table survives
-            `DOMParser.fromSchema(schema).parse`).
-      - [x] Tests: `history-doc.test.ts` — table rows and cell shape, missing score, escaped heading.
-      - [x] Docs: dev-docs describes the table and drops the stale "`getDebate` doesn't check the linked doc" gap
-            (deep links read through `getOwnDebate`, which already drops a gone doc); `features/rounds.mdx`
-            mentions the table.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32191 passed, 0 failed
-            (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2965).
+- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, PR #2964, started 2026-12-14)
+      - Goal: judge profiles, opponent team profiles, flashcards, dictionary words… are reachable by name in the UI again.
+      - Scope: `GET /api/settings/saved-data/tools?q=&limit=` (`lib/saved-data/saved-tool-record-search.ts`),
+        `src/lib/ui/features/tool-record-search.ts` and a **Tool data** group in `GlobalCommandPalette`; docs in
+        `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx`, `dev-docs/database/app-schema.md`.
+      - Non-goals: an empty-box list of tool records; Delete; restoring a Settings Manage UI; SQL-side prefiltering.
+      - [x] Acceptance: every word must be in the title or the tool's label; newest first; only the caller's
+            listable collections (watch history and unknown collections skipped); blank `q` → `[]`; `limit` 1–25,
+            `q` ≤ 100 chars else 400; signed out 401. Palette searches with the saved-work gate and 200 ms pause,
+            lists Tool data after Saved work, opens `href` (a `null` link just closes), drops stale results.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
+            `tool-record-search.test.ts`.
+      - [x] Docs: user page, webview internals (+ Known gap: only the newest 2000 records are searched), app-schema.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32210 passed, 0 failed
+            (2487 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2964).
 
 ## Completed
 
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
-      - `<teamId> · <wins>-<losses>`, falling back to `<teamId>`, then the generic `<label> · <id>`.
-        Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
+      - `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
 - [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
 - [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
 
-- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — both are listed in
-  Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
-  (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
-  restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
-- **Manage titles for the remaining round/judge/day-keyed tool collections** — judge profiles, practice rounds,
-  argument trees and award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`). Each now
-  has an open PR (#2955, #2957/#2963 — duplicates, #2958, #2959, #2960); no new run should take this.
-- **Open N Practice vs AI rounds as one doc** — the remaining Known gap of "Opening a round as a doc"
-  (`dev-docs/packages/debate-round-practice-ai.mdx`): Debate History saves one round per file. Suggested scope:
-  a **Open N rounds as doc** beside **Download N rounds**, reusing `debateHistoryDocHtml` per round under one
-  pocket each; needs a call on whether each round is then linked (`savedDocId`) to the combined file.
+- **Tool data search beyond the newest 2000 records** — `searchOwnToolRecords` titles rows in memory, so older
+  records aren't found. A per-collection `LIKE` prefilter over `data` (as `derivedTitleRowFilter` does for
+  saved work) would let it scan further; needs care for builder titles that strip HTML.
+- **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
+  call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
+- **Manage titles for the remaining collections** — all candidates now have open PRs (#2955, #2957–#2963);
+  close the duplicate judge-profile PR once one merges.
 
 # Ideas for New Contributors
 
