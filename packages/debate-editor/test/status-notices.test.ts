@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetNoticesForTests,
+  clearNotice,
+  hasNotice,
   postNotice,
   wireStatusNotices,
 } from "../src/editor/status-notices.js";
@@ -115,5 +117,30 @@ describe("status notices — download offer", () => {
     const panel = openPanelByClickingChip(chip);
     findButton(panel, "Dismiss")!.click();
     expect(chip.hidden).toBe(true);
+  });
+});
+
+describe("status notices — hasNotice", () => {
+  beforeEach(() => __resetNoticesForTests());
+  afterEach(() => {
+    __resetNoticesForTests();
+    document.body.innerHTML = "";
+  });
+
+  it("is true while a keyed notice is filed, false after clearNotice", () => {
+    expect(hasNotice("k")).toBe(false);
+    postNotice({ severity: "info", title: "T", body: "B", key: "k", toast: false });
+    expect(hasNotice("k")).toBe(true);
+    expect(hasNotice("other")).toBe(false);
+    clearNotice("k");
+    expect(hasNotice("k")).toBe(false);
+  });
+
+  it("is false once the user dismisses the notice from the panel", () => {
+    const chip = setupChip();
+    postNotice({ severity: "info", title: "T", body: "B", key: "k", toast: false });
+    const panel = openPanelByClickingChip(chip);
+    findButton(panel, "Dismiss")!.click();
+    expect(hasNotice("k")).toBe(false);
   });
 });
