@@ -6,6 +6,11 @@
  * so. Either way the parameter is dropped from the address so a reload
  * doesn't act on it again.
  *
+ * The notice says the deck may not be synced here yet, so it keeps watching
+ * the Learn store (`link-late-arrival.ts`): if the deck arrives while the
+ * notice is still up — a merge that finished after the wait gave up, another
+ * window's change — the Decks overlay opens on it and the notice is withdrawn.
+ *
  * Called once from the React shell's boot (`../react/singleton.ts`), beside
  * the quick-card link (`quick-card-link-open.ts`). The engine modules are
  * imported lazily so the shell's boot path doesn't grow, and every
@@ -15,6 +20,7 @@
  */
 
 import { readLinkedFlashcardDeckId, searchWithoutFlashcardDeckLink } from './flashcard-deck-link.js';
+import { watchForLateArrival, type LateArrivalWatch } from './link-late-arrival.js';
 
 /** What {@link openLinkedFlashcardDeck} did with a link. */
 export type FlashcardDeckLinkOutcome = 'none' | 'opened' | 'missing';
@@ -28,6 +34,8 @@ export interface FlashcardDeckLinkDeps {
   open: (id: string) => void;
   /** Tells the user the linked deck isn't on this device. */
   notify: (message: string) => void;
+  /** When given, a deck that is missing at first is opened if it arrives later. */
+  watch?: LateArrivalWatch;
 }
 
 /** The notice for a linked deck this device doesn't have. */
@@ -58,6 +66,7 @@ export async function openLinkedFlashcardDeck(
   }
   if (!deps.has(trimmed)) {
     deps.notify(MISSING_FLASHCARD_DECK_MESSAGE);
+    if (deps.watch) watchForLateArrival(trimmed, deps.has, deps.open, deps.watch);
     return 'missing';
   }
   deps.open(trimmed);
@@ -90,12 +99,13 @@ export async function openFlashcardDeckFromLocation(): Promise<FlashcardDeckLink
   if (typeof window === 'undefined') return 'none';
   const id = readLinkedFlashcardDeckId(window.location.search);
   if (!id) return 'none';
-  const [{ learnDecksSync }, { learnStore }, { openDeckManageAt }, { postNotice }] = await Promise.all([
+  const [{ learnDecksSync }, { learnStore }, { openDeckManageAt }, { postNotice, hasNotice, clearNotice }] = await Promise.all([
     import('./learn-decks-sync.js'),
     import('./learn-store-host.js'),
     import('./learn-deck-manage-ui.js'),
     import('./status-notices.js'),
   ]);
+  const noticeKey = `flashcard-deck-link:${id}`;
   const outcome = await openLinkedFlashcardDeck(id, {
     ready: () => settleWithin(learnDecksSync.ready(), FLASHCARD_DECK_READY_TIMEOUT_MS),
     has: (deckId) => learnStore.listDecks().some((deck) => deck.deckId === deckId),
@@ -105,8 +115,13 @@ export async function openFlashcardDeckFromLocation(): Promise<FlashcardDeckLink
         severity: 'info',
         title: 'Flashcard deck not found',
         body: message,
-        key: `flashcard-deck-link:${id}`,
+        key: noticeKey,
       }),
+    watch: {
+      subscribe: (fn) => learnStore.subscribe(fn),
+      stillWaiting: () => hasNotice(noticeKey),
+      clear: () => clearNotice(noticeKey),
+    },
   });
   const rest = searchWithoutFlashcardDeckLink(window.location.search);
   if (rest !== null) {
