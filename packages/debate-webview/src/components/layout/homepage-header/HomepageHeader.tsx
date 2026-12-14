@@ -377,7 +377,7 @@ function MobileDrawer({
         >
           <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
           <div className="mb-4 flex items-center justify-between gap-2">
-            <a href="/" aria-label={`${APP_NAME} home`} className="inline-block max-w-[160px]">
+            <a href="/" aria-label={`${APP_NAME} home`} className="inline-block max-w-[128px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={DebateAiLogo}
@@ -482,7 +482,7 @@ export function HomepageHeader() {
           {APP_NAME} site navigation
         </span>
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
-          <a href="/" aria-label={`${APP_NAME} home`} className="shrink-0 max-w-[140px] sm:max-w-[168px]">
+          <a href="/" aria-label={`${APP_NAME} home`} className="shrink-0 max-w-[112px] sm:max-w-[134px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={DebateAiLogo}
