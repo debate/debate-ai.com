@@ -36,7 +36,7 @@ vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
 });
 
 const { GET, POST } = await import("@/app/api/debate-challenges/route");
-const { PATCH } = await import("@/app/api/debate-challenges/[challengeId]/route");
+const { GET: GET_ONE, PATCH } = await import("@/app/api/debate-challenges/[challengeId]/route");
 
 const SPEECH = "Contention one: the resolution prevents real harms, and here is why that outweighs.";
 
@@ -55,6 +55,13 @@ const send = (userId: string, body: unknown) =>
 const act = (userId: string, id: string, body: unknown) =>
   as<Record<string, any>>(userId, () =>
     PATCH(new Request(`https://d.ebate.app/api/debate-challenges/${id}`, { method: "PATCH", body: JSON.stringify(body) }) as never, {
+      params: Promise.resolve({ challengeId: id }),
+    }),
+  );
+
+const one = (userId: string | null, id: string) =>
+  as<Record<string, any>>(userId, () =>
+    GET_ONE(new Request(`https://d.ebate.app/api/debate-challenges/${id}`) as never, {
       params: Promise.resolve({ challengeId: id }),
     }),
   );
@@ -195,6 +202,66 @@ describe("/api/debate-challenges", () => {
   it("hides a challenge from anyone not debating in it", async () => {
     const sent = await send("alice", { opponentId: "bob", format: "pf", topic: TOPIC, side: "neg" });
     expect((await act("guest", sent.body.challenge.id, { action: "decline" })).status).toBe(404);
+    expect((await one("guest", sent.body.challenge.id)).status).toBe(404);
+  });
+
+  it("answers one challenge to its debaters, with the board's reward while the board holds it", async () => {
+    const sent = await send("alice", { opponentId: "bob", format: "ld", topic: TOPIC, side: "neg" });
+    const id = sent.body.challenge.id as string;
+    await act("bob", id, { action: "speak", text: SPEECH });
+    await act("alice", id, { action: "concede" });
+
+    const bob = await one("bob", id);
+    expect(bob.status).toBe(200);
+    expect(bob.body.challenge).toMatchObject({ id, status: "complete", viewerSide: "aff", moves: ["claim"] });
+    expect(bob.body.challenge.reward).toMatchObject({ won: true, claimed: false });
+    expect((await one("alice", id)).body.challenge).toMatchObject({ id, viewerSide: "neg" });
+  });
+
+  it("refuses signed-out readers, malformed ids and unknown challenges", async () => {
+    const sent = await send("alice", { opponentId: "bob", format: "pf", topic: TOPIC, side: "neg" });
+    expect((await one(null, sent.body.challenge.id)).status).toBe(401);
+    expect((await one("alice", "  ")).status).toBe(400);
+    expect((await one("alice", "x".repeat(500))).status).toBe(400);
+    expect((await one("alice", "00000000-0000-4000-8000-000000000000")).status).toBe(404);
+  });
+
+  it("settles an overdue round when it is read by id", async () => {
+    const live = await send("alice", { opponentId: "bob", format: "pf", topic: TOPIC, side: "aff", speech: SPEECH });
+    const id = live.body.challenge.id as string;
+    await act("bob", id, { action: "speak", text: SPEECH });
+    vi.setSystemTime(new Date("2026-11-13T12:00:01Z"));
+    expect((await one("alice", id)).body.challenge).toMatchObject({ status: "complete", decisionMethod: "forfeit", winnerSide: "neg" });
+    const [row] = await db.select().from(schema.debateChallenges);
+    expect(row.status).toBe("complete");
+  });
+
+  it("answers a round older than the board's newest 200 without a reward to claim", async () => {
+    const sent = await send("alice", { opponentId: "bob", format: "ld", topic: TOPIC, side: "neg" });
+    const id = sent.body.challenge.id as string;
+    await act("bob", id, { action: "speak", text: SPEECH });
+    await act("alice", id, { action: "concede" });
+
+    const later = new Date("2026-11-11T12:00:00Z");
+    await db.insert(schema.debateChallenges).values(
+      Array.from({ length: 200 }, (_, i) => ({
+        id: `newer-${i}`,
+        challengerId: "bob",
+        opponentKind: "ai",
+        aiLevel: "novice",
+        format: "pf",
+        topic: TOPIC,
+        challengerSide: "aff",
+        status: "cancelled",
+        createdAt: later,
+        updatedAt: later,
+      })),
+    );
+    expect((await board("bob")).body.challenges.some((c: { id: string }) => c.id === id)).toBe(false);
+
+    const bob = await one("bob", id);
+    expect(bob.status).toBe(200);
+    expect(bob.body.challenge).toMatchObject({ id, status: "complete", reward: null, moves: [] });
   });
 });
 
