@@ -1,9 +1,8 @@
 /**
  * @file features-catalog.ts
- * @description Catalog metadata for Help Guide (Features) pages: nav groups,
- * "Built with" chips, and related-example cards. Mirrors the structure of
- * Untitled UI component docs (section groups + page chrome + similar examples)
- * without copying that product's branding.
+ * @description Catalog metadata for Help Guide (Features) pages: nav groups
+ * and "Built with" chips. Mirrors the structure of Untitled UI component docs
+ * (section groups + page chrome) without copying that product's branding.
  */
 import { withBasePath } from './base-path';
 
@@ -211,15 +210,6 @@ export function featureCatalogSlug(slug: string[] | undefined): string | undefin
   if (slug![1] === 'tournaments-admin') return 'tournaments-admin';
   if (slug!.length === 2) return slug![1];
   return undefined;
-}
-
-/** Related catalog cards for a Features page (excludes the page itself). */
-export function relatedFeatureEntries(slug: string | undefined): FeatureCatalogEntry[] {
-  const entry = getFeatureCatalogEntry(slug);
-  if (!entry) return [];
-  return entry.related
-    .map((relatedSlug) => bySlug.get(relatedSlug))
-    .filter((related): related is FeatureCatalogEntry => related != null && related.slug !== slug);
 }
 
 /** All catalog entries in a nav group, for the Features index grid. */
