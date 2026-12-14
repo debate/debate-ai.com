@@ -130,11 +130,12 @@ describe("HsAllTimeTeamsRankings", () => {
         team({
           firstYear: 2015,
           lastYear: 2015,
-          collegeCredit: 4,
+          total: 59,
+          collegeCredit: 13,
           nationals: 46,
           college: [
             { debater: "Ann Lee", school: "Harvard University", collegePoints: 12, participationPoints: 0, participation: "ndt" } as never,
-            { debater: "Bo Kim", school: "Harvard University", collegePoints: 12, participationPoints: 0, participation: "partner" } as never,
+            { debater: "Bo Kim", school: "Emory", collegePoints: 0, participationPoints: 1, participation: "results" } as never,
           ],
           notes: ["2005 Glenbrooks Champion — with Josh McLaurin"],
         }),
@@ -147,10 +148,11 @@ describe("HsAllTimeTeamsRankings", () => {
     expect(row.textContent).toContain("2012 TOC Champion")
     expect(row.textContent).toContain("Ann Lee:")
     expect(row.textContent).toContain("(12 NDT pts)")
-    expect(row.textContent).not.toContain("(1 pt)")
+    expect(row.textContent).toContain("Bo Kim:")
+    expect(row.textContent).toContain("(1 pt)")
     expect(row.textContent).not.toContain("2005 Glenbrooks Champion — with Josh McLaurin")
     expect(row.textContent).not.toContain("with Josh McLaurin")
-    expect(row.querySelector('[title="46 nationals + 4 college"]')?.textContent).toBe("50")
+    expect(row.querySelector('[title="46 nationals + 13 college"]')?.textContent).toBe("59")
     expect(row.querySelector('a[href^="/@"]')?.textContent).toBe("Ann Lee & Bo Kim")
   })
 })
