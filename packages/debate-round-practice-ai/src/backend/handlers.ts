@@ -35,6 +35,7 @@ import type {
   ConcedeResponse,
   CreateDebateResponse,
   DebateActor,
+  DebateHistoryItem,
   DebateHistoryPage,
   DebateMessage,
   DebateMessageResponse,
@@ -52,6 +53,9 @@ import type {
   SaveDebriefResponse,
   StoredPhaseTiming,
 } from "./types"
+
+/** A round id `GET /vsbot/history?id=` will look up — the same shape `?debate=` links accept. */
+const HISTORY_DEBATE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 export interface PracticeVsAiBackendOptions {
   /** Where debates live. Defaults to a process-local store. */
@@ -410,6 +414,25 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
   }
 
   /**
+   * GET /vsbot/history?id= — one of the caller's saved debates by id, so a
+   * `?debate=` link to a round older than the pages Debate History loads on
+   * its own still opens. Not a Go-ported route. 400 for a missing or
+   * malformed id; 404 when the caller has no round with that id — and for a
+   * store without `getOwnDebate` (a signed-out player's, which keeps
+   * nothing).
+   */
+  async function getHistoryDebate(
+    actor: DebateActor,
+    debateId: unknown,
+  ): Promise<HandlerResult<DebateHistoryItem>> {
+    const id = typeof debateId === "string" ? debateId.trim() : ""
+    if (!id || !HISTORY_DEBATE_ID.test(id)) return { status: 400, body: { error: "Invalid request: id is required" } }
+    const debate = store.getOwnDebate ? await store.getOwnDebate(id, actor.email) : null
+    if (!debate) return { status: 404, body: { error: "This round isn't in your account." } }
+    return { status: 200, body: { debate } }
+  }
+
+  /**
    * DELETE /vsbot/history — remove one of the caller's saved debates for
    * good. Not a Go-ported route; added so Debate History can clear rounds the
    * user no longer wants kept. 404 when the caller has no debate with that
@@ -551,7 +574,7 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     return { status: 200, body: { saved: true, debrief } }
   }
 
-  return { createDebate, sendDebateMessage, judgeDebate: judge, concedeDebate, listDebates, deleteDebate, linkDebateDoc, prepareCase, saveDebrief }
+  return { createDebate, sendDebateMessage, judgeDebate: judge, concedeDebate, listDebates, getHistoryDebate, deleteDebate, linkDebateDoc, prepareCase, saveDebrief }
 }
 
 export type PracticeVsAiBackend = ReturnType<typeof createPracticeVsAiBackend>
