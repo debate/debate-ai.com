@@ -23,10 +23,7 @@ import { JournalPaperCard } from './components/guides/journal-paper-card';
 import { EditorialBoard } from './components/guides/editorial-board';
 import { CopyCitationButton } from './components/guides/copy-citation-button';
 import { PreviewCode } from './components/guides/preview-code';
-import {
-  FeaturesExamplesCatalog,
-  FeaturesRelatedExamples,
-} from './components/fumadocs/layout/features-examples-grid';
+import { FeaturesExamplesCatalog } from './components/fumadocs/layout/features-examples-grid';
 import type { MDXComponents } from 'mdx/types';
 // make sure you can use it in MDX files
 
@@ -63,7 +60,6 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     CopyCitationButton,
     PreviewCode,
     FeaturesExamplesCatalog,
-    FeaturesRelatedExamples,
     ...components,
   };
 }
