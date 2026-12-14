@@ -8,7 +8,7 @@ at the start of this run.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a flow summary by its round and first argument** (branch `claude/gifted-babbage-gt8tkk`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a flow summary by its round and first argument** (branch `claude/gifted-babbage-gt8tkk`, PR #2955, started 2026-12-14)
       - Goal: a Flow summaries row in Manage says which round and what was argued, like the Flow Summaries panel.
       - Scope: `RECORD_TITLE_BUILDERS.flowSummaries` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its test, and the dev-docs `database/app-schema.md` Known gap.
@@ -21,7 +21,7 @@ at the start of this run.)
       - [x] Docs: `app-schema.md` lists the new title and drops flow summaries from the "lists them by id" gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2955).
 
 ## Completed
 
