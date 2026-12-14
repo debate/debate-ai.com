@@ -561,18 +561,28 @@ describe("FeaturesPanel hero layout", () => {
     expect(HOMEPAGE_BADGE_ROWS).toHaveLength(4);
     expect(HOMEPAGE_BADGE_ROWS.map((badges) => badges.map((badge) => badge.alt))).toEqual([
       [
-        "Website",
         "DOI",
         "Reddit Forum",
-        "Tournaments",
         "Documentation",
+        "Developer docs",
         "API",
         "YouTube",
+        "Ask DeepWiki",
       ],
       [
-        "Production uptime",
-        "Ask DeepWiki",
+        "Website",
+        "PRs Welcome",
+        "Deploy to Cloudflare Workers",
+        "Claude",
+        "Next.js",
+        "Cloudflare Workers",
+        "shadcn/ui",
+        "grab.js.org",
+      ],
+      [
         "CI status",
+        "CI status",
+        "Production uptime",
         "Contributors",
         "Open Pull Requests",
         "Join Discord",
@@ -584,16 +594,11 @@ describe("FeaturesPanel hero layout", () => {
         "Commit activity",
         "GitHub commits",
       ],
-      [
-        "PRs Welcome",
-        "Deploy to Cloudflare Workers",
-        "Claude",
-        "Next.js",
-        "Cloudflare Workers",
-        "shadcn/ui",
-        "grab.js.org",
-      ],
     ]);
+    expect(row).toContain("badge/Dev_Docs-1F2937");
+    expect(row).toContain('href="https://debate-ai.com/docs/dev"');
+    expect(row).toContain("test-packages.yml/badge.svg?branch=master");
+    expect(row).not.toContain("Tournaments");
   });
 
   it("opens external badge links in a new tab safely", () => {

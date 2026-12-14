@@ -80,12 +80,6 @@ export const README_VIDEO = {
 export const README_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
-      href: "https://debate-ai.com",
-      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
-      alt: "Website",
-      height: 20,
-    },
-    {
       href: "https://d.ebate.app/journal",
       src: "https://i.imgur.com/XlRIZzi.png",
       alt: "DOI",
@@ -117,22 +111,67 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "YouTube",
       height: 20,
     },
-  ],
-  [
-    {
-      href: "https://status.debate-ai.com",
-      src: "https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg",
-      alt: "Production uptime",
-    },
     {
       href: "https://deepwiki.com/debate/debate-ai.com",
       src: "https://img.shields.io/badge/Ask_DeepWiki-000?logo=github",
       alt: "Ask DeepWiki",
     },
+  ],
+  [
+    {
+      href: "https://debate-ai.com",
+      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
+      alt: "Website",
+      height: 20,
+    },
+    {
+      href: "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request",
+      src: "https://img.shields.io/badge/PRs-welcome-brightgreen.svg",
+      alt: "PRs Welcome",
+    },
+    {
+      href: "https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com",
+      src: "https://deploy.workers.cloudflare.com/button",
+      alt: "Deploy to Cloudflare Workers",
+      height: 24,
+    },
+    {
+      src: "https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white",
+      alt: "Claude",
+    },
+    {
+      src: "https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white",
+      alt: "Next.js",
+    },
+    {
+      src: "https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white",
+      alt: "Cloudflare Workers",
+    },
+    {
+      src: "https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white",
+      alt: "shadcn/ui",
+    },
+    {
+      href: "https://grab.js.org",
+      src: "https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige",
+      alt: "grab.js.org",
+    },
+  ],
+  [
     {
       href: "https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml",
       src: "https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master",
       alt: "CI status",
+    },
+    {
+      href: "https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml",
+      src: "https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml/badge.svg?branch=master",
+      alt: "CI status",
+    },
+    {
+      href: "https://status.debate-ai.com",
+      src: "https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg",
+      alt: "Production uptime",
     },
     {
       href: "https://github.com/debate/debate-ai.com/graphs/contributors",
@@ -175,40 +214,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       href: "https://github.com/debate/debate-ai.com/commits/master/",
       src: "https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits",
       alt: "GitHub commits",
-    },
-  ],
-  [
-    {
-      href: "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request",
-      src: "https://img.shields.io/badge/PRs-welcome-brightgreen.svg",
-      alt: "PRs Welcome",
-    },
-    {
-      href: "https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com",
-      src: "https://deploy.workers.cloudflare.com/button",
-      alt: "Deploy to Cloudflare Workers",
-      height: 24,
-    },
-    {
-      src: "https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white",
-      alt: "Claude",
-    },
-    {
-      src: "https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white",
-      alt: "Next.js",
-    },
-    {
-      src: "https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white",
-      alt: "Cloudflare Workers",
-    },
-    {
-      src: "https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white",
-      alt: "shadcn/ui",
-    },
-    {
-      href: "https://grab.js.org",
-      src: "https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige",
-      alt: "grab.js.org",
     },
   ],
 ];
