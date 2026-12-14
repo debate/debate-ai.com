@@ -14,7 +14,9 @@
  * still unknown — a deleted playlist, a link from another account — is given
  * up on: the hook reports it as `missingId` so the page can say so, and the
  * URL goes back to the playlist actually shown. The note lasts until it is
- * dismissed, another playlist is picked or another link resolves.
+ * dismissed, another playlist is picked or another link resolves — or until
+ * the playlist it names arrives after all (another tab, a later sync), which
+ * opens it.
  *
  * @module hooks/usePlaylistFromQuery
  */
@@ -144,6 +146,17 @@ export function usePlaylistFromQuery({
   // The note belongs to the playlist shown when the link was given up on; a
   // later pick from the dropdown is the user moving on, so it goes away.
   const showMissing = enabled && missing !== null && missing.shownId === selectedId;
+
+  // A given-up playlist can still turn up — another tab makes or restores it,
+  // or a later sync brings it in. While its note is showing, open it instead
+  // of leaving a note that is no longer true. The effect above then writes it
+  // into the URL, since the selection changed.
+  const lateId = showMissing ? playlistIdFromQuery(missing.id, userPlaylists, followedChannels) : null;
+  useEffect(() => {
+    if (!lateId) return;
+    setMissing(null);
+    if (lateId !== selectedId) selectRef.current(lateId);
+  }, [lateId, selectedId]);
   return {
     pendingId: enabled ? pendingId : null,
     missingId: showMissing ? missing.id : null,
