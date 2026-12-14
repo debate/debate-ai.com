@@ -1,3 +1,34 @@
+# Account data & tool integration (scheduled run, 2026-12-14 c, narrow derived-title searches in SQL)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-webview.mdx` (saved-work search): "Searching those four kinds [word-count
+rounds, drills, judge decisions, sent speeches] reads all of the caller's rows of each … and filters in memory, once
+per paused query." Every Ctrl/Cmd-K pause and every Manage-list search did that. No product call: results stay the
+same, SQL just stops returning rows that can't match. (Tracker sync: #2936 has merged; open PRs #2920, #2927, #2929,
+#2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings,
+signup, the Features doc and sidebar labels, none of these files.)
+
+- [ ] **Narrow derived-title searches in SQL** (branch `claude/gifted-babbage-qgluvg`, PR #2939, started 2026-12-14)
+      - Goal: a search of word-count rounds, drill sets, judge decisions or sent speeches reads only the caller's rows
+        whose stored JSON (and, for drill sets, round id) holds each word the title can only get from the row.
+      - Scope: `apps/debate-web/lib/saved-data/saved-data-items.ts` — new `derivedTitleRowWords(kind, q)` /
+        `derivedTitleRowFilter(kind, columns, q)`, used by the four derived cases of `listOwnSavedItems`; word-count
+        rounds page in SQL without a query like the other three.
+      - Non-goals: storing titles in a column (schema change); full-text search; content search; the palette or Manage
+        UI; non-ASCII narrowing.
+      - [x] Acceptance: same results as the in-memory match for every query (fixed title words like "round"/"drills"/
+            "wins", count digits, quotes, backslashes, non-ASCII and "…" are never used to narrow); SQL gets one
+            `LIKE` per other word; a query with no such word reads as before; only the caller's rows.
+      - [x] Tests: `saved-data-items.test.ts` ("derived-title search narrowing": 4 new cases; existing derived-title
+            search cases unchanged and passing).
+      - [x] Docs: dev-docs `packages/debate-webview.mdx` (narrowing paragraph; Known gap narrowed to what still reads
+            everything, plus the ASCII-only `LIKE` folding; dropped the stale "strip refreshes only on tab switch" gap —
+            `ContinueWork` already reloads on window focus). No user-facing change, so `features/` is unchanged.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): 32059 passed, 0 failed (2474 files passed, 4
+            skipped).
+      - [ ] PR review (PR #2939).
+
 # Account data & tool integration (scheduled run, 2026-12-14 b, playlist that arrives after the give-up)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +39,7 @@ open it rather than leave a stale note. No product call. (Tracker sync: #2933 ha
 #2929, #2931, #2932, #2934 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings and signup,
 none of these files.)
 
-- [ ] **A linked playlist that arrives late still opens** (branch `claude/gifted-babbage-lexwnf`, PR #2936, started 2026-12-14)
+- [x] **A linked playlist that arrives late still opens** (branch `claude/gifted-babbage-lexwnf`, PR #2936, started 2026-12-14, merged 2026-12-14)
       - Goal: while the missing-playlist note is showing on `/videos/favorites`, the playlist it names arriving on this
         device (another tab's change, a later sync) selects it, puts it in `?playlist=` and clears the note.
       - Scope: `packages/debate-videos/src/hooks/usePlaylistFromQuery.ts` only.
@@ -23,7 +54,7 @@ none of these files.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32055 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review (PR #2936).
+      - [x] PR review (PR #2936, merged 2026-12-14).
 
 # Account data & tool integration (scheduled run, 2026-12-14, playlist links that never arrive)
 
