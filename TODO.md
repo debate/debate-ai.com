@@ -9,7 +9,7 @@ notices say the item may "not [be] synced here yet", and both links give up on t
 homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none
 of these files.)
 
-- [ ] **Linked flashcard decks and flashcards that arrive late still open** (branch `claude/gifted-babbage-hf3ats`, started 2026-12-14)
+- [ ] **Linked flashcard decks and flashcards that arrive late still open** (branch `claude/gifted-babbage-hf3ats`, PR #2942, started 2026-12-14)
       - Goal: after `?flashcardDeck=<id>` or `?flashcard=<id>` posted its "not found" notice, the item arriving in
         this window's Learn store (the account merge finishing after the 15 s wait, another window's change) opens
         Decks / Manage flashcards on it and clears the notice — as long as the user hasn't dismissed that notice.
@@ -28,7 +28,7 @@ of these files.)
             (shared helper, two behaviour paragraphs, both Known gaps narrowed to the boot/reload limits).
       - [x] `bun run typecheck` (35/35) passes; `sync-upstream.mjs --check` ok. No lint script.
       - [x] `bun run coverage`: 32089 passed, 0 failed (2476 files passed, 4 skipped); `bun run build` (4/4) passes.
-      - [ ] PR review.
+      - [ ] PR review (PR #2942).
 
 # Account data & tool integration (scheduled run, 2026-12-14 e, quick card that arrives after the link)
 
