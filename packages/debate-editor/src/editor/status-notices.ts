@@ -97,6 +97,14 @@ export function clearNotice(key: string): void {
   if (notices.length !== before) render();
 }
 
+/** Whether a keyed notice is still filed under the chip — `false` once the
+ *  user dismissed it (or it was cleared or pushed out by newer ones). Lets a
+ *  caller that is still waiting on the condition behind a notice stop when
+ *  the user has moved on. */
+export function hasNotice(key: string): boolean {
+  return notices.some((n) => n.key === key);
+}
+
 function dismiss(id: number): void {
   notices = notices.filter((n) => n.id !== id);
   render();
