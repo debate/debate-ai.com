@@ -8,7 +8,7 @@ tool-record pull signal (`tool-record-pull-state`) already tells "not here yet" 
 (Tracker sync: #2930 has merged; open PRs #2920, #2927, #2929, #2931, #2932 touch the homepage, NSDA topics admin,
 footer, Research Team copy and rankings, none of these files.)
 
-- [ ] **Playlist links that never arrive say so** (branch `claude/gifted-babbage-bot2z1`, PR pending, started 2026-12-14)
+- [ ] **Playlist links that never arrive say so** (branch `claude/gifted-babbage-bot2z1`, PR #2933, started 2026-12-14)
       - Goal: `/videos/favorites?playlist=<id>` for a playlist that isn't on this device or in the account stops
         waiting once the account pull has finished, shows why, and puts the shown playlist back in the URL.
       - Scope: `packages/debate-videos` — `usePlaylistFromQuery` (`pullStatus` option, returns `pendingId` /
@@ -28,8 +28,8 @@ footer, Research Team copy and rankings, none of these files.)
             gap replaced by the behaviour; remaining gaps listed).
       - [x] `bun run typecheck` (35/35) passes. No lint script.
       - [x] `bun run build` (4/4) passes.
-      - [ ] `bun run coverage`.
-      - [ ] PR review.
+      - [x] `bun run coverage`: 32049 passed, 0 failed (2474 files passed, 4 skipped).
+      - [ ] PR review (PR #2933).
 
 # Account data & tool integration (scheduled run, 2026-12-13 s, online debate rows link their challenge)
 
