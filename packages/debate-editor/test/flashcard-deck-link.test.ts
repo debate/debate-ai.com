@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(async () => {}),
   openAt: vi.fn((_id: string) => {}),
   postNotice: vi.fn(),
+  notices: new Set<string>(),
+  listeners: new Set<() => void>(),
 }));
 
 vi.mock('../src/editor/learn-decks-sync.js', async (importOriginal) => {
@@ -38,13 +40,34 @@ vi.mock('../src/editor/learn-decks-sync.js', async (importOriginal) => {
 });
 vi.mock('../src/editor/learn-store-host.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/editor/learn-store-host')>();
-  return { ...actual, learnStore: { listDecks: () => mocks.decks } };
+  return {
+    ...actual,
+    learnStore: {
+      listDecks: () => mocks.decks,
+      subscribe: (fn: () => void) => {
+        mocks.listeners.add(fn);
+        return () => void mocks.listeners.delete(fn);
+      },
+    },
+  };
 });
 vi.mock('../src/editor/learn-deck-manage-ui.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/editor/learn-deck-manage-ui')>();
   return { ...actual, openDeckManageAt: mocks.openAt };
 });
-vi.mock('../src/editor/status-notices.js', () => ({ postNotice: mocks.postNotice }));
+vi.mock('../src/editor/status-notices.js', () => ({
+  postNotice: (input: { key?: string }) => {
+    if (input.key) mocks.notices.add(input.key);
+    mocks.postNotice(input);
+  },
+  hasNotice: (key: string) => mocks.notices.has(key),
+  clearNotice: (key: string) => void mocks.notices.delete(key),
+}));
+
+/** Tells every Learn store subscriber that the store changed. */
+function storeChanged() {
+  for (const fn of [...mocks.listeners]) fn();
+}
 
 function deps(over: Partial<FlashcardDeckLinkDeps> = {}): FlashcardDeckLinkDeps & { calls: string[] } {
   const calls: string[] = [];
@@ -63,6 +86,8 @@ beforeEach(() => {
   mocks.ready.mockImplementation(async () => {});
   mocks.openAt.mockClear();
   mocks.postNotice.mockClear();
+  mocks.notices.clear();
+  mocks.listeners.clear();
   window.history.replaceState(null, '', '/reason-editor');
 });
 
@@ -174,6 +199,47 @@ describe('openFlashcardDeckFromLocation', () => {
     await vi.advanceTimersByTimeAsync(FLASHCARD_DECK_READY_TIMEOUT_MS);
     expect(await outcome).toBe('opened');
     expect(mocks.openAt).toHaveBeenCalledWith('deck-1');
+  });
+
+  it('opens a deck that arrives after the notice, once, and withdraws the notice', async () => {
+    window.history.replaceState(null, '', '/reason-editor?flashcardDeck=deck-1');
+    expect(await openFlashcardDeckFromLocation()).toBe('missing');
+    expect(mocks.notices.has('flashcard-deck-link:deck-1')).toBe(true);
+    storeChanged();
+    expect(mocks.openAt).not.toHaveBeenCalled();
+    mocks.decks.push({ deckId: 'deck-1' });
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledTimes(1);
+    expect(mocks.openAt).toHaveBeenCalledWith('deck-1');
+    expect(mocks.notices.has('flashcard-deck-link:deck-1')).toBe(false);
+    expect(mocks.listeners.size).toBe(0);
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a late deck closed once its notice was dismissed', async () => {
+    window.history.replaceState(null, '', '/reason-editor?flashcardDeck=deck-1');
+    await openFlashcardDeckFromLocation();
+    mocks.notices.delete('flashcard-deck-link:deck-1');
+    mocks.decks.push({ deckId: 'deck-1' });
+    storeChanged();
+    expect(mocks.openAt).not.toHaveBeenCalled();
+    expect(mocks.listeners.size).toBe(0);
+  });
+
+  it('opens a deck the merge brings in after the wait gave up', async () => {
+    vi.useFakeTimers();
+    let finish!: () => void;
+    mocks.ready.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    window.history.replaceState(null, '', '/reason-editor?flashcardDeck=deck-1');
+    const outcome = openFlashcardDeckFromLocation();
+    await vi.advanceTimersByTimeAsync(FLASHCARD_DECK_READY_TIMEOUT_MS);
+    expect(await outcome).toBe('missing');
+    mocks.decks.push({ deckId: 'deck-1' });
+    finish();
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledWith('deck-1');
+    expect(mocks.notices.size).toBe(0);
   });
 
   it('does nothing without the param', async () => {
