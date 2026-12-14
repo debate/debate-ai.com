@@ -9,7 +9,7 @@ collections": Practice Round Simulator rounds (`practiceRounds`, `{ roundId, set
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a practice round by its AI opponent and judge** (branch `claude/gifted-babbage-9wwmbj`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a practice round by its AI opponent and judge** (branch `claude/gifted-babbage-9wwmbj`, PR #2958, started 2026-12-14)
       - Goal: a Practice Round Simulator row in Manage names the round the way the past-attempts comparison does.
       - Scope: `RECORD_TITLE_BUILDERS.practiceRounds` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its test, and the dev-docs `database/app-schema.md` builder list and Known gap.
@@ -23,7 +23,7 @@ collections": Practice Round Simulator rounds (`practiceRounds`, `{ roundId, set
       - [x] Docs: `app-schema.md` lists the new title and drops practice rounds from the "lists them by id" gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2958).
 
 ## Completed
 
