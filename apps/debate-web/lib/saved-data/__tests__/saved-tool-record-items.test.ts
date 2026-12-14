@@ -115,6 +115,18 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
   });
 
+  it("titles a practice round by its AI opponent and judge", () => {
+    const judgeParadigm = { id: "k", name: "Critique (K) Judge" };
+    const setup = { speechOrder: [], judgeParadigm, opponentPersona: { id: "policy", name: "Policy Heavy" }, sections: [] };
+    expect(title("practiceRounds", { roundId: "pr-1", setup, createdAt: 1 }, "pr-1")).toBe("vs Policy Heavy · Critique (K) Judge");
+    expect(title("practiceRounds", { setup: { judgeParadigm, opponentPersona: null } })).toBe("No AI opponent · Critique (K) Judge");
+    expect(title("practiceRounds", { setup: { judgeParadigm: { name: " <b>Lay</b>  Judge " } } })).toBe("Lay Judge");
+    expect(title("practiceRounds", { setup: { opponentPersona: { name: "Lay" }, judgeParadigm: {} } })).toBe("vs Lay");
+    expect(title("practiceRounds", { setup: { opponentPersona: null, judgeParadigm: { name: "" } } }, "pr-2")).toBe("Tool · pr-2");
+    expect(title("practiceRounds", { setup: "broken" }, "pr-3")).toBe("Tool · pr-3");
+    expect(title("practiceRounds", { roundId: "pr-4" }, "pr-4")).toBe("Tool · pr-4");
+  });
+
   it("clips a built title and never reads a builder off the object prototype", () => {
     const long = title("spellcheckDictionary", { word: "w".repeat(300) });
     expect(long).toHaveLength(SQL_TOOL_TITLE_MAX);

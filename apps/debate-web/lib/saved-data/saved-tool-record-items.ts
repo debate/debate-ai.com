@@ -99,6 +99,9 @@ const roundCount = (value: unknown): value is number => typeof value === "number
  * - **Opponent Team Profiles** `{ teamId, record: { wins, losses } }` → "Westlake AB · 5-3": the team and its
  *   win-loss as the Opponent Team Profiles table shows them (the record is left out unless both counts are
  *   whole numbers ≥ 0).
+ * - **Practice Round Simulator** `{ setup: { opponentPersona: { name } | null, judgeParadigm: { name } } }` →
+ *   "vs Policy Heavy · Critique (K) Judge": the AI opponent and the judge, as the past-attempts comparison names
+ *   them ("No AI opponent" for a round set up without a persona).
  * - **Flow Annotations** `{ note, tag, videoTitle, speechId }` → the note, else its tag or video, with the speech.
  * - **Personal Dictionary** `{ word }`, **Flow Edit Log** `{ content }`, **AI Card Assessments** `{ verdict }`,
  *   **Card Reuse Checks** `{ url }`, **Prep Note Notifications** `{ noteText }`, **Daily Quests** `{ description }`,
@@ -126,6 +129,13 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     if (!team) return "";
     const { wins, losses } = child(data.record);
     return joinParts(team, roundCount(wins) && roundCount(losses) ? `${wins}-${losses}` : "");
+  },
+  practiceRounds: (data) => {
+    const setup = child(data.setup);
+    const judge = plain(child(setup.judgeParadigm).name);
+    const persona = plain(child(setup.opponentPersona).name);
+    if (!judge && !persona) return "";
+    return joinParts(persona ? `vs ${persona}` : setup.opponentPersona === null ? "No AI opponent" : "", judge);
   },
   flowAnnotations: (data) => {
     const what = firstText(data.note, data.tag, data.videoTitle);
