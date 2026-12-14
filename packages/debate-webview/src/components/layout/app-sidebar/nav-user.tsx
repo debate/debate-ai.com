@@ -26,6 +26,11 @@ import { accountLabel } from "../../../lib/nav/account-label"
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { cn } from "../../../ui/lib/utils"
 import { formatThemeName, themeColors, themeNames, useThemeState } from "../../theme/ThemeDropdown"
+import {
+  CreateCustomThemeItemContent,
+  CustomThemeRowActions,
+  useCustomThemeEditor,
+} from "../../theme/CustomThemeMenuSection"
 import { useAccountNotifications, type UseAccountNotificationsResult } from "@debate-ai/team-collaboration"
 import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
 import { openReferralDialog } from "../../../lib/referrals/referral-dialog"
@@ -59,6 +64,10 @@ const MODES = [
  */
 function ThemeSubmenu() {
   const theme = useThemeState()
+  const { openCreate, openEdit, dialog: customThemeDialog } = useCustomThemeEditor((saved) => {
+    theme.refreshCustomThemes()
+    theme.handleThemeChange(saved.id)
+  })
 
   return (
     <DropdownMenuSub>
@@ -101,6 +110,37 @@ function ThemeSubmenu() {
             </DropdownMenuItem>
           )
         })}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Custom</DropdownMenuLabel>
+        {(theme.customThemes ?? []).map((custom) => {
+          const active = theme.colorTheme === custom.id
+          return (
+            <DropdownMenuItem
+              key={custom.id}
+              className={cn(ITEM, active && "bg-accent/60")}
+              onSelect={(e) => { e.preventDefault(); theme.handleThemeChange(custom.id) }}
+              onMouseEnter={() => theme.handleThemePreview(custom.id)}
+              onMouseLeave={() => theme.handlePreviewEnd()}
+            >
+              <CustomThemeRowActions
+                theme={custom}
+                selected={active}
+                onEdit={() => openEdit(custom)}
+                onDelete={() => theme.removeCustomTheme(custom.id)}
+              />
+            </DropdownMenuItem>
+          )
+        })}
+        <DropdownMenuItem
+          className={ITEM}
+          onSelect={(e) => {
+            e.preventDefault()
+            openCreate()
+          }}
+        >
+          <CreateCustomThemeItemContent />
+        </DropdownMenuItem>
+        {customThemeDialog}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   )
