@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-14 f, deck and flashcard links that arrive late)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the follow-up #2941 left (dev-docs `debate-editor.mdx` Known gaps): "unlike quick cards, a deck that arrives
+after the merge isn't picked up" and "as for decks, a card that arrives after the merge isn't picked up." The Manage
+lists for Flashcard decks and Flashcards send users down `/reason-editor?flashcardDeck=<id>` / `?flashcard=<id>`; both
+notices say the item may "not [be] synced here yet", and both links give up on the merge after 15 s. No product call.
+(Tracker sync: #2941 has merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the
+homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none
+of these files.)
+
+- [ ] **Linked flashcard decks and flashcards that arrive late still open** (branch `claude/gifted-babbage-hf3ats`, PR #2942, started 2026-12-14)
+      - Goal: after `?flashcardDeck=<id>` or `?flashcard=<id>` posted its "not found" notice, the item arriving in
+        this window's Learn store (the account merge finishing after the 15 s wait, another window's change) opens
+        Decks / Manage flashcards on it and clears the notice — as long as the user hasn't dismissed that notice.
+      - Scope: `packages/debate-editor` — new `overlay/editor/link-late-arrival.ts` (`LateArrivalWatch`,
+        `watchForLateArrival`, moved out of `quick-card-link-open.ts`, which keeps `QuickCardLateArrivalWatch` as an
+        alias); optional `watch` dep on `flashcard-deck-link-open.ts` and `flashcard-link-open.ts`, wired to
+        `learnStore.subscribe` / `hasNotice` / `clearNotice`.
+      - Non-goals: pages where the editor never boots; surviving a reload; tombstones; changing the 15 s wait.
+      - [x] Acceptance: a missing deck/card that later appears opens once (`openDeckManageAt` / `openLearnManageAt`)
+            and its notice is cleared; the watch stops after that; a dismissed notice stops the watch without
+            opening; unrelated store changes open nothing; the item the merge brings in after the timeout opens; the
+            found-at-once path and quick-card behaviour are unchanged; the URL param is still dropped right away.
+      - [x] Tests: new `test/link-late-arrival.test.ts` (4 cases); `test/flashcard-deck-link.test.ts` and
+            `test/flashcard-link.test.ts` (3 location cases each); `test/quick-card-link.test.ts` unchanged and passing.
+      - [x] Docs: `features/research.mdx` (deck and flashcard link paragraphs); dev-docs `packages/debate-editor.mdx`
+            (shared helper, two behaviour paragraphs, both Known gaps narrowed to the boot/reload limits).
+      - [x] `bun run typecheck` (35/35) passes; `sync-upstream.mjs --check` ok. No lint script.
+      - [x] `bun run coverage`: 32089 passed, 0 failed (2476 files passed, 4 skipped); `bun run build` (4/4) passes.
+      - [ ] PR review (PR #2942).
+
 # Account data & tool integration (scheduled run, 2026-12-14 e, quick card that arrives after the link)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -8,7 +40,7 @@ should open it once it does arrive. Same shape as #2936 for playlists. No produc
 merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin,
 footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **A linked quick card that arrives late still opens** (branch `claude/gifted-babbage-z9ay87`, PR #2941, started 2026-12-14)
+- [x] **A linked quick card that arrives late still opens** (branch `claude/gifted-babbage-z9ay87`, PR #2941, started 2026-12-14, merged 2026-12-14)
       - Goal: after `?quickCard=<id>` posted "Quick card not found", the card arriving in this tab's library (another
         tab's save, an Electron host change, a sync conflict adoption) opens Quick Cards with it selected and clears
         the notice — as long as the user hasn't dismissed that notice.
@@ -27,8 +59,8 @@ footer, Research Team copy, rankings, signup, the Features doc and sidebar label
             paragraph; quick-card Known gap replaced, deck/flashcard gaps reworded).
       - [x] `bun run typecheck` (35/35), `bun run build` (4/4) pass; `bun run coverage`: 32079 passed, 0 failed
             (2475 files passed, 4 skipped). `sync-upstream.mjs --check` ok. No lint script.
-      - [ ] PR review (PR #2941).
-      - Follow-up: the same late-arrival open for `?flashcardDeck=` and `?flashcard=` (Known gaps in the same doc).
+      - [x] PR review (PR #2941, merged 2026-12-14).
+      - Follow-up: the same late-arrival open for `?flashcardDeck=` and `?flashcard=` — taken by run 2026-12-14 f.
 
 # Account data & tool integration (scheduled run, 2026-12-14 d, File manager explains refused moves)
 
