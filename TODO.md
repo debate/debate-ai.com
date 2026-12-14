@@ -1,3 +1,35 @@
+# Account data & tool integration (scheduled run, 2026-12-14 e, quick card that arrives after the link)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-editor.mdx` (quick card deep links): "a card that arrives in a later merge
+(another tab's change after load) isn't picked up — the link has already said 'not found'." The Manage list sends
+users down `/reason-editor?quickCard=<id>`; the notice tells them the card may "not [be] synced here yet", so the page
+should open it once it does arrive. Same shape as #2936 for playlists. No product call. (Tracker sync: #2940 has
+merged; open PRs #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin,
+footer, Research Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
+
+- [ ] **A linked quick card that arrives late still opens** (branch `claude/gifted-babbage-z9ay87`, PR #2941, started 2026-12-14)
+      - Goal: after `?quickCard=<id>` posted "Quick card not found", the card arriving in this tab's library (another
+        tab's save, an Electron host change, a sync conflict adoption) opens Quick Cards with it selected and clears
+        the notice — as long as the user hasn't dismissed that notice.
+      - Scope: `packages/debate-editor` — `overlay/editor/quick-card-link-open.ts` (optional `watch` dep:
+        `subscribe` / `stillWaiting` / `clear`), `status-notices.ts` (new `hasNotice(key)`, recorded in
+        `patches/debate-ai.patch`).
+      - Non-goals: flashcard decks and flashcards (same gap, follow-up below); pages where the editor never boots;
+        tombstones; a time limit beyond the notice's life.
+      - [x] Acceptance: a missing card that later appears in the store opens once (manage overlay, `selectId`) and
+            its notice is cleared; the watch stops after that; a dismissed notice (no longer in the chip list) stops
+            the watch without opening; unrelated store changes don't open anything; the found-at-once path is
+            unchanged; the URL param is still dropped right away.
+      - [x] Tests: `test/quick-card-link.test.ts` (5 "arrives later" cases, 2 location cases);
+            `test/status-notices.test.ts` (2 `hasNotice` cases).
+      - [x] Docs: `features/app-ui.mdx` (Quick Cards link sentence); dev-docs `packages/debate-editor.mdx` (behaviour
+            paragraph; quick-card Known gap replaced, deck/flashcard gaps reworded).
+      - [x] `bun run typecheck` (35/35), `bun run build` (4/4) pass; `bun run coverage`: 32079 passed, 0 failed
+            (2475 files passed, 4 skipped). `sync-upstream.mjs --check` ok. No lint script.
+      - [ ] PR review (PR #2941).
+      - Follow-up: the same late-arrival open for `?flashcardDeck=` and `?flashcard=` (Known gaps in the same doc).
+
 # Account data & tool integration (scheduled run, 2026-12-14 d, File manager explains refused moves)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,7 +39,7 @@ download failures from the dialog had the same problem. No product call. (Tracke
 #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research
 Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **File manager dialog explains refused moves and failed transfers** (branch `claude/gifted-babbage-ddvmdb`, PR #2940, started 2026-12-14)
+- [x] **File manager dialog explains refused moves and failed transfers** (branch `claude/gifted-babbage-ddvmdb`, PR #2940, started 2026-12-14, merged 2026-12-14)
       - Goal: while the REASON File manager is open, the refusal line (with its unsaved-copy download and Dismiss),
         upload failures and download failures show at the top of the dialog, not only under the sidebar trees it
         covers.
@@ -27,7 +59,7 @@ Team copy, rankings, signup, the Features doc and sidebar labels, none of these 
       - [x] `bun run coverage` (after `git submodule update --init`): first run 32064 passed, 6 failed — all in
             `sidebar-split.test.tsx`, whose provider stub lacked `unsavedCopies` (the sidebar now reads its length on
             every render); stub completed, and the package's suite re-run passes (77 files, 914 tests).
-      - [ ] PR review (PR #2940).
+      - [x] PR review (PR #2940, merged 2026-12-14).
 
 # Account data & tool integration (scheduled run, 2026-12-14 c, narrow derived-title searches in SQL)
 
