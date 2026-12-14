@@ -400,7 +400,18 @@ and a chip label ("Word count", "Drills", "Decision", "Sent speech",
 drops the words that kind's label (`SAVED_WORK_KIND_LABELS`, kept equal to
 `recentKindLabel` by a test) contains, so "aff flow" reads flows by "aff" and
 "drills" alone reads the newest drill sets. The per-kind Manage list's `?q=`
-still matches titles only. The homepage
+still matches titles only.
+
+Those four kinds build their titles from stored JSON, so a search titles and
+filters rows in memory — but only the rows SQL keeps: `derivedTitleRowFilter`
+(`saved-data-items.ts`) ANDs one `LIKE` per word of `derivedTitleRowWords(kind, q)`
+over the row's `data` (and a drill set's round id). A word is left out of that
+narrowing when the title could have it without the row — a piece of the kind's
+fixed text ("round", "drills", "wins", "sent speech", even "s"), an all-digit
+word where the title shows a count — or when `JSON.stringify` doesn't store it
+as typed (a quote, a backslash, any non-ASCII character, the clipping "…").
+With no word left the read is unfiltered, as before. Without a query, all four
+page in SQL. The homepage
 strip and the palette's empty-box list are unchanged. Tests:
 `test/components/layout/global-command-palette-saved-work.test.tsx`,
 `test/lib/ui/recent-work.test.ts`, `test/lib/ui/continue-work.test.tsx`, and
@@ -411,13 +422,14 @@ Known gaps:
 - The homepage strip and the palette's empty-box list only merge the four
   working-file kinds; word-count rounds, drills, judge decisions and sent
   speeches are reachable only through a typed search.
-- Searching those four kinds reads all of the caller's rows of each (titles
-  are derived from the stored JSON) and filters in memory, once per paused
-  query. Fine for the few rows a user has; a user with thousands of sent
-  speeches would make each search slower.
-- The homepage strip refreshes only when the tab is shown again; work saved in
-  another window that stays visible side by side shows on the next tab switch
-  or visit (the palette refetches on every opening).
+- A search of those four kinds whose every word is fixed title text, a count
+  or non-ASCII ("drills", "round 3", "café") still reads all of the caller's
+  rows of that kind and filters in memory; so does the part of the read the
+  `LIKE` words leave (rows that hold the word elsewhere in their JSON, such as
+  a sent speech's full text).
+- SQLite's `LIKE` folds ASCII case only, so a stored letter that lowercases to
+  ASCII only through Unicode (the Kelvin sign "K", "İ") isn't found by an ASCII
+  word that the in-memory match alone would have accepted.
 - The account-wide search matches at most `MAX_TITLE_QUERY_WORDS` (8) distinct
   words (each is one `LIKE` per searched column, and D1 binds at most 100
   parameters); later words are ignored. It matches titles (and, per kind, the
