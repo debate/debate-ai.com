@@ -162,6 +162,14 @@ export interface DebateHistoryPage {
   nextCursor?: string;
 }
 
+/**
+ * GET /vsbot/history?id= response: one of the caller's rounds by id, full
+ * transcript included. A round the caller doesn't have answers 404 instead.
+ */
+export interface DebateHistoryItem {
+  debate: DebateVsBotRecord;
+}
+
 /** DELETE /vsbot/history response. */
 export interface DeleteDebateResponse {
   /**
