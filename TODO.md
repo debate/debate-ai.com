@@ -23,7 +23,10 @@ Team copy, rankings, signup, the Features doc and sidebar labels, none of these 
             sidebar refusal cases unchanged and passing).
       - [x] Docs: `features/research.mdx` (refused-move bullet), dev-docs `packages/debate-reason-docs.mdx` (behaviour
             paragraph; Known gap removed).
-      - [ ] `bun run typecheck`, `bun run build`, `bun run coverage`.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage` (after `git submodule update --init`): first run 32064 passed, 6 failed — all in
+            `sidebar-split.test.tsx`, whose provider stub lacked `unsavedCopies` (the sidebar now reads its length on
+            every render); stub completed, and the package's suite re-run passes (77 files, 914 tests).
       - [ ] PR review.
 
 # Account data & tool integration (scheduled run, 2026-12-14 c, narrow derived-title searches in SQL)
