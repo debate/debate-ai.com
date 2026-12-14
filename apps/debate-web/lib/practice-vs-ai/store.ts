@@ -245,6 +245,23 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         : { debates }
     },
 
+    async getOwnDebate(id) {
+      // Scoped to this store's user, like `deleteDebate`, not the passed
+      // email; a linked doc that has since been deleted is dropped, as in
+      // the list.
+      const numericId = Number(id)
+      if (!Number.isInteger(numericId)) return null
+      const db = await getDBFromContext()
+      const [row] = await db
+        .select(SELECTED)
+        .from(practiceVsAiDebates)
+        .where(and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId)))
+        .limit(1)
+      if (!row) return null
+      const [debate] = await dropMissingSavedDocs(db, userId, [rowToRecord(row)])
+      return debate ?? null
+    },
+
     async deleteDebate(id) {
       // Scoped to this store's user, not the passed email: the account's
       // email can change after a round was saved, the owner can't.
