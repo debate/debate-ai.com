@@ -8,7 +8,7 @@ same, SQL just stops returning rows that can't match. (Tracker sync: #2936 has m
 #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings,
 signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **Narrow derived-title searches in SQL** (branch `claude/gifted-babbage-qgluvg`, started 2026-12-14)
+- [ ] **Narrow derived-title searches in SQL** (branch `claude/gifted-babbage-qgluvg`, PR #2939, started 2026-12-14)
       - Goal: a search of word-count rounds, drill sets, judge decisions or sent speeches reads only the caller's rows
         whose stored JSON (and, for drill sets, round id) holds each word the title can only get from the row.
       - Scope: `apps/debate-web/lib/saved-data/saved-data-items.ts` — new `derivedTitleRowWords(kind, q)` /
@@ -27,7 +27,7 @@ signup, the Features doc and sidebar labels, none of these files.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32059 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review.
+      - [ ] PR review (PR #2939).
 
 # Account data & tool integration (scheduled run, 2026-12-14 b, playlist that arrives after the give-up)
 
