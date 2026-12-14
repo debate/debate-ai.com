@@ -4,11 +4,10 @@
  * @fileoverview Shows the first-sign-in welcome notification.
  *
  * The first time an account signs in, the reader gets the
- * key-links dialog (`FirstLoginWelcomeDialog`): the docs, the
- * practice rounds, the video library, and the NDT 2015 Finals
- * practice debate as the suggested first round. Showing it
- * records the dismissal on the account
- * (`user_settings.welcome_dismissed_at`, via
+ * onboarding dialog (`FirstLoginWelcomeDialog`): school or team
+ * name, teammate email invites (with referral / XP reward copy),
+ * then the key product links. Showing it records the dismissal
+ * on the account (`user_settings.welcome_dismissed_at`, via
  * `lib/first-login-welcome`), so it never appears again, on
  * this browser or any other.
  *
