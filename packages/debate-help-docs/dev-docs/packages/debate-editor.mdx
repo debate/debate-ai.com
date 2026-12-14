@@ -44,7 +44,9 @@ library doesn't hold. Either way it drops `?quickCard=` (keeping `?doc=` and
 every other parameter) so a reload doesn't reopen the window.
 
 The "not found" notice keeps a watch (`QuickCardLinkDeps.watch`,
-`QuickCardLateArrivalWatch`): `openLinkedQuickCard` subscribes to
+`QuickCardLateArrivalWatch`, an alias of `LateArrivalWatch` from
+`overlay/editor/link-late-arrival.ts`, whose `watchForLateArrival` all three
+editor links share): `openLinkedQuickCard` subscribes to
 `quickCardsStore`, and the first change that brings the card in — another
 tab's save (`WebSharedStore`'s external change), the desktop host's
 `onQuickCardsChanged`, a 409 adopting the account's copy — opens the overlay
@@ -82,8 +84,19 @@ outlined, marked `aria-current`, its cards expanded and scrolled into view
 once; an id this device doesn't hold posts an info notice instead. Either way
 it drops `?flashcardDeck=` and keeps every other parameter.
 
+Like quick cards, the "not found" notice keeps a watch
+(`FlashcardDeckLinkDeps.watch`, `watchForLateArrival`): it subscribes to
+`learnStore` (the Learn mirror's `LearnStore.subscribe`, notified on every
+local mutation and every adopted canonical blob), and the first change that
+brings the deck in — the merge finishing after the 15 s wait gave up, another
+window's change — calls `openDeckManageAt` once and withdraws the notice
+(`clearNotice('flashcard-deck-link:<id>')`). Once `hasNotice` says the notice
+is gone (dismissed, or pushed out of the chip's 50) the watch unsubscribes
+without opening. Tests: `test/flashcard-deck-link.test.ts` (late arrival,
+dismissed, after the timeout), `test/link-late-arrival.test.ts`.
+
 Known gaps: as for quick cards, only a page where the editor boots acts on the
-link; unlike quick cards, a deck that arrives after the merge isn't picked up.
+link, and the late-arrival watch lives in that tab's memory.
 
 ## Flashcard deep links
 
@@ -110,9 +123,14 @@ once the overlay is on the page. An id this device doesn't hold posts an info
 notice ("Flashcard not found") instead. Either way it drops `?flashcard=` and
 keeps every other parameter.
 
+The "not found" notice keeps the same watch as decks
+(`FlashcardLinkDeps.watch`, `watchForLateArrival` on `learnStore`): a card
+that arrives while the notice is up opens `openLearnManageAt` once and clears
+`flashcard-link:<id>`; a dismissed notice stops the watch. Tests:
+`test/flashcard-link.test.ts` (late arrival, dismissed, after the timeout).
+
 Known gaps: as for quick cards and decks, only a page where the editor boots
-acts on the link; as for decks, a card that arrives after the merge isn't
-picked up.
+acts on the link, and the late-arrival watch lives in that tab's memory.
 The Flashcards filter starts empty and suspended cards are shown, so the
 linked card is always in the list when the overlay opens; typing a filter that
 hides it is the user's choice.
