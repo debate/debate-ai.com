@@ -171,6 +171,8 @@ const DEVICE_LOCAL = new Set([
   "admin:detect-speeches-cursor",
   "admin:speech-analysis-prompt",
   "admin:watch-ai-cursor",
+  // Admin Topics catalog: thumbs on NSDA potential LD/PF options (this browser only).
+  "debate-ai.admin.nsda-potential-votes",
   "argumentTreeViewMode",
   "cardShares:lastSeenUpdatedAt",
   "caselist-sync-log",
