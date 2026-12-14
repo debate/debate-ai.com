@@ -23,7 +23,9 @@ profile or flashcard saved long ago was unreachable from the UI. This run takes 
             `settings-saved-data-tools-search-route.test.ts`.
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [ ] `bun run coverage` full run; PR review.
+      - [x] `bun run coverage`: 32226 passed, 1 failed — the failure (`readme-media.test.ts`, badge mirror) is
+            pre-existing on master after `9252623` and unrelated (see follow-up).
+      - [ ] PR review.
 
 ## Completed
 
@@ -36,6 +38,11 @@ profile or flashcard saved long ago was unreachable from the UI. This run takes 
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
+
+- **Fix `packages/debate-webview/test/lib/ui/readme-media.test.ts` on master** — master commit `9252623` ("Update
+  README with new links and badges") added an App badge the webview's README-media mirror doesn't list, so
+  "mirrors every badge in the root README's badge block, in order" fails (25 vs 26 badges). Update the mirror
+  (or the README) so `bun run coverage` is green again.
 
 - **Tool data search: builder-only words on older records** — a count or "more" that only a title builder adds
   can't narrow SQL, so older records are missed for such words; a stored title column (written on sync) would fix
