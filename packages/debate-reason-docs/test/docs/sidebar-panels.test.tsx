@@ -83,6 +83,11 @@ const toast = vi.hoisted(() => ({
 }));
 vi.mock("sonner", () => ({ toast }));
 
+// The File manager dialog lazy-loads SVAR; a stand-in keeps these tests about the sidebar.
+vi.mock("../../src/docs/file-manager/FileManagerView", () => ({
+  default: () => <div data-testid="file-manager-view" />,
+}));
+
 import { ReasonDocsSidebarPanels } from "../../src/docs/ReasonDocsSidebarPanels";
 import { FileTree } from "../../src/docs/file-manager/FileTree";
 import { TopicStarterTree, type TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree";
@@ -906,6 +911,39 @@ describe("ReasonDocsSidebarPanels", () => {
     docsState.value = makeDocs();
     mount(<ReasonDocsSidebarPanels />);
     expect(document.querySelector("[role=alert] button[aria-label=Dismiss]")).toBeNull();
+  });
+
+  it("explains a refusal inside the File manager dialog, not only under the tree", async () => {
+    const docs = makeDocs({
+      saveRefusal: "\u201cCase\u201d was deleted elsewhere, so it was removed from your files. Its last change wasn't saved.",
+      unsavedCopies: [{ id: 1, title: "Case", html: "<p>aff</p>" }],
+    });
+    docsState.value = docs;
+    mount(<ReasonDocsSidebarPanels />);
+    click(document.querySelector("button[title='File manager']")!);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await flush();
+    const dialog = document.querySelector("[role=dialog]")!;
+    expect(dialog.querySelector("[data-testid=file-manager-view]")).not.toBeNull();
+    const alert = dialog.querySelector("[role=alert]")!;
+    expect(alert.textContent).toContain("was deleted elsewhere");
+    const download = Array.from(alert.querySelectorAll("button")).find((b) => b.textContent === "Download your unsaved copy")!;
+    click(download);
+    await flush();
+    expect(docs.downloadUnsavedCopies).toHaveBeenCalledTimes(1);
+    click(alert.querySelector("button[aria-label=Dismiss]")!);
+    expect(docs.dismissSaveRefusal).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no notices in the File manager dialog when nothing failed", async () => {
+    docsState.value = makeDocs();
+    mount(<ReasonDocsSidebarPanels />);
+    click(document.querySelector("button[title='File manager']")!);
+    await flush();
+    const dialog = document.querySelector("[role=dialog]")!;
+    expect(dialog.querySelector("[data-testid=file-notices]")).toBeNull();
   });
 
   it("selects topic starters and shows download failures", async () => {
