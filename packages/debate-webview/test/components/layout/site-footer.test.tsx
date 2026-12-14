@@ -10,11 +10,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   FOOTER_LINKS,
   SIDEBAR_TOOL_SECTIONS,
-  SIDEBAR_VIDEO_LINKS,
   VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos";
 
 import { APP_EMAIL } from "../../../src/lib/config/site";
+
+const STATUS_URL = "https://status.debate-ai.com/";
+const DEBATE_FOOTER_LINKS = VIDEOS_SECTION_DEBATE_LINKS.filter(
+  (tool) => tool.title !== "Live Debate",
+);
 
 vi.mock("../../../src/components/settings/FeedbackDialog", () => ({
   FeedbackDialog: ({ open }: { open: boolean }) => (
@@ -45,14 +49,20 @@ describe("SiteFooter", () => {
     expect(html).toContain("<footer");
   });
 
-  it("mirrors the sidebar: Debate library rows, Debate tools, and every Research tool", () => {
-    for (const link of SIDEBAR_VIDEO_LINKS) {
-      expect(html).toContain(`href="${link.href}"`);
-      expect(html).toContain(escaped(link.title));
-    }
-    for (const tool of VIDEOS_SECTION_DEBATE_LINKS) {
-      expect(html).toContain(`href="${tool.href}"`);
-      expect(html).toContain(escaped(tool.title));
+  it("lists Debate as Practice, Tournaments and Rankings, plus every Research tool", () => {
+    const debate = html.match(/<nav aria-label="Debate">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(debate).not.toContain("Watch Debates");
+    expect(debate).not.toContain("Live Debate");
+    expect(debate).not.toContain('href="/videos/rounds"');
+    expect(debate).not.toContain('href="/debate"');
+    expect(DEBATE_FOOTER_LINKS.map((tool) => [tool.title, tool.href])).toEqual([
+      ["Practice", "/practice/debates"],
+      ["Tournaments", "/tournament"],
+      ["Rankings", "/rank"],
+    ]);
+    for (const tool of DEBATE_FOOTER_LINKS) {
+      expect(debate).toContain(`href="${tool.href}"`);
+      expect(debate).toContain(escaped(tool.title));
     }
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       for (const tool of section.tools) {
@@ -81,11 +91,12 @@ describe("SiteFooter", () => {
       ["Lectures", "/lectures"],
       ["AI Journal", "/journal"],
       ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
-      ["Help Guide", "/docs/features/app-ui"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
     expect(learning).toContain('href="/journal" target="_self"');
     expect(learning).not.toContain("Homepage");
+    expect(learning).not.toContain("Help Guide");
+    expect(learning).not.toContain('href="/docs/features/app-ui"');
     expect(learning).not.toContain('href="/practice/features"');
     expect(learning).not.toContain('href="/docs/topics/policy-topics"');
     expect(learning).not.toContain('target="_blank"');
@@ -105,11 +116,20 @@ describe("SiteFooter", () => {
     const research = html.match(/<nav aria-label="Research">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(research).toContain("Researchers");
     expect(research).not.toContain("Research Agents");
+    const researchLinks = [
+      ...research.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a><\/li>/g),
+    ].map((m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]]);
+    expect(researchLinks).toEqual([
+      ["Researchers", "/research/agents"],
+      ["Prep Tools", "/research"],
+      ["Shared Cites", "/research/cards"],
+      ["My Outlines", "/reason-editor"],
+      ["Topics", "/topics"],
+    ]);
     expect(debate.indexOf("Practice")).toBeGreaterThan(-1);
     expect(debate.indexOf("Tournaments")).toBeGreaterThan(-1);
     expect(debate.indexOf("Practice")).toBeLessThan(debate.indexOf("Tournaments"));
-    expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.title)).toEqual([
-      "Live Debate",
+    expect(DEBATE_FOOTER_LINKS.map((tool) => tool.title)).toEqual([
       "Practice",
       "Tournaments",
       "Rankings",
@@ -156,8 +176,9 @@ describe("SiteFooter", () => {
 
     expect(legal).toContain('href="/legal/terms"');
     expect(legal).toContain('href="/legal/privacy"');
+    expect(legal).toContain(`href="${STATUS_URL}"`);
     expect(legal).toContain('href="/docs/features"');
-    expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
+    expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
   });
 
@@ -179,15 +200,17 @@ describe("SiteFooter", () => {
     expect(html).not.toMatch(/<a[^>]*bg-primary/);
   });
 
-  it("keeps the footer compact: tight padding before the wordmark and the link columns", () => {
-    // Less middle gap, more right inset so Debate / Research / Learn sit farther left.
-    expect(html).toContain("pl-4 pr-8 py-6 sm:pl-6 sm:pr-12");
-    expect(html).toContain("lg:gap-6");
-    expect(html).toContain("gap-x-6");
-    expect(html).toContain("lg:gap-x-8");
+  it("spaces the brand and link columns so Debate / Research / Learn read clearly", () => {
+    expect(html).toContain("pl-4 pr-8 py-8 sm:pl-6 sm:pr-12");
+    expect(html).toContain("gap-10");
+    expect(html).toContain("lg:gap-12");
+    expect(html).toContain("gap-x-8");
+    expect(html).toContain("gap-y-8");
+    expect(html).toContain("lg:gap-x-12");
+    expect(html).toContain("min-w-[9.5rem]");
+    expect(html).toContain("mb-4 text-xs font-bold uppercase");
+    expect(html).toContain("flex flex-col gap-0.5");
     expect(html).not.toContain("px-4 py-6 sm:px-6");
-    expect(html).not.toContain("lg:gap-12");
-    expect(html).not.toContain("lg:gap-x-12");
     expect(html).not.toContain("py-12");
   });
 
@@ -221,10 +244,11 @@ describe("SiteFooter", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*Privacy<\/a>/);
+    expect(legal).toContain(`href="${STATUS_URL}"`);
+    expect(legal).toContain(`href="${STATUS_URL}" target="_blank" rel="noopener noreferrer"`);
     expect(legal).toContain('href="/docs/features" target="_self"');
-    expect(legal).toContain(`href="mailto:${APP_EMAIL}"`);
-    expect(legal).not.toContain('target="_blank"');
-    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
+    expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
+    expect(html).not.toMatch(/aria-label="(Terms|Privacy|Status)"/);
   });
 
   it("has no bottom bar: the icons, copyright and legal links all live in the brand column", () => {
@@ -241,20 +265,22 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("sm:justify-between");
   });
 
-  it("prints Terms, Privacy, Docs, Support, then Feedback after the copyright", () => {
+  it("prints Terms, Privacy, Status, Docs, then Feedback after the copyright", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const at = (needle: string) => legal.indexOf(needle);
     const order = [
       at(">Terms</a>"),
       at(">Privacy</a>"),
+      at(`href="${STATUS_URL}"`),
       at('href="/docs/features"'),
-      at(`href="mailto:${APP_EMAIL}"`),
       at(">Feedback</button>"),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
-    expect(legal).toMatch(/<a [^>]*href="mailto:support@debate-ai.com"[^>]*>[\s\S]*Support<\/a>/);
+    expect(legal).toMatch(/Status<\/a>/);
+    expect(legal).toContain(`href="${STATUS_URL}"`);
     expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
+    expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     // Feedback opens FeedbackDialog (same form as Settings), not a mailto/Discord href.
     expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
     expect(html).toContain('data-testid="feedback-dialog"');
@@ -297,18 +323,26 @@ describe("SiteFooter", () => {
     expect(html).toContain("lg:grid-flow-col");
   });
 
-  it("shows the Site links and YouTube as a single row of labelled icon buttons", () => {
+  it("shows the Site links, support email, and YouTube as a single row of labelled icon buttons", () => {
     const site = html.match(/<nav aria-label="Site"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(site).toContain("<svg");
-    // Docs lives in the legal row, not the social icon row.
+    // Docs and Status live in the legal row, not the social icon row.
     expect(site).not.toContain(`aria-label="Docs"`);
-    for (const name of ["Github", "Support", "Reddit", "YouTube"]) {
+    expect(site).not.toContain(`aria-label="Status"`);
+    for (const name of ["Github", "Support", "Reddit", "Email", "YouTube"]) {
       expect(site).toContain(`aria-label="${name}" title="${name}"`);
       // Icons only: the name is not printed as visible text.
       expect(site).not.toContain(`<span>${name}</span>`);
     }
-    expect(site.match(/<li>|<li /g)).toHaveLength(5);
+    expect(site.match(/<li>|<li /g)).toHaveLength(6);
+    expect(site).toContain(`href="mailto:${APP_EMAIL}"`);
     expect(site).toContain('href="https://www.youtube.com/@agents_dev_vids"');
+    const email =
+      site.match(new RegExp(`<a [^>]*href="mailto:${APP_EMAIL}"[^>]*>[\\s\\S]*?<\\/a>`))?.[0] ?? "";
+    expect(email).toContain('aria-label="Email"');
+    expect(email).toContain("size-9");
+    expect(email).toContain('target="_self"');
+    expect(email).not.toContain('target="_blank"');
   });
 
   it("links the Debate Coaches Facebook group as an icon button that opens in a new tab", () => {
@@ -327,8 +361,8 @@ describe("SiteFooter", () => {
 
   it("follows in-app routes in place, so the sidebar and player survive the hop", () => {
     // An absolute `origin + url` href is what tore the whole app down before.
-    // Watch Debates is the Debate section's lead library row (`SIDEBAR_VIDEO_LINKS`).
-    expect(html).toContain('href="/videos/rounds"');
+    // Practice is the Debate column's lead row.
+    expect(html).toContain('href="/practice/debates"');
     expect(html).not.toContain('href="http://localhost:3000/');
   });
 
