@@ -1,38 +1,37 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 l, Online debates schema note)
+# Account data & tool integration (scheduled run, 2026-12-14 n, Opponent Team Profiles titles in Manage)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-This run takes the follow-up the previous run logged: `dev-docs/database/app-schema.md` still called every Online
-debates row a link to the challenges board, though `onlineDebateHref` has opened the one challenge
-(`buildChallengeOpenHref`, `?challenge=<id>`) since the deep link shipped. Docs only; no product call. (Tracker
-sync: #2952 has merged and is moved to Completed below; no PRs were open at the start of this run.)
+This run takes one collection from the follow-up "Manage titles for the other round/profile-keyed tool collections"
+(logged by PR #2955, still open): Opponent Team Profiles (`opponentTeamProfiles`, `{ teamId, record }`) were listed
+as "Opponent Team Profiles · <teamId>" with no win-loss. (Tracker sync: #2953 has merged and is moved to Completed
+below; #2955 was open at the start of this run and is not touched — its edits sit in different hunks.)
 
 ## In Progress
 
-- [ ] **The app-schema note says each Online debates row opens its own challenge** (branch `claude/gifted-babbage-63f5k8`, PR #2953, started 2026-12-14)
-      - Goal: the dev-docs table reference matches the Saved data code for Online debates links.
-      - Scope: `packages/debate-help-docs/dev-docs/database/app-schema.md` (the Online debates paragraph).
-      - Non-goals: code changes; the other Known gaps in that paragraph (Restore skipping topic notes and
-        rebuttal drills, no Delete for them).
-      - [x] Acceptance: the stale "Known gap: every row links to the challenges board" sentence is replaced by
-            what the code does — rows open `/practice/debates?section=challenges&challenge=<id>` via
-            `onlineDebateHref` → `buildChallengeOpenHref`, the count row links `ONLINE_DEBATES_HREF`.
-            Checked against `apps/debate-web/lib/saved-data/saved-online-debates.ts` and its test
-            (`onlineDebateHref("c1")` equals `buildChallengeOpenHref("c1")`).
-      - [x] Tests: none needed, since no behaviour changes; the existing `saved-online-debates.test.ts` already
-            covers the link.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32187 passed, 0 failed
+- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, PR #2956, started 2026-12-14)
+      - Goal: an Opponent Team Profiles row in Manage reads like the Opponent Team Profiles table: team, then W-L.
+      - Scope: `RECORD_TITLE_BUILDERS.opponentTeamProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
+        its test, and the dev-docs `database/app-schema.md` Known gap.
+      - Non-goals: judge profiles, practice rounds, argument trees, award announcements (one collection per PR);
+        per-record links (the Opponent Team Profiles panel has no URL for one team).
+      - [x] Acceptance: titled `<teamId> · <wins>-<losses>` (whitespace collapsed); just `<teamId>` when `record`
+            is missing or either count isn't a whole number ≥ 0; the generic `<label> · <id>` fallback when
+            `teamId` is blank or missing.
+      - [x] Tests: `saved-tool-record-items.test.ts` "titles an opponent team profile by its team and win-loss record".
+      - [x] Docs: `app-schema.md` lists the new title and drops opponent profiles (and "team") from the
+            "lists them by id" gap.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2953).
+      - [ ] PR review (PR #2956).
 
 ## Completed
 
+- [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
+      - dev-docs `database/app-schema.md`: rows open `/practice/debates?section=challenges&challenge=<id>` via
+        `onlineDebateHref` → `buildChallengeOpenHref`. Docs only. Verified: typecheck 35/35, build 4/4,
+        coverage 32187 passed / 0 failed.
 - [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
-      - `?debate=<id>` for a round not on the first page opens it with one `GET /api/vsbot/history?id=`
-        request; paging older rounds is only the fallback. `packages/debate-round-practice-ai`
-        (`ui/DebateHistory.tsx`, `ui/history-link.ts`), `test/debate-history.test.tsx`, `features/rounds.mdx`,
-        dev-docs `packages/debate-round-practice-ai.mdx`. Verified: typecheck 35/35, build 4/4, coverage 32186
-        passed / 0 failed.
 
 ## Follow-ups (Ideas)
 
@@ -40,6 +39,9 @@ sync: #2952 has merged and is moved to Completed below; no PRs were open at the 
   Settings → Saved data with the Known gap "Restore skips them and Manage has no Delete"
   (`dev-docs/database/app-schema.md`, `dev-docs/packages/debate-webview.mdx`). Needs a product call on whether a
   restored shared-board row is wanted at all (a drill has two seats), so it is not taken automatically.
+- **Manage titles for the remaining round/judge/day-keyed tool collections** — judge profiles, practice rounds,
+  argument trees and award announcements still list as `<label> · <id>` (Known gap in `app-schema.md`; flow
+  summaries are PR #2955, opponent team profiles this run). Audit each record shape; one collection per PR.
 
 # Ideas for New Contributors
 
