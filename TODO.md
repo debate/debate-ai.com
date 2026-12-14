@@ -10,7 +10,7 @@ cost up to 10 page reads before it opened. No product call. (Tracker sync: this 
 tests, none of these files. The new ideas below — fallacy detection, offline drafting — already ship in
 `debate-speech-writer` / the service worker, so this run stays on the account-data idea.)
 
-- [ ] **A Debate History link asks for its round by id before paging** (branch `claude/gifted-babbage-kbxo30`, PR TBD, started 2026-12-14)
+- [ ] **A Debate History link asks for its round by id before paging** (branch `claude/gifted-babbage-kbxo30`, PR #2952, started 2026-12-14)
       - Goal: `?debate=<id>` for a round not on the first page opens it with one `GET /api/vsbot/history?id=`
         request; paging through older rounds is only the fallback when that lookup fails.
       - Scope: `packages/debate-round-practice-ai` — `ui/DebateHistory.tsx` (lookup effect runs while `searching`,
@@ -27,8 +27,9 @@ tests, none of these files. The new ideas below — fallacy detection, offline d
       - [x] Docs: `features/rounds.mdx` (Reach every round you've saved); dev-docs
             `packages/debate-round-practice-ai.mdx` (Paging Debate History deep-link bullets; Known gap replaced by
             "a fetched round is listed out of date order until its page loads").
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. COVERAGE_RESULT No lint script.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32186 passed, 0 failed (2483 files passed,
+            4 skipped). No lint script.
+      - [ ] PR review (PR #2952).
       - Follow-up (docs, small): `dev-docs/database/app-schema.md` still says every Online debates row "links to the
         challenges board, not to the one challenge"; `onlineDebateHref` has linked the one challenge since
         `?challenge=` shipped. Not fixed here to keep this PR to one tool.
