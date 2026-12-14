@@ -63,6 +63,34 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain('data-testid="outcomes-promo-section"');
   });
 
+  it("renders the Workspaces Features section as an alternating list, not a card grid", () => {
+    expect(html).toContain('data-testid="features-showcase"');
+    expect(html).toContain('aria-labelledby="showcase-heading"');
+    expect(html).toMatch(/id="showcase-heading"[^>]*>Workspaces</);
+    expect(html).toContain("LEARN, CARDS, FIAT, and REASON");
+    expect(html).toContain('data-testid="features-showcase-list"');
+    expect(html).toMatch(
+      /<(?:div)[^>]*(?:class="[^"]*gap-20[^"]*"[^>]*data-testid="features-showcase-list"|data-testid="features-showcase-list"[^>]*class="[^"]*gap-20[^"]*")/,
+    );
+    // No dense multi-column SpotlightCard dashboard for workspaces.
+    const showcaseEnd = html.indexOf('id="catalog"');
+    const showcaseHtml = html.slice(html.indexOf('id="showcase"'), showcaseEnd);
+    expect(showcaseHtml).not.toContain("grid-cols-4");
+    expect(showcaseHtml).not.toContain("group/workspace");
+    expect(showcaseHtml).not.toContain("SpotlightCard");
+    expect(showcaseHtml).not.toContain("da-card-tint");
+    for (const workspace of README_SHOWCASE) {
+      expect(html).toContain(`data-testid="showcase-block-${workspace.name.toLowerCase()}"`);
+    }
+    // Alternating order: second block flips copy/preview on large screens.
+    const cardsBlock = html.match(
+      /data-testid="showcase-block-cards"[\s\S]*?<\/article>/,
+    )?.[0] ?? "";
+    expect(cardsBlock).toContain("lg:order-2");
+    expect(cardsBlock).toContain("rounded-[20px]");
+    expect(cardsBlock).toContain("ring-1");
+  });
+
   it("hides the videos label visually but keeps it for screen readers", () => {
     expect(html).toContain('aria-label="Latest videos"');
     expect(html).toMatch(/<h2 class="sr-only">\s*Latest videos\s*<\/h2>/);
