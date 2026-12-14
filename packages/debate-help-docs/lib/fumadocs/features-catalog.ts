@@ -49,10 +49,8 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     description:
       'Documentation for the debate-ai.com monorepo — CARDS, FIAT, LEARN, STREAM, and REASON',
     group: 'Overview',
-    builtWith: [
-      { label: 'Fumadocs', href: 'https://fumadocs.dev' },
-      { label: 'Debate AI', href: 'https://debate-ai.com' },
-    ],
+    // Top Features page: no "Built with" chrome (no Debate AI / Fumadocs chips).
+    builtWith: [],
     related: ['rounds', 'research', 'videos', 'plugin-tools'],
   },
   {

@@ -195,6 +195,8 @@ const GENERAL_ITEM_SEARCH = joinSearchParts([
   "Applies immediately in this browser",
   "Color theme",
   ...COLOR_THEME_NAMES,
+  "Custom theme",
+  "Custom theme…",
   "The same picker as the dock's palette icon",
   "Light / dark mode",
   "light",

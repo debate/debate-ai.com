@@ -78,7 +78,7 @@ import { PERSISTENT_VIDEO_PLAYER_DOCK_ID } from "../../components/videos/player/
 /** localStorage key for the sidebar width the user last dragged to, in px. */
 export const SIDEBAR_WIDTH_KEY = "app-sidebar-width"
 /** Default sidebar width, in px — also what a double-click on the handle restores. */
-export const SIDEBAR_DEFAULT_WIDTH = 252
+export const SIDEBAR_DEFAULT_WIDTH = 244
 /** Narrowest the column can be dragged: the dock still fits on one row. */
 export const SIDEBAR_MIN_WIDTH = 220
 /** Widest the column can be dragged. */
@@ -299,7 +299,7 @@ export function ResizableSidebarLayout({
             "sticky w-full bg-background/40",
           )}
         >
-          <div className={cn("flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3", sidebarClassName)}>
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 py-2", sidebarClassName)}>
             {sidebar}
           </div>
           {/* Persistent video player docks here when not popped out — width
@@ -309,16 +309,16 @@ export function ResizableSidebarLayout({
             data-persistent-video-player-dock
             className="shrink-0 empty:hidden"
           />
-          <div className="flex shrink-0 items-center gap-1 border-t border-border/60 px-2 py-1.5">
+          <div className="flex shrink-0 items-center gap-1 border-t border-border/60 px-1.5 py-1">
             <div className="min-w-0 flex-1">{footer}</div>
             <button
               type="button"
               onClick={() => setCollapsed(true)}
               aria-label="Hide sidebar"
               title="Hide sidebar (Ctrl+B)"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <PanelLeftClose className="size-4" />
+              <PanelLeftClose className="size-3.5" />
             </button>
           </div>
         </aside>
