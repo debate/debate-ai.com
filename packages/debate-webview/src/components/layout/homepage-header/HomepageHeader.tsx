@@ -6,9 +6,9 @@
  *
  * Logo, desktop nav with Products / Services / Pricing / Resources / About,
  * mega-menu panels (two-column, Resources + featured posts, simple About),
- * Log in / Get started CTAs, and a mobile drawer. Tokens follow the app theme
- * (`background`, `foreground`, `muted-foreground`, `border`, `primary`,
- * `accent`) — not Untitled purple. Destinations come from
+ * a Log in CTA that opens {@link ../auth/LoginDialog}, and a mobile drawer.
+ * Tokens follow the app theme (`background`, `foreground`, `muted-foreground`,
+ * `border`, `primary`, `accent`) — not Untitled purple. Destinations come from
  * {@link ./homepage-nav}.
  *
  * Mounted from the features page; returns null on every route except `/` so
@@ -408,18 +408,17 @@ function MobileDrawer({
             ))}
           </div>
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" className="w-full" onClick={() => { onLogin(); close() }}>
-              Log in
-            </Button>
             <Button
               type="button"
+              variant="outline"
               className="w-full"
+              data-testid="homepage-mobile-login"
               onClick={() => {
-                onPricing()
+                onLogin()
                 close()
               }}
             >
-              Get started
+              Log in
             </Button>
           </div>
         </DialogPrimitive.Content>
@@ -509,15 +508,6 @@ export function HomepageHeader() {
               onClick={() => setLoginOpen(true)}
             >
               Log in
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="hidden sm:inline-flex"
-              data-testid="homepage-header-get-started"
-              onClick={onPricing}
-            >
-              Get started
             </Button>
             <Button
               type="button"
