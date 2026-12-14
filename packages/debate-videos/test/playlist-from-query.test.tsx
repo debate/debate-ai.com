@@ -3,8 +3,9 @@
  * @fileoverview `/videos/favorites?playlist=<id>` — the link that opens one
  * playlist on My Playlists, private ones included. Pins how a query value
  * resolves to a playlist and that the page applies it on My Playlists, waits
- * for a playlist that has not synced to this device yet, and writes later
- * dropdown picks back into the URL so a reload restores them.
+ * for a playlist that has not synced to this device yet, gives up on one that
+ * never arrives once the account pull has finished (with a status note), and
+ * writes later dropdown picks back into the URL so a reload restores them.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,8 +17,14 @@ import {
   type VideoPlaylist,
 } from "../src/state/videoPlaylists";
 import { PREMADE_PLAYLISTS } from "../src/data/premade-playlists";
-import { usePlaylistFromQuery, type PlaylistFromQueryOptions } from "../src/hooks/usePlaylistFromQuery";
-import { mount, type Mounted } from "./helpers/mount";
+import {
+  usePlaylistFromQuery,
+  type PlaylistFromQueryOptions,
+  type PlaylistLinkState,
+} from "../src/hooks/usePlaylistFromQuery";
+import { combineToolRecordPullStatuses } from "../src/hooks/useToolRecordPullStatus";
+import { PlaylistLinkNote, playlistLinkNoteText } from "../src/components/videos/playlists/PlaylistLinkNote";
+import { click, flush, mount, type Mounted } from "./helpers/mount";
 
 const EPOCH = new Date(0).toISOString();
 
@@ -72,8 +79,10 @@ describe("usePlaylistFromQuery", () => {
     mounted = null;
   });
 
+  let latest: PlaylistLinkState | null = null;
+
   function Probe(props: PlaylistFromQueryOptions) {
-    usePlaylistFromQuery(props);
+    latest = usePlaylistFromQuery(props);
     return null;
   }
 
@@ -151,5 +160,133 @@ describe("usePlaylistFromQuery", () => {
     mounted = await mount(<Probe {...opts} />);
     await mounted.rerender(<Probe {...opts} raw={PREMADE_ID} />);
     expect(opts.select).toHaveBeenCalledExactlyOnceWith(PREMADE_ID);
+  });
+
+  describe("a link that never arrives", () => {
+    it("keeps waiting while the account pull is pending, and says so", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "pending" });
+      mounted = await mount(<Probe {...opts} />);
+      expect(opts.select).not.toHaveBeenCalled();
+      expect(opts.writeUrl).not.toHaveBeenCalled();
+      expect(latest).toMatchObject({ pendingId: "pl_gone", missingId: null });
+    });
+
+    it("gives up once the account was read: reports it and puts the shown playlist back in the URL", async () => {
+      const opts = options({ raw: " pl_gone ", pullStatus: "checked" });
+      mounted = await mount(<Probe {...opts} />);
+      expect(opts.select).not.toHaveBeenCalled();
+      expect(opts.writeUrl).toHaveBeenCalledExactlyOnceWith(FAVORITES_PLAYLIST_ID);
+      expect(latest).toMatchObject({ pendingId: null, missingId: "pl_gone", missingChecked: true });
+    });
+
+    it("gives up when the account couldn't be read, and says which", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "unchecked" });
+      mounted = await mount(<Probe {...opts} />);
+      expect(latest).toMatchObject({ missingId: "pl_gone", missingChecked: false });
+    });
+
+    it("gives up when a pending pull finishes without the playlist", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "pending" });
+      mounted = await mount(<Probe {...opts} />);
+      await mounted.rerender(<Probe {...opts} pullStatus="checked" />);
+      expect(opts.select).not.toHaveBeenCalled();
+      expect(opts.writeUrl).toHaveBeenCalledExactlyOnceWith(FAVORITES_PLAYLIST_ID);
+      expect(latest).toMatchObject({ pendingId: null, missingId: "pl_gone" });
+    });
+
+    it("opens a playlist that arrives with the pull, with no note", async () => {
+      const opts = options({ raw: "pl_new", pullStatus: "pending" });
+      mounted = await mount(<Probe {...opts} />);
+      await mounted.rerender(
+        <Probe {...opts} pullStatus="checked" userPlaylists={[...MINE, playlist("pl_new")]} />,
+      );
+      expect(opts.select).toHaveBeenCalledExactlyOnceWith("pl_new");
+      expect(latest).toMatchObject({ pendingId: null, missingId: null });
+    });
+
+    it("drops the note when dismissed", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "checked" });
+      mounted = await mount(<Probe {...opts} />);
+      await flush(() => latest!.dismissMissing());
+      expect(latest!.missingId).toBeNull();
+    });
+
+    it("drops the note when another playlist is picked", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "checked" });
+      mounted = await mount(<Probe {...opts} />);
+      await mounted.rerender(<Probe {...opts} raw={FAVORITES_PLAYLIST_ID} />);
+      expect(latest!.missingId).toBe("pl_gone");
+      await mounted.rerender(<Probe {...opts} raw={FAVORITES_PLAYLIST_ID} selectedId="pl_private" />);
+      expect(latest!.missingId).toBeNull();
+    });
+
+    it("drops the note when a later link opens", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "checked" });
+      mounted = await mount(<Probe {...opts} />);
+      await mounted.rerender(<Probe {...opts} raw="pl_private" />);
+      expect(opts.select).toHaveBeenCalledExactlyOnceWith("pl_private");
+      expect(latest!.missingId).toBeNull();
+    });
+
+    it("reports nothing off My Playlists", async () => {
+      const opts = options({ raw: "pl_gone", pullStatus: "checked", enabled: false });
+      mounted = await mount(<Probe {...opts} />);
+      expect(latest).toMatchObject({ pendingId: null, missingId: null });
+      expect(opts.writeUrl).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("combineToolRecordPullStatuses", () => {
+  it("is pending while any collection is, checked only when all are", () => {
+    expect(combineToolRecordPullStatuses(["checked", "pending"])).toBe("pending");
+    expect(combineToolRecordPullStatuses(["unchecked", "pending"])).toBe("pending");
+    expect(combineToolRecordPullStatuses(["checked", "checked"])).toBe("checked");
+    expect(combineToolRecordPullStatuses(["checked", "unchecked"])).toBe("unchecked");
+    expect(combineToolRecordPullStatuses([])).toBe("unchecked");
+  });
+});
+
+describe("PlaylistLinkNote", () => {
+  let mounted: Mounted | null = null;
+
+  afterEach(async () => {
+    await mounted?.unmount();
+    mounted = null;
+  });
+
+  const idle = { pendingId: null, missingId: null, missingChecked: false, dismissMissing: () => {} };
+
+  it("says nothing when there is no pending or missing link", async () => {
+    expect(playlistLinkNoteText(idle)).toBeNull();
+    mounted = await mount(<PlaylistLinkNote link={idle} />);
+    expect(mounted.container.innerHTML).toBe("");
+  });
+
+  it("says it is looking while pending, with no Dismiss", async () => {
+    mounted = await mount(<PlaylistLinkNote link={{ ...idle, pendingId: "pl_new" }} />);
+    const status = mounted.container.querySelector('[role="status"]');
+    expect(status?.textContent).toContain("Looking for the linked playlist in your account");
+    expect(mounted.container.querySelector("button")).toBeNull();
+  });
+
+  it("words a missing link by whether the account was read", () => {
+    expect(playlistLinkNoteText({ ...idle, missingId: "x", missingChecked: true })).toContain(
+      "isn't on this device or in your account",
+    );
+    expect(playlistLinkNoteText({ ...idle, missingId: "x", missingChecked: false })).toContain(
+      "your account couldn't be checked",
+    );
+  });
+
+  it("dismisses a missing link's note", async () => {
+    const dismissMissing = vi.fn();
+    mounted = await mount(
+      <PlaylistLinkNote link={{ ...idle, missingId: "pl_gone", missingChecked: true, dismissMissing }} />,
+    );
+    const button = mounted.container.querySelector("button");
+    expect(button?.textContent).toBe("Dismiss");
+    await click(button!);
+    expect(dismissMissing).toHaveBeenCalledOnce();
   });
 });
