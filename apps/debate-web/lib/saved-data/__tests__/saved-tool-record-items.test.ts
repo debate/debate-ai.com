@@ -103,6 +103,18 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(toolRecordItemTitle("Tool", "not json", "d1", "spellcheckDictionary")).toBe("Tool · d1");
   });
 
+  it("titles an opponent team profile by its team and win-loss record", () => {
+    const record = { wins: 5, losses: 3, winRate: 0.63 };
+    expect(title("opponentTeamProfiles", { teamId: "Westlake AB", roundsRecorded: 8, record }, "Westlake AB")).toBe("Westlake AB · 5-3");
+    expect(title("opponentTeamProfiles", { teamId: " Lexington  CD ", record: { wins: 0, losses: 0 } })).toBe("Lexington CD · 0-0");
+    expect(title("opponentTeamProfiles", { teamId: "Westlake AB", record: { wins: "5", losses: 3 } })).toBe("Westlake AB");
+    expect(title("opponentTeamProfiles", { teamId: "Westlake AB", record: { wins: 1.5, losses: -1 } })).toBe("Westlake AB");
+    expect(title("opponentTeamProfiles", { teamId: "Westlake AB", record: null })).toBe("Westlake AB");
+    expect(title("opponentTeamProfiles", { teamId: "Westlake AB" })).toBe("Westlake AB");
+    expect(title("opponentTeamProfiles", { teamId: "  ", record }, "t-1")).toBe("Tool · t-1");
+    expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
+  });
+
   it("clips a built title and never reads a builder off the object prototype", () => {
     const long = title("spellcheckDictionary", { word: "w".repeat(300) });
     expect(long).toHaveLength(SQL_TOOL_TITLE_MAX);
