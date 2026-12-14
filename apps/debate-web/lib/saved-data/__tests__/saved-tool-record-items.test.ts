@@ -5,10 +5,11 @@ import { drizzle } from "drizzle-orm/libsql";
 import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
-import { savedToolRecords, user } from "../../database/schema";
+import { savedToolRecords, user, videos } from "../../database/schema";
 import { parseRestoreFile, restoreOwnSavedData } from "../saved-data-restore";
 import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
+  createVideoTitleLookup,
   exportOwnToolRecordItem,
   findListableToolCollection,
   LINKED_RECORD_COLLECTIONS,
@@ -21,7 +22,9 @@ import {
   toolRecordItemTitle,
   UNLISTED_TOOL_COLLECTIONS,
   VIDEO_RECORD_COLLECTIONS,
+  VIDEO_TITLED_COLLECTIONS,
 } from "../saved-tool-record-items";
+import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -116,25 +119,17 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("opponentTeamProfiles", { record }, "t-1")).toBe("Tool · t-1");
   });
 
-  it("titles an argument tree by its round and first outlined argument", () => {
-    const node = (content: string, children: unknown[] = [], isHeading = false) => ({ id: content, content, isHeading, children });
-    const tree = [node("", [node("<p>Contention 1:  Economy</p>", [node("Turns case")])], true), node("Second")];
-    expect(title("argumentTrees", { roundId: "12", tree }, "12")).toBe("Round 12 · Contention 1: Economy");
-    expect(title("argumentTrees", { roundId: "12", tree: [node("", [], true), node("  "), node("Dropped DA")] })).toBe("Round 12 · Dropped DA");
-    expect(title("argumentTrees", { roundId: " 7 ", tree: [] })).toBe("Round 7");
-    expect(title("argumentTrees", { roundId: "7", tree: "nope" })).toBe("Round 7");
-    expect(title("argumentTrees", { roundId: "7", tree: [null, 3, { content: 5, children: "x" }, node("Real")] })).toBe("Round 7 · Real");
-    expect(title("argumentTrees", { roundId: "  ", tree }, "r-1")).toBe("Tool · r-1");
-    expect(title("argumentTrees", { tree }, "r-1")).toBe("Tool · r-1");
-  });
-
-  it("stops reading an argument tree after ARGUMENT_TREE_TITLE_SCAN_MAX nodes", () => {
-    const blanks = Array.from({ length: ARGUMENT_TREE_TITLE_SCAN_MAX }, () => ({ content: "" }));
-    expect(title("argumentTrees", { roundId: "3", tree: [...blanks, { content: "Too deep" }] })).toBe("Round 3");
-    expect(title("argumentTrees", { roundId: "3", tree: [...blanks.slice(1), { content: "Last one read" }] })).toBe("Round 3 · Last one read");
-    let deep: Record<string, unknown> = { content: "Buried" };
-    for (let i = 0; i < ARGUMENT_TREE_TITLE_SCAN_MAX; i += 1) deep = { content: "", children: [deep] };
-    expect(title("argumentTrees", { roundId: "3", tree: [deep] })).toBe("Round 3");
+  it("titles a judge profile by the judge and the rounds judged", () => {
+    const profile = { roundsJudged: 7, tournamentsJudged: 3, sideBias: { affWins: 4, negWins: 3 } };
+    expect(title("judgeProfiles", { judgeId: "Jane Doe", ...profile }, "Jane Doe")).toBe("Jane Doe · 7 rounds");
+    expect(title("judgeProfiles", { judgeId: " Sam   Lee ", roundsJudged: 1 })).toBe("Sam Lee · 1 round");
+    expect(title("judgeProfiles", { judgeId: "Sam Lee", roundsJudged: 0 })).toBe("Sam Lee · 0 rounds");
+    expect(title("judgeProfiles", { judgeId: "Sam Lee", roundsJudged: "7" })).toBe("Sam Lee");
+    expect(title("judgeProfiles", { judgeId: "Sam Lee", roundsJudged: 2.5 })).toBe("Sam Lee");
+    expect(title("judgeProfiles", { judgeId: "Sam Lee", roundsJudged: -1 })).toBe("Sam Lee");
+    expect(title("judgeProfiles", { judgeId: "Sam Lee" })).toBe("Sam Lee");
+    expect(title("judgeProfiles", { judgeId: " ", ...profile }, "j-1")).toBe("Tool · j-1");
+    expect(title("judgeProfiles", profile, "j-1")).toBe("Tool · j-1");
   });
 
   it("clips a built title and never reads a builder off the object prototype", () => {
@@ -300,22 +295,22 @@ describe("listOwnToolRecordItemsPage", () => {
   async function seeded() {
     const db = await freshDb();
     await db.insert(savedToolRecords).values([
-      { userId: "a", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ judgeId: "j1", name: "Judge Lee" }), updatedAt: new Date("2026-11-01") },
-      { userId: "a", collection: "judgeProfiles", clientId: "j2", data: JSON.stringify({ judgeId: "j2", name: "Judge Kim" }), updatedAt: new Date("2026-11-03") },
-      { userId: "a", collection: "judgeProfiles", clientId: "j3", data: JSON.stringify({ judgeId: "j3" }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j1", data: JSON.stringify({ judgeId: "j1", name: "Judge Lee" }), updatedAt: new Date("2026-11-01") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j2", data: JSON.stringify({ judgeId: "j2", name: "Judge Kim" }), updatedAt: new Date("2026-11-03") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j3", data: JSON.stringify({ judgeId: "j3" }), updatedAt: new Date("2026-11-02") },
       { userId: "a", collection: "pinnedDebates", clientId: "r1", data: JSON.stringify({ roundId: "r1" }) },
-      { userId: "b", collection: "judgeProfiles", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
+      { userId: "b", collection: "judgeRoundRecords", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
     ]);
     return db;
   }
 
   it("lists only the caller's records in that collection, newest first, linked to the tool", async () => {
     const db = await seeded();
-    const page = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles");
+    const page = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((item) => [item.title, item.href])).toEqual([
       ["Judge Kim", "/research"],
-      ["Judge Profiles · j3", "/research"],
+      ["Judge round records · j3", "/research"],
       ["Judge Lee", "/research"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
@@ -323,19 +318,19 @@ describe("listOwnToolRecordItemsPage", () => {
 
   it("pages with limit and offset", async () => {
     const db = await seeded();
-    const first = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 2, 0);
-    expect(first!.items.map((item) => item.title)).toEqual(["Judge Kim", "Judge Profiles · j3"]);
+    const first = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords", 2, 0);
+    expect(first!.items.map((item) => item.title)).toEqual(["Judge Kim", "Judge round records · j3"]);
     expect(first!.hasMore).toBe(true);
-    const second = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 2, 2);
+    const second = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords", 2, 2);
     expect(second!.items.map((item) => item.title)).toEqual(["Judge Lee"]);
     expect(second!.hasMore).toBe(false);
   });
 
   it("filters by title, case-insensitively", async () => {
     const db = await seeded();
-    const page = await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "  LEE ");
+    const page = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords", 25, 0, "  LEE ");
     expect(page!.items.map((item) => item.title)).toEqual(["Judge Lee"]);
-    expect((await listOwnToolRecordItemsPage(db, "a", "judgeProfiles", 25, 0, "zzz"))!.items).toEqual([]);
+    expect((await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords", 25, 0, "zzz"))!.items).toEqual([]);
   });
 
   it("links a record to its own page where it has one", async () => {
@@ -358,6 +353,57 @@ describe("listOwnToolRecordItemsPage", () => {
     expect(page!.items.map((item) => item.title)).toEqual(["solvency", "Personal Dictionary · w2"]);
     const searched = await listOwnToolRecordItemsPage(db, "a", "spellcheckDictionary", 25, 0, "SOLV");
     expect(searched!.items.map((item) => item.title)).toEqual(["solvency"]);
+  });
+
+  it("titles video favorites and hidden videos by the video's title", async () => {
+    const db = await freshDb();
+    const KNOWN = "dQw4w9WgXcQ";
+    const OTHER = "aaaaaaaaaaa";
+    const MISSING = "zzzzzzzzzzz";
+    await db.insert(videos).values([
+      { videoId: KNOWN, source: "round", title: "  2024 TOC   Finals <b>PF</b> " },
+      { videoId: OTHER, source: "lecture", title: "Theory lecture" },
+    ]);
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "debateVideosFavorites", clientId: KNOWN, data: JSON.stringify({ videoId: KNOWN, savedAt: "x" }), updatedAt: new Date("2026-11-03") },
+      { userId: "a", collection: "debateVideosFavorites", clientId: MISSING, data: JSON.stringify({ videoId: MISSING }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "debateVideosFavorites", clientId: OTHER, data: "not json", updatedAt: new Date("2026-11-01") },
+      { userId: "a", collection: "debateVideosHidden", clientId: OTHER, data: JSON.stringify({ videoId: OTHER, hiddenAt: "x" }) },
+    ]);
+    const lookup = createVideoTitleLookup(db);
+    const page = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites", 25, 0, "", lookup);
+    expect(page!.items.map((item) => [item.title, item.href])).toEqual([
+      ["2024 TOC Finals PF", `/videos/watch/${KNOWN}`],
+      [`Video Favorites · ${MISSING}`, `/videos/watch/${MISSING}`],
+      ["Theory lecture", `/videos/watch/${OTHER}`],
+    ]);
+    const hidden = await listOwnToolRecordItemsPage(db, "a", "debateVideosHidden", 25, 0, "", lookup);
+    expect(hidden!.items.map((item) => item.title)).toEqual(["Theory lecture"]);
+    const searched = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites", 25, 0, "toc final", lookup);
+    expect(searched!.items.map((item) => item.title)).toEqual(["2024 TOC Finals PF"]);
+    const untitled = await listOwnToolRecordItemsPage(db, "a", "debateVideosFavorites");
+    expect(untitled!.items[0].title).toBe(`Video Favorites · ${KNOWN}`);
+  });
+
+  it("only asks for video titles in the favourite and hidden collections, once per page", async () => {
+    const db = await freshDb();
+    await db.insert(savedToolRecords).values([
+      { userId: "a", collection: "debateVideoReports", clientId: "r1", data: JSON.stringify({ id: "r1", videoId: "dQw4w9WgXcQ", title: "Report" }) },
+      { userId: "a", collection: "debateVideosHidden", clientId: "bad id", data: JSON.stringify({ videoId: "bad id" }) },
+      { userId: "a", collection: "debateVideosHidden", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ videoId: "dQw4w9WgXcQ" }) },
+    ]);
+    const calls: string[][] = [];
+    const lookup = async (ids: readonly string[]) => {
+      calls.push([...ids]);
+      return new Map([["dQw4w9WgXcQ", "Found"]]);
+    };
+    const reports = await listOwnToolRecordItemsPage(db, "a", "debateVideoReports", 25, 0, "", lookup);
+    expect(reports!.items.map((item) => item.title)).toEqual(["Report"]);
+    expect(calls).toEqual([]);
+    const hidden = await listOwnToolRecordItemsPage(db, "a", "debateVideosHidden", 25, 0, "", lookup);
+    expect(hidden!.items.map((item) => item.title).sort()).toEqual(["Found", "Hidden Videos · bad id"]);
+    expect(calls).toEqual([["dQw4w9WgXcQ"]]);
+    expect([...VIDEO_TITLED_COLLECTIONS].every((key) => VIDEO_RECORD_COLLECTIONS.has(key))).toBe(true);
   });
 
   it("returns null for an unknown or unlisted collection", async () => {
@@ -419,5 +465,32 @@ describe("exportOwnToolRecordItem", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].clientId).toBe("j1");
     expect(JSON.parse(rows[0].data)).toMatchObject({ name: "Judge Lee" });
+  });
+});
+
+describe("createVideoTitleLookup", () => {
+  it("answers titles for well-formed ids the library holds, de-duplicated and whitespace-collapsed", async () => {
+    const db = await freshDb();
+    await db.insert(videos).values([
+      { videoId: "dQw4w9WgXcQ", source: "round", title: " A   round " },
+      { videoId: "bbbbbbbbbbb", source: "round", title: "   " },
+    ]);
+    const titles = await createVideoTitleLookup(db)(["dQw4w9WgXcQ", "dQw4w9WgXcQ", "bbbbbbbbbbb", "nope", "ccccccccccc"]);
+    expect([...titles]).toEqual([["dQw4w9WgXcQ", "A round"]]);
+    expect((await createVideoTitleLookup(db)([])).size).toBe(0);
+  });
+
+  it("handles more ids than D1 allows parameters in one statement", async () => {
+    const db = await freshDb();
+    const ids = Array.from({ length: 250 }, (_, i) => `v${String(i).padStart(10, "0")}`);
+    await db.insert(videos).values(ids.map((videoId) => ({ videoId, source: "round", title: `T ${videoId}` })));
+    const titles = await createVideoTitleLookup(db)(ids);
+    expect(titles.size).toBe(250);
+    expect(titles.get(ids[249])).toBe(`T ${ids[249]}`);
+  });
+
+  it("answers an empty map when the read fails", async () => {
+    const broken = { select: () => { throw new Error("no such table: videos"); } } as unknown as Parameters<typeof createVideoTitleLookup>[0];
+    expect((await createVideoTitleLookup(broken)(["dQw4w9WgXcQ"])).size).toBe(0);
   });
 });

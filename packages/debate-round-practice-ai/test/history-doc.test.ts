@@ -61,11 +61,57 @@ describe("debateHistoryDocHtml", () => {
     expect(root.querySelectorAll("h1:not(.pmd-pocket), h2:not(.pmd-hat), h3:not(.pmd-block), h4")).toHaveLength(0);
   });
 
-  it("lists the scores, totals and reasons, one paragraph per line of a multi-line reason", () => {
+  it("puts the scores and totals in a table, like the Markdown download", () => {
+    const root = parse(debateHistoryDocHtml(base({ outcome: judged })));
+    const tables = root.querySelectorAll("table");
+    expect(tables).toHaveLength(1);
+    const table = tables[0]!;
+    // Sits right after the winner, under the Judge's decision hat.
+    expect(table.previousElementSibling?.textContent).toBe("Winner: You");
+    expect(table.parentElement).toBe(root);
+    const rows = [...table.querySelectorAll("tr")].map((row) => [...row.children].map((c) => c.textContent));
+    expect(rows).toEqual([
+      ["Phase", "You", "Kant"],
+      ["Opening statement", "8", "6"],
+      ["Cross-examination", "7", "7"],
+      ["Answers", "6", "5"],
+      ["Closing", "9", "6"],
+      ["Total", "30", "24"],
+    ]);
+    // Every cell is a <td> holding exactly one <p> — what the editor's table_cell (paragraph+) parses.
+    const cells = [...table.querySelectorAll("tr > *")];
+    expect(cells.every((c) => c.tagName === "TD" && c.children.length === 1 && c.firstElementChild?.tagName === "P")).toBe(true);
+    // The heading row and the total row are bold; phase rows are not.
+    const bold = (row: number) => [...table.querySelectorAll("tr")][row]!.querySelectorAll("strong").length;
+    expect([bold(0), bold(1), bold(5)]).toEqual([3, 0, 3]);
+    // The scores are no longer repeated as "Phase: You 8 · Kant 6" paragraphs.
+    expect(texts(root, ":scope > p").some((p) => p?.includes(" · "))).toBe(false);
+  });
+
+  it("shows a dash for a missing score and leaves out unscored phases", () => {
+    const partial = JSON.stringify({
+      opening_statement: { user: { score: 8, reason: "" }, bot: { reason: "" } },
+      verdict: { winner: "bot", reason: "" },
+    });
+    const rows = [...parse(debateHistoryDocHtml(base({ outcome: partial }))).querySelectorAll("tr")].map((row) =>
+      [...row.children].map((c) => c.textContent),
+    );
+    expect(rows).toEqual([
+      ["Phase", "You", "Kant"],
+      ["Opening statement", "8", "–"],
+    ]);
+  });
+
+  it("escapes the opponent's name in the table heading", () => {
+    const root = parse(debateHistoryDocHtml(base({ outcome: judged, botName: "<b>Kant</b>" })));
+    const heading = root.querySelector("tr");
+    expect(heading?.querySelectorAll("b")).toHaveLength(0);
+    expect(heading?.lastElementChild?.textContent).toBe("<b>Kant</b>");
+  });
+
+  it("lists the reasons, one paragraph per line of a multi-line reason", () => {
     const paragraphs = texts(parse(debateHistoryDocHtml(base({ outcome: judged }))), "p");
     expect(paragraphs).toContain("Winner: You");
-    expect(paragraphs).toContain("Opening statement: You 8 · Kant 6");
-    expect(paragraphs).toContain("Total: You 30 · Kant 24");
     expect(paragraphs).toContain("Won the impact debate.");
     expect(paragraphs).toContain("Extended the turn.");
     expect(paragraphs).toContain("Kant: Sharp questions");
