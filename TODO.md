@@ -1,3 +1,36 @@
+# Account data & tool integration (scheduled run, 2026-12-14, playlist links that never arrive)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-videos.mdx` (opening one playlist by link): "an id that never arrives (a
+deleted playlist, a link from another account) leaves the parameter in the URL with no message." The Manage list
+(`saved-tool-record-items.ts`) and the public page's **Open in My Playlists** both send users down that link, and the
+tool-record pull signal (`tool-record-pull-state`) already tells "not here yet" from "not anywhere". No product call.
+(Tracker sync: #2930 has merged; open PRs #2920, #2927, #2929, #2931, #2932 touch the homepage, NSDA topics admin,
+footer, Research Team copy and rankings, none of these files.)
+
+- [ ] **Playlist links that never arrive say so** (branch `claude/gifted-babbage-bot2z1`, PR #2933, started 2026-12-14)
+      - Goal: `/videos/favorites?playlist=<id>` for a playlist that isn't on this device or in the account stops
+        waiting once the account pull has finished, shows why, and puts the shown playlist back in the URL.
+      - Scope: `packages/debate-videos` — `usePlaylistFromQuery` (`pullStatus` option, returns `pendingId` /
+        `missingId` / `missingChecked` / `dismissMissing`), new `hooks/useToolRecordPullStatus.ts`
+        (`combineToolRecordPullStatuses`), new `components/videos/playlists/PlaylistLinkNote.tsx`, wired in
+        `LecturesPage`.
+      - Non-goals: opening a playlist that arrives after the give-up; tombstones for deleted playlists; the public
+        `/videos/playlists/<id>` page; the sync itself.
+      - [x] Acceptance: while the pull of `debateVideoPlaylists` + `debateVideoFollowedChannels` is pending the link
+            waits (and says "Looking…"); after it, an unknown id isn't selected, the URL shows the current playlist,
+            and a `role="status"` note says it isn't on this device or in the account (or that the account couldn't
+            be checked), with Dismiss; picking another playlist or a later link that opens clears it; a playlist that
+            arrives during the pull still opens with no note; off My Playlists nothing changes.
+      - [x] Tests: `playlist-from-query.test.tsx` (9 new hook cases, `combineToolRecordPullStatuses`, 4
+            `PlaylistLinkNote` cases).
+      - [x] Docs: `features/videos.mdx` (My Playlists link paragraph), dev-docs `packages/debate-videos.mdx` (Known
+            gap replaced by the behaviour; remaining gaps listed).
+      - [x] `bun run typecheck` (35/35) passes. No lint script.
+      - [x] `bun run build` (4/4) passes.
+      - [x] `bun run coverage`: 32049 passed, 0 failed (2474 files passed, 4 skipped).
+      - [ ] PR review (PR #2933).
+
 # Account data & tool integration (scheduled run, 2026-12-13 s, online debate rows link their challenge)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,7 +40,7 @@ outlines a `?challenge=<id>` link (every challenge notification carries one), so
 No product call. (Tracker sync: #2926 and #2928 have merged; open PRs #2920, #2927, #2929 touch the homepage, NSDA
 topics admin and the footer, none of these files.)
 
-- [ ] **Online debate rows link their own challenge** (branch `claude/gifted-babbage-jqyyef`, PR #2930, started 2026-12-13)
+- [x] **Online debate rows link their own challenge** (branch `claude/gifted-babbage-jqyyef`, PR #2930, started 2026-12-13, merged 2026-12-13)
       - Goal: each row of the account's Online debates list (`/api/settings/saved-data/onlineDebates`) opens that
         challenge on the board (outlined, expanded, scrolled to), not just the board.
       - Scope: `apps/debate-web/lib/saved-data/saved-online-debates.ts` — new `onlineDebateHref(id)`
@@ -24,7 +57,7 @@ topics admin and the footer, none of these files.)
       - [x] `bun run build` (4/4) passes.
       - [x] `bun run coverage` (after `git submodule update --init`): 32035 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review (PR #2930).
+      - [x] PR review (PR #2930, merged 2026-12-13).
 
 # Account data & tool integration (scheduled run, 2026-12-13 r, pending coach material deep links)
 
