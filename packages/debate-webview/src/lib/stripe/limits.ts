@@ -110,8 +110,9 @@ export function describeLimits(limits: TierLimits): string[] {
   if (limits.teamStudents > 0) {
     lines.push(
       `Team roster of up to ${limits.teamStudents} students`,
+      "Team management for students and permissions",
       `${limits.lessonPlans} lesson plans assigned to your students`,
-      `${limits.practiceDrills} practice drills assigned to your students`,
+      `More practice drills — up to ${limits.practiceDrills} assigned to your students`,
     );
   }
   return lines;
