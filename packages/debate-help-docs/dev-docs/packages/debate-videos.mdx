@@ -191,9 +191,14 @@ playlist manager — "looking…", then "isn't on this device or in your account
 couldn't be checked" — with **Dismiss**. Picking another playlist or a later link that opens also
 clears it. Without `pullStatus` the hook waits indefinitely, as it used to.
 
+While the note shows, the hook keeps resolving the given-up id against the playlists and followed
+channels; if it turns up (another tab makes or restores it, a later sync brings it in) the hook
+selects it and drops the note, and the URL follows the new selection. After **Dismiss** or a
+different pick it does not — the user has moved on.
+
 Known gaps: outside the app shell (no sync provider) the pull reads `"unchecked"`, so an unknown id
-is given up on at once; a playlist that arrives after the give-up (another tab's later change)
-isn't opened — follow the link again.
+is given up on at once; a playlist that arrives after the note was dismissed or another playlist
+was picked isn't opened — follow the link again.
 
 ## The shared playlist page
 
