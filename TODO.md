@@ -8,7 +8,7 @@ profile or flashcard saved long ago was unreachable from the UI. This run takes 
 
 ## In Progress
 
-- [ ] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (branch `claude/gifted-babbage-laa8wj`, started 2026-12-14)
+- [ ] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (branch `claude/gifted-babbage-laa8wj`, PR #2968, started 2026-12-14)
       - Goal: a signed-in user with many synced tool records finds an old one by a word written in it.
       - Scope: `searchOwnToolRecords` (`apps/debate-web/lib/saved-data/saved-tool-record-search.ts`) — after the
         newest-2000 in-memory scan leaves fewer than `limit` matches, a second read narrowed in SQL
@@ -25,7 +25,7 @@ profile or flashcard saved long ago was unreachable from the UI. This run takes 
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage`: 32226 passed, 1 failed — the failure (`readme-media.test.ts`, badge mirror) is
             pre-existing on master after `9252623` and unrelated (see follow-up).
-      - [ ] PR review.
+      - [ ] PR review (PR #2968).
 
 ## Completed
 
