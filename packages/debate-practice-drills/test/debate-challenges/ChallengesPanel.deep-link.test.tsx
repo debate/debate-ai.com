@@ -3,8 +3,9 @@
  * @fileoverview `?challenge=` deep links on the Online Challenges board — the
  * link every challenge notification carries. The named challenge is outlined,
  * marked `aria-current`, expanded and scrolled into view, and listed under
- * Finished even when it is older than the newest twenty; an id that isn't on
- * the board shows a note instead.
+ * Finished even when it is older than the newest twenty. A challenge the
+ * board's 200-challenge read leaves out is looked up once by id; an id that
+ * isn't the viewer's shows a note instead.
  */
 
 import { createElement } from "react";
@@ -61,13 +62,20 @@ function board(challenges: DebateChallenge[]): ChallengeBoardResponse {
 let view: Mounted | null = null;
 const scrolled: Element[] = [];
 
-async function open(search: string, loadBoard: () => Promise<ChallengeBoardResponse | null>) {
+async function open(
+  search: string,
+  loadBoard: () => Promise<ChallengeBoardResponse | null>,
+  loadChallenge: (id: string) => Promise<DebateChallenge | null> = async () => null,
+  updateChallenge = vi.fn(async (_id: string, _update: unknown) => challenge("x")),
+) {
   nav.params = new URLSearchParams(search);
   const { ChallengesPanel } = await import("../../src/debate-challenges/ui/ChallengesPanel");
-  view = await mount(createElement(ChallengesPanel, { loadBoard, recordActivity: vi.fn() }));
+  view = await mount(createElement(ChallengesPanel, { loadBoard, loadChallenge, updateChallenge, recordActivity: vi.fn() }));
   await flush(async () => {});
   return view.container;
 }
+
+const status = (container: HTMLElement) => container.querySelector('[data-testid="challenge-link-status"]')?.textContent ?? null;
 
 const rows = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLElement>('[data-testid="debate-challenge"]'));
 const linkedRows = (container: HTMLElement) => rows(container).filter((row) => row.getAttribute("aria-current") === "true");
@@ -174,5 +182,79 @@ describe("ChallengesPanel ?challenge= links", () => {
     });
     expect(container.textContent).toContain("Could not load your challenges.");
     expect(container.textContent).not.toContain(MISSING_NOTE);
+  });
+});
+
+describe("ChallengesPanel ?challenge= links older than the board", () => {
+  it("looks the challenge up once and lists it last under Finished, outlined and scrolled to", async () => {
+    const loadChallenge = vi.fn(async (id: string) => finished(id));
+    const container = await open("challenge=old1", async () => board([challenge("c1"), finished("f0")]), loadChallenge);
+    expect(loadChallenge).toHaveBeenCalledTimes(1);
+    expect(loadChallenge).toHaveBeenCalledWith("old1");
+    const all = rows(container);
+    expect(all).toHaveLength(3);
+    expect(linkedRows(container)).toEqual([all[2]]);
+    expect(all[2].textContent).toContain("topic old1");
+    expect(scrolled).toEqual([all[2]]);
+    expect(status(container)).toBeNull();
+  });
+
+  it("lists a looked-up open round in its own group and never claims for it", async () => {
+    const reward = { xp: 40, won: true, boost: 1, claimed: false } as unknown as DebateChallenge["reward"];
+    const loadChallenge = vi.fn(async (id: string) => challenge(id, { turnId: "alice", reward, moves: ["speak", "claim"] }));
+    const updateChallenge = vi.fn(async (_id: string, _update: unknown) => challenge("x"));
+    const container = await open("challenge=old2", async () => board([finished("f0")]), loadChallenge, updateChallenge);
+    const linked = linkedRows(container);
+    expect(linked).toHaveLength(1);
+    expect(linked[0].textContent).toContain("topic old2");
+    // Your turn comes before Finished, so the looked-up round is listed first.
+    expect(rows(container)[0]).toBe(linked[0]);
+    expect(updateChallenge).not.toHaveBeenCalled();
+  });
+
+  it("doesn't look anything up when the board holds the challenge, without a link, signed out or on a board error", async () => {
+    const loadChallenge = vi.fn(async (id: string) => finished(id));
+    await open("challenge=c1", async () => board([challenge("c1")]), loadChallenge);
+    await view?.unmount();
+    await open("", async () => board([challenge("c1")]), loadChallenge);
+    await view?.unmount();
+    await open("challenge=c1", async () => null, loadChallenge);
+    await view?.unmount();
+    await open("challenge=c1", async () => {
+      throw new Error("Board down");
+    }, loadChallenge);
+    expect(loadChallenge).not.toHaveBeenCalled();
+  });
+
+  it("says it is looking while the lookup runs, without the missing note", async () => {
+    let answer: (found: DebateChallenge | null) => void = () => {};
+    const loadChallenge = vi.fn(() => new Promise<DebateChallenge | null>((resolve) => (answer = resolve)));
+    const container = await open("challenge=old3", async () => board([challenge("c1")]), loadChallenge);
+    expect(status(container)).toBe("Looking for the linked challenge in your account…");
+    expect(container.textContent).not.toContain(MISSING_NOTE);
+    await flush(async () => answer(finished("old3")));
+    expect(status(container)).toBeNull();
+    expect(linkedRows(container)).toHaveLength(1);
+  });
+
+  it("keeps the missing note when the challenge isn't the viewer's", async () => {
+    const container = await open("challenge=theirs", async () => board([challenge("c1")]), async () => null);
+    expect(status(container)).toContain(MISSING_NOTE);
+    expect(linkedRows(container)).toHaveLength(0);
+  });
+
+  it("treats a lookup that answers a different id as missing", async () => {
+    const container = await open("challenge=want", async () => board([]), async () => finished("other"));
+    expect(status(container)).toContain(MISSING_NOTE);
+    expect(rows(container)).toHaveLength(0);
+  });
+
+  it("says why when the lookup fails", async () => {
+    const container = await open("challenge=old4", async () => board([]), async () => {
+      throw new Error("Server busy");
+    });
+    expect(status(container)).toBe(
+      "The linked challenge isn't among your newest challenges, and looking it up didn't work: Server busy",
+    );
   });
 });
