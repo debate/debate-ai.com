@@ -23,6 +23,12 @@ import { SPEECH_ORDER } from "@debate-ai/practice-rounds/src/debate-challenges/t
 /**
  * One Online Challenge, moved along by its debaters.
  *
+ * GET — the challenge as its debater sees it, settled first if its response
+ *   window ran out. The board reads the newest 200; a `?challenge=` link to an
+ *   older one asks for it here. 404 for anyone not in it. A round the board
+ *   doesn't hold carries no reward and no `claim` move — rewards are worked
+ *   out over the board's rounds, and `claim` checks against those.
+ *
  * PATCH { action, text? } — `speak` (whoever's turn it is; the opponent's
  *   first speech accepts the challenge), `decline` (the opponent, before
  *   answering), `cancel` (the challenger, before an answer), `concede` (either
@@ -35,6 +41,36 @@ import { SPEECH_ORDER } from "@debate-ai/practice-rounds/src/debate-challenges/t
  * Returns `{ challenge }` as it now stands. A round that changed under the
  * request (another tab, a board read running the AI) answers 409.
  */
+
+export const GET = withRouteErrors(
+  "GET /api/debate-challenges/[challengeId]",
+  async (_req: NextRequest, context: { params: Promise<{ challengeId: string }> }) => {
+    const userId = await getUserId();
+    if (!userId) return NextResponse.json({ error: "Sign in to answer challenges." }, { status: 401 });
+
+    const { challengeId } = await context.params;
+    const id = parseChallengeId(challengeId);
+    if (!id.ok) return NextResponse.json({ error: "That is not a challenge." }, { status: 400 });
+
+    const db = await getDBFromContext();
+    await ensureDebateChallengeTables(db);
+    const found = await getChallengeRow(db, id.value);
+    if (!found || sideOf(rowToState(found), userId) === null) {
+      return NextResponse.json({ error: "That challenge no longer exists." }, { status: 404 });
+    }
+
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const row = await settleRow(db, found, nowSeconds);
+    const all = await listViewerChallenges(db, userId);
+    const onBoard = all.some((r) => r.id === row.id);
+    const rows = onBoard ? all.map((r) => (r.id === row.id ? row : r)) : [row];
+    const { views } = await viewsFor(db, rows, userId, nowSeconds);
+    const view = views.find((v) => v.id === row.id)!;
+    return NextResponse.json({
+      challenge: onBoard ? view : { ...view, reward: null, moves: view.moves.filter((move) => move !== "claim") },
+    });
+  },
+);
 
 export const PATCH = withRouteErrors(
   "PATCH /api/debate-challenges/[challengeId]",
