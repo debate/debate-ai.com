@@ -122,6 +122,12 @@ describe("parseDebaterLevelState", () => {
     const boosted = applyDebaterActivity(won.state, "challenge_boost", DAY1, 4, []);
     expect([played.xpGained, won.xpGained, boosted.xpGained]).toEqual([20, 40, 40]);
   });
+
+  it("pays teammate signup grants +100 XP", () => {
+    const result = applyDebaterActivity(createDebaterLevelState(), "teammate_signup", DAY1, 1, []);
+    expect(result.xpGained).toBe(100);
+    expect(result.state.lifetimeCounts.teammate_signup).toBe(1);
+  });
 });
 
 describe("applyDebaterActivity event ledger", () => {

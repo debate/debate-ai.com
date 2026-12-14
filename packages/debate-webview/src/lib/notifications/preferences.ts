@@ -87,9 +87,9 @@ export const NOTIFICATION_CATEGORIES = [
   {
     id: "shared-cards-contacts",
     label: "Shared cards and contacts",
-    description: "Cards shared with you, contact requests, and direct messages.",
-    noticeTypes: ["card_shared", "contact_request", "contact_accepted", "direct_message"],
-    emailKinds: ["file-invite"],
+    description: "Cards shared with you, contact requests, direct messages, and teammate signup invites.",
+    noticeTypes: ["card_shared", "contact_request", "contact_accepted", "direct_message", "teammate_invite"],
+    emailKinds: ["file-invite", "teammate-invite"],
   },
   {
     id: "practice-challenges",

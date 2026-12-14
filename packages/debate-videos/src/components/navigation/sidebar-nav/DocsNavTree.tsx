@@ -165,7 +165,9 @@ export function DocsNavTree({
 function DocsTreeRow({ node, depth }: { node: DocsTreeNode; depth: number }) {
   if (node.type === "separator") {
     return node.name ? (
-      <p className="px-2 pb-0.5 pt-2 text-xs font-medium text-muted-foreground">{node.name}</p>
+      <p className="px-1.5 pb-0.5 pt-1.5 text-[11px] font-medium tracking-wide text-muted-foreground [font-variant:small-caps]">
+        {node.name}
+      </p>
     ) : null;
   }
   if (node.type === "folder") return <DocsFolderRow folder={node} depth={depth} />;

@@ -36,7 +36,8 @@ export type DebaterActivityKind =
   | "challenge_boost"
   | "video_watched"
   | "wiki_card_synced"
-  | "article_read";
+  | "article_read"
+  | "teammate_signup";
 
 /** Every activity kind, in display order. */
 export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
@@ -52,6 +53,7 @@ export const DEBATER_ACTIVITY_KINDS: DebaterActivityKind[] = [
   "video_watched",
   "wiki_card_synced",
   "article_read",
+  "teammate_signup",
 ];
 
 /** Human-readable labels, singular, for logs and buttons. */
@@ -68,6 +70,7 @@ export const DEBATER_ACTIVITY_LABELS: Record<DebaterActivityKind, string> = {
   video_watched: "Watched a video",
   wiki_card_synced: "Wiki cards synced for your team",
   article_read: "Read an article",
+  teammate_signup: "Teammate signed up",
 };
 
 /** Flat XP each single activity earns, before any challenge bonus. */
@@ -91,6 +94,8 @@ export const ACTIVITY_XP: Record<DebaterActivityKind, number> = {
   // Extension reading mode: scroll past 20% of an article, once per URL.
   // `count` scales with Flesch reading difficulty (1–5) via articleReadXpCount.
   article_read: 1,
+  // Signup onboarding: invited teammate created an account (server grant, max 10).
+  teammate_signup: 100,
 };
 
 /** Whether a challenge resets every UTC day or pays out once ever. */

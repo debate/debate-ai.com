@@ -8,7 +8,7 @@ import { Amplitude } from "@/app/amplitude"
 import { LoadingProvider } from "@debate-ai/webview/components/layout/providers/LoadingProvider"
 import { FontProvider } from "@debate-ai/webview/components/layout/providers/FontProvider"
 import { webFontsBootstrapScript } from "@debate-ai/webview/styles/web-fonts"
-import { DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
+import { customThemeBootstrapScript, DEFAULT_THEME_SETTINGS } from "@debate-ai/round"
 import { siteOrigin } from "@/lib/seo/site-url"
 import { chunkReloadScript } from "@/lib/chunk-reload/script"
 
@@ -72,6 +72,9 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem('color-theme');if(t==='debate-ai')t='new-york';if(!t||!/^[a-z0-9-]+$/.test(t))t='${DEFAULT_COLOR_THEME}';document.documentElement.classList.add('theme-'+t);}catch(e){document.documentElement.classList.add('theme-${DEFAULT_COLOR_THEME}');}})();`,
           }}
         />
+        {/* Custom themes store token colours in localStorage; paint them before
+            hydration so a reload does not flash the default palette. */}
+        <script dangerouslySetInnerHTML={{ __html: customThemeBootstrapScript() }} />
         {/* Applies the persisted font-family override (the `--app-font`
             property that body and FontProvider read) before paint, avoiding a
             flash of the default font, and keeps it in sync with the picker in

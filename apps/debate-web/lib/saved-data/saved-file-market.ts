@@ -5,7 +5,7 @@
  * the files they bought (`file_purchases`), plus the research publishers they
  * run (`research_publishers`) and the publishers they subscribe to
  * (`research_publisher_subscriptions`), and their referral program
- * (`referral_codes`, `referrals`: Give $10, Get $10 credits land in this
+ * (`referral_codes`, `referrals`: Give $50, Get $50 credits land in this
  * wallet).
  *
  * Every one of those rows is linked to the account, yet none was in any

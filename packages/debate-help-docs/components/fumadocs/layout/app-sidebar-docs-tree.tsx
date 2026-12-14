@@ -45,7 +45,7 @@ export const DOCS_TREE_OPEN_DEPTH = 0;
 export const APP_SIDEBAR_DOCS_SLOT_ID = 'app-sidebar-docs-slot';
 
 const ROW =
-  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-foreground';
+  'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[13px] leading-5 transition-colors hover:bg-accent hover:text-foreground';
 
 export function AppSidebarDocsTree({ tree }: { tree: Root }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -87,19 +87,19 @@ export function AppSidebarDocsTree({ tree }: { tree: Root }) {
   if (!slot) return null;
 
   return createPortal(
-    <nav aria-label="Docs" className="flex flex-col gap-1 text-sm">
+    <nav aria-label="Docs" className="flex flex-col gap-px text-sm">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className={`${ROW} font-semibold`}
+        className={`${ROW} py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground [font-variant:small-caps]`}
       >
         <BookOpen className="size-4 shrink-0 text-muted-foreground" />
         <span className="flex-1 truncate">{LEARNING_SECTION_TITLE}</span>
-        <ChevronRight className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
+        <ChevronRight className={`size-3 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
-        <ul className="ms-3 flex flex-col gap-0.5 border-s border-border/60 ps-2">
+        <ul className="ms-2 flex flex-col gap-px border-s border-border/60 ps-2">
           {LEARNING_LINKS.map((link) => {
             const Icon = link.icon;
             return (
@@ -131,7 +131,7 @@ function TreeNode({ node, depth }: { node: Node; depth: number }) {
 
   if (node.type === 'separator') {
     return node.name ? (
-      <li className="mt-4 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/90">
+      <li className="mt-3 px-1.5 pb-0.5 text-[11px] font-medium tracking-wide text-muted-foreground [font-variant:small-caps]">
         {node.name}
       </li>
     ) : null;
@@ -178,13 +178,13 @@ function FolderNode({ folder, pathname, depth }: { folder: Folder; pathname: str
           aria-label={open ? 'Collapse' : 'Expand'}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <ChevronRight className={`size-4 transition-transform ${open ? 'rotate-90' : ''}`} />
+          <ChevronRight className={`size-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
       </div>
       {open && (
-        <ul className="ms-3 flex flex-col gap-0.5 border-s border-border/60 ps-2">
+        <ul className="ms-2 flex flex-col gap-px border-s border-border/60 ps-2">
           {folder.children.map((node, i) => (
             <TreeNode key={node.$id ?? i} node={node} depth={depth + 1} />
           ))}
