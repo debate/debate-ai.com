@@ -4,6 +4,11 @@ import { getSession } from "@/lib/auth/session"
 import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
 
 /**
+ * GET /api/vsbot/history?id=<debateId> — one of the signed-in user's saved
+ * rounds (`{ debate }`), 404 when they have none with that id. Debate
+ * History asks for it when a `?debate=` link names a round older than the
+ * pages it loads on its own.
+ *
  * GET /api/vsbot/history[?cursor=] — the signed-in user's past Practice vs AI
  * debates, newest first, 50 per page (`{ debates, nextCursor? }`; pass
  * `nextCursor` back as `?cursor=` for older rounds, 400 for a cursor the
@@ -26,7 +31,10 @@ export async function GET(request: Request) {
 
   const actor: DebateActor = { userId: session.user.id, email: session.user.email ?? "" }
   const backend = createPracticeVsAiBackend({ store: createPracticeVsAiStore(session.user.id), model: null })
-  const result = await backend.listDebates(actor, { cursor: new URL(request.url).searchParams.get("cursor") })
+  const params = new URL(request.url).searchParams
+  const result = params.has("id")
+    ? await backend.getHistoryDebate(actor, params.get("id"))
+    : await backend.listDebates(actor, { cursor: params.get("cursor") })
   return NextResponse.json(result.body, { status: result.status })
 }
 
