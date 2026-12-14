@@ -4055,12 +4055,12 @@ export const walletTransactions = sqliteTable(
 
 export type WalletTransactionRow = typeof walletTransactions.$inferSelect;
 
-// ── Referral credits (Give $10, Get $10) ───────────────────────────────────
+// ── Referral credits (Give $50, Get $50) ───────────────────────────────────
 // A shareable code per account, and one referral row per friend who signed up
 // with that code. Wallet credits are awarded once the friend's Stripe
 // subscription is past trial and charged (`active` — never while `trialing`;
-// `lib/referrals/queries.ts`, hooked from the Stripe webhook): $10 to the
-// referrer and a $10 welcome bonus to the friend. Caps: 5 successful rewards
+// `lib/referrals/queries.ts`, hooked from the Stripe webhook): $50 to the
+// referrer and a $50 welcome bonus to the friend. Caps: 5 successful rewards
 // per referrer, and $300 of referral credits distributed globally per UTC
 // month. Ledger kinds on `wallet_transactions` are `referral_reward` and
 // `referral_welcome`.

@@ -1,15 +1,17 @@
 /**
  * @fileoverview Client-side copy constants for signup onboarding rewards.
  *
- * Teammate-signup XP (+100, up to 10) is awarded server-side via
- * `debater_xp_grants`. The "earn 50 for referrals" figure is display-only
- * until product wires it; wallet referrals remain Give $10 / Get $10.
+ * Referral dollars come from the live Give $50 / Get $50 wallet program
+ * (`lib/referrals/constants`). Teammate-signup XP (+100, up to 10) is awarded
+ * server-side via `debater_xp_grants`.
  *
  * @module lib/onboarding/constants
  */
 
-/** Onboarding copy: "earn 50 for referrals" (not yet a ledger amount). */
-export const ONBOARDING_REFERRAL_REWARD_DISPLAY = 50;
+import { REFERRAL_REWARD_DOLLARS } from "../referrals/constants"
+
+/** Onboarding copy: earn this many dollars for successful referrals. */
+export const ONBOARDING_REFERRAL_REWARD_DISPLAY = REFERRAL_REWARD_DOLLARS;
 
 /** XP the inviter earns when an invited teammate signs up. */
 export const TEAMMATE_SIGNUP_XP = 100;

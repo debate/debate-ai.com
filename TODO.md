@@ -434,7 +434,7 @@ which friends. Referral credits land in the File Market wallet, so it rides in t
 #2877, #2880, #2885 and #2886 have merged; no PRs were open.)
 
 - [x] **Referral program in the file market download** (branch `claude/gifted-babbage-blf8fy`, PR #2887, started 2026-12-13, merged 2026-12-13)
-      - Goal: a signed-in debater's File Market download (and Download everything) also holds their Give $10, Get $10
+      - Goal: a signed-in debater's File Market download (and Download everything) also holds their Give $50, Get $50
         referral details.
       - Scope: `saved-file-market.ts` gains `readOwnReferral` and a `referral` field on `fileMarket` (`null` when there
         is none); `hasFileMarketData` counts it; Restore's message names referrals; `isMissingFileMarketTable` knows

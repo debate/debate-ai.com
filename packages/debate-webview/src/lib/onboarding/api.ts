@@ -85,5 +85,5 @@ export function onboardingRewardCopy(
   xpMax = TEAMMATE_SIGNUP_XP_MAX,
   inviteMax = TEAMMATE_INVITE_MAX,
 ): string {
-  return `You'll earn ${referral} for referrals, and get +${xp} XP for each teammate who signs up (up to ${xpMax}). Invite up to ${inviteMax} teammates.`
+  return `You'll earn $${referral} for referrals, and get +${xp} XP for each teammate who signs up (up to ${xpMax}). Invite up to ${inviteMax} teammates.`
 }

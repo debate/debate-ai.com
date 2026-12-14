@@ -10,6 +10,7 @@ import {
   readPendingReferralCode,
   readReferralInviteAwareness,
 } from "../../lib/referrals/pending-code"
+import { REFERRAL_WELCOME_DOLLARS } from "../../lib/referrals/constants"
 
 const METRIC_NAMES: Record<string, string> = {
   llmRequests: "AI requests",
@@ -73,7 +74,8 @@ export function SubscriptionDialog() {
           <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
             <Gift className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
             <span>
-              Your invite is saved. Subscribe to Pro to unlock your $10 welcome bonus (code{" "}
+              Your invite is saved. Subscribe to Pro to unlock your $
+              {REFERRAL_WELCOME_DOLLARS} welcome bonus (code{" "}
               <span className="font-mono text-foreground">{inviteCode}</span>).
             </span>
           </p>

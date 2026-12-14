@@ -10,7 +10,7 @@ import {
 describe("onboardingRewardCopy", () => {
   it("names the referral amount, +100 XP, and the caps from the product copy", () => {
     const copy = onboardingRewardCopy()
-    expect(copy).toContain(`earn ${ONBOARDING_REFERRAL_REWARD_DISPLAY} for referrals`)
+    expect(copy).toContain(`earn $${ONBOARDING_REFERRAL_REWARD_DISPLAY} for referrals`)
     expect(copy).toContain(`+${TEAMMATE_SIGNUP_XP} XP`)
     expect(copy).toContain(`up to ${TEAMMATE_SIGNUP_XP_MAX}`)
     expect(copy).toContain(`up to ${TEAMMATE_INVITE_MAX} teammates`)

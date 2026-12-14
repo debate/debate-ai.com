@@ -6,7 +6,7 @@ export interface TeammateInviteEmailProps {
   inviterName: string;
   /** School or team name from signup onboarding. */
   schoolOrTeamName?: string | null;
-  /** Display amount for referral copy ("earn 50 for referrals"). */
+  /** Dollar amount for referral copy ("earn $50 for referrals"). */
   referralRewardDisplay?: number;
   /** XP the inviter earns when this invitee signs up. */
   teammateSignupXp?: number;
@@ -59,8 +59,9 @@ export function TeammateInviteEmail(props: TeammateInviteEmailProps) {
         on {APP_NAME}.
       </EmailText>
       <EmailText>
-        Create a free account to collaborate with teammates. Inviting friends earns {referralRewardDisplay} for
-        referrals, and teammates who sign up grant +{teammateSignupXp} XP (up to {teammateSignupXpMax}).
+        Create a free account to collaborate with teammates. Inviting friends earns $
+        {referralRewardDisplay} for referrals, and teammates who sign up grant +{teammateSignupXp} XP (up to{" "}
+        {teammateSignupXpMax}).
       </EmailText>
       <EmailButton href={href}>Join {APP_NAME}</EmailButton>
     </EmailLayout>

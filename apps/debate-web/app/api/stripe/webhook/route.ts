@@ -31,7 +31,7 @@ import { redeemReferralOnSubscribe, REFERRAL_REWARD_STATUSES } from "@/lib/refer
  *
  * When a referred friend's subscription is past trial and charged (`active` —
  * never while `trialing`), the referral program credits both wallets once —
- * $10 to the referrer and a $10 welcome bonus to the friend
+ * $50 to the referrer and a $50 welcome bonus to the friend
  * (`lib/referrals/queries.ts`), subject to the per-referrer and monthly caps.
  *
  * Responds 400 to an unverifiable request (Stripe will not retry those), 500
