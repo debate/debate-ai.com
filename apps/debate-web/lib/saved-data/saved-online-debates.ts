@@ -30,6 +30,7 @@ import { and, asc, desc, eq, or } from "drizzle-orm";
 import type { getDBFromContext } from "@/lib/database/context";
 import { debateChallenges } from "@/lib/database/schema";
 import { ensureDebateChallengeTables } from "@/lib/debate-challenges/ensure-tables";
+import { buildChallengeOpenHref } from "@debate-ai/practice-rounds/src/debate-challenges/links";
 import { CHALLENGE_FORMATS } from "@debate-ai/practice-rounds/src/debate-challenges/types";
 import type { SavedItem, SavedItemExport, SavedItemsPage } from "./saved-data-items";
 
@@ -40,8 +41,17 @@ type ChallengeRow = typeof debateChallenges.$inferSelect;
 /** The work kind online debates use in Settings, the Manage route and Export all. */
 export const ONLINE_DEBATES_KEY = "onlineDebates";
 
-/** The challenges board, where every online debate opens (matches the summary row's link). */
+/** The challenges board: the summary row's link. Each listed debate links its own challenge ({@link onlineDebateHref}). */
 export const ONLINE_DEBATES_HREF = "/practice/debates?section=challenges";
+
+/**
+ * Where one listed online debate opens: the board with that challenge
+ * outlined, expanded and scrolled to (`buildChallengeOpenHref`, the link
+ * every challenge notification carries).
+ */
+export function onlineDebateHref(id: string): string {
+  return buildChallengeOpenHref(id);
+}
 
 /** A Manage-list page of online debates: the other lists' shape, with the challenge's own text id. */
 export type OnlineDebatesPage = Omit<SavedItemsPage, "items"> & { items: Array<Omit<SavedItem, "id"> & { id: string }> };
@@ -200,7 +210,7 @@ export function onlineDebateExportRow(challenge: ChallengeRow, userId: string): 
  * One most-recently-updated-first page of the caller's online debates for the
  * Manage list, in the shape of the other lists (`{ items, hasMore, deletable:
  * false }`). Each item's `id` is the challenge's own (text) id and its link
- * opens the challenges board. A non-blank `query` keeps debates whose title
+ * opens that challenge on the board ({@link onlineDebateHref}). A non-blank `query` keeps debates whose title
  * contains it, scanning the newest {@link ONLINE_DEBATE_SEARCH_SCAN_MAX}.
  * Challenges the caller isn't in are never read.
  */
@@ -225,7 +235,7 @@ export async function listOwnOnlineDebatesPage(
       id: row.id,
       title: onlineDebateTitle(row, userId),
       updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href: ONLINE_DEBATES_HREF,
+      href: onlineDebateHref(row.id),
     }))
     .filter((item) => !q || item.title.toLowerCase().includes(q));
   const window = q ? items.slice(offset, offset + limit + 1) : items;

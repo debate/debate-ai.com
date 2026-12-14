@@ -1,3 +1,31 @@
+# Account data & tool integration (scheduled run, 2026-12-13 s, online debate rows link their challenge)
+
+Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
+Takes the dev-docs Known gap in `debate-practice-drills.mdx` (challenge deep links): "Online debate rows from
+`GET /api/settings/saved-data/…` (key `onlineDebates`) still link the board, not the one challenge." The board already
+outlines a `?challenge=<id>` link (every challenge notification carries one), so each SQL-backed row should use it.
+No product call. (Tracker sync: #2926 and #2928 have merged; open PRs #2920, #2927, #2929 touch the homepage, NSDA
+topics admin and the footer, none of these files.)
+
+- [ ] **Online debate rows link their own challenge** (branch `claude/gifted-babbage-jqyyef`, PR #2930, started 2026-12-13)
+      - Goal: each row of the account's Online debates list (`/api/settings/saved-data/onlineDebates`) opens that
+        challenge on the board (outlined, expanded, scrolled to), not just the board.
+      - Scope: `apps/debate-web/lib/saved-data/saved-online-debates.ts` — new `onlineDebateHref(id)`
+        (= `buildChallengeOpenHref`), used by `listOwnOnlineDebatesPage`.
+      - Non-goals: the kind's summary row (`ONLINE_DEBATES_HREF`, still the board); the board's 200-challenge read
+        limit; rewriting old notifications; adding online debates to the palette's saved-work search.
+      - [x] Acceptance: each listed row's `href` is `/practice/debates?section=challenges&challenge=<id>` (id
+            URL-encoded), on plain pages and on title searches; the summary row is unchanged; other accounts'
+            challenges are still never listed.
+      - [x] Tests: `saved-online-debates.test.ts` (1 new case, 2 updated).
+      - [x] Docs: `features/rounds.mdx` (challenge links bullet), dev-docs `packages/debate-practice-drills.mdx` (Known
+            gap replaced by the behaviour).
+      - [x] `bun run typecheck` (35/35) passes. No lint script.
+      - [x] `bun run build` (4/4) passes.
+      - [x] `bun run coverage` (after `git submodule update --init`): 32035 passed, 0 failed (2474 files passed, 4
+            skipped).
+      - [ ] PR review (PR #2930).
+
 # Account data & tool integration (scheduled run, 2026-12-13 r, pending coach material deep links)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
@@ -7,7 +35,7 @@ coach material (`saved_coach_materials`) landed away from the Approve/Reject but
 product call: the outline moves to the row that already lists the material. (Tracker sync: #2926 has merged; open PR
 #2920 touches the homepage Features list, none of these files.)
 
-- [ ] **Pending coach material links land in Pending review** (branch `claude/gifted-babbage-0uo94e`, PR #2928, started 2026-12-13)
+- [x] **Pending coach material links land in Pending review** (branch `claude/gifted-babbage-0uo94e`, PR #2928, started 2026-12-13, merged 2026-12-13)
       - Goal: opening `/research?section=materials&material=<id>` for a material still waiting for review outlines and
         scrolls to its **Pending review** row, next to Approve/Reject.
       - Scope: `packages/debate-speech-writer/src/panels/CoachMaterialsPanel.tsx` (`linkedInPending`, `isLinkedRow`).
@@ -21,7 +49,7 @@ product call: the outline moves to the row that already lists the material. (Tra
             gap replaced by the behaviour).
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage`: 32034 passed, 0 failed (2474 files passed, 4 skipped).
-      - [ ] PR review (PR #2928).
+      - [x] PR review (PR #2928, merged 2026-12-13).
 
 # Account data & tool integration (scheduled run, 2026-12-13 q, saved-work search matches kind labels)
 
@@ -32,7 +60,7 @@ only … and unlike the palette's match over the newest five it doesn't match th
 title lacked the word. No product call: the palette already matches the label locally; this makes the SQL side agree.
 (Tracker sync: #2918, #2921–#2925 have merged; open PR #2920 touches the homepage Features list, none of these files.)
 
-- [ ] **Saved-work search matches kind labels** (branch `claude/gifted-babbage-5b4qbs`, PR #2926, started 2026-12-13)
+- [x] **Saved-work search matches kind labels** (branch `claude/gifted-babbage-5b4qbs`, PR #2926, started 2026-12-13, merged 2026-12-13)
       - Goal: in the Ctrl/Cmd-K palette, a signed-in debater can narrow the account-wide saved-work search by what an
         item is ("aff flow", "drills", "decision neg", "vs ai"), as the newest-five match already does.
       - Scope: `apps/debate-web/lib/saved-data/saved-recent-work.ts` — `SAVED_WORK_KIND_LABELS` (mirrors
@@ -50,7 +78,7 @@ title lacked the word. No product call: the palette already matches the label lo
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32030 passed, 0 failed (2474 files passed, 4
             skipped). `history-wikipedia-summary.test.ts` no longer fails on master.
-      - [ ] PR review (PR #2926).
+      - [x] PR review (PR #2926, merged 2026-12-13).
 
 # Account data & tool integration (scheduled run, 2026-12-13 p, open round Download)
 

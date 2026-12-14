@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { debateChallenges, user } from "../../database/schema";
+import { buildChallengeOpenHref, CHALLENGE_LINK_PARAM } from "@debate-ai/practice-rounds/src/debate-challenges/links";
 import { countOwnOnlineDebates, SAVED_DATA_KINDS } from "../saved-data";
 import { exportAllOwnSavedData } from "../saved-data-items";
 import { parseRestoreFile } from "../saved-data-restore";
@@ -23,6 +24,7 @@ import {
   isMissingDebateChallengesTable,
   listOwnOnlineDebatesPage,
   onlineDebateExportRow,
+  onlineDebateHref,
   onlineDebateSide,
   onlineDebateTitle,
 } from "../saved-online-debates";
@@ -91,6 +93,15 @@ describe("online debate titles", () => {
   it("opens the same board the summary row links to", () => {
     expect(SAVED_DATA_KINDS.find((kind) => kind.key === ONLINE_DEBATES_KEY)?.href).toBe(ONLINE_DEBATES_HREF);
   });
+
+  it("links one debate to its own challenge on that board, as its notifications do", () => {
+    expect(onlineDebateHref("c1")).toBe(`${ONLINE_DEBATES_HREF}&${CHALLENGE_LINK_PARAM}=c1`);
+    expect(onlineDebateHref("c1")).toBe(buildChallengeOpenHref("c1"));
+    const odd = new URL(onlineDebateHref("a b&c=d/é"), "https://debate-ai.com");
+    expect(odd.searchParams.get("section")).toBe("challenges");
+    expect(odd.searchParams.get(CHALLENGE_LINK_PARAM)).toBe("a b&c=d/é");
+    expect([...odd.searchParams.keys()]).toEqual(["section", CHALLENGE_LINK_PARAM]);
+  });
 });
 
 describe("online debate exports keep only the caller's seat", () => {
@@ -150,7 +161,8 @@ describe("online debate reads", () => {
     const page = await listOwnOnlineDebatesPage(db, "a", 10);
     expect(page.items.map((i) => i.id)).toEqual(["received", "sent"]);
     expect(page).toMatchObject({ hasMore: false, deletable: false });
-    expect(page.items[0]).toMatchObject({ title: "Public Forum: Resolved: received · Neg · Challenge received", href: ONLINE_DEBATES_HREF });
+    expect(page.items[0]).toMatchObject({ title: "Public Forum: Resolved: received · Neg · Challenge received", href: onlineDebateHref("received") });
+    expect(page.items[1].href).toBe(`${ONLINE_DEBATES_HREF}&challenge=sent`);
     expect(page.items).toHaveLength(await countOwnOnlineDebates(db, "a"));
   });
 
@@ -161,7 +173,10 @@ describe("online debate reads", () => {
     expect(first.items.map((i) => i.id)).toEqual(["c3", "c2"]);
     expect(first.hasMore).toBe(true);
     expect((await listOwnOnlineDebatesPage(db, "a", 2, 2)).items.map((i) => i.id)).toEqual(["c1"]);
-    expect((await listOwnOnlineDebatesPage(db, "a", 10, 0, " RESOLVED: C2 ")).items.map((i) => i.id)).toEqual(["c2"]);
+    const searched = await listOwnOnlineDebatesPage(db, "a", 10, 0, " RESOLVED: C2 ");
+    expect(searched.items.map((i) => i.id)).toEqual(["c2"]);
+    // A searched row keeps its own challenge link.
+    expect(searched.items[0].href).toBe(onlineDebateHref("c2"));
     expect((await listOwnOnlineDebatesPage(db, "a", 10, 0, "vs ai")).items).toHaveLength(3);
   });
 
