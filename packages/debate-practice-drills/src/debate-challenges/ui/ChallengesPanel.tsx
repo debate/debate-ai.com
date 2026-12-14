@@ -17,8 +17,10 @@
  *
  * A `?challenge=<id>` link (`../links.ts`; every challenge notification
  * carries one) outlines, expands and scrolls to that challenge, listing it
- * under **Finished** even when it is older than the newest twenty; an id that
- * isn't on the viewer's board shows a note instead.
+ * under **Finished** even when it is older than the newest twenty. The board
+ * holds the newest 200 challenges, so an id it doesn't hold is asked for once
+ * by id (`GET /api/debate-challenges/<id>`) and listed last in its group; an
+ * id that isn't the viewer's shows a note instead.
  *
  * Finished rounds pay out automatically: each uncollected reward is claimed
  * (`PATCH … { action: "claim" }`, which the server allows once per debater, so
@@ -27,12 +29,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useSearchParams } from "next/navigation";
 import { Bot, ChevronDown, Clock, Flag, Inbox, Loader2, Medal, Send, Sparkles, Swords, Trophy, X } from "lucide-react";
 
 import { recordDebaterActivity } from "@debate-ai/community";
 import { cn } from "@debate-ai/round/src/ui/lib/utils";
 import { useLinkedItem } from "../../hooks/useLinkedItem";
-import { fetchChallengeBoard, sendDebateChallenge, updateDebateChallenge } from "../client";
+import { fetchChallengeBoard, fetchDebateChallenge, sendDebateChallenge, updateDebateChallenge } from "../client";
 import { CHALLENGE_LINK_PARAM } from "../links";
 import { formatBoost, rewardActivities } from "../rewards";
 import {
@@ -273,9 +276,18 @@ function ChallengeRow({
   );
 }
 
+/** Where the one-challenge lookup for a `?challenge=` link stands. */
+type LinkedChallengeLookup =
+  | { id: string; status: "looking" }
+  | { id: string; status: "found"; challenge: DebateChallenge }
+  | { id: string; status: "gone" }
+  | { id: string; status: "failed"; error: string };
+
 export interface ChallengesPanelProps {
   /** Injected for tests; defaults to the API. */
   loadBoard?: () => Promise<ChallengeBoardResponse | null>;
+  /** Looks up one linked challenge the board doesn't hold; defaults to `fetchDebateChallenge`. */
+  loadChallenge?: (id: string) => Promise<DebateChallenge | null>;
   sendChallenge?: (challenge: NewDebateChallenge) => Promise<DebateChallenge>;
   updateChallenge?: (id: string, update: { action: DebateChallengeAction; text?: string }) => Promise<DebateChallenge>;
   /** Records Debater Level XP; defaults to `recordDebaterActivity`. */
@@ -295,11 +307,48 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
   const [board, setBoard] = useState<ChallengeBoardResponse | null>(null);
   const [collected, setCollected] = useState<number>(0);
   const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
+  // A linked challenge the board doesn't hold (it reads the newest 200) is
+  // asked for by id once. It is kept apart from `board.challenges`, so the
+  // reward loop below never claims for it.
+  const [lookup, setLookup] = useState<LinkedChallengeLookup | null>(null);
+  const linkParam = useSearchParams()?.get(CHALLENGE_LINK_PARAM)?.trim() || null;
+  const ready = loadState === "ready" && board !== null;
+  const onBoard = linkParam !== null && (board?.challenges.some((challenge) => challenge.id === linkParam) ?? false);
+  const needsLookup = ready && linkParam !== null && !onBoard;
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!needsLookup || !linkParam || askedFor.current === linkParam) return;
+    askedFor.current = linkParam;
+    const { loadChallenge = fetchDebateChallenge } = api.current;
+    setLookup({ id: linkParam, status: "looking" });
+    loadChallenge(linkParam).then(
+      (found) => {
+        setLookup(
+          found && found.id === linkParam
+            ? { id: linkParam, status: "found", challenge: found }
+            : { id: linkParam, status: "gone" },
+        );
+      },
+      (caught: unknown) => {
+        setLookup({
+          id: linkParam,
+          status: "failed",
+          error: caught instanceof Error && caught.message ? caught.message : "Could not look up the challenge.",
+        });
+      },
+    );
+  }, [needsLookup, linkParam]);
+  const lookedUp = lookup && lookup.id === linkParam ? lookup : null;
+  const foundChallenge = !onBoard && lookedUp?.status === "found" ? lookedUp.challenge : undefined;
+  const lookupSettled = !needsLookup || (lookedUp !== null && lookedUp.status !== "looking");
   const challengeIds = useMemo(
-    () => (loadState === "ready" && board ? board.challenges.map((challenge) => challenge.id) : null),
-    [loadState, board],
+    () =>
+      loadState === "ready" && board
+        ? [...board.challenges.map((challenge) => challenge.id), ...(foundChallenge ? [foundChallenge.id] : [])]
+        : null,
+    [loadState, board, foundChallenge],
   );
-  const linked = useLinkedItem<HTMLLIElement>(CHALLENGE_LINK_PARAM, challengeIds);
+  const linked = useLinkedItem<HTMLLIElement>(CHALLENGE_LINK_PARAM, challengeIds, lookupSettled);
 
   const load = useCallback(async () => {
     const { loadBoard = fetchChallengeBoard, updateChallenge = updateDebateChallenge, recordActivity = defaultRecordActivity } =
@@ -383,9 +432,11 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
   }
 
   const viewerId = board.viewer.id;
-  const yourTurn = board.challenges.filter((c) => c.turnId === viewerId);
-  const waiting = board.challenges.filter((c) => c.turnId !== viewerId && (c.status === "pending" || c.status === "active" || c.status === "judging"));
-  const allFinished = board.challenges.filter((c) => !["pending", "active", "judging"].includes(c.status));
+  // The looked-up challenge goes last in whichever group it belongs to.
+  const shown = foundChallenge ? [...board.challenges, foundChallenge] : board.challenges;
+  const yourTurn = shown.filter((c) => c.turnId === viewerId);
+  const waiting = shown.filter((c) => c.turnId !== viewerId && (c.status === "pending" || c.status === "active" || c.status === "judging"));
+  const allFinished = shown.filter((c) => !["pending", "active", "judging"].includes(c.status));
   const finished = allFinished.slice(0, FINISHED_SHOWN);
   // A linked finished round older than the newest twenty is shown last.
   const linkedFinished = linked.linkedId ? allFinished.find((c) => c.id === linked.linkedId) : undefined;
@@ -416,9 +467,24 @@ export function ChallengesPanel(props: ChallengesPanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      {linked.pending ? (
+        <p
+          className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+          role="status"
+          data-testid="challenge-link-status"
+        >
+          Looking for the linked challenge in your account…
+        </p>
+      ) : null}
       {linked.missing ? (
-        <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground" role="status">
-          The linked challenge isn't on your board. It may belong to another account you're not signed in to.
+        <p
+          className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+          role="status"
+          data-testid="challenge-link-status"
+        >
+          {lookedUp?.status === "failed"
+            ? `The linked challenge isn't among your newest challenges, and looking it up didn't work: ${lookedUp.error}`
+            : "The linked challenge isn't on your board. It may belong to another account you're not signed in to."}
         </p>
       ) : null}
       <Block title="Your record" icon={<Medal className="size-4" />}>
