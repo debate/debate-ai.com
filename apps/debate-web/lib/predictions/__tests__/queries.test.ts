@@ -13,8 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAJOR_WIN_OUTCOMES, RATING_OUTCOMES, STARTING_BALANCE, manualOutcomes } from "@debate-ai/predictions";
@@ -50,7 +49,9 @@ const TABROOM_MIGRATION = join(TABROOM, "migrations/0001_tabroom_schema.sql");
 const hasPredictionsMigration = existsSync(PREDICTIONS_MIGRATION);
 const hasTabroomSchema = existsSync(TABROOM_MIGRATION);
 
-let directory: string;
+/** Schema + optional Tabroom seed under coverage can exceed the default 10 s hook timeout. */
+const SCHEMA_HOOK_TIMEOUT_MS = 30_000;
+
 let client: ReturnType<typeof createClient>;
 let db: ReturnType<typeof drizzle<typeof schema>>;
 // The queries take the app's D1-or-libSQL union; the libSQL half is what runs here.
@@ -85,19 +86,19 @@ async function balance(userId: string): Promise<number> {
 }
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "prediction-queries-"));
-  client = createClient({ url: `file:${join(directory, "db.sqlite")}` });
+  // In-memory avoids file-backed schema bootstrap contending with other suites
+  // under Vitest parallelism (CI HookTimeoutError at the default 10 s).
+  client = createClient({ url: ":memory:" });
   db = drizzle(client, { schema });
   await applySchema(client);
   if (hasTabroomSchema) {
     await client.executeMultiple(readFileSync(TABROOM_MIGRATION, "utf8"));
     await client.executeMultiple(readFileSync(join(TABROOM, "seed/demo.sql"), "utf8"));
   }
-});
+}, SCHEMA_HOOK_TIMEOUT_MS);
 
 afterAll(() => {
   client.close();
-  rmSync(directory, { recursive: true, force: true });
 });
 
 beforeEach(async () => {

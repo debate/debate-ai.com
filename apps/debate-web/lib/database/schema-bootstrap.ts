@@ -82,9 +82,20 @@ export function formatSchemaBootstrapBatches(
   return files;
 }
 
-/** Creates every table in `schema.ts` on `client`. */
+/**
+ * Creates every table in `schema.ts` on `client`.
+ *
+ * One batched write, not 300+ sequential `execute` round-trips: under Vitest
+ * file parallelism a file-backed libSQL `beforeAll` that applied statement by
+ * statement intermittently hit the 10 s hook timeout in CI.
+ */
 export async function applySchema(client: Client): Promise<void> {
-  for (const statement of await schemaStatements()) await client.execute(statement);
+  const statements = await schemaStatements();
+  if (statements.length === 0) return;
+  await client.batch(
+    statements.map((sql) => ({ sql })),
+    "write",
+  );
 }
 
 /** A fresh libSQL database (in memory unless `url` says otherwise) holding the whole schema. */
