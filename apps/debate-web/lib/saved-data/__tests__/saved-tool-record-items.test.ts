@@ -81,6 +81,21 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("dailyBestCardAnnouncements", { dayKey: "2026-12-06", contribution: { argBlock: "Heg good", topic: "NATO" } })).toBe("2026-12-06 · Heg good");
   });
 
+  it("titles a flow summary by its round and first argument", () => {
+    const summaries = [
+      { rowIndex: 0, isHeading: true, argument: "Contention 1" },
+      { rowIndex: 1, isHeading: false, argument: "  " },
+      { rowIndex: 2, isHeading: false, argument: "<b>Deterrence</b>  DA" },
+      { rowIndex: 3, isHeading: false, argument: "Econ" },
+    ];
+    expect(title("flowSummaries", { roundId: "r-12", summaries })).toBe("Round r-12 · Deterrence DA");
+    expect(title("flowSummaries", { roundId: " r-12 ", summaries: [{ isHeading: true, argument: "Contention 1" }] })).toBe("Round r-12");
+    expect(title("flowSummaries", { roundId: "r-12", summaries: "not an array" })).toBe("Round r-12");
+    expect(title("flowSummaries", { roundId: "r-12", summaries: [null, 5, { argument: "Plan text" }] })).toBe("Round r-12 · Plan text");
+    expect(title("flowSummaries", { roundId: "  ", summaries }, "r-9")).toBe("Tool · r-9");
+    expect(title("flowSummaries", { summaries }, "r-9")).toBe("Tool · r-9");
+  });
+
   it("prefers a record's own text over the topic every record of the tool shares", () => {
     expect(title("trackedArguments", { id: "t1", topic: "NATO", argBlock: "Deterrence DA" })).toBe("Deterrence DA");
     expect(title("evidenceLibraryEntries", { id: "e1", topic: "NATO", argBlock: "Heg good", text: "card body" })).toBe("Heg good");

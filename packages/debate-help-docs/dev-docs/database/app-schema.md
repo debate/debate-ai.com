@@ -153,7 +153,9 @@ hold none of those fields, or only a `topic` every record shares, are titled by
 their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
 <round> · <side> vs <opponent>`, a dictionary word its `word`, a speech outcome
-run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
+run `<speech> · <lens>`, a flow summary `Round <roundId> · <first argument>`
+(the first non-heading row with text; just `Round <roundId>` when none has
+any), and Argument Library, sprint and prep-room records
 their own argument or note before the topic; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
@@ -187,7 +189,7 @@ opens one record; and a collection whose records have no title field and no buil
 lists them by id — notably video favorites, hidden videos and video flow
 charts (they store only a `videoId`; a title needs a lookup in the video
 index), and records keyed only by a round, team, judge or day id (practice
-rounds, flow summaries, argument trees, opponent and judge profiles, award
+rounds, argument trees, opponent and judge profiles, award
 announcements). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
