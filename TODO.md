@@ -7,7 +7,7 @@ download failures from the dialog had the same problem. No product call. (Tracke
 #2920, #2927, #2929, #2931, #2932, #2934, #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research
 Team copy, rankings, signup, the Features doc and sidebar labels, none of these files.)
 
-- [ ] **File manager dialog explains refused moves and failed transfers** (branch `claude/gifted-babbage-ddvmdb`, started 2026-12-14)
+- [ ] **File manager dialog explains refused moves and failed transfers** (branch `claude/gifted-babbage-ddvmdb`, PR #2940, started 2026-12-14)
       - Goal: while the REASON File manager is open, the refusal line (with its unsaved-copy download and Dismiss),
         upload failures and download failures show at the top of the dialog, not only under the sidebar trees it
         covers.
@@ -27,7 +27,7 @@ Team copy, rankings, signup, the Features doc and sidebar labels, none of these 
       - [x] `bun run coverage` (after `git submodule update --init`): first run 32064 passed, 6 failed — all in
             `sidebar-split.test.tsx`, whose provider stub lacked `unsavedCopies` (the sidebar now reads its length on
             every render); stub completed, and the package's suite re-run passes (77 files, 914 tests).
-      - [ ] PR review.
+      - [ ] PR review (PR #2940).
 
 # Account data & tool integration (scheduled run, 2026-12-14 c, narrow derived-title searches in SQL)
 
