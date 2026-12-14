@@ -441,9 +441,13 @@ the app's `lib/saved-data/__tests__/saved-recent-work.test.ts`.
 
 Known gaps:
 
-- Tool data search reads only the newest 2000 tool records and titles them in
-  memory (titles come from JSON), so an older record isn't found; it has no
-  empty-box list and isn't merged into Saved work's ranking.
+- Tool data search titles the newest 2000 tool records in memory (titles come
+  from JSON). Older records are reached by a second, SQL-narrowed read, so one
+  is found only when every search word is written in the record itself (or in
+  its tool's label); a word only a title builder adds — a count, a `4-2`
+  record, "more" — finds the newest 2000 alone, and a search whose every
+  word is in some tool's label never reaches older records. It has no empty-box
+  list and isn't merged into Saved work's ranking.
 - The homepage strip and the palette's empty-box list only merge the four
   working-file kinds; word-count rounds, drills, judge decisions and sent
   speeches are reachable only through a typed search.

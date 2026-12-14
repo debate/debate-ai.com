@@ -133,9 +133,10 @@ const DERIVED_TITLE_HAS_COUNT: ReadonlySet<DerivedTitleKind> = new Set(["wordCou
 /**
  * Printable ASCII other than `"` and `\`: written the same inside
  * `JSON.stringify` output as in the title, and case-folded by SQLite's `LIKE`
- * the way `toLowerCase` folds it.
+ * the way `toLowerCase` folds it. Shared with the Tool data search's
+ * older-record read (`toolRecordRowWords`).
  */
-const STORED_AS_TYPED = /^[\x20-\x21\x23-\x5b\x5d-\x7e]+$/;
+export const STORED_AS_TYPED = /^[\x20-\x21\x23-\x5b\x5d-\x7e]+$/;
 
 /**
  * The words of a derived-title search that must also appear in the stored row
