@@ -11,7 +11,7 @@ merged and is moved to Completed below; the open PRs above are not touched.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a video flow chart by its summary** (branch `claude/gifted-babbage-gvpjuz`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a video flow chart by its summary** (branch `claude/gifted-babbage-gvpjuz`, PR #2961, started 2026-12-14)
       - Goal: a Video Flow Charts row in Manage says what the round came down to instead of a bare YouTube id.
       - Scope: `videoFlowChartTitle` + `RECORD_TITLE_BUILDERS.videoFlowCharts` in
         `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`, its test, and the dev-docs
@@ -27,8 +27,9 @@ merged and is moved to Completed below; the open PRs above are not touched.)
             top-level bubble" (round-trips `serializeFlowChart`, a fenced legacy reply, malformed charts).
       - [x] Docs: `app-schema.md` lists the new title and narrows the "lists them by id" gap to favorites and
             hidden videos.
-      - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
+            (2484 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2961).
 
 ## Completed
 
