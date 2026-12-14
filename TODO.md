@@ -8,7 +8,7 @@ open it rather than leave a stale note. No product call. (Tracker sync: #2933 ha
 #2929, #2931, #2932, #2934 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings and signup,
 none of these files.)
 
-- [ ] **A linked playlist that arrives late still opens** (branch `claude/gifted-babbage-lexwnf`, started 2026-12-14)
+- [ ] **A linked playlist that arrives late still opens** (branch `claude/gifted-babbage-lexwnf`, PR #2936, started 2026-12-14)
       - Goal: while the missing-playlist note is showing on `/videos/favorites`, the playlist it names arriving on this
         device (another tab's change, a later sync) selects it, puts it in `?playlist=` and clears the note.
       - Scope: `packages/debate-videos/src/hooks/usePlaylistFromQuery.ts` only.
@@ -23,7 +23,7 @@ none of these files.)
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
       - [x] `bun run coverage` (after `git submodule update --init`): 32055 passed, 0 failed (2474 files passed, 4
             skipped).
-      - [ ] PR review.
+      - [ ] PR review (PR #2936).
 
 # Account data & tool integration (scheduled run, 2026-12-14, playlist links that never arrive)
 
