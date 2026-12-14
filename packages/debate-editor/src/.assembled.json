@@ -1,5 +1,5 @@
 {
-  "inputs": "99938b8b628a870e3417bf1014815ba562fdf4c99b9c7636c8a5a3ca673f2586",
+  "inputs": "a67b7e7c812d0077f0f3eefc3b88f8df0f12734546476d4fbc67a67318c0cc8c",
   "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -249,7 +249,7 @@
     "editor/plugins-store.ts": "ccd43eaccf782b12a7ba9d6dbf0777f1b9a4d7a9420afe0f9af1020afd0c18f2",
     "editor/precise-scroll.ts": "690e4f31a8a6500cc885575e962774a3d432a7387bb81f66d4645991ea3c5201",
     "editor/quick-card-add-ui.ts": "0a1b7edd825033610ea14690e7cf6caa8b5b24863e43fcd068014f84151482fa",
-    "editor/quick-card-link-open.ts": "bab63522c645470937d4582d3bcddb1eaeb8375aafff3e8817237db1904a3ee0",
+    "editor/quick-card-link-open.ts": "2762a8043dbccf9bd0d29a5570f682dbb16e6f83c3181d2b97a33db35bf725cb",
     "editor/quick-card-link.ts": "244d01ed65130b9d231c4413dbc11b1bebde27bc2f5e43af54211d984704532c",
     "editor/quick-card-search-ui.ts": "4f311b793454b0f3a5e3b282f0d282f45de300aafc76ba57a988d0e450bd28c7",
     "editor/quick-cards-client.ts": "9a7799cf18fc445043f74c075cad2f6794ac86454940f1317d4883e0e08208c8",
@@ -305,7 +305,7 @@
     "editor/speech-filename-default.ts": "c5186129eb43bed489db67dab013292c755e3eb4e9cf5e9704d05d94248b3c12",
     "editor/speech-filename.ts": "fdeddf0bb823498c7c123f271b540f4039f7104e136bc82b83e41486ea58c760",
     "editor/speech-send-log.ts": "bc6d4e665b22f33c8403a502847c83408c4e1c2b9fc54e7faf1cfec77f52f659",
-    "editor/status-notices.ts": "7e0788d51fee10b5d6e7d44c97097f59144e6954d001135fc553556155f3f884",
+    "editor/status-notices.ts": "c5fe5b6daf06601ada04a5521c82eac8c42832c406526b88ce6b7fe9e3f40321",
     "editor/structural-move.ts": "a106eef7626f1954e7b99b15dfb748b9f3360a9ce676df1dc4c23be6603028e1",
     "editor/style.css": "131c1c3313c9194382a2c2bb172ec7eb8f5b5bf007aa0c89e884ba2f96a8fba9",
     "editor/sync-origin.ts": "401ebab34aeaab5dbb368e13375831453e66b69880fa8400bd1aada274ae4ee6",

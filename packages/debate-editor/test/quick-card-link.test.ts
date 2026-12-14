@@ -19,13 +19,32 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(async () => {}),
   open: vi.fn(async (_opts: { selectId?: string }) => {}),
   postNotice: vi.fn(),
+  notices: new Set<string>(),
+  listeners: new Set<() => void>(),
 }));
 
 vi.mock('../src/editor/quick-cards-manage-ui.js', () => ({ quickCardsManageUI: { open: mocks.open } }));
-vi.mock('../src/editor/status-notices.js', () => ({ postNotice: mocks.postNotice }));
+vi.mock('../src/editor/status-notices.js', () => ({
+  postNotice: (input: { key?: string }) => {
+    if (input.key) mocks.notices.add(input.key);
+    mocks.postNotice(input);
+  },
+  hasNotice: (key: string) => mocks.notices.has(key),
+  clearNotice: (key: string) => void mocks.notices.delete(key),
+}));
 vi.mock('../src/editor/quick-cards-store.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/editor/quick-cards-store')>();
-  return { ...actual, quickCardsStore: { ready: mocks.ready, list: () => mocks.cards } };
+  return {
+    ...actual,
+    quickCardsStore: {
+      ready: mocks.ready,
+      list: () => mocks.cards,
+      subscribe: (fn: () => void) => {
+        mocks.listeners.add(fn);
+        return () => void mocks.listeners.delete(fn);
+      },
+    },
+  };
 });
 
 function card(id: string): QuickCard {
@@ -47,7 +66,31 @@ function deps(over: Partial<QuickCardLinkDeps> = {}): QuickCardLinkDeps & { call
     has: over.has ?? ((id) => id === 'qc-1'),
     open: over.open ?? (async (id) => void calls.push(`open:${id}`)),
     notify: over.notify ?? ((message) => void calls.push(`notify:${message}`)),
+    ...(over.watch ? { watch: over.watch } : {}),
   };
+}
+
+/** A hand-driven library-change feed for the late-arrival watch. */
+function feed(waiting = true) {
+  const listeners = new Set<() => void>();
+  const state = { waiting, cleared: 0 };
+  return {
+    state,
+    listeners,
+    change: () => [...listeners].forEach((fn) => fn()),
+    watch: {
+      subscribe: (fn: () => void) => {
+        listeners.add(fn);
+        return () => void listeners.delete(fn);
+      },
+      stillWaiting: () => state.waiting,
+      clear: () => void state.cleared++,
+    },
+  };
+}
+
+async function flush() {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
 beforeEach(() => {
@@ -55,6 +98,8 @@ beforeEach(() => {
   mocks.ready.mockClear();
   mocks.open.mockClear();
   mocks.postNotice.mockClear();
+  mocks.notices.clear();
+  mocks.listeners.clear();
   window.history.replaceState(null, '', '/reason-editor');
 });
 
@@ -144,6 +189,83 @@ describe('openLinkedQuickCard', () => {
   });
 });
 
+describe('openLinkedQuickCard — a card that arrives later', () => {
+  it('opens it once, on the change that brings it in, and clears the notice', async () => {
+    let present = false;
+    const f = feed();
+    const d = deps({ has: () => present, watch: f.watch });
+    expect(await openLinkedQuickCard('qc-1', d)).toBe('missing');
+    expect(f.listeners.size).toBe(1);
+    f.change();
+    await flush();
+    expect(d.calls).not.toContain('open:qc-1');
+    present = true;
+    f.change();
+    await flush();
+    expect(d.calls.filter((c) => c === 'open:qc-1')).toHaveLength(1);
+    expect(f.state.cleared).toBe(1);
+    expect(f.listeners.size).toBe(0);
+    f.change();
+    await flush();
+    expect(d.calls.filter((c) => c === 'open:qc-1')).toHaveLength(1);
+  });
+
+  it('stops without opening once the notice was dismissed', async () => {
+    let present = false;
+    const f = feed();
+    const d = deps({ has: () => present, watch: f.watch });
+    await openLinkedQuickCard('qc-1', d);
+    f.state.waiting = false;
+    present = true;
+    f.change();
+    await flush();
+    expect(d.calls).not.toContain('open:qc-1');
+    expect(f.state.cleared).toBe(0);
+    expect(f.listeners.size).toBe(0);
+  });
+
+  it('does not watch when the card was there from the start', async () => {
+    const f = feed();
+    const d = deps({ watch: f.watch });
+    expect(await openLinkedQuickCard('qc-1', d)).toBe('opened');
+    expect(f.listeners.size).toBe(0);
+  });
+
+  it('swallows a late open that fails, and still stops watching', async () => {
+    let present = false;
+    const f = feed();
+    const d = deps({ has: () => present, open: async () => Promise.reject(new Error('gone')), watch: f.watch });
+    await openLinkedQuickCard('qc-1', d);
+    present = true;
+    f.change();
+    await flush();
+    expect(f.state.cleared).toBe(1);
+    expect(f.listeners.size).toBe(0);
+  });
+
+  it('handles a subscribe that reports at once', async () => {
+    let unsubscribed = false;
+    const d = deps({
+      has: (() => {
+        let calls = 0;
+        return () => ++calls > 1;
+      })(),
+      watch: {
+        subscribe: (fn) => {
+          fn();
+          return () => void (unsubscribed = true);
+        },
+        stillWaiting: () => true,
+        clear: () => {},
+      },
+    });
+    expect(await openLinkedQuickCard('qc-1', d)).toBe('missing');
+    await flush();
+    expect(d.calls).toContain('open:qc-1');
+    expect(unsubscribed).toBe(true);
+  });
+});
+
 describe('openQuickCardFromLocation', () => {
   it('opens the linked card in the manage overlay and drops the param, keeping the rest', async () => {
     mocks.cards = [{ id: 'qc-1' }];
@@ -163,6 +285,29 @@ describe('openQuickCardFromLocation', () => {
       expect.objectContaining({ severity: 'info', title: 'Quick card not found', body: MISSING_QUICK_CARD_MESSAGE }),
     );
     expect(window.location.search).toBe('');
+  });
+
+  it('opens a card that arrives after the notice, and withdraws the notice', async () => {
+    window.history.replaceState(null, '', '/reason-editor?quickCard=qc-9');
+    expect(await openQuickCardFromLocation()).toBe('missing');
+    expect(mocks.notices.has('quick-card-link:qc-9')).toBe(true);
+    mocks.cards = [{ id: 'qc-9' }];
+    mocks.listeners.forEach((fn) => fn());
+    await flush();
+    expect(mocks.open).toHaveBeenCalledWith({ selectId: 'qc-9' });
+    expect(mocks.notices.has('quick-card-link:qc-9')).toBe(false);
+    expect(mocks.listeners.size).toBe(0);
+  });
+
+  it('leaves a late card closed once its notice was dismissed', async () => {
+    window.history.replaceState(null, '', '/reason-editor?quickCard=qc-9');
+    await openQuickCardFromLocation();
+    mocks.notices.delete('quick-card-link:qc-9');
+    mocks.cards = [{ id: 'qc-9' }];
+    mocks.listeners.forEach((fn) => fn());
+    await flush();
+    expect(mocks.open).not.toHaveBeenCalled();
+    expect(mocks.listeners.size).toBe(0);
   });
 
   it('does nothing without the param', async () => {
