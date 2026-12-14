@@ -1,0 +1,113 @@
+/**
+ * @fileoverview `GET /api/settings/saved-data/tools` (the Ctrl/Cmd-K
+ * palette's Tool data search) against a real SQLite database: signed-out
+ * callers and bad params rejected, only the caller's listable records
+ * searched, every word matched against the title or the tool's label, newest
+ * first and capped at `limit`.
+ */
+
+import { drizzle } from "drizzle-orm/libsql";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as schema from "@/lib/database/schema";
+import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
+import {
+  parseToolRecordSearchLimit,
+  parseToolRecordSearchQuery,
+  searchOwnToolRecords,
+  TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
+} from "@/lib/saved-data/saved-tool-record-search";
+
+let db: ReturnType<typeof drizzle<typeof schema>>;
+let signedInAs: string | null = "user-1";
+
+vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db, getCorpusDBFromContext: async () => db }));
+vi.mock("@/lib/auth/session", () => ({
+  getUserId: async () => signedInAs,
+  getSession: async () => (signedInAs ? { user: { id: signedInAs, name: "Ada" } } : null),
+}));
+
+const { GET } = await import("@/app/api/settings/saved-data/tools/route");
+
+const get = (search = "") => GET(new NextRequest(`http://localhost/api/settings/saved-data/tools${search}`));
+
+const at = (minutes: number) => new Date(Date.UTC(2026, 11, 14, 12, minutes));
+
+describe("GET /api/settings/saved-data/tools", () => {
+  beforeEach(async () => {
+    signedInAs = "user-1";
+    db = drizzle(await freshSchemaClient(), { schema });
+    const now = new Date();
+    await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
+    await db.insert(schema.savedToolRecords).values([
+      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Hegemony" }), updatedAt: at(1) },
+      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w2", data: JSON.stringify({ id: "w2", word: "Securitization" }), updatedAt: at(3) },
+      { userId: "user-1", collection: "trackedArguments", clientId: "a1", data: JSON.stringify({ id: "a1", argBlock: "Hegemony solves war" }), updatedAt: at(2) },
+      { userId: "user-1", collection: "debateVideoWatchHistory", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ title: "Hegemony lecture" }), updatedAt: at(5) },
+      { userId: "user-1", collection: "notACatalogCollection", clientId: "x", data: JSON.stringify({ title: "Hegemony stray" }), updatedAt: at(6) },
+      { userId: "user-2", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ id: "w9", word: "Hegemony theirs" }), updatedAt: at(9) },
+    ]);
+  });
+
+  it("rejects a signed-out caller", async () => {
+    signedInAs = null;
+    expect((await get("?q=hegemony")).status).toBe(401);
+  });
+
+  it("rejects a bad limit and an over-long search", async () => {
+    for (const search of ["?q=a&limit=0", "?q=a&limit=26", "?q=a&limit=x", "?q=a&limit=1.5", `?q=${"a".repeat(101)}`]) {
+      expect((await get(search)).status).toBe(400);
+    }
+  });
+
+  it("answers no rows for a blank search", async () => {
+    expect(await (await get("?q=%20%20")).json()).toEqual({ items: [] });
+    expect(await (await get()).json()).toEqual({ items: [] });
+  });
+
+  it("finds the caller's listable records by title, newest first, with each tool's label and link", async () => {
+    const res = await get("?q=HEGEMONY");
+    expect(res.status).toBe(200);
+    const { items } = await res.json();
+    expect(items).toEqual([
+      { collection: "trackedArguments", label: "Argument Library", id: expect.any(Number), title: "Hegemony solves war", updatedAt: at(2).toISOString(), href: "/research/cards" },
+      { collection: "spellcheckDictionary", label: "Personal Dictionary", id: expect.any(Number), title: "Hegemony", updatedAt: at(1).toISOString(), href: "/reason-editor" },
+    ]);
+    // Watch history, unknown collections and another account's rows never come back.
+    expect(JSON.stringify(items)).not.toMatch(/lecture|stray|theirs/);
+  });
+
+  it("needs every word, met by the title or the tool's label", async () => {
+    const { items } = await (await get("?q=dictionary%20securit")).json();
+    expect(items.map((i: { title: string }) => i.title)).toEqual(["Securitization"]);
+    expect((await (await get("?q=hegemony%20securitization")).json()).items).toEqual([]);
+  });
+
+  it("stops at the limit", async () => {
+    const { items } = await (await get("?q=e&limit=2")).json();
+    expect(items.map((i: { title: string }) => i.title)).toEqual(["Securitization", "Hegemony solves war"]);
+  });
+});
+
+describe("tool record search params", () => {
+  it("defaults the limit and accepts 1–25", () => {
+    expect(parseToolRecordSearchLimit(null)).toBe(TOOL_RECORD_SEARCH_DEFAULT_LIMIT);
+    expect(parseToolRecordSearchLimit("")).toBe(TOOL_RECORD_SEARCH_DEFAULT_LIMIT);
+    expect(parseToolRecordSearchLimit("25")).toBe(25);
+    expect(parseToolRecordSearchLimit("-1")).toBeNull();
+  });
+
+  it("trims the query and refuses one over 100 characters", () => {
+    expect(parseToolRecordSearchQuery(null)).toBe("");
+    expect(parseToolRecordSearchQuery("  judge  ")).toBe("judge");
+    expect(parseToolRecordSearchQuery("a".repeat(100))).toHaveLength(100);
+    expect(parseToolRecordSearchQuery("a".repeat(101))).toBeNull();
+  });
+
+  it("returns nothing for a zero limit without reading", async () => {
+    const neverRead = { select: () => { throw new Error("read") } } as unknown as Parameters<typeof searchOwnToolRecords>[0];
+    expect(await searchOwnToolRecords(neverRead, "user-1", "x", 0)).toEqual([]);
+    expect(await searchOwnToolRecords(neverRead, "user-1", "   ")).toEqual([]);
+  });
+});
