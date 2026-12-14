@@ -207,6 +207,37 @@ export async function listDebateHistoryPage(
 }
 
 /**
+ * One of the signed-in user's saved rounds by id (`GET /vsbot/history?id=`),
+ * full transcript included. Resolves `null` when the account has no round
+ * with that id (404); rejects with the server's message on any other
+ * failure.
+ */
+export async function getDebateFromHistory(
+  debateId: string,
+  options: VsBotClientOptions = {},
+): Promise<DebateVsBotRecord | null> {
+  const baseUrl = options.baseUrl ?? DEFAULT_VSBOT_BASE_URL
+  const response = await fetch(`${baseUrl}/history?id=${encodeURIComponent(debateId)}`, {
+    method: "GET",
+    credentials: "include",
+    signal: options.signal,
+  })
+  if (response.status === 404) return null
+  if (!response.ok) {
+    let detail = ""
+    try {
+      const payload = (await response.json()) as { error?: string }
+      detail = payload?.error ? `: ${payload.error}` : ""
+    } catch {
+      // A non-JSON error body adds nothing beyond the status.
+    }
+    throw new Error(`Couldn't look up the linked round${detail}`)
+  }
+  const payload = (await response.json()) as { debate?: DebateVsBotRecord } | null
+  return payload?.debate && typeof payload.debate.id === "string" ? payload.debate : null
+}
+
+/**
  * Remove one of the signed-in user's saved rounds from their account for
  * good. Rejects with the server's message when it fails — including
  * "This round is no longer in your account." when it was already removed.

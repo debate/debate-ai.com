@@ -12,6 +12,7 @@ import {
 import {
   deleteDebateFromHistory,
   findPrepEvidence,
+  getDebateFromHistory,
   linkRoundDoc,
   listDebateHistoryPage,
   prepareCase,
@@ -246,6 +247,23 @@ describe("browser client error paths and search", () => {
     expect(await listDebateHistoryPage()).toEqual({ debates: [{ id: "1" }], nextCursor: "n2" })
     fetchMock.mockResolvedValueOnce(ok(null))
     expect(await listDebateHistoryPage()).toEqual({ debates: [] })
+  })
+
+  it("looks one round up by id: the record, null on 404, the server's message otherwise", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ debate: { id: "7", topic: "Tariffs" } }))
+    expect(await getDebateFromHistory("d 7", { baseUrl: "/api/x" })).toEqual({ id: "7", topic: "Tariffs" })
+    expect(fetchMock.mock.lastCall?.[0]).toBe("/api/x/history?id=d%207")
+    expect(fetchMock.mock.lastCall?.[1]).toMatchObject({ method: "GET", credentials: "include" })
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) } as unknown as Response)
+    expect(await getDebateFromHistory("7")).toBeNull()
+    fetchMock.mockResolvedValueOnce(ok({ debate: { topic: "no id" } }))
+    expect(await getDebateFromHistory("7")).toBeNull()
+    fetchMock.mockResolvedValueOnce(fail({ error: "Sign in to view your debate history." }))
+    await expect(getDebateFromHistory("7")).rejects.toThrow(
+      "Couldn't look up the linked round: Sign in to view your debate history.",
+    )
+    fetchMock.mockResolvedValueOnce(fail(new Error("bad body")))
+    await expect(getDebateFromHistory("7")).rejects.toThrow(/^Couldn't look up the linked round$/)
   })
 
   it("rejects a failed delete with the server's message or a generic one", async () => {
