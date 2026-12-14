@@ -1,29 +1,29 @@
 /**
  * @fileoverview The greatest high school teams of all time in Policy,
  * Lincoln-Douglas and Public Forum, the high school counterpart of the
- * college "Greatest of All Time" list, scored with that list's weights so
- * college counts for more than high school. A team scores its national
- * championship finishes at the high school championships, weighted alike at
- * the college list's high school points ({@link HS_ALL_TIME_POINTS}, a TOC
- * title is 10 to an NDT title's 30) times its high school multiplier
- * (`NDT_POINTS_MULTIPLIERS.highSchool`, 0.5) and the era multiplier (before
- * 2000, 0.6): every Tournament of Champions result on record (1972 on), every
- * NDCA championship result (2006 on) and the Barkley Forum's Silver Key
- * champions and top speakers (2018, 2021 on), and the Cal Invitational at UC
- * Berkeley's LD and PF finals and top speakers (2017–2019, 2022, 2024),
- * Harvard National LD/PF championships, and the Glenbrooks' Policy, LD and PF
- * finals, named semifinalists and top speakers (1980 on).
+ * college "Greatest of All Time" list, scored so high school nationals and
+ * college NDT careers land on a similar scale and the major championships
+ * score about equally. A team scores its national championship finishes at
+ * the high school championships, weighted alike at the college list's high
+ * school points ({@link HS_ALL_TIME_POINTS}: champion 10, finalist 6,
+ * semifinalist 4, top speaker 4) times {@link HS_ALL_TIME_MULTIPLIER} (3, so
+ * a TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks title is 30 — the same as an NDT
+ * title) and the era multiplier (before 2000, 0.6): every Tournament of
+ * Champions result on record (1972 on), every NDCA championship result
+ * (2006 on) and the Barkley Forum's Silver Key champions and top speakers
+ * (2018, 2021 on), and the Cal Invitational at UC Berkeley's LD and PF
+ * finals and top speakers (2017–2019, 2022, 2024), Harvard National LD/PF
+ * championships, and the Glenbrooks' Policy, LD and PF finals, named
+ * semifinalists and top speakers (1980 on).
  *
- * College credit is real all-seasons NDT championship and finish points only
- * (high school credit left out so it isn't counted twice), at
- * {@link HS_ALL_TIME_COLLEGE_SHARE} so an NDT title (30) outweighs a TOC title
- * after the HS multiplier (5). There is no flat "participated in college"
- * point. On a Policy or Public Forum pair, when either partner has those
- * college NDT points, both partners are credited with that same college total
- * in the team score (a partner without their own NDT record inherits the
- * other's points as `participation: "partner"`). Lincoln-Douglas has no
- * partner to share with. Debater-name college attribution is that per-name
- * NDT total (shared onto both Policy/PF partners when only one has a record).
+ * College credit is per debater by name only — never copied from a Policy/PF
+ * partner. A debater with all-seasons NDT championship/finish points (high
+ * school credit left out) adds those at {@link HS_ALL_TIME_COLLEGE_SHARE}
+ * (1, so an NDT title is 30, matching a high school title). A debater who
+ * debated in college per College Debate Results but has little/no NDT finish
+ * points gets {@link HS_ALL_TIME_PARTICIPATION_POINTS} (~1 pt). No college
+ * debate is 0. Partners do not inherit each other's NDT or participation
+ * credit.
  *
  * A "team" is a pair in Policy and Public Forum and one debater in
  * Lincoln-Douglas, at one school, across every year it debated. Sources
@@ -52,7 +52,6 @@ import { NDCA_HISTORY, NDCA_NAME_ALIASES, ndcaEvent, type NdcaResult } from "../
 import {
   HS_NDCA_FINISH_POINTS,
   HS_TOC_POINTS,
-  NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
   type NdtAllSeasonsTable,
 } from "./ndtAllSeasons"
@@ -68,20 +67,19 @@ export const HS_ALL_TIME_EVENTS: readonly HsAllTimeEvent[] = ["Policy", "Lincoln
 export type HsAllTimeTournament = "TOC" | "NDCA" | "Barkley" | "Cal" | "Harvard" | "Glenbrooks"
 
 /**
- * What each debater's college NDT championship/finish points are multiplied by
- * when added to their high school team: in full, as the college list counts
- * them. An NDT title is 30, ahead of a TOC title at
- * {@link HS_ALL_TIME_MULTIPLIER}×10 = 5, so college championships outweigh
- * high school championships and NDT careers dominate HS Policy GOAT ranking.
+ * What each debater's own college NDT championship/finish points are multiplied
+ * by when added to their high school team. Full weight so an NDT title (30)
+ * matches a high school title after {@link HS_ALL_TIME_MULTIPLIER} (10 × 3 =
+ * 30). Credit is personal only — never copied onto a Policy/PF partner.
  */
 export const HS_ALL_TIME_COLLEGE_SHARE = 1
 
 /**
- * @deprecated Flat college participation points are no longer awarded. Kept at
- * 0 so older call sites and tests that still read the constant stay honest —
- * only real NDT finish points count toward college credit.
+ * College points a debater gets for debating in college when they have
+ * little/no NDT finish points (College Debate Results match), in the same
+ * unit as NDT points so it counts at {@link HS_ALL_TIME_COLLEGE_SHARE}.
  */
-export const HS_ALL_TIME_PARTICIPATION_POINTS = 0
+export const HS_ALL_TIME_PARTICIPATION_POINTS = 1
 
 /**
  * How many years after a high school debater's last nationals the first
@@ -116,12 +114,12 @@ export const HS_ALL_TIME_POINTS: Record<string, number> = {
 }
 
 /**
- * What a high school finish's base points are multiplied by: the college
- * list's high school multiplier (`NDT_POINTS_MULTIPLIERS.highSchool`, 0.5),
- * restored from the Nov 2026 college-over-HS GOAT weights (#1878) so NDT
- * points attributed to each debater name weigh much more than HS nationals.
+ * What a high school finish's base points are multiplied by. Chosen so a
+ * TOC/NDCA/Barkley/Cal/Harvard/Glenbrooks title (base 10) scores 30 — equal
+ * to an NDT title — while the college all-seasons table keeps its own
+ * `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for HS credit on that list.
  */
-export const HS_ALL_TIME_MULTIPLIER = NDT_POINTS_MULTIPLIERS.highSchool
+export const HS_ALL_TIME_MULTIPLIER = 3
 
 /** How many partnerships one debater may keep as separate rows; further ones fold into these. */
 export const HS_ALL_TIME_MAX_PARTNERSHIPS = 2
@@ -143,27 +141,26 @@ export interface HsAllTimeFinish {
 export interface HsAllTimeCollege {
   /** The debater as the high school source spells them. */
   debater: string
-  /** Their NDT school, e.g. `"Northwestern University (IL)"`. */
+  /** Their NDT school, e.g. `"Northwestern University (IL)"`, or College Debate Results school. */
   school: string
   /**
-   * All-seasons NDT championship/finish points, high school credit left out.
-   * For `participation: "partner"`, the other partner's NDT points (shared
-   * across the Policy/PF pair).
+   * All-seasons NDT championship/finish points for this debater only, high
+   * school credit left out. 0 when credit is participation-only.
    */
   collegePoints: number
   /**
-   * Always 0: flat college participation points are not awarded
-   * ({@link HS_ALL_TIME_PARTICIPATION_POINTS}).
+   * {@link HS_ALL_TIME_PARTICIPATION_POINTS} when the debater debated in college
+   * with little/no NDT finish points; 0 when they have real NDT points.
    */
   participationPoints: number
   /**
-   * Where the college points come from: the debater's own NDT record, or a
-   * Policy/PF partner's NDT points shared onto this row (`partner`).
+   * Where the college credit comes from: the debater's own NDT record, or
+   * College Debate Results alone (`results`). Never a partner's points.
    */
-  participation: "ndt" | "partner"
+  participation: "ndt" | "results"
   /**
-   * What it adds to the team: {@link collegePoints} times
-   * {@link HS_ALL_TIME_COLLEGE_SHARE}.
+   * What it adds to the team: ({@link collegePoints} + {@link participationPoints})
+   * times {@link HS_ALL_TIME_COLLEGE_SHARE}.
    */
   credit: number
 }
@@ -348,10 +345,7 @@ export interface HsAllTimeSources {
   harvard?: readonly HarvardResult[]
   glenbrooks?: readonly GlenbrooksResult[]
   college?: HsCollegeLookup | null
-  /**
-   * Unused for scoring (flat participation points were removed). Accepted so
-   * callers that still pass College Debate Results lookups keep compiling.
-   */
+  /** College Debate Results name matches; each gets {@link HS_ALL_TIME_PARTICIPATION_POINTS} when they have no NDT finish points. */
   participation?: HsParticipationLookup | null
 }
 
@@ -381,6 +375,7 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
     harvard = HARVARD_RESULTS,
     glenbrooks = GLENBROOKS_RESULTS,
     college = null,
+    participation = null,
   } = input
   const events = new Set<string>(HS_ALL_TIME_EVENTS)
   const rows = sources(toc, ndca, barkley, cal, harvard, glenbrooks).filter(
@@ -479,43 +474,39 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
     const finishYears = finishes.map((f) => f.year)
     const years = { firstYear: Math.min(...finishYears), lastYear: Math.max(...finishYears) }
     const nationals = round2(finishes.reduce((sum, f) => sum + f.points, 0))
-    const collegeRecords: HsAllTimeCollege[] = college
-      ? (() => {
-          // Personal NDT championship/finish points only — no flat participation point.
-          const personal = team.names.map((debater, i): HsAllTimeCollege | null => {
-            const spellings = [debater, ...team.spellings[i]]
-            const ndt = spellings.map(college).find(Boolean) ?? null
-            if (!ndt || ndt.points <= 0) return null
-            return {
-              debater,
-              school: ndt.school,
-              collegePoints: ndt.points,
-              participationPoints: 0,
-              participation: "ndt",
-              credit: round2(ndt.points * HS_ALL_TIME_COLLEGE_SHARE),
-            }
-          })
-          // Policy/PF: when either partner has college NDT points, both get that
-          // same college total credited on the team (share the points across the pair).
-          const donor = personal.find((row) => row !== null) ?? null
-          const records = team.names.map((debater, i): HsAllTimeCollege | null => {
-            const own = personal[i]
-            if (own) return own
-            if (team.names.length < 2 || !donor) return null
-            return {
-              debater,
-              school: donor.school,
-              collegePoints: donor.collegePoints,
-              participationPoints: 0,
-              participation: "partner",
-              credit: round2(donor.collegePoints * HS_ALL_TIME_COLLEGE_SHARE),
-            }
-          })
-          return records
+    const collegeRecords: HsAllTimeCollege[] =
+      college || participation
+        ? team.names
+            .map((debater, i): HsAllTimeCollege | null => {
+              const spellings = [debater, ...team.spellings[i]]
+              const ndt = college ? (spellings.map(college).find(Boolean) ?? null) : null
+              if (ndt && ndt.points > 0) {
+                return {
+                  debater,
+                  school: ndt.school,
+                  collegePoints: ndt.points,
+                  participationPoints: 0,
+                  participation: "ndt",
+                  credit: round2(ndt.points * HS_ALL_TIME_COLLEGE_SHARE),
+                }
+              }
+              const listed =
+                participation != null
+                  ? (spellings.map((name) => participation(name, years)).find(Boolean) ?? null)
+                  : null
+              if (!listed) return null
+              return {
+                debater,
+                school: listed.school,
+                collegePoints: 0,
+                participationPoints: HS_ALL_TIME_PARTICIPATION_POINTS,
+                participation: "results",
+                credit: round2(HS_ALL_TIME_PARTICIPATION_POINTS * HS_ALL_TIME_COLLEGE_SHARE),
+              }
+            })
             .filter((record): record is HsAllTimeCollege => record !== null)
             .sort((a, b) => b.credit - a.credit || a.debater.localeCompare(b.debater))
-        })()
-      : []
+        : []
     const collegeCredit = round2(collegeRecords.reduce((sum, r) => sum + r.credit, 0))
     out[team.event].push({
       rank: 0,
@@ -619,19 +610,31 @@ export function hsAllTimeTeams(): Record<HsAllTimeEvent, HsAllTimeTeam[]> {
 
 let loading: Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> | null = null
 
+/** Same-origin route that serves College Debate Results participants from D1. */
+export const COLLEGE_PARTICIPANTS_PATH = "/api/rankings/college-participants"
+
 /**
- * {@link buildHsAllTimeTeams} with every debater's college NDT championship
- * and finish points (full share), once the NDT history has loaded. Flat
- * College Debate Results participation is not scored.
+ * {@link buildHsAllTimeTeams} with every debater's own college record (NDT
+ * finish points, or ~1 pt from College Debate Results when they have none),
+ * once the NDT history has loaded. Partners never inherit each other's credit.
  */
 export function loadHsAllTimeTeams(): Promise<Record<HsAllTimeEvent, HsAllTimeTeam[]>> {
   loading ??= import("./ndtAllTimeRanks")
     .then(({ loadNdtAllSeasonsTable }) => loadNdtAllSeasonsTable())
-    .then(({ table }) =>
-      buildHsAllTimeTeams({
+    .then(async ({ table }) => {
+      let participants: CollegeParticipant[] = []
+      if (typeof fetch === "function") {
+        const response = await fetch(COLLEGE_PARTICIPANTS_PATH)
+        if (response.ok) {
+          const body = (await response.json()) as { participants?: CollegeParticipant[] }
+          participants = body.participants ?? []
+        }
+      }
+      return buildHsAllTimeTeams({
         college: collegeLookupFromNdt(table),
-      }),
-    )
+        participation: participationLookupFromResults(participants),
+      })
+    })
     .catch((error) => {
       loading = null
       throw error
