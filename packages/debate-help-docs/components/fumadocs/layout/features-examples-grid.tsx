@@ -10,7 +10,6 @@ import {
   FEATURES_CATALOG,
   featureDocsUrl,
   featureEntriesInGroup,
-  relatedFeatureEntries,
   type FeatureCatalogEntry,
   type FeatureNavGroup,
 } from '../../../lib/fumadocs/features-catalog';
@@ -77,33 +76,6 @@ function GroupSection({
         ))}
       </div>
     </div>
-  );
-}
-
-/** Related Features cards for the bottom of a Features page. */
-export function FeaturesRelatedExamples({ slug }: { slug: string }) {
-  const related = relatedFeatureEntries(slug);
-  if (related.length === 0) return null;
-
-  return (
-    <section
-      className="features-related-examples not-prose mt-12 space-y-4 border-t border-fd-border pt-8"
-      aria-labelledby="features-related-heading"
-    >
-      <div>
-        <h2 id="features-related-heading" className="text-lg font-semibold tracking-tight text-fd-foreground">
-          Related guides
-        </h2>
-        <p className="mt-1.5 text-sm text-fd-muted-foreground">
-          More Help Guide pages in the same workflows.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {related.map((entry) => (
-          <ExampleCard key={entry.slug} entry={entry} />
-        ))}
-      </div>
-    </section>
   );
 }
 
