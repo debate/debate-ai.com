@@ -14,6 +14,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/tools",
 }))
 
+import {
+  GlobalCommandPalette,
+  openGlobalCommandPalette,
+} from "../../../src/components/layout/command-palette/GlobalCommandPalette"
+import { resetFavoriteToolsRemoteForTests } from "../../../src/lib/hooks/useFavoriteTools"
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 beforeAll(() => {
@@ -34,7 +40,6 @@ type FetchCall = { url: string; method: string; body: unknown }
 let calls: FetchCall[]
 let root: Root | null = null
 let host: HTMLDivElement
-let openGlobalCommandPalette: () => void
 
 /** Stubs `/api/settings`: GET answers `account` (or 401 when null); PUT echoes `{}`. */
 function stubSettings(account: Record<string, unknown> | null) {
@@ -55,11 +60,10 @@ function stubSettings(account: Record<string, unknown> | null) {
 }
 
 async function mountPalette() {
-  // Fresh module state: `useFavoriteTools` keeps one account load per page.
-  vi.resetModules()
-  const palette = await import("../../../src/components/layout/command-palette/GlobalCommandPalette")
-  const { GlobalCommandPalette } = palette
-  openGlobalCommandPalette = palette.openGlobalCommandPalette
+  // Fresh account-load promise only — keep the static import so CI does not
+  // re-bundle GlobalCommandPalette on every case (that was blowing the 5s
+  // default timeout under load).
+  resetFavoriteToolsRemoteForTests()
   host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
@@ -81,6 +85,7 @@ afterEach(() => {
   document.body.innerHTML = ""
   localStorage.clear()
   vi.unstubAllGlobals()
+  resetFavoriteToolsRemoteForTests()
 })
 
 describe("GlobalCommandPalette favorite pruning", () => {
