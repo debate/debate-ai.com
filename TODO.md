@@ -9,7 +9,7 @@ below; #2955 was open at the start of this run and is not touched — its edits 
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (branch `claude/gifted-babbage-i8w0gs`, PR #2956, started 2026-12-14)
       - Goal: an Opponent Team Profiles row in Manage reads like the Opponent Team Profiles table: team, then W-L.
       - Scope: `RECORD_TITLE_BUILDERS.opponentTeamProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its test, and the dev-docs `database/app-schema.md` Known gap.
@@ -23,7 +23,7 @@ below; #2955 was open at the start of this run and is not touched — its edits 
             "lists them by id" gap.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32188 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2956).
 
 ## Completed
 
