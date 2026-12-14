@@ -10,7 +10,7 @@ above are not touched.)
 
 ## In Progress
 
-- [ ] **Practice vs AI → Open as doc writes the judge's scores as a table** (branch `claude/gifted-babbage-4s67u9`, started 2026-12-14)
+- [ ] **Practice vs AI → Open as doc writes the judge's scores as a table** (branch `claude/gifted-babbage-4s67u9`, PR #2965, started 2026-12-14)
       - Goal: a round saved to REASON reads its scores like the download does — a Phase / You / opponent table.
       - Scope: `debateHistoryDocHtml` in `packages/debate-round-practice-ai/src/ui/history-doc.ts`, its test, the
         dev-docs note (and its Known gaps) and the user-facing `features/rounds.mdx`.
@@ -25,8 +25,9 @@ above are not touched.)
       - [x] Docs: dev-docs describes the table and drops the stale "`getDebate` doesn't check the linked doc" gap
             (deep links read through `getOwnDebate`, which already drops a gone doc); `features/rounds.mdx`
             mentions the table.
-      - [ ] `bun run typecheck` (35/35 passed), `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32191 passed, 0 failed
+            (2484 files passed, 4 skipped). No lint script.
+      - [ ] PR review (PR #2965).
 
 ## Completed
 
