@@ -610,6 +610,60 @@ describe("createPracticeVsAiStore saved round plan", () => {
   })
 })
 
+describe("createPracticeVsAiStore getOwnDebate", () => {
+  beforeEach(async () => {
+    const db = await freshDb()
+    await db.$client.execute(`
+      CREATE TABLE documents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT REFERENCES user(id) ON DELETE CASCADE,
+        is_folder INTEGER NOT NULL DEFAULT 0
+      )
+    `)
+    await db.$client.execute(`INSERT INTO documents (id, user_id, is_folder) VALUES (10, 'user-1', 0)`)
+    getDBFromContext.mockResolvedValue(db)
+  })
+
+  const round = {
+    email: "debater@example.com",
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [{ sender: "User", text: "Tariffs raise prices." }],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+
+  it("reads the user's own round with its transcript, by owner rather than email", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const id = await store.createDebate(round)
+    const read = await store.getOwnDebate!(id, "changed@example.com")
+    expect(read?.id).toBe(id)
+    expect(read?.topic).toBe("Tariffs")
+    expect(read?.history).toEqual(round.history)
+  })
+
+  it("answers null for another user's round, a removed one or a non-numeric id", async () => {
+    const theirs = await createPracticeVsAiStore("user-2").createDebate(round)
+    const store = createPracticeVsAiStore("user-1")
+    expect(await store.getOwnDebate!(theirs, round.email)).toBeNull()
+    const mine = await store.createDebate(round)
+    await store.deleteDebate!(mine, round.email)
+    expect(await store.getOwnDebate!(mine, round.email)).toBeNull()
+    expect(await store.getOwnDebate!("guest_x", round.email)).toBeNull()
+  })
+
+  it("keeps a saved doc that still exists and drops one that is gone", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const kept = await store.createDebate(round)
+    await store.setSavedDoc!(kept, 10, round.email)
+    expect((await store.getOwnDebate!(kept, round.email))?.savedDocId).toBe(10)
+    const gone = await store.createDebate({ ...round, savedDocId: 999 })
+    expect((await store.getOwnDebate!(gone, round.email))?.savedDocId).toBeUndefined()
+  })
+})
+
 describe("createPracticeVsAiStore setSavedDoc", () => {
   let db: Awaited<ReturnType<typeof freshDb>>
 
