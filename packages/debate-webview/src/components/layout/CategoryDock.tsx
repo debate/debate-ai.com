@@ -27,6 +27,11 @@ import {
 } from "../../ui/primitives/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/primitives/avatar"
 import { themeNames, themeColors, formatThemeName, useThemeState } from "../theme/ThemeDropdown"
+import {
+  CreateCustomThemeItemContent,
+  CustomThemeRowActions,
+  useCustomThemeEditor,
+} from "../theme/CustomThemeMenuSection"
 import { LoginDialog } from "./auth/LoginDialog"
 import { useSignOut } from "../../lib/auth/use-sign-out"
 import { useSession } from "../../lib/hooks/useSession"
@@ -238,6 +243,10 @@ export function SettingsMenu({
   onSignIn: () => void
 }) {
   const themeState = useThemeState()
+  const { openCreate, openEdit, dialog: customThemeDialog } = useCustomThemeEditor((saved) => {
+    themeState.refreshCustomThemes()
+    themeState.handleThemeChange(saved.id)
+  })
   const router = useRouter()
   const pathname = usePathname()
   const { canEditContent, isAdmin } = useStaffAccess()
@@ -333,6 +342,34 @@ export function SettingsMenu({
               </DropdownMenuItem>
             )
           })}
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Custom</DropdownMenuLabel>
+          {(themeState.customThemes ?? []).map((theme) => (
+            <DropdownMenuItem
+              key={theme.id}
+              onClick={() => themeState.handleThemeChange(theme.id)}
+              onMouseEnter={() => themeState.handleThemePreview(theme.id)}
+              onMouseLeave={() => themeState.handlePreviewEnd()}
+              className={cn("cursor-pointer", themeState.colorTheme === theme.id && "bg-accent")}
+            >
+              <CustomThemeRowActions
+                theme={theme}
+                selected={themeState.colorTheme === theme.id}
+                onEdit={() => openEdit(theme)}
+                onDelete={() => themeState.removeCustomTheme(theme.id)}
+              />
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem
+            className="cursor-pointer"
+            onSelect={(event) => {
+              event.preventDefault()
+              openCreate()
+            }}
+          >
+            <CreateCustomThemeItemContent />
+          </DropdownMenuItem>
+          {customThemeDialog}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       {/* Collapses every dock to an arrow tab that reveals it on hover (see

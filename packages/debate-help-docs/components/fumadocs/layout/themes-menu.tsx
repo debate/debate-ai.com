@@ -31,6 +31,8 @@ import {
   DEFAULT_THEME_SETTINGS,
   FONT_OPTIONS,
   fetchUserSettings,
+  isCustomColorThemeId,
+  readCustomThemes,
   readLocalFontFamily,
   saveUserSettings,
   setLocalFontFamily,
@@ -41,6 +43,11 @@ import {
   themeNames,
   useThemeState,
 } from '@debate-ai/webview/components/theme/ThemeDropdown';
+import {
+  CreateCustomThemeItemContent,
+  CustomThemeRowActions,
+  useCustomThemeEditor,
+} from '@debate-ai/webview/components/theme/CustomThemeMenuSection';
 import { DocsZoomMenuItems } from '../../guides/zoom-button';
 import { cn } from '../../../lib/utils';
 
@@ -58,6 +65,15 @@ export const THEME_MODE_OPTIONS = [
 export function readActiveColorTheme(root: Element): string {
   for (const name of themeNames) {
     if (root.classList.contains(`theme-${name}`)) return name;
+  }
+  for (const custom of readCustomThemes()) {
+    if (root.classList.contains(`theme-${custom.id}`)) return custom.id;
+  }
+  for (const className of root.classList) {
+    if (className.startsWith('theme-')) {
+      const id = className.slice('theme-'.length);
+      if (isCustomColorThemeId(id)) return id;
+    }
   }
   return DEFAULT_COLOR_THEME;
 }
@@ -119,7 +135,17 @@ export function ThemesMenu({
   className?: string;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const { mounted, mode, setMode, handleThemeChange, handleThemePreview, handlePreviewEnd } = useThemeState();
+  const {
+    mounted,
+    mode,
+    setMode,
+    handleThemeChange,
+    handleThemePreview,
+    handlePreviewEnd,
+    customThemes,
+    refreshCustomThemes,
+    removeCustomTheme,
+  } = useThemeState();
   const colorTheme = useActiveColorTheme();
   const fontFamily = useActiveFontFamily();
   // Whether `/api/settings` resolved (signed in), so font picks can sync like Settings.
@@ -133,6 +159,12 @@ export function ThemesMenu({
   const currentMode = mounted ? (mode ?? 'light') : '';
   const currentColor = mounted ? (committedTheme ?? colorTheme) : '';
   const currentFont = mounted ? fontFamily : '';
+
+  const { openCreate, openEdit, dialog: customThemeDialog } = useCustomThemeEditor((saved) => {
+    refreshCustomThemes();
+    handleThemeChange(saved.id);
+    setCommittedTheme(saved.id);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -256,6 +288,45 @@ export function ThemesMenu({
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Custom</DropdownMenu.Label>
+          {(customThemes ?? []).map((theme) => (
+            <DropdownMenu.Item
+              key={theme.id}
+              className={cn(itemClass, currentColor === theme.id && 'font-medium')}
+              data-color-theme={theme.id}
+              onSelect={(event) => {
+                event.preventDefault();
+                handleThemeChange(theme.id);
+                setCommittedTheme(theme.id);
+              }}
+              onPointerEnter={() => handleThemePreview(theme.id)}
+              onFocus={() => handleThemePreview(theme.id)}
+              onPointerLeave={handlePreviewEnd}
+              onBlur={handlePreviewEnd}
+            >
+              <CustomThemeRowActions
+                theme={theme}
+                selected={currentColor === theme.id}
+                onEdit={() => openEdit(theme)}
+                onDelete={() => {
+                  removeCustomTheme(theme.id);
+                  if (committedTheme === theme.id) setCommittedTheme(DEFAULT_COLOR_THEME);
+                }}
+              />
+            </DropdownMenu.Item>
+          ))}
+          <DropdownMenu.Item
+            className={itemClass}
+            data-create-custom-theme=""
+            onSelect={(event) => {
+              event.preventDefault();
+              openCreate();
+            }}
+          >
+            <CreateCustomThemeItemContent />
+          </DropdownMenu.Item>
+          {customThemeDialog}
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
           <DropdownMenu.Label className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Font</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={currentFont} onValueChange={handleFontChange}>
