@@ -96,6 +96,10 @@ describe("tier limits", () => {
     expect(describeLimits(limitsFor("pro-vip"))).toContain("200 AI requests / day")
     expect(describeLimits(limitsFor("research-team"))).toContain("Unlimited card searches")
     expect(describeLimits(limitsFor("research-team"))).toContain("Team roster of up to 10 students")
+    expect(describeLimits(limitsFor("research-team"))).toContain("Team management for students and permissions")
+    expect(describeLimits(limitsFor("research-team"))).toContain(
+      "More practice drills — up to 200 assigned to your students",
+    )
   })
 })
 

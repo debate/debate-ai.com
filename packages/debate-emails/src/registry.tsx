@@ -4,6 +4,11 @@ import { DigestEmail, digestSubject, type DigestEmailProps } from "./templates/D
 import { FileInviteEmail, fileInviteSubject, type FileInviteEmailProps } from "./templates/FileInviteEmail";
 import { RoundInviteEmail, roundInviteSubject, type RoundInviteEmailProps } from "./templates/RoundInviteEmail";
 import {
+  TeammateInviteEmail,
+  teammateInviteSubject,
+  type TeammateInviteEmailProps,
+} from "./templates/TeammateInviteEmail";
+import {
   WelcomeDigestEmail,
   welcomeDigestSubject,
   type WelcomeDigestEmailProps,
@@ -16,6 +21,7 @@ export interface EmailTemplateProps {
   "welcome-digest": WelcomeDigestEmailProps;
   "file-invite": FileInviteEmailProps;
   "round-invite": RoundInviteEmailProps;
+  "teammate-invite": TeammateInviteEmailProps;
   "coach-features": CoachFeaturesEmailProps;
   digest: DigestEmailProps;
 }
@@ -76,6 +82,16 @@ const roundInvite: EmailTemplate<"round-invite"> = {
   sampleProps: RoundInviteEmail.PreviewProps,
 };
 
+const teammateInvite: EmailTemplate<"teammate-invite"> = {
+  id: "teammate-invite",
+  name: "Teammate signup invite",
+  description: "A new account invited this email to join their school or team during first-login onboarding.",
+  sentFrom: "POST /api/onboarding/teammate-invites",
+  subject: teammateInviteSubject,
+  element: (props) => <TeammateInviteEmail {...props} />,
+  sampleProps: TeammateInviteEmail.PreviewProps,
+};
+
 const coachFeatures: EmailTemplate<"coach-features"> = {
   id: "coach-features",
   name: "Coach features",
@@ -97,13 +113,22 @@ const digest: EmailTemplate<"digest"> = {
 };
 
 /** Every template, in the order the admin Emails section lists them. */
-export const EMAIL_TEMPLATES = [welcome, welcomeDigest, fileInvite, roundInvite, coachFeatures, digest] as const;
+export const EMAIL_TEMPLATES = [
+  welcome,
+  welcomeDigest,
+  fileInvite,
+  roundInvite,
+  teammateInvite,
+  coachFeatures,
+  digest,
+] as const;
 
 export const EMAIL_TEMPLATES_BY_ID: { [Id in EmailTemplateId]: EmailTemplate<Id> } = {
   welcome,
   "welcome-digest": welcomeDigest,
   "file-invite": fileInvite,
   "round-invite": roundInvite,
+  "teammate-invite": teammateInvite,
   "coach-features": coachFeatures,
   digest,
 };
