@@ -120,8 +120,9 @@ describe("describeLimits", () => {
       "Unlimited card searches",
       "200 results per card search",
       "Team roster of up to 10 students",
+      "Team management for students and permissions",
       "100 lesson plans assigned to your students",
-      "200 practice drills assigned to your students",
+      "More practice drills — up to 200 assigned to your students",
     ]);
   });
 });
