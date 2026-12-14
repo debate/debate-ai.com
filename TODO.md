@@ -8,7 +8,7 @@ said nothing. No product call. (Tracker sync: #2942 has merged; open PRs #2920, 
 #2935, #2937, #2938 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, the Features
 doc and sidebar labels, none of these files.)
 
-- [ ] **Debate History links find rounds past the first page** (branch `claude/gifted-babbage-mb82bo`, PR pending, started 2026-12-14)
+- [ ] **Debate History links find rounds past the first page** (branch `claude/gifted-babbage-mb82bo`, PR #2944, started 2026-12-14)
       - Goal: `/practice/versus-ai?debate=<id>` for a round not on the first page of 50 loads older pages on its own
         until the round turns up, then expands and scrolls to it; when it can't, a status line says why.
       - Scope: `packages/debate-round-practice-ai` — `ui/history-link.ts` (`debateLinkLookup`,
@@ -25,7 +25,7 @@ doc and sidebar labels, none of these files.)
             (Paging bullet; Known gap narrowed to rounds past the ~550 newest and the missing by-id lookup).
       - [x] `bun run typecheck` (35/35, after `git submodule update --init`) passes; `bun run coverage`: 32099 passed,
             0 failed (2476 files passed, 4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2944).
       - Follow-up (not started): a `GET /vsbot/history?id=` single-round lookup so a link to a very old round opens
         without paging through the list.
 
