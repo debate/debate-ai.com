@@ -52,7 +52,7 @@ describe("FeaturesPanel", () => {
       /class="[^"]*mb-10[^"]*"[^>]*aria-label="Latest videos"/,
     );
     expect(html).toMatch(
-      /class="[^"]*mt-4[^"]*lg:mt-8[^"]*"[^>]*data-testid="hero-layout"/,
+      /class="[^"]*mt-4[^"]*flex-col[^"]*lg:mt-8[^"]*"[^>]*data-testid="hero-layout"/,
     );
     expect(html).toMatch(
       /id="showcase"[^>]*class="[^"]*pt-12[^"]*pb-24[^"]*"/,
@@ -448,16 +448,20 @@ describe("cardHueShift", () => {
 describe("FeaturesPanel hero layout", () => {
   const html = renderToStaticMarkup(<FeaturesPanel />);
 
-  it("puts the slogan and extension on the left and the video on the right on wide screens", () => {
+  it("puts the slogan above the video (stacked, not beside or below)", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
+    const media = html.indexOf('data-testid="hero-media"');
+    const slogan = html.indexOf("Fiat dream to destiny");
+    const supporting = html.indexOf("If AI is humanity&#x27;s last invention");
     const video = html.indexOf("Play video:");
     expect(copy).toBeGreaterThan(-1);
-    expect(copy).toBeLessThan(html.indexOf("Fiat dream to destiny"));
-    expect(html).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"[^>]*data-testid="hero-copy"/);
-    expect(html).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"[^>]*data-testid="hero-media"/);
-    expect(html).toMatch(/class="[^"]*items-start[^"]*"[^>]*data-testid="hero-layout"/);
-    expect(html).toMatch(/class="[^"]*lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\][^"]*"[^>]*data-testid="hero-layout"/);
-    expect(html).toMatch(/class="[^"]*min-w-0[^"]*"[^>]*data-testid="hero-copy"/);
+    expect(copy).toBeLessThan(slogan);
+    expect(slogan).toBeLessThan(supporting);
+    expect(supporting).toBeLessThan(media);
+    expect(media).toBeLessThan(video);
+    expect(html).toMatch(/class="[^"]*flex[^"]*flex-col[^"]*items-center[^"]*"[^>]*data-testid="hero-layout"/);
+    expect(html).not.toMatch(/lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\][^"]*"[^>]*data-testid="hero-layout"/);
+    expect(html).toMatch(/class="[^"]*min-w-0[^"]*w-full[^"]*text-center[^"]*"[^>]*data-testid="hero-copy"/);
   });
 
   it("keeps the beta under-development badge out of SSR markup (host-gated to d.ebate.app)", () => {
@@ -481,15 +485,15 @@ describe("FeaturesPanel hero layout", () => {
     expect(badge).toBeLessThan(source.indexOf('data-testid="hero-media"'));
   });
 
-  it("keeps the Fiat dream brand on one line with a smaller hero size, and a slightly smaller slogan", () => {
+  it("keeps the Fiat dream slogan on its own line above a smaller supporting sentence", () => {
     expect(html).toMatch(
       /class="[^"]*text-2xl[^"]*tracking-tighter[^"]*sm:text-3xl[^"]*lg:text-4xl[^"]*"/,
     );
     expect(html).toMatch(
-      /<span class="[^"]*da-shimmer-text[^"]*whitespace-nowrap[^"]*">Fiat dream to destiny<\/span>/,
+      /<span class="[^"]*da-shimmer-text[^"]*block[^"]*whitespace-nowrap[^"]*">Fiat dream to destiny<\/span>/,
     );
     expect(html).toMatch(
-      /class="[^"]*text-lg[^"]*sm:text-xl[^"]*"[^>]*>\s*If AI is humanity&#x27;s last invention/,
+      /class="[^"]*mt-3[^"]*block[^"]*text-lg[^"]*sm:text-xl[^"]*"[^>]*>\s*If AI is humanity&#x27;s last invention/,
     );
   });
 

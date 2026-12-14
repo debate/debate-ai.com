@@ -964,12 +964,14 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
           ) : null}
 
-          <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12" data-testid="hero-layout">
-          <div className="order-2 min-w-0 text-center lg:order-1 lg:text-left" data-testid="hero-copy">
+          {/* Slogan above the video (never beside or below). Downloads stay under
+              the slogan; badges stay under the video. */}
+          <div className="mt-4 flex flex-col items-center gap-8 lg:mt-8" data-testid="hero-layout">
+          <div className="min-w-0 w-full text-center" data-testid="hero-copy">
 
           <Reveal delay={80}>
             <h1 className="text-2xl leading-[0.9] font-bold tracking-tighter text-foreground sm:text-3xl lg:text-4xl">
-              <span className="da-shimmer-text whitespace-nowrap">Fiat dream to destiny</span>
+              <span className="da-shimmer-text block whitespace-nowrap">Fiat dream to destiny</span>
               <span className="mt-3 block text-lg leading-snug font-semibold tracking-tight sm:text-xl">
                 If AI is humanity's last invention, then the debate on collective consciousness is the final frontier.
               </span>
@@ -982,7 +984,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           <Reveal delay={120}>
             <div
               id="downloads"
-              className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4 lg:mx-0"
+              className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4"
               data-testid="native-downloads"
             >
               <NativeDownloadsRow />
@@ -996,7 +998,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
           </div>
 
           <div
-            className="order-1 flex w-full min-w-0 flex-col gap-6 lg:order-2 lg:self-center"
+            className="flex w-full min-w-0 flex-col gap-6"
             data-testid="hero-media"
           >
             <div className="w-full min-w-0" data-testid="hero-video">

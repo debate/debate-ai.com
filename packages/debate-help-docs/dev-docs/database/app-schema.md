@@ -148,15 +148,24 @@ collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
 `TOOL_RECORD_TITLE_FIELDS` (`title`, `name`, `label`, `topic`…) in the record's
-JSON, falling back to `<tool label> · <client_id>`. Collections whose records
+JSON, falling back to `<tool label> · <client_id>`. The Ctrl/Cmd-K palette's
+**Tool data** group searches those titles across every listable collection at
+once (`GET /api/settings/saved-data/tools?q=`,
+`lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
+tool's label, the newest 2000 rows scanned). Collections whose records
 hold none of those fields, or only a `topic` every record shares, are titled by
 their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
-<round> · <side> vs <opponent>`, a dictionary word its `word`, a speech outcome
-run `<speech> · <lens>`, a flow summary `Round <roundId> · <first argument>`
-(the first non-heading row with text; just `Round <roundId>` when none has
-any), and Argument Library, sprint and prep-room records
-their own argument or note before the topic; search scans the newest
+<round> · <side> vs <opponent>`, a dictionary word its `word`, an
+opponent team profile `<team> · <wins>-<losses>`, a judge profile
+`<judge> · <n> rounds` ("1 round" for one), a speech outcome
+run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
+their own argument or note before the topic. Video Favorites and Hidden
+Videos (`VIDEO_TITLED_COLLECTIONS`, records that hold only a `videoId`) are
+titled by that video's `videos.title`, looked up once per page from the corpus
+database (`createVideoTitleLookup`, one `json_each` statement; a failed read or
+a video the library doesn't hold falls back to `<tool label> · <client_id>`),
+so search matches the video title too; search scans the newest
 `SQL_TOOL_SEARCH_SCAN_MAX` records; `?id=` downloads one record as
 `{ exportedAt, toolRecords: { <collection>: [record] }, toolRecordsTruncated: false }`,
 which Restore reads back. A collection not in `TOOL_RECORD_COLLECTIONS`, or
@@ -188,9 +197,8 @@ to the tool's page, not to the record itself, since those tools have no URL that
 opens one record; and a collection whose records have no title field and no builder
 lists them by id — notably video favorites, hidden videos and video flow
 charts (they store only a `videoId`; a title needs a lookup in the video
-index), and records keyed only by a round, team, judge or day id (practice
-rounds, argument trees, opponent and judge profiles, award
-announcements). **Restore from
+index), and records keyed only by a round, judge or day id (practice
+rounds, flow summaries, argument trees, award announcements). **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,

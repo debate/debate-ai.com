@@ -40,7 +40,12 @@
  * the group simply isn't there. When the reader has more saved work than the
  * newest few, a typed query (two characters or more) also asks the same route
  * to search every saved title (`?q=`), a beat after typing stops, and those
- * matches follow the newest ones in the group.
+ * matches follow the newest ones in the group. The same pause also searches
+ * the reader's synced tool records — judge profiles, opponent team profiles,
+ * flashcards and every other tool's saved items — by title or tool name
+ * (`GET /api/settings/saved-data/tools?q=`, `lib/ui/features/tool-record-search.ts`),
+ * listed under "Tool data" after Saved work; picking one opens the record, or
+ * its tool when the record has no page of its own.
  *
  * Two views: with an empty query it browses (Favorites, Recent, Saved work,
  * Go to, then the catalog by group); once something is typed it switches to one flat
@@ -57,7 +62,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter, usePathname } from "next/navigation"
-import { BookOpen, Clock, CornerDownLeft, FileText, GraduationCap, LayoutGrid, PlayCircle, Rss, SearchX, Settings as SettingsIcon, Star } from "lucide-react"
+import { BookOpen, Clock, CornerDownLeft, Database, FileText, GraduationCap, LayoutGrid, PlayCircle, Rss, SearchX, Settings as SettingsIcon, Star } from "lucide-react"
 import { playUISoundEffect } from "@debate-ai/timer"
 
 import {
@@ -107,6 +112,7 @@ import {
   relativeTime,
   type RecentWorkItem,
 } from "../../../lib/ui/features/recent-work"
+import { fetchToolRecordSearch, toolRecordSearchUrl, toolRecordValue, type ToolRecordSearchItem } from "../../../lib/ui/features/tool-record-search"
 import {
   createPaletteIndex,
   searchPalette,
@@ -223,6 +229,12 @@ export const SAVED_WORK_GROUP = "Saved work"
 
 /** Most rows the Saved work group shows for a typed query. */
 export const PALETTE_SAVED_WORK_SEARCH_LIMIT = 8
+
+/** Heading for the signed-in reader's synced tool records found by a typed query. */
+export const TOOL_DATA_GROUP = "Tool data"
+
+/** Most rows the Tool data group shows for a typed query. */
+export const PALETTE_TOOL_RECORD_SEARCH_LIMIT = 6
 
 /** cmdk value of one saved-work row. */
 function savedWorkValue(item: RecentWorkItem): string {
@@ -547,6 +559,23 @@ export function GlobalCommandPalette() {
       controller.abort()
     }
   }, [open, canSearchSavedWork, query])
+  // Synced tool records, searched with the same gate and pause as saved work.
+  const [toolRecordSearch, setToolRecordSearch] = useState<{ query: string; items: ToolRecordSearchItem[] }>({ query: "", items: [] })
+  useEffect(() => {
+    if (!open || !canSearchSavedWork || query.length < 2) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      void fetchToolRecordSearch(toolRecordSearchUrl(query, PALETTE_TOOL_RECORD_SEARCH_LIMIT), controller.signal).then((items) => {
+        if (!controller.signal.aborted) setToolRecordSearch({ query, items })
+      })
+    }, VIDEO_SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [open, canSearchSavedWork, query])
+  // Results for an older query are dropped rather than shown under a new one.
+  const toolRecords = open && canSearchSavedWork && toolRecordSearch.query === query ? toolRecordSearch.items : []
   const savedWorkResults = useMemo(
     () =>
       mergeSavedWorkResults(
@@ -584,11 +613,12 @@ export function GlobalCommandPalette() {
         ? savedWorkValue(savedWork[0])
         : `go-${QUICK_ACTIONS[0].href}`
   const firstSavedValue = savedWorkResults[0] ? savedWorkValue(savedWorkResults[0]) : ""
+  const firstToolRecordValue = toolRecords[0] ? toolRecordValue(toolRecords[0]) : ""
   const firstFileValue = fileResults[0] ? `file-${fileResults[0].entry.kind}-${fileResults[0].entry.id}` : ""
   const firstVideoValue = videos[0] ? `video-${videos[0].id}` : ""
   useEffect(() => {
-    setSelected(query ? (results[0]?.entry.href ?? (firstSavedValue || firstFileValue || firstVideoValue)) : firstBrowseValue)
-  }, [query, results, firstSavedValue, firstFileValue, firstVideoValue, firstBrowseValue])
+    setSelected(query ? (results[0]?.entry.href ?? (firstSavedValue || firstToolRecordValue || firstFileValue || firstVideoValue)) : firstBrowseValue)
+  }, [query, results, firstSavedValue, firstToolRecordValue, firstFileValue, firstVideoValue, firstBrowseValue])
 
   const savedWorkRow = (item: RecentWorkItem) => {
     const Icon = recentKindIcon(item.kind)
@@ -680,6 +710,31 @@ export function GlobalCommandPalette() {
             )}
             {savedWorkResults.length > 0 && (
               <CommandGroup heading={SAVED_WORK_GROUP}>{savedWorkResults.map(savedWorkRow)}</CommandGroup>
+            )}
+            {toolRecords.length > 0 && (
+              <CommandGroup heading={TOOL_DATA_GROUP}>
+                {toolRecords.map((item) => {
+                  const when = relativeTime(item.updatedAt)
+                  return (
+                    <PaletteRow
+                      key={toolRecordValue(item)}
+                      value={toolRecordValue(item)}
+                      icon={<Database />}
+                      label={item.title || "Untitled"}
+                      description={when ? `Saved ${when}` : "Saved to your account"}
+                      trailing={
+                        <span className="hidden max-w-[10rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+                          {item.label}
+                        </span>
+                      }
+                      onSelect={() => {
+                        setOpen(false)
+                        if (item.href) router.push(item.href)
+                      }}
+                    />
+                  )
+                })}
+              </CommandGroup>
             )}
             {fileResults.length > 0 && (
               <CommandGroup heading="Files">
