@@ -10,7 +10,7 @@ whichever merges second needs a one-line rebase.)
 
 ## In Progress
 
-- [ ] **Settings → Saved data → Manage titles a judge profile by the judge and rounds judged** (branch `claude/gifted-babbage-44dp5y`, started 2026-12-14)
+- [ ] **Settings → Saved data → Manage titles a judge profile by the judge and rounds judged** (branch `claude/gifted-babbage-44dp5y`, PR #2963, started 2026-12-14)
       - Goal: a Judge Profiles row in Manage reads like the Judge Profiles roster: judge, then rounds judged.
       - Scope: `RECORD_TITLE_BUILDERS.judgeProfiles` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
         its test, and the dev-docs `database/app-schema.md` Known gap.
@@ -27,7 +27,7 @@ whichever merges second needs a one-line rebase.)
             `j1 · 3 rounds` from the route.
       - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32189 passed, 0 failed
             (2484 files passed, 4 skipped). No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2963).
 
 ## Completed
 
