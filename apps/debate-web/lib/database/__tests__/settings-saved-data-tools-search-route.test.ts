@@ -17,7 +17,9 @@ import {
   parseToolRecordSearchQuery,
   searchOwnToolRecords,
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
+  toolRecordRowWords,
 } from "@/lib/saved-data/saved-tool-record-search";
+import { SQL_TOOL_SEARCH_SCAN_MAX } from "@/lib/saved-data/saved-sql-tool-items";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "user-1";
@@ -90,7 +92,59 @@ describe("GET /api/settings/saved-data/tools", () => {
   });
 });
 
+describe("tool data search past the newest records", () => {
+  beforeEach(async () => {
+    db = drizzle(await freshSchemaClient(), { schema });
+    const now = new Date();
+    await db.insert(schema.user).values({ id: "user-1", name: "user-1", email: "user-1@example.com", createdAt: now, updatedAt: now });
+    // Two old records, then a full scan's worth of newer filler that matches nothing searched below.
+    await db.insert(schema.savedToolRecords).values([
+      { userId: "user-1", collection: "judgeProfiles", clientId: "Smith", data: JSON.stringify({ judgeId: "Smith", roundsJudged: 4 }), updatedAt: at(0) },
+      { userId: "user-1", collection: "spellcheckDictionary", clientId: "old", data: JSON.stringify({ id: "old", word: "Biopower" }), updatedAt: new Date(Date.UTC(2026, 0, 1)) },
+    ]);
+    const filler = Array.from({ length: SQL_TOOL_SEARCH_SCAN_MAX }, (_, i) => ({
+      userId: "user-1",
+      collection: "spellcheckDictionary",
+      clientId: `f${i}`,
+      data: JSON.stringify({ id: `f${i}`, word: `filler${i}` }),
+      updatedAt: at(10 + (i % 40)),
+    }));
+    for (let i = 0; i < filler.length; i += 400) await db.insert(schema.savedToolRecords).values(filler.slice(i, i + 400));
+    await db.insert(schema.savedToolRecords).values({ userId: "user-1", collection: "trackedArguments", clientId: "new", data: JSON.stringify({ id: "new", argBlock: "Biopower critique" }), updatedAt: at(59) });
+  });
+
+  it("finds a record older than the newest scan by a word written in it, after newer matches", async () => {
+    const items = await searchOwnToolRecords(db, "user-1", "biopower");
+    expect(items.map((i) => i.title)).toEqual(["Biopower critique", "Biopower"]);
+    expect(new Set(items.map((i) => i.id)).size).toBe(2);
+    expect((await searchOwnToolRecords(db, "user-1", "biopower", 1)).map((i) => i.title)).toEqual(["Biopower critique"]);
+  });
+
+  it("lets the tool's label meet a word while the record meets the rest, newest first", async () => {
+    const items = await searchOwnToolRecords(db, "user-1", "judge smith");
+    expect(items).toEqual([expect.objectContaining({ collection: "judgeProfiles", label: "Judge Profiles" })]);
+    expect(items[0].title).toMatch(/Smith/);
+  });
+
+  it("keeps the label words out of the older read but still needs them in title or label", async () => {
+    expect((await searchOwnToolRecords(db, "user-1", "dictionary biopower")).map((i) => i.title)).toEqual(["Biopower"]);
+    expect(await searchOwnToolRecords(db, "user-1", "personal dictionary nothing-here")).toEqual([]);
+  });
+
+  it("finds nothing older when every word could come from a tool's label", async () => {
+    // "profiles" narrows nothing in SQL, so only the newest scan is searched and the old judge profile is missed.
+    expect(await searchOwnToolRecords(db, "user-1", "judge profiles")).toEqual([]);
+  });
+});
+
 describe("tool record search params", () => {
+  it("keeps only words SQL can require in the stored record", () => {
+    expect(toolRecordRowWords("Judge SMITH")).toEqual(["smith"]);
+    expect(toolRecordRowWords("profiles ·  café say\"hi\" 4-2")).toEqual(["4-2"]);
+    expect(toolRecordRowWords("dictionary")).toEqual([]);
+  });
+
+
   it("defaults the limit and accepts 1–25", () => {
     expect(parseToolRecordSearchLimit(null)).toBe(TOOL_RECORD_SEARCH_DEFAULT_LIMIT);
     expect(parseToolRecordSearchLimit("")).toBe(TOOL_RECORD_SEARCH_DEFAULT_LIMIT);
