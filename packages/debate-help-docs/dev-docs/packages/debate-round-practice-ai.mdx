@@ -165,7 +165,11 @@ Markdown download as Debate Editor HTML:
   (judge's reasons per phase, arguments per side, transcript phase) as a block
   (`h3.pmd-block`) and the rest as `<p>` with a `<strong>` label. Those are
   the classes the editor schema parses; a bare `<h1>` would be demoted to a
-  paragraph. Multi-line text becomes one paragraph per non-blank line. Every
+  paragraph. The judge's scores are a `<table>` right after the winner, like
+  the Markdown download's: a bold `Phase | You | <opponent>` row, one row per
+  scored phase (`–` for a missing score) and a bold Total row. Every cell is a
+  `<td>` holding one `<p>`, which is what the editor's `table_cell`
+  (`paragraph+`) parses; the importer never makes header cells either. Multi-line text becomes one paragraph per non-blank line. Every
   user and model string goes through `escapeHtml`. It reuses
   `history-export.ts`'s `RESULT_LABELS`, `JUDGED_PHASES`, `userStance`,
   `displayStance`, `speakerName` and `formatSavedAt`.
@@ -205,9 +209,10 @@ Tests: `test/debate-history-open-doc.test.tsx`, `test/handlers.test.ts`
 (`linkDebateDoc`), the app's `lib/practice-vs-ai/__tests__/store.test.ts`
 (`setSavedDoc`, `dropMissingSavedDocs`) and `history-route.test.ts`.
 
-Known gaps: `getDebate` (one round) does not check the linked doc, only the
-Debate History list does; the scores are
-paragraphs rather than a table; there is no bulk "open N rounds as one doc".
+Known gaps: there is no bulk "open N rounds as one doc". (A Debate History
+deep link reads its round through `getOwnDebate`, which drops a gone doc like
+the list does; `getDebate` is only used by the judge, concede and debrief
+handlers, which never return `savedDocId`.)
 
 ## Paging Debate History
 

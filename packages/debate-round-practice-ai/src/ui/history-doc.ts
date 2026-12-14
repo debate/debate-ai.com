@@ -11,8 +11,8 @@
  * — result, judge's scores and reasons, Coach debrief, arguments chosen and
  * the transcript — written as Debate Editor HTML: the topic is a pocket
  * (`h1.pmd-pocket`), each section a hat (`h2.pmd-hat`), each sub-section a
- * block (`h3.pmd-block`), everything else plain paragraphs with `<strong>`
- * labels. Those are the classes the editor's schema parses
+ * block (`h3.pmd-block`), the scores a table, everything else plain
+ * paragraphs with `<strong>` labels. Those are the classes the editor's schema parses
  * (`debate-editor/src/schema/nodes.ts`); a plain `<h1>` would be dropped to a
  * paragraph. Every piece of user or model text is HTML-escaped. Pure: nothing
  * is fetched or stored here — the request lives in `client/index.ts`.
@@ -82,6 +82,34 @@ function argumentParas(args: readonly RoundArgument[]): string[] {
   })
 }
 
+/** One table cell holding one paragraph, bold when it is a heading or the total. */
+function cell(text: string | number, bold = false): string {
+  const content = escapeHtml(String(text))
+  return `<td><p>${bold ? `<strong>${content}</strong>` : content}</p></td>`
+}
+
+/**
+ * The judge's scores as an editor table, like the Markdown download's: a
+ * `Phase | You | <opponent>` heading row, one row per judged phase and a bold
+ * Total row. Cells are `<td>` holding a `<p>`, which is what the editor's
+ * `table_cell` (`paragraph+`) parses — the importer never makes header cells
+ * either, so the heading row is bold text. `parseJudgment` only accepts a
+ * judgment with an opening-statement score, so there is always a row.
+ */
+function scoreTable(judgment: JudgmentData, opponent: string): string {
+  const rows: string[] = []
+  for (const { key, label } of JUDGED_PHASES) {
+    const scores = judgment[key]
+    if (!scores) continue
+    rows.push(`<tr>${cell(label)}${cell(scores.user?.score ?? "–")}${cell(scores.bot?.score ?? "–")}</tr>`)
+  }
+  if (judgment.total) {
+    rows.push(`<tr>${cell("Total", true)}${cell(judgment.total.user, true)}${cell(judgment.total.bot, true)}</tr>`)
+  }
+  const heading = `<tr>${cell("Phase", true)}${cell("You", true)}${cell(opponent, true)}</tr>`
+  return `<table><tbody>${heading}${rows.join("")}</tbody></table>`
+}
+
 function judgmentParts(judgment: JudgmentData, botName: string): string[] {
   const opponent = oneLine(botName) || "Opponent"
   const parts = [hat("Judge's decision")]
@@ -89,12 +117,7 @@ function judgmentParts(judgment: JudgmentData, botName: string): string[] {
   const winnerLabel =
     winner === "user" ? "You" : winner === "bot" ? opponent : winner === "draw" ? "Draw" : oneLine(judgment.verdict.winner)
   if (winnerLabel) parts.push(para(winnerLabel, "Winner"))
-  for (const { key, label } of JUDGED_PHASES) {
-    const scores = judgment[key]
-    if (!scores) continue
-    parts.push(para(`You ${scores.user?.score ?? "–"} · ${opponent} ${scores.bot?.score ?? "–"}`, label))
-  }
-  if (judgment.total) parts.push(para(`You ${judgment.total.user} · ${opponent} ${judgment.total.bot}`, "Total"))
+  parts.push(scoreTable(judgment, opponent))
   if (judgment.verdict.reason) parts.push(block("Reason for decision"), ...paras(judgment.verdict.reason))
   for (const { key, label } of JUDGED_PHASES) {
     const scores = judgment[key]
