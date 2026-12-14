@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(async () => {}),
   openAt: vi.fn((_id: string) => {}),
   postNotice: vi.fn(),
+  notices: new Set<string>(),
+  listeners: new Set<() => void>(),
 }));
 
 vi.mock('../src/editor/learn-cards-sync.js', async (importOriginal) => {
@@ -37,10 +39,31 @@ vi.mock('../src/editor/learn-cards-sync.js', async (importOriginal) => {
 });
 vi.mock('../src/editor/learn-store-host.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/editor/learn-store-host')>();
-  return { ...actual, learnStore: { getCard: (id: string) => (mocks.cards.has(id) ? { id } : undefined) } };
+  return {
+    ...actual,
+    learnStore: {
+      getCard: (id: string) => (mocks.cards.has(id) ? { id } : undefined),
+      subscribe: (fn: () => void) => {
+        mocks.listeners.add(fn);
+        return () => void mocks.listeners.delete(fn);
+      },
+    },
+  };
 });
 vi.mock('../src/editor/learn-manage-ui.js', () => ({ openLearnManageAt: mocks.openAt }));
-vi.mock('../src/editor/status-notices.js', () => ({ postNotice: mocks.postNotice }));
+vi.mock('../src/editor/status-notices.js', () => ({
+  postNotice: (input: { key?: string }) => {
+    if (input.key) mocks.notices.add(input.key);
+    mocks.postNotice(input);
+  },
+  hasNotice: (key: string) => mocks.notices.has(key),
+  clearNotice: (key: string) => void mocks.notices.delete(key),
+}));
+
+/** Tells every Learn store subscriber that the store changed. */
+function storeChanged() {
+  for (const fn of [...mocks.listeners]) fn();
+}
 
 function deps(over: Partial<FlashcardLinkDeps> = {}): FlashcardLinkDeps & { calls: string[] } {
   const calls: string[] = [];
@@ -59,6 +82,8 @@ beforeEach(() => {
   mocks.ready.mockImplementation(async () => {});
   mocks.openAt.mockClear();
   mocks.postNotice.mockClear();
+  mocks.notices.clear();
+  mocks.listeners.clear();
   window.history.replaceState(null, '', '/reason-editor');
 });
 
@@ -168,6 +193,47 @@ describe('openFlashcardFromLocation', () => {
     await vi.advanceTimersByTimeAsync(FLASHCARD_READY_TIMEOUT_MS);
     expect(await outcome).toBe('opened');
     expect(mocks.openAt).toHaveBeenCalledWith('card-1');
+  });
+
+  it('opens a card that arrives after the notice, once, and withdraws the notice', async () => {
+    window.history.replaceState(null, '', '/reason-editor?flashcard=card-1');
+    expect(await openFlashcardFromLocation()).toBe('missing');
+    expect(mocks.notices.has('flashcard-link:card-1')).toBe(true);
+    storeChanged();
+    expect(mocks.openAt).not.toHaveBeenCalled();
+    mocks.cards.add('card-1');
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledTimes(1);
+    expect(mocks.openAt).toHaveBeenCalledWith('card-1');
+    expect(mocks.notices.has('flashcard-link:card-1')).toBe(false);
+    expect(mocks.listeners.size).toBe(0);
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a late card closed once its notice was dismissed', async () => {
+    window.history.replaceState(null, '', '/reason-editor?flashcard=card-1');
+    await openFlashcardFromLocation();
+    mocks.notices.delete('flashcard-link:card-1');
+    mocks.cards.add('card-1');
+    storeChanged();
+    expect(mocks.openAt).not.toHaveBeenCalled();
+    expect(mocks.listeners.size).toBe(0);
+  });
+
+  it('opens a card the merge brings in after the wait gave up', async () => {
+    vi.useFakeTimers();
+    let finish!: () => void;
+    mocks.ready.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    window.history.replaceState(null, '', '/reason-editor?flashcard=card-1');
+    const outcome = openFlashcardFromLocation();
+    await vi.advanceTimersByTimeAsync(FLASHCARD_READY_TIMEOUT_MS);
+    expect(await outcome).toBe('missing');
+    mocks.cards.add('card-1');
+    finish();
+    storeChanged();
+    expect(mocks.openAt).toHaveBeenCalledWith('card-1');
+    expect(mocks.notices.size).toBe(0);
   });
 
   it('does nothing without the param', async () => {
