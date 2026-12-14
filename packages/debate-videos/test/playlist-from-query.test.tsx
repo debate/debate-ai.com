@@ -228,6 +228,91 @@ describe("usePlaylistFromQuery", () => {
       expect(latest!.missingId).toBeNull();
     });
 
+    describe("arrives late", () => {
+      it("opens it while its note shows, and clears the note", async () => {
+        const opts = options({ raw: "pl_late", pullStatus: "checked" });
+        mounted = await mount(<Probe {...opts} />);
+        expect(latest!.missingId).toBe("pl_late");
+        // The hook wrote the shown playlist back; the page now links that.
+        await mounted.rerender(<Probe {...opts} raw={FAVORITES_PLAYLIST_ID} />);
+        expect(opts.select).not.toHaveBeenCalled();
+
+        await mounted.rerender(
+          <Probe {...opts} raw={FAVORITES_PLAYLIST_ID} userPlaylists={[...MINE, playlist("pl_late")]} />,
+        );
+        expect(opts.select).toHaveBeenCalledExactlyOnceWith("pl_late");
+        expect(latest!.missingId).toBeNull();
+
+        // Once the page shows it, the URL follows.
+        vi.mocked(opts.writeUrl).mockClear();
+        await mounted.rerender(
+          <Probe
+            {...opts}
+            raw={FAVORITES_PLAYLIST_ID}
+            selectedId="pl_late"
+            userPlaylists={[...MINE, playlist("pl_late")]}
+          />,
+        );
+        expect(opts.writeUrl).toHaveBeenCalledExactlyOnceWith("pl_late");
+        expect(opts.select).toHaveBeenCalledOnce();
+        expect(latest!.missingId).toBeNull();
+      });
+
+      it("opens a followed channel that arrives late", async () => {
+        const opts = options({ raw: "ch_late", pullStatus: "unchecked" });
+        mounted = await mount(<Probe {...opts} />);
+        expect(latest!.missingId).toBe("ch_late");
+        await mounted.rerender(
+          <Probe {...opts} followedChannels={[{ id: "ch_late", name: "Late", followedAt: EPOCH }]} />,
+        );
+        expect(opts.select).toHaveBeenCalledExactlyOnceWith("ch_late");
+        expect(latest!.missingId).toBeNull();
+      });
+
+      it("keeps the note when some other playlist arrives", async () => {
+        const opts = options({ raw: "pl_late", pullStatus: "checked" });
+        mounted = await mount(<Probe {...opts} />);
+        await mounted.rerender(<Probe {...opts} userPlaylists={[...MINE, playlist("pl_other")]} />);
+        expect(opts.select).not.toHaveBeenCalled();
+        expect(latest!.missingId).toBe("pl_late");
+      });
+
+      it("does nothing once the note was dismissed", async () => {
+        const opts = options({ raw: "pl_late", pullStatus: "checked" });
+        mounted = await mount(<Probe {...opts} />);
+        await flush(() => latest!.dismissMissing());
+        await mounted.rerender(<Probe {...opts} userPlaylists={[...MINE, playlist("pl_late")]} />);
+        expect(opts.select).not.toHaveBeenCalled();
+        expect(latest!.missingId).toBeNull();
+      });
+
+      it("does nothing once another playlist was picked", async () => {
+        const opts = options({ raw: "pl_late", pullStatus: "checked" });
+        mounted = await mount(<Probe {...opts} />);
+        await mounted.rerender(<Probe {...opts} raw={FAVORITES_PLAYLIST_ID} />);
+        await mounted.rerender(<Probe {...opts} raw={FAVORITES_PLAYLIST_ID} selectedId="pl_private" />);
+        await mounted.rerender(
+          <Probe
+            {...opts}
+            raw="pl_private"
+            selectedId="pl_private"
+            userPlaylists={[...MINE, playlist("pl_late")]}
+          />,
+        );
+        expect(opts.select).not.toHaveBeenCalled();
+        expect(latest!.missingId).toBeNull();
+      });
+
+      it("does nothing off My Playlists", async () => {
+        const opts = options({ raw: "pl_late", pullStatus: "checked" });
+        mounted = await mount(<Probe {...opts} />);
+        await mounted.rerender(
+          <Probe {...opts} enabled={false} userPlaylists={[...MINE, playlist("pl_late")]} />,
+        );
+        expect(opts.select).not.toHaveBeenCalled();
+      });
+    });
+
     it("reports nothing off My Playlists", async () => {
       const opts = options({ raw: "pl_gone", pullStatus: "checked", enabled: false });
       mounted = await mount(<Probe {...opts} />);
