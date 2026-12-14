@@ -8,7 +8,7 @@ call. (Tracker sync: #2944 has merged; open PRs #2920, #2927, #2929, #2931, #293
 #2945 touch the homepage, NSDA topics admin, footer, Research Team copy, rankings, signup, help-doc pages and
 sidebar spacing, none of these files.)
 
-- [ ] **Debate History opens a linked round older than the pages it searches** (branch `claude/gifted-babbage-f676s0`, started 2026-12-14)
+- [ ] **Debate History opens a linked round older than the pages it searches** (branch `claude/gifted-babbage-f676s0`, PR #2947, started 2026-12-14)
       - Goal: once the 10-page link search is spent, Debate History asks for the round by id and opens it at the end
         of the list; a round that isn't the user's says so.
       - Scope: `packages/debate-round-practice-ai` — `DebateStore.getOwnDebate?` (in-memory), `getHistoryDebate`
@@ -28,7 +28,7 @@ sidebar spacing, none of these files.)
             (one-round lookup bullet; Known gap narrowed to paging before the lookup).
       - [x] `bun run typecheck` (35/35) passes; `bun run coverage`: 32114 passed, 0 failed (2476 files passed,
             4 skipped); `bun run build` (4/4) passes. No lint script.
-      - [ ] PR review.
+      - [ ] PR review (PR #2947).
 
 # Account data & tool integration (scheduled run, 2026-12-14 g, Debate History links to older rounds)
 
