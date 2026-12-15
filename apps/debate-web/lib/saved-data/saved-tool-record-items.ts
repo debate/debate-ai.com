@@ -88,6 +88,13 @@ const resultLabel = (value: unknown): string => (value === true ? "Win" : value 
 /** `<tournament> · <date>` then `<side> · <result>` of one logged round (`OpponentRoundRecord`), blank parts left out. */
 const loggedRound = (data: Record<string, unknown>): string => joinParts(data.tournamentName, data.date, sideLabel(data.side), resultLabel(data.won));
 
+/** Latest Unix ms a `Date` can hold (±8.64e15); `toISOString` throws past it. */
+const MAX_DATE_MS = 8.64e15;
+
+/** A Unix ms timestamp's UTC calendar day ("2026-12-15"), or `""` when it isn't a finite in-range number. */
+const utcDay = (value: unknown): string =>
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_DATE_MS ? new Date(value).toISOString().slice(0, 10) : "";
+
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
@@ -174,6 +181,10 @@ export function videoFlowChartTitle(chart: unknown): string {
  * - **Your Round History** (the same record as an opponent round, from this team's side) → "Glenbrooks ·
  *   2026-11-14 · Aff · Win · vs Lexington CD": the tournament, then the round's date, side, result and opponent
  *   (needs the tournament). A side other than aff/neg, or a `won` that isn't a boolean, is left out.
+ * - **Pasted-speech verdicts** `{ judgeName, judgedAt, speeches: [{ text }] }` → "Tabula Rasa · 2026-12-15 ·
+ *   8 speeches": the judge, the UTC day it judged and how many speeches had text, as the AI Judge Decision page's
+ *   Saved verdicts list heads each one, so two verdicts by one judge no longer share its name as their title
+ *   (needs a valid `judgedAt`; the count is left out when `speeches` isn't a list).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -236,6 +247,12 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const opponent = plain(data.opponentTeamId);
     return plain(data.tournamentName) ? joinParts(loggedRound(data), opponent ? `vs ${opponent}` : "") : "";
   },
+  speechJudgeDecisions: (data) => {
+    const day = utcDay(data.judgedAt);
+    if (!day) return "";
+    const speeches = Array.isArray(data.speeches) ? data.speeches.filter((speech) => plain(child(speech).text)).length : null;
+    return joinParts(data.judgeName, day, speeches === null ? "" : `${speeches} speech${speeches === 1 ? "" : "es"}`);
+  },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
     const what = firstText(contribution.argBlock, contribution.topic);
@@ -290,9 +307,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version, a batch per search, so search narrows on the new wording without
  * waiting for each tool to sync its records again. A titled row with no
  * version was written by version 1. Version 2 titles judge, opponent and own
- * round records by the round, not only its tournament.
+ * round records by the round, not only its tournament; version 3 titles
+ * pasted-speech verdicts by their judge, day and speech count, not only the judge.
  */
-export const TOOL_RECORD_TITLE_VERSION = 2;
+export const TOOL_RECORD_TITLE_VERSION = 3;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
