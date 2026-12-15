@@ -257,6 +257,28 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
   });
 
+  it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
+    const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
+    expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
+    expect(title("topicCoverageSnapshots", { ...snapshot, covered: 0, thin: 0, missing: 0, total: 0 })).toBe(
+      "Nuclear deterrence · 2026-12-15 · 0/0 covered · 0 thin · 0 missing",
+    );
+    // A count that isn't a whole number >= 0 leaves every count out rather than showing a partial tally.
+    for (const bad of [-1, 1.5, Number.NaN, "3", undefined]) {
+      expect(title("topicCoverageSnapshots", { ...snapshot, thin: bad })).toBe("Nuclear deterrence · 2026-12-15");
+      expect(title("topicCoverageSnapshots", { ...snapshot, total: bad })).toBe("Nuclear deterrence · 2026-12-15");
+    }
+    // Two snapshots of one topic no longer read the same.
+    expect(title("topicCoverageSnapshots", { ...snapshot, covered: 16, missing: 1, createdAt: Date.UTC(2026, 11, 16) })).not.toBe(
+      title("topicCoverageSnapshots", snapshot),
+    );
+    // Without a readable day or a topic the generic fields take over (the topic), then the id.
+    for (const createdAt of ["2026-12-15", Number.POSITIVE_INFINITY, 9e15, undefined]) {
+      expect(title("topicCoverageSnapshots", { ...snapshot, createdAt })).toBe("Nuclear deterrence");
+    }
+    expect(title("topicCoverageSnapshots", { ...snapshot, topic: " " }, "cs-1")).toBe("Tool · cs-1");
+  });
+
   it("titles a judge award by the award, debater, judge, tournament and day", () => {
     const award = { id: "ja-1", kind: "best_speaker", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", awardedAt: Date.UTC(2026, 11, 15, 23, 30) };
     expect(title("judgeAwards", award, "ja-1")).toBe("Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15");
