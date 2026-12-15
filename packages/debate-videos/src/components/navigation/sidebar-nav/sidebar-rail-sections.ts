@@ -2,10 +2,11 @@
  * @fileoverview The app icon rail's destinations as plain data.
  *
  * The half-collapsed site chrome (`SidebarIconRail`) is a narrow column of
- * the ten main Debate + Research apps — one square icon and short label per
- * destination — not the three section headings with flyouts. Learn destinations
- * (Forums, Lectures, the docs hub) stay out of this list: they live in the
- * expanded tree and, on `/docs`, in the separate fdocs column beside the rail.
+ * the main Debate, Research, and Learn apps — one square icon and short label
+ * per destination — not the three section headings with flyouts. Learn apps
+ * (Forums, Lectures, AI Journal, Docs) sit in a third stack after Research.
+ * On `/docs`, the separate fdocs column beside the rail still carries the
+ * full docs tree.
  *
  * {@link getSidebarRailSections} remains for callers that still need the
  * section grouping (expanded tree parity, path → section matching).
@@ -13,7 +14,7 @@
  * @module components/sidebar-nav/sidebar-rail-sections
  */
 
-import { BookOpen, Clapperboard, type LucideIcon } from "lucide-react";
+import { BookOpen, Clapperboard, Sparkles, type LucideIcon } from "lucide-react";
 import { isTopicStarterDocsPath } from "./sidebar-routes";
 import {
   VIDEOS_SECTION_ID,
@@ -22,6 +23,7 @@ import {
 } from "./sidebar-active-section";
 import {
   ALL_LEARNING_LINKS,
+  LEARNING_LINKS,
   LEARNING_SECTION_TITLE,
   SIDEBAR_TOOL_SECTIONS,
   VIDEOS_SECTION_DEBATE_LINKS,
@@ -32,12 +34,16 @@ import {
   VIDEO_ROUNDS_LINK,
   type SidebarVideoLink,
 } from "./sidebar-video-links";
+import { isToolActive } from "./ToolNavTree";
 
 /** Id of the Learning section — the docs tree is not one of the tool sections. */
 export const LEARNING_SECTION_ID = "learning";
 
 /** The help docs' landing page; `/docs` renders outside the app layout. */
 export const RAIL_DOCS_HOME_HREF = "/docs";
+
+/** AI Journal home — same URL as `JOURNAL_HOME_URL` in `DocsNavTree`. */
+export const RAIL_JOURNAL_HOME_HREF = "/journal";
 
 /** One row of a rail flyout (section mode) or a labelled app link. */
 export interface SidebarRailLink extends SidebarToolLink {
@@ -53,8 +59,8 @@ export interface SidebarRailSection {
   links: SidebarRailLink[];
 }
 
-/** Group id for separators on the half-collapsed rail (Debate vs Research). */
-export type SidebarRailAppGroup = "debate" | "research";
+/** Group id for separators on the half-collapsed rail (Debate / Research / Learn). */
+export type SidebarRailAppGroup = "debate" | "research" | "learn";
 
 /** One squircle on the half-collapsed main-apps rail. */
 export interface SidebarRailApp extends SidebarRailLink {
@@ -65,11 +71,11 @@ export interface SidebarRailApp extends SidebarRailLink {
   shortTitle: string;
   /** One-line blurb shown with the title in the hover preview tooltip. */
   description: string;
-  /** Debate vs Research — drives the separator between stacks. */
+  /** Debate / Research / Learn — drives separators between stacks. */
   group: SidebarRailAppGroup;
 }
 
-/** Short labels and hover blurbs keyed by destination href for the ten apps. */
+/** Short labels and hover blurbs keyed by destination href for the rail apps. */
 const RAIL_APP_META: Readonly<
   Record<string, { shortTitle: string; description: string }>
 > = {
@@ -113,7 +119,49 @@ const RAIL_APP_META: Readonly<
     shortTitle: "Topics",
     description: "Topic areas, statistics, and season overviews.",
   },
+  "/news": {
+    shortTitle: "Forums",
+    description: "Community forums and the news stream.",
+  },
+  "/lectures": {
+    shortTitle: "Lectures",
+    description: "Strategy, topics, and introductory lectures.",
+  },
+  [RAIL_JOURNAL_HOME_HREF]: {
+    shortTitle: "Journal",
+    description: "Essays and critiques from the Debate AI journal.",
+  },
+  [RAIL_DOCS_HOME_HREF]: {
+    shortTitle: "Docs",
+    description: "Product guides, debate basics, and help.",
+  },
 };
+
+/**
+ * Learn destinations on the half-collapsed rail: Forums and Lectures from the
+ * pinned Learning rows, AI Journal at `/journal` (footer / homepage label for
+ * the journal surface), and Docs at `/docs` (Learn to Debate / help hub).
+ */
+function learnRailLinks(): SidebarRailLink[] {
+  const forums = LEARNING_LINKS.find((link) => link.href === "/news")!;
+  const lectures = LEARNING_LINKS.find((link) => link.href === "/lectures")!;
+  return [
+    forums,
+    lectures,
+    {
+      href: RAIL_JOURNAL_HOME_HREF,
+      title: "AI Journal",
+      icon: Sparkles,
+      reloadDocument: true,
+    },
+    {
+      href: RAIL_DOCS_HOME_HREF,
+      title: "Learn to Debate",
+      icon: BookOpen,
+      reloadDocument: true,
+    },
+  ];
+}
 
 /** The rows under the sidebar tree's Debates node, in the same order. */
 function videoLinks(): SidebarRailLink[] {
@@ -125,6 +173,16 @@ function videoLinks(): SidebarRailLink[] {
     link(VIDEO_ROUNDS_LINK),
     ...VIDEOS_SECTION_DEBATE_LINKS,
   ];
+}
+
+function toRailApp(link: SidebarRailLink, group: SidebarRailAppGroup): SidebarRailApp {
+  const meta = RAIL_APP_META[link.href];
+  return {
+    ...link,
+    shortTitle: meta?.shortTitle ?? link.title,
+    description: meta?.description ?? link.title,
+    group,
+  };
 }
 
 /**
@@ -153,26 +211,20 @@ export function getSidebarRailSections(): SidebarRailSection[] {
 }
 
 /**
- * The ten Debate + Research apps for the half-collapsed icon rail, in the
- * same order the expanded tree lists them. Learn / fdocs destinations are
- * intentionally omitted.
+ * Debate, Research, and Learn apps for the half-collapsed icon rail, in the
+ * same order the expanded tree lists Debate + Research, then the Learn stack.
  */
 export function getSidebarRailApps(): SidebarRailApp[] {
   const research =
     SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools ?? [];
-  const debateCount = videoLinks().length;
-  return [...videoLinks(), ...research].map((link, index) => {
-    const meta = RAIL_APP_META[link.href];
-    return {
-      ...link,
-      shortTitle: meta?.shortTitle ?? link.title,
-      description: meta?.description ?? link.title,
-      group: (index < debateCount ? "debate" : "research") as SidebarRailAppGroup,
-    };
-  });
+  return [
+    ...videoLinks().map((link) => toRailApp(link, "debate")),
+    ...research.map((link) => toRailApp(link, "research")),
+    ...learnRailLinks().map((link) => toRailApp(link, "learn")),
+  ];
 }
 
-/** The ten apps split into Debate then Research stacks (for rail separators). */
+/** Debate, Research, then Learn stacks (for rail separators). */
 export function getSidebarRailAppGroups(): {
   id: SidebarRailAppGroup;
   apps: SidebarRailApp[];
@@ -181,6 +233,7 @@ export function getSidebarRailAppGroups(): {
   return [
     { id: "debate", apps: apps.filter((app) => app.group === "debate") },
     { id: "research", apps: apps.filter((app) => app.group === "research") },
+    { id: "learn", apps: apps.filter((app) => app.group === "learn") },
   ];
 }
 
@@ -209,6 +262,40 @@ function isLectureFormatsPath(pathname: string): boolean {
 }
 
 /**
+ * Whether a rail app should show as the current page. Learn destinations use
+ * prefix matching (with Formats `/lectures/…` and topic-starter `/docs/…`
+ * carved out); Debate + Research keep {@link isToolActive}.
+ */
+export function isSidebarRailAppActive(
+  app: SidebarRailApp,
+  pathname: string | null,
+  search: string | null = null,
+): boolean {
+  if (!pathname) return false;
+  if (app.group !== "learn") return isToolActive(app, pathname, search);
+
+  if (app.href === "/lectures") {
+    if (isLectureFormatsPath(pathname)) return false;
+    return pathname === "/lectures" || pathname.startsWith("/lectures/");
+  }
+  if (app.href === RAIL_JOURNAL_HOME_HREF) {
+    return (
+      pathname === RAIL_JOURNAL_HOME_HREF ||
+      pathname.startsWith(`${RAIL_JOURNAL_HOME_HREF}/`)
+    );
+  }
+  if (app.href === RAIL_DOCS_HOME_HREF) {
+    if (isTopicStarterDocsPath(pathname)) return false;
+    return (
+      pathname === RAIL_DOCS_HOME_HREF ||
+      pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`)
+    );
+  }
+  // Forums and any other Learn link: match href + aliases under the path.
+  return matchesLearningLink(pathname, app);
+}
+
+/**
  * The rail section holding `pathname`, or `null` when it is in none (the
  * editor, the flow workspace). Follows the sidebar tree's own matching, plus
  * Learning, which the tree handles inside `DocsNavTree`.
@@ -223,6 +310,8 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   const learning =
     pathname === RAIL_DOCS_HOME_HREF ||
     pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`) ||
+    pathname === RAIL_JOURNAL_HOME_HREF ||
+    pathname.startsWith(`${RAIL_JOURNAL_HOME_HREF}/`) ||
     ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link));
   if (learning) return LEARNING_SECTION_ID;
   return sidebarSectionForPath(pathname);

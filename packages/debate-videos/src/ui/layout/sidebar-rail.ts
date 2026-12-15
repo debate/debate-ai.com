@@ -3,11 +3,11 @@
  * sidebar, shared by the shell that draws it and the dock that floats beside it.
  *
  * The app's default chrome is a narrow labelled icon rail (`SidebarIconRail`)
- * of the ten Debate + Research apps. The rail's expand button flips it back
- * into the wide tree for the rest of the session; that choice lives in memory
- * (it is not written to localStorage — only the fully-hidden preference in
- * `sidebar-collapse.ts` is persisted). Editor / `/docs` routes keep a separate
- * secondary column beside the rail for fdocs / document panels.
+ * of the Debate, Research, and Learn apps. The rail's expand button flips it
+ * back into the wide tree for the rest of the session; that choice lives in
+ * memory (it is not written to localStorage — only the fully-hidden preference
+ * in `sidebar-collapse.ts` is persisted). Editor / `/docs` routes keep a
+ * separate secondary column beside the rail for fdocs / document panels.
  *
  * @module ui/layout/sidebar-rail
  */

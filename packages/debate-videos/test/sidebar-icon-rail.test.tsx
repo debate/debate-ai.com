@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview `SidebarIconRail` mounted: one labelled square link per main
- * Debate / Research app, hover preview tooltips with name + description, the
- * active app highlighted, and the expand control.
+ * Debate / Research / Learn app, hover preview tooltips with name + description,
+ * the active app highlighted, Lectures count badge, and the expand control.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,9 +29,29 @@ vi.mock("next/link", () => ({
     createElement("a", { href, className, ...rest }, children),
 }));
 
+vi.mock("../src/hooks/useVideoFeed", () => ({
+  useVideoMeta: () => ({
+    meta: null,
+    counts: {
+      total: 0,
+      rounds: 0,
+      lectures: 0,
+      lecturesOnly: 0,
+      topPicks: 0,
+      byStyle: {},
+      newTopPicks: 0,
+      newByStyle: {},
+    },
+    lectureCategories: [],
+    suggestions: { keywords: [], tournaments: [] },
+    isLoading: false,
+  }),
+}));
+
 import { SidebarIconRail } from "../src/components/navigation/sidebar-nav/SidebarIconRail";
 import { getSidebarRailApps } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
 import { SIDEBAR_RAIL_WIDTH } from "../src/ui/layout/sidebar-rail";
+import { formatCount } from "@debate-ai/rankings/src/format-count";
 
 let view: Mounted | null = null;
 
@@ -77,11 +97,11 @@ describe("SidebarIconRail footer", () => {
 });
 
 describe("SidebarIconRail", () => {
-  it("draws one labelled squircle link per main Debate + Research app", async () => {
+  it("draws one labelled squircle link per Debate + Research + Learn app", async () => {
     const container = await render();
     const links = [...container.querySelectorAll<HTMLAnchorElement>("nav[data-sidebar-rail] a[data-rail-squircle]")];
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(apps.map((app) => app.title));
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(14);
     for (const app of apps) {
       const link = appLink(container, app.title);
       expect(link.getAttribute("href")).toBe(app.href);
@@ -93,11 +113,23 @@ describe("SidebarIconRail", () => {
     }
   });
 
-  it("separates Debate and Research stacks", async () => {
+  it("separates Debate, Research, and Learn stacks", async () => {
     const container = await render();
     expect(container.querySelector('[data-rail-group="debate"]')).not.toBeNull();
     expect(container.querySelector('[data-rail-group="research"]')).not.toBeNull();
-    expect(container.querySelectorAll("[data-rail-separator]")).toHaveLength(1);
+    expect(container.querySelector('[data-rail-group="learn"]')).not.toBeNull();
+    expect(container.querySelectorAll("[data-rail-separator]")).toHaveLength(2);
+  });
+
+  it("lists Forums, Lectures, AI Journal and Learn to Debate in the Learn stack", async () => {
+    const container = await render();
+    const learn = container.querySelector('[data-rail-group="learn"]')!;
+    const hrefs = [...learn.querySelectorAll("a[data-rail-squircle]")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["/news", "/lectures", "/journal", "/docs"]);
+    expect(appLink(container, "Forums").getAttribute("href")).toBe("/news");
+    expect(appLink(container, "Lectures").getAttribute("href")).toBe("/lectures");
+    expect(appLink(container, "AI Journal").getAttribute("href")).toBe("/journal");
+    expect(appLink(container, "Learn to Debate").getAttribute("href")).toBe("/docs");
   });
 
   it("marks the active app with a left-edge pill", async () => {
@@ -108,14 +140,11 @@ describe("SidebarIconRail", () => {
     expect(activePill!.className).toContain("h-10");
   });
 
-  it("keeps Learn / fdocs destinations out of the main apps rail", async () => {
-    const container = await render();
-    const hrefs = [...container.querySelectorAll("nav[data-sidebar-rail] a")].map((a) =>
-      a.getAttribute("href"),
-    );
-    expect(hrefs).not.toContain("/news");
-    expect(hrefs).not.toContain("/lectures");
-    expect(hrefs).not.toContain("/docs");
+  it("shows the Lectures count badge when a library total is present", async () => {
+    const container = await render({ lectureCount: 3000 });
+    const badge = container.querySelector('[data-rail-app="/lectures"] [data-rail-count]');
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toBe(formatCount(3000));
   });
 
   it("is a desktop-only strip sized for Discord-like squircles", async () => {
@@ -145,6 +174,22 @@ describe("SidebarIconRail hover preview", () => {
     expect(tip.textContent).toContain(app.title);
     expect(tip.textContent).toContain(app.description);
   });
+
+  it("shows Learn app tooltips with name and description", async () => {
+    const container = await render();
+    const app = apps.find((entry) => entry.href === "/news")!;
+    const link = appLink(container, app.title);
+    await flush(() => {
+      link.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+      link.focus();
+    });
+    await flush(() => {
+      link.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+    });
+    const tip = await waitForTooltip(app.href);
+    expect(tip.textContent).toContain("Forums");
+    expect(tip.textContent).toContain(app.description);
+  });
 });
 
 describe("SidebarIconRail active app", () => {
@@ -166,6 +211,18 @@ describe("SidebarIconRail active app", () => {
     nav.pathname = "/reason-editor";
     const container = await render();
     expect(appLink(container, "My Outlines").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("highlights Learn apps on their routes", async () => {
+    nav.pathname = "/lectures";
+    let container = await render();
+    expect(appLink(container, "Lectures").getAttribute("aria-current")).toBe("page");
+    await view?.unmount();
+    view = null;
+
+    nav.pathname = "/journal/critiques";
+    container = await render();
+    expect(appLink(container, "AI Journal").getAttribute("aria-current")).toBe("page");
   });
 });
 
