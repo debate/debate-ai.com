@@ -55,7 +55,7 @@
     "framer-motion": "^15.0.1",
     "grab-url": "^3.0.11",
     "katex": "0.19.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.92.0",
     "next-themes": "^0.4.6",
     "qwksearch-api-client": "^1.0.326",
     "react-reason-editor": "^1.0.318",
@@ -77,8 +77,8 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "31.0.1",

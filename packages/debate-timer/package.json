@@ -42,7 +42,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "grab-url": "^3.0.11",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.92.0",
     "radix-ui": "^1.8.4",
     "tailwind-merge": "^3.7.3"
   },
@@ -51,8 +51,8 @@
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.0.2",

@@ -73,7 +73,7 @@
     "drizzle-orm": "^0.45.4",
     "extract-youtube": "^1.0.614",
     "grab-url": "^3.0.11",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.92.0",
     "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
@@ -83,8 +83,8 @@
   },
   "devDependencies": {
     "@libsql/client": "^0.18.0",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
