@@ -36,8 +36,8 @@
     "coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "31.0.1",
@@ -50,7 +50,7 @@
     "@radix-ui/react-slot": "1.5.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.92.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3"
   },

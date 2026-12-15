@@ -44,8 +44,8 @@
     "@debate-ai/research-evidence": "workspace:*",
     "@debate-ai/team-collaboration": "workspace:*",
     "framer-motion": "^15.0.1",
-    "lucide-react": "^1.89.0",
-    "react-resizable-panels": "^4.27.2",
+    "lucide-react": "^1.92.0",
+    "react-resizable-panels": "^4.27.3",
     "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
@@ -54,8 +54,8 @@
     "next": ">=15"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "next": "16.5.1",

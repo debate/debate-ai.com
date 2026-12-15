@@ -523,7 +523,7 @@
     "grab-url": "^3.0.11",
     "katex": "0.19.1",
     "linkedom": "^0.18.15",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.92.0",
     "recharts": "3.11.3",
     "tailwind-merge": "^3.7.3"
   },
@@ -533,7 +533,7 @@
     "next": ">=15"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "next": "16.5.1",
     "typescript": "^7.0.2",
