@@ -8,7 +8,7 @@ has no untitled or stale rows left, answer the search with one `LIKE` read over 
 
 ## In Progress
 
-- [ ] **Let SQL do the whole Tool data match on titled rows** (branch `claude/gifted-babbage-ke5thp`, started 2026-12-15)
+- [ ] **Let SQL do the whole Tool data match on titled rows** (branch `claude/gifted-babbage-ke5thp`, PR #2989, started 2026-12-15)
       - Goal: a search on an account whose listable tool records all carry a current stored title reads only the
         rows whose `title` holds the query's SQL-matchable words, instead of the newest 2000 rows' JSON first.
       - Scope: `searchOwnToolRecords` runs the title backfill before its first read whenever the query has a
@@ -25,7 +25,7 @@ has no untitled or stale rows left, answer the search with one `LIKE` read over 
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap.
       - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2496 files / 32311 tests passed, 0 failed;
             `bun run build` 4/4; focused suites 30/30, 14/14, 53/53.
-      - [ ] PR review.
+      - [ ] PR review (PR #2989).
 
 ## Completed
 
