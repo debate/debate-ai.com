@@ -10,7 +10,7 @@ title builders (Known gap "a collection whose records have no title field and no
 
 ## In Progress
 
-- [ ] **Title logged judge, opponent and own rounds by the round** (branch `claude/gifted-babbage-745gpx`, started 2026-12-15)
+- [ ] **Title logged judge, opponent and own rounds by the round** (branch `claude/gifted-babbage-745gpx`, PR #3013, started 2026-12-15)
       - Goal: "Jane Doe · Glenbrooks · 2026-11-14 · Aff win", "Westlake AB · Glenbrooks · 2026-11-14 · Neg · Loss"
         and "Glenbrooks · 2026-11-14 · Aff · Win · vs Lexington CD" instead of "Glenbrooks" three times.
       - Scope: `RECORD_TITLE_BUILDERS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` for
@@ -26,7 +26,7 @@ title builders (Known gap "a collection whose records have no title field and no
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 2).
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32427 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR.
+      - [ ] PR review (PR #3013).
 
 ## Completed
 
