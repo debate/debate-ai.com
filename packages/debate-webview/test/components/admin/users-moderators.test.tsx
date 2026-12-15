@@ -2,7 +2,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ModeratorsPanel } from "../../../src/components/admin/users/ModeratorsPanel";
-import { UsersTable } from "../../../src/components/admin/users/UsersTable";
+import {
+  USER_COLUMN_WIDTH_CLASS,
+  UsersTable,
+} from "../../../src/components/admin/users/UsersTable";
 import {
   bodyText,
   button,
@@ -125,6 +128,30 @@ describe("UsersTable", () => {
     mount(<UsersTable />);
     await flush();
     expect(bodyText()).toContain("—");
+  });
+
+  it("limits the User column width so name and email can ellipsize", async () => {
+    const longName = "Alexandria Extremely-Long-Hyphenated-Surname";
+    const longEmail = "alexandria.extremely.long.hyphenated.surname@example.com";
+    mockFetch([
+      {
+        match: "/api/admin/users?",
+        respond: usersBody([user({ name: longName, email: longEmail })]),
+      },
+    ]);
+    mount(<UsersTable />);
+    await flush();
+
+    const header = document.querySelector("thead th");
+    const cell = document.querySelector("tbody td");
+    expect(header?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(USER_COLUMN_WIDTH_CLASS.split(/\s+/)),
+    );
+    expect(cell?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([...USER_COLUMN_WIDTH_CLASS.split(/\s+/), "overflow-hidden"]),
+    );
+    expect(cell?.querySelectorAll(".truncate").length).toBeGreaterThanOrEqual(2);
+    expect(cell?.querySelector("[title]")?.getAttribute("title")).toBe(`${longName}\n${longEmail}`);
   });
 
   it("toggles sort direction, filters anonymous and pages", async () => {
