@@ -129,7 +129,7 @@ export function renderSchemaDoc(tables, previousMarkdown, { skipTables = [] } = 
     "`packages/debate-tournaments/scripts/sync-upstream.mjs` and gitignored. Do not edit that SQL by hand; change the",
     "converter (`scripts/lib/schema-rules.mjs` holds the corrections) or upstream. Databases that ran an",
     "earlier 0001 are brought up to date by the generated `*_tabroom_schema_upgrade.sql` migrations.",
-    `Upstream's ${skipTables.map((t) => `\`${t}\``).join(", ")} tables are skipped. Demo data: \`bun run db:seed:tournaments\`.`,
+    `Upstream's ${skipTables.map((t) => `\`${t}\``).join(", ")} tables are skipped. Demo data: \`migrations/demo_tournament.sql\` (via \`db:migrate:d1\`).`,
     "",
     "This page is generated too, by `scripts/lib/schema-doc.mjs` on every sync. Types, constraints and",
     "indexes come from the schema; table descriptions and column purposes are carried over from this",

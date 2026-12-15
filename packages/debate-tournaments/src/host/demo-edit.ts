@@ -7,7 +7,7 @@
  * Every write is scoped to {@link DEMO_TOURN_ID}: a row is looked up through
  * its tournament first and the update is refused unless it belongs to the
  * demo, so these routes can never reach a hosted tournament or Tabroom data.
- * `POST /host/demo/reset` re-applies `seed/demo.sql`, undoing every edit.
+ * `POST /host/demo/reset` re-applies `migrations/demo_tournament.sql`, undoing every edit.
  */
 
 import type { Kysely } from "kysely";
