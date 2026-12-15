@@ -16,6 +16,7 @@
 import {
   getTrustedClientIp,
   isCloudflareIp,
+  normalizeClientIp,
   readVisitorLocation,
   type VisitorLocation,
 } from "@debate-ai/webview/lib/location";
@@ -36,6 +37,22 @@ function asGuestLocation(location: VisitorLocation | GuestWatchLocation): GuestW
   };
 }
 
+/**
+ * Prefer the Worker ALS snapshot, then proxy headers the app already trusts
+ * (`CF-Connecting-IP`, then True-Client-IP / X-Real-IP / XFF). Always normalize
+ * so IPv4-mapped / cased IPv6 variants hash to one guest.
+ */
+function resolveGuestIp(
+  visitor: VisitorRequestMeta | undefined,
+  request: Request,
+): string | null {
+  const raw = visitor?.ip ?? getTrustedClientIp(request);
+  if (!raw) return null;
+  // getTrustedClientIp already normalizes; ALS may still carry a legacy raw
+  // value, so normalize again before hashing.
+  return normalizeClientIp(raw);
+}
+
 export interface GuestWatchIdentity {
   /** Trusted client address, or null when nothing safe to hash. */
   ip: string | null;
@@ -54,7 +71,7 @@ export function resolveGuestWatchIdentity(
   request: Request,
 ): GuestWatchIdentity {
   const fromWorkerSnapshot = Boolean(visitor);
-  const ip = visitor?.ip ?? getTrustedClientIp(request);
+  const ip = resolveGuestIp(visitor, request);
 
   // Reconstructed requests that only expose a CF anycast connecting-IP are the
   // colo-hop failure mode — do not invent a guest from that address.

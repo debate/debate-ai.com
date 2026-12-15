@@ -26,5 +26,6 @@ export {
   hasEmbeddedDock,
   hostsOwnSidebarDock,
   isGenericToolSidebarRoute,
+  isVideoLibraryPath,
   ownsItsLayout,
 } from "@debate-ai/videos"

@@ -65,6 +65,36 @@ export function isLikelyIp(value: string): boolean {
   return value.includes(":") && /^[0-9a-fA-F:]+(%[0-9A-Za-z]+)?$/.test(value);
 }
 
+/**
+ * Canonical form for hashing / ranking so the same visitor does not split
+ * across case, bracket, zone-id, or IPv4-mapped IPv6 variants.
+ *
+ * Does not apply trust filters (private / Cloudflare) — callers decide which
+ * addresses are acceptable. Returns `null` when the string is not an IP.
+ */
+export function normalizeClientIp(ip: string): string | null {
+  let value = ip.trim();
+  if (!value) return null;
+
+  // `[2001:db8::1]` style literals from some proxies.
+  if (value.startsWith("[")) {
+    const end = value.indexOf("]");
+    if (end > 1) value = value.slice(1, end);
+  }
+
+  // Zone id (fe80::1%eth0) is host-local; drop before hashing.
+  const zone = value.indexOf("%");
+  if (zone !== -1) value = value.slice(0, zone);
+
+  // IPv4-mapped IPv6 → plain IPv4 so dual-stack peers share one guest hash.
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(value);
+  if (mapped) value = mapped[1]!;
+
+  if (value.includes(":")) value = value.toLowerCase();
+
+  return isLikelyIp(value) ? value : null;
+}
+
 function isPrivateOrLocalIp(ip: string): boolean {
   if (ip.includes(".")) {
     const n = ip4(ip);
@@ -107,22 +137,22 @@ export function isCloudflareIp(ip: string): boolean {
  * not make every guest hash to the edge colo.
  */
 export function getTrustedClientIp(request: Request): string | null {
-  const connecting = request.headers.get("cf-connecting-ip")?.trim();
-  if (connecting && isLikelyIp(connecting)) return connecting;
+  const connecting = normalizeClientIp(request.headers.get("cf-connecting-ip") ?? "");
+  // CF-Connecting-IP wins unconditionally when present — including Cloudflare
+  // WARP clients whose address is in a CF range.
+  if (connecting) return connecting;
 
-  const trueClient = request.headers.get("true-client-ip")?.trim();
-  if (trueClient && isLikelyIp(trueClient) && !isPrivateOrLocalIp(trueClient)) return trueClient;
+  const trueClient = normalizeClientIp(request.headers.get("true-client-ip") ?? "");
+  if (trueClient && !isPrivateOrLocalIp(trueClient)) return trueClient;
 
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp && isLikelyIp(realIp) && !isPrivateOrLocalIp(realIp) && !isCloudflareIp(realIp)) {
-    return realIp;
-  }
+  const realIp = normalizeClientIp(request.headers.get("x-real-ip") ?? "");
+  if (realIp && !isPrivateOrLocalIp(realIp) && !isCloudflareIp(realIp)) return realIp;
 
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     for (const part of forwarded.split(",")) {
-      const ip = part.trim();
-      if (!isLikelyIp(ip) || isPrivateOrLocalIp(ip) || isCloudflareIp(ip)) continue;
+      const ip = normalizeClientIp(part);
+      if (!ip || isPrivateOrLocalIp(ip) || isCloudflareIp(ip)) continue;
       return ip;
     }
   }

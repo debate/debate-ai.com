@@ -64,7 +64,6 @@ import { EmptyState } from "../../../ui/panels/panel-shell";
 import {
   AuroraBackdrop,
   cardHueShift,
-  CountUp,
   Marquee,
   Reveal,
   SpotlightCard,
@@ -104,8 +103,6 @@ import {
   CARDS_VISION,
 } from "./cards-vision";
 import {
-  emptyDownloadCounts,
-  fetchDownloadCounts,
   recordDownloadClick,
   type DownloadTarget,
 } from "../../analytics/amplitude/download-clicks";
@@ -328,44 +325,16 @@ function StoreBadgeFrame({ children }: { children: ReactNode }) {
  * two even rows and every cell is the same size.
  */
 const DOWNLOAD_CELL_CLASS =
-  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center gap-1";
-
-/** Unique-IP download counter under a store badge; hidden until the first visitor. */
-function UniqueDownloadCount({ count, target }: { count: number; target: DownloadTarget }) {
-  if (count <= 0) return null;
-  const label = `${count.toLocaleString()} unique download${count === 1 ? "" : "s"}`;
-  return (
-    <span
-      className="text-[10px] tabular-nums text-muted-foreground"
-      data-testid={`download-count-${target}`}
-      title={label}
-      aria-label={label}
-    >
-      <CountUp value={count} /> unique
-    </span>
-  );
-}
+  "flex min-w-0 max-w-44 basis-[calc((100%-1.5rem)/3)] flex-col items-center";
 
 /**
- * Loads unique-IP download counters and records clicks for the six store cells.
- * Amplitude only receives "Download Clicked" when the Worker inserts a new row.
+ * Records clicks for the store cells. Amplitude only receives "Download Clicked"
+ * when the Worker inserts a new unique-IP row — counters are not shown in the UI.
  */
-function useDownloadCounters() {
-  const [counts, setCounts] = useState(emptyDownloadCounts);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchDownloadCounts(controller.signal).then(setCounts);
-    return () => controller.abort();
-  }, []);
-
-  const track = (target: DownloadTarget) => {
-    void recordDownloadClick(target).then((result) => {
-      setCounts(result.counts);
-    });
+function useDownloadClickTracker() {
+  return (target: DownloadTarget) => {
+    void recordDownloadClick(target);
   };
-
-  return { counts, track };
 }
 
 /** Fires `onDownload` when a click lands on (or inside) an `<a>` without blocking navigation. */
@@ -387,13 +356,7 @@ function onDownloadAnchorClick(
  * not the tooltip is open. Touch devices never open Radix tooltips from a tap,
  * so a tap simply follows the link to the Chrome Web Store.
  */
-function ChromeExtensionCell({
-  count,
-  onDownload,
-}: {
-  count: number;
-  onDownload: () => void;
-}) {
+function ChromeExtensionCell({ onDownload }: { onDownload: () => void }) {
   const descriptionId = useId();
   const cellRef = useRef<HTMLDivElement>(null);
 
@@ -413,7 +376,7 @@ function ChromeExtensionCell({
       <TooltipTrigger asChild>
         <div
           ref={cellRef}
-          className={DOWNLOAD_CELL_CLASS}
+          className="mx-auto flex w-full max-w-44 flex-col items-center"
           data-testid="extension-download"
           aria-describedby={descriptionId}
           onClick={(event) => onDownloadAnchorClick(event, onDownload)}
@@ -429,7 +392,6 @@ function ChromeExtensionCell({
           <ul id={descriptionId} className="sr-only" data-testid="extension-features">
             {features}
           </ul>
-          <UniqueDownloadCount count={count} target="chrome-extension" />
         </div>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6} className="max-w-xs text-left" data-testid="extension-tooltip">
@@ -440,7 +402,7 @@ function ChromeExtensionCell({
 }
 
 /** Google Play, as a cell of the same size as the desktop and iOS cells. */
-function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () => void }) {
+function GooglePlayCell({ onDownload }: { onDownload: () => void }) {
   return (
     <div
       className={DOWNLOAD_CELL_CLASS}
@@ -450,7 +412,6 @@ function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () =
       <StoreBadgeFrame>
         <DownloadAppButton platform="android" appId="com.debate.ai" autoHighlight />
       </StoreBadgeFrame>
-      <UniqueDownloadCount count={count} target="android" />
     </div>
   );
 }
@@ -469,11 +430,9 @@ function GooglePlayCell({ count, onDownload }: { count: number; onDownload: () =
  */
 function DesktopDownloadCell({
   platform,
-  count,
   onDownload,
 }: {
   platform: DesktopPlatform;
-  count: number;
   onDownload: () => void;
 }) {
   const [primary] = platform.installers;
@@ -502,7 +461,6 @@ function DesktopDownloadCell({
             autoHighlight
           />
         </StoreBadgeFrame>
-        <UniqueDownloadCount count={count} target={platform.id} />
       </div>
       {isIos ? (
         <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
@@ -547,21 +505,28 @@ function DesktopDownloadCell({
   );
 }
 
-/** The six store badges under the homepage slogan, with unique-IP download counters. */
+/** Chrome Web Store under the slogan (feature tooltip stays with the extension). */
+function ChromeExtensionDownload() {
+  const track = useDownloadClickTracker();
+  return <ChromeExtensionCell onDownload={() => track("chrome-extension")} />;
+}
+
+/**
+ * Native installers + Google Play under the git badge row — Windows, macOS,
+ * Linux, iOS, and Android. Chrome stays above with the slogan / feature copy.
+ */
 function NativeDownloadsRow() {
-  const { counts, track } = useDownloadCounters();
+  const track = useDownloadClickTracker();
   return (
-    <div className="flex w-full flex-wrap items-start justify-center gap-3 lg:justify-start" data-testid="desktop-downloads">
-      <ChromeExtensionCell count={counts["chrome-extension"]} onDownload={() => track("chrome-extension")} />
+    <div className="flex w-full flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
       {DESKTOP_DOWNLOADS.map((platform) => (
         <DesktopDownloadCell
           key={platform.id}
           platform={platform}
-          count={counts[platform.id]}
           onDownload={() => track(platform.id)}
         />
       ))}
-      <GooglePlayCell count={counts.android} onDownload={() => track("android")} />
+      <GooglePlayCell onDownload={() => track("android")} />
     </div>
   );
 }
@@ -964,8 +929,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
           ) : null}
 
-          {/* Slogan above the video (never beside or below). Downloads stay under
-              the slogan; badges stay under the video. */}
+          {/* Slogan above the video (never beside or below). Chrome Web Store stays
+              under the slogan; git badges stay under the video; native downloads
+              (Windows / macOS / Linux / iOS / Google Play) sit under the badges. */}
           <div className="mt-4 flex flex-col items-center gap-8 lg:mt-8" data-testid="hero-layout">
           <div className="min-w-0 w-full text-center" data-testid="hero-copy">
 
@@ -978,20 +944,14 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </h1>
           </Reveal>
 
-          {/* Under the slogan: the six store buttons (Chrome Web Store, Microsoft, Mac App Store, Linux, App Store, Google Play) in equal cells. Desktop badges come from the same library as the store
-              badges, pointed at the direct installers rather than the stores the macOS
-              and Windows artwork names. */}
+          {/* Under the slogan: Chrome Web Store (feature tooltip / copy stays here). */}
           <Reveal delay={120}>
-            <div
-              id="downloads"
-              className="mx-auto mt-6 flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4"
-              data-testid="native-downloads"
-            >
-              <NativeDownloadsRow />
+            <div className="mx-auto mt-6 flex w-full max-w-2xl flex-col items-center">
+              <ChromeExtensionDownload />
             </div>
           </Reveal>
 
-          {/* Short-domain only (`d.ebate.app`): below the store download buttons.
+          {/* Short-domain only (`d.ebate.app`): below the Chrome Web Store button.
               Hidden on debate-ai.com via BetaDevelopmentBadge's host gate. */}
           <BetaDevelopmentBadge />
 
@@ -1020,6 +980,17 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
                   ))}
                 </div>
               </Reveal>
+
+              {/* Under the git badges: native installers + Google Play. */}
+              <Reveal delay={380}>
+                <div
+                  id="downloads"
+                  className="mx-auto flex w-full max-w-2xl scroll-mt-20 flex-col items-center gap-4"
+                  data-testid="native-downloads"
+                >
+                  <NativeDownloadsRow />
+                </div>
+              </Reveal>
             </div>
           </div>
           </div>
@@ -1046,73 +1017,43 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         </section>
       ) : null}
 
-      {/* Marketing Features section: Untitled UI–style alternating list with
-          rounded preview frames, not a dense 4-up SpotlightCard grid. */}
+      {/* Workspaces: LEARN / CARDS / FIAT / REASON as one compact icon row
+          (2×2 on small screens, 4-up on large). */}
       <section
         id="showcase"
-        aria-labelledby="showcase-heading"
+        aria-label="Workspaces"
         className="mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 lg:px-8"
         data-testid="features-showcase"
       >
-        <Reveal>
-          <header className="mx-auto mb-16 max-w-xl text-center lg:mx-0 lg:text-left">
-            <h2
-              id="showcase-heading"
-              className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-            >
-              Workspaces
-            </h2>
-            <p className="mt-3 text-base leading-relaxed text-pretty text-muted-foreground">
-              LEARN, CARDS, FIAT, and REASON — the four product surfaces that make
-              up Debate AI.
-            </p>
-          </header>
-        </Reveal>
-
-        <div className="flex flex-col gap-20" data-testid="features-showcase-list">
-          {README_SHOWCASE.map((workspace, index) => {
-            const reverse = index % 2 === 1;
-            return (
-              <Reveal key={workspace.name} delay={(index % 2) * 80}>
-                <article
-                  className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"
+        <div
+          className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+          data-testid="features-showcase-list"
+        >
+          {README_SHOWCASE.map((workspace, index) => (
+            <Reveal key={workspace.name} delay={index * 70}>
+              <SpotlightCard className="h-full" hueShift={cardHueShift(index, hueOffset)}>
+                <a
+                  href={workspace.href}
+                  className="group/workspace flex h-full flex-col items-center p-5 text-center"
                   data-testid={`showcase-block-${workspace.name.toLowerCase()}`}
                 >
-                  <div className={cn("min-w-0", reverse && "lg:order-2")}>
-                    <h3 className="text-xl font-semibold tracking-tight text-foreground">
-                      <a
-                        href={workspace.href}
-                        className="transition-colors hover:text-[var(--da-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <span aria-hidden="true">{workspace.emoji} </span>
-                        {workspace.name}
-                      </a>
-                    </h3>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-                      {workspace.expansion}
-                    </p>
-                  </div>
-
-                  <a
-                    href={workspace.href}
-                    aria-label={`Open ${workspace.name}: ${workspace.expansion}`}
-                    className={cn(
-                      "group/preview relative block min-w-0 overflow-hidden rounded-[20px] bg-muted/40 ring-1 ring-border/70 transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:ring-border",
-                      reverse && "lg:order-1",
-                    )}
-                  >
-                    <img
-                      src={workspace.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[4/3] w-full object-contain p-6 transition-transform duration-500 ease-out group-hover/preview:scale-[1.02] sm:p-8"
-                    />
-                  </a>
-                </article>
-              </Reveal>
-            );
-          })}
+                  <img
+                    src={workspace.image}
+                    alt={`${workspace.name} — ${workspace.expansion}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="mb-4 aspect-square w-full max-w-[160px] object-contain"
+                  />
+                  <span className="text-sm font-semibold text-foreground transition-colors group-hover/workspace:text-[var(--da-card-accent,var(--da-accent))]">
+                    {workspace.emoji} {workspace.name}
+                  </span>
+                  <span className="mt-1 text-[11px] leading-snug text-pretty text-muted-foreground">
+                    {workspace.expansion}
+                  </span>
+                </a>
+              </SpotlightCard>
+            </Reveal>
+          ))}
         </div>
       </section>
 

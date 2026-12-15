@@ -20,6 +20,9 @@
  * column and that one now hold the same things, at the same widths, and the
  * sidebar does not change shape when you cross into one of these pages.
  *
+ * By default the chrome is the half-collapsed labelled icon rail (same as
+ * `AppSidebarShell`); expanding it reveals this full library tree.
+ *
  * The `md:hidden` block below it is the other half of the same problem. The
  * `<aside>` is `md+` only, and `hasEmbeddedDock` reports every `/videos` path
  * as already carrying a sidebar-hosted dock — which keeps `CategoryDock`'s
@@ -31,13 +34,20 @@
  */
 
 import type React from "react"
+import { ChevronsLeft } from "lucide-react"
 
 import { QuickLinksGrid } from "../components/navigation/category-gallery/QuickLinksGrid"
 import { DocsNavTree } from "../components/navigation/sidebar-nav/DocsNavTree"
+import { SidebarIconRail } from "../components/navigation/sidebar-nav/SidebarIconRail"
 import { ToolNavTree } from "../components/navigation/sidebar-nav/ToolNavTree"
 import { VideoSidebarTree } from "../components/navigation/sidebar-nav/VideoSidebarTree"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
+import { setSidebarCollapsed } from "../ui/layout/sidebar-collapse"
+import {
+  setSidebarRailExpanded,
+  useSidebarRailExpanded,
+} from "../ui/layout/sidebar-rail"
 
 export interface LecturesSidebarShellProps {
   /** App-owned navigation dock, rendered at the top of the column. */
@@ -62,6 +72,14 @@ export function LecturesSidebarShell({
   activeId,
   children,
 }: LecturesSidebarShellProps) {
+  const railExpanded = useSidebarRailExpanded()
+  const showRail = !railExpanded
+
+  const expandRail = () => {
+    setSidebarRailExpanded(true)
+    setSidebarCollapsed(false)
+  }
+
   return (
     // Same resizable column as the grid view's (`ResizableSidebarLayout`): the
     // dock arrives already sized to it, so it cannot reach across the border
@@ -69,10 +87,22 @@ export function LecturesSidebarShell({
     <ResizableSidebarLayout
       appChrome
       className="bg-background"
+      autoCollapse={showRail}
+      rail={showRail ? <SidebarIconRail onExpand={expandRail} footer={accountSlot} /> : null}
       footer={accountSlot}
       sidebar={
         <>
           {dockSlot}
+          {railExpanded ? (
+            <button
+              type="button"
+              onClick={() => setSidebarRailExpanded(false)}
+              className="flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <ChevronsLeft className="size-4 shrink-0" aria-hidden="true" />
+              Collapse to icons
+            </button>
+          ) : null}
 
           <VideoSidebarTree
             counts={counts}

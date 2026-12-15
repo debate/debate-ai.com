@@ -6,7 +6,9 @@ vi.mock("@debate-ai/videos", async () =>
   import("../../../../debate-videos/src/components/navigation/sidebar-nav/sidebar-routes"),
 )
 
-const { suppressesFloatingDesktopDock } = await import("../../../src/lib/nav/floating-dock")
+const { showsAppIconRailChrome, suppressesFloatingDesktopDock } = await import(
+  "../../../src/lib/nav/floating-dock",
+)
 
 describe("suppressesFloatingDesktopDock", () => {
   it.each([
@@ -36,6 +38,11 @@ describe("suppressesFloatingDesktopDock", () => {
     expect(suppressesFloatingDesktopDock("/debate", true)).toBe(false)
   })
 
+  it("hides the floating dock whenever the labelled icon rail is visible", () => {
+    expect(suppressesFloatingDesktopDock("/debate", false, true)).toBe(true)
+    expect(suppressesFloatingDesktopDock("/research", true, true)).toBe(true)
+  })
+
   it("keeps hiding it where the page's own sidebar hosts the dock", () => {
     expect(suppressesFloatingDesktopDock("/doc", true)).toBe(true)
     expect(suppressesFloatingDesktopDock("/research/docs", true)).toBe(true)
@@ -43,5 +50,19 @@ describe("suppressesFloatingDesktopDock", () => {
 
   it("does not treat the help docs as the editor", () => {
     expect(suppressesFloatingDesktopDock("/docs", true)).toBe(false)
+  })
+})
+
+describe("showsAppIconRailChrome", () => {
+  it.each(["/research", "/videos/rounds", "/debate", "/docs/features", "/reason-editor"])(
+    "is true on %s",
+    (path) => {
+      expect(showsAppIconRailChrome(path)).toBe(true)
+    },
+  )
+
+  it("is false off the sidebar chrome", () => {
+    expect(showsAppIconRailChrome("/login")).toBe(false)
+    expect(showsAppIconRailChrome(null)).toBe(false)
   })
 })
