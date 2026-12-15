@@ -442,10 +442,13 @@ the app's `lib/saved-data/__tests__/saved-recent-work.test.ts`.
 Known gaps:
 
 - Tool data search titles the newest 2000 tool records in memory (titles come
-  from JSON). Older records are reached by a second, SQL-narrowed read, so one
-  is found only when every search word is written in the record itself (or in
-  its tool's label); a word only a title builder adds — a count, a `4-2`
-  record, "more" — finds the newest 2000 alone, and a search whose every
+  from JSON). Older records are reached by a second, SQL-narrowed read on the
+  stored `saved_tool_records.title` (written on every sync and restore), so a
+  word only a title builder adds — a count, a `4-2` record, "more" — finds them
+  too. Rows synced before that column have no stored title until their tool
+  next writes them (no backfill), and fall back to words written in the record
+  itself; a non-ASCII word (`café`, `·`) never narrows the read; a stored title
+  can lag a title-builder change until the next sync; and a search whose every
   word is in some tool's label never reaches older records. It has no empty-box
   list and isn't merged into Saved work's ranking.
 - The homepage strip and the palette's empty-box list only merge the four
