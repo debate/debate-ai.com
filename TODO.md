@@ -1,32 +1,34 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, title Review Queue records by card and status)
+# Account data & tool integration (scheduled run, 2026-12-15, title Card Score History records)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every Review Queue record
-(`peerReviews`, a card's peer review) "Review Queue · <card id>", since a `CardReview` has no title field. This run
-gives that collection its own title builder (Known gap "a collection whose records have no title field and no
-builder" in `dev-docs/database/app-schema.md`). (Tracker sync: #3014 merged.)
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every Card Score History record
+(`cardScoreHistory`, one scoring of a contributor's card) "Card Score History · <id>", since a
+`CardScoreHistoryEntry` has no title field. This run gives that collection its own title builder (Known gap "a
+collection whose records have no title field and no builder" in `dev-docs/database/app-schema.md`).
+(Tracker sync: #3015 merged.)
 
 ## In Progress
 
-- [ ] **Title Review Queue records by card, status, author and comment count** (branch `claude/gifted-babbage-6ei10g`, PR #3015, started 2026-12-15)
-      - Goal: "card-12 · Changes requested · by alice · 2 comments" (the Review Queue's own header for each review)
-        instead of "Review Queue · card-12", so "changes requested" in Ctrl/Cmd-K finds every card waiting on a fix.
-      - Scope: `RECORD_TITLE_BUILDERS.peerReviews` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-        with a copy of the panel's status labels; `TOOL_RECORD_TITLE_VERSION` 3 → 4 so stored titles are rewritten
-        by the search backfill.
-      - Non-goals: a link that opens one review (the Review Queue has no per-card URL); titles for Card Score
-        History, judge awards and other untitled collections.
-      - [x] Acceptance: a blank `cardId` falls through to `<label> · <id>`; an unknown (or prototype-named) status
-            and a blank author are left out; a non-list `comments` leaves the count out.
+- [ ] **Title Card Score History records by contributor, card, score and day** (branch `claude/gifted-babbage-1lvz5c`, PR pending, started 2026-12-15)
+      - Goal: "alice · card-12 · 72/100 · 2026-12-15" (the Card Scoring trend's own point label and caption)
+        instead of "Card Score History · csh-1", so "alice" or "card-12" in Ctrl/Cmd-K finds each scoring.
+      - Scope: `RECORD_TITLE_BUILDERS.cardScoreHistory` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`;
+        day is the UTC calendar day of the ISO `scoredAt`; `TOOL_RECORD_TITLE_VERSION` 4 → 5 so stored titles are
+        rewritten by the search backfill.
+      - Non-goals: a link that opens one scoring (Card Scoring has no per-entry URL); titles for judge awards and
+        other untitled collections.
+      - [x] Acceptance: a blank `cardId` falls through to `<label> · <id>`; a blank contributor, a score that isn't
+            a finite number in 0–100, and an unreadable or out-of-range `scoredAt` are left out.
       - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
-      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 4).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32429 passed,
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 5).
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32430 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3015).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Title Review Queue records by card, status, author and comment count** (PR #3015, merged 2026-12-15)
 - [x] **Title pasted-speech verdicts by judge, day and speech count** (PR #3014, merged 2026-12-15)
 - [x] **Title logged judge, opponent and own rounds by the round** (PR #3013, merged 2026-12-15)
 - [x] **Open four more saved tool records on their Teamwork tab** (PR #3012, merged 2026-12-15)
@@ -52,9 +54,8 @@ builder" in `dev-docs/database/app-schema.md`). (Tracker sync: #3014 merged.)
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
-- **Title Card Score History records** (`cardScoreHistory` `{ cardId, contributorId, overallScore, scoredAt }`)
-  as "<contributor> · <card> · <score> · <day>" — the next untitled collection after the Review Queue; same
-  builder pattern, another title-version bump.
+- **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
+  `<label> · <id>` (e.g. judge awards) and give the next one a builder; same pattern, another title-version bump.
 
 # Ideas for New Contributors
 
