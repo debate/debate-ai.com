@@ -25,7 +25,9 @@ tool's page" in `dev-docs/database/app-schema.md`). (Tracker sync: #3011 merged.
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (tab list, Known gap — also drops the
             stale "video favorites … listed by id" clause, since those are titled by PRs #2955–#2962).
       - [x] Verification: `bun run typecheck` exit 0 (36/36).
-      - [ ] Verification: `bun run coverage`, `bun run build`.
+      - [x] Verification: `bun run build` exit 0 (4/4). `bun run coverage` run 1: one failure from this change
+            (`tool-record-catalog.test.ts` pinned the old `/research` href) — fixed. Run 2: 32423 passed, 1 failure in
+            unrelated `docs-voice-reader.test.tsx` (timing under full-suite load; passed in run 1 and 3/3 alone).
       - [ ] PR review.
 
 ## Completed
