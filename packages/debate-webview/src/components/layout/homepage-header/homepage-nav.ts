@@ -248,7 +248,7 @@ const ABOUT_LINKS: readonly HomepageNavLink[] = [
   {
     href: "/about",
     title: "About Debate AI",
-    description: "Who builds the product and why it is open source.",
+    description: "Purpose, mission, values, and why it is open source.",
     icon: Sparkles,
   },
   {
