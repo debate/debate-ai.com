@@ -73,7 +73,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
     expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
-    // Prep Tools (including former Coaching) ride with Research; Topics too.
+    // Teamwork (including former Coaching) ride with Research; Topics too.
     expect(sidebarSectionForPath("/coaching")).toBe("research");
     expect(sidebarSectionForPath("/topics")).toBe("research");
     expect(sidebarSectionForPath("/practice/statistics")).toBe("research");
@@ -86,7 +86,7 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/rank")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/rank/VCX")).toBe(VIDEOS_SECTION_ID);
     // Prediction Markets left the Debates tree; the standalone page aliases
-    // Prep Tools aliases under Research.
+    // Teamwork aliases under Research.
     expect(sidebarSectionForPath("/practice/predictions")).toBe("research");
     expect(sidebarSectionForPath("/tournament")).toBe(VIDEOS_SECTION_ID);
     expect(sidebarSectionForPath("/practice/rules")).toBeNull();
