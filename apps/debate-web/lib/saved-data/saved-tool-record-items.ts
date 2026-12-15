@@ -215,6 +215,10 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Glenbrooks · 2026-12-15": the award's title, the debater, then the judge, tournament and UTC day the debater's
  *   page shows under it, so two awards to one debater read apart (needs a known `kind`; a blank judge, tournament
  *   or debater and an unreadable `awardedAt` are left out).
+ * - **Topic Coverage** snapshots `{ topic, createdAt, covered, total, thin, missing }` → "Nuclear deterrence ·
+ *   2026-12-15 · 14/20 covered · 3 thin · 3 missing": the topic, the UTC day it was recorded and the counts the
+ *   Topic Coverage Dashboard's snapshot rows show, so a topic's snapshots no longer all read as the topic
+ *   (needs the topic and a valid `createdAt`; the counts are left out unless all four are whole numbers ≥ 0).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -301,19 +305,15 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const judge = plain(data.judgeName);
     return joinParts(JUDGE_AWARD_BY_KIND[data.kind].title, data.debaterId, judge ? `by ${judge}` : "", data.tournament, utcDay(data.awardedAt));
   },
-  // `{ id, contributorId, dayKey, isComplete }` (`debate-contributor-progress`'s
-  // `state/dailyMissionResults.ts`): one contributor's Daily Quests result for one day.
-  dailyMissionResults: (data) => {
-    const day = plain(data.dayKey);
-    if (!day) return "";
-    const result = data.isComplete === true ? "Quests complete" : data.isComplete === false ? "Quests incomplete" : "";
-    return joinParts(data.contributorId, day, result);
-  },
-  // `{ id, contributorId, occurredAt }` (`debate-team-collaboration`'s
-  // `state/challengeWinEvents.ts`): one group-challenge win, by who and when.
-  challengeWinEvents: (data) => {
-    const contributor = plain(data.contributorId);
-    return contributor ? joinParts(contributor, "Challenge win", utcDay(data.occurredAt)) : "";
+  topicCoverageSnapshots: (data) => {
+    const day = utcDay(data.createdAt);
+    if (!plain(data.topic) || !day) return "";
+    const { covered, total, thin, missing } = data;
+    const counts =
+      roundCount(covered) && roundCount(total) && roundCount(thin) && roundCount(missing)
+        ? `${covered}/${total} covered · ${thin} thin · ${missing} missing`
+        : "";
+    return joinParts(data.topic, day, counts);
   },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
@@ -374,8 +374,7 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 4 titles Review Queue records by their card, status, author and comment count;
  * version 5 titles Card Score History records by their contributor, card, score and day;
  * version 6 titles Judge Awards by the award, debater, judge, tournament and day;
- * version 7 titles Quest Streak History by contributor, day and result, and Group
- * Challenge Win Events by contributor and day.
+ * version 7 titles Topic Coverage snapshots by their topic, day and coverage counts.
  */
 export const TOOL_RECORD_TITLE_VERSION = 7;
 

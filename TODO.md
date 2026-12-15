@@ -1,27 +1,27 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, title Quest Streak History and challenge wins)
+# Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Last run's pin-keeping fix (PR #3033) merged. Parallel runs hold the judge-award link (#3034), Card Revision
-History titles (#3035), coaching-style links (#3036) and Flow Edit Log links (#3037), so this run takes the next
-two untitled Team collections from the "Title the remaining untitled collections" follow-up.
+The pins fix (PR #3033) merged. This run takes the next unclaimed slice of "title the remaining untitled
+collections" (open PRs #3034–#3038 already hold judge-award links, card revisions, coaching styles, the flow edit
+log and quest streaks / challenge wins).
 
 ## In Progress
 
-- [ ] **Title Quest Streak History days and Group Challenge Win Events** (branch `claude/gifted-babbage-7l175x`, PR #3038,
+- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
       started 2026-12-15)
-      - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data stop listing every quest-streak day and
-        challenge win as `<tool label> · <id>`, so a day or a win can be found by contributor and date.
-      - Scope: `dailyMissionResults` builder `<contributor> · <day> · Quests complete|incomplete`;
-        `challengeWinEvents` builder `<contributor> · Challenge win · <UTC day>`; `TOOL_RECORD_TITLE_VERSION`
-        6 → 7 so the search backfill retitles stored rows; user + dev docs.
-      - Non-goals: linking either record to a per-contributor page; the other untitled collections.
-      - [x] Acceptance: a non-boolean result, blank contributor or bad timestamp is left out, not guessed; a record
-            with no day (streak) or no contributor (win) falls back to `<label> · <id>`.
-      - [x] Tests: two cases in `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
+      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
+        snapshot of a topic is titled by the topic alone.
+      - Scope: a `topicCoverageSnapshots` builder in `RECORD_TITLE_BUILDERS` → "Nuclear deterrence · 2026-12-15 ·
+        14/20 covered · 3 thin · 3 missing" (the dashboard's snapshot row); `TOOL_RECORD_TITLE_VERSION` 6 → 7 so the
+        backfill rewrites stored titles; app-ui + app-schema docs.
+      - Non-goals: linking a snapshot to its topic on the dashboard; other collections.
+      - [x] Acceptance: needs a topic and a valid `createdAt` (else the generic `topic` field, then the id); the counts
+            are shown only when all four are whole numbers ≥ 0.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32452 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3038). Note: #3035 also bumps the title version to 7; whichever merges second takes 8.
+            32451 tests passed); `bun run build` exit 0 (4/4).
+      - [ ] PR review (PR #3039).
 
 ## Completed
 
@@ -57,8 +57,11 @@ two untitled Team collections from the "Title the remaining untitled collections
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020; Card Revision History in #3035; Quest Streak History and
-  Group Challenge Win Events this run.) Next to audit: Quest Teams, Progress Unlocks, Video Reports.
+  title-version bump. (Judge Awards done in #3020; Topic Coverage this run.) Audited 2026-12-15, still falling
+  back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Debate Versus AI
+  (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
+  References without a `title` (their `citation` is never read).
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
