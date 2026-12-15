@@ -13,9 +13,10 @@
  * @module lib/saved-data/saved-tool-record-search
  */
 
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, or, type SQL } from "drizzle-orm";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
+import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
 import { STORED_AS_TYPED, titleContains, titleMatchesQuery, titleQueryWords } from "./saved-data-items";
@@ -79,9 +80,36 @@ export function toolRecordRowWords(query: string): string[] {
   return titleQueryWords(query).filter((word) => STORED_AS_TYPED.test(word) && !TOOL_LABEL_TEXT.includes(word));
 }
 
-/** SQL narrowing for the older-record pass, or `undefined` when no word qualifies (see {@link toolRecordRowWords}). */
+/** Printable ASCII: the only text SQLite's `LIKE` matches case-insensitively. */
+const LIKE_FOLDS_CASE = /^[\x20-\x7e]+$/;
+
+/**
+ * The words of a tool-data search that SQL may require in a record's stored
+ * `title` (written on sync, see `toolRecordStoredTitle`) when scanning past
+ * the newest {@link SQL_TOOL_SEARCH_SCAN_MAX} records. Unlike
+ * {@link toolRecordRowWords} this keeps words only a title builder writes — a
+ * judge's "4 rounds", a team's "3-1", a quote — and leaves out only words a
+ * tool's label could supply and non-ASCII words (the `·` separator, "café"),
+ * which `LIKE` can't match case-insensitively. `[]` means SQL can't narrow.
+ */
+export function toolRecordTitleWords(query: string): string[] {
+  return titleQueryWords(query).filter((word) => LIKE_FOLDS_CASE.test(word) && !TOOL_LABEL_TEXT.includes(word));
+}
+
+/**
+ * SQL narrowing for the older-record pass, or `undefined` when no word
+ * qualifies. A row with a stored title must hold every
+ * {@link toolRecordTitleWords} word in that title; a row synced before the
+ * column existed (`title IS NULL`) must hold every {@link toolRecordRowWords}
+ * word in its JSON or `client_id`, as before. The row words are a subset of
+ * the title words, so when there are no title words there is no filter.
+ */
 export function toolRecordRowFilter(query: string): SQL | undefined {
-  return titleContains([savedToolRecords.data, savedToolRecords.clientId], toolRecordRowWords(query).join(" "));
+  const titled = titleContains(savedToolRecords.title, toolRecordTitleWords(query).join(" "));
+  if (!titled) return undefined;
+  const untitled = titleContains([savedToolRecords.data, savedToolRecords.clientId], toolRecordRowWords(query).join(" "));
+  const titledClause = and(isNotNull(savedToolRecords.title), titled);
+  return untitled ? or(titledClause, and(isNull(savedToolRecords.title), untitled)) : titledClause;
 }
 
 type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
@@ -122,12 +150,14 @@ function matchToolRecord(row: ToolRecordRow, query: string): ToolRecordSearchIte
  * Titles are read from each record's JSON, so the match runs in memory over
  * the caller's newest {@link SQL_TOOL_SEARCH_SCAN_MAX} rows across all
  * collections. When that leaves fewer than `limit` matches and the caller has
- * more rows, a second read reaches older records: SQL keeps only rows whose
- * JSON or `client_id` holds each word of {@link toolRecordRowWords} (newest
- * {@link SQL_TOOL_SEARCH_SCAN_MAX} of those), skips the ones already read and
- * titles the rest the same way. Older records are therefore found when every
- * word is written in the record itself or in its tool's label; a word that
- * only a title builder adds (a count, "more") reaches the newest rows alone.
+ * more rows, a second read reaches older records, skips the ones already read
+ * and titles the rest the same way. SQL keeps rows whose stored `title` holds
+ * each word of {@link toolRecordTitleWords}, or — for rows synced before that
+ * column existed — whose JSON or `client_id` holds each word of
+ * {@link toolRecordRowWords} (newest {@link SQL_TOOL_SEARCH_SCAN_MAX} of
+ * those). A titled older record is therefore found by any ASCII word of its
+ * title or label, counts and "more" included; an untitled one only by words
+ * written in the record itself or its label.
  * Collections that aren't in the catalog or that Settings never lists (watch
  * history) are skipped. Another user's records are never read.
  */
@@ -155,6 +185,8 @@ export async function searchOwnToolRecords(
   // Every newest row sorts at or before every row it left out, so rows from this
   // narrower read that weren't already scanned come after the matches above.
   const seen = new Set(newest.map((row) => Number(row.id)));
+  // `title` is newer than the table; a database the migration hasn't reached gets it here.
+  await ensureTableColumns(db, savedToolRecords);
   const older: ToolRecordRow[] = await db
     .select(TOOL_RECORD_COLUMNS)
     .from(savedToolRecords)

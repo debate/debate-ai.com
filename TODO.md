@@ -1,34 +1,36 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 p, Tool data search reaches older records)
+# Account data & tool integration (scheduled run, 2026-12-15, Tool data search stores record titles)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The Ctrl/Cmd-K **Tool data** group (PR #2964) only searched a user's newest 2000 synced tool records, so a judge
-profile or flashcard saved long ago was unreachable from the UI. This run takes that follow-up. (Tracker sync:
-#2955, #2958–#2965 merged and move to Completed; #2957 — the duplicate judge-profile title — was closed unmerged.)
+Older synced tool records were reachable from Ctrl/Cmd-K **Tool data** only by words written in their JSON, so a
+judge's "4 rounds" or a team's "4-2" record (words only a title builder adds) missed anything past the newest 2000.
+This run takes that follow-up: a stored `saved_tool_records.title`. (Tracker sync: #2968 merged; the
+`readme-media.test.ts` badge-mirror follow-up was fixed on master by #2967.)
 
 ## In Progress
 
-- [ ] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (branch `claude/gifted-babbage-laa8wj`, PR #2968, started 2026-12-14)
-      - Goal: a signed-in user with many synced tool records finds an old one by a word written in it.
-      - Scope: `searchOwnToolRecords` (`apps/debate-web/lib/saved-data/saved-tool-record-search.ts`) — after the
-        newest-2000 in-memory scan leaves fewer than `limit` matches, a second read narrowed in SQL
-        (`toolRecordRowWords` / `toolRecordRowFilter`: each word in `data` or `client_id`, words a tool label could
-        supply and non-verbatim words left out) titles the older rows it returns, skipping rows already read.
-      - Non-goals: guaranteeing words only a title builder adds (counts, `4-2`, "more") match older rows; an
-        index or FTS table; changing the route's params or response.
-      - [x] Acceptance: older match found and listed after newer ones; `limit` respected across both reads; no row
-            returned twice; label-only words still count toward the match but never narrow SQL; a search whose
-            every word could come from a label reads only the newest 2000 (documented).
-      - [x] Tests: "tool data search past the newest records" (2003-row fixture) and `toolRecordRowWords` cases in
-            `settings-saved-data-tools-search-route.test.ts`.
+- [ ] **Tool data search finds older records by any word of their title** (branch `claude/gifted-babbage-8a19vy`, PR pending, started 2026-12-15)
+      - Goal: a signed-in user finds an old judge profile by "4 rounds" or an old team profile by "4-2".
+      - Scope: nullable `saved_tool_records.title` (`schema.ts` + `apps/debate-web/migrations/0013_saved_tool_records_title.sql`,
+        and `ensureTableColumns` before each read/write that names it); `toolRecordStoredTitle`
+        (`saved-tool-record-items.ts`) written by `PUT /api/tool-records/<collection>`, `PUT …/<id>` and the saved-data
+        restore; `toolRecordRowFilter` narrows titled rows on `title` (`toolRecordTitleWords`: every ASCII word a label
+        can't supply) and untitled rows on JSON as before.
+      - Non-goals: backfilling titles for rows synced before the column; FTS; changing the route's params or
+        response; using the stored title for display (titles are still rebuilt from `data`).
+      - [x] Acceptance: titled older record found by a builder-only word; untitled row keeps the JSON fallback; a
+            stale stored title never shows a non-matching row; sync (bulk + single) and restore write the title;
+            unlisted collections store `NULL`.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`,
+            `saved-tool-record-items.test.ts`, `saved-data-restore.test.ts`.
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
-      - [x] `bun run coverage`: 32226 passed, 1 failed — the failure (`readme-media.test.ts`, badge mirror) is
-            pre-existing on master after `9252623` and unrelated (see follow-up).
-      - [ ] PR review (PR #2968).
+      - [x] Verification: `bun run typecheck` 35/35, `bun run build` 4/4. `bun run coverage`: 32239 passed, 1 failed —
+            `docs-voice-reader.test.tsx` (timing flake under full-suite load; passes 3/3 in isolation, unrelated).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (PR #2968, merged 2026-12-14)
 - [x] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (PR #2964, merged 2026-12-14)
 - [x] **Manage titles contributor award announcements by day and winners** (PR #2960, merged 2026-12-14)
 - [x] **Manage titles judge profiles by judge and rounds judged** (PR #2963, merged 2026-12-14; duplicate #2957 closed)
@@ -36,17 +38,15 @@ profile or flashcard saved long ago was unreachable from the UI. This run takes 
       summaries** (PRs #2962, #2961, #2959, #2958, #2955, merged 2026-12-14)
 - [x] **Practice vs AI "Open as doc" writes the judge's scores as a table** (PR #2965, merged 2026-12-14)
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
+- [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
 
-- **Fix `packages/debate-webview/test/lib/ui/readme-media.test.ts` on master** — master commit `9252623` ("Update
-  README with new links and badges") added an App badge the webview's README-media mirror doesn't list, so
-  "mirrors every badge in the root README's badge block, in order" fails (25 vs 26 badges). Update the mirror
-  (or the README) so `bun run coverage` is green again.
-
-- **Tool data search: builder-only words on older records** — a count or "more" that only a title builder adds
-  can't narrow SQL, so older records are missed for such words; a stored title column (written on sync) would fix
-  this and let SQL do the whole match.
+- **Backfill `saved_tool_records.title` for rows synced before the column** — rows keep `NULL` until their tool
+  next syncs them, so their old records are still found only by words written in the JSON. A one-off (or lazy,
+  batched on search) backfill using `toolRecordStoredTitle` would close it; mind D1's per-invocation query budget.
+- **Let SQL do the whole Tool data match on titled rows** — with every row titled, the newest-2000 in-memory scan
+  could become one `LIKE` read over `title`, paging in SQL like the derived-title kinds.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 
