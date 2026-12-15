@@ -154,7 +154,8 @@ once (`GET /api/settings/saved-data/tools?q=`,
 `lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
 tool's label); with the box empty it lists the newest few listable rows
 instead (`?recent=1`, `listRecentOwnToolRecords`: one read, collections
-narrowed in SQL, no backfill). When the query has an ASCII word a tool label can't supply
+narrowed in SQL, rows ranked per collection with `row_number()` so each tool's
+newest comes before any tool's second, no backfill). When the query has an ASCII word a tool label can't supply
 (`toolRecordTitleWords`), the search first titles up to
 `TOOL_RECORD_TITLE_BACKFILL_BATCH` (30) of the caller's untitled rows in
 listable collections — or rows whose `title_version` is older than

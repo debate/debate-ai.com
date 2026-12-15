@@ -422,9 +422,12 @@ follows Saved work, its chip is the tool's label, a row with no link just
 closes the palette, and an older query's rows are dropped. With the box empty and the same gate, every opening also asks
 `GET /api/settings/saved-data/tools?recent=1&limit=4`
 (`recentToolRecordsUrl`, `PALETTE_RECENT_TOOL_RECORD_LIMIT`): the route's
-`listRecentOwnToolRecords` makes one read of the caller's newest rows in the
+`listRecentOwnToolRecords` makes one read of the caller's rows in the
 collections Settings lists (narrowed in SQL, so watch history can't crowd them
-out), titled and linked like a search hit, default 4, `limit` 1–25; `recent`
+out), ranked per collection in SQL (`row_number() over (partition by
+collection order by updated_at desc, id desc)`) and ordered by that rank, then
+recency, so every tool's newest row comes before any tool's second; the picked
+rows are shown newest first (`sortNewestFirst`), titled and linked like a search hit, default 4, `limit` 1–25; `recent`
 must be `1` and can't be combined with a non-blank `q` (400). The rows sit
 under the same **Tool data** heading, after Saved work and before Go to; they
 are the default selection only when there are no favorites, recent tools or
@@ -466,8 +469,10 @@ Known gaps:
   non-ASCII words that reject most of them can miss older matches; and a search
   whose every word is in some tool's label never reaches past the newest 2000.
   It isn't merged into Saved work's ranking. The empty-box list
-  (`?recent=1`) is the newest four listable records by `updated_at`, so an
-  account that re-syncs one tool often keeps that tool's records on top.
+  (`?recent=1`) spreads its four slots across tools by recency of each tool's
+  newest row, so with more than four tools in use one that was saved a moment
+  ago can still sit below four fresher tools' rows, and a tool's second row
+  never beats another tool's first, however old.
 - The homepage strip and the palette's empty-box list only merge the four
   working-file kinds; word-count rounds, drills, judge decisions and sent
   speeches are reachable only through a typed search.
