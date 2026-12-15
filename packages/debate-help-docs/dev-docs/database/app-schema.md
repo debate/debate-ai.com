@@ -152,7 +152,9 @@ JSON, falling back to `<tool label> · <client_id>`. The Ctrl/Cmd-K palette's
 **Tool data** group searches those titles across every listable collection at
 once (`GET /api/settings/saved-data/tools?q=`,
 `lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
-tool's label). When the query has an ASCII word a tool label can't supply
+tool's label); with the box empty it lists the newest few listable rows
+instead (`?recent=1`, `listRecentOwnToolRecords`: one read, collections
+narrowed in SQL, no backfill). When the query has an ASCII word a tool label can't supply
 (`toolRecordTitleWords`), the search first titles up to
 `TOOL_RECORD_TITLE_BACKFILL_BATCH` (30) of the caller's untitled rows in
 listable collections — or rows whose `title_version` is older than

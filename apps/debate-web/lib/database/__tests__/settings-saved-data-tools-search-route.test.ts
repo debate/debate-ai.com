@@ -16,6 +16,8 @@ import {
   backfillToolRecordTitles,
   parseToolRecordSearchLimit,
   parseToolRecordSearchQuery,
+  listRecentOwnToolRecords,
+  RECENT_TOOL_RECORDS_DEFAULT_LIMIT,
   searchOwnToolRecords,
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
   TOOL_RECORD_TITLE_BACKFILL_BATCH,
@@ -55,21 +57,24 @@ const titleAll = async (userId: string) => {
   while ((await backfillToolRecordTitles(db, userId)) > 0);
 };
 
+/** A fresh database with two accounts and a mix of listable, unlisted and foreign tool records. */
+const seed = async () => {
+  signedInAs = "user-1";
+  db = await logged();
+  const now = new Date();
+  await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
+  await db.insert(schema.savedToolRecords).values([
+    { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Hegemony" }), updatedAt: at(1) },
+    { userId: "user-1", collection: "spellcheckDictionary", clientId: "w2", data: JSON.stringify({ id: "w2", word: "Securitization" }), updatedAt: at(3) },
+    { userId: "user-1", collection: "trackedArguments", clientId: "a1", data: JSON.stringify({ id: "a1", argBlock: "Hegemony solves war" }), updatedAt: at(2) },
+    { userId: "user-1", collection: "debateVideoWatchHistory", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ title: "Hegemony lecture" }), updatedAt: at(5) },
+    { userId: "user-1", collection: "notACatalogCollection", clientId: "x", data: JSON.stringify({ title: "Hegemony stray" }), updatedAt: at(6) },
+    { userId: "user-2", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ id: "w9", word: "Hegemony theirs" }), updatedAt: at(9) },
+  ]);
+};
+
 describe("GET /api/settings/saved-data/tools", () => {
-  beforeEach(async () => {
-    signedInAs = "user-1";
-    db = await logged();
-    const now = new Date();
-    await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
-    await db.insert(schema.savedToolRecords).values([
-      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Hegemony" }), updatedAt: at(1) },
-      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w2", data: JSON.stringify({ id: "w2", word: "Securitization" }), updatedAt: at(3) },
-      { userId: "user-1", collection: "trackedArguments", clientId: "a1", data: JSON.stringify({ id: "a1", argBlock: "Hegemony solves war" }), updatedAt: at(2) },
-      { userId: "user-1", collection: "debateVideoWatchHistory", clientId: "dQw4w9WgXcQ", data: JSON.stringify({ title: "Hegemony lecture" }), updatedAt: at(5) },
-      { userId: "user-1", collection: "notACatalogCollection", clientId: "x", data: JSON.stringify({ title: "Hegemony stray" }), updatedAt: at(6) },
-      { userId: "user-2", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ id: "w9", word: "Hegemony theirs" }), updatedAt: at(9) },
-    ]);
-  });
+  beforeEach(seed);
 
   it("rejects a signed-out caller", async () => {
     signedInAs = null;
@@ -400,5 +405,72 @@ describe("tool record search params", () => {
     const neverRead = { select: () => { throw new Error("read") } } as unknown as Parameters<typeof searchOwnToolRecords>[0];
     expect(await searchOwnToolRecords(neverRead, "user-1", "x", 0)).toEqual([]);
     expect(await searchOwnToolRecords(neverRead, "user-1", "   ")).toEqual([]);
+  });
+
+  describe("?recent=1 (the palette's empty-box list)", () => {
+    beforeEach(seed);
+
+    it("lists the caller's newest listable records, titled and linked like a search hit", async () => {
+      const res = await get("?recent=1");
+      expect(res.status).toBe(200);
+      const { items } = await res.json();
+      expect(items).toEqual([
+        { collection: "spellcheckDictionary", label: "Personal Dictionary", id: expect.any(Number), title: "Securitization", updatedAt: at(3).toISOString(), href: "/reason-editor" },
+        { collection: "trackedArguments", label: "Argument Library", id: expect.any(Number), title: "Hegemony solves war", updatedAt: at(2).toISOString(), href: "/research/cards" },
+        { collection: "spellcheckDictionary", label: "Personal Dictionary", id: expect.any(Number), title: "Hegemony", updatedAt: at(1).toISOString(), href: "/reason-editor" },
+      ]);
+      // Newer watch history, unknown collections and another account's rows never come back.
+      expect(JSON.stringify(items)).not.toMatch(/lecture|stray|theirs/);
+    });
+
+    it("defaults to a short list and honours the limit", async () => {
+      const many = Array.from({ length: RECENT_TOOL_RECORDS_DEFAULT_LIMIT + 3 }, (_, i) => ({
+        userId: "user-1",
+        collection: "spellcheckDictionary",
+        clientId: `m${i}`,
+        data: JSON.stringify({ id: `m${i}`, word: `Word${i}` }),
+        updatedAt: at(10 + i),
+      }));
+      await db.insert(schema.savedToolRecords).values(many);
+      expect((await (await get("?recent=1")).json()).items).toHaveLength(RECENT_TOOL_RECORDS_DEFAULT_LIMIT);
+      expect((await (await get("?recent=1&limit=")).json()).items).toHaveLength(RECENT_TOOL_RECORDS_DEFAULT_LIMIT);
+      const { items } = await (await get("?recent=1&limit=2")).json();
+      expect(items.map((i: { title: string }) => i.title)).toEqual(["Word6", "Word5"]);
+    });
+
+    it("keeps unlisted collections out in SQL, so they can't crowd the list out", async () => {
+      await db.insert(schema.savedToolRecords).values(
+        Array.from({ length: 30 }, (_, i) => ({
+          userId: "user-1",
+          collection: "debateVideoWatchHistory",
+          clientId: `v${i}`,
+          data: JSON.stringify({ title: `Lecture ${i}` }),
+          updatedAt: at(30 + i),
+        })),
+      );
+      queries = [];
+      const items = await listRecentOwnToolRecords(db, "user-1", 2);
+      expect(items.map((i) => i.title)).toEqual(["Securitization", "Hegemony solves war"]);
+      expect(queries.filter((q) => /from "saved_tool_records"/.test(q))).toHaveLength(1);
+      expect(queries.some((q) => /"collection" in \(/.test(q) && !q.includes("'debateVideoWatchHistory'"))).toBe(true);
+    });
+
+    it("answers an empty list for an account with no tool records", async () => {
+      signedInAs = "user-3";
+      expect(await (await get("?recent=1")).json()).toEqual({ items: [] });
+    });
+
+    it("rejects a signed-out caller, a bad flag and a search combined with it", async () => {
+      expect((await get("?recent=yes")).status).toBe(400);
+      expect((await get("?recent=1&q=hegemony")).status).toBe(400);
+      expect((await get("?recent=1&limit=26")).status).toBe(400);
+      signedInAs = null;
+      expect((await get("?recent=1")).status).toBe(401);
+    });
+
+    it("returns nothing for a zero limit without reading", async () => {
+      const neverRead = { select: () => { throw new Error("read") } } as unknown as Parameters<typeof listRecentOwnToolRecords>[0];
+      expect(await listRecentOwnToolRecords(neverRead, "user-1", 0)).toEqual([]);
+    });
   });
 });
