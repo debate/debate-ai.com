@@ -1,30 +1,30 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, keep the dependency bump from breaking master)
+# Account data & tool integration (scheduled run, 2026-12-15, open a judge award on its debater's page)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Last run's master fix (PR #3030) merged. Before the next feature slice, this run closes the hole that caused it:
-the weekly `update-packages.yml` job runs `bun update --latest` everywhere and has no way to skip a deliberate pin,
-so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins again next Monday and turn master red.
+PR #3033 (keep `updatePins` pins through the weekly dependency job) merged. This run takes the next small slice from
+the follow-ups: a judge award saved to the account opens the page it belongs to instead of the bare leaderboard.
 
 ## In Progress
 
-- [ ] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (branch
-      `claude/gifted-babbage-c9e3op`, PR #3033, started 2026-12-15)
-      - Goal: the dependency-update PR never again moves a pin a package depends on.
-      - Scope: a `"updatePins"` field (`name → reason`) in any `package.json`; `.github/scripts/dependency-pins.ts`
-        reads it, `update-dependencies.ts` snapshots every pinned spec before updating and writes back any the update
-        moved (even if a standalone update fails); `debate-api-client` lists its two pins; README + conventions CI table.
-      - Non-goals: changing what else the job updates; lockfile handling; moving off the openapi-ts nightly.
-      - [x] Acceptance: a moved or removed pin is restored with its original spec and section; other updates are kept;
-            an untouched manifest is left byte-for-byte; a malformed `updatePins` or a pin on an undeclared
-            dependency fails loudly / warns.
-      - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32450 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3033).
+- [ ] **Open a judge award on its debater's page from Settings → Saved data → Manage** (branch
+      `claude/gifted-babbage-gk1rfs`, started 2026-12-15)
+      - Goal: each synced `judgeAwards` record links to `/coaching/leaderboard/{debaterId}`, where
+        `JudgeAwardsSection` lists it, like the other per-record links in `LINKED_RECORD_COLLECTIONS`.
+      - Scope: a `judgeAwards` entry in `LINKED_RECORD_COLLECTIONS` (`apps/debate-web/lib/saved-data/
+        saved-tool-record-items.ts`); the debater id is trimmed, length/control-character checked and encoded;
+        dev-docs `app-schema.md`, the Judge Awards user doc and the catalog comment updated.
+      - Non-goals: anchoring/highlighting the award on that page; changing the catalog `href` fallback.
+      - [x] Acceptance: a well-formed `debaterId` opens its encoded leaderboard page; a blank, non-string,
+            overlong or control-character id, or unparseable data, opens the tool page; the row's client id
+            (the award id) is never used as the debater.
+      - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
+      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (PR #3033, merged 2026-12-15)
 - [x] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (PR #3030, merged 2026-12-15)
 - [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
 - [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
@@ -57,8 +57,9 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards done in #3020.)
-- **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
-  linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
+- **Outline the linked judge award on the debater's page** — Manage now opens `/coaching/leaderboard/{debaterId}`
+  for a judge award; an `?award=<id>` query that `JudgeAwardsSection` outlines and scrolls to (like
+  `?briefing=` on the Briefings tab) would point at the exact award. Deferred from the judge-award link slice.
 
 # Ideas for New Contributors
 

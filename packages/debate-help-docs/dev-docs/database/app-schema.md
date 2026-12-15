@@ -229,7 +229,10 @@ a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
-with the same id checks. A tool on a Teamwork tab opens that tab: its
+with the same id checks. A judge award (`judgeAwards`) opens its debater's
+leaderboard page, `/coaching/leaderboard/<debaterId>` (encoded; blank, over
+`PLAYLIST_ID_MAX` (100) characters or with control characters → the tool page),
+where the award is listed. A tool on a Teamwork tab opens that tab: its
 catalog `href` is `/research?section=<tab>` (judge and opponent profiles and
 round records, Debater Level, briefings, AI Coach sessions and their version
 history, programs, team calendar, the Coach Materials "Ask the coach"

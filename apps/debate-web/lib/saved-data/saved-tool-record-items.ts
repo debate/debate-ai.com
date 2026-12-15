@@ -551,6 +551,11 @@ function summaryRoundId(value: unknown): string | null {
  *   `/research?section=briefings&briefing=<roundId>`
  *   (`buildPreRoundBriefingOpenHref`). Its round id is free text, so it gets
  *   the same checks as a flow summary's.
+ * - A judge award (`judgeAwards`, `{ debaterId, judgeName, kind, … }`) opens
+ *   the debater's leaderboard page, `/coaching/leaderboard/<debaterId>`, where
+ *   `JudgeAwardsSection` lists it. The debater id is a typed-in name, so it
+ *   gets the playlist id checks (blank, over {@link PLAYLIST_ID_MAX} or with
+ *   control characters → the tool page) and is encoded into the path.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -576,7 +581,20 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const docId = positiveId(data.docId);
     return docId === null ? null : `/reason-editor?doc=${docId}`;
   },
+  judgeAwards: (data) => {
+    const debaterId = playlistId(data.debaterId);
+    return debaterId === null ? null : contributorProfilePath(debaterId);
+  },
 };
+
+/**
+ * A contributor's leaderboard page, `/coaching/leaderboard/<id>`, the way the
+ * leaderboard links its rows (`ContributionLeaderboardPanel`). The id is
+ * encoded, so a `/`, `?` or `#` in a typed-in name stays in the path segment.
+ */
+function contributorProfilePath(contributorId: string): string {
+  return `/coaching/leaderboard/${encodeURIComponent(contributorId)}`;
+}
 
 /**
  * Where one synced record opens from its Manage row: the record itself when
@@ -599,9 +617,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   anything else opens the tool page.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
- * - A pinned debate, a prep note, a flow summary, a pre-round briefing or a
- *   speech document link opens its round, flow, round summary, briefing card
- *   or document
+ * - A pinned debate, a prep note, a flow summary, a pre-round briefing, a
+ *   speech document link or a judge award opens its round, flow, round
+ *   summary, briefing card, document or debater's page
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
