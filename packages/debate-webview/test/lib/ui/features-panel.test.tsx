@@ -463,7 +463,7 @@ describe("FeaturesPanel hero layout", () => {
     expect(html).not.toContain("beta — under development");
   });
 
-  it("places the beta badge after the Chrome Web Store button in the hero copy column", async () => {
+  it("places the beta badge under the slogan in the hero copy column (downloads live under the badges)", async () => {
     const { readFile } = await import("node:fs/promises");
     const { fileURLToPath } = await import("node:url");
     const panelPath = fileURLToPath(
@@ -471,12 +471,16 @@ describe("FeaturesPanel hero layout", () => {
     );
     const source = await readFile(panelPath, "utf8");
     const heroCopy = source.indexOf('data-testid="hero-copy"');
-    const chrome = source.indexOf("<ChromeExtensionDownload");
     const badge = source.indexOf("<BetaDevelopmentBadge");
+    const downloadsRow = source.indexOf("function NativeDownloadsRow");
+    const rowBody = source.slice(downloadsRow, source.indexOf("export interface FeaturesPanelProps"));
     expect(heroCopy).toBeGreaterThan(-1);
-    expect(chrome).toBeGreaterThan(heroCopy);
-    expect(badge).toBeGreaterThan(chrome);
+    expect(badge).toBeGreaterThan(heroCopy);
     expect(badge).toBeLessThan(source.indexOf('data-testid="hero-media"'));
+    expect(source.slice(heroCopy, source.indexOf('data-testid="hero-media"'))).not.toContain(
+      "<ChromeExtensionCell",
+    );
+    expect(rowBody).toContain('<ChromeExtensionCell onDownload={() => track("chrome-extension")} />');
   });
 
   it("keeps the Fiat dream slogan on its own line above a smaller supporting sentence", () => {
@@ -615,17 +619,18 @@ describe("FeaturesPanel downloads", () => {
     expect(html.indexOf('data-testid="hero-badges"')).toBeLessThan(native);
   });
 
-  it("keeps the Chrome extension button under the slogan with its feature copy", () => {
+  it("puts the Chrome extension button first in the downloads row with its feature copy", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
+    const native = html.indexOf('data-testid="native-downloads"');
     const chrome = html.indexOf('data-testid="extension-download"');
-    expect(chrome).toBeGreaterThan(copy);
-    expect(chrome).toBeLessThan(media);
+    expect(chrome).toBeGreaterThan(native);
+    expect(html.slice(copy, media)).not.toContain('data-testid="extension-download"');
     expect(html.match(/data-testid="extension-download"/g)).toHaveLength(1);
     expect(html).toContain(`https://chromewebstore.google.com/detail/${EXTENSION_ID}`);
-    expect(html.slice(media)).not.toContain("chromewebstore");
-    expect(html.slice(html.indexOf('data-testid="native-downloads"'))).not.toContain(
-      'data-testid="extension-download"',
+    const column = html.slice(native);
+    expect(column.indexOf('data-testid="extension-download"')).toBeLessThan(
+      column.indexOf('data-testid="desktop-download-windows"'),
     );
   });
 
@@ -644,7 +649,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html).not.toContain("Already cut?.");
   });
 
-  it("puts the five native store buttons under the git badges, in equal-size cells", () => {
+  it("puts all six store buttons under the git badges, in equal-size cells", () => {
     const copy = html.indexOf('data-testid="hero-copy"');
     const media = html.indexOf('data-testid="hero-media"');
     const slogan = html.indexOf("If AI is humanity&#x27;s last invention");
@@ -658,6 +663,7 @@ describe("FeaturesPanel downloads", () => {
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*data-testid="desktop-downloads"/);
     const column = html.slice(native);
     const order = [
+      "extension-download",
       "desktop-download-windows",
       "desktop-download-macos",
       "desktop-download-linux",
@@ -670,10 +676,10 @@ describe("FeaturesPanel downloads", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(column).toContain("play.google.com/store/apps/details?id=com.debate.ai");
     const cells = column.match(/class="[^"]*basis-\[calc\(\(100%-1\.5rem\)\/3\)\][^"]*"/g) ?? [];
-    expect(cells).toHaveLength(5);
+    expect(cells).toHaveLength(6);
     expect(new Set(cells).size).toBe(1);
     const frames = column.match(/class="aspect-\[3\/1\] w-full[^"]*"/g) ?? [];
-    expect(frames).toHaveLength(5);
+    expect(frames).toHaveLength(6);
     for (const frame of frames) {
       // renderToStaticMarkup escapes `&` in attribute values.
       expect(frame).toContain("hover:[&amp;_img]:invert");
@@ -681,21 +687,18 @@ describe("FeaturesPanel downloads", () => {
     }
     expect(html.slice(copy, media)).not.toContain("desktop-download-");
     expect(html.slice(copy, media)).not.toContain("play.google.com");
+    expect(html.slice(copy, media)).not.toContain("chromewebstore");
   });
 
   it("does not show unique-download labels under any store badge", () => {
     expect(html).not.toContain("download-count-");
-    const chrome = html.slice(html.indexOf('data-testid="extension-download"'), html.indexOf('data-testid="hero-media"'));
     const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'));
-    expect(chrome).not.toMatch(/\bunique\b/i);
     expect(downloads).not.toMatch(/\bunique\b/i);
   });
 
   it("uses black store badges that invert to white on hover", () => {
-    const chrome = html.slice(html.indexOf('data-testid="extension-download"'), html.indexOf('data-testid="hero-media"'));
     const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'));
-    expect(chrome).not.toContain("chrome-extension-white");
-    expect(chrome).toContain("hover:[&amp;_img]:invert");
+    expect(downloads).not.toContain("chrome-extension-white");
     expect(downloads).toContain("hover:[&amp;_img]:invert");
     expect(downloads).toContain("focus-within:[&amp;_img]:invert");
   });
@@ -724,9 +727,7 @@ describe("FeaturesPanel downloads", () => {
   it("leaves store badges un-highlighted on SSR where the OS is unknown", () => {
     // autoHighlight is on every DownloadAppButton; with no matching OS the golden
     // glow classes stay off so the static homepage markup stays quiet.
-    const chrome = html.slice(html.indexOf('data-testid="extension-download"'), html.indexOf('data-testid="hero-media"'));
     const downloads = html.slice(html.indexOf('data-testid="desktop-downloads"'));
-    expect(chrome).not.toContain("ring-yellow-400");
     expect(downloads).not.toContain("ring-yellow-400");
   });
 

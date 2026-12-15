@@ -119,6 +119,7 @@ describe("HomepageHeader", () => {
     click(document.querySelector("[data-testid=homepage-nav-about]")!)
     const panel = document.querySelector("[data-testid=homepage-mega-about]")!
     expect(panel.textContent).toContain("About Debate AI")
+    expect(panel.textContent).toContain("Purpose, mission, values, and why it is open source.")
     expect(panel.querySelector('a[href="/about"]')).toBeTruthy()
   })
 
