@@ -51,6 +51,19 @@ export interface CollegeParticipant {
   lastYear: number
 }
 
+/**
+ * College Debate Results short campus names → how GOAT college lines should
+ * read. The site says `"Texas"` for UT Austin; profiles show the full name.
+ */
+const COLLEGE_RESULTS_SCHOOL_DISPLAY: Readonly<Record<string, string>> = {
+  Texas: "University of Texas at Austin",
+}
+
+/** The school name a College Debate Results campus should show on a profile. */
+export function collegeResultsSchoolDisplay(school: string): string {
+  return COLLEGE_RESULTS_SCHOOL_DISPLAY[school.trim()] ?? school
+}
+
 /** The year a `"2020-2021"` season ends in, or `null` for anything else. */
 export function seasonEndYear(season: string): number | null {
   const match = /^(\d{4})-(\d{4})$/.exec(season.trim())
@@ -91,7 +104,7 @@ export function buildParticipant(
   return {
     code: debater.debater_code,
     name,
-    school: latest ? cleanSchool(latest.school) : "",
+    school: latest ? collegeResultsSchoolDisplay(cleanSchool(latest.school)) : "",
     firstYear: dated[0].year,
     lastYear: dated[dated.length - 1].year,
   }

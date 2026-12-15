@@ -432,6 +432,33 @@ describe("college NDT points on high school teams", () => {
     expect(lists.Policy[0].college.some((c) => c.debater === "Bea Two")).toBe(false)
   })
 
+  it("credits Alex Gulakov 1 pt at University of Texas at Austin (same-year CDR season end)", () => {
+    const gulakov: CollegeParticipant = {
+      code: "AGULAKOV",
+      name: "Alex Gulakov",
+      school: "Texas",
+      firstYear: 2009,
+      lastYear: 2010,
+    }
+    const lists = buildHsAllTimeTeams({
+      participation: participationLookupFromResults([gulakov]),
+    })
+    const team = lists.Policy.find((t) => t.lastNames === "Gulakov & Miles")
+    expect(team).toBeDefined()
+    expect(team!.lastYear).toBe(2009)
+    expect(team!.college).toEqual([
+      {
+        debater: "Alex Gulakov",
+        school: "University of Texas at Austin",
+        collegePoints: 0,
+        participationPoints: 1,
+        participation: "results",
+        credit: 1,
+      },
+    ])
+    expect(team!.collegeCredit).toBe(1)
+  })
+
   it("credits both partners' own NDT points when each has a record, without copying", () => {
     const lists = buildHsAllTimeTeams({
       ...hs("Ann One & Bea Two"),
@@ -583,11 +610,12 @@ describe("college NDT points on high school teams", () => {
   })
 
   describe("participationLookupFromResults", () => {
-    it("requires the college record to start after the last high school nationals and soon after", () => {
+    it("requires the college record to end in or after the last high school nationals and soon after", () => {
       const find = (p: CollegeParticipant) => participationLookupFromResults([p])("Ann One", years)
       expect(find(person("Ann One", 2016, 2016))?.code).toBe("ANNONE")
       expect(find(person("Ann One", 2018, 2018))?.code).toBe("ANNONE")
-      expect(find(person("Ann One", 2015, 2017))).toBeNull()
+      // Same calendar year is allowed: College Debate Results years are season ends.
+      expect(find(person("Ann One", 2015, 2017))?.code).toBe("ANNONE")
       expect(find(person("Ann One", 2010, 2012))).toBeNull()
       expect(find(person("Ann One", 2019, 2020))).toBeNull()
     })

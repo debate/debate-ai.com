@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   buildParticipant,
   collegeResultsFetcher,
+  collegeResultsSchoolDisplay,
   fetchCollegeParticipants,
   participantName,
   seasonEndYear,
@@ -37,6 +38,27 @@ describe("College Debate Results participants", () => {
       lastYear: 2024,
     })
     expect(buildParticipant(debater, [])).toBeNull()
+  })
+
+  it("shows Texas as University of Texas at Austin on profiles", () => {
+    expect(collegeResultsSchoolDisplay("Texas")).toBe("University of Texas at Austin")
+    expect(collegeResultsSchoolDisplay("Emory")).toBe("Emory")
+    const gulakov = participants.find((p) => p.code === "AGULAKOV")
+    expect(gulakov).toMatchObject({
+      name: "Alex Gulakov",
+      school: "University of Texas at Austin",
+      firstYear: 2009,
+      lastYear: 2010,
+    })
+    expect(
+      buildParticipant(
+        { debater_code: "AGULAKOV", first_name: "Alex", last_name: "Gulakov" },
+        [
+          { season: "2008-2009", school: "Texas" },
+          { season: "2009-2010", school: "Texas" },
+        ],
+      ),
+    ).toMatchObject({ school: "University of Texas at Austin", firstYear: 2009, lastYear: 2010 })
   })
 
   it("fetches seasons only for debaters whose name is wanted", async () => {
