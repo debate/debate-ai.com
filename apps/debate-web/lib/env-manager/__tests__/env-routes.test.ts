@@ -25,7 +25,6 @@ const testRoute = await import("@/app/api/admin/env/test/route");
 const varsRoute = await import("@/app/api/admin/env/vars/route");
 const applyRoute = await import("@/app/api/admin/env/apply/route");
 const rebuildRoute = await import("@/app/api/admin/env/rebuild/route");
-const auditRoute = await import("@/app/api/admin/env/audit/route");
 const { resetEnvManagerTables } = await import("@/lib/env-manager/store");
 
 let upstream: ReturnType<typeof fakeUpstream>;
@@ -68,9 +67,8 @@ describe("admin-only", () => {
       applyRoute.POST(req("apply", "POST", { changes: [{ op: "delete", name: "SITE_NAME" }] })),
       rebuildRoute.POST(),
       rebuildRoute.GET(req("rebuild?runId=1", "GET")),
-      auditRoute.GET(),
     ]);
-    expect(responses.map((r) => r.status)).toEqual(Array(9).fill(403));
+    expect(responses.map((r) => r.status)).toEqual(Array(8).fill(403));
     expect(upstream.fetchMock).not.toHaveBeenCalled();
     const [row] = (await db.all(sql`SELECT COUNT(*) AS n FROM env_manager_settings WHERE key = 'github_token'`)) as { n: number }[];
     expect(row.n).toBe(1);
@@ -251,7 +249,7 @@ describe("apply", () => {
     expect(patches()).toHaveLength(0);
   });
 
-  it("PATCHes once with every other binding preserved and the audit log names no values", async () => {
+  it("PATCHes once with every other binding preserved and cooldown rows name no values", async () => {
     await connect();
     const res = await applyRoute.POST(
       req("apply", "POST", {
@@ -283,13 +281,20 @@ describe("apply", () => {
     expect(upstream.state.bindings.map((b) => b.name).sort()).toEqual(["ADMIN_EMAIL", "ASSETS", "BETTER_AUTH_SECRET", "FLAGS", "SENTRY_DSN", "SITE_NAME", "debate_db"]);
     expect(patches()[0].headers["Content-Type"]).toBeUndefined();
 
-    const audit = await (await auditRoute.GET()).text();
-    expect(audit).not.toContain("secret-dsn");
-    expect(audit).not.toContain("Debate AI");
-    const entries = JSON.parse(audit).entries as Array<{ action: string; names: string[]; actor: string }>;
-    const applied = entries.find((e) => e.action === "apply")!;
+    const rows = (await db.all(sql`SELECT actor, action, names, detail FROM env_manager_audit WHERE action IN ('apply', 'apply-result')`)) as Array<{
+      actor: string;
+      action: string;
+      names: string;
+      detail: string | null;
+    }>;
+    const dump = JSON.stringify(rows);
+    expect(dump).not.toContain("secret-dsn");
+    expect(dump).not.toContain("Debate AI");
+    const applied = rows.find((row) => row.action === "apply")!;
     expect(applied.actor).toBe("admin@example.com");
-    expect(applied.names).toEqual(expect.arrayContaining(["update:SITE_NAME", "add:SENTRY_DSN (secret)", "delete:RESEND_API_KEY (secret)", "add:FLAGS"]));
+    expect(JSON.parse(applied.names) as string[]).toEqual(
+      expect.arrayContaining(["update:SITE_NAME", "add:SENTRY_DSN (secret)", "delete:RESEND_API_KEY (secret)", "add:FLAGS"]),
+    );
   });
 
   it("refuses to edit a non-variable binding", async () => {

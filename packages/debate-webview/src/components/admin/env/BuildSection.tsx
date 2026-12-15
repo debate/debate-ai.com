@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "../../../ui/primitives/badge";
 import { Button } from "../../../ui/primitives/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../ui/primitives/card";
-import { type AuditEntry, type RebuildResult, type WorkflowRun, api, when } from "./api";
+import { type RebuildResult, type WorkflowRun, api } from "./api";
 
 export const POLL_MS = 5000;
 
@@ -95,41 +95,6 @@ export function BuildSection({ canRebuild, result, onResult }: { canRebuild: boo
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function AuditSection({ refreshKey }: { refreshKey: number }) {
-  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    api<{ entries: AuditEntry[] }>("/audit")
-      .then((res) => !cancelled && setEntries(res.entries))
-      .catch((caught: Error) => !cancelled && setError(caught.message));
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshKey]);
-  return (
-    <Card id="env-audit">
-      <CardHeader>
-        <CardTitle>Audit log</CardTitle>
-        <CardDescription>Who changed which variable names and when. Values are never recorded.</CardDescription>
-      </CardHeader>
-      <CardContent className="text-sm">
-        {error && <p className="text-destructive">{error}</p>}
-        {entries && entries.length === 0 && <p className="text-muted-foreground">Nothing yet.</p>}
-        <ul className="flex flex-col gap-1">
-          {entries?.map((entry) => (
-            <li key={entry.id}>
-              <span className="text-muted-foreground">{when(entry.at)}</span> <span className="font-medium">{entry.actor ?? "unknown"}</span> {entry.action}
-              {entry.names.length > 0 && <span className="font-mono"> {entry.names.join(", ")}</span>}
-              {entry.detail && <span className="text-muted-foreground"> — {entry.detail}</span>}
-            </li>
-          ))}
-        </ul>
       </CardContent>
     </Card>
   );

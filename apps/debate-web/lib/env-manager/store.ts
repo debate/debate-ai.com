@@ -1,6 +1,6 @@
 /**
  * @fileoverview D1 storage for Admin → Environment: the Cloudflare and GitHub
- * credentials, the audit log and the cooldown clock.
+ * credentials and the cooldown clock (env_manager_audit rows).
  *
  * Tokens are AES-GCM encrypted with the same key as the service logins and the
  * Resend key (`SERVICE_LOGINS_SECRET`, else `BETTER_AUTH_SECRET`;
@@ -243,16 +243,7 @@ export async function deleteCredentials(db: Database, which: "cloudflare" | "git
   await db.run(sql`DELETE FROM env_manager_settings WHERE key LIKE ${`${which}_%`}`);
 }
 
-export interface AuditEntry {
-  id: number;
-  at: number;
-  actor: string | null;
-  action: string;
-  names: string[];
-  detail: string | null;
-}
-
-/** Records who did what. `names` are variable names only, never values. */
+/** Records who did what for cooldown clocks. `names` are variable names only, never values. */
 export async function recordAudit(
   db: Database,
   entry: { actor: string | null; action: string; names?: string[]; detail?: string | null },
@@ -264,29 +255,6 @@ export async function recordAudit(
         VALUES (${now}, ${entry.actor}, ${entry.action}, ${JSON.stringify((entry.names ?? []).slice(0, 500))},
                 ${entry.detail ? redact(entry.detail) : null})`,
   );
-}
-
-export async function listAudit(db: Database, limit = 50): Promise<AuditEntry[]> {
-  await ensureEnvManagerTables(db);
-  const rows = (await db.all(
-    sql`SELECT id, at, actor, action, names, detail FROM env_manager_audit ORDER BY id DESC LIMIT ${limit}`,
-  )) as Record<string, unknown>[];
-  return rows.map((row) => {
-    let names: string[] = [];
-    try {
-      names = JSON.parse(String(row.names)) as string[];
-    } catch {
-      // keep empty
-    }
-    return {
-      id: Number(row.id),
-      at: Number(row.at),
-      actor: (row.actor as string | null) ?? null,
-      action: String(row.action),
-      names,
-      detail: (row.detail as string | null) ?? null,
-    };
-  });
 }
 
 /**

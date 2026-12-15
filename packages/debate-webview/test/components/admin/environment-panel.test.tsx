@@ -40,7 +40,6 @@ function routes(extra: Parameters<typeof mockFetch>[0] = [], status: unknown = S
     { match: "/api/admin/env/credentials", method: "POST", respond: { ok: true, status } },
     { match: "/api/admin/env/credentials", respond: { status } },
     { match: "/api/admin/env/vars", respond: VARS },
-    { match: "/api/admin/env/audit", respond: { entries: [{ id: 1, at: 1, actor: "admin@example.com", action: "apply", names: ["update:SITE_NAME"], detail: "ok" }] } },
   ]);
 }
 
