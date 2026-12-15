@@ -5,10 +5,10 @@
  * homepage (`/`) only.
  *
  * Logo, desktop Explore mega (left category rail + right title/description
- * links + optional Apps column), Pricing / About, Log in, and a mobile drawer
- * with category → panel drill-in. Tokens follow the app theme
- * (`background`, `foreground`, `muted-foreground`, `border`, `primary`,
- * `accent`) so light and dark modes stay readable. Destinations come from
+ * links + optional Apps column), About, Log in, and a mobile drawer with
+ * category → panel drill-in. Tokens follow the app theme (`background`,
+ * `foreground`, `muted-foreground`, `border`, `primary`, `accent`) so light
+ * and dark modes stay readable. Destinations come from
  * {@link ./homepage-nav} (Debate / Research / Learn + Apps).
  *
  * Mounted from the features page; returns null on every route except `/` so
@@ -32,7 +32,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, Menu, X } from "lucide-react"
 
 import { DebateAiLogo } from "@debate-ai/icons/brand"
 import { APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site"
-import { openSubscriptionDialog } from "../../../lib/stripe/subscription-dialog"
 import { cn } from "../../../ui/lib/utils"
 import { Button } from "../../../ui/primitives/button"
 import { LoginDialog } from "../auth/LoginDialog"
@@ -268,33 +267,17 @@ function DesktopNav({
   setOpenId,
   categoryId,
   setCategoryId,
-  onPricing,
 }: {
   openId: string | null
   setOpenId: (id: string | null) => void
   categoryId: string
   setCategoryId: (id: string) => void
-  onPricing: () => void
 }) {
   const close = useCallback(() => setOpenId(null), [setOpenId])
 
   return (
     <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Homepage">
       {HOMEPAGE_BAR.map((item) => {
-        if (item.variant === "none") {
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={TRIGGER_CLASS}
-              data-testid={`homepage-nav-${item.id}`}
-              onClick={onPricing}
-            >
-              {item.label}
-            </button>
-          )
-        }
-
         const open = openId === item.id
         return (
           <div key={item.id} className="relative" data-testid={`homepage-nav-item-${item.id}`}>
@@ -341,12 +324,10 @@ function DesktopNav({
 function MobileDrawer({
   open,
   onOpenChange,
-  onPricing,
   onLogin,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onPricing: () => void
   onLogin: () => void
 }) {
   const [mobileCategoryId, setMobileCategoryId] = useState<string | null>(null)
@@ -453,17 +434,6 @@ function MobileDrawer({
               <button
                 type="button"
                 className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-base font-semibold text-foreground hover:bg-accent"
-                data-testid="homepage-mobile-nav-pricing"
-                onClick={() => {
-                  onPricing()
-                  close()
-                }}
-              >
-                Pricing
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-base font-semibold text-foreground hover:bg-accent"
                 data-testid="homepage-mobile-nav-about"
                 onClick={() => setAboutOpen(true)}
               >
@@ -530,11 +500,6 @@ export function HomepageHeader() {
 
   if (!isHomepage) return null
 
-  const onPricing = () => {
-    setOpenId(null)
-    openSubscriptionDialog()
-  }
-
   return (
     <>
       <header
@@ -566,7 +531,6 @@ export function HomepageHeader() {
               setOpenId={setOpenId}
               categoryId={categoryId}
               setCategoryId={setCategoryId}
-              onPricing={onPricing}
             />
           </div>
 
@@ -599,7 +563,6 @@ export function HomepageHeader() {
       <MobileDrawer
         open={mobileOpen}
         onOpenChange={setMobileOpen}
-        onPricing={onPricing}
         onLogin={() => setLoginOpen(true)}
       />
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
