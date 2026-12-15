@@ -1,29 +1,27 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, open saved coaching styles where they can be changed)
+# Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #3033 (keep `updatePins` through the weekly update job) merged. The two open follow-ups are taken by other
-sessions (#3034 judge award link, #3035 Card Revision History titles), so this run takes the next linking gap from
-`dev-docs/database/app-schema.md`: saved coaching styles (`coachPersonaPreferences`) opened the bare `/research` hub.
+The pins fix (PR #3033) merged. This run takes the next unclaimed slice of "title the remaining untitled
+collections" (open PRs #3034–#3038 already hold judge-award links, card revisions, coaching styles, the flow edit
+log and quest streaks / challenge wins).
 
 ## In Progress
 
-- [ ] **Open a saved coaching style on Settings' Coaching styles block** (branch `claude/gifted-babbage-d7uq8x`,
-      PR #3036, started 2026-12-15)
-      - Goal: a `coachPersonaPreferences` row in Settings → Saved data → Manage or Ctrl/Cmd-K **Tool data** opens the
-        one place every picker's style can be seen and changed, instead of whichever `/research` tab was last open.
-      - Scope: `?category=coaching-styles` alias in `EditorSettingsPanel` (Debate Account, scrolled to
-        `#coaching-styles`); `toolRecordItemHref` sends every `coachPersonaPreferences` record there
-        (`COACHING_STYLES_SETTINGS_HREF`); app-schema Known gaps + `features/app-ui.mdx`.
-      - Non-goals: titling these records (the "Title the remaining untitled collections" follow-up); changing the
-        catalog `href` (it stays the tool's storage home for `resolveToolStorage`); Favorite References.
-      - [x] Acceptance: every coaching-style record (even unreadable JSON) links to
-            `/settings?category=coaching-styles`; that link selects Debate Account and scrolls to the block.
-      - [x] Tests: `saved-tool-record-items.test.ts` ("opens a saved coaching style on Settings' Coaching styles
-            block"), `editor-settings-panel.test.tsx` ("opens Debate Account scrolled to Coaching styles…").
+- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
+      started 2026-12-15)
+      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
+        snapshot of a topic is titled by the topic alone.
+      - Scope: a `topicCoverageSnapshots` builder in `RECORD_TITLE_BUILDERS` → "Nuclear deterrence · 2026-12-15 ·
+        14/20 covered · 3 thin · 3 missing" (the dashboard's snapshot row); `TOOL_RECORD_TITLE_VERSION` 6 → 7 so the
+        backfill rewrites stored titles; app-ui + app-schema docs.
+      - Non-goals: linking a snapshot to its topic on the dashboard; other collections.
+      - [x] Acceptance: needs a topic and a valid `createdAt` (else the generic `topic` field, then the id); the counts
+            are shown only when all four are whole numbers ≥ 0.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32452 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3036).
+            32451 tests passed); `bun run build` exit 0 (4/4).
+      - [ ] PR review (PR #3039).
 
 ## Completed
 
@@ -59,12 +57,11 @@ sessions (#3034 judge award link, #3035 Card Revision History titles), so this r
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020.)
-- **Title saved coaching styles by picker and style** — `coachPersonaPreferences` rows list as
-  `AI Coach Mode · <surface id>`; a builder could read `Get AI feedback · Socratic` from
-  `COACHING_STYLE_SURFACES` / `listCoachPersonas` (needs those labels outside `debate-webview`). Title-version bump.
-- **Give Favorite References a page to open** — `docsFavoriteReferences` still opens the bare `/research` hub, and
-  its catalog comment says a Library tab lists them, but that tab was removed (`REMOVED_SECTION_IDS`).
+  title-version bump. (Judge Awards done in #3020; Topic Coverage this run.) Audited 2026-12-15, still falling
+  back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Debate Versus AI
+  (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
+  References without a `title` (their `citation` is never read).
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 

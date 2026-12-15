@@ -258,6 +258,28 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
   });
 
+  it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
+    const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
+    expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
+    expect(title("topicCoverageSnapshots", { ...snapshot, covered: 0, thin: 0, missing: 0, total: 0 })).toBe(
+      "Nuclear deterrence · 2026-12-15 · 0/0 covered · 0 thin · 0 missing",
+    );
+    // A count that isn't a whole number >= 0 leaves every count out rather than showing a partial tally.
+    for (const bad of [-1, 1.5, Number.NaN, "3", undefined]) {
+      expect(title("topicCoverageSnapshots", { ...snapshot, thin: bad })).toBe("Nuclear deterrence · 2026-12-15");
+      expect(title("topicCoverageSnapshots", { ...snapshot, total: bad })).toBe("Nuclear deterrence · 2026-12-15");
+    }
+    // Two snapshots of one topic no longer read the same.
+    expect(title("topicCoverageSnapshots", { ...snapshot, covered: 16, missing: 1, createdAt: Date.UTC(2026, 11, 16) })).not.toBe(
+      title("topicCoverageSnapshots", snapshot),
+    );
+    // Without a readable day or a topic the generic fields take over (the topic), then the id.
+    for (const createdAt of ["2026-12-15", Number.POSITIVE_INFINITY, 9e15, undefined]) {
+      expect(title("topicCoverageSnapshots", { ...snapshot, createdAt })).toBe("Nuclear deterrence");
+    }
+    expect(title("topicCoverageSnapshots", { ...snapshot, topic: " " }, "cs-1")).toBe("Tool · cs-1");
+  });
+
   it("titles a judge award by the award, debater, judge, tournament and day", () => {
     const award = { id: "ja-1", kind: "best_speaker", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", awardedAt: Date.UTC(2026, 11, 15, 23, 30) };
     expect(title("judgeAwards", award, "ja-1")).toBe("Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15");
@@ -273,6 +295,35 @@ describe("toolRecordItemTitle per-collection builders", () => {
     for (const kind of ["best_dancer", "toString", 3, undefined]) {
       expect(title("judgeAwards", { ...award, kind }, "ja-1")).toBe("Jane Doe");
       expect(title("judgeAwards", { ...award, kind, judgeName: "" }, "ja-1")).toBe("Tool · ja-1");
+    }
+  });
+
+  it("titles a Quest Streak History record by its contributor, day and result", () => {
+    const result = { id: "alice::2026-12-15", contributorId: "alice", dayKey: "2026-12-15", isComplete: true };
+    expect(title("dailyMissionResults", result, "alice::2026-12-15")).toBe("alice · 2026-12-15 · Quests complete");
+    expect(title("dailyMissionResults", { ...result, isComplete: false })).toBe("alice · 2026-12-15 · Quests incomplete");
+    // A result that isn't a boolean, or a blank contributor, is left out rather than guessed.
+    for (const isComplete of ["true", 1, null, undefined]) {
+      expect(title("dailyMissionResults", { ...result, isComplete })).toBe("alice · 2026-12-15");
+    }
+    expect(title("dailyMissionResults", { ...result, contributorId: " " })).toBe("2026-12-15 · Quests complete");
+    // Two days of one contributor's streak no longer read alike.
+    expect(title("dailyMissionResults", { ...result, dayKey: "2026-12-16" })).not.toBe(title("dailyMissionResults", result));
+    // Without a day the record falls back to its id.
+    expect(title("dailyMissionResults", { ...result, dayKey: "" }, "alice::")).toBe("Tool · alice::");
+  });
+
+  it("titles a Group Challenge Win Event by its contributor and day", () => {
+    const event = { id: "challenge-win-event-1", contributorId: "alice", occurredAt: Date.UTC(2026, 11, 15, 23, 30) };
+    expect(title("challengeWinEvents", event, "challenge-win-event-1")).toBe("alice · Challenge win · 2026-12-15");
+    // An unreadable or out-of-range occurredAt leaves the day out.
+    for (const occurredAt of ["2026-12-15", Number.NaN, 9e15, undefined]) {
+      expect(title("challengeWinEvents", { ...event, occurredAt })).toBe("alice · Challenge win");
+    }
+    expect(title("challengeWinEvents", { ...event, contributorId: "bob" })).not.toBe(title("challengeWinEvents", event));
+    // Without a contributor the record falls back to its id.
+    for (const contributorId of ["", " ", 7, undefined]) {
+      expect(title("challengeWinEvents", { ...event, contributorId }, "challenge-win-event-1")).toBe("Tool · challenge-win-event-1");
     }
   });
 
