@@ -1,7 +1,7 @@
 /**
- * @fileoverview The Coaching tab ids of Prep Tools (`/research`).
+ * @fileoverview The Coaching tab ids of Teamwork (`/research`).
  *
- * The Coaching page (`/coaching`) merged into Prep Tools as its "Coaching" tab
+ * The Coaching page (`/coaching`) merged into Teamwork as its "Coaching" tab
  * group, under the same `?section=` ids. Kept free of React (and of
  * `"use client"`) so type-only importers and server redirects stay cheap.
  *
@@ -20,7 +20,7 @@ export type CoachingSectionId =
   | "institute"
 
 /**
- * The Prep Tools URL for one coaching tab.
+ * The Teamwork URL for one coaching tab.
  *
  * @param section - The tab to open.
  */

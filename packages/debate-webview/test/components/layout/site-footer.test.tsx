@@ -121,7 +121,7 @@ describe("SiteFooter", () => {
     ].map((m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]]);
     expect(researchLinks).toEqual([
       ["Researchers", "/research/agents"],
-      ["Prep Tools", "/research"],
+      ["Teamwork", "/research"],
       ["Shared Cites", "/research/cards"],
       ["My Outlines", "/reason-editor"],
       ["Topics", "/topics"],

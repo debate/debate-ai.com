@@ -39,8 +39,8 @@ export interface HubSection<Id extends string = string> {
   /** Panels rendered in this section, in display order. */
   panels: HubPanelLink[]
   /**
-   * Label of the group this tab sits under (the Research Workspace's Research /
-   * Round Prep / Team Collaboration / Progress & Rewards groups); a hub that
+   * Label of the group this tab sits under (the Research Workspace's Team &
+   * Research / Round Prep / Coaching / Progress & Rewards groups); a hub that
    * doesn't group its tabs leaves it out.
    */
   group?: string

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Prep Tools' Coaching tab strip data — labels, icons, groups.
+ * @fileoverview Teamwork's Coaching tab strip data — labels, icons, groups.
  *
  * Kept free of panel mounts (and of `"use client"`) so section lists stay
  * cheap to import from tests and from {@link ResearchHub}.
@@ -15,7 +15,7 @@ import type { CoachingSectionId } from "./coaching-section-ids"
 export const GROUP_COACHING = "Coaching"
 
 /**
- * Coaching tabs shown in Prep Tools. Order matches the former Coaching page
+ * Coaching tabs shown in Teamwork. Order matches the former Coaching page
  * (hub first, then the tools the sidebar used to reach through it).
  */
 export const COACHING_SECTIONS: readonly HubSection<CoachingSectionId>[] = [

@@ -1,6 +1,7 @@
 /**
  * @fileoverview Event tab switcher, Teams/Schools toggle, and season year selector
- * (with "All time" at the top) for the leaderboard panel.
+ * (with "All time" at the top, plus an icon-only trophy shortcut beside the
+ * season stepper) for the leaderboard panel.
  * Shown only when the parent does not supply controlled division/year values.
  * @module leaderboard/LeaderboardFilterBar
  */
@@ -57,10 +58,11 @@ function steppedSeason(years: string[], year: string, direction: "older" | "newe
 /**
  * Renders a responsive row with the four event tabs (plus Parli), a Teams/Schools toggle,
  * and a season `<Select>` whose first option, "All time", shows the greatest
- * of all time for the division in place of a season; the Teams/Schools
- * toggle then picks the greatest teams or the greatest schools. On `/rank`
- * the panel keeps this bar outside the scrolling rankings (and sticky) so the
- * controls stay put while the list moves.
+ * of all time for the division in place of a season; an icon-only trophy
+ * button beside the season stepper jumps to the same All time view. The
+ * Teams/Schools toggle then picks the greatest teams or the greatest schools.
+ * On `/rank` the panel keeps this bar outside the scrolling rankings (and
+ * sticky) so the controls stay put while the list moves.
  *
  * @param props - See {@link LeaderboardFilterBarProps}.
  */
@@ -78,6 +80,7 @@ export function LeaderboardFilterBar({
   /** Neighbouring seasons (wrapping); `null` when stepping would not change the selection. */
   const olderSeason = steppedSeason(years, year, "older")
   const newerSeason = steppedSeason(years, year, "newer")
+  const onAllTime = year === ALL_TIME_SEASON
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Tabs
@@ -156,6 +159,18 @@ export function LeaderboardFilterBar({
           onClick={() => newerSeason && onChangeYear(newerSeason)}
         >
           <ChevronRight aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-9"
+          aria-label="All time rankings"
+          title="All time rankings"
+          aria-pressed={onAllTime}
+          onClick={() => onChangeYear(ALL_TIME_SEASON)}
+        >
+          <Trophy className="text-amber-500" aria-hidden="true" />
         </Button>
       </div>
     </div>

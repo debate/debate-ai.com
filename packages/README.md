@@ -364,6 +364,16 @@ ranking) plus `out/scholar-labels.json` (`fields` / `subfields` id→label maps)
 CLI is `scholar-rank.ts`; intermediates (`authors.ndjson`, legacy JSON dumps) stay local and
 gitignored. No runtime dependency on other `debate-*` packages.
 
+## debate-site-config
+
+Package name `@debate-ai/site-config`. Admin UI and pure helpers for editing
+**git-backed site config variables** (name, domain, Stripe Payment Links, plan
+limits, rate limits) and a **first-run empty-config gate** that pops up when
+required identity fields are empty. The package patches TypeScript sources and
+renders shadcn inputs; the host (`apps/debate-web`) owns GitHub commits,
+Cloudflare env apply, and the deploy workflow dispatch. Mounted from Admin →
+Config and documented in the package README.
+
 ## school-rank
 
 Package name `@debate-ai/school-rank`. The top U.S. colleges (U.S. News 2027 Best National Universities,

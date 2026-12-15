@@ -63,6 +63,7 @@ afterEach(() => {
 
 const nav = () => document.querySelector<HTMLElement>("nav[aria-label='Admin sections']")!;
 const SECTION_OF_TAB: Record<string, string> = {
+  Overview: "Overview",
   "Round queue": "Videos",
   "Video library": "Videos",
   "Incomplete videos": "Videos",
@@ -122,6 +123,20 @@ function queueVideo(id: string, overrides: Record<string, unknown> = {}) {
 function adminRoutes(extra: Route[] = []) {
   return mockFetch([
     ...extra,
+    // Overview is the admin home — these fire on every admin mount with no hash.
+    {
+      method: "GET",
+      match: "/api/admin/users?",
+      respond: {
+        users: [],
+        page: 1,
+        limit: 1,
+        pageCount: 1,
+        matchedUsers: 0,
+        totals: { users: 10, sessions: 2, activity: 3 },
+      },
+    },
+    { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     {
       method: "GET",
       match: "/api/admin/table-export",
@@ -155,20 +170,30 @@ function adminRoutes(extra: Route[] = []) {
 }
 
 describe("AdminDashboard", () => {
-  it("opens on the Round queue, groups the sections under three headings and mirrors the tab into the hash", async () => {
+  it("opens on Overview, groups the sections under two headings and mirrors the tab into the hash", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
     // The sidebar no longer carries an "Admin" heading and intro (removed in 879e2737); it opens on the section nav.
     expect(document.querySelector("aside h1")).toBeNull();
     expect(bodyText()).not.toContain("Accounts, videos, the debate card library and imports");
-    expect(window.location.hash).toBe("#videos/queue");
-    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Customers", "Users", "Emails", "Config", "Backups"]);
+    expect(window.location.hash).toBe("#overview");
+    expect(button("Overview", nav()).getAttribute("aria-current")).toBe("page");
+    expect(document.querySelector("[data-testid='admin-overview']")).not.toBeNull();
+    expect(bodyText()).toContain("Daily users");
+    expect(sectionNames()).toEqual([
+      "Videos",
+      "Debate cards",
+      "Customers",
+      "Overview",
+      "Users",
+      "Emails",
+      "Config",
+      "Backups",
+    ]);
     expect(groups()).toEqual([
       { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
-      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
+      { name: "General site admin", sections: ["Overview", "Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
@@ -184,13 +209,30 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Video index → Google Sheets");
   });
 
+  it("opens moderators on the Round queue because Overview is admin-only", async () => {
+    adminRoutes();
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(window.location.hash).toBe("#videos/queue");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(sectionNames()).not.toContain("Overview");
+  });
+
   it("shows the total user count beside Users in the nav, for admins only", async () => {
     const overview: Route = {
       method: "GET",
       match: "/api/admin/overview",
       respond: { stats: { users: 1249, sessions: 3, files: 4, publishedVideos: 5, stagedVideos: 6 }, recentUsers: [] },
     };
-    const { calls } = adminRoutes([overview]);
+    const { calls } = adminRoutes([
+      overview,
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: { users: 1249 } },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
     mount(<AdminDashboard />);
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users1,249");
@@ -206,8 +248,37 @@ describe("AdminDashboard", () => {
     expect(moderator.calls.some((c) => c.url.includes("/api/admin/overview"))).toBe(false);
   });
 
+  it("boosts the nav user count when preview=1", async () => {
+    const { boostPreviewStat } = await import("../../../src/lib/admin/preview-stats");
+    window.history.replaceState(null, "", "/admin?preview=1");
+    adminRoutes([
+      {
+        method: "GET",
+        match: "/api/admin/overview",
+        respond: { stats: { users: 50, sessions: 1, files: 1, publishedVideos: 1, stagedVideos: 1 }, recentUsers: [] },
+      },
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: { users: 50 } },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(button("Users", nav()).textContent).toBe(`Users${boostPreviewStat(50, true).toLocaleString()}`);
+  });
+
   it("leaves the Users entry without a badge when the count request fails", async () => {
-    adminRoutes([{ method: "GET", match: "/api/admin/overview", respond: { error: "boom" }, status: 500 }]);
+    adminRoutes([
+      { method: "GET", match: "/api/admin/overview", respond: { error: "boom" }, status: 500 },
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: {} },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
     mount(<AdminDashboard />);
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users");
@@ -423,7 +494,6 @@ describe("AdminDashboard", () => {
         match: "/api/admin/debater-level/activity",
         respond: { activityKinds: [], debaters: [] },
       },
-      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     ]);
     window.history.replaceState(null, "", "/admin#schools");
     mount(<AdminDashboard />);
@@ -435,19 +505,22 @@ describe("AdminDashboard", () => {
     const claims = document.getElementById("school-claims")!;
     expect(claims.textContent).toContain("School claims");
     expect(section.lastElementChild).toBe(claims);
-    expect(bodyText()).toContain("Daily users");
+    // Amplitude daily-users chart lives on Overview now; Users keeps the usage strip + other cards.
+    expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    // Card titles only — the Users tab description also mentions Debater Level.
+    expect(document.querySelector("[data-testid='usage-summary-tiles']")).not.toBeNull();
     const cardTitles = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).map((el) => el.textContent ?? "");
-    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
-      cardTitles.indexOf("Guest video watches"),
-    );
     expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
       cardTitles.indexOf("Debater Level activity"),
     );
+    const usageTiles = document.querySelector("[data-testid='usage-summary-tiles']")!;
+    const guestTitle = Array.from(section.querySelectorAll('[data-slot="card-title"]')).find(
+      (el) => el.textContent === "Guest video watches",
+    )!;
+    expect(usageTiles.compareDocumentPosition(guestTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const debaterTitle = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).find((el) => el.textContent === "Debater Level activity")!;
@@ -465,6 +538,7 @@ describe("AdminDashboard", () => {
     expect(document.getElementById("school-claims")).not.toBeNull();
     expect(calls.some((c) => c.url.includes("/api/admin/users"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
+    expect(sectionNames()).not.toContain("Overview");
     expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).not.toContain("Guest video watches");
     expect(bodyText()).not.toContain("Debater Level activity");
@@ -907,6 +981,7 @@ describe("AdminDashboard merged sections", () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
+    await clickAsync(button("Videos", nav()));
     await selectTab("Incomplete videos");
     expect(window.location.hash).toBe("#videos/incomplete");
 
@@ -926,6 +1001,7 @@ describe("AdminDashboard merged sections", () => {
 
   it("lets keyboard users move between tabs and activate one", async () => {
     adminRoutes();
+    window.history.replaceState(null, "", "/admin#videos/queue");
     mount(<AdminDashboard />);
     await flush();
     expect(tabList()!.getAttribute("aria-label")).toBe("Videos tabs");
@@ -986,7 +1062,8 @@ describe("AdminDashboard merged sections", () => {
 
 describe("AdminDashboard config section", () => {
   const siteConfig = {
-    readOnly: true,
+    readOnly: false,
+    needsSetup: false,
     parts: [
       {
         key: "site",
@@ -995,12 +1072,24 @@ describe("AdminDashboard config section", () => {
           {
             title: "Identity",
             items: [
-              { label: "Site name", value: "Debate AI", source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME", origin: "code" },
               {
+                id: "site.app_name",
+                label: "Site name",
+                value: "Debate AI",
+                editValue: "Debate AI",
+                source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME",
+                origin: "code",
+                input: "text",
+                required: true,
+              },
+              {
+                id: "site.next_public_app_url",
                 label: "Base URL override",
                 value: "not set",
-                source: "environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)",
+                editValue: "",
+                source: "environment variable NEXT_PUBLIC_APP_URL",
                 origin: "env",
+                input: "url",
                 note: "Build-time.",
               },
             ],
@@ -1015,23 +1104,50 @@ describe("AdminDashboard config section", () => {
             title: "Plans",
             items: [
               {
+                id: "stripe.plan.pro-vip.paymentLink",
                 label: "Pro VIP · Payment Link",
                 value: "https://buy.stripe.com/abc",
+                editValue: "https://buy.stripe.com/abc",
                 source: "packages/debate-webview/src/lib/stripe/plans.ts · PLANS[pro-vip].paymentLink",
                 origin: "code",
+                input: "url",
               },
             ],
           },
         ],
       },
-      { key: "api-limits", description: "Plan limits.", groups: [{ title: "Free", items: [{ label: "AI requests", value: "10 / day", source: "limits.ts · TIER_LIMITS[free]", origin: "code" }] }] },
+      {
+        key: "api-limits",
+        description: "Plan limits.",
+        groups: [
+          {
+            title: "Free",
+            items: [
+              {
+                id: "limits.free.llmRequestsPerDay",
+                label: "AI requests",
+                value: "10 / day",
+                editValue: "10",
+                source: "limits.ts · TIER_LIMITS[free]",
+                origin: "code",
+                input: "number",
+              },
+            ],
+          },
+        ],
+      },
       { key: "rate-limits", description: "Rate limits.", groups: [] },
     ],
   };
   const configRoute = (extra: Partial<Route> = {}): Route => ({ method: "GET", match: "/api/admin/site-config", respond: siteConfig, ...extra });
+  const credsRoute = (): Route => ({
+    method: "GET",
+    match: "/api/admin/env/credentials",
+    respond: { status: { github: { set: true }, cloudflare: { set: true } } },
+  });
 
   it("sits under General site admin with Environment first, then Site, Stripe, API limits and Rate limits", async () => {
-    adminRoutes([configRoute()]);
+    adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config");
     mount(<AdminDashboard />);
     await flush();
@@ -1040,41 +1156,43 @@ describe("AdminDashboard config section", () => {
     expect(tabNames()).toEqual(["Environment", "Site", "Stripe", "API limits", "Rate limits"]);
   });
 
-  it("shows each value with where it comes from, and offers nothing to edit", async () => {
-    const { calls } = adminRoutes([configRoute()]);
+  it("shows each value in an editable control with where it comes from", async () => {
+    const { calls } = adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/site");
     mount(<AdminDashboard />);
     await flush();
     const text = bodyText();
     expect(text).toContain("Site name");
-    expect(text).toContain("Debate AI");
     expect(text).toContain("Source: packages/debate-webview/src/lib/config/site.ts · APP_NAME");
-    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)");
-    expect(text).toContain("In code");
+    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL");
+    expect(text).toContain("In git");
     expect(text).toContain("Environment");
-    expect(text).toContain("Read-only");
     const panel = document.getElementById("config-site")!;
-    expect(panel.querySelectorAll("input, textarea, select, button")).toHaveLength(0);
-    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toEqual(["GET"]);
+    const nameInput = panel.querySelector("#site-config-site\\.app_name") as HTMLInputElement;
+    expect(nameInput?.value).toBe("Debate AI");
+    expect(panel.querySelectorAll("input").length).toBeGreaterThan(0);
+    expect(panel.textContent).toContain("Save");
+    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toContain("GET");
   });
 
   it("opens the Stripe tab from its hash and switches tabs", async () => {
-    adminRoutes([configRoute()]);
+    adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/stripe");
     mount(<AdminDashboard />);
     await flush();
     expect(tab("Stripe").getAttribute("aria-selected")).toBe("true");
-    expect(bodyText()).toContain("https://buy.stripe.com/abc");
+    const stripeInput = document.getElementById("site-config-stripe.plan.pro-vip.paymentLink") as HTMLInputElement | null;
+    expect(stripeInput?.value).toBe("https://buy.stripe.com/abc");
     expect(bodyText()).not.toContain("Site name");
 
     await selectTab("API limits");
     expect(window.location.hash).toBe("#config/api-limits");
-    expect(bodyText()).toContain("10 / day");
-    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+    expect(bodyText()).toContain("AI requests");
+    expect(document.getElementById("site-config-stripe.plan.pro-vip.paymentLink")).toBeNull();
   });
 
   it("reports a load failure", async () => {
-    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 })]);
+    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 }), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/site");
     mount(<AdminDashboard />);
     await flush();
@@ -1082,7 +1200,7 @@ describe("AdminDashboard config section", () => {
   });
 
   it("hides Config from moderators, even by hash", async () => {
-    const { calls } = adminRoutes([configRoute()]);
+    const { calls } = adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/stripe");
     mount(<AdminDashboard isAdmin={false} />);
     await flush();

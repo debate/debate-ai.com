@@ -327,9 +327,11 @@ describe("HeadToHeadNetworkChart empty and controls", () => {
     expect(view.container.innerHTML).toBe("")
   })
 
-  it("shows the supplied controls beside the title", async () => {
+  it("shows the supplied controls in the card header", async () => {
     view = await render({ controls: <button id="season">Season</button> })
-    expect(view.container.querySelector("h2 ~ div #season")).not.toBeNull()
+    expect(view.container.querySelector('[data-testid="h2h-network"] #season')).not.toBeNull()
+    expect(view.container.querySelector("h2")).toBeNull()
+    expect(view.container.textContent).not.toContain("Who debated whom")
   })
 })
 

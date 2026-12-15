@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, Mail, Users } from "lucide-react";
+import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, LayoutDashboard, Mail, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -24,6 +24,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/primitives/tabs";
 import { REUSE_CHECK_LOG_RETENTION_DAYS, SourceArticlePanel } from "@debate-ai/research-evidence";
 import { isLikelyArticleUrl } from "../../lib/url-detection/article-url";
+import { boostPreviewStat } from "../../lib/admin/preview-stats";
+import { useAdminPreviewMode } from "../../lib/admin/use-admin-preview-mode";
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count";
 import { UserCountBadge } from "./UserCountBadge";
 import { CardDuplicateBucketsPanel } from "./data/CardDuplicateBucketsPanel";
@@ -40,6 +42,7 @@ import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
 import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
 import { HsClassYearSyncPanel } from "./data/HsClassYearSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
+import { FirstRunSiteConfigGate } from "./config/FirstRunSiteConfigGate";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
 import { TableExportPanel } from "./data/TableExportPanel";
@@ -57,11 +60,12 @@ import { EmailsPanel } from "./users/EmailsPanel";
 import { DebateCardParquetUpload } from "./data/DebateCardParquetUpload";
 import { DebaterLevelActivityCard } from "./users/DebaterLevelActivityCard";
 import { GuestWatchesCard } from "./users/GuestWatchesCard";
-import { MonthlyUsersCard } from "./users/MonthlyUsersCard";
 import { ModeratorsPanel } from "./users/ModeratorsPanel";
+import { OverviewPanel } from "./users/OverviewPanel";
 import { SchoolClaimsPanel } from "./users/SchoolClaimsPanel";
 import { TopicStartersAdminPanel } from "./topic-starters/TopicStartersAdminPanel";
 import { TopicsDiscoveryPanel } from "./topics/TopicsDiscoveryPanel";
+import { UsageSummaryTiles } from "./users/UsageSummaryTiles";
 import { UsersTable } from "./users/UsersTable";
 import {
   ClosingSpeechSummariesPanel,
@@ -86,8 +90,8 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "users" | "library" | "incomplete" | "queue" | "topic-starters" | "topics" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
+type AdminTabKey = "overview" | "users" | "library" | "incomplete" | "queue" | "topic-starters" | "topics" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
+type AdminSectionKey = "overview" | "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
 
 interface AdminTab {
   key: AdminTabKey;
@@ -120,6 +124,20 @@ interface AdminSection {
 // tabs. The active tab is mirrored into the URL hash (/admin#cards or
 // /admin#videos/incomplete) so it can be linked to and survives a reload.
 const ADMIN_SECTIONS: AdminSection[] = [
+  {
+    key: "overview",
+    name: "Overview",
+    group: "site",
+    icon: LayoutDashboard,
+    tabs: [
+      {
+        key: "overview",
+        name: "Overview",
+        description: "Site-wide usage totals and daily active users from Amplitude",
+        adminOnly: true,
+      },
+    ],
+  },
   {
     key: "videos",
     name: "Videos",
@@ -224,8 +242,17 @@ const ADMIN_SECTIONS: AdminSection[] = [
   },
 ];
 
-/** What /admin opens on: the round-video queue, which every moderator can see. */
-const DEFAULT_TAB: AdminTabKey = "queue";
+/**
+ * What /admin opens on for full admins: Overview (usage totals + Amplitude).
+ * Moderators never see Overview; their shell falls back to the round-video
+ * queue via {@link moderatorDefaultTab}.
+ */
+const DEFAULT_TAB: AdminTabKey = "overview";
+const MODERATOR_DEFAULT_TAB: AdminTabKey = "queue";
+
+function initialAdminTab(isAdmin: boolean): AdminTabKey {
+  return isAdmin ? DEFAULT_TAB : MODERATOR_DEFAULT_TAB;
+}
 
 const ALL_ADMIN_TABS = ADMIN_SECTIONS.flatMap((section) => section.tabs);
 
@@ -262,7 +289,9 @@ function parseAdminHash(hash: string): AdminTabKey | null {
   const [first, second] = hash.split("/");
   if (second) {
     const section = ADMIN_SECTIONS.find((candidate) => candidate.key === first);
-    return section?.tabs.find((tab) => tab.key === second)?.key ?? null;
+    if (!section) return null;
+    // Unknown tab under a known section → that section's first tab (e.g. #videos/buyers → queue).
+    return section.tabs.find((tab) => tab.key === second)?.key ?? section.tabs[0].key;
   }
   const tab = ALL_ADMIN_TABS.find((candidate) => candidate.key === first);
   if (tab) return tab.key;
@@ -286,7 +315,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
   const [isExtractingUrls, setIsExtractingUrls] = useState(false);
   const [urlExtractionError, setUrlExtractionError] = useState<string | null>(null);
   const [urlExtractionProgress, setUrlExtractionProgress] = useState<{ processed: number; withUrl: number; updated: number; demoUrls: string[]; done: boolean } | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTabKey>(DEFAULT_TAB);
+  const [activeTab, setActiveTab] = useState<AdminTabKey>(() => initialAdminTab(isAdmin));
   const [isLoadingUrlDetection, setIsLoadingUrlDetection] = useState(false);
   const [urlDetectionStats, setUrlDetectionStats] = useState<{
     totalUrls: number;
@@ -510,7 +539,10 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
     }
   }, [activeTab, loadUrlDetectionStats, loadUrlDetectionUrls]);
 
-  const userCount = useAdminUserCount(isAdmin);
+  const preview = useAdminPreviewMode();
+  const rawUserCount = useAdminUserCount(isAdmin);
+  const userCount =
+    rawUserCount === null ? null : boostPreviewStat(rawUserCount, preview);
   const visibleSections = ADMIN_SECTIONS.map((section) => ({
     ...section,
     tabs: section.tabs.filter((tab) => isAdmin || !tab.adminOnly),
@@ -519,19 +551,22 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
     ...group,
     sections: visibleSections.filter((section) => section.group === group.key),
   })).filter((group) => group.sections.length > 0);
+  const fallbackTab = initialAdminTab(isAdmin);
   const currentSection =
     visibleSections.find((section) => section.tabs.some((tab) => tab.key === activeTab)) ??
-    visibleSections.find((section) => section.tabs.some((tab) => tab.key === DEFAULT_TAB)) ??
+    visibleSections.find((section) => section.tabs.some((tab) => tab.key === fallbackTab)) ??
     visibleSections[0];
   const currentTab = currentSection.tabs.find((tab) => tab.key === activeTab) ?? currentSection.tabs[0];
 
   const renderTab = (key: AdminTabKey) => (
     <>
+      {key === "overview" && isAdmin && <OverviewPanel />}
+
       {key === "users" && (
         <>
           {isAdmin && (
             <>
-              <MonthlyUsersCard />
+              <UsageSummaryTiles />
 
               <GuestWatchesCard />
 
@@ -919,6 +954,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 px-4 py-10 lg:flex-row lg:gap-8">
+      {isAdmin && <FirstRunSiteConfigGate />}
       <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:self-start">
         {/* Narrow screens get a dropdown, as the settings sidebar does. */}
         <div className="lg:hidden">

@@ -57,6 +57,16 @@ describe("rankings All time season", () => {
     expect(html).toContain("Teams")
   })
 
+  it("places an icon-only trophy shortcut beside the season stepper", () => {
+    // Radix Select keeps closed options out of static markup; the dropdown's
+    // "All time" option is covered in rankings-season-select.test.tsx.
+    const html = bar("2026")
+    expect(html).toContain('aria-label="All time rankings"')
+    expect(html).toContain('aria-pressed="false"')
+    expect(html).toContain("lucide-trophy")
+    expect(bar(ALL_TIME_SEASON)).toContain('aria-pressed="true"')
+  })
+
   it("keeps the Teams/Schools toggle on All time", () => {
     expect(bar(ALL_TIME_SEASON)).toContain(">Schools<")
   })

@@ -13,7 +13,7 @@
  * `/practice/*` routes redirect to the matching `/research?section=` tab
  * (`prep-section-ids.ts`). Prep Notes and Debater Stats are panels of the
  * Coach Workspace hub's Prep stage only (`components/coach/CoachHub.tsx`),
- * now under Prep Tools' Coaching group.
+ * now under Teamwork's Coaching group.
  *
  * Each panel still owns its store; this file is navigation data plus the
  * panels each tab mounts ({@link PrepSectionPanels}).

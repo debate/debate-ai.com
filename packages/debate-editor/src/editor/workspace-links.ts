@@ -26,7 +26,7 @@ export const WORKSPACE_LINKS: WorkspaceLink[] = [
   { href: '/research/docs', label: 'Debate Docs', description: 'Annotated summaries and case outlines', category: 'Workspaces' },
   { href: '/research/market', label: 'File Market', description: 'Buy research files or sell your own; tables of contents are free previews', category: 'Workspaces' },
   { href: '/research/agents', label: 'Research Agents', description: 'Quick-search research agents opened beside the main sidebar', category: 'Workspaces' },
-  { href: '/research', label: 'Prep Tools', description: 'Topic coverage, evidence library, round prep, coaching (AI coach, programs, calendar, materials), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
+  { href: '/research', label: 'Teamwork', description: 'Topic coverage, evidence library, round prep, coaching (AI coach, programs, calendar, materials), tasks, quests, review, and Debater Level in one tabbed page', category: 'Workspaces' },
 
   // ── Community & Progress ────────────────────────────────────────────────
   { href: '/coaching/leaderboard', label: 'Leaderboard', description: 'Helpfulness score, tier, badges, and quest streak', category: 'Community & Progress' },

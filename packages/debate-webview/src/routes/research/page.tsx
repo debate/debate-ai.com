@@ -11,7 +11,7 @@ import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisi
  * (the Next app redirects them to `?section=` instead).
  *
  * Intentionally omits the shared tool chrome (back link, Chrome extension
- * install button, Docs, favorite star) so the Prep Tools section tabs are
+ * install button, Docs, favorite star) so the Teamwork section tabs are
  * the first content on the page — same pattern as `/news` and `/rank`. A tab
  * that is a `/tools` catalog entry (`?section=programs`) carries its own star
  * in its intro card instead (`ResearchHub`).
