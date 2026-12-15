@@ -65,5 +65,9 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
+  },
+  "updatePins": {
+    "@hey-api/openapi-ts": "Stable 0.99.0 imports the TypeScript compiler API and crashes generate under TypeScript 7; keep this 0.0.0-next build (see README, test/generate.test.ts).",
+    "api2ai": "Releases after 1.0.6 ship no dist/, which breaks generate:mcp and test/mcp-tools.test.ts."
   }
 }

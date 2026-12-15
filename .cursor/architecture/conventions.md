@@ -73,6 +73,7 @@ Scope is the package or surface name without its `debate-` prefix.
 | `npm-publish-packages.yml` | manual (package directory + dist-tag) or a `<directory>@<version>` tag | Publishes any `@debate-ai/*` package from `packages/` |
 | `build-native-app.yml` / `native-wrapper-updates.yml` | — | `apps/debate-native-wrapper` (Tauri), which the root Tests job never touches |
 | `auto-merge-claude.yml` | PR | Auto-merge/approve on Claude PRs |
+| `update-packages.yml` | weekly (Mon 16:00 UTC), manual | Runs `.github/scripts/update-dependencies.ts` (`bun update --latest` everywhere) and opens a `chore(deps)` PR. A package keeps a deliberate pin by listing it under `"updatePins"` in its `package.json` (`name → reason`); the job writes those specs back after updating. `debate-api-client` pins `@hey-api/openapi-ts` and `api2ai` this way |
 
 ## Publishing
 
