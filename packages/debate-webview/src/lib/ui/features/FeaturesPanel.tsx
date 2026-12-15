@@ -1046,73 +1046,43 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
         </section>
       ) : null}
 
-      {/* Marketing Features section: Untitled UI–style alternating list with
-          rounded preview frames, not a dense 4-up SpotlightCard grid. */}
+      {/* Workspaces: LEARN / CARDS / FIAT / REASON as one compact icon row
+          (2×2 on small screens, 4-up on large). */}
       <section
         id="showcase"
-        aria-labelledby="showcase-heading"
+        aria-label="Workspaces"
         className="mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 lg:px-8"
         data-testid="features-showcase"
       >
-        <Reveal>
-          <header className="mx-auto mb-16 max-w-xl text-center lg:mx-0 lg:text-left">
-            <h2
-              id="showcase-heading"
-              className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-            >
-              Workspaces
-            </h2>
-            <p className="mt-3 text-base leading-relaxed text-pretty text-muted-foreground">
-              LEARN, CARDS, FIAT, and REASON — the four product surfaces that make
-              up Debate AI.
-            </p>
-          </header>
-        </Reveal>
-
-        <div className="flex flex-col gap-20" data-testid="features-showcase-list">
-          {README_SHOWCASE.map((workspace, index) => {
-            const reverse = index % 2 === 1;
-            return (
-              <Reveal key={workspace.name} delay={(index % 2) * 80}>
-                <article
-                  className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"
+        <div
+          className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+          data-testid="features-showcase-list"
+        >
+          {README_SHOWCASE.map((workspace, index) => (
+            <Reveal key={workspace.name} delay={index * 70}>
+              <SpotlightCard className="h-full" hueShift={cardHueShift(index, hueOffset)}>
+                <a
+                  href={workspace.href}
+                  className="group/workspace flex h-full flex-col items-center p-5 text-center"
                   data-testid={`showcase-block-${workspace.name.toLowerCase()}`}
                 >
-                  <div className={cn("min-w-0", reverse && "lg:order-2")}>
-                    <h3 className="text-xl font-semibold tracking-tight text-foreground">
-                      <a
-                        href={workspace.href}
-                        className="transition-colors hover:text-[var(--da-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <span aria-hidden="true">{workspace.emoji} </span>
-                        {workspace.name}
-                      </a>
-                    </h3>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-                      {workspace.expansion}
-                    </p>
-                  </div>
-
-                  <a
-                    href={workspace.href}
-                    aria-label={`Open ${workspace.name}: ${workspace.expansion}`}
-                    className={cn(
-                      "group/preview relative block min-w-0 overflow-hidden rounded-[20px] bg-muted/40 ring-1 ring-border/70 transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:ring-border",
-                      reverse && "lg:order-1",
-                    )}
-                  >
-                    <img
-                      src={workspace.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[4/3] w-full object-contain p-6 transition-transform duration-500 ease-out group-hover/preview:scale-[1.02] sm:p-8"
-                    />
-                  </a>
-                </article>
-              </Reveal>
-            );
-          })}
+                  <img
+                    src={workspace.image}
+                    alt={`${workspace.name} — ${workspace.expansion}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="mb-4 aspect-square w-full max-w-[160px] object-contain"
+                  />
+                  <span className="text-sm font-semibold text-foreground transition-colors group-hover/workspace:text-[var(--da-card-accent,var(--da-accent))]">
+                    {workspace.emoji} {workspace.name}
+                  </span>
+                  <span className="mt-1 text-[11px] leading-snug text-pretty text-muted-foreground">
+                    {workspace.expansion}
+                  </span>
+                </a>
+              </SpotlightCard>
+            </Reveal>
+          ))}
         </div>
       </section>
 
