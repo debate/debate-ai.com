@@ -17,7 +17,7 @@ import { PROTECTED_VARS, effectiveChanges, planChanges, validateChanges } from "
  *  - otherwise refuses with 409 until `confirmDelete` (the diff deletes a
  *    variable) and `confirmProtected` (it touches a protected name) are set,
  *    then PATCHes the Worker settings once, leaving every other binding as it
- *    was, and records the variable names (never values) in the audit log;
+ *    was, and records the variable names (never values) for the apply cooldown;
  *  - `rebuild`: then syncs build-time NEXT_PUBLIC_* variables to GitHub and
  *    dispatches the deploy workflow.
  */
