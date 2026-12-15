@@ -219,7 +219,9 @@ channel's videos (its `id`, else its client id, must start with `ch_`, with the
 same length and control-character checks; otherwise the tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
-a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
+a prep note with a `flowId` and a Flow Edit Log entry (`flowEdits`, its
+`flowId`; the client id is the edit's own id, never used) open
+`/debate?flowId=<flowId>`, and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
 (a `roundId`, no `flowId`) and a flow summary (`flowSummaries`, its `roundId`
@@ -240,7 +242,7 @@ checklist, brainstorm, task inbox and its verification queue), pinned against th
 `resolveToolStorage` drops the query, so those still resolve to `/research`.
 Known gaps: every other collection's records link to the tool's page, not
 to the record itself, since those tools have no URL that opens one record
-(prep notes without a flow or round, the flow edit log, coach persona
+(prep notes without a flow or round, coach persona
 preferences and Favorite References, whose panel no tab mounts, still open
 the bare `/research` hub); and a collection whose records have no title field
 and no builder lists them as `<tool label> · <client_id>`. **Restore from

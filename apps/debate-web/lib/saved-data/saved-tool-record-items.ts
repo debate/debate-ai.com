@@ -542,6 +542,11 @@ function summaryRoundId(value: unknown): string | null {
  *   opens that round's flow summary, `/summaries?round=<roundId>`
  *   (`buildFlowSummaryOpenHref`): its `roundId` comes from Practice Rounds'
  *   flow summaries, not from `/debate`.
+ * - A Flow Edit Log entry (`flowEdits`, `{ id, flowId, boxPath, authorId,
+ *   content, timestampMs }`) opens the flow it proposes an edit to, the same
+ *   `/debate?flowId=<flowId>` link. Its `boxPath` is not added: the flow page
+ *   selects the flow tab only (`useJumpToPrepNoteBox`), so a box would add
+ *   nothing. A missing or malformed `flowId` opens the tool page.
  * - A flow summary (`flowSummaries`, `{ roundId, summaries }`) opens its own
  *   card on `/summaries` the same way.
  * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
@@ -563,6 +568,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     if (data.flowId !== undefined) return null;
     const roundId = summaryRoundId(data.roundId);
     return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
+  },
+  flowEdits: (data) => {
+    const flowId = positiveId(data.flowId);
+    return flowId === null ? null : `/debate?flowId=${flowId}`;
   },
   flowSummaries: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
@@ -599,9 +608,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   anything else opens the tool page.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
- * - A pinned debate, a prep note, a flow summary, a pre-round briefing or a
- *   speech document link opens its round, flow, round summary, briefing card
- *   or document
+ * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
+ *   pre-round briefing or a speech document link opens its round, flow, round
+ *   summary, briefing card or document
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

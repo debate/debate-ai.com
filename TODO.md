@@ -2,29 +2,32 @@
 # Account data & tool integration (scheduled run, 2026-12-15, keep the dependency bump from breaking master)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Last run's master fix (PR #3030) merged. Before the next feature slice, this run closes the hole that caused it:
+Last run's master fix (PR #3030) merged. PR #3033 then closed the hole that caused it:
 the weekly `update-packages.yml` job runs `bun update --latest` everywhere and has no way to skip a deliberate pin,
 so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins again next Monday and turn master red.
 
 ## In Progress
 
-- [ ] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (branch
-      `claude/gifted-babbage-c9e3op`, PR #3033, started 2026-12-15)
-      - Goal: the dependency-update PR never again moves a pin a package depends on.
-      - Scope: a `"updatePins"` field (`name → reason`) in any `package.json`; `.github/scripts/dependency-pins.ts`
-        reads it, `update-dependencies.ts` snapshots every pinned spec before updating and writes back any the update
-        moved (even if a standalone update fails); `debate-api-client` lists its two pins; README + conventions CI table.
-      - Non-goals: changing what else the job updates; lockfile handling; moving off the openapi-ts nightly.
-      - [x] Acceptance: a moved or removed pin is restored with its original spec and section; other updates are kept;
-            an untouched manifest is left byte-for-byte; a malformed `updatePins` or a pin on an undeclared
-            dependency fails loudly / warns.
-      - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
+- [ ] **Open a Flow Edit Log entry on its flow from Settings → Saved data → Manage** (branch
+      `claude/gifted-babbage-ep9iv4`, started 2026-12-15)
+      - Goal: a synced proposed flow edit (`flowEdits`) opens the flow it edits, `/debate?flowId=<flowId>`, from
+        Manage and the Ctrl/Cmd-K **Tool data** group, instead of the bare `/research` hub (a listed Known gap).
+      - Scope: a `flowEdits` entry in `LINKED_RECORD_COLLECTIONS`
+        (`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`), positive safe-integer `flowId` only;
+        dev-docs `database/app-schema.md` (link list + Known gaps) and `features/flow.mdx`.
+      - Non-goals: jumping to the edited box (the flow page only selects the flow tab, `useJumpToPrepNoteBox`);
+        changing the catalog `href`; Flow Annotations (they already open `/annotations`); any schema/API change.
+      - [x] Acceptance: a well-formed `flowId` (number or digit string) links the flow; a missing, zero, negative,
+            fractional, non-numeric or non-scalar `flowId`, or unparsable JSON, opens the tool page; the row's
+            client id (the edit's own id) is never used as a flow id.
+      - [x] Tests: `saved-tool-record-items.test.ts` "opens a Flow Edit Log entry on the flow it edits".
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32450 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3033).
+            32451 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (PR #3033, merged 2026-12-15)
 - [x] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (PR #3030, merged 2026-12-15)
 - [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
 - [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
