@@ -5,6 +5,7 @@ import { speechToFlowPrompt } from "../src/prompts/speech-to-flow";
 import { speechToResponsePrompt } from "../src/prompts/speech-to-response";
 import { textToHighlightedPrompt } from "../src/prompts/text-to-highlighted";
 import { topicToResearchOutlinePrompt } from "../src/prompts/topic-to-research-outline";
+import { debateCardCuttingStandardPrompt } from "../src/prompts/debate-card-cutting-standard";
 
 const prompts = {
   findFlawsPrompt,
@@ -13,6 +14,7 @@ const prompts = {
   speechToResponsePrompt,
   textToHighlightedPrompt,
   topicToResearchOutlinePrompt,
+  debateCardCuttingStandardPrompt,
 };
 
 describe("prompt library", () => {

@@ -3,7 +3,8 @@
  *
  * Exposes the prompt library used by the AI speech/flow features, the batch
  * quote-analysis helper that scores cards for warrants and flaws, the
- * configurable judge-paradigm registry for AI judge decisions, the
+ * Debate Card-Cutting Standard plus qwksearch full-text research workflow,
+ * the configurable judge-paradigm registry for AI judge decisions, the
  * judge-profile aggregation helpers for summarizing a judge's ballot history,
  * the opponent-persona registry for AI practice-opponent styles, the
  * team coach-material library/grounded-prompt helpers plus the real AI Q&A
@@ -242,12 +243,42 @@ export {
 
 export { CoachMaterialsPanel, type CoachMaterialsPanelProps } from "./panels/CoachMaterialsPanel";
 
+export {
+  QWKSEARCH_API_BASE as CARD_CUTTING_QWKSEARCH_API_BASE,
+  buildCardCuttingDraftUserPrompt,
+  buildCardCuttingStepSystemPrompt,
+  extractCardCuttingFullText,
+  researchCardCuttingSources,
+  searchCardCuttingCandidates,
+  startCardCuttingAssignment,
+} from "./analysis/card-cutting";
+export type {
+  CardCuttingFullTextSource,
+  CardCuttingResearchResult,
+  CardCuttingSearchHit,
+  ResearchCardCuttingSourcesOptions,
+  StartCardCuttingAssignmentInput,
+} from "./analysis/card-cutting";
+
 export { findFlawsPrompt } from "./prompts/quote-to-find-flaws";
 export { judgeDecisionPrompt } from "./prompts/judge-decision-options";
 export { speechToFlowPrompt } from "./prompts/speech-to-flow";
 export { speechToResponsePrompt } from "./prompts/speech-to-response";
 export { textToHighlightedPrompt } from "./prompts/text-to-highlighted";
 export { topicToResearchOutlinePrompt } from "./prompts/topic-to-research-outline";
+export {
+  CARD_CUTTING_WORKFLOW_STEPS,
+  DEFAULT_CARD_CUTTING_MASTER_FILE_PATH,
+  buildCardCuttingAssignmentBrief,
+  buildCardCuttingSystemPrompt,
+  debateCardCuttingStandardPrompt,
+  loadCardCuttingStandard,
+} from "./prompts/debate-card-cutting-standard";
+export type {
+  CardCuttingAssignmentBrief,
+  CardCuttingAssignmentBriefInput,
+  CardCuttingWorkflowStepId,
+} from "./prompts/debate-card-cutting-standard";
 export {
   SPEECH_OUTCOME_RESPONSES_SYSTEM_PROMPT,
   OUTCOME_CANDIDATE_COUNT,

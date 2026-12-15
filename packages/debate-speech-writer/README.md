@@ -31,8 +31,16 @@ import {
   findFlawsPrompt,          // quote -> warrants, gaps and overstatements
   textToHighlightedPrompt,  // card text -> highlight/underline spans
   topicToResearchOutlinePrompt, // topic -> research outline of keyphrases
+  debateCardCuttingStandardPrompt, // Debate Card-Cutting Standard (automation)
+  startCardCuttingAssignment,      // map brief + qwksearch full-text research
 } from "debate-speech-writer"
 ```
+
+Card-cutting automation loads `debateCardCuttingStandardPrompt` at the start of every
+assignment, follows the five-step workflow (map → research → draft → audit →
+integrate), and drives research through qwksearch (`agentSearch` → `getArticle` full
+text — not snippets). Pass the speech-writer / Debate Editor output as
+`masterFilePath`.
 
 `analyzeQuotes()` walks an outline of parsed cards (see `debate-card-parser`), sends each
 card's HTML through `findFlawsPrompt`, and writes the summaries, warrants, scores and
