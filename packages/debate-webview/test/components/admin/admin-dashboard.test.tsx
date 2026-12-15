@@ -122,6 +122,25 @@ function queueVideo(id: string, overrides: Record<string, unknown> = {}) {
 /** Status endpoints every admin load hits, plus whatever the test adds first. */
 function adminRoutes(extra: Route[] = []) {
   return mockFetch([
+    // Must precede any `/api/admin/overview` stub — string match is substring.
+    {
+      method: "GET",
+      match: "/api/admin/overview-estimates",
+      respond: {
+        generatedAt: "2026-12-15T00:00:00.000Z",
+        seasonLabel: "2026–27",
+        metrics: [
+          {
+            key: "tournamentsSeason",
+            label: "Tournaments / season",
+            value: 2,
+            period: "2026–27",
+            source: "measured",
+            description: "Hosted tournaments this season.",
+          },
+        ],
+      },
+    },
     ...extra,
     // Overview is the admin home — these fire on every admin mount with no hash.
     {
@@ -182,18 +201,18 @@ describe("AdminDashboard", () => {
     expect(document.querySelector("[data-testid='admin-overview']")).not.toBeNull();
     expect(bodyText()).toContain("Daily users");
     expect(sectionNames()).toEqual([
+      "Overview",
       "Videos",
       "Debate cards",
       "Customers",
-      "Overview",
       "Users",
       "Emails",
       "Config",
       "Backups",
     ]);
     expect(groups()).toEqual([
-      { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
-      { name: "General site admin", sections: ["Overview", "Users", "Emails", "Config", "Backups"] },
+      { name: "Debate specifics", sections: ["Overview", "Videos", "Debate cards", "Customers"] },
+      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
@@ -237,7 +256,7 @@ describe("AdminDashboard", () => {
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users1,249");
     expect(nav().querySelectorAll("[data-testid='user-count-badge']")).toHaveLength(1);
-    expect(calls.filter((c) => c.url.includes("/api/admin/overview"))).toHaveLength(1);
+    expect(calls.filter((c) => /\/api\/admin\/overview(?:\?|$)/.test(c.url))).toHaveLength(1);
     cleanup();
 
     resetAdminUserCountCache();
@@ -245,7 +264,7 @@ describe("AdminDashboard", () => {
     mount(<AdminDashboard isAdmin={false} />);
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users");
-    expect(moderator.calls.some((c) => c.url.includes("/api/admin/overview"))).toBe(false);
+    expect(moderator.calls.some((c) => /\/api\/admin\/overview(?:\?|$)/.test(c.url))).toBe(false);
   });
 
   it("boosts the nav user count when preview=1", async () => {

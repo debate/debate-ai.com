@@ -52,10 +52,17 @@ describe("MonthlyUsersCard", () => {
     release({ metric: "active", points });
     await flush();
     expect(bodyText()).not.toContain("Loading Amplitude data");
+    expect(document.querySelector("[data-testid='daily-users-summary']")).not.toBeNull();
+    expect(bodyText()).toContain("Latest");
+    expect(bodyText()).toContain("Peak");
+    expect(bodyText()).toContain("Average");
+    expect(bodyText()).toContain("Active days");
     const svg = document.querySelector("svg[role=img]")!;
     expect(svg.getAttribute("aria-label")).toBe("Active users per day");
-    expect(svg.querySelectorAll("circle")).toHaveLength(3);
+    // One visible marker + one hit-target circle per point.
+    expect(svg.querySelectorAll("circle")).toHaveLength(6);
     expect(svg.querySelector("polyline")!.getAttribute("points")!.split(" ")).toHaveLength(3);
+    expect(svg.querySelector("path")).not.toBeNull();
     expect([...svg.querySelectorAll("title")].map((title) => title.textContent)).toEqual([
       "Jan 15, 2026: 1,200 users",
       "Feb 14, 2026: 1,500 users",
@@ -190,7 +197,8 @@ describe("MonthlyUsersCard", () => {
     mount(<MonthlyUsersCard />);
     await flush();
     const svg = document.querySelector("svg[role=img]")!;
-    expect(svg.querySelectorAll("circle")).toHaveLength(1);
+    // Visible marker + hit-target circle.
+    expect(svg.querySelectorAll("circle")).toHaveLength(2);
     expect(svg.textContent).toContain("Week 1");
     expect(svg.querySelector("title")!.textContent).toBe("Week 1: 0 users");
   });
@@ -208,7 +216,8 @@ describe("MonthlyUsersCard", () => {
     mount(<MonthlyUsersCard />);
     await flush();
     const svg = document.querySelector("svg[role=img]")!;
-    expect(svg.querySelectorAll("circle")).toHaveLength(36);
+    // Visible markers + hit-target circles.
+    expect(svg.querySelectorAll("circle")).toHaveLength(72);
     expect(svg.querySelectorAll("text").length).toBeLessThan(5 + 12);
   });
 

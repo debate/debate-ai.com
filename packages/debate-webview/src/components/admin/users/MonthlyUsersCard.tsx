@@ -56,7 +56,24 @@ function niceMax(max: number): number {
   return step * magnitude;
 }
 
+function chartSummary(points: MonthlyUsersPoint[]) {
+  const values = points.map((point) => point.users);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const peak = Math.max(...values);
+  const peakPoint = points.find((point) => point.users === peak)!;
+  const latest = points[points.length - 1]!;
+  const activeDays = values.filter((value) => value > 0).length;
+  return {
+    latest,
+    peak,
+    peakPoint,
+    average: total / points.length,
+    activeDays,
+  };
+}
+
 function LineChart({ points, metricLabel }: { points: MonthlyUsersPoint[]; metricLabel: string }) {
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const top = niceMax(Math.max(...points.map((point) => point.users)));
   const innerWidth = WIDTH - PAD.left - PAD.right;
   const innerHeight = HEIGHT - PAD.top - PAD.bottom;
@@ -65,42 +82,140 @@ function LineChart({ points, metricLabel }: { points: MonthlyUsersPoint[]; metri
   const y = (users: number) => PAD.top + innerHeight - (users / top) * innerHeight;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * top);
   const labelEvery = Math.ceil(points.length / 8);
+  const linePoints = points.map((point, index) => `${x(index)},${y(point.users)}`).join(" ");
+  const areaPath = [
+    `M ${x(0)} ${y(0)}`,
+    ...points.map((point, index) => `L ${x(index)} ${y(point.users)}`),
+    `L ${x(points.length - 1)} ${y(0)}`,
+    "Z",
+  ].join(" ");
+  const hovered = hoverIndex === null ? null : points[hoverIndex];
 
   return (
-    <svg
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      role="img"
-      aria-label={`${metricLabel} users per day`}
-      className="h-auto w-full"
-    >
-      {ticks.map((tick) => (
-        <g key={tick}>
-          <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-border" strokeWidth={1} />
-          <text x={PAD.left - 8} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[11px]">
-            {tick.toLocaleString()}
-          </text>
-        </g>
-      ))}
-      <polyline
-        fill="none"
-        className="stroke-primary"
-        strokeWidth={2}
-        strokeLinejoin="round"
-        points={points.map((point, index) => `${x(index)},${y(point.users)}`).join(" ")}
-      />
-      {points.map((point, index) => (
-        <g key={`${point.label}-${index}`}>
-          <circle cx={x(index)} cy={y(point.users)} r={3.5} className="fill-primary">
-            <title>{`${formatLabel(point.label, "full")}: ${point.users.toLocaleString()} users`}</title>
-          </circle>
-          {index % labelEvery === 0 && (
-            <text x={x(index)} y={HEIGHT - 8} textAnchor="middle" className="fill-muted-foreground text-[11px]">
-              {formatLabel(point.label, "short")}
+    <div className="relative" data-testid="daily-users-chart" onMouseLeave={() => setHoverIndex(null)}>
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label={`${metricLabel} users per day`}
+        className="h-auto w-full"
+      >
+        <defs>
+          <linearGradient id="daily-users-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-primary, currentColor)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--color-primary, currentColor)" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-border" strokeWidth={1} />
+            <text x={PAD.left - 8} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[11px]">
+              {tick.toLocaleString()}
             </text>
-          )}
-        </g>
+          </g>
+        ))}
+        <path d={areaPath} fill="url(#daily-users-fill)" />
+        <polyline
+          fill="none"
+          className="stroke-primary"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          points={linePoints}
+        />
+        {hoverIndex !== null && (
+          <line
+            x1={x(hoverIndex)}
+            x2={x(hoverIndex)}
+            y1={PAD.top}
+            y2={HEIGHT - PAD.bottom}
+            className="stroke-muted-foreground/40"
+            strokeWidth={1}
+            strokeDasharray="4 4"
+          />
+        )}
+        {points.map((point, index) => (
+          <g key={`${point.label}-${index}`}>
+            <circle
+              cx={x(index)}
+              cy={y(point.users)}
+              r={hoverIndex === index ? 5 : 3.5}
+              className="fill-primary"
+              onMouseEnter={() => setHoverIndex(index)}
+              style={{ cursor: "pointer" }}
+            >
+              <title>{`${formatLabel(point.label, "full")}: ${point.users.toLocaleString()} users`}</title>
+            </circle>
+            {/* Invisible hit target so sparse days are easier to hover. */}
+            <circle
+              cx={x(index)}
+              cy={y(point.users)}
+              r={10}
+              fill="transparent"
+              onMouseEnter={() => setHoverIndex(index)}
+              style={{ cursor: "pointer" }}
+            />
+            {index % labelEvery === 0 && (
+              <text x={x(index)} y={HEIGHT - 8} textAnchor="middle" className="fill-muted-foreground text-[11px]">
+                {formatLabel(point.label, "short")}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+      {hovered && hoverIndex !== null && (
+        <div
+          data-testid="daily-users-hover"
+          className="bg-foreground text-background pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 rounded-md px-3 py-2 text-xs shadow-md"
+          style={{
+            left: `${(x(hoverIndex) / WIDTH) * 100}%`,
+            top: `${Math.max(8, (y(hovered.users) / HEIGHT) * 100 - 12)}%`,
+          }}
+        >
+          <p className="font-medium">{formatLabel(hovered.label, "full")}</p>
+          <p className="mt-0.5">
+            {hovered.users.toLocaleString()} {metricLabel.toLowerCase()} users
+          </p>
+          <p className="text-background/70 mt-1">Amplitude daily series for the selected window.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DailyUsersSummary({ points, metricLabel }: { points: MonthlyUsersPoint[]; metricLabel: string }) {
+  const summary = chartSummary(points);
+  const chips = [
+    {
+      label: "Latest",
+      value: summary.latest.users.toLocaleString(),
+      detail: formatLabel(summary.latest.label, "full"),
+    },
+    {
+      label: "Peak",
+      value: summary.peak.toLocaleString(),
+      detail: formatLabel(summary.peakPoint.label, "full"),
+    },
+    {
+      label: "Average",
+      value: Math.round(summary.average).toLocaleString(),
+      detail: `Mean ${metricLabel.toLowerCase()} users / day`,
+    },
+    {
+      label: "Active days",
+      value: summary.activeDays.toLocaleString(),
+      detail: `Days with at least one ${metricLabel.toLowerCase()} user`,
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="daily-users-summary">
+      {chips.map((chip) => (
+        <div key={chip.label} className="bg-muted/40 rounded-md border px-3 py-2" title={chip.detail}>
+          <div className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">{chip.label}</div>
+          <div className="mt-1 text-sm font-semibold tabular-nums">{chip.value}</div>
+          <div className="text-muted-foreground mt-0.5 truncate text-[11px]">{chip.detail}</div>
+        </div>
       ))}
-    </svg>
+    </div>
   );
 }
 
@@ -326,7 +441,10 @@ export function MonthlyUsersCard() {
           <p className="text-muted-foreground text-sm">Amplitude has no user data for this period.</p>
         )}
         {state.status === "ready" && state.points.length > 0 && (
-          <LineChart points={state.points} metricLabel={metricLabel} />
+          <div className="flex flex-col gap-4">
+            <DailyUsersSummary points={state.points} metricLabel={metricLabel} />
+            <LineChart points={state.points} metricLabel={metricLabel} />
+          </div>
         )}
       </CardContent>
     </Card>

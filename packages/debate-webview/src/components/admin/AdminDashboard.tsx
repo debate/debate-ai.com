@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, LayoutDashboard, Mail, Users } from "lucide-react";
+import { BarChart3, BookOpen, CreditCard, Database, FileSearch, FileSliders, Film, Mail, Users } from "lucide-react";
 import { cn } from "../../ui/lib/utils";
 import { Button } from "../../ui/primitives/button";
 import { Input } from "../../ui/primitives/input";
@@ -127,8 +127,10 @@ const ADMIN_SECTIONS: AdminSection[] = [
   {
     key: "overview",
     name: "Overview",
-    group: "site",
-    icon: LayoutDashboard,
+    // Usage tiles + Amplitude are product metrics, not generic site plumbing —
+    // keep them with Videos / Debate cards / Customers.
+    group: "debate",
+    icon: BarChart3,
     tabs: [
       {
         key: "overview",
