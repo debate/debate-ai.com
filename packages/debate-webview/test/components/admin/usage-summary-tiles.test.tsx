@@ -43,6 +43,9 @@ describe("UsageSummaryTiles", () => {
     expect(bodyText()).toContain("Users");
     expect(bodyText()).toContain("Saved items");
     expect(document.querySelector("[data-testid='usage-summary-tiles']")?.getAttribute("data-preview")).toBeNull();
+    expect(document.querySelector("[data-testid='usage-tile-users']")).not.toBeNull();
+    expect(document.querySelector("[data-testid='usage-tile-activity'] svg")).not.toBeNull();
+    expect(document.querySelector("[data-testid='usage-summary-tiles']")?.className).toContain("grid-cols-2");
   });
 
   it("boosts displayed totals when preview=1 without changing the request", async () => {

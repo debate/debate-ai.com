@@ -26,6 +26,7 @@ import {
   toolRecordItemHref,
   toolRecordItemTitle,
   toolRecordStoredTitle,
+  TOOL_RECORD_TITLE_VERSION,
   UNLISTED_TOOL_COLLECTIONS,
 } from "./saved-tool-record-items";
 
@@ -119,9 +120,10 @@ export function toolRecordRowFilter(query: string): SQL | undefined {
 }
 
 /**
- * Untitled rows one backfill pass titles. The update binds three values per
- * row (`CASE id WHEN ? THEN ?` and the `IN` list) plus the user id, and D1
- * allows 100 bound parameters per statement (`lib/database/bound-params.ts`).
+ * Untitled or stale rows one backfill pass titles. The update binds three
+ * values per row (`CASE id WHEN ? THEN ?` and the `IN` list) plus the user id
+ * (the title version is inlined), and D1 allows 100 bound parameters per
+ * statement (`lib/database/bound-params.ts`).
  */
 export const TOOL_RECORD_TITLE_BACKFILL_BATCH = 30;
 
@@ -137,13 +139,24 @@ const TITLED_COLLECTIONS_SQL = sql.join(
 );
 
 /**
- * Writes the stored `title` (`toolRecordStoredTitle`) for up to `batch` of the
- * caller's rows synced before the column existed — the oldest first, since
- * those are the rows past the newest-records scan that Tool data search
- * narrows on `title`. Only listable collections are picked, so rows that never
- * get a title (watch history, collections not in the catalog) can't hold the
- * batch up. One read and at most one write; the write keeps `updated_at` (it
- * isn't an edit) and skips any row a sync titled in between (`title IS NULL`).
+ * A row whose stored title the backfill (re)writes: no title yet, or one
+ * written by a title builder older than {@link TOOL_RECORD_TITLE_VERSION}
+ * (a titled row with no `title_version` was written by version 1). The
+ * version is inlined, not bound, to keep the update's parameters for rows.
+ */
+const STALE_TITLE_SQL = sql`(${savedToolRecords.title} is null or coalesce(${savedToolRecords.titleVersion}, 1) < ${sql.raw(String(TOOL_RECORD_TITLE_VERSION))})`;
+
+/**
+ * Writes the stored `title` (`toolRecordStoredTitle`) and `title_version`
+ * ({@link TOOL_RECORD_TITLE_VERSION}) for up to `batch` of the caller's rows
+ * that have no title yet (synced before the column existed) or whose title an
+ * older title builder wrote — untitled rows first, since nothing but their
+ * JSON can narrow a search to them, then the oldest first, since those are
+ * the rows past the newest-records scan that Tool data search narrows on
+ * `title`. Only listable collections are picked, so rows that never get a
+ * title (watch history, collections not in the catalog) can't hold the batch
+ * up. One read and at most one write; the write keeps `updated_at` (it isn't
+ * an edit) and skips any row a sync brought up to date in between.
  *
  * @returns How many rows were titled; `0` once the caller has none left.
  */
@@ -160,11 +173,11 @@ export async function backfillToolRecordTitles(
     .where(
       and(
         eq(savedToolRecords.userId, userId),
-        isNull(savedToolRecords.title),
+        STALE_TITLE_SQL,
         sql`${savedToolRecords.collection} in (${TITLED_COLLECTIONS_SQL})`,
       ),
     )
-    .orderBy(asc(savedToolRecords.updatedAt), asc(savedToolRecords.id))
+    .orderBy(asc(isNotNull(savedToolRecords.title)), asc(savedToolRecords.updatedAt), asc(savedToolRecords.id))
     .limit(size);
   const titled = rows.flatMap((row) => {
     const title = toolRecordStoredTitle(String(row.collection ?? ""), String(row.data ?? ""), String(row.clientId ?? ""));
@@ -177,11 +190,11 @@ export async function backfillToolRecordTitles(
   );
   await db
     .update(savedToolRecords)
-    .set({ title: sql`case ${savedToolRecords.id} ${cases} end` })
+    .set({ title: sql`case ${savedToolRecords.id} ${cases} end`, titleVersion: sql.raw(String(TOOL_RECORD_TITLE_VERSION)) })
     .where(
       and(
         eq(savedToolRecords.userId, userId),
-        isNull(savedToolRecords.title),
+        STALE_TITLE_SQL,
         inArray(
           savedToolRecords.id,
           titled.map((row) => row.id),
@@ -237,9 +250,10 @@ function matchToolRecord(row: ToolRecordRow, query: string): ToolRecordSearchIte
  * those). A titled older record is therefore found by any ASCII word of its
  * title or label, counts and "more" included; an untitled one only by words
  * written in the record itself or its label. Each search that reaches that
- * second read first titles a batch of the caller's untitled rows
- * ({@link backfillToolRecordTitles}, oldest first), so an account synced
- * before the column gains stored titles a batch per search; a failed backfill
+ * second read first titles a batch of the caller's untitled or stale rows
+ * ({@link backfillToolRecordTitles}, untitled then oldest first), so an
+ * account synced before the column — or before a title-builder change —
+ * gains current stored titles a batch per search; a failed backfill
  * is ignored and the search goes on.
  * Collections that aren't in the catalog or that Settings never lists (watch
  * history) are skipped. Another user's records are never read.
@@ -268,7 +282,7 @@ export async function searchOwnToolRecords(
   // Every newest row sorts at or before every row it left out, so rows from this
   // narrower read that weren't already scanned come after the matches above.
   const seen = new Set(newest.map((row) => Number(row.id)));
-  // `title` is newer than the table; a database the migration hasn't reached gets it here.
+  // `title` and `title_version` are newer than the table; a database the migration hasn't reached gets it here.
   await ensureTableColumns(db, savedToolRecords);
   try {
     await backfillToolRecordTitles(db, userId);
