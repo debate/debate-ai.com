@@ -1,33 +1,35 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, refresh stale stored tool record titles)
+# Account data & tool integration (scheduled run, 2026-12-15, SQL-only Tool data search on fully titled accounts)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #2979 backfilled `saved_tool_records.title` for rows synced before the column, but the backfill only fills
-`NULL`: once a title builder changes, every stored title lags until its tool next syncs the row. This run takes
-that follow-up: version the stored title so the same lazy backfill redoes stale ones. (Tracker sync: #2979 merged.)
+PRs #2979 and #2987 gave every synced tool record a stored, versioned `title`, but Ctrl/Cmd-K Tool data search
+still reads the caller's newest 2000 records' JSON on every search. This run takes the follow-up: once an account
+has no untitled or stale rows left, answer the search with one `LIKE` read over `title`. (Tracker sync: #2987 merged.)
 
 ## In Progress
 
-- [ ] **Refresh stored tool record titles written by an older title builder** (branch `claude/gifted-babbage-ncr0iw`, PR #2987, started 2026-12-15)
-      - Goal: bumping one constant after a title-builder change makes stored titles catch up a batch per search,
-        the same way untitled rows do, with no one-off migration job.
-      - Scope: nullable `saved_tool_records.title_version` (migration 0014; `NULL` on a titled row means version 1,
-        the builder that wrote every title so far); `TOOL_RECORD_TITLE_VERSION` in `saved-tool-record-items.ts`;
-        sync routes and restore write it with the title; `backfillToolRecordTitles` picks untitled rows first, then
-        rows whose version is older, oldest first, and stamps the current version.
-      - Non-goals: changing any title builder now (the version stays 1); search matching stale titles differently;
-        an admin/cron backfill across all users.
-      - [x] Acceptance: a row stored with an older version is retitled and stamped by the backfill; a current-version
-            or version-`NULL` titled row is left alone; untitled rows are picked before stale ones; `updated_at`
-            unchanged; the update stays inside D1's 100 bound params; sync and restore write the current version.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`, `saved-data-restore.test.ts`.
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2493 files / 32281 tests passed, 0 failed;
-            `bun run build` 4/4; focused suites 135/135.
-      - [ ] PR review (PR #2987).
+- [ ] **Let SQL do the whole Tool data match on titled rows** (branch `claude/gifted-babbage-ke5thp`, started 2026-12-15)
+      - Goal: a search on an account whose listable tool records all carry a current stored title reads only the
+        rows whose `title` holds the query's SQL-matchable words, instead of the newest 2000 rows' JSON first.
+      - Scope: `searchOwnToolRecords` runs the title backfill before its first read whenever the query has a
+        title word; when that pass picked fewer rows than a batch and titled every one it picked, no untitled or
+        stale listable row is left, so the search makes one read of titled rows narrowed on `title` (newest
+        2000, matched in memory as before) and skips the newest-records JSON scan. Otherwise, or when the
+        backfill throws, the existing two-pass search runs unchanged.
+      - Non-goals: dropping the in-memory recheck (it still catches label words, non-ASCII words and stale
+        titles); paging past 2000 narrowed rows; changing which words narrow (`toolRecordTitleWords`).
+      - [x] Acceptance: a fully titled account's search returns the same items, newest first, without the
+            unfiltered newest-records read; an account with untitled or stale rows, a backfill failure, or a query
+            with no title word keeps the two-pass search; another user's rows are never read.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap.
+      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2496 files / 32311 tests passed, 0 failed;
+            `bun run build` 4/4; focused suites 30/30, 14/14, 53/53.
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Refresh stored tool record titles written by an older title builder** (PR #2987, merged 2026-12-15)
 - [x] **Backfill `saved_tool_records.title` for rows synced before the column** (PR #2979, merged 2026-12-15)
 - [x] **Tool data search finds older records by any word of their title** (PR #2970, merged 2026-12-15)
 - [x] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (PR #2968, merged 2026-12-14)
@@ -42,9 +44,6 @@ that follow-up: version the stored title so the same lazy backfill redoes stale 
 
 ## Follow-ups (Ideas)
 
-- **Let SQL do the whole Tool data match on titled rows** — once the backfill has titled an account, the
-  newest-2000 in-memory scan could become one `LIKE` read over `title`, paging in SQL like the derived-title kinds.
-  Needs a way to know an account is fully titled (e.g. backfill returned `0`) before skipping the JSON scan.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 
