@@ -2,12 +2,12 @@
  * Writes the migration that moves an existing D1 database from one generated
  * Tabroom schema to the next.
  *
- * `migrations/0001_tabroom_schema.sql` is regenerated in place, but the deploy
- * runner (`.github/scripts/migrate-d1.ts`) applies each file once, so a
- * database that already ran 0001 never sees a change to it. When a sync
- * changes 0001, `sync-upstream.mjs` therefore also writes the next-numbered
- * `NNNN_tabroom_schema_upgrade.sql`, computed here by loading both versions
- * into SQLite and comparing them:
+ * `migrations/0001_tabroom_schema.sql` is regenerated in place (gitignored),
+ * but the deploy runner (`.github/scripts/migrate-d1.ts`) applies each file
+ * once when present, so a database that already ran 0001 never sees a change
+ * to it. When a sync changes 0001, `sync-upstream.mjs` therefore also writes
+ * the next-numbered `NNNN_tabroom_schema_upgrade.sql`, computed here by
+ * loading both versions into SQLite and comparing them:
  *
  *  - a table whose definition changed is rebuilt (create, copy, drop, rename —
  *    SQLite cannot alter a column's type or constraints in place), mapping a

@@ -2,12 +2,13 @@
  * A SQLite schema for the Tabroom tables, derived from the kysely-codegen
  * types upstream ships (`@debate-ai/tabroom` → `indexcards/api/data/schema.ts`).
  *
- * Stand-in for when `migrations/0001_tabroom_schema.sql` is missing (e.g. a
- * partial checkout). Prefer the real migration — it is tracked in git and
- * applied by `db:migrate:d1`. This stand-in has the same tables and columns,
- * every `id` an auto-increment primary key and every `Generated<…>` column
- * given the default its type implies, but none of the real migration's
- * indexes, so suites that check the migration itself still need the real file.
+ * Stand-in for when `migrations/0001_tabroom_schema.sql` is missing (fresh
+ * checkout — that folder is gitignored). Prefer the real migration after
+ * `bun run sync-upstream`; `db:migrate:d1` applies it when present. This
+ * stand-in has the same tables and columns, every `id` an auto-increment
+ * primary key and every `Generated<…>` column given the default its type
+ * implies, but none of the real migration's indexes, so suites that check
+ * the migration itself still need the real file.
  */
 
 import { readFileSync } from "node:fs";

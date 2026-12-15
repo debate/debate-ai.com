@@ -200,7 +200,7 @@ The package is `@debate-ai/tournaments`. Its entry points:
 | `@debate-ai/tournaments/server` | `createTournamentsHandler()`: upstream's public `/rest` and `/pages` API, plus `/host`, as a fetch handler on D1 |
 | `@debate-ai/tournaments` / `@debate-ai/tournaments/ui` | `TournamentsApp` and the individual React pages (upcoming, invite, pairings, round, results, result set) |
 | `@debate-ai/tournaments/routes` | `matchTournamentRoute()` / `tournamentHrefs()`: the UI's route table |
-| `@debate-ai/tournaments/migrations/*` | The D1 schema (108 upstream tables) |
+| `@debate-ai/tournaments/migrations/*` | Generated D1 schema SQL (gitignored; run `sync-upstream` first) |
 
 The API server:
 
@@ -229,11 +229,12 @@ import { TournamentsApp } from "@debate-ai/tournaments"
 - **Pages:** mounted at `/tournament/*` with two sources, `apiBase`
   (`/api/tabroom`, hosted here) and `liveApiBase` (`/api/tabroom-beta`, live
   Tabroom).
-- **Database:** the schema goes into the same `debate_db` the app uses, applied
-  by `.github/scripts/migrate-d1.ts`, which runs this package's `migrations/`
-  after the app's own. To keep Tabroom's tables in their own database instead,
-  add a separate `tabroom_db` D1 binding; `lib/tournaments/handler.ts` prefers
-  it when present.
+- **Database:** the schema goes into the same `debate_db` the app uses. Generate
+  `migrations/` with `bun run sync-upstream`, then `.github/scripts/migrate-d1.ts`
+  applies that folder when present (it skips when missing on a fresh CI
+  checkout). To keep Tabroom's tables in their own database instead, add a
+  separate `tabroom_db` D1 binding; `lib/tournaments/handler.ts` prefers it when
+  present.
 
 ## Tests
 
@@ -256,14 +257,30 @@ bun run test        # or: npx vitest run
 Everything below is about how the package is built and kept in sync with
 upstream Tabroom. You don't need it to use the pages or the API.
 
+### Package layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | Runtime adapter, D1 shims, React UI (not overwritten by sync) |
+| `test/` | Unit tests (monorepo convention) |
+| `scripts/` | `sync-upstream.mjs`, demo-seed generator, schema helpers |
+| `patches/` | Line patches applied to the upstream Tabroom checkout |
+| `overlay/` | Whole-file Workers replacements (MariaDB → D1, Express shim, …) |
+| `seed/` | Committed demo tournament SQL (`demo.sql`) |
+| `migrations/` | Generated D1 DDL (**gitignored** — produce with `sync-upstream`) |
+
+Sibling paths (not inside this package): `packages/debate-tournaments-tabroom/`
+(upstream submodule) and `packages/debate-tabroom/src/` (vendored API subset).
+
 ### Ground rules
 
 - **Upstream is the source of truth.** This package only *adds* modifications
   on top, so new upstream commits can be pulled in and the modifications
   re-applied.
-- **Never edit `vendor/`, `migrations/` or `src/db/generated/` by hand.** The
-  next sync overwrites them. To change upstream code, edit it in `.upstream/`
-  and run `node scripts/sync-upstream.mjs --save-patch`.
+- **Never edit `packages/debate-tabroom/src/`, `migrations/` or
+  `src/db/generated/` by hand.** The next sync overwrites them. To change
+  upstream code, edit it in the tabroom checkout and run
+  `node scripts/sync-upstream.mjs --save-patch`.
 
 ### Taking upstream changes
 
@@ -284,12 +301,12 @@ What `scripts/sync-upstream.mjs` does:
 2. Applies `patches/*.patch` with `git apply --3way`: small line fixes to
    upstream files. If upstream touched the same lines, the conflict is left in
    the clone; resolve it and run `--save-patch`, then sync again.
-3. Layers `overlays/`: whole-file replacements for the modules that cannot
+3. Layers `overlay/`: whole-file replacements for the modules that cannot
    run on Workers.
 4. Walks the import graph from `upstream.json`'s `entries` and copies exactly
    the reachable files into `packages/debate-tabroom/src/` (new upstream files come
    along automatically; a new npm dependency is reported).
-5. Regenerates `migrations/0001_tabroom_schema.sql` and
+5. Regenerates `migrations/0001_tabroom_schema.sql` (gitignored) and
    `src/db/generated/columns.ts` from upstream's schema dump
    (`indexcards/tests/test.sql`) with `scripts/lib/mysql-to-sqlite.mjs`,
    corrected by `scripts/lib/schema-rules.mjs`: redundant indexes dropped,
@@ -310,7 +327,7 @@ under `packages/debate-tournaments-tabroom/`. Upstream's files import `express` 
 `packages/debate-tabroom/src/`: the generated copy of just the reachable files, with
 those imports rewritten to the in-package shims. Commit `upstream.json` and
 `packages/debate-tabroom/src/` after a sync — the submodule gitlink only when you
-intentionally bump the pin.
+intentionally bump the pin. Do not commit `migrations/`.
 
 **Tournament admin.** Besides the public `/rest` and `/pages` trees, the handler
 mounts upstream's tournament-admin routers at
@@ -320,15 +337,17 @@ reads timeslots and judge categories from there.
 
 ### Schema changes and upgrades
 
-`migrations/0001_tabroom_schema.sql` (and any `*_tabroom_schema_upgrade.sql`
-files) are **tracked in git** so a CI deploy's `db:migrate:d1` creates the
-hosted tournament tables. A changed migration file is *not* re-applied to a
-database that already ran it (`migrate-d1.ts` records applied names). So when a
-sync changes 0001 it also writes the next-numbered
+`migrations/` is **gitignored**. Run `bun run sync-upstream` to regenerate
+`0001_tabroom_schema.sql` (and any `*_tabroom_schema_upgrade.sql` files) before
+a local `db:migrate:d1` that needs hosted-tournament tables. On a fresh CI
+checkout the folder is absent and `migrate-d1.ts` skips it; production D1
+already holds the tables from earlier deploys. A changed migration file is
+*not* re-applied to a database that already ran it (`migrate-d1.ts` records
+applied names). So when a sync changes 0001 it also writes the next-numbered
 `migrations/NNNN_tabroom_schema_upgrade.sql` (`scripts/lib/schema-upgrade.mjs`),
 which rebuilds each changed table, keeping its rows, and drops or creates
-indexes. Commit it with the new 0001. It never drops a table the new schema
-skips.
+indexes. Keep the upgrade SQL locally (or re-generate) when applying to an
+existing D1; it never drops a table the new schema skips.
 
 **Skipped tables.** `session` is skipped because it would collide with
 better-auth's table in `debate_db`. `server` and `campus_log` are skipped
@@ -364,7 +383,7 @@ response (`src/api/public-fields.ts`).
 
 | Upstream (Node + MariaDB) | Here |
 |---|---|
-| Express app + `express` routers | `router` (Express's own router) driven by a fetch adapter: `src/api/express-adapter.ts`; `express` imports resolve to `overlays/…/_shims/express.ts` |
+| Express app + `express` routers | `router` (Express's own router) driven by a fetch adapter: `src/api/express-adapter.ts`; `express` imports resolve to `overlay/…/_shims/express.ts` |
 | Kysely on a MariaDB pool (`api/data/database.ts`) | Kysely with a D1 dialect (`src/db/d1-dialect.ts`), resolved per request (`src/db/runtime.ts`) |
 | Sequelize raw queries (`api/data/db.js`) | A Sequelize-shaped shim over D1 (`src/db/sequelize-shim.ts`) |
 | MySQL SQL | Translated per statement (`src/db/mysql-compat.ts`): `NOW()`, `DATE_SUB`, `CONVERT_TZ`, `CONCAT`, `GROUP_CONCAT … SEPARATOR`, `JSON_OBJECTAGG`, `IF()`, `WEEK()`, `RAND()`, `"string"` literals |

@@ -22,7 +22,7 @@ the PROSPER license.
   (see `packages/debate-tournaments/upstream.json`)
 - **Used in:** `packages/debate-tabroom/src`, a subset of the
   `indexcards` API routes, database schema and types, vendored by
-  `packages/debate-tournaments/scripts/sync-upstream.mjs` with local patches and overlays applied on top
+  `packages/debate-tournaments/scripts/sync-upstream.mjs` with local patches and overlay applied on top
   (listed in `packages/debate-tabroom/src/UPSTREAM.json`).
 - **License:** Reciprocal Public License 1.5 —
   <https://opensource.org/licenses/RPL-1.5>
