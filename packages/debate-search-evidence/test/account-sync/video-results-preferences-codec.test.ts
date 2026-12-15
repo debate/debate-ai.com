@@ -15,6 +15,16 @@ describe("video-results-preferences-codec", () => {
     expect(decodeVideoResultsPreferences({ hiddenStyles: [2, 99, 3] })).toEqual([
       { id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, hiddenStyles: [2, 3] },
     ]);
+    expect(
+      decodeVideoResultsPreferences({
+        hiddenLectureCategories: ["topic_lectures", "Nope!", "demo_debates"],
+      }),
+    ).toEqual([
+      {
+        id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
+        hiddenLectureCategories: ["topic_lectures", "demo_debates"],
+      },
+    ]);
     expect(decodeVideoResultsPreferences({ newBadgesSeenThroughMs: 1_700_000_000_000 })).toEqual([
       { id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, newBadgesSeenThroughMs: 1_700_000_000_000 },
     ]);
@@ -32,10 +42,15 @@ describe("video-results-preferences-codec", () => {
         {
           id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
           hiddenStyles: [2],
+          hiddenLectureCategories: ["theory"],
           newBadgesSeenThroughMs: 99,
         },
       ]),
-    ).toEqual({ hiddenStyles: [2], newBadgesSeenThroughMs: 99 });
+    ).toEqual({
+      hiddenStyles: [2],
+      hiddenLectureCategories: ["theory"],
+      newBadgesSeenThroughMs: 99,
+    });
     expect(encodeVideoResultsPreferences([])).toBeNull();
   });
 
@@ -43,6 +58,15 @@ describe("video-results-preferences-codec", () => {
     expect(
       mergeVideoResultsPreferences({ hiddenStyles: [2] }, { hiddenStyles: [3] }),
     ).toEqual({ id: VIDEO_RESULTS_PREFERENCES_RECORD_ID, hiddenStyles: [3] });
+    expect(
+      mergeVideoResultsPreferences(
+        { hiddenLectureCategories: ["topic_lectures"] },
+        { hiddenLectureCategories: ["demo_debates"] },
+      ),
+    ).toEqual({
+      id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
+      hiddenLectureCategories: ["demo_debates"],
+    });
     expect(
       mergeVideoResultsPreferences(
         { newBadgesSeenThroughMs: 100 },
