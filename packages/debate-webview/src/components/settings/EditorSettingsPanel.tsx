@@ -16,6 +16,7 @@ import { MyRankedTeamsSettings } from "@debate-ai/rankings/leaderboard"
 import { TeamCoachingSection } from "./sections/TeamCoachingSection"
 import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSettings"
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
+import { TabroomLoginSection } from "./sections/TabroomLoginSection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
 import { SubscriptionSection } from "./sections/SubscriptionSection"
@@ -86,7 +87,8 @@ const PRIVACY_TAB = "privacy"
 /** Email unsubscribe and OS/browser push (`NotificationsSettingsSection`). */
 const NOTIFICATIONS_TAB = "notifications"
 // Debate Account: debate style, then sign-in security — passkeys and two-factor
-// (`AccountSecuritySection`) — then API access: the hosted MCP server's URL,
+// (`AccountSecuritySection`) — then the Tabroom email/password for ballot
+// control (`TabroomLoginSection`), API access: the hosted MCP server's URL,
 // its setup guide and the account's API keys (`McpServerSection`, formerly its
 // own "MCP server & API" tab, still reachable as `?category=mcp`), then
 // subscription / AI usage mid-page (`SubscriptionSection`, so Own AI key can
@@ -184,7 +186,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Debate style, passkeys, two-factor authentication, API keys and the MCP server for AI tools, subscription and AI request limits, your own AI provider key, coaching styles, and your team and school claims.",
+      "Debate style, passkeys, two-factor authentication, Tabroom login for ballots, API keys and the MCP server for AI tools, subscription and AI request limits, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -496,6 +498,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                       enabled={Boolean((user as { twoFactorEnabled?: boolean | null } | null)?.twoFactorEnabled)}
                     />
                   </div>
+                </SettingsGroup>
+                <SettingsGroup id="settings-tabroom-group" title="Tabroom">
+                  <TabroomLoginSection signedIn={Boolean(user)} />
                 </SettingsGroup>
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />

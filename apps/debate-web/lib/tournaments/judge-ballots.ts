@@ -4,17 +4,19 @@
  * (`app/api/judge-ballots/route.ts`).
  *
  * The rule that matters: a ballot is accepted only when the email of the
- * Tabroom account it is filed under matches the email of the signed-in Debate
- * AI user. The UI checks this as the judge types; this module checks it again
- * on the server, where it counts.
+ * Tabroom account it is filed under matches the signed-in Debate AI email, or
+ * the Tabroom email saved under Settings → Debate Account. The UI checks this
+ * as the judge types; this module checks it again on the server, where it
+ * counts.
  *
  * Every accepted ballot is stored in `judge_ballot` (see
  * `@debate-ai/tournaments/ballots`). With destination `tabroom` it is also
  * forwarded to Tabroom, at the endpoint named by the `TABROOM_BALLOT_URL`
- * environment variable, authorized with the judge's own Tabroom token from the
- * `x-tabroom-token` request header. That token is passed through and never
- * stored, and no Tabroom credential lives in this repo. When the variable is
- * unset the forward is reported as `unavailable` and the ballot is kept here.
+ * environment variable, authorized with the judge's Tabroom token: either the
+ * `x-tabroom-token` request header, or a session minted from the Tabroom
+ * email/password saved in Settings (`lib/user-tabroom-login`). When the
+ * variable is unset the forward is reported as `unavailable` and the ballot is
+ * kept here.
  */
 
 import { sql } from "drizzle-orm"
@@ -101,13 +103,25 @@ export async function checkBallotAccount(
   user: BallotUser | null,
   store: Pick<BallotStore, "findTabroomPerson">,
   tabroomForwarding: boolean,
+  tabroomLogin: { email: string | null; configured: boolean } = { email: null, configured: false },
 ): Promise<BallotAccountCheck> {
-  if (!user?.email) return { signedIn: false, email: null, tabroomPerson: null, tabroomForwarding }
+  if (!user?.email) {
+    return {
+      signedIn: false,
+      email: null,
+      tabroomPerson: null,
+      tabroomForwarding,
+      tabroomLoginEmail: null,
+      tabroomCredentialsConfigured: false,
+    }
+  }
   return {
     signedIn: true,
     email: normalizeEmail(user.email),
     tabroomPerson: await store.findTabroomPerson(user.email),
     tabroomForwarding,
+    tabroomLoginEmail: tabroomLogin.email ? normalizeEmail(tabroomLogin.email) : null,
+    tabroomCredentialsConfigured: tabroomLogin.configured,
   }
 }
 
@@ -116,6 +130,8 @@ export async function submitJudgeBallot({
   user,
   raw,
   tabroomToken,
+  allowedTabroomEmails,
+  resolveStoredToken,
   store,
   forward,
   now = () => new Date(),
@@ -124,6 +140,10 @@ export async function submitJudgeBallot({
   user: BallotUser | null
   raw: unknown
   tabroomToken?: string | null
+  /** Extra Tabroom emails that may appear on the ballot (e.g. Settings login). */
+  allowedTabroomEmails?: readonly string[] | null
+  /** When the header has no token, mint one from the saved Tabroom login. */
+  resolveStoredToken?: () => Promise<string | null>
   store: Pick<BallotStore, "insert">
   forward: TabroomForward
   now?: () => Date
@@ -135,18 +155,30 @@ export async function submitJudgeBallot({
   if (!checked.ok) return { status: 400, body: { error: "The ballot is incomplete.", errors: checked.errors } }
   const ballot = checked.ballot
 
-  if (!emailsMatch(ballot.tabroomEmail, user.email)) {
+  const allowed = [user.email, ...(allowedTabroomEmails ?? [])]
+  if (!allowed.some((email) => emailsMatch(ballot.tabroomEmail, email))) {
     return {
       status: 403,
       body: {
-        error: `The Tabroom account email (${ballot.tabroomEmail}) does not match the email you are signed in to Debate AI with (${normalizeEmail(user.email)}).`,
+        error: `The Tabroom account email (${ballot.tabroomEmail}) does not match the email you are signed in to Debate AI with (${normalizeEmail(user.email)})${
+          allowedTabroomEmails?.length ? " or your saved Tabroom login" : ""
+        }.`,
       },
     }
   }
 
-  const token = tabroomToken?.trim()
+  let token = tabroomToken?.trim() || ""
+  if (ballot.destination === "tabroom" && !token && resolveStoredToken) {
+    token = (await resolveStoredToken())?.trim() || ""
+  }
   if (ballot.destination === "tabroom" && !token) {
-    return { status: 400, body: { error: "Sending a ballot to Tabroom needs your Tabroom token." } }
+    return {
+      status: 400,
+      body: {
+        error:
+          "Sending a ballot to Tabroom needs your Tabroom token, or a Tabroom email and password saved under Settings → Debate Account.",
+      },
+    }
   }
 
   const sent = ballot.destination === "tabroom" && token ? await forward(ballot, token) : null

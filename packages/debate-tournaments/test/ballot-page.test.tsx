@@ -9,6 +9,8 @@ const account: BallotAccountCheck = {
   email: "judge@example.com",
   tabroomPerson: { id: 4, name: "Jo Judge", email: "judge@example.com" },
   tabroomForwarding: true,
+  tabroomLoginEmail: null,
+  tabroomCredentialsConfigured: false,
 };
 
 const stored = (over: Partial<StoredJudgeBallot> = {}): StoredJudgeBallot => ({
@@ -77,7 +79,16 @@ describe("BallotPage", () => {
   });
 
   it("asks a signed-out visitor to sign in instead of showing the form", async () => {
-    stubApi({ account: { signedIn: false, email: null, tabroomPerson: null, tabroomForwarding: false } });
+    stubApi({
+      account: {
+        signedIn: false,
+        email: null,
+        tabroomPerson: null,
+        tabroomForwarding: false,
+        tabroomLoginEmail: null,
+        tabroomCredentialsConfigured: false,
+      },
+    });
     const el = await render(<BallotPage tournId={7} />, ctx());
     expect(text(el)).toContain("Sign in to Debate AI to submit a ballot");
     expect(el.querySelector("form")).toBeNull();
@@ -116,7 +127,9 @@ describe("BallotPage", () => {
 
     await fillRequired(el);
     await submit(el.querySelector("form"));
-    expect(text(el)).toContain("Your Tabroom account email must match the email you are signed in with.");
+    expect(text(el)).toContain(
+      "Your Tabroom account email must match the email you are signed in with, or the Tabroom login saved in Settings.",
+    );
     expect(calls.some((c) => c.init?.method === "POST")).toBe(false);
   });
 

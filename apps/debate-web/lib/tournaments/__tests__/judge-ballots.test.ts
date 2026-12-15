@@ -1,8 +1,9 @@
 /**
- * @fileoverview The server side of judge ballots: the signed-in email must
- * match the ballot's Tabroom account email, every accepted ballot is stored,
- * and a Tabroom-bound one is forwarded with the judge's own token — never a
- * stored credential. Tabroom itself is mocked; nothing here reaches the network.
+ * @fileoverview The server side of judge ballots: the signed-in email (or the
+ * Tabroom email saved in Settings) must match the ballot's Tabroom account
+ * email, every accepted ballot is stored, and a Tabroom-bound one is forwarded
+ * with a header token or one minted from the saved Tabroom login. Tabroom
+ * itself is mocked; nothing here reaches the network.
  */
 import { describe, expect, it, vi } from "vitest"
 import type { StoredJudgeBallot } from "@debate-ai/tournaments/ballots"
@@ -43,6 +44,29 @@ describe("submitJudgeBallot", () => {
     expect(saved).toHaveLength(0)
   })
 
+  it("accepts a ballot under the Tabroom email saved in Settings", async () => {
+    const { run, saved } = setup()
+    const result = await run({
+      raw: { ...raw, tabroomEmail: "tabroom-judge@example.com" },
+      allowedTabroomEmails: ["tabroom-judge@example.com"],
+    })
+    expect(result.status).toBe(201)
+    expect(saved).toHaveLength(1)
+  })
+
+  it("mints a Tabroom token from the saved login when the header is empty", async () => {
+    const { run, forward } = setup()
+    const resolveStoredToken = vi.fn(async () => "saved-token")
+    const result = await run({
+      raw: { ...raw, destination: "tabroom" },
+      tabroomToken: "  ",
+      resolveStoredToken,
+    })
+    expect(result.status).toBe(201)
+    expect(resolveStoredToken).toHaveBeenCalled()
+    expect(forward).toHaveBeenCalledWith(expect.objectContaining({ destination: "tabroom" }), "saved-token")
+  })
+
   it("returns validation errors for an incomplete ballot", async () => {
     const { run } = setup()
     const result = await run({ raw: { ...raw, winner: undefined } })
@@ -70,10 +94,11 @@ describe("submitJudgeBallot", () => {
     ])
   })
 
-  it("needs the judge's token to send to Tabroom", async () => {
+  it("needs the judge's token or a saved Tabroom login to send to Tabroom", async () => {
     const { run, saved } = setup()
     const result = await run({ raw: { ...raw, destination: "tabroom" }, tabroomToken: "  " })
     expect(result.status).toBe(400)
+    expect(String(result.body.error)).toMatch(/Tabroom token|Debate Account/)
     expect(saved).toHaveLength(0)
   })
 
