@@ -109,7 +109,7 @@ Tables come from three places (applied to **both** databases):
 | Source | Tables | How they reach a database |
 | --- | --- | --- |
 | `apps/debate-web/lib/database/schema.ts` (Drizzle) | The app tables | `drizzle-kit export` or `db:push:d1` (below). The app's own `drizzle/` migrations folder is deliberately **not** in git. |
-| `packages/*/migrations/*.sql` | Tabroom (tracked under `debate-tournaments/migrations`), prediction markets, YouTube channels, topic polls, profile follows, plus data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Tabroom SQL is committed so a fresh CI checkout applies it. |
+| `packages/*/migrations/*.sql` | Tabroom (`debate-tournaments/migrations`, **generated / gitignored** — run that package's `sync-upstream` first), prediction markets, YouTube channels, topic polls, profile follows, plus data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Missing package folders are skipped. |
 | Runtime `CREATE … IF NOT EXISTS` | `organization`/`member`/`invitation`, `qwksearch_connection`, `video_durations`, the card search FTS tables | Created by the app on first use |
 
 ### A fresh database

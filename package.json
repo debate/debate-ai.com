@@ -52,6 +52,7 @@
   },
   "overrides": {
     "jsdom": "31.0.1",
+    "@babel/helpers": "7.29.19",
     "framer-motion": "15.0.1",
     "@ricky0123/vad-web": "^0.0.31",
     "@ai-sdk/provider": "4.0.40",

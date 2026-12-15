@@ -5,9 +5,12 @@
  * masked by the `--pmd-icon` data-URI (`icons.css`). Rather than touch the
  * engine's markup (it re-skins buttons by swapping `pmd-icon-*` classes), the
  * Lucide glyphs are rendered once to static SVG and installed as
- * `--pmd-icon` overrides scoped under `#ribbon`, so they inherit colour,
- * hover, pressed and disabled states exactly like the old icons did, and the
- * "classic" emoji fallback in `icons.css` keeps working.
+ * `--pmd-icon` overrides scoped under `#ribbon`.
+ *
+ * Classic emoji mode (`:root[data-icons="classic"]`) normally disables the
+ * mask and paints `::before` glyphs. Under `#ribbon` we restore the mask path
+ * so the product toolbar stays Lucide stroke icons even when the user picks
+ * Classic for the rest of the engine chrome.
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -18,12 +21,14 @@ import {
   ChevronRight,
   ChevronUp,
   ClipboardType,
+  CornerDownRight,
+  Eye,
   FilePlus2,
   Flag,
   FolderOpen,
+  GraduationCap,
   Highlighter,
   Keyboard,
-  Layers,
   List,
   ListChecks,
   ListRestart,
@@ -31,6 +36,7 @@ import {
   Mic,
   Minus,
   PaintBucket,
+  Pencil,
   Pilcrow,
   Plus,
   Redo2,
@@ -40,11 +46,9 @@ import {
   Search,
   Settings,
   Sparkles,
-  StickyNote,
   Tag,
   Timer,
   Undo2,
-  CornerDownRight,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -70,11 +74,13 @@ export const RIBBON_LUCIDE_ICONS: Record<string, LucideIcon> = {
   'chevron-up': ChevronUp,
   'chevron-right': ChevronRight,
   'paragraph-integrity': Pilcrow,
-  'read-mode': BookOpen,
+  // Match the classic emoji semantics the product toolbar used to show:
+  // 👁 read-mode, 📖 reading view, 💬 comments, 📝 note, 🎓 flashcards, ✨ AI.
+  'read-mode': Eye,
   book: BookOpen,
   comments: MessageSquare,
-  note: StickyNote,
-  flashcard: Layers,
+  note: Pencil,
+  flashcard: GraduationCap,
   ai: Sparkles,
   list: List,
   reset: RotateCcw,
@@ -96,23 +102,38 @@ function toMaskUrl(Icon: LucideIcon): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+/** Force Lucide (mask) painting under `#ribbon` even when Classic emoji mode
+ *  is selected globally. Specificity beats the per-icon `::before` content
+ *  rules in `icons.css` because of the `#ribbon` id. */
+const CLASSIC_RIBBON_OVERRIDE = [
+  ':root[data-icons="classic"] #ribbon .pmd-icon {',
+  '  background-color: currentColor;',
+  '  -webkit-mask: var(--pmd-icon) center / contain no-repeat;',
+  '  mask: var(--pmd-icon) center / contain no-repeat;',
+  '  width: 1em;',
+  '  height: 1em;',
+  '  vertical-align: -0.125em;',
+  '}',
+  ':root[data-icons="classic"] #ribbon .pmd-icon::before { content: none; }',
+].join('\n');
+
 /** The `<style>` text: one scoped `--pmd-icon` override per mapped icon, plus
- *  classic-mode glyphs for the two icons that used to be bare text (↻ and T). */
+ *  the classic-mode ribbon override so emoji never paints on the toolbar. */
 export function buildRibbonLucideCss(): string {
   const rules = Object.entries(RIBBON_LUCIDE_ICONS).map(
     ([name, Icon]) => `#ribbon .pmd-icon-${name} { --pmd-icon: ${toMaskUrl(Icon)}; }`,
   );
-  rules.push(
-    ':root[data-icons="classic"] #ribbon .pmd-icon-restart::before { content: "\\21BB"; }',
-    ':root[data-icons="classic"] #ribbon .pmd-icon-paste-text::before { content: "T"; font-weight: 700; }',
-  );
+  rules.push(CLASSIC_RIBBON_OVERRIDE);
   return rules.join('\n');
 }
 
 /** Idempotent; safe to call before or after the engine boots. */
 export function installRibbonLucideIcons(doc: Document = document): HTMLStyleElement {
   const existing = doc.getElementById(STYLE_ID);
-  if (existing instanceof HTMLStyleElement) return existing;
+  if (existing instanceof HTMLStyleElement) {
+    existing.textContent = buildRibbonLucideCss();
+    return existing;
+  }
   const style = doc.createElement('style');
   style.id = STYLE_ID;
   style.textContent = buildRibbonLucideCss();

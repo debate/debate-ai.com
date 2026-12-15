@@ -150,24 +150,53 @@ describe("Lucide icon sheet", () => {
       [...RIBBON_HTML.slice(0, RIBBON_HTML.indexOf("</header>")).matchAll(/pmd-icon-([a-z0-9-]+)/g)].map((m) => m[1]!),
     );
     const unmapped = [...used].filter((n) => !(n in RIBBON_LUCIDE_ICONS));
-    // Icons without a better Lucide equivalent keep the engine's glyph.
-    expect(unmapped.sort()).toEqual(unmapped.filter((n) => !["undo", "redo"].includes(n)).sort());
-    for (const n of ["undo", "redo", "open", "save", "mic", "search", "highlight"]) {
-      expect(used.has(n) ? n in RIBBON_LUCIDE_ICONS : true, n).toBe(true);
+    expect(unmapped).toEqual([]);
+    for (const n of [
+      "undo",
+      "redo",
+      "open",
+      "save",
+      "mic",
+      "search",
+      "highlight",
+      "read-mode",
+      "book",
+      "comments",
+      "note",
+      "flashcard",
+      "ai",
+    ]) {
+      expect(used.has(n), n).toBe(true);
+      expect(n in RIBBON_LUCIDE_ICONS, n).toBe(true);
     }
   });
 
-  it("keeps the classic emoji mode working for the two formerly-text icons", () => {
-    const css = buildRibbonLucideCss();
-    expect(css).toContain('data-icons="classic"] #ribbon .pmd-icon-restart::before');
-    expect(css).toContain('data-icons="classic"] #ribbon .pmd-icon-paste-text::before');
+  it("maps the classic emoji cluster to distinct Lucide glyphs", () => {
+    expect(RIBBON_LUCIDE_ICONS["read-mode"]).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS.book).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS.comments).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS.note).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS.flashcard).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS.ai).toBeDefined();
+    expect(RIBBON_LUCIDE_ICONS["read-mode"]).not.toBe(RIBBON_LUCIDE_ICONS.book);
+    expect(RIBBON_LUCIDE_ICONS.note).not.toBe(RIBBON_LUCIDE_ICONS.flashcard);
   });
 
-  it("installs once", () => {
+  it("keeps Lucide painting under #ribbon even in classic emoji mode", () => {
+    const css = buildRibbonLucideCss();
+    expect(css).toContain(':root[data-icons="classic"] #ribbon .pmd-icon {');
+    expect(css).toContain("mask: var(--pmd-icon) center / contain no-repeat;");
+    expect(css).toContain(':root[data-icons="classic"] #ribbon .pmd-icon::before { content: none; }');
+    expect(css).not.toContain('pmd-icon-restart::before');
+    expect(css).not.toContain('pmd-icon-paste-text::before');
+  });
+
+  it("installs once and refreshes CSS on reinstall", () => {
     const a = installRibbonLucideIcons();
     const b = installRibbonLucideIcons();
     expect(a).toBe(b);
     expect(document.querySelectorAll("#dec-ribbon-lucide-icons")).toHaveLength(1);
+    expect(a.textContent).toContain("pmd-icon-read-mode");
   });
 });
 
