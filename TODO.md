@@ -23,7 +23,8 @@ award link is PR #3034 from a parallel run, not touched here.)
             malformed `afterText` and an unreadable or out-of-range `revisedAt` are left out.
       - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 7).
-      - [ ] Verification: typecheck, coverage, build.
+      - [x] Verification: focused test 55/55; `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0
+            (2512 files passed, 5 skipped; 32451 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
       - [ ] PR review.
 
 ## Completed
