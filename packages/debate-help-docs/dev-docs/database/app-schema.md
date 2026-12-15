@@ -14,8 +14,10 @@ Locally the same schema runs on SQLite through libSQL.
   profile follows) are also shipped as SQL in `packages/*/migrations/`, which the
   deploy applies when those folders are present. The Tabroom tournament tables are
   generated into `packages/debate-tournaments/migrations/` by `sync-upstream.mjs`
-  (gitignored — regenerate before a local migrate that needs them); they are
-  listed in [tabroom-schema.md](./tabroom-schema.md).
+  (schema SQL gitignored — regenerate before a local migrate that needs them);
+  the demo tournament seed `demo_tournament.sql` in that folder is tracked and
+  applied by `db:migrate:d1`. Tables are listed in
+  [tabroom-schema.md](./tabroom-schema.md).
 - **Types** are SQLite storage types. Drizzle maps `integer` columns declared with
   `mode: "timestamp"` to JavaScript `Date` (stored as Unix seconds) and
   `mode: "boolean"` to `true`/`false` (stored as 1/0). JSON columns are `text`.

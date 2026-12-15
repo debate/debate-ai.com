@@ -28,7 +28,7 @@ async function call(path: string, init: RequestInit & { user?: string } = {}) {
 
 describe("splitSqlStatements", () => {
   it("splits the seed into whole statements, comments dropped", () => {
-    const statements = splitSqlStatements(readFileSync(pkgPath("seed/demo.sql"), "utf8"));
+    const statements = splitSqlStatements(readFileSync(pkgPath("migrations/demo_tournament.sql"), "utf8"));
     expect(statements.every((s) => /^(INSERT OR REPLACE INTO|DELETE FROM) /.test(s))).toBe(true);
     // A `;` inside a quoted paradigm must not end its statement.
     expect(statements.some((s) => s.includes("Frameworks are fine; tell me"))).toBe(true);

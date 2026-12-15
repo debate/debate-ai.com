@@ -19,17 +19,19 @@ three pieces: an API server, the React pages, and the database schema.
 
 ## Quick start
 
-Load the demo tournament into your local database, then start the site. From
-`apps/debate-ai.com`:
+Apply D1 migrations (includes the tracked demo tournament seed), then start
+the site. From `apps/debate-web`:
 
 ```bash
-bun run db:seed:tournaments      # migrate + seed the local D1
-bun run dev                      # then open /tournament on the dev server
+# In packages/debate-tournaments first, if this D1 has no Tabroom tables yet:
+bun run sync-upstream
+# Then from apps/debate-web:
+bun run db:migrate:d1 -- --local   # schema (when present) + demo_tournament.sql
+bun run dev                        # then open /tournament on the dev server
 ```
 
-Seeding the remote D1 instead is `bun run db:seed:tournaments:d1`. You can also
-skip seeding: the site loads the demo by itself the first time it is needed
-(the tournament list calls `POST /host/demo` when it is missing).
+The site also loads the demo by itself the first time it is needed (the
+tournament list calls `POST /host/demo` when it is missing).
 
 Where things show up on the site:
 
@@ -176,7 +178,8 @@ in `RoundPage`, a per-round badge in `RoundsPage`, and **Live now** in
 
 ### Changing the demo data
 
-`seed/demo.sql` is generated, so don't edit it directly:
+`migrations/demo_tournament.sql` is generated and **tracked** (unlike schema
+DDL in the same folder), so don't edit it directly:
 
 1. Edit `scripts/generate-demo-seed.mjs`.
 2. Run `bun run seed:demo` (in this package).
@@ -186,10 +189,11 @@ in `RoundPage`, a per-round badge in `RoundsPage`, and **Live now** in
 How the file behaves: it first deletes the rows of demo tournaments 90001-90004
 (which also clears the older three-tournament demo), then writes its own rows
 with `INSERT OR REPLACE` at ids from 9,000,001 up, which no hosted row is
-given. The app applies the seed itself through `POST /host/demo`
-(`src/host/demo.ts` imports the file with `?raw`), so every statement must end
-with `;` at the end of a line. `test/demo-seed.test.ts` checks every UI
-endpoint against this seed, and `test/demo-admin.test.ts` checks the admin view.
+given. Deploy applies it through `db:migrate:d1`; the app also reloads it
+through `POST /host/demo` (`src/host/demo.ts` imports the file with `?raw`),
+so every statement must end with `;` at the end of a line.
+`test/demo-seed.test.ts` checks every UI endpoint against this seed, and
+`test/demo-admin.test.ts` checks the admin view.
 
 ## Using it in an app
 
@@ -200,7 +204,7 @@ The package is `@debate-ai/tournaments`. Its entry points:
 | `@debate-ai/tournaments/server` | `createTournamentsHandler()`: upstream's public `/rest` and `/pages` API, plus `/host`, as a fetch handler on D1 |
 | `@debate-ai/tournaments` / `@debate-ai/tournaments/ui` | `TournamentsApp` and the individual React pages (upcoming, invite, pairings, round, results, result set) |
 | `@debate-ai/tournaments/routes` | `matchTournamentRoute()` / `tournamentHrefs()`: the UI's route table |
-| `@debate-ai/tournaments/migrations/*` | Generated D1 schema SQL (gitignored; run `sync-upstream` first) |
+| `@debate-ai/tournaments/migrations/*` | Generated D1 schema SQL (gitignored; run `sync-upstream` first) plus tracked `demo_tournament.sql` |
 
 The API server:
 
@@ -266,8 +270,7 @@ upstream Tabroom. You don't need it to use the pages or the API.
 | `scripts/` | `sync-upstream.mjs`, demo-seed generator, schema helpers |
 | `patches/` | Line patches applied to the upstream Tabroom checkout |
 | `overlay/` | Whole-file Workers replacements (MariaDB → D1, Express shim, …) |
-| `seed/` | Committed demo tournament SQL (`demo.sql`) |
-| `migrations/` | Generated D1 DDL (**gitignored** — produce with `sync-upstream`) |
+| `migrations/` | Generated D1 DDL (**gitignored** schema) + tracked `demo_tournament.sql` |
 
 Sibling paths (not inside this package): `packages/debate-tournaments-tabroom/`
 (upstream submodule) and `packages/debate-tabroom/src/` (vendored API subset).
@@ -277,10 +280,11 @@ Sibling paths (not inside this package): `packages/debate-tournaments-tabroom/`
 - **Upstream is the source of truth.** This package only *adds* modifications
   on top, so new upstream commits can be pulled in and the modifications
   re-applied.
-- **Never edit `packages/debate-tabroom/src/`, `migrations/` or
-  `src/db/generated/` by hand.** The next sync overwrites them. To change
-  upstream code, edit it in the tabroom checkout and run
-  `node scripts/sync-upstream.mjs --save-patch`.
+- **Never edit `packages/debate-tabroom/src/`, generated `migrations/0001_*` /
+  upgrade SQL, or `src/db/generated/` by hand.** The next sync overwrites them.
+  Regenerate `migrations/demo_tournament.sql` with `bun run seed:demo` instead
+  of editing it. To change upstream code, edit it in the tabroom checkout and
+  run `node scripts/sync-upstream.mjs --save-patch`.
 
 ### Taking upstream changes
 
@@ -327,7 +331,9 @@ under `packages/debate-tournaments-tabroom/`. Upstream's files import `express` 
 `packages/debate-tabroom/src/`: the generated copy of just the reachable files, with
 those imports rewritten to the in-package shims. Commit `upstream.json` and
 `packages/debate-tabroom/src/` after a sync — the submodule gitlink only when you
-intentionally bump the pin. Do not commit `migrations/`.
+intentionally bump the pin. Do not commit generated schema SQL under
+`migrations/`; do commit `migrations/demo_tournament.sql` when the demo seed
+changes.
 
 **Tournament admin.** Besides the public `/rest` and `/pages` trees, the handler
 mounts upstream's tournament-admin routers at
@@ -337,17 +343,19 @@ reads timeslots and judge categories from there.
 
 ### Schema changes and upgrades
 
-`migrations/` is **gitignored**. Run `bun run sync-upstream` to regenerate
+Generated schema files under `migrations/` are **gitignored**;
+`demo_tournament.sql` is tracked. Run `bun run sync-upstream` to regenerate
 `0001_tabroom_schema.sql` (and any `*_tabroom_schema_upgrade.sql` files) before
 a local `db:migrate:d1` that needs hosted-tournament tables. On a fresh CI
-checkout the folder is absent and `migrate-d1.ts` skips it; production D1
-already holds the tables from earlier deploys. A changed migration file is
-*not* re-applied to a database that already ran it (`migrate-d1.ts` records
-applied names). So when a sync changes 0001 it also writes the next-numbered
-`migrations/NNNN_tabroom_schema_upgrade.sql` (`scripts/lib/schema-upgrade.mjs`),
-which rebuilds each changed table, keeping its rows, and drops or creates
-indexes. Keep the upgrade SQL locally (or re-generate) when applying to an
-existing D1; it never drops a table the new schema skips.
+checkout schema files are absent and `migrate-d1.ts` skips them; the tracked
+demo seed still runs when the `tourn` table already exists (production app D1).
+A changed migration file is *not* re-applied to a database that already ran it
+(`migrate-d1.ts` records applied names). So when a sync changes 0001 it also
+writes the next-numbered `migrations/NNNN_tabroom_schema_upgrade.sql`
+(`scripts/lib/schema-upgrade.mjs`), which rebuilds each changed table, keeping
+its rows, and drops or creates indexes. Keep the upgrade SQL locally (or
+re-generate) when applying to an existing D1; it never drops a table the new
+schema skips.
 
 **Skipped tables.** `session` is skipped because it would collide with
 better-auth's table in `debate_db`. `server` and `campus_log` are skipped

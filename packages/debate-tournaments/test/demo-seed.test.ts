@@ -2,13 +2,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { applyTabroomSchema, applySqlFile, createSqliteD1, pkgPath } from "./helpers/sqlite-d1";
 import { createTournamentsHandler } from "../src/api/handler";
 
-// seed/demo.sql is what `db:seed:tournaments` loads into D1; every UI page must
-// have something to show from it alone.
+// migrations/demo_tournament.sql is what `db:migrate:d1` loads into D1; every
+// UI page must have something to show from it alone.
 const d1 = createSqliteD1();
+const DEMO_SQL = pkgPath("migrations/demo_tournament.sql");
 
 beforeAll(() => {
   applyTabroomSchema(d1);
-  applySqlFile(d1, pkgPath("seed/demo.sql"));
+  applySqlFile(d1, DEMO_SQL);
 });
 
 const handler = createTournamentsHandler({
@@ -34,7 +35,7 @@ const scalar = (sql: string, ...params: Array<string | number>) => d1.raw.prepar
 
 describe("demo seed", () => {
   it("is idempotent", () => {
-    expect(() => applySqlFile(d1, pkgPath("seed/demo.sql"))).not.toThrow();
+    expect(() => applySqlFile(d1, DEMO_SQL)).not.toThrow();
     expect(scalar("SELECT count(*) n FROM tourn WHERE id >= 90000")).toEqual({ n: 1 });
     expect(scalar("SELECT count(*) n FROM entry WHERE tourn = 90001")).toEqual({ n: 320 });
   });
@@ -47,7 +48,7 @@ describe("demo seed", () => {
       INSERT INTO tourn (id, name, webname, hidden) VALUES (12, 'Someone Else''s Open', 'someone', 0);
       INSERT INTO entry (id, code, tourn) VALUES (12, 'XX YY', 12);
     `);
-    applySqlFile(d1, pkgPath("seed/demo.sql"));
+    applySqlFile(d1, DEMO_SQL);
     expect(scalar("SELECT count(*) n FROM tourn WHERE id IN (90002, 90003, 90004)")).toEqual({ n: 0 });
     expect(scalar("SELECT count(*) n FROM entry WHERE tourn = 90002")).toEqual({ n: 0 });
     // Rows that are not the demo's are left alone.

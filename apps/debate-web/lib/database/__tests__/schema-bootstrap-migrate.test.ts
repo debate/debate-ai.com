@@ -40,8 +40,26 @@ const trackedMigrations = Object.entries(PACKAGE_MIGRATION_DIRS).flatMap(([pkg, 
   })),
 );
 
+function hasTabroomTourn(db: DatabaseSync): boolean {
+  return (
+    db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tourn' LIMIT 1").get() !=
+    null
+  );
+}
+
+/** Mirrors migrate-d1: demo tournament seed needs Tabroom DDL already present. */
+function shouldSkipTournamentsDemo(name: string, db: DatabaseSync): boolean {
+  return (
+    name.startsWith("debate-tournaments/") &&
+    /demo/.test(name) &&
+    !/tabroom_schema/.test(name) &&
+    !hasTabroomTourn(db)
+  );
+}
+
 function applyTracked(db: DatabaseSync) {
   for (const { name, path } of trackedMigrations) {
+    if (shouldSkipTournamentsDemo(name, db)) continue;
     for (const step of planMigration(readFileSync(path, "utf8"))) {
       try {
         db.exec(step.sql);
@@ -58,6 +76,9 @@ describe("empty corpus D1 migrate path", () => {
   it("lists the tracked migrations CI applies (no gitignored drizzle/)", () => {
     expect(trackedMigrations.length).toBeGreaterThanOrEqual(19);
     expect(trackedMigrations.some((m) => m.name === "debate-web/0001_auth_schema.sql")).toBe(true);
+    expect(trackedMigrations.some((m) => m.name === "debate-tournaments/demo_tournament.sql")).toBe(
+      true,
+    );
   });
 
   // drizzle-kit ends every CREATE with `;`. Joining those with `;\n` for

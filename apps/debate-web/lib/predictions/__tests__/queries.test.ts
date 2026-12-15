@@ -93,7 +93,7 @@ beforeAll(async () => {
   await applySchema(client);
   if (hasTabroomSchema) {
     await client.executeMultiple(readFileSync(TABROOM_MIGRATION, "utf8"));
-    await client.executeMultiple(readFileSync(join(TABROOM, "seed/demo.sql"), "utf8"));
+    await client.executeMultiple(readFileSync(join(TABROOM, "migrations/demo_tournament.sql"), "utf8"));
   }
 }, SCHEMA_HOOK_TIMEOUT_MS);
 
