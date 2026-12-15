@@ -1,0 +1,34 @@
+/**
+ * The Cloudflare Vite plugin v2 reads `cloudflare.config.ts` only. Keeping
+ * wrangler.jsonc without this file fails the build. These checks pin the
+ * migrated shape: Worker name, DO export, and prod-mode crons that used to
+ * live under wrangler `env.production`.
+ */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { DIGEST_CRON } from "../digest/schedule";
+import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
+
+const configPath = fileURLToPath(new URL("../../cloudflare.config.ts", import.meta.url));
+const config = readFileSync(configPath, "utf8");
+
+describe("cloudflare.config.ts", () => {
+  it("is a finished cf migrate (no incomplete throw)", () => {
+    expect(config).not.toMatch(/Migration incomplete/);
+    expect(config).not.toMatch(/TODO\(@cloudflare\)/);
+  });
+
+  it("keeps the production Worker name and DebateRoomSignal export", () => {
+    expect(config).toContain('name: "d-ebate-app"');
+    expect(config).toContain("DebateRoomSignal");
+    expect(config).toContain('exports.durableObject({ storage: "sqlite" })');
+  });
+
+  it("puts former env.production crons under mode prod, not Vite production", () => {
+    expect(config).toContain('case "prod"');
+    expect(config).not.toContain('case "production"');
+    expect(config).toContain(`schedule: "${YOUTUBE_SCAN_CRON}"`);
+    expect(config).toContain(`schedule: "${DIGEST_CRON}"`);
+  });
+});

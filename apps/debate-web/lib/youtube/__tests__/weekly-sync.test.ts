@@ -80,13 +80,15 @@ describe("runDailyYouTubeScan", () => {
     expect(result).toEqual({ ok: false, error: expect.stringContaining("channel listing failed") });
   });
 
-  it("runs every day, on a schedule wrangler.jsonc declares", async () => {
+  it("runs every day, on a schedule wrangler.jsonc and cloudflare.config.ts declare", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const wrangler = readFileSync(fileURLToPath(new URL("../../../wrangler.jsonc", import.meta.url)), "utf8");
+    const cloudflare = readFileSync(fileURLToPath(new URL("../../../cloudflare.config.ts", import.meta.url)), "utf8");
 
     expect(YOUTUBE_SCAN_CRON.split(" ").slice(2)).toEqual(["*", "*", "*"]);
     expect(wrangler).toContain(`"${YOUTUBE_SCAN_CRON}"`);
+    expect(cloudflare).toContain(`schedule: "${YOUTUBE_SCAN_CRON}"`);
   });
 });
 
