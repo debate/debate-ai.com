@@ -1,5 +1,5 @@
 /**
- * @fileoverview Prep Tools' Coaching group: section ids, hrefs, and preferred
+ * @fileoverview Teamwork's Coaching group: section ids, hrefs, and preferred
  * deep-link tabs — pure data, no panel mounts.
  */
 import { describe, expect, it } from "vitest"
@@ -7,7 +7,7 @@ import { coachingHref } from "../../../src/components/research/coaching-section-
 import { preferredCoachingSection } from "../../../src/components/research/coaching-preferred-section"
 import { COACHING_SECTIONS, GROUP_COACHING, isCoachingSectionId } from "../../../src/components/research/coaching-sections"
 
-describe("Prep Tools Coaching sections", () => {
+describe("Teamwork Coaching sections", () => {
   it("lists the former Coach Workspace tools under the Coaching group", () => {
     expect(GROUP_COACHING).toBe("Coaching")
     expect(COACHING_SECTIONS.map((section) => [section.id, section.label])).toEqual([
@@ -23,7 +23,7 @@ describe("Prep Tools Coaching sections", () => {
     expect(COACHING_SECTIONS.every((section) => section.group === GROUP_COACHING)).toBe(true)
   })
 
-  it("builds Prep Tools hrefs for each coaching tab", () => {
+  it("builds Teamwork hrefs for each coaching tab", () => {
     expect(coachingHref("workspace")).toBe("/research?section=workspace")
     expect(coachingHref("ai-coach")).toBe("/research?section=ai-coach")
     expect(isCoachingSectionId("ai-coach")).toBe(true)

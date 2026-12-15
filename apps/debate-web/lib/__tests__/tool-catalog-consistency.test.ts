@@ -51,7 +51,7 @@ import { WORKSPACE_LINKS } from "../../../../packages/debate-editor/src/editor/w
  * `/tools` entries that intentionally have no `/practice/features` counterpart —
  * a companion guide page bundled under the Mobile Setup group, not a distinct
  * user-facing surface; Contacts and Notifications, whose pages stay on /tools
- * but whose cards were taken off the /features page; and Prep Tools / Research
+ * but whose cards were taken off the /features page; and Teamwork / Research
  * Agents, which lived under the removed Core Workspaces features tab (they
  * remain on /tools and in the Reason Editor Workspace menu).
  */
@@ -160,7 +160,7 @@ const STATIC_APP_ROUTES = findAppPageRoutes(APP_DIR, "").filter((route) => !rout
  * Research Workspace): each redirects to its tab of `/research`. And
  * `/coaching` and `/coaching/ai-coach`, `/coaching/programs`,
  * `/coaching/calendar`, `/coaching/materials` and `/coaching/laptopless`:
- * merged into Prep Tools' Coaching group; each redirects to its tab of
+ * merged into Teamwork's Coaching group; each redirects to its tab of
  * `/research`.
  *
  * `/lectures`, `/practice/rankings` and `/topics` are views of the video library page (the same page

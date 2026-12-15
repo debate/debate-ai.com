@@ -13,7 +13,7 @@
  * @module lib/saved-data/saved-tool-record-search
  */
 
-import { and, desc, eq, isNotNull, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
@@ -21,7 +21,13 @@ import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
 import { STORED_AS_TYPED, titleContains, titleMatchesQuery, titleQueryWords } from "./saved-data-items";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "./saved-sql-tool-items";
-import { findListableToolCollection, toolRecordItemHref, toolRecordItemTitle } from "./saved-tool-record-items";
+import {
+  findListableToolCollection,
+  toolRecordItemHref,
+  toolRecordItemTitle,
+  toolRecordStoredTitle,
+  UNLISTED_TOOL_COLLECTIONS,
+} from "./saved-tool-record-items";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
 
@@ -112,6 +118,79 @@ export function toolRecordRowFilter(query: string): SQL | undefined {
   return untitled ? or(titledClause, and(isNull(savedToolRecords.title), untitled)) : titledClause;
 }
 
+/**
+ * Untitled rows one backfill pass titles. The update binds three values per
+ * row (`CASE id WHEN ? THEN ?` and the `IN` list) plus the user id, and D1
+ * allows 100 bound parameters per statement (`lib/database/bound-params.ts`).
+ */
+export const TOOL_RECORD_TITLE_BACKFILL_BATCH = 30;
+
+/** A string as an SQL literal. Inlined rather than bound: the collection list alone would use most of D1's 100 parameters. */
+const literal = (text: string): SQL => sql.raw(`'${text.replace(/'/g, "''")}'`);
+
+/** Collections a stored title is written for (every catalog entry Settings lists), as an inlined `IN` list. */
+const TITLED_COLLECTIONS_SQL = sql.join(
+  TOOL_RECORD_COLLECTIONS.filter((collection) => !UNLISTED_TOOL_COLLECTIONS.has(collection.key)).map((collection) =>
+    literal(collection.key),
+  ),
+  sql`, `,
+);
+
+/**
+ * Writes the stored `title` (`toolRecordStoredTitle`) for up to `batch` of the
+ * caller's rows synced before the column existed — the oldest first, since
+ * those are the rows past the newest-records scan that Tool data search
+ * narrows on `title`. Only listable collections are picked, so rows that never
+ * get a title (watch history, collections not in the catalog) can't hold the
+ * batch up. One read and at most one write; the write keeps `updated_at` (it
+ * isn't an edit) and skips any row a sync titled in between (`title IS NULL`).
+ *
+ * @returns How many rows were titled; `0` once the caller has none left.
+ */
+export async function backfillToolRecordTitles(
+  db: AccountDB,
+  userId: string,
+  batch = TOOL_RECORD_TITLE_BACKFILL_BATCH,
+): Promise<number> {
+  const size = Math.min(Math.max(0, Math.floor(batch)), TOOL_RECORD_TITLE_BACKFILL_BATCH);
+  if (size < 1) return 0;
+  const rows: Array<{ id: number; collection: string; clientId: string; data: string }> = await db
+    .select({ id: savedToolRecords.id, collection: savedToolRecords.collection, clientId: savedToolRecords.clientId, data: savedToolRecords.data })
+    .from(savedToolRecords)
+    .where(
+      and(
+        eq(savedToolRecords.userId, userId),
+        isNull(savedToolRecords.title),
+        sql`${savedToolRecords.collection} in (${TITLED_COLLECTIONS_SQL})`,
+      ),
+    )
+    .orderBy(asc(savedToolRecords.updatedAt), asc(savedToolRecords.id))
+    .limit(size);
+  const titled = rows.flatMap((row) => {
+    const title = toolRecordStoredTitle(String(row.collection ?? ""), String(row.data ?? ""), String(row.clientId ?? ""));
+    return title === null ? [] : [{ id: Number(row.id), title }];
+  });
+  if (titled.length === 0) return 0;
+  const cases = sql.join(
+    titled.map((row) => sql`when ${row.id} then ${row.title}`),
+    sql` `,
+  );
+  await db
+    .update(savedToolRecords)
+    .set({ title: sql`case ${savedToolRecords.id} ${cases} end` })
+    .where(
+      and(
+        eq(savedToolRecords.userId, userId),
+        isNull(savedToolRecords.title),
+        inArray(
+          savedToolRecords.id,
+          titled.map((row) => row.id),
+        ),
+      ),
+    );
+  return titled.length;
+}
+
 type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
 
 const TOOL_RECORD_COLUMNS = {
@@ -157,7 +236,11 @@ function matchToolRecord(row: ToolRecordRow, query: string): ToolRecordSearchIte
  * {@link toolRecordRowWords} (newest {@link SQL_TOOL_SEARCH_SCAN_MAX} of
  * those). A titled older record is therefore found by any ASCII word of its
  * title or label, counts and "more" included; an untitled one only by words
- * written in the record itself or its label.
+ * written in the record itself or its label. Each search that reaches that
+ * second read first titles a batch of the caller's untitled rows
+ * ({@link backfillToolRecordTitles}, oldest first), so an account synced
+ * before the column gains stored titles a batch per search; a failed backfill
+ * is ignored and the search goes on.
  * Collections that aren't in the catalog or that Settings never lists (watch
  * history) are skipped. Another user's records are never read.
  */
@@ -187,6 +270,11 @@ export async function searchOwnToolRecords(
   const seen = new Set(newest.map((row) => Number(row.id)));
   // `title` is newer than the table; a database the migration hasn't reached gets it here.
   await ensureTableColumns(db, savedToolRecords);
+  try {
+    await backfillToolRecordTitles(db, userId);
+  } catch {
+    // Best effort: untitled rows still match on their JSON below.
+  }
   const older: ToolRecordRow[] = await db
     .select(TOOL_RECORD_COLUMNS)
     .from(savedToolRecords)

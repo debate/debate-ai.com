@@ -82,7 +82,7 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     group: 'Product',
     builtWith: [
       { label: 'CARDS', href: 'https://debate-ai.com/research/cards' },
-      { label: 'Prep Tools', href: 'https://debate-ai.com/research' },
+      { label: 'Teamwork', href: 'https://debate-ai.com/research' },
     ],
     related: ['cite-format', 'team-collaboration', 'plugin-tools'],
   },

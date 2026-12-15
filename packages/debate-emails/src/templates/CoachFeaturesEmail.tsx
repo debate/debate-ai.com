@@ -113,7 +113,7 @@ export function CoachFeaturesEmail({ name, baseUrl }: CoachFeaturesEmailProps) {
         ]}
       />
 
-      <EmailButton href={url("/research?section=workspace")}>Open Prep Tools</EmailButton>
+      <EmailButton href={url("/research?section=workspace")}>Open Teamwork</EmailButton>
     </EmailLayout>
   );
 }
