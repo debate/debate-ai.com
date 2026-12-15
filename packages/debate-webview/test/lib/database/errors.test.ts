@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { describeError, isD1Overloaded, isD1Transient, retryD1Transient } from "../errors";
+import { describeError, isD1Overloaded, isD1Transient, retryD1Transient } from "../../../src/lib/database/errors";
 
 /**
  * A stand-in for Drizzle's `DrizzleQueryError`: its own message names only the

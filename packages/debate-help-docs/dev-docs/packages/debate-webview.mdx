@@ -23,11 +23,13 @@ It also holds the app's pure server helpers (Stripe webhook verification, the le
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
 import, the video title-field reader, round-title fill orchestration
 (`lib/videos/round-title-fill.ts`, school-format inference in
-`lib/videos/school-format.ts`), the
+`lib/videos/school-format.ts`), digest schedule/drill mapping, D1 bound-param and
+query-budget chunking plus error/retry helpers, wrangler JSONC parsing, bulk-email
+batching, docs favicon proxy helpers, service-login crypto, onboarding school search, the
 Amplitude identity, track registry, unique-IP download-click helpers, and replay settings
-and the like) that the app calls; anything touching D1,
-auth or env, and the Worker's own request plumbing (Turnstile, redirects, SEO, the service
-worker), stays in `apps/debate-web/lib`.
+and the like) that the app calls; anything touching D1 bindings, auth or env, and the
+Worker's own request plumbing (Turnstile, redirects, SEO, the service worker), stays in
+`apps/debate-web/lib`.
 
 ## Round title fill
 

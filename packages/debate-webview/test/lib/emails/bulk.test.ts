@@ -6,7 +6,7 @@ import {
   chunk,
   isEmailProvider,
   tallyResults,
-} from "../bulk";
+} from "../../../src/lib/emails/bulk";
 
 describe("chunk", () => {
   it("splits into consecutive groups with a short last one", () => {
