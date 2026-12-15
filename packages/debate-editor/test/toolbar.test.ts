@@ -235,8 +235,8 @@ describe("two-row toolbar stylesheet", () => {
   });
 
   it("keeps the format/mark buttons narrow (two-letter codes, tight padding)", () => {
-    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*1\.35rem/);
-    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*padding-inline:\s*0\.15rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*1\.5rem/);
+    expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*padding-inline:\s*0\.2rem/);
     expect(css).toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*font-size:\s*0\.6875rem/);
     expect(css).not.toMatch(/\.formatting-panel-btn\[[^{]*\{[^}]*min-width:\s*3\.75rem/);
   });
