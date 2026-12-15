@@ -9,7 +9,7 @@ each followed channel to that channel's My Playlists view. (Tracker sync: #3000 
 
 ## In Progress
 
-- [ ] **Open a followed video channel from Manage and Ctrl/Cmd-K** (branch `claude/gifted-babbage-e8ages`, started 2026-12-15)
+- [ ] **Open a followed video channel from Manage and Ctrl/Cmd-K** (branch `claude/gifted-babbage-e8ages`, PR #3009, started 2026-12-15)
       - Goal: picking a followed channel in Manage or the palette lists that channel's videos, not the library home.
       - Scope: `toolRecordItemHref` maps `debateVideoFollowedChannels` to `videoPlaylistLibraryPath(id)`; the id is
         the record's `id`, else the row's client id, and must be a `ch_` id (`followedChannelId`, same length and
@@ -21,7 +21,7 @@ each followed channel to that channel's My Playlists view. (Tracker sync: #3000 
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-videos.mdx`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2502 files / 32383 tests passed, 0 failed;
             `bun run build` 4/4; focused suite 47/47.
-      - [ ] PR review.
+      - [ ] PR review (PR #3009).
 
 ## Completed
 
