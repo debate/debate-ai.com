@@ -9,7 +9,7 @@ This run takes that follow-up: a stored `saved_tool_records.title`. (Tracker syn
 
 ## In Progress
 
-- [ ] **Tool data search finds older records by any word of their title** (branch `claude/gifted-babbage-8a19vy`, PR pending, started 2026-12-15)
+- [ ] **Tool data search finds older records by any word of their title** (branch `claude/gifted-babbage-8a19vy`, PR #2970, started 2026-12-15)
       - Goal: a signed-in user finds an old judge profile by "4 rounds" or an old team profile by "4-2".
       - Scope: nullable `saved_tool_records.title` (`schema.ts` + `apps/debate-web/migrations/0013_saved_tool_records_title.sql`,
         and `ensureTableColumns` before each read/write that names it); `toolRecordStoredTitle`
@@ -26,7 +26,7 @@ This run takes that follow-up: a stored `saved_tool_records.title`. (Tracker syn
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
       - [x] Verification: `bun run typecheck` 35/35, `bun run build` 4/4. `bun run coverage`: 32239 passed, 1 failed —
             `docs-voice-reader.test.tsx` (timing flake under full-suite load; passes 3/3 in isolation, unrelated).
-      - [ ] PR review.
+      - [ ] PR review (PR #2970).
 
 ## Completed
 
