@@ -19,7 +19,8 @@ the follow-ups: a judge award saved to the account opens the page it belongs to 
             overlong or control-character id, or unparseable data, opens the tool page; the row's client id
             (the award id) is never used as the debater.
       - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
+            32451 tests passed); `bun run build` exit 0 (4/4).
       - [ ] PR review.
 
 ## Completed
