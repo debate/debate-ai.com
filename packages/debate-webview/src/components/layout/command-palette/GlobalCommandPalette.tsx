@@ -45,10 +45,11 @@
  * flashcards and every other tool's saved items — by title or tool name
  * (`GET /api/settings/saved-data/tools?q=`, `lib/ui/features/tool-record-search.ts`),
  * listed under "Tool data" after Saved work; picking one opens the record, or
- * its tool when the record has no page of its own.
+ * its tool when the record has no page of its own. With the box empty, the
+ * same group lists the newest few tool records (`?recent=1`).
  *
  * Two views: with an empty query it browses (Favorites, Recent, Saved work,
- * Go to, then the catalog by group); once something is typed it switches to one flat
+ * Tool data, Go to, then the catalog by group); once something is typed it switches to one flat
  * list ranked by fuse.js with the matched characters marked, and starred
  * tools rank like any other rather than being pinned or re-listed.
  *
@@ -112,7 +113,13 @@ import {
   relativeTime,
   type RecentWorkItem,
 } from "../../../lib/ui/features/recent-work"
-import { fetchToolRecordSearch, toolRecordSearchUrl, toolRecordValue, type ToolRecordSearchItem } from "../../../lib/ui/features/tool-record-search"
+import {
+  fetchToolRecordSearch,
+  recentToolRecordsUrl,
+  toolRecordSearchUrl,
+  toolRecordValue,
+  type ToolRecordSearchItem,
+} from "../../../lib/ui/features/tool-record-search"
 import {
   createPaletteIndex,
   searchPalette,
@@ -230,11 +237,14 @@ export const SAVED_WORK_GROUP = "Saved work"
 /** Most rows the Saved work group shows for a typed query. */
 export const PALETTE_SAVED_WORK_SEARCH_LIMIT = 8
 
-/** Heading for the signed-in reader's synced tool records found by a typed query. */
+/** Heading for the signed-in reader's synced tool records: found by a typed query, or the newest few with the box empty. */
 export const TOOL_DATA_GROUP = "Tool data"
 
 /** Most rows the Tool data group shows for a typed query. */
 export const PALETTE_TOOL_RECORD_SEARCH_LIMIT = 6
+
+/** How many recently saved tool records the palette lists with the box empty. */
+export const PALETTE_RECENT_TOOL_RECORD_LIMIT = 4
 
 /** cmdk value of one saved-work row. */
 function savedWorkValue(item: RecentWorkItem): string {
@@ -246,7 +256,7 @@ const VIDEO_SEARCH_DELAY_MS = 200
 
 /** Heading for {@link QUICK_ACTIONS} — both as a browse-view group and as
  *  the group badge on a search result. */
-const QUICK_ACTIONS_GROUP = "Go to"
+export const QUICK_ACTIONS_GROUP = "Go to"
 
 /** Renders `text` with its matched ranges as `<mark>`s. */
 function Highlighted({ text, ranges }: { text: string; ranges: MatchRange[] }) {
@@ -574,6 +584,19 @@ export function GlobalCommandPalette() {
       controller.abort()
     }
   }, [open, canSearchSavedWork, query])
+  // With the box empty, the newest few tool records, read once the opening
+  // read shows an account (same gate as the search) and again on every
+  // opening, so a profile saved a minute ago in another tab is there.
+  const [recentToolRecords, setRecentToolRecords] = useState<ToolRecordSearchItem[]>([])
+  useEffect(() => {
+    if (!open || !canSearchSavedWork) return
+    const controller = new AbortController()
+    void fetchToolRecordSearch(recentToolRecordsUrl(PALETTE_RECENT_TOOL_RECORD_LIMIT), controller.signal).then((items) => {
+      if (!controller.signal.aborted) setRecentToolRecords(items)
+    })
+    return () => controller.abort()
+  }, [open, canSearchSavedWork])
+  const browseToolRecords = open && canSearchSavedWork ? recentToolRecords : []
   // Results for an older query are dropped rather than shown under a new one.
   const toolRecords = open && canSearchSavedWork && toolRecordSearch.query === query ? toolRecordSearch.items : []
   const savedWorkResults = useMemo(
@@ -611,7 +634,9 @@ export function GlobalCommandPalette() {
       ? `recent-${recentTools[0].href}`
       : savedWork[0]
         ? savedWorkValue(savedWork[0])
-        : `go-${QUICK_ACTIONS[0].href}`
+        : browseToolRecords[0]
+          ? toolRecordValue(browseToolRecords[0])
+          : `go-${QUICK_ACTIONS[0].href}`
   const firstSavedValue = savedWorkResults[0] ? savedWorkValue(savedWorkResults[0]) : ""
   const firstToolRecordValue = toolRecords[0] ? toolRecordValue(toolRecords[0]) : ""
   const firstFileValue = fileResults[0] ? `file-${fileResults[0].entry.kind}-${fileResults[0].entry.id}` : ""
@@ -633,6 +658,28 @@ export function GlobalCommandPalette() {
         trailing={
           <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
             {recentKindLabel(item.kind)}
+          </span>
+        }
+        onSelect={() => {
+          setOpen(false)
+          if (item.href) router.push(item.href)
+        }}
+      />
+    )
+  }
+
+  const toolRecordRow = (item: ToolRecordSearchItem) => {
+    const when = relativeTime(item.updatedAt)
+    return (
+      <PaletteRow
+        key={toolRecordValue(item)}
+        value={toolRecordValue(item)}
+        icon={<Database />}
+        label={item.title || "Untitled"}
+        description={when ? `Saved ${when}` : "Saved to your account"}
+        trailing={
+          <span className="hidden max-w-[10rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+            {item.label}
           </span>
         }
         onSelect={() => {
@@ -713,27 +760,7 @@ export function GlobalCommandPalette() {
             )}
             {toolRecords.length > 0 && (
               <CommandGroup heading={TOOL_DATA_GROUP}>
-                {toolRecords.map((item) => {
-                  const when = relativeTime(item.updatedAt)
-                  return (
-                    <PaletteRow
-                      key={toolRecordValue(item)}
-                      value={toolRecordValue(item)}
-                      icon={<Database />}
-                      label={item.title || "Untitled"}
-                      description={when ? `Saved ${when}` : "Saved to your account"}
-                      trailing={
-                        <span className="hidden max-w-[10rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
-                          {item.label}
-                        </span>
-                      }
-                      onSelect={() => {
-                        setOpen(false)
-                        if (item.href) router.push(item.href)
-                      }}
-                    />
-                  )
-                })}
+                {toolRecords.map(toolRecordRow)}
               </CommandGroup>
             )}
             {fileResults.length > 0 && (
@@ -797,6 +824,9 @@ export function GlobalCommandPalette() {
             )}
             {savedWork.length > 0 && (
               <CommandGroup heading={SAVED_WORK_GROUP}>{savedWork.map(savedWorkRow)}</CommandGroup>
+            )}
+            {browseToolRecords.length > 0 && (
+              <CommandGroup heading={TOOL_DATA_GROUP}>{browseToolRecords.map(toolRecordRow)}</CommandGroup>
             )}
             <CommandGroup heading={QUICK_ACTIONS_GROUP}>
               {QUICK_ACTIONS.map((tool) => browseRow(tool, "go", <tool.icon />))}

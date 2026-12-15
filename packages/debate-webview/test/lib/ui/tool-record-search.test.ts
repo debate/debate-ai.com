@@ -4,6 +4,7 @@ import {
   TOOL_RECORD_SEARCH_QUERY_MAX,
   fetchToolRecordSearch,
   parseToolRecordSearch,
+  recentToolRecordsUrl,
   toolRecordSearchUrl,
   toolRecordValue,
 } from "../../../src/lib/ui/features/tool-record-search"
@@ -25,6 +26,12 @@ describe("toolRecordSearchUrl", () => {
     expect(toolRecordSearchUrl("   ", 6)).toBe("")
     const url = toolRecordSearchUrl("a".repeat(TOOL_RECORD_SEARCH_QUERY_MAX + 20), 6)
     expect(new URL(url, "https://x.test").searchParams.get("q")).toHaveLength(TOOL_RECORD_SEARCH_QUERY_MAX)
+  })
+})
+
+describe("recentToolRecordsUrl", () => {
+  it("asks the search route for the newest records", () => {
+    expect(recentToolRecordsUrl(4)).toBe("/api/settings/saved-data/tools?recent=1&limit=4")
   })
 })
 

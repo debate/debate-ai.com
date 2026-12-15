@@ -1,34 +1,34 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, SQL-only Tool data search on fully titled accounts)
+# Account data & tool integration (scheduled run, 2026-12-15, recent Tool data in the empty Ctrl/Cmd-K box)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #2979 and #2987 gave every synced tool record a stored, versioned `title`, but Ctrl/Cmd-K Tool data search
-still reads the caller's newest 2000 records' JSON on every search. This run takes the follow-up: once an account
-has no untitled or stale rows left, answer the search with one `LIKE` read over `title`. (Tracker sync: #2987 merged.)
+Settings no longer lists per-tool records, and Ctrl/Cmd-K's **Tool data** group only appeared after typing
+(Known gap: "It has no empty-box list"). This run surfaces the newest synced tool records in the empty palette.
+(Tracker sync: #2989 merged.)
 
 ## In Progress
 
-- [ ] **Let SQL do the whole Tool data match on titled rows** (branch `claude/gifted-babbage-ke5thp`, PR #2989, started 2026-12-15)
-      - Goal: a search on an account whose listable tool records all carry a current stored title reads only the
-        rows whose `title` holds the query's SQL-matchable words, instead of the newest 2000 rows' JSON first.
-      - Scope: `searchOwnToolRecords` runs the title backfill before its first read whenever the query has a
-        title word; when that pass picked fewer rows than a batch and titled every one it picked, no untitled or
-        stale listable row is left, so the search makes one read of titled rows narrowed on `title` (newest
-        2000, matched in memory as before) and skips the newest-records JSON scan. Otherwise, or when the
-        backfill throws, the existing two-pass search runs unchanged.
-      - Non-goals: dropping the in-memory recheck (it still catches label words, non-ASCII words and stale
-        titles); paging past 2000 narrowed rows; changing which words narrow (`toolRecordTitleWords`).
-      - [x] Acceptance: a fully titled account's search returns the same items, newest first, without the
-            unfiltered newest-records read; an account with untitled or stale rows, a backfill failure, or a query
-            with no title word keeps the two-pass search; another user's rows are never read.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`.
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap.
-      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2496 files / 32311 tests passed, 0 failed;
-            `bun run build` 4/4; focused suites 30/30, 14/14, 53/53.
-      - [ ] PR review (PR #2989).
+- [ ] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (branch
+      `claude/gifted-babbage-weov2e`, PR #2998, started 2026-12-15)
+      - Goal: a signed-in user who opens the palette sees their four most recently saved tool items (judge
+        profiles, flashcards, dictionary words…) without typing, and can open one in a click.
+      - Scope: `GET /api/settings/saved-data/tools?recent=1[&limit=]` → `listRecentOwnToolRecords` (one read,
+        listable collections narrowed in SQL, titled/linked like a search hit, default 4); palette fetches it on
+        every opening behind the saved-work account gate and shows it under **Tool data** after Saved work.
+      - Non-goals: merging tool records into Saved work's ranking or the homepage strip; per-tool pinning.
+      - [x] Acceptance: newest listable records only (no watch history, unknown collections or another user's
+            rows); `recent` other than `1`, `recent` with `q`, bad `limit` → 400; signed out → 401 and the palette
+            never asks; a failed read leaves the group out; typing swaps the list for search results.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
+            `tool-record-search.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` (section + Known gap).
+      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2501 files / 32361 tests passed, 0 failed;
+            `bun run build` 4/4; focused suites 36/36 (route), 73/73 (palette + client).
+      - [ ] PR review (PR #2998).
 
 ## Completed
 
+- [x] **Let SQL do the whole Tool data match on titled rows** (PR #2989, merged 2026-12-15)
 - [x] **Refresh stored tool record titles written by an older title builder** (PR #2987, merged 2026-12-15)
 - [x] **Backfill `saved_tool_records.title` for rows synced before the column** (PR #2979, merged 2026-12-15)
 - [x] **Tool data search finds older records by any word of their title** (PR #2970, merged 2026-12-15)
