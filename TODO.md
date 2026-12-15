@@ -10,7 +10,7 @@ scores, coaching programs, the task inbox and more — linked from Settings → 
 
 ## In Progress
 
-- [ ] **Open saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-ijmv45`, started 2026-12-15)
+- [ ] **Open saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-ijmv45`, PR #3011, started 2026-12-15)
       - Goal: picking a judge profile (or any other Teamwork-tab record) in Manage, Tool data or the palette opens
         the tab that shows it, not Topic Coverage.
       - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` becomes
@@ -26,7 +26,7 @@ scores, coaching programs, the task inbox and more — linked from Settings → 
       - [x] Tests also: `debate-videos/test/tool-record-sync-catalog.test.ts` compares the route path, not the query.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2505 files / 32407 tests, the one
             failure (sidebar-href check) fixed and re-run green; `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3011).
 
 ## Completed
 
