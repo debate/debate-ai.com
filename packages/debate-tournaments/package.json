@@ -36,8 +36,9 @@
   },
   "files": [
     "src",
-    "migrations",
     "seed",
+    "overlay",
+    "patches",
     "README.md"
   ],
   "publishConfig": {

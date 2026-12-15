@@ -3,7 +3,7 @@
  *
  * Upstream Tabroom opens one process-wide MariaDB pool at import time
  * (`api/data/database.ts`, `api/data/db.js`). A Worker has no such thing: the
- * D1 binding arrives with each request. So the overlays that replace those two
+ * D1 binding arrives with each request. So the overlay files that replace those two
  * modules resolve the database lazily from here, and the API handler scopes
  * every request with {@link runWithTabroomDb}.
  */

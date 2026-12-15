@@ -4,9 +4,9 @@
  * session. Mounted at `/api/tabroom` by `app/api/tabroom/[...path]/route.ts`.
  *
  * Tabroom's tables live in the app's own D1 database (`debate_db`, migrated by
- * `.github/scripts/migrate-d1.ts` from the package's `migrations/`), unless a separate
- * `tabroom_db` binding is configured, which then takes precedence. In local
- * development the libSQL file database stands in for D1.
+ * `.github/scripts/migrate-d1.ts` from the package's generated `migrations/` when
+ * present), unless a separate `tabroom_db` binding is configured, which then
+ * takes precedence. In local development the libSQL file database stands in for D1.
  */
 
 import { createTournamentsHandler, d1FromLibsql, type D1DatabaseLike } from "@debate-ai/tournaments/server"

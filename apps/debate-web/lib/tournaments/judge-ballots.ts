@@ -260,9 +260,10 @@ const isMissingTable = (error: unknown) =>
 let tableReady: Promise<void> | null = null
 
 /**
- * Creates `judge_ballot` once per isolate. The deploy's migration
- * (`packages/debate-tournaments/migrations/0002_judge_ballots.sql`) normally
- * has already, but a local libSQL database may never have run it.
+ * Creates `judge_ballot` once per isolate. A generated package migration
+ * (`packages/debate-tournaments/migrations/0002_judge_ballots.sql`) may have
+ * already, but a local libSQL database — or a checkout without that gitignored
+ * folder — may never have run it.
  */
 function ensureTable(db: Db): Promise<void> {
   tableReady ??= (async () => {
