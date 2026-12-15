@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedToolRecords } from "@/lib/database/schema"
 import { ensureTableColumns } from "@/lib/database/ensure-columns"
-import { toolRecordStoredTitle } from "@/lib/saved-data/saved-tool-record-items"
+import { toolRecordStoredTitleColumns } from "@/lib/saved-data/saved-tool-record-items"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import {
@@ -82,7 +82,7 @@ export const PUT = withRouteErrors(
     }
 
     const db = await getDBFromContext()
-    // `title` is newer than the table; a database the migration hasn't reached gets it here.
+    // `title` and `title_version` are newer than the table; a database the migration hasn't reached gets it here.
     await ensureTableColumns(db, savedToolRecords)
     if (collection.maxRecords !== undefined) {
       const held = await db
@@ -98,14 +98,14 @@ export const PUT = withRouteErrors(
       }
     }
     const now = new Date()
-    const title = toolRecordStoredTitle(key, data, recordId)
+    const { title, titleVersion } = toolRecordStoredTitleColumns(key, data, recordId)
 
     await db
       .insert(savedToolRecords)
-      .values({ userId, collection: key, clientId: recordId, data, title, createdAt: now, updatedAt: now })
+      .values({ userId, collection: key, clientId: recordId, data, title, titleVersion, createdAt: now, updatedAt: now })
       .onConflictDoUpdate({
         target: [savedToolRecords.userId, savedToolRecords.collection, savedToolRecords.clientId],
-        set: { data, title, updatedAt: now },
+        set: { data, title, titleVersion, updatedAt: now },
       })
 
     return NextResponse.json({ collection: key, recordId, updatedAt: now.toISOString() })
