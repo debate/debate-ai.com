@@ -29,7 +29,7 @@ export function HeadToHeadSeasonSelect({
     <label className="flex items-center gap-1 text-xs">
       <span className="text-muted-foreground">Season</span>
       <select
-        aria-label="Who debated whom season"
+        aria-label="Head-to-head season"
         data-testid="h2h-season-select"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}

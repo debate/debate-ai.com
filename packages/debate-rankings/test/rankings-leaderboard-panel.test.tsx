@@ -289,9 +289,8 @@ describe("LeaderboardPanel", () => {
       for (let i = 0; i < 50 && root.querySelector('[data-testid="h2h-network-empty"]')?.textContent?.includes("Loading"); i++) {
         await flush(() => new Promise((resolve) => setTimeout(resolve, 10)));
       }
-      expect(root.querySelector('[data-testid="rankings-split-right"] #h2h-network-title')?.textContent).toBe(
-        "Who debated whom",
-      );
+      expect(root.querySelector('[data-testid="rankings-split-right"] [data-testid="h2h-network"]')).not.toBeNull();
+      expect(root.textContent).not.toContain("Who debated whom");
       expect(root.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds for the top Parli teams in 2024-25");
       // Parli reuses the shared Teams/Schools toggle and season select; the section has none of its own.
       expect(root.querySelector('[aria-label="Rankings view"]')).not.toBeNull();
@@ -302,7 +301,7 @@ describe("LeaderboardPanel", () => {
       await pressTab(root, "Schools");
       expect(m.replace).toHaveBeenCalledWith("/rank/PARLI?by=schools");
       expect(root.textContent).toContain("No schools ranked this season yet.");
-      expect(root.querySelector("#h2h-network-title")).toBeNull();
+      expect(root.querySelector('[data-testid="h2h-network"]')).toBeNull();
       await pressTab(root, "Teams");
       expect(m.replace).toHaveBeenCalledWith("/rank/PARLI");
 
