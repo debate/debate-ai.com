@@ -258,6 +258,26 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
   });
 
+  it("titles a Debate Versus AI round by its round, format, side and speech count", () => {
+    const speech = { name: "1AC", speaker: "user", text: "We affirm." };
+    const round = { roundId: "r-12", styleKey: "publicForum", userSide: "primary", submittedSpeeches: [speech, speech, speech] };
+    expect(title("aiVersusRounds", round, "r-12")).toBe("Round r-12 · Public Forum · as Aff · 3 speeches");
+    expect(title("aiVersusRounds", { ...round, userSide: "secondary", submittedSpeeches: [speech] })).toBe("Round r-12 · Public Forum · as Neg · 1 speech");
+    expect(title("aiVersusRounds", { ...round, styleKey: "worldSchools", submittedSpeeches: [] })).toBe("Round r-12 · World Schools · as Prop · 0 speeches");
+    // Congress has no second side, and an unknown side is left out rather than guessed.
+    expect(title("aiVersusRounds", { ...round, styleKey: "congress", userSide: "secondary" })).toBe("Round r-12 · Congress · 3 speeches");
+    expect(title("aiVersusRounds", { ...round, userSide: "aff" })).toBe("Round r-12 · Public Forum · 3 speeches");
+    // An unknown format leaves format and side out; a non-list of speeches leaves the count out.
+    for (const styleKey of ["toString", "unknown", 3, undefined]) {
+      expect(title("aiVersusRounds", { ...round, styleKey })).toBe("Round r-12 · 3 speeches");
+    }
+    expect(title("aiVersusRounds", { ...round, submittedSpeeches: "3" })).toBe("Round r-12 · Public Forum · as Aff");
+    // Two rounds no longer read alike.
+    expect(title("aiVersusRounds", { ...round, roundId: "r-13" })).not.toBe(title("aiVersusRounds", round));
+    // Without a round id the generic fallback (label and id) takes over.
+    expect(title("aiVersusRounds", { ...round, roundId: " " }, "r-12")).toBe("Tool · r-12");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
