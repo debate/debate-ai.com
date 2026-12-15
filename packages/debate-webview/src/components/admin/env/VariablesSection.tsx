@@ -173,7 +173,7 @@ export function VariablesSection({
       <Card>
         <CardHeader>
           <CardTitle>Variables and secrets</CardTitle>
-          <CardDescription>Save the Cloudflare token and account ID above to load the Worker's variables.</CardDescription>
+          <CardDescription>Save the Cloudflare token and account ID below to load the Worker's variables.</CardDescription>
         </CardHeader>
       </Card>
     );

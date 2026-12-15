@@ -98,8 +98,22 @@ describe("credentials", () => {
     routes([], { ...STATUS, cloudflare: { ...STATUS.cloudflare, set: false, endsIn: "" } });
     mount(<EnvironmentPanel />);
     await flush();
-    expect(bodyText()).toContain("Save the Cloudflare token and account ID above");
+    expect(bodyText()).toContain("Save the Cloudflare token and account ID below");
     expect(row("SITE_NAME")).toBeNull();
+  });
+
+  it("renders Cloudflare and GitHub credentials below the variables list", async () => {
+    routes();
+    mount(<EnvironmentPanel />);
+    await flush();
+    const vars = document.querySelector("#env-vars");
+    const cloudflare = document.querySelector("#env-cloudflare");
+    const github = document.querySelector("#env-github");
+    expect(vars).toBeTruthy();
+    expect(cloudflare).toBeTruthy();
+    expect(github).toBeTruthy();
+    expect(Boolean(vars!.compareDocumentPosition(cloudflare!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(cloudflare!.compareDocumentPosition(github!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 });
 
