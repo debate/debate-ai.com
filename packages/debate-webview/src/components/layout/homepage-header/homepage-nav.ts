@@ -1,11 +1,10 @@
 /**
- * @fileoverview Nav data for the homepage marketing mega-menu topbar.
+ * @fileoverview Nav data for the homepage Spaceship-style mega-menu topbar.
  *
- * Destinations are the same routes the sidebar, dock menus, and
- * {@link SiteFooter} already reach — restated here with short descriptions
- * so a mega-menu row can show icon + title + blurb without importing the
- * whole sidebar tree. Featured "latest" cards are curated journal / docs /
- * news destinations (there is no blog feed API on the marketing header).
+ * Destinations mirror the footer columns and main sidebar sections (Debate /
+ * Research / Learn) plus the dock Apps row as an optional secondary column.
+ * Short descriptions are layered here so mega-menu rows can show title +
+ * blurb without importing the whole sidebar tree UI.
  *
  * @module components/layout/homepage-header/homepage-nav
  */
@@ -25,14 +24,14 @@ import {
   Presentation,
   Scale,
   Search,
+  Share2,
   Sparkles,
   Trophy,
-  Users,
   type LucideIcon,
 } from "lucide-react"
 import { SiDiscord, SiGithub } from "@icons-pack/react-simple-icons"
 
-/** One row in a mega-menu column: icon, title, description, destination. */
+/** One destination row: icon, title, short description, href. */
 export interface HomepageNavLink {
   href: string
   title: string
@@ -42,40 +41,31 @@ export interface HomepageNavLink {
   hardNavigate?: boolean
 }
 
-/** Featured card in a Resources-style side panel. */
-export interface HomepageFeaturedPost {
-  href: string
-  title: string
+/** Left-rail category whose panel fills the right side of the mega menu. */
+export interface HomepageMegaCategory {
+  id: string
+  label: string
+  /** One-line panel intro under the category title. */
   description: string
-  category: string
-  hardNavigate?: boolean
+  icon: LucideIcon
+  links: readonly HomepageNavLink[]
 }
 
-/** Top-level nav item. `links` omitted means a plain link / action (Pricing). */
-export interface HomepageNavItem {
+/** Top-level bar item outside the mega (Pricing, About). */
+export interface HomepageBarItem {
   id: string
   label: string
   /**
-   * Mega-menu layout:
-   * - `two-column` — icon+title+description grid (Products, Services)
-   * - `resources` — left link list + right featured posts panel
-   * - `simple` — compact list (About)
-   * - `none` — no dropdown (Pricing opens the subscription dialog)
+   * - `mega` — opens the category-rail mega menu
+   * - `none` — Pricing → subscription dialog
+   * - `simple` — compact About dropdown
    */
-  variant: "two-column" | "resources" | "simple" | "none"
+  variant: "mega" | "none" | "simple"
   links?: readonly HomepageNavLink[]
-  featured?: {
-    heading: string
-    posts: readonly HomepageFeaturedPost[]
-    viewAllHref: string
-    viewAllLabel: string
-    viewAllHardNavigate?: boolean
-  }
-  footer?: { href: string; label: string; hardNavigate?: boolean }
 }
 
-/** Products: core Debate AI surfaces a visitor reaches from the homepage. */
-const PRODUCT_LINKS: readonly HomepageNavLink[] = [
+/** Debate: Watch Debates + Live Debate + footer Debate rows (Practice / Tournaments / Rankings). */
+const DEBATE_LINKS: readonly HomepageNavLink[] = [
   {
     href: "/videos/rounds",
     title: "Watch Debates",
@@ -89,44 +79,10 @@ const PRODUCT_LINKS: readonly HomepageNavLink[] = [
     icon: MessageSquare,
   },
   {
-    href: "/research",
-    title: "Teamwork",
-    description: "Research coverage, briefings, and pre-round intelligence.",
-    icon: Search,
-  },
-  {
-    href: "/research/agents",
-    title: "Researchers",
-    description: "AI research agents for cutting and organizing evidence.",
-    icon: Bot,
-  },
-  {
     href: "/practice/debates",
     title: "Practice",
     description: "Drills, challenges, partners, and Practice vs AI.",
     icon: GraduationCap,
-  },
-  {
-    href: "/reason-editor",
-    title: "My Outlines",
-    description: "Personal docs and card editing in Debate Editor.",
-    icon: FolderOpen,
-  },
-]
-
-/** Services: coaching, teams, tournaments, and standings. */
-const SERVICE_LINKS: readonly HomepageNavLink[] = [
-  {
-    href: "/research?section=ai-coach",
-    title: "AI Coach",
-    description: "Coaching mode that reviews speeches and drills.",
-    icon: Sparkles,
-  },
-  {
-    href: "/research?section=programs",
-    title: "Coaching Programs",
-    description: "Coach-run programs, calendars, and materials.",
-    icon: Users,
   },
   {
     href: "/tournament",
@@ -140,11 +96,21 @@ const SERVICE_LINKS: readonly HomepageNavLink[] = [
     description: "Team and school standings across circuits.",
     icon: Medal,
   },
+]
+
+/** Research: same five tool rows as the footer Research column / sidebar. */
+const RESEARCH_LINKS: readonly HomepageNavLink[] = [
   {
-    href: "/topics",
-    title: "Topics",
-    description: "Topic areas, statistics, and resolution helpers.",
-    icon: Compass,
+    href: "/research/agents",
+    title: "Researchers",
+    description: "AI research agents for cutting and organizing evidence.",
+    icon: Bot,
+  },
+  {
+    href: "/research",
+    title: "Teamwork",
+    description: "Research coverage, briefings, and pre-round intelligence.",
+    icon: Search,
   },
   {
     href: "/research/cards",
@@ -152,23 +118,37 @@ const SERVICE_LINKS: readonly HomepageNavLink[] = [
     description: "Shared evidence library and cite workspace.",
     icon: Library,
   },
+  {
+    href: "/reason-editor",
+    title: "My Outlines",
+    description: "Personal docs and card editing in Debate Editor.",
+    icon: FolderOpen,
+  },
+  {
+    href: "/topics",
+    title: "Topics",
+    description: "Topic areas, statistics, and resolution helpers.",
+    icon: Compass,
+  },
 ]
 
-/** Resources: docs, learning, news — left column of the Resources mega menu. */
-const RESOURCE_LINKS: readonly HomepageNavLink[] = [
+/**
+ * Learn: footer Learn column (Introduction, Forums, Lectures, AI Journal,
+ * Learn to Debate) plus Formats & Rules / Glossary from the sidebar docs pins.
+ */
+const LEARN_LINKS: readonly HomepageNavLink[] = [
   {
     href: "/docs",
-    title: "Documentation",
+    title: "Introduction",
     description: "Product guides, debate basics, and help.",
     icon: BookOpen,
     hardNavigate: true,
   },
   {
-    href: "/docs/features",
-    title: "Feature guides",
-    description: "How each surface works, for debaters.",
-    icon: FileText,
-    hardNavigate: true,
+    href: "/news",
+    title: "Forums",
+    description: "Community forums and the news stream.",
+    icon: Newspaper,
   },
   {
     href: "/lectures",
@@ -177,14 +157,22 @@ const RESOURCE_LINKS: readonly HomepageNavLink[] = [
     icon: Presentation,
   },
   {
-    href: "/news",
-    title: "Forums & news",
-    description: "Community forums and the news stream.",
-    icon: Newspaper,
+    href: "/journal",
+    title: "AI Journal",
+    description: "Essays and critiques from the Debate AI journal.",
+    icon: Sparkles,
+    hardNavigate: true,
+  },
+  {
+    href: "/docs/debate-basics/debate-resource-links",
+    title: "Learn to Debate",
+    description: "Starter links and resources for new debaters.",
+    icon: Library,
+    hardNavigate: true,
   },
   {
     href: "/docs/debate-basics/formats-rules",
-    title: "Formats & rules",
+    title: "Formats & Rules",
     description: "PF, LD, Policy formats and speaking times.",
     icon: Scale,
     hardNavigate: true,
@@ -198,30 +186,63 @@ const RESOURCE_LINKS: readonly HomepageNavLink[] = [
   },
 ]
 
-/** Curated “latest” cards for the Resources side panel. */
-const FEATURED_POSTS: readonly HomepageFeaturedPost[] = [
+/**
+ * Dock Apps destinations as a secondary mega column — the four icons the app
+ * dock already shows (not a restated Spaceship product catalog).
+ */
+export const HOMEPAGE_APPS_LINKS: readonly HomepageNavLink[] = [
   {
-    href: "/journal/critiques",
-    title: "Synergy Slayer of Critiques",
-    description: "Decision-frames that keep theory from crowding out clash.",
-    category: "AI Journal",
-    hardNavigate: true,
+    href: "/videos",
+    title: "Videos",
+    description: "Round library and lecture shelves.",
+    icon: Clapperboard,
   },
   {
-    href: "/journal/collective-consciousness",
-    title: "Collective Consciousness",
-    description: "Debate interfaces and self-organizing reasoning.",
-    category: "AI Journal",
-    hardNavigate: true,
+    href: "/research/cards",
+    title: "Shared",
+    description: "Shared cites workspace from the dock.",
+    icon: Share2,
   },
   {
-    href: "/docs/features/plugin-tools",
-    title: "Plugin tools",
-    description: "How Debate AI plug-in surfaces fit into prep.",
-    category: "Docs",
-    hardNavigate: true,
+    href: "/debate",
+    title: "Debate",
+    description: "Jump straight into the live flow workspace.",
+    icon: MessageSquare,
+  },
+  {
+    href: "/research/docs",
+    title: "Research",
+    description: "Full-screen research docs from the dock.",
+    icon: FileText,
   },
 ]
+
+/** Left-rail categories inside the Explore mega menu. */
+export const HOMEPAGE_MEGA_CATEGORIES: readonly HomepageMegaCategory[] = [
+  {
+    id: "debate",
+    label: "Debate",
+    description: "Watch rounds, flow live, practice, and track standings.",
+    icon: Clapperboard,
+    links: DEBATE_LINKS,
+  },
+  {
+    id: "research",
+    label: "Research",
+    description: "Cut cards, coordinate prep, and manage outlines.",
+    icon: Search,
+    links: RESEARCH_LINKS,
+  },
+  {
+    id: "learn",
+    label: "Learn",
+    description: "Docs, lectures, forums, and the AI Journal.",
+    icon: BookOpen,
+    links: LEARN_LINKS,
+  },
+]
+
+export const HOMEPAGE_MEGA_DEFAULT_CATEGORY_ID = HOMEPAGE_MEGA_CATEGORIES[0]!.id
 
 const ABOUT_LINKS: readonly HomepageNavLink[] = [
   {
@@ -257,40 +278,19 @@ const ABOUT_LINKS: readonly HomepageNavLink[] = [
 ]
 
 /**
- * Top-level homepage nav, left-to-right. Pricing has no dropdown — the header
- * opens the in-app subscription dialog instead.
+ * Top-level homepage bar, left-to-right. Explore opens the category-rail mega;
+ * Pricing has no dropdown; About is a compact list.
  */
-export const HOMEPAGE_NAV: readonly HomepageNavItem[] = [
+export const HOMEPAGE_BAR: readonly HomepageBarItem[] = [
   {
-    id: "products",
-    label: "Products",
-    variant: "two-column",
-    links: PRODUCT_LINKS,
-    footer: { href: "/practice/features", label: "Browse all features" },
-  },
-  {
-    id: "services",
-    label: "Services",
-    variant: "two-column",
-    links: SERVICE_LINKS,
+    id: "explore",
+    label: "Explore",
+    variant: "mega",
   },
   {
     id: "pricing",
     label: "Pricing",
     variant: "none",
-  },
-  {
-    id: "resources",
-    label: "Resources",
-    variant: "resources",
-    links: RESOURCE_LINKS,
-    featured: {
-      heading: "Latest from Debate",
-      posts: FEATURED_POSTS,
-      viewAllHref: "/journal",
-      viewAllLabel: "View AI Journal",
-      viewAllHardNavigate: true,
-    },
   },
   {
     id: "about",
@@ -300,12 +300,12 @@ export const HOMEPAGE_NAV: readonly HomepageNavItem[] = [
   },
 ]
 
+/** @deprecated Prefer {@link HOMEPAGE_BAR}; kept for older test imports. */
+export const HOMEPAGE_NAV = HOMEPAGE_BAR
+
 /** Flat list of every href the header reaches (for tests). */
 export const HOMEPAGE_NAV_HREFS: readonly string[] = [
-  ...HOMEPAGE_NAV.flatMap((item) => [
-    ...(item.links?.map((l) => l.href) ?? []),
-    ...(item.featured?.posts.map((p) => p.href) ?? []),
-    ...(item.footer ? [item.footer.href] : []),
-    ...(item.featured ? [item.featured.viewAllHref] : []),
-  ]),
+  ...HOMEPAGE_MEGA_CATEGORIES.flatMap((cat) => cat.links.map((l) => l.href)),
+  ...HOMEPAGE_APPS_LINKS.map((l) => l.href),
+  ...ABOUT_LINKS.map((l) => l.href),
 ]
