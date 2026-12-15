@@ -8,7 +8,7 @@
   "license": "rights.institute/prosper",
   "scripts": {
     "dev": "vinext dev",
-    "build": "node ../../.github/scripts/ensure-submodules.mjs && vinext build && bun run build:sw",
+    "build": "node ../../.github/scripts/ensure-submodules.mjs && vinext build && node lib/cloudflare/emit-wrangler-from-build-output.mjs && bun run build:sw",
     "build:sw": "node lib/offline-sw/generate.cjs && bun build lib/offline-sw/service-worker.ts --outfile app/service-worker.js --target browser --minify && cp app/service-worker.js dist/client/service-worker.js",
     "offline:gen": "bun run build:sw",
     "start": "vinext start",
@@ -149,6 +149,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.1.0",
     "concurrently": "^10.1.0",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",

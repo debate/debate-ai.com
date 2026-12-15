@@ -3,14 +3,34 @@ const path = require("path");
 const crypto = require("crypto");
 const pkg = require("../../package.json");
 
-// The app builds with vinext/Vite, whose client output lands in `dist/client`
-// and is served at the site root (see wrangler.jsonc `assets.directory`).
-// Hashed assets live under `/assets/*`. (Before the Next.js -> Vite migration
-// this scanned `.next/static` and emitted `/_next/static/*` paths, which no
-// longer exist in the build — the stale list caused the service worker to
-// precache dead chunks, producing "Failed to fetch" + React #130 on clients
-// that still had the old worker installed.)
-const folderPath = "dist/client";
+// Client assets: Vite plugin v2 writes them under
+// `.cloudflare/output/v*/workers/default/assets`. `emit-wrangler-from-build-output.mjs`
+// symlinks that directory to `dist/client` so this scan (and archive/smoke
+// scripts) keep a stable path. Prefer the symlink when present; otherwise
+// resolve Build Output directly so a partial build still works.
+function resolveClientAssetsDir() {
+  const linked = "dist/client";
+  if (fs.existsSync(linked)) return linked;
+  const outputRoot = path.join(".cloudflare", "output");
+  if (!fs.existsSync(outputRoot)) {
+    throw new Error(
+      `${linked} and ${outputRoot} are missing; run \`vinext build\` (and emit-wrangler) before generating the service worker.`,
+    );
+  }
+  const versions = fs
+    .readdirSync(outputRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && /^v\d+$/.test(e.name))
+    .map((e) => e.name)
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  for (let i = versions.length - 1; i >= 0; i--) {
+    const candidate = path.join(outputRoot, versions[i], "workers", "default", "assets");
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    `No client assets under ${outputRoot}; run \`vinext build\` before generating the service worker.`,
+  );
+}
+const folderPath = resolveClientAssetsDir();
 
 // Files in the build output we must not precache: source maps, Vite's internal
 // manifest dir, Cloudflare routing files, and the service worker itself

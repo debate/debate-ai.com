@@ -6,8 +6,8 @@ import fs from "fs";
 import path from "path";
 import { createRequire } from "module";
 import { devDocsCodeGraph, helpDocsMdx } from "@debate-ai/help-docs/vite";
-import { BRAND_ASSET_NPM_PREFIX, BRAND_ASSET_PATH_PREFIX, brandAssetKey } from "./lib/brand-assets";
-import { keepOnnxruntimeDynamicImport } from "./lib/vite/onnxruntime-dynamic-import";
+import { BRAND_ASSET_NPM_PREFIX, BRAND_ASSET_PATH_PREFIX, brandAssetKey } from "./lib/brand-assets/index";
+import { keepOnnxruntimeDynamicImport } from "./lib/vite/onnxruntime-dynamic-import.js";
 
 const appDir = path.resolve(import.meta.dirname);
 const require = createRequire(import.meta.url);

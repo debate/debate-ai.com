@@ -124,3 +124,7 @@ patreon-downloads/
 
 # Raw Tabroom responses cached by `bun run sync-h2h-history`
 packages/debate-rankings/.cache/
+
+# Cloudflare Vite plugin v2 Build Output + generated types
+.cloudflare/
+apps/*/.cloudflare/

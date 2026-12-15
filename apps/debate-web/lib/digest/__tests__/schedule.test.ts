@@ -31,9 +31,11 @@ describe("monthly schedule", () => {
 });
 
 describe("cron and migration wiring", () => {
-  it("declares the digest cron in wrangler.jsonc, once", () => {
+  it("declares the digest cron in wrangler.jsonc and cloudflare.config.ts", () => {
     const wrangler = readFileSync(fileURLToPath(new URL("../../../wrangler.jsonc", import.meta.url)), "utf8");
+    const cloudflare = readFileSync(fileURLToPath(new URL("../../../cloudflare.config.ts", import.meta.url)), "utf8");
     expect(wrangler.split(`"${DIGEST_CRON}"`)).toHaveLength(2);
+    expect(cloudflare).toContain(`schedule: "${DIGEST_CRON}"`);
   });
 
   it("keeps migration 0004 and the runtime DDL the same", () => {
