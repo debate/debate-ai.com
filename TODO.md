@@ -9,7 +9,7 @@ sessions (#3034 judge award link, #3035 Card Revision History titles), so this r
 ## In Progress
 
 - [ ] **Open a saved coaching style on Settings' Coaching styles block** (branch `claude/gifted-babbage-d7uq8x`,
-      started 2026-12-15)
+      PR #3036, started 2026-12-15)
       - Goal: a `coachPersonaPreferences` row in Settings → Saved data → Manage or Ctrl/Cmd-K **Tool data** opens the
         one place every picker's style can be seen and changed, instead of whichever `/research` tab was last open.
       - Scope: `?category=coaching-styles` alias in `EditorSettingsPanel` (Debate Account, scrolled to
@@ -23,7 +23,7 @@ sessions (#3034 judge award link, #3035 Card Revision History titles), so this r
             block"), `editor-settings-panel.test.tsx` ("opens Debate Account scrolled to Coaching styles…").
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32452 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3036).
 
 ## Completed
 
