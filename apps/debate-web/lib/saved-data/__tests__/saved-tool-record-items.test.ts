@@ -257,6 +257,37 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
   });
 
+  it("titles a Card Revision History record by its card, contributor, day and argument", () => {
+    const revision = {
+      id: "rev-1",
+      cardId: "card-12",
+      contributorId: "alice",
+      revisedAt: "2026-12-15T23:30:00.000Z",
+      before: { qualitySignals: [0.4], citationCompleteness: 0.5, evidenceYear: 2020, wordCount: 80 },
+      after: { qualitySignals: [0.8], citationCompleteness: 0.9, evidenceYear: 2024, wordCount: 90 },
+      beforeText: { argBlock: "Deterrence", text: "old", cite: "Smith 20" },
+      afterText: { argBlock: "Deterrence <b>DA</b>", text: "new", cite: "Smith 24" },
+    };
+    expect(title("revisionHistory", revision, "rev-1")).toBe("card-12 · by alice · 2026-12-15 · Deterrence DA");
+    // A record saved before the text snapshots existed, or with a blank contributor, keeps the other parts.
+    expect(title("revisionHistory", { ...revision, afterText: undefined })).toBe("card-12 · by alice · 2026-12-15");
+    expect(title("revisionHistory", { ...revision, afterText: "Deterrence DA" })).toBe("card-12 · by alice · 2026-12-15");
+    expect(title("revisionHistory", { ...revision, contributorId: " " })).toBe("card-12 · 2026-12-15 · Deterrence DA");
+    // An unreadable or out-of-range revisedAt leaves the day out.
+    for (const revisedAt of ["not a date", 1765843200000, "+300000-01-01T00:00:00Z", undefined]) {
+      expect(title("revisionHistory", { ...revision, revisedAt })).toBe("card-12 · by alice · Deterrence DA");
+    }
+    // Two revisions of one card no longer read the same.
+    expect(title("revisionHistory", { ...revision, contributorId: "bob", revisedAt: "2026-12-16T01:00:00.000Z" })).not.toBe(
+      title("revisionHistory", revision),
+    );
+    // A long argument is what the clip cuts, so the card, contributor and day stay readable.
+    const long = title("revisionHistory", { ...revision, afterText: { argBlock: "x".repeat(500) } });
+    expect(long.startsWith("card-12 · by alice · 2026-12-15 · x")).toBe(true);
+    // Without a card the generic fields take over, then the id.
+    expect(title("revisionHistory", { ...revision, cardId: "" }, "rev-1")).toBe("Tool · rev-1");
+  });
+
   it("titles a judge award by the award, debater, judge, tournament and day", () => {
     const award = { id: "ja-1", kind: "best_speaker", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", awardedAt: Date.UTC(2026, 11, 15, 23, 30) };
     expect(title("judgeAwards", award, "ja-1")).toBe("Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15");

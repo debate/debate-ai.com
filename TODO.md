@@ -1,30 +1,34 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, keep the dependency bump from breaking master)
+# Account data & tool integration (scheduled run, 2026-12-15, title Card Revision History records)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Last run's master fix (PR #3030) merged. Before the next feature slice, this run closes the hole that caused it:
-the weekly `update-packages.yml` job runs `bun update --latest` everywhere and has no way to skip a deliberate pin,
-so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins again next Monday and turn master red.
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every card revision
+(`revisionHistory`, one contributor's edit of a card) "Card Revision History · <id>", since a
+`CardRevisionRecord` has no top-level title field. This run gives that collection its own title builder — the
+next slice of the "Title the remaining untitled collections" follow-up. (Tracker sync: #3033 merged; the judge
+award link is PR #3034 from a parallel run, not touched here.)
 
 ## In Progress
 
-- [ ] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (branch
-      `claude/gifted-babbage-c9e3op`, PR #3033, started 2026-12-15)
-      - Goal: the dependency-update PR never again moves a pin a package depends on.
-      - Scope: a `"updatePins"` field (`name → reason`) in any `package.json`; `.github/scripts/dependency-pins.ts`
-        reads it, `update-dependencies.ts` snapshots every pinned spec before updating and writes back any the update
-        moved (even if a standalone update fails); `debate-api-client` lists its two pins; README + conventions CI table.
-      - Non-goals: changing what else the job updates; lockfile handling; moving off the openapi-ts nightly.
-      - [x] Acceptance: a moved or removed pin is restored with its original spec and section; other updates are kept;
-            an untouched manifest is left byte-for-byte; a malformed `updatePins` or a pin on an undeclared
-            dependency fails loudly / warns.
-      - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32450 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3033).
+- [ ] **Title Card Revision History records by card, contributor, day and argument** (branch
+      `claude/gifted-babbage-bfotrg`, started 2026-12-15)
+      - Goal: "card-12 · by alice · 2026-12-15 · Deterrence DA" (Revision Incentives' Recent revisions columns,
+        then the revised card's argument) instead of "Card Revision History · rev-1", so "deterrence" or "alice"
+        in Ctrl/Cmd-K finds each revision.
+      - Scope: `RECORD_TITLE_BUILDERS.revisionHistory` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`;
+        day is the UTC calendar day of the ISO `revisedAt`; the argument is `afterText.argBlock`, placed last so the
+        title clip cuts it first; `TOOL_RECORD_TITLE_VERSION` 6 → 7 so stored titles are rewritten by the backfill.
+      - Non-goals: a link that opens one revision (the panel has no per-revision URL); other untitled collections.
+      - [x] Acceptance: a blank `cardId` falls through to `<label> · <id>`; a blank contributor, a missing or
+            malformed `afterText` and an unreadable or out-of-range `revisedAt` are left out.
+      - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 7).
+      - [ ] Verification: typecheck, coverage, build.
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (PR #3033, merged 2026-12-15)
 - [x] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (PR #3030, merged 2026-12-15)
 - [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
 - [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
@@ -56,7 +60,7 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020.)
+  title-version bump. (Judge Awards done in #3020; Card Revision History this run.)
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
