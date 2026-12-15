@@ -17,12 +17,14 @@ that follow-up: version the stored title so the same lazy backfill redoes stale 
         rows whose version is older, oldest first, and stamps the current version.
       - Non-goals: changing any title builder now (the version stays 1); search matching stale titles differently;
         an admin/cron backfill across all users.
-      - [ ] Acceptance: a row stored with an older version is retitled and stamped by the backfill; a current-version
+      - [x] Acceptance: a row stored with an older version is retitled and stamped by the backfill; a current-version
             or version-`NULL` titled row is left alone; untitled rows are picked before stale ones; `updated_at`
             unchanged; the update stays inside D1's 100 bound params; sync and restore write the current version.
-      - [ ] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`, `saved-data-restore.test.ts`.
-      - [ ] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`, `saved-data-restore.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
+      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2493 files / 32281 tests passed, 0 failed;
+            `bun run build` 4/4; focused suites 135/135.
+      - [ ] PR review.
 
 ## Completed
 
