@@ -570,11 +570,11 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
             <>
               <UsageSummaryTiles />
 
-              <GuestWatchesCard />
-
               <DebaterLevelActivityCard />
 
               <UsersTable />
+
+              <GuestWatchesCard />
 
               <ModeratorsPanel />
             </>

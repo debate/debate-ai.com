@@ -20,6 +20,7 @@ import {
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
   TOOL_RECORD_TITLE_BACKFILL_BATCH,
   toolRecordRowWords,
+  toolRecordTitledFilter,
   toolRecordTitleWords,
 } from "@/lib/saved-data/saved-tool-record-search";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "@/lib/saved-data/saved-sql-tool-items";
@@ -42,10 +43,22 @@ const get = (search = "") => GET(new NextRequest(`http://localhost/api/settings/
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 14, 12, minutes));
 
+/** SQL of every query `db` runs from now on. */
+let queries: string[] = [];
+const logged = async () => drizzle(await freshSchemaClient(), { schema, logger: { logQuery: (query) => void queries.push(query) } });
+
+/** True when a read of the caller's tool records was narrowed by nothing but the user (the newest-records scan). */
+const scannedNewest = () => queries.some((q) => /from "saved_tool_records" where "saved_tool_records"\."user_id" = \? order by/.test(q));
+
+/** Titles every untitled or stale row of `userId`, a batch at a time. */
+const titleAll = async (userId: string) => {
+  while ((await backfillToolRecordTitles(db, userId)) > 0);
+};
+
 describe("GET /api/settings/saved-data/tools", () => {
   beforeEach(async () => {
     signedInAs = "user-1";
-    db = drizzle(await freshSchemaClient(), { schema });
+    db = await logged();
     const now = new Date();
     await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
     await db.insert(schema.savedToolRecords).values([
@@ -96,11 +109,31 @@ describe("GET /api/settings/saved-data/tools", () => {
     const { items } = await (await get("?q=e&limit=2")).json();
     expect(items.map((i: { title: string }) => i.title)).toEqual(["Securitization", "Hegemony solves war"]);
   });
+
+  it("answers from stored titles alone once the search has titled every listable row", async () => {
+    queries = [];
+    const items = await searchOwnToolRecords(db, "user-1", "hegemony");
+    expect(items.map((i) => i.title)).toEqual(["Hegemony solves war", "Hegemony"]);
+    // The backfill titled all three listable rows in one short pass, so no unnarrowed read followed it.
+    expect(scannedNewest()).toBe(false);
+    expect(queries.filter((q) => /from "saved_tool_records" where .*"title" LIKE/.test(q))).toHaveLength(1);
+    // The label still meets a word; another user's matching row is never read.
+    expect((await searchOwnToolRecords(db, "user-1", "dictionary securit")).map((i) => i.title)).toEqual(["Securitization"]);
+    expect(JSON.stringify(await searchOwnToolRecords(db, "user-1", "theirs"))).toBe("[]");
+  });
+
+  it("scans the newest records when no word can narrow a stored title", async () => {
+    queries = [];
+    expect((await searchOwnToolRecords(db, "user-1", "e", 2)).map((i) => i.title)).toEqual(["Securitization", "Hegemony solves war"]);
+    expect(scannedNewest()).toBe(true);
+    // No backfill or column check runs for a search that can't use the titles.
+    expect(queries.some((q) => /^update/.test(q))).toBe(false);
+  });
 });
 
 describe("tool data search past the newest records", () => {
   beforeEach(async () => {
-    db = drizzle(await freshSchemaClient(), { schema });
+    db = await logged();
     const now = new Date();
     await db.insert(schema.user).values({ id: "user-1", name: "user-1", email: "user-1@example.com", createdAt: now, updatedAt: now });
     // Two old records, then a full scan's worth of newer filler that matches nothing searched below.
@@ -189,6 +222,48 @@ describe("tool data search past the newest records", () => {
       updatedAt: new Date(Date.UTC(2025, 0, 1)),
     });
     expect((await searchOwnToolRecords(db, "user-1", "stale biopower")).map((i) => i.title)).toEqual([]);
+  });
+
+  it("keeps the newest-records scan while a batch or more of rows is still untitled", async () => {
+    queries = [];
+    expect((await searchOwnToolRecords(db, "user-1", "biopower")).map((i) => i.title)).toEqual(["Biopower critique", "Biopower"]);
+    expect(scannedNewest()).toBe(true);
+  });
+
+  it("finds the same records, old and new, from stored titles alone once every row is titled", async () => {
+    await titleAll("user-1");
+    queries = [];
+    expect((await searchOwnToolRecords(db, "user-1", "biopower")).map((i) => i.title)).toEqual(["Biopower critique", "Biopower"]);
+    expect((await searchOwnToolRecords(db, "user-1", "biopower", 1)).map((i) => i.title)).toEqual(["Biopower critique"]);
+    expect((await searchOwnToolRecords(db, "user-1", "judge smith")).map((i) => i.title)).toEqual(["Smith · 4 rounds"]);
+    // A builder-only word ("rounds" is in no label, "4" in no JSON key name) is found through the stored title.
+    expect((await searchOwnToolRecords(db, "user-1", "4 rounds")).map((i) => i.title)).toEqual(["Smith · 4 rounds"]);
+    expect((await searchOwnToolRecords(db, "user-1", "filler1999 filler")).map((i) => i.title)).toEqual(["filler1999"]);
+    expect(scannedNewest()).toBe(false);
+  });
+
+  it("falls back to the newest-records scan when the backfill fails on a fully titled account", async () => {
+    await titleAll("user-1");
+    const failing = new Proxy(db, {
+      get: (target, key, receiver) =>
+        key === "update" ? () => { throw new Error("write failed") } : Reflect.get(target, key, receiver),
+    });
+    // Mark one row stale so the backfill has something to write, and fail.
+    await db.update(schema.savedToolRecords).set({ titleVersion: TOOL_RECORD_TITLE_VERSION - 1 }).where(eq(schema.savedToolRecords.clientId, "Smith"));
+    queries = [];
+    expect((await searchOwnToolRecords(failing, "user-1", "biopower")).map((i) => i.title)).toEqual(["Biopower critique", "Biopower"]);
+    expect(scannedNewest()).toBe(true);
+  });
+
+  it("titles a stale row in the same search that then reads stored titles alone", async () => {
+    await titleAll("user-1");
+    await db
+      .update(schema.savedToolRecords)
+      .set({ title: "Smith (old wording)", titleVersion: TOOL_RECORD_TITLE_VERSION - 1 })
+      .where(eq(schema.savedToolRecords.clientId, "Smith"));
+    queries = [];
+    expect((await searchOwnToolRecords(db, "user-1", "smith rounds")).map((i) => i.title)).toEqual(["Smith · 4 rounds"]);
+    expect(scannedNewest()).toBe(false);
   });
 
   it("finds nothing older when every word could come from a tool's label", async () => {
@@ -298,6 +373,12 @@ describe("tool record search params", () => {
     expect(toolRecordTitleWords("Judge SMITH 4-2")).toEqual(["smith", "4-2"]);
     expect(toolRecordTitleWords("profiles ·  café say\"hi\" +1")).toEqual(["say\"hi\"", "+1"]);
     expect(toolRecordTitleWords("dictionary")).toEqual([]);
+  });
+
+  it("builds a stored-title filter only when a title word qualifies", () => {
+    expect(toolRecordTitledFilter("judge smith")).toBeDefined();
+    expect(toolRecordTitledFilter("judge profiles")).toBeUndefined();
+    expect(toolRecordTitledFilter("  ")).toBeUndefined();
   });
 
 
