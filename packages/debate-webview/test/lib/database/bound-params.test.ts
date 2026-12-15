@@ -5,7 +5,7 @@
  * asserted here rather than discovered by a production 500.
  */
 import { describe, expect, it } from "vitest";
-import { chunkBoundParams, D1_MAX_BOUND_PARAMS } from "../bound-params";
+import { chunkBoundParams, D1_MAX_BOUND_PARAMS } from "../../../src/lib/database/bound-params";
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => `id-${index}`);
 

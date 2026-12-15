@@ -1,12 +1,14 @@
 "use client";
 
-import { CalendarDays, ListOrdered, MapPin, Trophy } from "lucide-react";
+import { ListOrdered, Trophy } from "lucide-react";
 import { RECENT_RESULTS_DAYS, shortRangeDates, type PublishedRound, type ResultSet, type ResultsIndexEvent, type UpcomingTournament } from "../client";
 import { isElimRound } from "../bracket";
 import { ExpandableDetailRow, ExpandableGroupRow } from "../expandable-rows";
 import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
 import { Badge, Card } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments } from "../shared";
+import { TournamentGridDataCells, TournamentGridHead, TOURNAMENT_GRID_DATA_CELLS } from "../tournament-grid-cells";
+import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
 import { pickResultSets, topFormatEvents, topFormatLabel, type TopFormatEvent } from "../top-formats";
 import { ElimBracket } from "./ElimBracket";
 import { ResultSetView } from "./ResultSetPage";
@@ -15,7 +17,7 @@ import { ResultSetView } from "./ResultSetPage";
 const SPEAKERS_SHOWN = 10;
 
 /** Columns in the table, for the rows that span it. */
-const COLUMNS = 4;
+const COLUMNS = TOURNAMENT_GRID_COLUMNS;
 
 /**
  * Tournaments whose results were completed in the last {@link RECENT_RESULTS_DAYS} days, at the top
@@ -64,16 +66,7 @@ export function RecentResultsSection({
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm" aria-label="Tournaments with recent results">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2 font-medium">Tournament</th>
-                <th className="px-3 py-2 font-medium">Dates</th>
-                <th className="px-3 py-2 font-medium">Location</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  <span className="sr-only">Full results</span>
-                </th>
-              </tr>
-            </thead>
+            <TournamentGridHead />
             <tbody>
               {tourns.map((t) => (
                 <TournamentResultsRows key={t.id} tourn={t} />
@@ -88,41 +81,23 @@ export function RecentResultsSection({
 
 function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
   const { hrefs, Link } = useTournaments();
-  const where = [tourn.location, tourn.state].filter(Boolean).join(", ");
   return (
     <ExpandableGroupRow
       depth={0}
       kind="tournament"
       label={tourn.name}
       icon={Trophy}
-      heading={<span className="truncate text-sm font-semibold text-foreground">{tourn.name}</span>}
-      cells={
-        <>
-          <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-              {shortRangeDates(tourn.start, tourn.end) || tourn.dates || "—"}
-            </span>
-          </td>
-          <td className="px-3 py-2 text-xs text-muted-foreground">
-            {where ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" aria-hidden />
-                {where}
-              </span>
-            ) : (
-              "—"
-            )}
-          </td>
-          <td className="whitespace-nowrap px-3 py-2 text-right text-xs">
-            <span onClick={(event) => event.stopPropagation()}>
-              <Link href={hrefs.results(tourn.tournId)} className="text-primary hover:underline" aria-label={`All results for ${tourn.name}`}>
-                All results
-              </Link>
-            </span>
-          </td>
-        </>
+      heading={
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="truncate text-sm font-semibold text-foreground">{tourn.name}</span>
+          <span onClick={(event) => event.stopPropagation()}>
+            <Link href={hrefs.results(tourn.tournId)} className="text-xs font-normal text-primary hover:underline" aria-label={`All results for ${tourn.name}`}>
+              All results
+            </Link>
+          </span>
+        </span>
       }
+      cells={<TournamentGridDataCells tourn={tourn} dates={shortRangeDates(tourn.start, tourn.end) || tourn.dates || ""} />}
     >
       <TournamentFormatRows tournId={tourn.tournId} />
     </ExpandableGroupRow>
@@ -180,7 +155,7 @@ function FormatEventRows({ tournId, events, rounds }: { tournId: number; events:
               <Badge variant="outline">{topFormatLabel(format)}</Badge>
             </>
           }
-          cells={<td colSpan={COLUMNS - 1} />}
+          cells={<td colSpan={TOURNAMENT_GRID_DATA_CELLS} />}
         >
           <ExpandableDetailRow depth={2} colSpan={COLUMNS}>
             <EventResults tournId={tournId} event={event} rounds={rounds} />

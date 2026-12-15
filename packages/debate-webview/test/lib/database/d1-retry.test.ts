@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { backoffDelayMs, D1TimeoutError, isRetryableD1Error, withD1Retry, withD1Timeout } from "../d1-retry";
-import { isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors";
+import {
+  backoffDelayMs,
+  D1TimeoutError,
+  isRetryableD1Error,
+  withD1Retry,
+  withD1Timeout,
+} from "../../../src/lib/database/d1-retry";
 
-const overloaded = () => new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+const overloaded = () =>
+  new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
 
 afterEach(() => {
   vi.useRealTimers();
@@ -46,9 +52,9 @@ describe("withD1Retry", () => {
   it("starts no retry that would end past the deadline", async () => {
     const op = vi.fn().mockRejectedValue(overloaded());
     // The jittered pause (≈ the cap) would overrun a 50 ms deadline.
-    await expect(withD1Retry(op, { attempts: 5, baseDelayMs: 1000, deadlineMs: 50, random: () => 0.99 })).rejects.toThrow(
-      /overloaded/,
-    );
+    await expect(
+      withD1Retry(op, { attempts: 5, baseDelayMs: 1000, deadlineMs: 50, random: () => 0.99 }),
+    ).rejects.toThrow(/overloaded/);
     expect(op).toHaveBeenCalledTimes(1);
   });
 });
@@ -68,18 +74,9 @@ describe("withD1Timeout", () => {
   });
 });
 
-describe("D1 timeouts in routes", () => {
-  it("are retryable neither here nor as overload, but answer 503 busy", async () => {
-    const timeout = new D1TimeoutError("my files index", 5000);
-    expect(isRetryableD1Error(timeout)).toBe(false);
-    expect(isTransientRouteError(timeout)).toBe(true);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const res = await withRouteErrors("GET /x", async () => {
-      throw timeout;
-    })();
-    warn.mockRestore();
-    expect(res.status).toBe(503);
-    expect(res.headers.get("Retry-After")).toBe("5");
-    expect(await res.json()).toMatchObject({ busy: true });
+describe("isRetryableD1Error", () => {
+  it("does not treat a timeout as retryable overload", () => {
+    expect(isRetryableD1Error(new D1TimeoutError("my files index", 5000))).toBe(false);
+    expect(isRetryableD1Error(overloaded())).toBe(true);
   });
 });

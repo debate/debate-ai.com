@@ -11,10 +11,13 @@ It also holds the app's pure server helpers (Stripe webhook verification, the le
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
 import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
 Amplitude identity and replay settings, SVG badge rendering, chunk-reload recovery, digest
-content building, round-decision lookup, referral constants, card-rating keys, and the like)
-that the app calls; anything touching D1, auth or env wiring, and the Worker's own request
-plumbing (Turnstile, host redirects, SEO, the service worker), stays in `apps/debate-web/lib`
-(often as a thin re-export of the shared helper).
+content building and schedule/drill mapping, D1 bound-param and query-budget chunking plus
+error/retry helpers, wrangler JSONC parsing, bulk-email batching, docs favicon proxy helpers,
+service-login crypto, onboarding school search, round-decision lookup, referral constants,
+card-rating keys, and the like) that the app calls; anything touching D1 bindings, auth or
+env wiring, and the Worker's own request plumbing (Turnstile, host redirects, SEO, the
+service worker), stays in `apps/debate-web/lib` (often as a thin re-export of the shared
+helper).
 
 ## debate-api-client
 
