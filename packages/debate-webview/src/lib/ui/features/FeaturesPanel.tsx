@@ -376,7 +376,7 @@ function ChromeExtensionCell({ onDownload }: { onDownload: () => void }) {
       <TooltipTrigger asChild>
         <div
           ref={cellRef}
-          className="mx-auto flex w-full max-w-44 flex-col items-center"
+          className={DOWNLOAD_CELL_CLASS}
           data-testid="extension-download"
           aria-describedby={descriptionId}
           onClick={(event) => onDownloadAnchorClick(event, onDownload)}
@@ -505,20 +505,16 @@ function DesktopDownloadCell({
   );
 }
 
-/** Chrome Web Store under the slogan (feature tooltip stays with the extension). */
-function ChromeExtensionDownload() {
-  const track = useDownloadClickTracker();
-  return <ChromeExtensionCell onDownload={() => track("chrome-extension")} />;
-}
-
 /**
- * Native installers + Google Play under the git badge row — Windows, macOS,
- * Linux, iOS, and Android. Chrome stays above with the slogan / feature copy.
+ * All six store cells under the git badge row — Chrome Web Store first, then
+ * Windows, macOS, Linux, iOS, and Google Play. The Chrome cell keeps its
+ * feature tooltip / assistive description.
  */
 function NativeDownloadsRow() {
   const track = useDownloadClickTracker();
   return (
     <div className="flex w-full flex-wrap items-start justify-center gap-3" data-testid="desktop-downloads">
+      <ChromeExtensionCell onDownload={() => track("chrome-extension")} />
       {DESKTOP_DOWNLOADS.map((platform) => (
         <DesktopDownloadCell
           key={platform.id}
@@ -929,9 +925,9 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </Reveal>
           ) : null}
 
-          {/* Slogan above the video (never beside or below). Chrome Web Store stays
-              under the slogan; git badges stay under the video; native downloads
-              (Windows / macOS / Linux / iOS / Google Play) sit under the badges. */}
+          {/* Slogan above the video (never beside or below). Git badges stay under
+              the video; all six downloads (Chrome / Windows / macOS / Linux / iOS /
+              Google Play) sit under the badges. */}
           <div className="mt-4 flex flex-col items-center gap-8 lg:mt-8" data-testid="hero-layout">
           <div className="min-w-0 w-full text-center" data-testid="hero-copy">
 
@@ -944,14 +940,7 @@ export function FeaturesPanel({ entries = APP_FEATURES, cards: cardsEnabled = tr
             </h1>
           </Reveal>
 
-          {/* Under the slogan: Chrome Web Store (feature tooltip / copy stays here). */}
-          <Reveal delay={120}>
-            <div className="mx-auto mt-6 flex w-full max-w-2xl flex-col items-center">
-              <ChromeExtensionDownload />
-            </div>
-          </Reveal>
-
-          {/* Short-domain only (`d.ebate.app`): below the Chrome Web Store button.
+          {/* Short-domain only (`d.ebate.app`): under the slogan.
               Hidden on debate-ai.com via BetaDevelopmentBadge's host gate. */}
           <BetaDevelopmentBadge />
 
