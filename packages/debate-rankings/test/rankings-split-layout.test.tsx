@@ -134,8 +134,9 @@ describe("Rankings split layout", () => {
     expect(left?.textContent).toContain(RESOLUTION);
     expect(left?.textContent).toContain("Harker KL");
     expect(left?.textContent).toContain("Side bias");
-    expect(left?.querySelector("#h2h-network-title")).toBeNull();
-    expect(right?.querySelector("#h2h-network-title")?.textContent).toBe("Who debated whom");
+    expect(left?.querySelector('[data-testid="h2h-network"]')).toBeNull();
+    expect(right?.querySelector('[data-testid="h2h-network"]')).not.toBeNull();
+    expect(right?.textContent).not.toContain("Who debated whom");
     expect(right?.textContent).not.toContain("Side bias");
     // Left comes first in the DOM (top on mobile, left on desktop), and the columns stack until `lg`.
     expect(split?.firstElementChild).toBe(left);
@@ -158,10 +159,9 @@ describe("Rankings split layout", () => {
 
     expect(m.loadRounds).toHaveBeenCalledWith(datasetId);
     expect(root.querySelector('[data-testid="rankings-split-left"]')).not.toBeNull();
-    expect(root.querySelector('[data-testid="rankings-split-right"] #h2h-network-title')?.textContent).toBe(
-      "Who debated whom",
-    );
-    expect(root.querySelectorAll("#h2h-network-title").length).toBe(1);
+    expect(root.querySelector('[data-testid="rankings-split-right"] [data-testid="h2h-network"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid="h2h-network"]').length).toBe(1);
+    expect(root.textContent).not.toContain("Who debated whom");
   });
 
   it("keeps the left column when the graph has no rounds to draw", async () => {
@@ -171,7 +171,7 @@ describe("Rankings split layout", () => {
     const root = view.container;
 
     expect(root.querySelector('[data-testid="rankings-split-left"]')?.textContent).toContain(RESOLUTION);
-    expect(root.querySelector("#h2h-network-title")).toBeNull();
+    expect(root.querySelector('[data-testid="h2h-network"]')).toBeNull();
     expect(root.querySelector('[data-testid="rankings-split-right"]')?.childElementCount).toBe(0);
   });
 });
