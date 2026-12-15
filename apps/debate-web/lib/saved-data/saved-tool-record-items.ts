@@ -215,11 +215,10 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Glenbrooks · 2026-12-15": the award's title, the debater, then the judge, tournament and UTC day the debater's
  *   page shows under it, so two awards to one debater read apart (needs a known `kind`; a blank judge, tournament
  *   or debater and an unreadable `awardedAt` are left out).
- * - **Card Revision History** `{ cardId, contributorId, revisedAt, afterText: { argBlock } }` → "card-12 · by alice ·
- *   2026-12-15 · Deterrence DA": the card, contributor and UTC day the Revision Incentives panel's Recent revisions
- *   table shows, then the revised card's argument, so two revisions of one card read apart and "deterrence" finds
- *   them (needs the card; a blank contributor or argument and an unreadable `revisedAt` are left out). The
- *   argument comes last so a long one is what the title clip cuts.
+ * - **Topic Coverage** snapshots `{ topic, createdAt, covered, total, thin, missing }` → "Nuclear deterrence ·
+ *   2026-12-15 · 14/20 covered · 3 thin · 3 missing": the topic, the UTC day it was recorded and the counts the
+ *   Topic Coverage Dashboard's snapshot rows show, so a topic's snapshots no longer all read as the topic
+ *   (needs the topic and a valid `createdAt`; the counts are left out unless all four are whole numbers ≥ 0).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -306,10 +305,15 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const judge = plain(data.judgeName);
     return joinParts(JUDGE_AWARD_BY_KIND[data.kind].title, data.debaterId, judge ? `by ${judge}` : "", data.tournament, utcDay(data.awardedAt));
   },
-  revisionHistory: (data) => {
-    if (!plain(data.cardId)) return "";
-    const contributor = plain(data.contributorId);
-    return joinParts(data.cardId, contributor ? `by ${contributor}` : "", isoUtcDay(data.revisedAt), child(data.afterText).argBlock);
+  topicCoverageSnapshots: (data) => {
+    const day = utcDay(data.createdAt);
+    if (!plain(data.topic) || !day) return "";
+    const { covered, total, thin, missing } = data;
+    const counts =
+      roundCount(covered) && roundCount(total) && roundCount(thin) && roundCount(missing)
+        ? `${covered}/${total} covered · ${thin} thin · ${missing} missing`
+        : "";
+    return joinParts(data.topic, day, counts);
   },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
@@ -370,7 +374,7 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 4 titles Review Queue records by their card, status, author and comment count;
  * version 5 titles Card Score History records by their contributor, card, score and day;
  * version 6 titles Judge Awards by the award, debater, judge, tournament and day;
- * version 7 titles Card Revision History records by their card, contributor, day and argument.
+ * version 7 titles Topic Coverage snapshots by their topic, day and coverage counts.
  */
 export const TOOL_RECORD_TITLE_VERSION = 7;
 
@@ -590,6 +594,15 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
 };
 
 /**
+ * Where a saved coaching style (`coachPersonaPreferences`, one record per AI
+ * coach picker) opens: Settings → Debate Account's Coaching styles block,
+ * which lists every picker's style with a picker to change it. The record has
+ * no page of its own, and its tool page (`/research`) mounts only some of the
+ * pickers.
+ */
+export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles";
+
+/**
  * Where one synced record opens from its Manage row: the record itself when
  * its collection has a page for one, else the tool's page (`toolHref`).
  *
@@ -620,6 +633,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  * record's own `videoId`, falling back to the row's client id), and only a
  * well-formed YouTube id is linked, so a malformed record can't make a link
  * to somewhere else.
+ *
+ * A saved coaching style (`coachPersonaPreferences`) always opens Settings'
+ * Coaching styles block ({@link COACHING_STYLES_SETTINGS_HREF}).
  */
 export function toolRecordItemHref(collection: string, toolHref: string, rawData: string, clientId: string): string {
   const data = parseObject(rawData);
@@ -640,6 +656,7 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
   if (collection === "pageFlowCharts") {
     return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;
   }
+  if (collection === "coachPersonaPreferences") return COACHING_STYLES_SETTINGS_HREF;
   const linked = Object.hasOwn(LINKED_RECORD_COLLECTIONS, collection) ? LINKED_RECORD_COLLECTIONS[collection] : undefined;
   return linked?.(data, clientId) ?? toolHref;
 }
