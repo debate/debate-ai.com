@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchOnboardingSchools } from "../school-search";
+import { searchOnboardingSchools } from "../../../src/lib/onboarding/school-search";
 
 describe("searchOnboardingSchools", () => {
   it("returns nothing for blank queries", () => {

@@ -3,7 +3,7 @@ import {
   DEFAULT_STATEMENTS_PER_BATCH,
   D1_MAX_QUERIES_PER_INVOCATION,
   chunkStatements,
-} from "../query-budget";
+} from "../../../src/lib/database/query-budget";
 
 describe("chunkStatements", () => {
   it("issues no batch at all for an empty run", () => {

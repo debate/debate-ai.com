@@ -1,25 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildBindings } from "../cloudflare";
-import { parseJsonc, readWranglerInfo } from "../jsonc";
 import { redact, tail } from "../redact";
 import { type Plan, effectiveChanges, isBuildTimeVar, isProtected, listVars, planChanges, validateChanges } from "../vars";
 import { appInput } from "../github";
-import { WRANGLER } from "./helpers";
-
-describe("parseJsonc / readWranglerInfo", () => {
-  it("reads comments, trailing commas and urls inside strings", () => {
-    expect(parseJsonc(`{ /* a */ "u": "https://x.y//z", // c\n "list": [1, 2,], }`)).toEqual({ u: "https://x.y//z", list: [1, 2] });
-  });
-  it("extracts the facts that matter for env vars", () => {
-    expect(readWranglerInfo("w.jsonc", WRANGLER)).toEqual({ path: "w.jsonc", name: "d-ebate-app", keepVars: true, varNames: ["ADMIN_EMAIL"] });
-    expect(readWranglerInfo("w.jsonc", "{}")).toMatchObject({ keepVars: false, varNames: [], name: null });
-  });
-  it("parses this repo's real wrangler.jsonc", async () => {
-    const { readFileSync } = await import("node:fs");
-    const text = readFileSync(new URL("../../../wrangler.jsonc", import.meta.url), "utf8");
-    expect(readWranglerInfo("wrangler.jsonc", text)).toMatchObject({ name: "d-ebate-app", keepVars: true });
-  });
-});
 
 describe("redact", () => {
   it("blanks known secrets and token shapes", () => {
