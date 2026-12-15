@@ -249,9 +249,12 @@ labels and lecture shelf cards from the results gallery and style dropdown; own
 pages stay reachable), Reset all hidden (clears dismissals and the seen-through
 watermark), Top Channels Stats (modal with `YouTubeStatsCharts` when
 `/api/youtube-stats` resolved — not on `/topics`), and Add to the library
-(`SubmitToLibraryDialog`). Known gaps: the sidebar tree still shows only the
-total, not the yellow new badge; per-id watch/dismiss remaps to category counts
-still need the in-browser video index (Clear all new's watermark does not).
+(`SubmitToLibraryDialog`). The Debates → Rankings row's season-entry badge
+comes from `@debate-ai/rankings/leaderboard`'s `useSeasonRankingsSidebarCount`
+(same `formatCount` abbreviation as Lectures). Known gaps: the sidebar tree
+still shows only the total, not the yellow new badge; per-id watch/dismiss
+remaps to category counts still need the in-browser video index (Clear all
+new's watermark does not).
 
 ## All Time Greatest Legends banner
 

@@ -41,6 +41,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
 }));
 
+vi.mock("@debate-ai/rankings/src/leaderboard/hooks/useSeasonRankingsSidebarCount", () => ({
+  useSeasonRankingsSidebarCount: () => undefined,
+}));
+
 const { VideoSidebarTree } = await import(
   "../src/components/navigation/sidebar-nav/VideoSidebarTree"
 );

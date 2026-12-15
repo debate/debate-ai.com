@@ -94,6 +94,11 @@ export {
 export { formatCount } from "../format-count";
 export { ViewCount } from "../view-count";
 export {
+  SIDEBAR_RANKING_DATASET_IDS,
+  seasonRankedEntryTotal,
+} from "./seasonRankedEntryTotal";
+export { useSeasonRankingsSidebarCount } from "./hooks/useSeasonRankingsSidebarCount";
+export {
   TournamentResultsPanel,
   TOURNAMENT_FINISH_LABELS,
   TOURNAMENT_RESULTS_PATH,
