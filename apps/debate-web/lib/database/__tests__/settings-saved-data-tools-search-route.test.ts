@@ -18,6 +18,7 @@ import {
   searchOwnToolRecords,
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
   toolRecordRowWords,
+  toolRecordTitleWords,
 } from "@/lib/saved-data/saved-tool-record-search";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "@/lib/saved-data/saved-sql-tool-items";
 
@@ -131,6 +132,36 @@ describe("tool data search past the newest records", () => {
     expect(await searchOwnToolRecords(db, "user-1", "personal dictionary nothing-here")).toEqual([]);
   });
 
+  it("finds an older record by a word only its title builder writes once the title is stored", async () => {
+    // "4-2" is built from `record.wins` / `record.losses`; it is nowhere in the JSON.
+    const team = (clientId: string, title: string | null) => ({
+      userId: "user-1",
+      collection: "opponentTeamProfiles",
+      clientId,
+      data: JSON.stringify({ teamId: clientId, record: { wins: 4, losses: 2 } }),
+      title,
+      updatedAt: new Date(Date.UTC(2025, 0, 1)),
+    });
+    await db.insert(schema.savedToolRecords).values([team("Lincoln AB", "Lincoln AB · 4-2"), team("Garfield CD", null)]);
+    const found = await searchOwnToolRecords(db, "user-1", "4-2");
+    expect(found.map((i) => i.title)).toEqual(["Lincoln AB · 4-2"]);
+    // The untitled row (synced before the column) is still found by a word written in it.
+    expect((await searchOwnToolRecords(db, "user-1", "garfield 4-2")).map((i) => i.title)).toEqual([]);
+    expect((await searchOwnToolRecords(db, "user-1", "garfield")).map((i) => i.title)).toEqual(["Garfield CD · 4-2"]);
+  });
+
+  it("still checks a stored title against the record, so a stale title never shows a non-match", async () => {
+    await db.insert(schema.savedToolRecords).values({
+      userId: "user-1",
+      collection: "spellcheckDictionary",
+      clientId: "stale",
+      data: JSON.stringify({ id: "stale", word: "Deterrence" }),
+      title: "Biopower stale",
+      updatedAt: new Date(Date.UTC(2025, 0, 1)),
+    });
+    expect((await searchOwnToolRecords(db, "user-1", "stale biopower")).map((i) => i.title)).toEqual([]);
+  });
+
   it("finds nothing older when every word could come from a tool's label", async () => {
     // "profiles" narrows nothing in SQL, so only the newest scan is searched and the old judge profile is missed.
     expect(await searchOwnToolRecords(db, "user-1", "judge profiles")).toEqual([]);
@@ -142,6 +173,12 @@ describe("tool record search params", () => {
     expect(toolRecordRowWords("Judge SMITH")).toEqual(["smith"]);
     expect(toolRecordRowWords("profiles ·  café say\"hi\" 4-2")).toEqual(["4-2"]);
     expect(toolRecordRowWords("dictionary")).toEqual([]);
+  });
+
+  it("keeps every ASCII word not in a tool label for the stored-title filter", () => {
+    expect(toolRecordTitleWords("Judge SMITH 4-2")).toEqual(["smith", "4-2"]);
+    expect(toolRecordTitleWords("profiles ·  café say\"hi\" +1")).toEqual(["say\"hi\"", "+1"]);
+    expect(toolRecordTitleWords("dictionary")).toEqual([]);
   });
 
 

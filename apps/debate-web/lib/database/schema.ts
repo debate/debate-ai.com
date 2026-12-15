@@ -2733,6 +2733,12 @@ export const savedToolRecords = sqliteTable(
     collection: text("collection").notNull(),
     clientId: text("client_id").notNull(),
     data: text("data").notNull(),
+    // The record's display title as Settings → Manage and the Ctrl/Cmd-K
+    // "Tool data" group show it (`toolRecordStoredTitle`), written on every
+    // sync and restore. Nullable: rows synced before the column existed, and
+    // collections Settings never lists, have none. Search narrows older rows
+    // on it so a word only a title builder adds ("4 rounds", "3-1") is found.
+    title: text("title"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
