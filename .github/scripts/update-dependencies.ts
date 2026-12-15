@@ -1,6 +1,11 @@
 import { spawn } from "node:child_process";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  collectPinnedSpecs,
+  restorePinnedSpecs,
+  type PinnedSpec,
+} from "./dependency-pins";
 
 type PackageManifest = {
   workspaces?: string[];
@@ -183,6 +188,56 @@ async function updateProject(
   ]);
 }
 
+/**
+ * Snapshots every manifest's `updatePins` specs before anything is updated
+ * (the root update is recursive, so it rewrites workspace manifests too).
+ */
+async function snapshotPins(
+  manifests: readonly string[],
+): Promise<Map<string, PinnedSpec[]>> {
+  const snapshot = new Map<string, PinnedSpec[]>();
+
+  for (const manifest of manifests) {
+    const { specs, missing } = collectPinnedSpecs(
+      JSON.parse(await readFile(manifest, "utf8")) as Record<string, unknown>,
+    );
+
+    for (const name of missing) {
+      console.warn(
+        `[${displayPath(path.dirname(manifest))}] updatePins names "${name}", ` +
+          "which this package does not depend on",
+      );
+    }
+
+    if (specs.length > 0) snapshot.set(manifest, specs);
+  }
+
+  return snapshot;
+}
+
+/** Writes back any pinned spec the update moved. */
+async function restorePins(
+  snapshot: ReadonlyMap<string, PinnedSpec[]>,
+): Promise<void> {
+  for (const [manifest, specs] of snapshot) {
+    const { text, restored } = restorePinnedSpecs(
+      await readFile(manifest, "utf8"),
+      specs,
+    );
+
+    if (restored.length === 0) continue;
+
+    await writeFile(manifest, text);
+
+    for (const pin of restored) {
+      console.log(
+        `[${displayPath(path.dirname(manifest))}] kept pinned ${pin.name}@${pin.spec}` +
+          (pin.updatedTo ? ` (update wanted ${pin.updatedTo})` : ""),
+      );
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const manifests = (await findManifests(root)).sort();
 
@@ -197,6 +252,16 @@ async function main(): Promise<void> {
     console.log(` - ${displayPath(path.dirname(manifest))}/package.json`);
   }
 
+  const pins = await snapshotPins(manifests);
+
+  try {
+    await updateAll(manifests);
+  } finally {
+    await restorePins(pins);
+  }
+}
+
+async function updateAll(manifests: readonly string[]): Promise<void> {
   const hasRootManifest = await isFile(path.join(root, "package.json"));
   const skip = hasRootManifest
     ? await getRootWorkspaceMembers()

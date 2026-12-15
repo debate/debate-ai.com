@@ -1,34 +1,30 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, unblock master's typecheck/build/coverage)
+# Account data & tool integration (scheduled run, 2026-12-15, keep the dependency bump from breaking master)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Every slice of that idea now waits on a red master: 0305190 ("chore(deps): update Bun dependencies") moved
-`@hey-api/openapi-ts` in `packages/debate-api-client` from the TypeScript-7-compatible `0.0.0-next-20260930190945`
-build to stable `0.99.0`, which does `import ts from "typescript"` and crashes under the workspace's TypeScript 7
-(`reading 'AnyKeyword'`). `@debate-ai/api-client#generate` runs before every `typecheck` and `build`, so both fail,
-and `bun run coverage` fails `test/generate.test.ts` (which asserts the `0.0.0-next-*` pin) and `mcp-tools.test.ts`.
-The same bump moved `api2ai` 1.0.6 → 1.0.79, whose published package ships no `dist/`, so
-`mcp-tools.test.ts` can't import it. This run restores both pins. (Tracker sync: #3020 Judge Awards titles merged.)
+Last run's master fix (PR #3030) merged. Before the next feature slice, this run closes the hole that caused it:
+the weekly `update-packages.yml` job runs `bun update --latest` everywhere and has no way to skip a deliberate pin,
+so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins again next Monday and turn master red.
 
 ## In Progress
 
-- [ ] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (branch `claude/gifted-babbage-ideviw`, PR #3030, started 2026-12-15)
-      - Goal: `bun run typecheck`, `bun run coverage` and `bun run build` pass on master again.
-      - Scope: `packages/debate-api-client/package.json` devDependency `@hey-api/openapi-ts` `0.99.0` →
-        `0.0.0-next-20260930190945` (the version the package pinned before 0305190 and `generate.test.ts` requires),
-        and `api2ai` `1.0.79` → `1.0.6`. Both are devDependencies. `bun.lock` is gitignored, so nothing else changes.
-      - Non-goals: moving to a newer openapi-ts; changing the generate script or its test.
-      - [x] Acceptance: `bun run generate` in `packages/debate-api-client` writes `src/generated` without the crash;
-            `scripts/mcp-tools.ts` imports `api2ai` again.
-      - [x] Tests: existing `test/generate.test.ts` (the pin and a real generate run) and `test/mcp-tools.test.ts`
-            cover both; no test change needed.
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run build` exit 0 (4/4); `bun run coverage` with
-            the openapi-ts fix: 2510 files / 32432 passed, only `mcp-tools.test.ts` failing, then 4/4 files / 96 tests
-            in `packages/debate-api-client` after the `api2ai` fix (the only importer of `api2ai`).
-      - [ ] PR review (PR #3030).
+- [ ] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (branch
+      `claude/gifted-babbage-c9e3op`, started 2026-12-15)
+      - Goal: the dependency-update PR never again moves a pin a package depends on.
+      - Scope: a `"updatePins"` field (`name → reason`) in any `package.json`; `.github/scripts/dependency-pins.ts`
+        reads it, `update-dependencies.ts` snapshots every pinned spec before updating and writes back any the update
+        moved (even if a standalone update fails); `debate-api-client` lists its two pins; README + conventions CI table.
+      - Non-goals: changing what else the job updates; lockfile handling; moving off the openapi-ts nightly.
+      - [x] Acceptance: a moved or removed pin is restored with its original spec and section; other updates are kept;
+            an untouched manifest is left byte-for-byte; a malformed `updatePins` or a pin on an undeclared
+            dependency fails loudly / warns.
+      - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
+      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (PR #3030, merged 2026-12-15)
 - [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
 - [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
 - [x] **Title Review Queue records by card, status, author and comment count** (PR #3015, merged 2026-12-15)
@@ -60,9 +56,6 @@ The same bump moved `api2ai` 1.0.6 → 1.0.79, whose published package ships no 
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards done in #3020.)
-- **Keep dependency bumps from undoing the openapi-ts pin** — the Bun dependency-update job moved a deliberate
-  `0.0.0-next-*` pin to stable `0.99.0` and `api2ai` to a release with no `dist/`; teach it to skip both (or move the pin's reason into
-  the package README) so the next bump doesn't break master again.
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 

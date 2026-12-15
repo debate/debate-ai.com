@@ -149,6 +149,11 @@ fails in CI.
 `api2ai` stays pinned at `1.0.6` for `generate:mcp` / `mcp-tools.json` —
 later npm releases ship only a README and break `extractTools`.
 
+Both pins are listed under `"updatePins"` in `package.json`, so the weekly
+`update-packages.yml` job (`bun update --latest`) writes them back instead of
+bumping them — an earlier bump moved both and turned master's typecheck, build
+and coverage red. Drop an entry there when its pin is lifted.
+
 ## Release
 
 Publishing to npm is automated by
