@@ -62,6 +62,7 @@
     "@debate-ai/reason-docs": "workspace:*",
     "@debate-ai/research-evidence": "workspace:*",
     "@debate-ai/round": "workspace:*",
+    "@debate-ai/site-config": "workspace:*",
     "@debate-ai/speech-writer": "workspace:*",
     "@debate-ai/team-collaboration": "workspace:*",
     "@debate-ai/timer": "workspace:*",
