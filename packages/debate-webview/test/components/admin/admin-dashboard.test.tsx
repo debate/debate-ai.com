@@ -63,6 +63,7 @@ afterEach(() => {
 
 const nav = () => document.querySelector<HTMLElement>("nav[aria-label='Admin sections']")!;
 const SECTION_OF_TAB: Record<string, string> = {
+  Overview: "Overview",
   "Round queue": "Videos",
   "Video library": "Videos",
   "Incomplete videos": "Videos",
@@ -122,6 +123,20 @@ function queueVideo(id: string, overrides: Record<string, unknown> = {}) {
 function adminRoutes(extra: Route[] = []) {
   return mockFetch([
     ...extra,
+    // Overview is the admin home — these fire on every admin mount with no hash.
+    {
+      method: "GET",
+      match: "/api/admin/users?",
+      respond: {
+        users: [],
+        page: 1,
+        limit: 1,
+        pageCount: 1,
+        matchedUsers: 0,
+        totals: { users: 10, sessions: 2, activity: 3 },
+      },
+    },
+    { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     {
       method: "GET",
       match: "/api/admin/table-export",
@@ -155,20 +170,30 @@ function adminRoutes(extra: Route[] = []) {
 }
 
 describe("AdminDashboard", () => {
-  it("opens on the Round queue, groups the sections under three headings and mirrors the tab into the hash", async () => {
+  it("opens on Overview, groups the sections under two headings and mirrors the tab into the hash", async () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
     // The sidebar no longer carries an "Admin" heading and intro (removed in 879e2737); it opens on the section nav.
     expect(document.querySelector("aside h1")).toBeNull();
     expect(bodyText()).not.toContain("Accounts, videos, the debate card library and imports");
-    expect(window.location.hash).toBe("#videos/queue");
-    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
-    expect(tab("Round queue").getAttribute("aria-selected")).toBe("true");
-    expect(sectionNames()).toEqual(["Videos", "Debate cards", "Customers", "Users", "Emails", "Config", "Backups"]);
+    expect(window.location.hash).toBe("#overview");
+    expect(button("Overview", nav()).getAttribute("aria-current")).toBe("page");
+    expect(document.querySelector("[data-testid='admin-overview']")).not.toBeNull();
+    expect(bodyText()).toContain("Daily users");
+    expect(sectionNames()).toEqual([
+      "Videos",
+      "Debate cards",
+      "Customers",
+      "Overview",
+      "Users",
+      "Emails",
+      "Config",
+      "Backups",
+    ]);
     expect(groups()).toEqual([
       { name: "Debate specifics", sections: ["Videos", "Debate cards", "Customers"] },
-      { name: "General site admin", sections: ["Users", "Emails", "Config", "Backups"] },
+      { name: "General site admin", sections: ["Overview", "Users", "Emails", "Config", "Backups"] },
     ]);
 
     await openTab("Backups & exports");
@@ -184,13 +209,30 @@ describe("AdminDashboard", () => {
     expect(bodyText()).toContain("Video index → Google Sheets");
   });
 
+  it("opens moderators on the Round queue because Overview is admin-only", async () => {
+    adminRoutes();
+    mount(<AdminDashboard isAdmin={false} />);
+    await flush();
+    expect(window.location.hash).toBe("#videos/queue");
+    expect(button("Videos", nav()).getAttribute("aria-current")).toBe("page");
+    expect(sectionNames()).not.toContain("Overview");
+  });
+
   it("shows the total user count beside Users in the nav, for admins only", async () => {
     const overview: Route = {
       method: "GET",
       match: "/api/admin/overview",
       respond: { stats: { users: 1249, sessions: 3, files: 4, publishedVideos: 5, stagedVideos: 6 }, recentUsers: [] },
     };
-    const { calls } = adminRoutes([overview]);
+    const { calls } = adminRoutes([
+      overview,
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: { users: 1249 } },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
     mount(<AdminDashboard />);
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users1,249");
@@ -206,8 +248,37 @@ describe("AdminDashboard", () => {
     expect(moderator.calls.some((c) => c.url.includes("/api/admin/overview"))).toBe(false);
   });
 
+  it("boosts the nav user count when preview=1", async () => {
+    const { boostPreviewStat } = await import("../../../src/lib/admin/preview-stats");
+    window.history.replaceState(null, "", "/admin?preview=1");
+    adminRoutes([
+      {
+        method: "GET",
+        match: "/api/admin/overview",
+        respond: { stats: { users: 50, sessions: 1, files: 1, publishedVideos: 1, stagedVideos: 1 }, recentUsers: [] },
+      },
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: { users: 50 } },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
+    mount(<AdminDashboard />);
+    await flush();
+    expect(button("Users", nav()).textContent).toBe(`Users${boostPreviewStat(50, true).toLocaleString()}`);
+  });
+
   it("leaves the Users entry without a badge when the count request fails", async () => {
-    adminRoutes([{ method: "GET", match: "/api/admin/overview", respond: { error: "boom" }, status: 500 }]);
+    adminRoutes([
+      { method: "GET", match: "/api/admin/overview", respond: { error: "boom" }, status: 500 },
+      {
+        method: "GET",
+        match: "/api/admin/users?",
+        respond: { users: [], page: 1, limit: 1, pageCount: 1, matchedUsers: 0, totals: {} },
+      },
+      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
+    ]);
     mount(<AdminDashboard />);
     await flush();
     expect(button("Users", nav()).textContent).toBe("Users");
@@ -423,7 +494,6 @@ describe("AdminDashboard", () => {
         match: "/api/admin/debater-level/activity",
         respond: { activityKinds: [], debaters: [] },
       },
-      { method: "GET", match: "/api/admin/amplitude/monthly-users", respond: { points: [] } },
     ]);
     window.history.replaceState(null, "", "/admin#schools");
     mount(<AdminDashboard />);
@@ -435,19 +505,22 @@ describe("AdminDashboard", () => {
     const claims = document.getElementById("school-claims")!;
     expect(claims.textContent).toContain("School claims");
     expect(section.lastElementChild).toBe(claims);
-    expect(bodyText()).toContain("Daily users");
+    // Amplitude daily-users chart lives on Overview now; Users keeps the usage strip + other cards.
+    expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).toContain("Guest video watches");
     expect(bodyText()).toContain("Debater Level activity");
-    // Card titles only — the Users tab description also mentions Debater Level.
+    expect(document.querySelector("[data-testid='usage-summary-tiles']")).not.toBeNull();
     const cardTitles = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).map((el) => el.textContent ?? "");
-    expect(cardTitles.indexOf("Daily users")).toBeLessThan(
-      cardTitles.indexOf("Guest video watches"),
-    );
     expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
       cardTitles.indexOf("Debater Level activity"),
     );
+    const usageTiles = document.querySelector("[data-testid='usage-summary-tiles']")!;
+    const guestTitle = Array.from(section.querySelectorAll('[data-slot="card-title"]')).find(
+      (el) => el.textContent === "Guest video watches",
+    )!;
+    expect(usageTiles.compareDocumentPosition(guestTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const debaterTitle = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).find((el) => el.textContent === "Debater Level activity")!;
@@ -465,6 +538,7 @@ describe("AdminDashboard", () => {
     expect(document.getElementById("school-claims")).not.toBeNull();
     expect(calls.some((c) => c.url.includes("/api/admin/users"))).toBe(false);
     expect(calls.some((c) => c.url.includes("/api/admin/moderators"))).toBe(false);
+    expect(sectionNames()).not.toContain("Overview");
     expect(bodyText()).not.toContain("Daily users");
     expect(bodyText()).not.toContain("Guest video watches");
     expect(bodyText()).not.toContain("Debater Level activity");
@@ -907,6 +981,7 @@ describe("AdminDashboard merged sections", () => {
     adminRoutes();
     mount(<AdminDashboard />);
     await flush();
+    await clickAsync(button("Videos", nav()));
     await selectTab("Incomplete videos");
     expect(window.location.hash).toBe("#videos/incomplete");
 
@@ -926,6 +1001,7 @@ describe("AdminDashboard merged sections", () => {
 
   it("lets keyboard users move between tabs and activate one", async () => {
     adminRoutes();
+    window.history.replaceState(null, "", "/admin#videos/queue");
     mount(<AdminDashboard />);
     await flush();
     expect(tabList()!.getAttribute("aria-label")).toBe("Videos tabs");
