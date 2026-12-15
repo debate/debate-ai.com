@@ -2,8 +2,9 @@
  * @fileoverview "Add to playlist" for one video: a trigger (drawn by the
  * caller, so each surface keeps its own button look) that opens a dropdown
  * listing Favorites and the user's own playlists — plus "Add to queue" and
- * "Autoplay next video when this ends" when the caller wires them — and a way
- * to make a new playlist and put the video straight into it.
+ * "Autoplay next video when this ends" when the caller wires them — plus Next
+ * / Previous video on the watch page — and a way to make a new playlist and
+ * put the video straight into it.
  *
  * Favorites is the default playlist and the only way to star a video: it is the
  * first playlist row, marked with a star that fills while the video is in it,
@@ -24,7 +25,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
-import { Bell, BellOff, Check, ListVideo, RotateCcw, Star } from "lucide-react"
+import { Bell, BellOff, Check, ListVideo, RotateCcw, SkipBack, SkipForward, Star } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
 import {
   useIsChannelFollowed,
@@ -47,6 +48,9 @@ export function addToPlaylistLabel(inPlaylist: boolean): string {
   return inPlaylist ? "Add to playlist (in a playlist)" : "Add to playlist"
 }
 
+/** Horizontal anchor of a hand-rolled dropdown relative to its trigger. */
+export type PlaylistMenuAlign = "start" | "end"
+
 /** Props for {@link AddToPlaylistMenu}. */
 interface AddToPlaylistMenuProps {
   videoId: string
@@ -60,6 +64,18 @@ interface AddToPlaylistMenuProps {
    * page). Cards keep a standalone bell instead.
    */
   channelName?: string
+  /**
+   * `end` right-aligns the panel to the trigger so a watch-toolbar control
+   * near the viewport edge does not clip labels. Cards keep the default
+   * `start`.
+   */
+  align?: PlaylistMenuAlign
+  /**
+   * Watch-page next/previous navigation. Left out on cards. When given, the
+   * rows appear after Autoplay; `disabled` greys them out with no neighbor.
+   */
+  nextVideo?: { onSelect: () => void; disabled?: boolean }
+  previousVideo?: { onSelect: () => void; disabled?: boolean }
   onRequestClose: () => void
 }
 
@@ -75,6 +91,9 @@ export function AddToPlaylistMenu({
   isInQueue = false,
   onAddToQueue,
   channelName,
+  align = "start",
+  nextVideo,
+  previousVideo,
   onRequestClose,
 }: AddToPlaylistMenuProps) {
   const playlists = useVideoPlaylists()
@@ -126,7 +145,10 @@ export function AddToPlaylistMenu({
       id={menuId}
       role="menu"
       aria-label={videoTitle ? `Add “${videoTitle}” to playlist` : "Add to playlist"}
-      className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      className={cn(
+        "absolute top-full z-50 mt-1 w-72 rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+        align === "end" ? "right-0" : "left-0",
+      )}
     >
       {onAddToQueue && (
         <button
@@ -162,6 +184,42 @@ export function AddToPlaylistMenu({
           {autoplay && <Check className="h-3 w-3" />}
         </span>
       </button>
+
+      {nextVideo && (
+        <button
+          type="button"
+          role="menuitem"
+          aria-label="Next video"
+          disabled={nextVideo.disabled}
+          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            if (nextVideo.disabled) return
+            nextVideo.onSelect()
+            onRequestClose()
+          }}
+        >
+          <SkipForward className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1 truncate">Next video</span>
+        </button>
+      )}
+
+      {previousVideo && (
+        <button
+          type="button"
+          role="menuitem"
+          aria-label="Previous video"
+          disabled={previousVideo.disabled}
+          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            if (previousVideo.disabled) return
+            previousVideo.onSelect()
+            onRequestClose()
+          }}
+        >
+          <SkipBack className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1 truncate">Previous video</span>
+        </button>
+      )}
 
       {channel && (
         <button
@@ -299,6 +357,16 @@ interface AddToPlaylistButtonProps {
    */
   channelName?: string
   /**
+   * Watch-toolbar uses `end` so the panel stays inside the viewport; cards
+   * leave the default `start`.
+   */
+  menuAlign?: PlaylistMenuAlign
+  /**
+   * Watch-page next/previous rows after Autoplay. Cards leave these out.
+   */
+  nextVideo?: { onSelect: () => void; disabled?: boolean }
+  previousVideo?: { onSelect: () => void; disabled?: boolean }
+  /**
    * Draws the trigger; `toggle` opens or closes the menu and `inPlaylist` says
    * whether the video is already in Favorites or any other playlist, so the
    * button can show it. `open` is the current menu state for `aria-expanded`.
@@ -320,6 +388,9 @@ export function AddToPlaylistButton({
   isInQueue,
   onAddToQueue,
   channelName,
+  menuAlign = "start",
+  nextVideo,
+  previousVideo,
   renderTrigger,
 }: AddToPlaylistButtonProps) {
   const [open, setOpen] = useState(false)
@@ -361,6 +432,9 @@ export function AddToPlaylistButton({
           isInQueue={isInQueue}
           onAddToQueue={onAddToQueue}
           channelName={channelName}
+          align={menuAlign}
+          nextVideo={nextVideo}
+          previousVideo={previousVideo}
           onRequestClose={() => setOpen(false)}
         />
       )}

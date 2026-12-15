@@ -143,6 +143,9 @@ describe("WatchToolbar", () => {
 
     const menu = host.querySelector('[role="menu"][aria-label="Open video"]');
     expect(menu).not.toBeNull();
+    // End-aligned so a top-right toolbar trigger does not clip labels past the viewport.
+    expect(menu!.className).toContain("right-0");
+    expect(menu!.className).not.toContain("left-0");
     const items = Array.from(menu!.querySelectorAll('[role="menuitem"]')).map(
       (item) => item.getAttribute("aria-label") ?? item.textContent?.trim(),
     );
@@ -253,6 +256,17 @@ describe("WatchToolbar", () => {
   it("exposes the copy-format menu that can open embed HTML", () => {
     expect(labels(renderWatchToolbar({ onOpenEmbedCode: noop }))).toContain("Choose what to copy");
     expect(labels(renderWatchToolbar())).toContain("Choose what to copy");
+  });
+
+  it("end-aligns the copy-format menu so it stays inside the viewport", async () => {
+    const host = await mountWatchToolbar({ onOpenEmbedCode: noop });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[aria-label="Choose what to copy"]')!.click();
+    });
+    const menu = host.querySelector('[role="menu"][aria-label="What to copy"]');
+    expect(menu).not.toBeNull();
+    expect(menu!.className).toContain("right-0");
+    expect(menu!.className).not.toContain("left-0");
   });
 
   it("has no vertical separators between the control buttons", () => {
