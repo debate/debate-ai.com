@@ -232,7 +232,11 @@ a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
-with the same id checks. A tool on a Teamwork tab opens that tab: its
+with the same id checks. A saved coaching style (`coachPersonaPreferences`, one
+record per AI coach picker) opens Settings → Debate Account's Coaching styles
+block, `/settings?category=coaching-styles` (`COACHING_STYLES_SETTINGS_HREF`;
+the settings page's `coaching-styles` alias scrolls to that block), where every
+picker's style can be seen and changed. A tool on a Teamwork tab opens that tab: its
 catalog `href` is `/research?section=<tab>` (judge and opponent profiles and
 round records, Debater Level, briefings, AI Coach sessions and their version
 history, programs, team calendar, the Coach Materials "Ask the coach"
@@ -243,9 +247,8 @@ checklist, brainstorm, task inbox and its verification queue), pinned against th
 `resolveToolStorage` drops the query, so those still resolve to `/research`.
 Known gaps: every other collection's records link to the tool's page, not
 to the record itself, since those tools have no URL that opens one record
-(prep notes without a flow or round, the flow edit log, coach persona
-preferences and Favorite References, whose panel no tab mounts, still open
-the bare `/research` hub); and a collection whose records have no title field
+(prep notes without a flow or round, the flow edit log, and Favorite
+References, whose panel no tab mounts, still open the bare `/research` hub); and a collection whose records have no title field
 and no builder lists them as `<tool label> · <client_id>`. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,

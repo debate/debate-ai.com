@@ -9,6 +9,7 @@ import { savedToolRecords, user, videos } from "../../database/schema";
 import { parseRestoreFile, restoreOwnSavedData } from "../saved-data-restore";
 import { SQL_TOOL_TITLE_MAX } from "../saved-sql-tool-items";
 import {
+  COACHING_STYLES_SETTINGS_HREF,
   createVideoTitleLookup,
   exportOwnToolRecordItem,
   findListableToolCollection,
@@ -477,6 +478,19 @@ describe("toolRecordItemHref", () => {
     expect(href("flowSummaries", { summaries: [] }, "Semis?x=1&y")).toBe("/summaries?round=Semis%3Fx%3D1%26y");
     expect(href("flowSummaries", { roundId: "" }, " ")).toBe("/tool");
     expect(href("flowSummaries", "not json", "r9")).toBe("/summaries?round=r9");
+  });
+
+  it("opens a saved coaching style on Settings' Coaching styles block", () => {
+    expect(COACHING_STYLES_SETTINGS_HREF).toBe("/settings?category=coaching-styles");
+    for (const surface of ["ai-coach-feedback", "team-coach", "practice-vs-ai", "practice-vs-ai-judge"]) {
+      expect(href("coachPersonaPreferences", { id: surface, personaId: "socratic", updatedAt: 1 }, surface)).toBe(
+        COACHING_STYLES_SETTINGS_HREF,
+      );
+    }
+    // The block lists every picker, so even an unreadable record opens it.
+    expect(href("coachPersonaPreferences", "not json", "")).toBe(COACHING_STYLES_SETTINGS_HREF);
+    // It is the collection's own catalog entry, still filed under the hub.
+    expect(findListableToolCollection("coachPersonaPreferences")?.href).toBe("/research");
   });
 
   it("opens a pre-round briefing's card in the Briefings tab", () => {
