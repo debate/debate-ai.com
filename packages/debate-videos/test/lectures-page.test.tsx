@@ -276,7 +276,9 @@ describe("LecturesPage filters", () => {
     const page = await renderPage("/lectures/topic_lectures", "Topic_Lectures")
     expect(captured.grid?.selectedCategory).toBe("topic_lectures")
     expect(lastFilters().categoryKey).toBeTruthy()
-    expect(lastFilters().lecturesOnly).toBe(false)
+    // Skill shelves are lectures-only so styled rounds with a leftover
+    // category_key cannot appear beside real lectures.
+    expect(lastFilters().lecturesOnly).toBe(true)
     await page.unmount()
 
     const all = await renderPage("/lectures", "lectures")

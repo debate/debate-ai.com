@@ -379,19 +379,45 @@ const NOVICE_INTRO_TITLE =
   /\b(?:intro(?:duction)? to (?:policy |ld |lincoln[\s-]?douglas |public forum |pf )?debate|beginner(?:s)?(?:'s)?(?: guide)?|novice(?:s)?(?:\s+(?:lab|debate|policy|ld|pf|info))?|basics of debate|abc.?s of(?:\s+debate)?|getting started(?: with debate)?|what is (?:a |policy |ld |pf )?debate|how to debate(?!\s+process)|debating in college|structure of a (?:policy )?debate|debate\s*101|why debate\??)\b/i;
 
 /**
+ * Stage / elim words that mark a tournament round title. Includes both
+ * "octafinals" and the common "octofinals" spelling, plus runoffs and double
+ * octos — Lily Severson / Victory Briefs titles use all of these.
+ */
+const ROUND_STAGE =
+  /\b(?:round|rr|finals?|semis?|octos?|quarters?|doubles?|triples?|prelims?|r\d+|octa?finals?|quarterfinals?|semifinals?|runoffs?|double\s*octos?|double\s*octa?finals?|doubleocta?finals?)\b/i;
+
+/** Two teams facing each other in a title (`vs`, `v`, `v.`). */
+const ROUND_VS = /\b(?:vs\.?|v\.?)\b/i;
+
+/**
+ * Commentary / lesson titles that name a round without *being* the round.
+ * Matched before the round heuristics so "Round Analysis … Finals A vs B"
+ * stays on a lecture shelf.
+ */
+const NOT_THE_ROUND =
+  /\b(?:round analysis|analysis fridays|analysis request|infographic|lesson\b|presentation\b)\b/i;
+
+/**
  * Tournament round recordings that were filed as lectures: two teams with a
  * round/elim stage, Ivy Street / Round Robin series, CEDA/NDT elims, and
- * similar. Used by the novice reclassify path to promote them into Rounds
- * (set `style`) rather than another lecture shelf.
+ * `YYYY Tournament: School XX vs School YY` college titles. Used by the
+ * reclassify paths to promote them into Rounds (set `style`) rather than
+ * another lecture shelf.
  */
 export function looksLikeTournamentRoundTitle(title: string): boolean {
   const t = title.trim();
   if (!t) return false;
+  if (NOT_THE_ROUND.test(t)) return false;
   if (/\b(ivy street|street rr|round robin)\b/i.test(t)) return true;
-  if (/\b(vs\.?| v )\b/i.test(t) && /\b(round|rr|finals?|semis?|octos?|quarters?|doubles?|triples?|prelims?|r\d+|octafinals?|quarterfinals?|semifinals?)\b/i.test(t)) {
+  const vs = ROUND_VS.test(t);
+  if (vs && ROUND_STAGE.test(t)) return true;
+  if (/\b(ceda|ndt|wudc)\b/i.test(t) && ROUND_STAGE.test(t)) return true;
+  // `2026 Harvard: Iowa EW vs Northwestern CY` — year + tournament + team codes.
+  if (/^\d{4}\b/.test(t) && vs && /\b[A-Z]{1,4}\b.*\b(?:vs\.?|v\.?)\b.*\b[A-Z]{1,4}\b/.test(t)) {
     return true;
   }
-  if (/\b(ceda|ndt|wudc)\b/i.test(t) && /\b(finals?|semis?|octos?|quarters?|doubles?|octafinals?|quarterfinals?|semifinals?)\b/i.test(t)) {
+  // `Greenhill RR: Sacred Heart AT v Clements RG` / `Valley: Evanston EW v Bronx ID`.
+  if (vs && /^[A-Za-z][^:]{0,48}:\s+\S/.test(t) && /\b[A-Z]{1,4}\s+v(?:s\.?)?\s+/.test(t)) {
     return true;
   }
   return false;

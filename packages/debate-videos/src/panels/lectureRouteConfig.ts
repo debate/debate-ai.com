@@ -6,6 +6,7 @@
  */
 
 import type { CategoryType, DebateStyle } from "../types/videos"
+import { STYLE_FOR_CATEGORY_KEY } from "../data/video-query"
 
 /**
  * Shape of per-slug state overrides applied when navigating to
@@ -121,9 +122,11 @@ export function lectureCategoryHref(categoryId: string): string {
  * filter and the category tabs instead. Bare `/videos` (no slug) is "All
  * Videos", rounds and lectures.
  *
- * Mock Trial practice lectures (`/lectures/mock_trial`) are lectures-only so
- * style-10 courtroom rounds never appear there — including rows that still
- * carry a legacy `mock_trial` category key before migration 0012.
+ * Skill / topic lecture shelves (`/lectures/novice___introductory`, Mock Trial
+ * practice, …) stay lectures-only so a round that still carries a leftover
+ * lecture `category_key` (style set, category not cleared) never appears
+ * there. Dual-shelf format collections in {@link STYLE_FOR_CATEGORY_KEY}
+ * (WSD, ACC, Parli, Congress) list rounds and lectures together.
  *
  * The favorites routes share the lectures view internally but list both
  * libraries — My Favorites has a Lectures and a Rounds table — unless the slug
@@ -136,9 +139,15 @@ export function isLecturesOnlyListing(
   style: DebateStyle | "" | null | undefined,
 ): boolean {
   if (view !== "lectures" || style) return false
-  // Pure Mock Trial lecture shelf — never dual-shelf with style 10.
-  if (selectedCategory.toLowerCase() === "mock_trial") return true
-  if (slug === undefined || selectedCategory !== "all") return false
+  const category = selectedCategory.toLowerCase()
+  // Dual-shelf format collections keep rounds beside their lectures.
+  if (category !== "all" && Object.prototype.hasOwnProperty.call(STYLE_FOR_CATEGORY_KEY, category)) {
+    return false
+  }
+  // Every other lecture category — including Mock Trial practice — is
+  // lectures-only so leftover hybrid rows cannot leak into the shelf.
+  if (category !== "all") return true
+  if (slug === undefined) return false
   const slugState = SLUG_MAP[slug]
   if (slugState?.roundsOnly) return false
   if (slugState?.favorites) return slugState.lecturesOnly === true
