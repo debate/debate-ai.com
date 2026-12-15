@@ -163,7 +163,10 @@ jobs:
           submodules: false
           fetch-depth: 0
 
+      # Job defaults set working-directory to apps/<app>; this path is at the
+      # repo root (same reason Install dependencies overrides to `.`).
       - name: Init rankings submodule
+        working-directory: .
         run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
 
       - name: Set up Bun
