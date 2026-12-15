@@ -3,9 +3,9 @@
  *
  * The six store cells (Chrome extension, Windows, macOS, Linux, iOS, Android)
  * POST to `/api/downloads/click` on click. The Worker hashes the visitor IP and
- * inserts at most one row per `(ip, target)`, so the displayed counter and the
- * Amplitude "Download Clicked" event count unique visitors only — the same IP
- * clicking again does not inflate either.
+ * inserts at most one row per `(ip, target)`, so the Amplitude "Download Clicked"
+ * event counts unique visitors only — the same IP clicking again does not
+ * inflate it. Counters are not shown under the badges.
  *
  * @module analytics/amplitude/download-clicks
  */
