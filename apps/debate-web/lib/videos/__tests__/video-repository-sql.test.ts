@@ -145,6 +145,7 @@ describe("getVideoPage on the SQL backend", () => {
     ["ids", { ids: ["kyR3michDtm", "toc2024pfF1", "missing0000"] }],
     ["excluded ids", { excludeIds: ["kyR3michDtm", "qx7Xx_6exzk"] }],
     ["excluded styles", { excludeStyles: [2, 3] }],
+    ["excluded lecture categories", { excludeCategories: ["demo_debates", "wsd"] }],
     ["filters combined", { source: "round", style: 4, q: "michigan", sort: "Views" }],
   ];
 

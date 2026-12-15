@@ -1,21 +1,33 @@
 /**
- * @fileoverview Library results preferences: which debate-style categories to
- * hide from search/results listings. Kept as one JSON object so account sync
- * can mirror it like watch preferences.
+ * @fileoverview Library results preferences: which debate-style and lecture
+ * categories to hide from search/results listings. Kept as one JSON object so
+ * account sync can mirror it like watch preferences.
  *
  * @module state/videoResultsPreferences
  */
 
 import { notifyLocalRecordChange } from "./localRecordStore";
+import { LECTURE_CATEGORIES } from "../data/lecture-classifier";
+import { normalizeCategoryKey } from "../data/video-rows";
 import { DEBATE_STYLE_ORDER, type DebateStyle } from "../types/videos";
 
 /** Where results preferences live in `localStorage`. */
 export const VIDEO_RESULTS_PREFERENCES_KEY = "debate-videos:results-preferences";
 
+/** Canonical lecture-category keys the Hide categories dialog can toggle. */
+export const HIDEABLE_LECTURE_CATEGORY_KEYS: readonly string[] = LECTURE_CATEGORIES.map((label) =>
+  normalizeCategoryKey(label),
+);
+
 /** Remembered results-listing choices. */
 export interface VideoResultsPreferences {
   /** Debate styles the user has chosen to hide from All Videos results. */
   hiddenStyles?: DebateStyle[];
+  /**
+   * Lecture category slugs to omit from All Videos results and the gallery
+   * (see {@link normalizeCategoryKey}). Own-page access still works.
+   */
+  hiddenLectureCategories?: string[];
   /**
    * Epoch ms: uploads published at or before this no longer count as New
    * (result badges and category new-count pills). Set by Clear all new.
@@ -26,12 +38,20 @@ export interface VideoResultsPreferences {
 /** What a viewer who never chose gets. */
 export const DEFAULT_VIDEO_RESULTS_PREFERENCES: Required<VideoResultsPreferences> = {
   hiddenStyles: [],
+  hiddenLectureCategories: [],
   newBadgesSeenThroughMs: 0,
 };
 
 /** Whether an untrusted value is a known {@link DebateStyle}. */
 export function isDebateStyle(value: unknown): value is DebateStyle {
   return typeof value === "number" && (DEBATE_STYLE_ORDER as readonly number[]).includes(value);
+}
+
+const HIDEABLE_LECTURE_KEY_SET = new Set(HIDEABLE_LECTURE_CATEGORY_KEYS);
+
+/** Whether an untrusted value is a hideable lecture category slug. */
+export function isHideableLectureCategoryKey(value: unknown): value is string {
+  return typeof value === "string" && HIDEABLE_LECTURE_KEY_SET.has(normalizeCategoryKey(value));
 }
 
 /**
@@ -45,9 +65,19 @@ export function sanitizeVideoResultsPreferences(value: unknown): VideoResultsPre
   const styles = Array.isArray(record.hiddenStyles)
     ? record.hiddenStyles.filter(isDebateStyle)
     : undefined;
+  const lectureKeys = Array.isArray(record.hiddenLectureCategories)
+    ? record.hiddenLectureCategories
+        .filter(isHideableLectureCategoryKey)
+        .map((key) => normalizeCategoryKey(key))
+    : undefined;
   const out: VideoResultsPreferences = {};
   if (styles && styles.length) {
     out.hiddenStyles = [...new Set(styles)] as DebateStyle[];
+  }
+  if (lectureKeys && lectureKeys.length) {
+    out.hiddenLectureCategories = HIDEABLE_LECTURE_CATEGORY_KEYS.filter((key) =>
+      lectureKeys.includes(key),
+    );
   }
   const seenThrough = record.newBadgesSeenThroughMs;
   if (typeof seenThrough === "number" && Number.isFinite(seenThrough) && seenThrough > 0) {
@@ -75,6 +105,7 @@ export function readVideoResultsPreferences(): Required<VideoResultsPreferences>
     const sanitized = sanitizeVideoResultsPreferences(JSON.parse(raw));
     cachedPreferences = {
       hiddenStyles: sanitized.hiddenStyles ?? [],
+      hiddenLectureCategories: sanitized.hiddenLectureCategories ?? [],
       newBadgesSeenThroughMs: sanitized.newBadgesSeenThroughMs ?? 0,
     };
     return cachedPreferences;
@@ -93,6 +124,7 @@ export function writeVideoResultsPreferences(next: VideoResultsPreferences): voi
   const sanitized = sanitizeVideoResultsPreferences(next);
   cachedPreferences = {
     hiddenStyles: sanitized.hiddenStyles ?? [],
+    hiddenLectureCategories: sanitized.hiddenLectureCategories ?? [],
     newBadgesSeenThroughMs: sanitized.newBadgesSeenThroughMs ?? 0,
   };
   const value = JSON.stringify(sanitized);
@@ -119,6 +151,13 @@ export function hiddenStyleSet(
   return new Set(prefs.hiddenStyles ?? []);
 }
 
+/** Hidden lecture category slugs as a Set. */
+export function hiddenLectureCategorySet(
+  prefs: VideoResultsPreferences = readVideoResultsPreferences(),
+): Set<string> {
+  return new Set(prefs.hiddenLectureCategories ?? []);
+}
+
 /**
  * Toggles whether a debate style is hidden from results.
  *
@@ -132,6 +171,34 @@ export function setStyleHidden(style: DebateStyle, hidden: boolean): Required<Vi
   else set.delete(style);
   const next: Required<VideoResultsPreferences> = {
     hiddenStyles: DEBATE_STYLE_ORDER.filter((s) => set.has(s)),
+    hiddenLectureCategories: current.hiddenLectureCategories,
+    newBadgesSeenThroughMs: current.newBadgesSeenThroughMs,
+  };
+  writeVideoResultsPreferences(next);
+  return next;
+}
+
+/**
+ * Toggles whether a lecture category is hidden from results.
+ *
+ * @param categoryKey - Canonical slug (see {@link normalizeCategoryKey}).
+ * @param hidden - When true, hide it.
+ */
+export function setLectureCategoryHidden(
+  categoryKey: string,
+  hidden: boolean,
+): Required<VideoResultsPreferences> {
+  const key = normalizeCategoryKey(categoryKey);
+  if (!HIDEABLE_LECTURE_KEY_SET.has(key)) {
+    return readVideoResultsPreferences();
+  }
+  const current = readVideoResultsPreferences();
+  const set = new Set(current.hiddenLectureCategories);
+  if (hidden) set.add(key);
+  else set.delete(key);
+  const next: Required<VideoResultsPreferences> = {
+    hiddenStyles: current.hiddenStyles,
+    hiddenLectureCategories: HIDEABLE_LECTURE_CATEGORY_KEYS.filter((k) => set.has(k)),
     newBadgesSeenThroughMs: current.newBadgesSeenThroughMs,
   };
   writeVideoResultsPreferences(next);
@@ -148,6 +215,7 @@ export function markAllNewBadgesSeen(nowMs: number = Date.now()): Required<Video
   const current = readVideoResultsPreferences();
   const next: Required<VideoResultsPreferences> = {
     hiddenStyles: current.hiddenStyles,
+    hiddenLectureCategories: current.hiddenLectureCategories,
     newBadgesSeenThroughMs: Math.max(current.newBadgesSeenThroughMs, nowMs),
   };
   writeVideoResultsPreferences(next);

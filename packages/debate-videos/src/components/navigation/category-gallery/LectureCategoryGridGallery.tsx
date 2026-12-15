@@ -245,7 +245,7 @@ export function LectureCategoryGridGallery({
   scope = "all",
   activeFormatId,
 }: LectureCategoryGridGalleryProps) {
-  const { hiddenStyles } = useVideoResultsPreferences();
+  const { hiddenStyles, hiddenLectureCategories } = useVideoResultsPreferences();
   // Build category cards from the server-computed facets, most popular first.
   const selectedId = selectedCategory ?? "all";
   const cards = useMemo(() => {
@@ -253,6 +253,7 @@ export function LectureCategoryGridGallery({
 
     const categoryCards = categories
       .filter((category) => !UNLISTED_FORMAT_LABELS.includes(category.label))
+      .filter((category) => !hiddenLectureCategories.has(category.key))
       .map((category) => ({
         id: category.key,
         // The stored label places the card in its section; the title is what shows.
@@ -267,7 +268,7 @@ export function LectureCategoryGridGallery({
       }));
 
     return { categoryCards };
-  }, [categories]);
+  }, [categories, hiddenLectureCategories]);
 
   // Group the category cards under their section headings. Empty sections
   // are dropped; the extra collection links close out Formats.

@@ -324,6 +324,13 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     if (state.selectedStyle || resultsPreferences.hiddenStyles.length === 0) return null
     return resultsPreferences.hiddenStyles
   }, [state.selectedStyle, resultsPreferences.hiddenStyles])
+  // Same for lecture shelves: own-page browsing keeps the category visible.
+  const excludeCategories = useMemo(() => {
+    if (selectedCategory !== "all" || resultsPreferences.hiddenLectureCategories.length === 0) {
+      return null
+    }
+    return resultsPreferences.hiddenLectureCategories
+  }, [selectedCategory, resultsPreferences.hiddenLectureCategories])
 
   const filters: VideoFeedFilters = {
     source: isRoundsListing(slug) ? "round" : "all",
@@ -341,6 +348,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
     ids: historyIds ?? favoriteIds,
     excludeIds,
     excludeStyles,
+    excludeCategories,
     // One request for the whole history, where it fits: the server answers an
     // allow-list in the *library's* order, so a history spread over pages
     // reads in publish order until the last page lands (the re-sort below

@@ -26,6 +26,7 @@ import {
   OPEN_PUBLIC_CATEGORY_LABEL,
 } from "./open-public";
 import {
+  categoryKeyAliases,
   isRecentlyPublished,
   isUnsortedLecture,
   LEGACY_SEASON,
@@ -196,6 +197,13 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
   const styles = params.styles && params.styles.length ? new Set(params.styles) : null;
   const excludeStyles =
     params.excludeStyles && params.excludeStyles.length ? new Set(params.excludeStyles) : null;
+  // Own-page browsing keeps the category: exclude only applies on mixed feeds.
+  const excludeCategoryKeys =
+    !categoryKey && params.excludeCategories && params.excludeCategories.length
+      ? new Set(params.excludeCategories.flatMap((key) => categoryKeyAliases(key)))
+      : null;
+  const excludeMiscellaneous =
+    excludeCategoryKeys !== null && excludeCategoryKeys.has(MISCELLANEOUS_CATEGORY_KEY);
 
   return rows.filter((row) => {
     if (params.source && params.source !== "all" && row.source !== params.source) return false;
@@ -217,6 +225,11 @@ export function filterVideoRows(rows: VideoRow[], params: VideoQueryParams): Vid
     if (excludeStyles) {
       const style = styleWithin(row, categoryKey);
       if (style !== null && excludeStyles.has(style)) return false;
+    }
+    if (excludeCategoryKeys) {
+      if (excludeMiscellaneous && isUnsortedLecture(row)) return false;
+      const rowKey = row.categoryKey ? normalizeCategoryKey(row.categoryKey) : null;
+      if (rowKey && excludeCategoryKeys.has(rowKey)) return false;
     }
     if (styles) {
       const style = styleWithin(row, categoryKey);

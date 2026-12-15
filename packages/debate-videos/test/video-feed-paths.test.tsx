@@ -97,6 +97,20 @@ describe("buildVideoParams / toVideoQueryParams", () => {
       limit: 10,
     });
   });
+
+  it("passes excludeCategories alongside excludeStyles", () => {
+    expect(
+      buildVideoParams({ excludeStyles: [2], excludeCategories: ["topic_lectures", "theory"] }, 0, 10),
+    ).toMatchObject({
+      excludeStyles: "2",
+      excludeCategories: "topic_lectures,theory",
+    });
+    expect(
+      toVideoQueryParams({ excludeCategories: ["demo_debates"] }, 0, 10),
+    ).toMatchObject({
+      excludeCategories: ["demo_debates"],
+    });
+  });
 });
 
 describe("useVideoFeed", () => {

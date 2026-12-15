@@ -1,7 +1,8 @@
 /**
  * @fileoverview Results listing controls: sort by date/views, clear New badges,
- * hide debate-style categories, Top Channels Stats, add-to-library, and reset
- * those preferences. Icon-only trigger matching the sticky toolbar's other buttons.
+ * hide debate-style and lecture categories, Top Channels Stats, add-to-library,
+ * and reset those preferences. Icon-only trigger matching the sticky toolbar's
+ * other buttons.
  *
  * @module components/videos/search/LibraryResultsControls
  */
@@ -24,7 +25,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../../../ui/primitives/tooltip"
-import { DEBATE_STYLE_LABELS, DEBATE_STYLE_ORDER, type DebateStyle } from "../../../types/videos"
+import { LECTURE_CATEGORIES } from "../../../data/lecture-classifier"
+import { normalizeCategoryKey } from "../../../data/video-rows"
+import {
+  DEBATE_STYLE_LABELS,
+  DEBATE_STYLE_ORDER,
+  lectureCategoryDisplayLabel,
+  type DebateStyle,
+} from "../../../types/videos"
 import { useVideoResultsPreferences } from "../../../hooks/useVideoResultsPreferences"
 import {
   clearAllNewBadgeDismissals,
@@ -73,7 +81,7 @@ export function collectClearableNewVideoIds(
 
 /**
  * SlidersHorizontal menu for sort order, clearing New badges, hiding style
- * categories, channel stats, and submitting to the library.
+ * and lecture categories, channel stats, and submitting to the library.
  */
 export function LibraryResultsControls({
   visibleNewVideoIds = [],
@@ -86,7 +94,14 @@ export function LibraryResultsControls({
   const [statsOpen, setStatsOpen] = useState(false)
   const [submitOpen, setSubmitOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const { hiddenStyles, setHidden, reset } = useVideoResultsPreferences()
+  const {
+    hiddenStyles,
+    hiddenLectureCategories,
+    setHidden,
+    setLectureCategoryHidden,
+    reset,
+  } = useVideoResultsPreferences()
+  const hasHiddenCategories = hiddenStyles.size > 0 || hiddenLectureCategories.size > 0
 
   useEffect(() => {
     if (!menuOpen) return
@@ -133,7 +148,7 @@ export function LibraryResultsControls({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant={menuOpen || hiddenStyles.size > 0 ? "secondary" : "outline"}
+            variant={menuOpen || hasHiddenCategories ? "secondary" : "outline"}
             size="icon"
             aria-label="Results controls"
             aria-expanded={menuOpen}
@@ -228,34 +243,66 @@ export function LibraryResultsControls({
           <DialogHeader>
             <DialogTitle>Hide categories</DialogTitle>
             <DialogDescription>
-              Choose which debate formats to leave out of All Videos results. Lectures without a
-              format stay visible. Hidden formats also drop their labels from the results gallery
-              and style filter; you can still open a format from its own page.
+              Choose which debate formats and lecture shelves to leave out of All Videos results.
+              Hidden items also drop from the results gallery and style filter; you can still open
+              any format or lecture category from its own page.
             </DialogDescription>
           </DialogHeader>
-          <ul className="grid max-h-72 gap-1 overflow-y-auto py-2" data-testid="hide-categories-list">
-            {DEBATE_STYLE_ORDER.map((style) => {
-              const checked = hiddenStyles.has(style)
-              return (
-                <li key={style}>
-                  <label
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
-                      checked && "bg-accent/60",
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      checked={checked}
-                      onChange={(event) => setHidden(style as DebateStyle, event.target.checked)}
-                    />
-                    <span>{DEBATE_STYLE_LABELS[style]}</span>
-                  </label>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="grid max-h-72 gap-3 overflow-y-auto py-2" data-testid="hide-categories-list">
+            <div>
+              <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Debate formats</p>
+              <ul className="grid gap-1">
+                {DEBATE_STYLE_ORDER.map((style) => {
+                  const checked = hiddenStyles.has(style)
+                  return (
+                    <li key={style}>
+                      <label
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+                          checked && "bg-accent/60",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={checked}
+                          onChange={(event) => setHidden(style as DebateStyle, event.target.checked)}
+                        />
+                        <span>{DEBATE_STYLE_LABELS[style]}</span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <div>
+              <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Lecture categories</p>
+              <ul className="grid gap-1" data-testid="hide-lecture-categories-list">
+                {LECTURE_CATEGORIES.map((label) => {
+                  const key = normalizeCategoryKey(label)
+                  const checked = hiddenLectureCategories.has(key)
+                  return (
+                    <li key={key}>
+                      <label
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+                          checked && "bg-accent/60",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={checked}
+                          onChange={(event) => setLectureCategoryHidden(key, event.target.checked)}
+                        />
+                        <span>{lectureCategoryDisplayLabel(label)}</span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setCategoriesOpen(false)}>
               Done
