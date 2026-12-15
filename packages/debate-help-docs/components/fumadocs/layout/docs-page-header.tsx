@@ -2,8 +2,7 @@
 /**
  * @file docs-page-header.tsx
  * @description The top of every docs page: sticky breadcrumbs, then the page
- * title (with optional prev/next), description, and "Built with" chips — the
- * Untitled UI docs chrome pattern, using Debate AI / Fumadocs tokens.
+ * title (with optional prev/next) and description — Debate AI / Fumadocs tokens.
  *
  * Hovering (or tabbing to) a crumb opens a dropdown of everything at that
  * level of the tree, so a reader can jump to a sibling section or page
@@ -19,7 +18,6 @@ import Link from 'next/link';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PageBreadcrumb } from '../../../lib/fumadocs/page-breadcrumbs';
-import type { FeatureBuiltWithChip } from '../../../lib/fumadocs/features-catalog';
 import type { PageNeighbour } from '../../../lib/fumadocs/page-neighbours';
 import { useSuggestEditsOptional } from '../../guides/suggest-edits-context';
 
@@ -27,7 +25,6 @@ export function DocsPageHeader({
   title,
   breadcrumbs,
   description,
-  builtWith,
   previous,
   next,
 }: {
@@ -35,8 +32,6 @@ export function DocsPageHeader({
   breadcrumbs: PageBreadcrumb[];
   /** Frontmatter / catalog blurb under the H1. */
   description?: string;
-  /** Optional stack / surface chips ("Built with"). */
-  builtWith?: FeatureBuiltWithChip[];
   previous?: PageNeighbour;
   next?: PageNeighbour;
 }) {
@@ -45,7 +40,6 @@ export function DocsPageHeader({
   const suggest = useSuggestEditsOptional();
   if (suggest?.editing) return null;
 
-  const hasMeta = Boolean(description) || (builtWith && builtWith.length > 0);
   const hasNeighbours = Boolean(previous || next);
 
   return (
@@ -81,38 +75,11 @@ export function DocsPageHeader({
         )}
       </div>
 
-      {hasMeta && (
-        <div className="flex flex-col gap-3">
-          {description ? (
-            <p className="max-w-3xl text-sm leading-relaxed text-fd-muted-foreground md:text-[15px]">
-              {description}
-            </p>
-          ) : null}
-          {builtWith && builtWith.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2" aria-label="Built with">
-              <span className="text-xs font-medium text-fd-muted-foreground">Built with</span>
-              {builtWith.map((chip) =>
-                chip.href ? (
-                  <Link
-                    key={chip.label}
-                    href={chip.href}
-                    className="inline-flex items-center rounded-md border border-fd-border bg-fd-secondary/40 px-2 py-0.5 text-xs font-medium text-fd-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
-                  >
-                    {chip.label}
-                  </Link>
-                ) : (
-                  <span
-                    key={chip.label}
-                    className="inline-flex items-center rounded-md border border-fd-border bg-fd-secondary/40 px-2 py-0.5 text-xs font-medium text-fd-foreground"
-                  >
-                    {chip.label}
-                  </span>
-                ),
-              )}
-            </div>
-          ) : null}
-        </div>
-      )}
+      {description ? (
+        <p className="max-w-3xl text-sm leading-relaxed text-fd-muted-foreground md:text-[15px]">
+          {description}
+        </p>
+      ) : null}
     </header>
   );
 }
