@@ -65,6 +65,7 @@ vi.mock("../src/hooks/useVideoFeed", () => ({
 import { SidebarIconRail } from "../src/components/navigation/sidebar-nav/SidebarIconRail";
 import { getSidebarRailApps } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
 import { SIDEBAR_RAIL_WIDTH } from "../src/ui/layout/sidebar-rail";
+import { RAIL_FISHEYE_SCALES } from "../src/ui/layout/sidebar-rail-fisheye";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
 
 let view: Mounted | null = null;
@@ -204,6 +205,67 @@ describe("SidebarIconRail", () => {
     expect(rail.className).toContain("max-md:hidden");
     expect(rail.className.split(/\s+/)).not.toContain("hidden");
     expect(rail.style.width).toBe(`${SIDEBAR_RAIL_WIDTH}px`);
+  });
+});
+
+describe("SidebarIconRail typography", () => {
+  it("uses larger short labels and tooltip type than the dense 8px rail", async () => {
+    const container = await render();
+    const label = container.querySelector(
+      '[data-rail-app="/research"] [data-rail-squircle] span:not([data-rail-count])',
+    )!;
+    expect(label.className).toContain("text-[10px]");
+    expect(label.className).not.toContain("text-[8px]");
+
+    const app = apps.find((entry) => entry.href === "/debate")!;
+    const link = appLink(container, app.title);
+    await flush(() => {
+      link.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+      link.focus();
+    });
+    await flush(() => {
+      link.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+    });
+    const tip = await waitForTooltip(app.href);
+    const title = tip.querySelector("p");
+    const blurb = tip.querySelectorAll("p")[1];
+    expect(title?.className).toContain("text-sm");
+    expect(blurb?.className).toContain("text-xs");
+  });
+});
+
+describe("SidebarIconRail fisheye hover", () => {
+  it("scales the hovered squircle and nearby neighbors without moving the active pill", async () => {
+    nav.pathname = "/research";
+    const container = await render();
+    const researchApp = apps.find((entry) => entry.href === "/research")!;
+    const citesApp = apps.find((entry) => entry.href === "/research/cards")!;
+    const agentsApp = apps.find((entry) => entry.href === "/research/agents")!;
+    const research = appLink(container, researchApp.title);
+    const pill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]')!;
+    const row = container.querySelector('[data-rail-app="/research"] > div')!;
+
+    expect(research.getAttribute("data-rail-scale")).toBeNull();
+    expect(pill.className).toContain("h-8");
+
+    // React wires onPointerEnter from bubbling pointerover (not pointerenter).
+    await flush(() => {
+      row.dispatchEvent(
+        new PointerEvent("pointerover", { bubbles: true, cancelable: true }),
+      );
+    });
+
+    const hovered = appLink(container, researchApp.title);
+    const neighborCites = appLink(container, citesApp.title);
+    const neighborAgents = appLink(container, agentsApp.title);
+    expect(hovered.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[0]));
+    expect((hovered as HTMLElement).style.transform).toBe(`scale(${RAIL_FISHEYE_SCALES[0]})`);
+    expect(neighborCites.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
+    expect(neighborAgents.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
+    // Pill stays a sibling outside the scaled squircle.
+    expect(pill.parentElement).not.toBe(hovered);
+    expect(pill.className).toContain("h-8");
+    expect((pill as HTMLElement).style.transform).toBe("");
   });
 });
 
