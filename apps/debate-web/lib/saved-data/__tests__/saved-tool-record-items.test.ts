@@ -254,6 +254,25 @@ describe("toolRecordItemHref", () => {
     expect(href("debateVideoPlaylists", { id: max }, "")).toBe(`/videos/favorites?playlist=${max}`);
   });
 
+  it("opens a followed channel on My Playlists by its ch_ id", () => {
+    expect(href("debateVideoFollowedChannels", { id: "ch_nsda", name: "NSDA", followedAt: "2026-01-01T00:00:00.000Z" }, "ch_nsda")).toBe(
+      "/videos/favorites?playlist=ch_nsda",
+    );
+    expect(href("debateVideoFollowedChannels", { id: " ch_a-b " }, "x")).toBe("/videos/favorites?playlist=ch_a-b");
+    expect(href("debateVideoFollowedChannels", { name: "NSDA" }, " ch_nsda ")).toBe("/videos/favorites?playlist=ch_nsda");
+    expect(href("debateVideoFollowedChannels", { id: "pl_abc" }, "ch_row")).toBe("/videos/favorites?playlist=ch_row");
+    expect(href("debateVideoFollowedChannels", { id: "ch_a&b" }, "")).toBe("/videos/favorites?playlist=ch_a%26b");
+  });
+
+  it("opens the tool page for a followed channel without a usable ch_ id", () => {
+    expect(href("debateVideoFollowedChannels", {}, "")).toBe("/tool");
+    expect(href("debateVideoFollowedChannels", "garbage", "NSDA")).toBe("/tool");
+    expect(href("debateVideoFollowedChannels", { id: "ch_" }, "ch_")).toBe("/tool");
+    expect(href("debateVideoFollowedChannels", { id: "pl_abc" }, "pl_abc")).toBe("/tool");
+    expect(href("debateVideoFollowedChannels", { id: "ch_a\nb" }, "")).toBe("/tool");
+    expect(href("debateVideoFollowedChannels", { id: `ch_${"a".repeat(PLAYLIST_ID_MAX)}` }, "")).toBe("/tool");
+  });
+
   it("opens a docs page flow chart's page, but only on this site", () => {
     expect(href("pageFlowCharts", { pageKey: "/docs/features/flow" }, "/docs/features/flow")).toBe("/docs/features/flow");
     expect(href("pageFlowCharts", "garbage", "/docs/x")).toBe("/docs/x");

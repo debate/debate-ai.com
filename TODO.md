@@ -1,32 +1,31 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, spread the empty-box Tool data list across tools)
+# Account data & tool integration (scheduled run, 2026-12-15, open a followed video channel from Manage and Ctrl/Cmd-K)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The empty Ctrl/Cmd-K **Tool data** group listed the newest four records by `updated_at`, so one tool that syncs
-often (the personal dictionary) could fill every slot (Known gap in `dev-docs/packages/debate-webview.mdx`).
-This run ranks each tool's rows in SQL so the list shows every tool's newest item before any tool's second.
-(Tracker sync: #2998 merged.)
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group linked every Followed Video Channels record
+to `/videos`, though My Playlists already selects a followed channel from `?playlist=ch_<slug>` (Known gap
+"every other collection's records link to the tool's page" in `dev-docs/database/app-schema.md`). This run links
+each followed channel to that channel's My Playlists view. (Tracker sync: #3000 merged.)
 
 ## In Progress
 
-- [ ] **Spread the empty-box Tool data list across tools** (branch `claude/gifted-babbage-shakth`, PR #3000, started 2026-12-15)
-      - Goal: a signed-in user who opens the palette sees recent items from several tools, not four dictionary words.
-      - Scope: `listRecentOwnToolRecords` reads one ranked query (`row_number() over (partition by collection order
-        by updated_at desc, id desc)`, ordered by rank then recency, limit N) and shows the picked rows newest
-        first (`sortNewestFirst`). Route, params and palette client unchanged.
-      - Non-goals: per-tool pinning; merging tool records into Saved work; changing the typed search.
-      - [x] Acceptance: each tool's newest row before any tool's second; fewer tools than slots fills with next-newest
-            rows; shown newest first, ties by higher id; still one read; other accounts and unlisted collections
-            never take a slot.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts` (3 new `?recent=1` cases, `sortNewestFirst`).
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` (section + Known gap),
-            `dev-docs/database/app-schema.md`.
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2501 files / 32375 tests passed, 0 failed;
-            `bun run build` 4/4; focused suite 41/41.
-      - [ ] PR review (PR #3000).
+- [ ] **Open a followed video channel from Manage and Ctrl/Cmd-K** (branch `claude/gifted-babbage-e8ages`, PR #3009, started 2026-12-15)
+      - Goal: picking a followed channel in Manage or the palette lists that channel's videos, not the library home.
+      - Scope: `toolRecordItemHref` maps `debateVideoFollowedChannels` to `videoPlaylistLibraryPath(id)`; the id is
+        the record's `id`, else the row's client id, and must be a `ch_` id (`followedChannelId`, same length and
+        control-character checks as playlists). Route, palette client and My Playlists unchanged.
+      - Non-goals: a public channel page; resolving channels by name; deep links for other collections.
+      - [x] Acceptance: a `ch_` id opens `/videos/favorites?playlist=ch_<slug>` (encoded); client id is the fallback;
+            a blank, non-`ch_`, bare `ch_`, overlong or control-character id opens the tool page.
+      - [x] Tests: `saved-tool-record-items.test.ts` (2 new cases).
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-videos.mdx`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2502 files / 32383 tests passed, 0 failed;
+            `bun run build` 4/4; focused suite 47/47.
+      - [ ] PR review (PR #3009).
 
 ## Completed
 
+- [x] **Spread the empty-box Tool data list across tools** (PR #3000, merged 2026-12-15)
 - [x] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (PR #2998, merged 2026-12-15)
 - [x] **Let SQL do the whole Tool data match on titled rows** (PR #2989, merged 2026-12-15)
 - [x] **Refresh stored tool record titles written by an older title builder** (PR #2987, merged 2026-12-15)

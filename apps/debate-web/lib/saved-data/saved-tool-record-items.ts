@@ -418,6 +418,16 @@ function playlistId(value: unknown): string | null {
   return id;
 }
 
+/**
+ * A followed channel's record id (`ch_<slug>`, from `channelFollowId` in
+ * `@debate-ai/videos`), trimmed, or `null` when it isn't one: My Playlists'
+ * `?playlist=` link selects a followed channel only by that id.
+ */
+function followedChannelId(value: unknown): string | null {
+  const id = playlistId(value);
+  return id !== null && id.startsWith("ch_") && id.length > 3 ? id : null;
+}
+
 function summaryRoundId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
@@ -490,6 +500,11 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  *   selects the user's own copy, waiting for the sign-in merge when the
  *   playlist isn't on this device yet. An id that is blank, longer than
  *   {@link PLAYLIST_ID_MAX} or holds control characters opens the tool page.
+ * - A followed channel (`debateVideoFollowedChannels`, `{ id: "ch_<slug>",
+ *   name, followedAt }`) opens that channel on My Playlists the same way,
+ *   `/videos/favorites?playlist=ch_<slug>`, which lists its videos. The id is
+ *   the record's `id`, else the row's client id, and must start with `ch_`;
+ *   anything else opens the tool page.
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a flow summary, a pre-round briefing or a
@@ -514,6 +529,10 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
     const id = playlistId(data.id) ?? playlistId(clientId);
     if (id === null) return toolHref;
     return data.isPublic === true ? `/videos/playlists/${encodeURIComponent(id)}` : videoPlaylistLibraryPath(id);
+  }
+  if (collection === "debateVideoFollowedChannels") {
+    const id = followedChannelId(data.id) ?? followedChannelId(clientId);
+    return id === null ? toolHref : videoPlaylistLibraryPath(id);
   }
   if (collection === "pageFlowCharts") {
     return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;

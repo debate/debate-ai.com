@@ -199,7 +199,10 @@ reads the share snapshot, which a never-shared playlist doesn't have), and any
 other playlist opens My Playlists at `/videos/favorites?playlist=<id>`
 (`videoPlaylistLibraryPath`; the record's `id`, else its client id, trimmed;
 blank, over `PLAYLIST_ID_MAX` (100) characters or with control characters → the
-tool page); a docs
+tool page); a followed video channel (`debateVideoFollowedChannels`) opens on My
+Playlists the same way, `/videos/favorites?playlist=ch_<slug>`, which lists that
+channel's videos (its `id`, else its client id, must start with `ch_`, with the
+same length and control-character checks; otherwise the tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` opens `/debate?flowId=<flowId>` and a speech
