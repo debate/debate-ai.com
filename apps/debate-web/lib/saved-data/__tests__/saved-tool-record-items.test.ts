@@ -297,6 +297,35 @@ describe("toolRecordItemTitle per-collection builders", () => {
     }
   });
 
+  it("titles a Quest Streak History record by its contributor, day and result", () => {
+    const result = { id: "alice::2026-12-15", contributorId: "alice", dayKey: "2026-12-15", isComplete: true };
+    expect(title("dailyMissionResults", result, "alice::2026-12-15")).toBe("alice · 2026-12-15 · Quests complete");
+    expect(title("dailyMissionResults", { ...result, isComplete: false })).toBe("alice · 2026-12-15 · Quests incomplete");
+    // A result that isn't a boolean, or a blank contributor, is left out rather than guessed.
+    for (const isComplete of ["true", 1, null, undefined]) {
+      expect(title("dailyMissionResults", { ...result, isComplete })).toBe("alice · 2026-12-15");
+    }
+    expect(title("dailyMissionResults", { ...result, contributorId: " " })).toBe("2026-12-15 · Quests complete");
+    // Two days of one contributor's streak no longer read alike.
+    expect(title("dailyMissionResults", { ...result, dayKey: "2026-12-16" })).not.toBe(title("dailyMissionResults", result));
+    // Without a day the record falls back to its id.
+    expect(title("dailyMissionResults", { ...result, dayKey: "" }, "alice::")).toBe("Tool · alice::");
+  });
+
+  it("titles a Group Challenge Win Event by its contributor and day", () => {
+    const event = { id: "challenge-win-event-1", contributorId: "alice", occurredAt: Date.UTC(2026, 11, 15, 23, 30) };
+    expect(title("challengeWinEvents", event, "challenge-win-event-1")).toBe("alice · Challenge win · 2026-12-15");
+    // An unreadable or out-of-range occurredAt leaves the day out.
+    for (const occurredAt of ["2026-12-15", Number.NaN, 9e15, undefined]) {
+      expect(title("challengeWinEvents", { ...event, occurredAt })).toBe("alice · Challenge win");
+    }
+    expect(title("challengeWinEvents", { ...event, contributorId: "bob" })).not.toBe(title("challengeWinEvents", event));
+    // Without a contributor the record falls back to its id.
+    for (const contributorId of ["", " ", 7, undefined]) {
+      expect(title("challengeWinEvents", { ...event, contributorId }, "challenge-win-event-1")).toBe("Tool · challenge-win-event-1");
+    }
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];
