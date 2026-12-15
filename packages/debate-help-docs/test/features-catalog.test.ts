@@ -1,5 +1,5 @@
 /**
- * Features Help Guide catalog: nav groups and Built-with chips.
+ * Features Help Guide catalog: nav groups and page metadata.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -16,23 +16,15 @@ import {
 const META = path.join(import.meta.dirname, '../content/docs/features/meta.json')
 
 describe('features catalog', () => {
-  it('lists every top-level Features page with a group and Built-with chips', () => {
+  it('lists every top-level Features page with a group and description', () => {
     expect(FEATURES_CATALOG.length).toBeGreaterThan(8)
     for (const entry of FEATURES_CATALOG) {
       expect(FEATURE_NAV_GROUPS).toContain(entry.group)
       expect(entry.title.length).toBeGreaterThan(0)
       expect(entry.description.length).toBeGreaterThan(0)
-      if (entry.slug === 'index') {
-        // Docs top page: no Built with chrome / Debate AI link.
-        expect(entry.builtWith).toEqual([])
-      } else {
-        expect(entry.builtWith.length).toBeGreaterThan(0)
-      }
+      expect(entry.related.length).toBeGreaterThan(0)
     }
-    expect(getFeatureCatalogEntry('index')?.builtWith).toEqual([])
-    expect(getFeatureCatalogEntry('plugin-tools')?.builtWith.map((c) => c.label)).toEqual(
-      expect.arrayContaining(['REST API', 'MCP', 'Debate Editor']),
-    )
+    expect(getFeatureCatalogEntry('plugin-tools')?.title).toBe('Plugin Tools & Apps Marketplace')
   })
 
   it('maps docs slugs onto catalog entries', () => {
