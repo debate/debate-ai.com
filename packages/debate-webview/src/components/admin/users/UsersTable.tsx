@@ -64,6 +64,13 @@ const USAGE_COLUMNS = USAGE_SUMMARY_COLUMNS;
 
 const PAGE_SIZE = 25;
 
+/**
+ * Caps the User (name + email) column so long addresses don't dominate the
+ * usage grid. Truncation lives on the inner spans; the cell needs a hard
+ * width for `truncate` to take effect in a scrollable table.
+ */
+export const USER_COLUMN_WIDTH_CLASS = "w-40 max-w-40";
+
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
@@ -280,7 +287,9 @@ export function UsersTable() {
           <table className="w-full min-w-3xl border-collapse text-sm">
             <thead>
               <tr className="text-muted-foreground border-b text-left text-xs">
-                <th className="py-2 pr-3 font-normal">{headerButton("name", "User")}</th>
+                <th className={`${USER_COLUMN_WIDTH_CLASS} py-2 pr-3 font-normal`}>
+                  {headerButton("name", "User")}
+                </th>
                 <th className="px-2 py-2 font-normal">{headerButton("joined", "Joined")}</th>
                 <th className="px-2 py-2 font-normal">
                   {headerButton("lastActive", "Last active", "Newest session activity")}
@@ -307,8 +316,8 @@ export function UsersTable() {
             <tbody>
               {users.map((row) => (
                 <tr key={row.id} className="hover:bg-accent/40 border-b transition-colors">
-                  <td className="py-2 pr-3">
-                    <div className="flex items-center gap-2">
+                  <td className={`${USER_COLUMN_WIDTH_CLASS} overflow-hidden py-2 pr-3`}>
+                    <div className="flex min-w-0 items-center gap-2">
                       {row.image ? (
                         <img
                           src={row.image}
@@ -321,16 +330,19 @@ export function UsersTable() {
                           {(row.name || row.email || "?").charAt(0).toUpperCase()}
                         </span>
                       )}
-                      <div className="flex min-w-0 flex-col">
-                        <span className="flex items-center gap-1.5 truncate font-medium">
-                          {row.name || "—"}
+                      <div
+                        className="flex min-w-0 flex-1 flex-col"
+                        title={[row.name || null, row.email || null].filter(Boolean).join("\n") || undefined}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                          <span className="truncate">{row.name || "—"}</span>
                           {row.isAnonymous && (
-                            <Badge variant="secondary" className="font-normal">
+                            <Badge variant="secondary" className="shrink-0 font-normal">
                               anon
                             </Badge>
                           )}
                           {!row.emailVerified && !row.isAnonymous && (
-                            <Badge variant="outline" className="font-normal">
+                            <Badge variant="outline" className="shrink-0 font-normal">
                               unverified
                             </Badge>
                           )}
