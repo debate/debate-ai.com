@@ -98,6 +98,21 @@ const utcDay = (value: unknown): string =>
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
+/**
+ * A card review's status as the Review Queue badge reads it (`STATUS_LABEL`
+ * in `@debate-ai/research-evidence`'s `ReviewQueuePanel`; `ReviewStatus` in
+ * its `lib/peer-review.ts`). Copied, not imported: the panel is a client
+ * component and its map isn't exported.
+ */
+const REVIEW_STATUS_LABEL: Readonly<Record<string, string>> = {
+  draft: "Draft",
+  in_review: "In review",
+  changes_requested: "Changes requested",
+  approved: "Approved",
+  published: "Published",
+  rejected: "Rejected",
+};
+
 /** Most outline nodes read for an argument tree's title, so a huge or cyclic stored tree stays cheap. */
 export const ARGUMENT_TREE_TITLE_SCAN_MAX = 200;
 
@@ -185,6 +200,10 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   8 speeches": the judge, the UTC day it judged and how many speeches had text, as the AI Judge Decision page's
  *   Saved verdicts list heads each one, so two verdicts by one judge no longer share its name as their title
  *   (needs a valid `judgedAt`; the count is left out when `speeches` isn't a list).
+ * - **Review Queue** `{ cardId, status, authorId, comments }` → "card-12 · Changes requested · by alice ·
+ *   2 comments": the card, its status badge and author as the Review Queue heads each review, then how many
+ *   comments it has, so a review reads by where it stands instead of "Review Queue · card-12" (needs the card;
+ *   an unknown status or blank author is left out, and the count when `comments` isn't a list).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -253,6 +272,13 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const speeches = Array.isArray(data.speeches) ? data.speeches.filter((speech) => plain(child(speech).text)).length : null;
     return joinParts(data.judgeName, day, speeches === null ? "" : `${speeches} speech${speeches === 1 ? "" : "es"}`);
   },
+  peerReviews: (data) => {
+    if (!plain(data.cardId)) return "";
+    const status = typeof data.status === "string" && Object.hasOwn(REVIEW_STATUS_LABEL, data.status) ? REVIEW_STATUS_LABEL[data.status] : "";
+    const author = plain(data.authorId);
+    const comments = Array.isArray(data.comments) ? data.comments.length : null;
+    return joinParts(data.cardId, status, author ? `by ${author}` : "", comments === null ? "" : `${comments} comment${comments === 1 ? "" : "s"}`);
+  },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
     const what = firstText(contribution.argBlock, contribution.topic);
@@ -308,9 +334,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * waiting for each tool to sync its records again. A titled row with no
  * version was written by version 1. Version 2 titles judge, opponent and own
  * round records by the round, not only its tournament; version 3 titles
- * pasted-speech verdicts by their judge, day and speech count, not only the judge.
+ * pasted-speech verdicts by their judge, day and speech count, not only the judge;
+ * version 4 titles Review Queue records by their card, status, author and comment count.
  */
-export const TOOL_RECORD_TITLE_VERSION = 3;
+export const TOOL_RECORD_TITLE_VERSION = 4;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

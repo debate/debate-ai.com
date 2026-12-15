@@ -221,6 +221,23 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("speechJudgeDecisions", { speeches: [] }, "speech-judge-1")).toBe("Tool · speech-judge-1");
   });
 
+  it("titles a Review Queue record by its card, status, author and comment count", () => {
+    const comment = (id: string) => ({ id, reviewerId: "bob", body: "Cite the date", severity: "blocking", resolved: false });
+    const review = { cardId: "card-12", status: "changes_requested", authorId: "alice", comments: [comment("c1"), comment("c2")], statusChangedAt: 1 };
+    expect(title("peerReviews", review, "card-12")).toBe("card-12 · Changes requested · by alice · 2 comments");
+    expect(title("peerReviews", { ...review, comments: [comment("c1")] })).toBe("card-12 · Changes requested · by alice · 1 comment");
+    expect(title("peerReviews", { ...review, status: "in_review", comments: [] })).toBe("card-12 · In review · by alice · 0 comments");
+    expect(title("peerReviews", { ...review, authorId: undefined, comments: "lost" })).toBe("card-12 · Changes requested");
+    // An unknown or prototype-named status is left out rather than shown raw.
+    for (const status of ["shipped", "toString", 3, undefined]) {
+      expect(title("peerReviews", { ...review, status })).toBe("card-12 · by alice · 2 comments");
+    }
+    // Two reviews by one author no longer read the same once their status differs.
+    expect(title("peerReviews", { ...review, status: "approved" })).not.toBe(title("peerReviews", review));
+    // Without a card the generic fields take over, then the id.
+    expect(title("peerReviews", { ...review, cardId: " " }, "card-12")).toBe("Tool · card-12");
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];

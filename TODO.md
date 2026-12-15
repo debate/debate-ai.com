@@ -1,34 +1,33 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, title pasted-speech verdicts by judge, day and speeches)
+# Account data & tool integration (scheduled run, 2026-12-15, title Review Queue records by card and status)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every saved AI Judge Decision
-"Judge pasted speeches" verdict (`speechJudgeDecisions`) by its `judgeName` alone (the generic title field), so
-every verdict by one judge looked the same. This run gives that collection its own title builder (Known gap "a
-collection whose records have no title field and no builder" in `dev-docs/database/app-schema.md`).
-(Tracker sync: #3013 merged.)
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every Review Queue record
+(`peerReviews`, a card's peer review) "Review Queue · <card id>", since a `CardReview` has no title field. This run
+gives that collection its own title builder (Known gap "a collection whose records have no title field and no
+builder" in `dev-docs/database/app-schema.md`). (Tracker sync: #3014 merged.)
 
 ## In Progress
 
-- [ ] **Title pasted-speech verdicts by judge, day and speech count** (branch `claude/gifted-babbage-akqgat`, PR #3014, started 2026-12-15)
-      - Goal: "Tabula Rasa · 2026-12-15 · 8 speeches" (as the AI Judge Decision page's Saved verdicts list heads
-        each one) instead of "Tabula Rasa" for every verdict.
-      - Scope: `RECORD_TITLE_BUILDERS.speechJudgeDecisions` in
-        `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`; day is the UTC calendar day of `judgedAt`
-        (the server has no viewer locale); count is speeches with non-blank text. `TOOL_RECORD_TITLE_VERSION`
-        2 → 3 so stored titles are rewritten by the search backfill.
-      - Non-goals: a link that opens one verdict (the page has no per-verdict URL); titles for other untitled
-        collections (card scores, peer reviews, judge awards…).
-      - [x] Acceptance: an invalid/missing `judgedAt` falls through to the generic fields (the judge), then
-            `<label> · <id>`; a blank judge is left out; a non-list `speeches` leaves the count out.
+- [ ] **Title Review Queue records by card, status, author and comment count** (branch `claude/gifted-babbage-6ei10g`, PR #3015, started 2026-12-15)
+      - Goal: "card-12 · Changes requested · by alice · 2 comments" (the Review Queue's own header for each review)
+        instead of "Review Queue · card-12", so "changes requested" in Ctrl/Cmd-K finds every card waiting on a fix.
+      - Scope: `RECORD_TITLE_BUILDERS.peerReviews` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
+        with a copy of the panel's status labels; `TOOL_RECORD_TITLE_VERSION` 3 → 4 so stored titles are rewritten
+        by the search backfill.
+      - Non-goals: a link that opens one review (the Review Queue has no per-card URL); titles for Card Score
+        History, judge awards and other untitled collections.
+      - [x] Acceptance: a blank `cardId` falls through to `<label> · <id>`; an unknown (or prototype-named) status
+            and a blank author are left out; a non-list `comments` leaves the count out.
       - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
-      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 3).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32428 passed,
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 4).
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32429 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3014).
+      - [ ] PR review (PR #3015).
 
 ## Completed
 
+- [x] **Title pasted-speech verdicts by judge, day and speech count** (PR #3014, merged 2026-12-15)
 - [x] **Title logged judge, opponent and own rounds by the round** (PR #3013, merged 2026-12-15)
 - [x] **Open four more saved tool records on their Teamwork tab** (PR #3012, merged 2026-12-15)
 - [x] **Open saved tool records on their Teamwork tab** (PR #3011, merged 2026-12-15)
@@ -53,6 +52,9 @@ collection whose records have no title field and no builder" in `dev-docs/databa
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
+- **Title Card Score History records** (`cardScoreHistory` `{ cardId, contributorId, overallScore, scoredAt }`)
+  as "<contributor> · <card> · <score> · <day>" — the next untitled collection after the Review Queue; same
+  builder pattern, another title-version bump.
 
 # Ideas for New Contributors
 
