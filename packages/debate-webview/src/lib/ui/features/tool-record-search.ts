@@ -4,7 +4,8 @@
  * profiles, flashcards, dictionary words…) found by title through
  * `GET /api/settings/saved-data/tools?q=` (`saved-tool-record-search.ts` in
  * `apps/debate-web`). Settings no longer lists those records, so this is
- * where a reader finds one by name.
+ * where a reader finds one by name. With the box empty, the group lists the
+ * most recently saved records instead (`?recent=1`, {@link recentToolRecordsUrl}).
  *
  * @module lib/ui/features/tool-record-search
  */
@@ -35,6 +36,14 @@ export interface ToolRecordSearchItem {
 export function toolRecordSearchUrl(query: string, limit: number): string {
   const q = query.trim().slice(0, TOOL_RECORD_SEARCH_QUERY_MAX).trim()
   return q ? `${TOOL_RECORD_SEARCH_PATH}?q=${encodeURIComponent(q)}&limit=${limit}` : ""
+}
+
+/**
+ * The URL of the reader's most recently saved tool records (the palette's
+ * empty-box list); the route answers the same rows as a search, newest first.
+ */
+export function recentToolRecordsUrl(limit: number): string {
+  return `${TOOL_RECORD_SEARCH_PATH}?recent=1&limit=${limit}`
 }
 
 /** The well-formed rows of a route answer; anything malformed is dropped. */

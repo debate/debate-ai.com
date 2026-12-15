@@ -341,6 +341,35 @@ export async function searchOwnToolRecords(
   );
 }
 
+/** Rows {@link listRecentOwnToolRecords} returns when `limit` isn't given (the palette asks for fewer). */
+export const RECENT_TOOL_RECORDS_DEFAULT_LIMIT = 4;
+
+/**
+ * The caller's most recently saved tool records — the palette's empty-box
+ * **Tool data** group (`GET /api/settings/saved-data/tools?recent=1`), newest
+ * first, at most `limit`, titled and linked exactly like a search hit. One
+ * read, narrowed in SQL to the collections Settings lists (watch history and
+ * collections not in the catalog never come back, so they can't crowd the
+ * list out); stored JSON is titled in memory, so no backfill is needed.
+ * Another user's records are never read.
+ */
+export async function listRecentOwnToolRecords(
+  db: AccountDB,
+  userId: string,
+  limit = RECENT_TOOL_RECORDS_DEFAULT_LIMIT,
+): Promise<ToolRecordSearchItem[]> {
+  const size = Math.min(Math.max(0, Math.floor(limit)), TOOL_RECORD_SEARCH_MAX_LIMIT);
+  if (size < 1) return [];
+  const rows: ToolRecordRow[] = await db
+    .select(TOOL_RECORD_COLUMNS)
+    .from(savedToolRecords)
+    .where(and(eq(savedToolRecords.userId, userId), sql`${savedToolRecords.collection} in (${TITLED_COLLECTIONS_SQL})`))
+    .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
+    .limit(size);
+  // A blank query matches every listable row, so this only titles and links them.
+  return collectMatches(rows, "", size, []);
+}
+
 /** Appends `rows`' matches to `items`, in order, until it holds `limit`. */
 function collectMatches(rows: readonly ToolRecordRow[], query: string, limit: number, items: ToolRecordSearchItem[]): ToolRecordSearchItem[] {
   for (const row of rows) {
