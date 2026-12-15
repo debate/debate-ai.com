@@ -1,30 +1,36 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, open a followed video channel from Manage and Ctrl/Cmd-K)
+# Account data & tool integration (scheduled run, 2026-12-15, open saved tool records on their Teamwork tab)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group linked every Followed Video Channels record
-to `/videos`, though My Playlists already selects a followed channel from `?playlist=ch_<slug>` (Known gap
-"every other collection's records link to the tool's page" in `dev-docs/database/app-schema.md`). This run links
-each followed channel to that channel's My Playlists view. (Tracker sync: #3000 merged.)
+Nineteen synced tool collections whose tool is a Teamwork (`/research`) tab — judge and opponent profiles, card
+scores, coaching programs, the task inbox and more — linked from Settings → Saved data, Manage and the Ctrl/Cmd-K
+**Tool data** group to the bare `/research` hub, which opens its first tab. This run points each at its own
+`?section=` tab (Known gap "every other collection's records link to the tool's page" in
+`dev-docs/database/app-schema.md`). (Tracker sync: #3009 merged.)
 
 ## In Progress
 
-- [ ] **Open a followed video channel from Manage and Ctrl/Cmd-K** (branch `claude/gifted-babbage-e8ages`, PR #3009, started 2026-12-15)
-      - Goal: picking a followed channel in Manage or the palette lists that channel's videos, not the library home.
-      - Scope: `toolRecordItemHref` maps `debateVideoFollowedChannels` to `videoPlaylistLibraryPath(id)`; the id is
-        the record's `id`, else the row's client id, and must be a `ch_` id (`followedChannelId`, same length and
-        control-character checks as playlists). Route, palette client and My Playlists unchanged.
-      - Non-goals: a public channel page; resolving channels by name; deep links for other collections.
-      - [x] Acceptance: a `ch_` id opens `/videos/favorites?playlist=ch_<slug>` (encoded); client id is the fallback;
-            a blank, non-`ch_`, bare `ch_`, overlong or control-character id opens the tool page.
-      - [x] Tests: `saved-tool-record-items.test.ts` (2 new cases).
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-videos.mdx`.
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2502 files / 32383 tests passed, 0 failed;
-            `bun run build` 4/4; focused suite 47/47.
-      - [ ] PR review (PR #3009).
+- [ ] **Open saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-ijmv45`, PR #3011, started 2026-12-15)
+      - Goal: picking a judge profile (or any other Teamwork-tab record) in Manage, Tool data or the palette opens
+        the tab that shows it, not Topic Coverage.
+      - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` becomes
+        `/research?section=<tab>` for 19 collections whose panel is verified to render on that tab.
+        `resolveToolStorage` already compares paths only, so storage resolution is unchanged.
+      - Non-goals: a per-record deep link inside a tab (judge id, card id); prep notes, flow edit log, coach
+        persona preferences and other collections with no single owning tab.
+      - [x] Acceptance: each remapped collection names an existing `RESEARCH_WORKSPACE_SECTIONS` id; the
+            unmapped `/research` collections are unchanged.
+      - [x] Tests: new `debate-webview/test/components/research/tool-record-tab-links.test.ts`; updated
+            `saved-tool-record-items.test.ts` and `settings-saved-data-tools-route.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/database/app-schema.md`, catalog `href` doc comment.
+      - [x] Tests also: `debate-videos/test/tool-record-sync-catalog.test.ts` compares the route path, not the query.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2505 files / 32407 tests, the one
+            failure (sidebar-href check) fixed and re-run green; `bun run build` exit 0 (4/4).
+      - [ ] PR review (PR #3011).
 
 ## Completed
 
+- [x] **Open a followed video channel from Manage and Ctrl/Cmd-K** (PR #3009, merged 2026-12-15)
 - [x] **Spread the empty-box Tool data list across tools** (PR #3000, merged 2026-12-15)
 - [x] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (PR #2998, merged 2026-12-15)
 - [x] **Let SQL do the whole Tool data match on titled rows** (PR #2989, merged 2026-12-15)

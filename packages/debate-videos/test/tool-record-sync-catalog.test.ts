@@ -64,15 +64,22 @@ const SIDEBAR_HREFS = new Set([
   "/settings",
 ]);
 
+/**
+ * The route an `href` opens, without its query. A tool mounted as a Teamwork
+ * tab links to `/research?section=<tab>`; the sidebar reaches the hub, and
+ * `debate-webview`'s `tool-record-tab-links.test.ts` pins the tab itself.
+ */
+const routeOf = (href: string): string => href.split("?")[0];
+
 describe("synced tool collections", () => {
   it("points every collection at a destination the sidebar links to", () => {
     for (const collection of TOOL_RECORD_COLLECTIONS) {
-      expect(SIDEBAR_HREFS, `${collection.key} → ${collection.href}`).toContain(collection.href);
+      expect(SIDEBAR_HREFS, `${collection.key} → ${collection.href}`).toContain(routeOf(collection.href));
     }
   });
 
   it("covers the Practice section's saved-work tools", () => {
-    const synced = new Set(TOOL_RECORD_COLLECTIONS.map((collection) => collection.href));
+    const synced = new Set(TOOL_RECORD_COLLECTIONS.map((collection) => routeOf(collection.href)));
 
     for (const href of [
       // The Practice Round Simulator's records: its page merged into Practice vs AI.
