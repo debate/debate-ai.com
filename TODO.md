@@ -1,52 +1,54 @@
 
-# Account data & tool integration (scheduled run, 2026-12-14 o, Tool data search in the Ctrl/Cmd-K palette)
+# Account data & tool integration (scheduled run, 2026-12-14 p, Tool data search reaches older records)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings no longer mounts the per-collection Manage lists, so the tool-record titles those lists build
-(and that PRs #2955, #2957–#2963 keep refining) had no UI. This run surfaces them: a signed-in user finds any
-tool's saved item by name from Ctrl/Cmd-K. (Tracker sync: #2956 has merged and moves to Completed. Open PRs
-#2955 and #2957–#2963 each title one more collection in Manage; they are other runs' work and are not
-touched — #2957 and #2963 both title judge profiles, so one of them should be closed as a duplicate.)
+The Ctrl/Cmd-K **Tool data** group (PR #2964) only searched a user's newest 2000 synced tool records, so a judge
+profile or flashcard saved long ago was unreachable from the UI. This run takes that follow-up. (Tracker sync:
+#2955, #2958–#2965 merged and move to Completed; #2957 — the duplicate judge-profile title — was closed unmerged.)
 
 ## In Progress
 
-- [ ] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (branch `claude/gifted-babbage-xyg6x1`, PR #2964, started 2026-12-14)
-      - Goal: judge profiles, opponent team profiles, flashcards, dictionary words… are reachable by name in the UI again.
-      - Scope: `GET /api/settings/saved-data/tools?q=&limit=` (`lib/saved-data/saved-tool-record-search.ts`),
-        `src/lib/ui/features/tool-record-search.ts` and a **Tool data** group in `GlobalCommandPalette`; docs in
-        `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx`, `dev-docs/database/app-schema.md`.
-      - Non-goals: an empty-box list of tool records; Delete; restoring a Settings Manage UI; SQL-side prefiltering.
-      - [x] Acceptance: every word must be in the title or the tool's label; newest first; only the caller's
-            listable collections (watch history and unknown collections skipped); blank `q` → `[]`; `limit` 1–25,
-            `q` ≤ 100 chars else 400; signed out 401. Palette searches with the saved-work gate and 200 ms pause,
-            lists Tool data after Saved work, opens `href` (a `null` link just closes), drops stale results.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
-            `tool-record-search.test.ts`.
-      - [x] Docs: user page, webview internals (+ Known gap: only the newest 2000 records are searched), app-schema.
-      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass; `bun run coverage`: 32210 passed, 0 failed
-            (2487 files passed, 4 skipped). No lint script.
-      - [ ] PR review (PR #2964).
+- [ ] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (branch `claude/gifted-babbage-laa8wj`, PR #2968, started 2026-12-14)
+      - Goal: a signed-in user with many synced tool records finds an old one by a word written in it.
+      - Scope: `searchOwnToolRecords` (`apps/debate-web/lib/saved-data/saved-tool-record-search.ts`) — after the
+        newest-2000 in-memory scan leaves fewer than `limit` matches, a second read narrowed in SQL
+        (`toolRecordRowWords` / `toolRecordRowFilter`: each word in `data` or `client_id`, words a tool label could
+        supply and non-verbatim words left out) titles the older rows it returns, skipping rows already read.
+      - Non-goals: guaranteeing words only a title builder adds (counts, `4-2`, "more") match older rows; an
+        index or FTS table; changing the route's params or response.
+      - [x] Acceptance: older match found and listed after newer ones; `limit` respected across both reads; no row
+            returned twice; label-only words still count toward the match but never narrow SQL; a search whose
+            every word could come from a label reads only the newest 2000 (documented).
+      - [x] Tests: "tool data search past the newest records" (2003-row fixture) and `toolRecordRowWords` cases in
+            `settings-saved-data-tools-search-route.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
+      - [x] `bun run typecheck` (35/35) and `bun run build` (4/4) pass. No lint script.
+      - [x] `bun run coverage`: 32226 passed, 1 failed — the failure (`readme-media.test.ts`, badge mirror) is
+            pre-existing on master after `9252623` and unrelated (see follow-up).
+      - [ ] PR review (PR #2968).
 
 ## Completed
 
-- [x] **Settings → Saved data → Manage titles a contributor award announcement by its day and winners** (PR #2960, merged 2026-12-14)
-      - `<dayKey> · <label>: <contributorId> · +<n> more`. Verified: typecheck 35/35, build 4/4, coverage
-        32189 passed / 0 failed. The builder's doc-comment bullet, dropped in the last master merge, is restored
-        on `claude/gifted-babbage-10vbmb`.
+- [x] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (PR #2964, merged 2026-12-14)
+- [x] **Manage titles contributor award announcements by day and winners** (PR #2960, merged 2026-12-14)
+- [x] **Manage titles judge profiles by judge and rounds judged** (PR #2963, merged 2026-12-14; duplicate #2957 closed)
+- [x] **Manage titles video favorites / hidden videos, video flow charts, argument trees, practice rounds and flow
+      summaries** (PRs #2962, #2961, #2959, #2958, #2955, merged 2026-12-14)
+- [x] **Practice vs AI "Open as doc" writes the judge's scores as a table** (PR #2965, merged 2026-12-14)
 - [x] **Settings → Saved data → Manage titles an opponent team profile by its team and record** (PR #2956, merged 2026-12-14)
-      - `<teamId> · <wins>-<losses>`. Verified: typecheck 35/35, build 4/4, coverage 32188 passed / 0 failed.
-- [x] **The app-schema note says each Online debates row opens its own challenge** (PR #2953, merged 2026-12-14)
-- [x] **A Debate History link asks for its round by id before paging** (PR #2952, merged 2026-12-14)
 
 ## Follow-ups (Ideas)
 
-- **Tool data search beyond the newest 2000 records** — `searchOwnToolRecords` titles rows in memory, so older
-  records aren't found. A per-collection `LIKE` prefilter over `data` (as `derivedTitleRowFilter` does for
-  saved work) would let it scan further; needs care for builder titles that strip HTML.
+- **Fix `packages/debate-webview/test/lib/ui/readme-media.test.ts` on master** — master commit `9252623` ("Update
+  README with new links and badges") added an App badge the webview's README-media mirror doesn't list, so
+  "mirrors every badge in the root README's badge block, in order" fails (25 vs 26 badges). Update the mirror
+  (or the README) so `bun run coverage` is green again.
+
+- **Tool data search: builder-only words on older records** — a count or "more" that only a title builder adds
+  can't narrow SQL, so older records are missed for such words; a stored title column (written on sync) would fix
+  this and let SQL do the whole match.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
-- **Manage titles for the remaining collections** — all candidates now have open PRs (#2955, #2957–#2963);
-  close the duplicate judge-profile PR once one merges.
 
 # Ideas for New Contributors
 

@@ -152,7 +152,9 @@ JSON, falling back to `<tool label> · <client_id>`. The Ctrl/Cmd-K palette's
 **Tool data** group searches those titles across every listable collection at
 once (`GET /api/settings/saved-data/tools?q=`,
 `lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
-tool's label, the newest 2000 rows scanned). Collections whose records
+tool's label, the newest 2000 rows scanned; when that leaves fewer than
+`limit` matches, a second read keeps older rows whose `data` or `client_id`
+holds each search word a tool label can't supply, `toolRecordRowWords`). Collections whose records
 hold none of those fields, or only a `topic` every record shares, are titled by
 their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·

@@ -13,11 +13,12 @@
  * @module lib/saved-data/saved-tool-record-search
  */
 
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, type SQL } from "drizzle-orm";
+import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
-import { titleMatchesQuery, titleQueryWords } from "./saved-data-items";
+import { STORED_AS_TYPED, titleContains, titleMatchesQuery, titleQueryWords } from "./saved-data-items";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "./saved-sql-tool-items";
 import { findListableToolCollection, toolRecordItemHref, toolRecordItemTitle } from "./saved-tool-record-items";
 
@@ -63,6 +64,55 @@ export function parseToolRecordSearchQuery(raw: string | null): string | null {
   return query.length > TOOL_RECORD_SEARCH_QUERY_MAX ? null : query;
 }
 
+/** Every catalog label, lowercased and joined: a search word inside it may be met by the label rather than the record. */
+const TOOL_LABEL_TEXT = TOOL_RECORD_COLLECTIONS.map((collection) => collection.label.toLowerCase()).join(" \n ");
+
+/**
+ * The words of a tool-data search that SQL may require in a record's stored
+ * JSON or `client_id` when scanning past the newest
+ * {@link SQL_TOOL_SEARCH_SCAN_MAX} records. A word is left out when a tool's
+ * label could supply it ("judge" in "Judge Profiles") or when it isn't
+ * written verbatim in stored JSON (a quote, backslash or non-ASCII character
+ * such as the title separator `·`). `[]` means SQL can't narrow the read.
+ */
+export function toolRecordRowWords(query: string): string[] {
+  return titleQueryWords(query).filter((word) => STORED_AS_TYPED.test(word) && !TOOL_LABEL_TEXT.includes(word));
+}
+
+/** SQL narrowing for the older-record pass, or `undefined` when no word qualifies (see {@link toolRecordRowWords}). */
+export function toolRecordRowFilter(query: string): SQL | undefined {
+  return titleContains([savedToolRecords.data, savedToolRecords.clientId], toolRecordRowWords(query).join(" "));
+}
+
+type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
+
+const TOOL_RECORD_COLUMNS = {
+  id: savedToolRecords.id,
+  collection: savedToolRecords.collection,
+  clientId: savedToolRecords.clientId,
+  data: savedToolRecords.data,
+  updatedAt: savedToolRecords.updatedAt,
+};
+
+/** The row as a search item when it is listable and its title (or title and label) holds every word, else `null`. */
+function matchToolRecord(row: ToolRecordRow, query: string): ToolRecordSearchItem | null {
+  const collection = String(row.collection ?? "");
+  const meta = findListableToolCollection(collection);
+  if (!meta) return null;
+  const data = String(row.data ?? "");
+  const clientId = String(row.clientId ?? "");
+  const title = toolRecordItemTitle(meta.label, data, clientId, collection);
+  if (!titleMatchesQuery(`${title} ${meta.label}`, query)) return null;
+  return {
+    collection,
+    label: meta.label,
+    id: Number(row.id),
+    title,
+    updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
+    href: UNLINKED_TOOL_COLLECTIONS.has(collection) ? null : toolRecordItemHref(collection, meta.href, data, clientId),
+  };
+}
+
 /**
  * The caller's newest tool records whose title — or title and tool label
  * together, so "judge smith" finds Smith's judge profile — contains every
@@ -71,9 +121,15 @@ export function parseToolRecordSearchQuery(raw: string | null): string | null {
  *
  * Titles are read from each record's JSON, so the match runs in memory over
  * the caller's newest {@link SQL_TOOL_SEARCH_SCAN_MAX} rows across all
- * collections; older records are not searched. Collections that aren't in
- * the catalog or that Settings never lists (watch history) are skipped.
- * Another user's records are never read.
+ * collections. When that leaves fewer than `limit` matches and the caller has
+ * more rows, a second read reaches older records: SQL keeps only rows whose
+ * JSON or `client_id` holds each word of {@link toolRecordRowWords} (newest
+ * {@link SQL_TOOL_SEARCH_SCAN_MAX} of those), skips the ones already read and
+ * titles the rest the same way. Older records are therefore found when every
+ * word is written in the record itself or in its tool's label; a word that
+ * only a title builder adds (a count, "more") reaches the newest rows alone.
+ * Collections that aren't in the catalog or that Settings never lists (watch
+ * history) are skipped. Another user's records are never read.
  */
 export async function searchOwnToolRecords(
   db: AccountDB,
@@ -82,35 +138,33 @@ export async function searchOwnToolRecords(
   limit = TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
 ): Promise<ToolRecordSearchItem[]> {
   if (titleQueryWords(query).length === 0 || limit < 1) return [];
-  const rows: Array<{ id: number; collection: string; clientId: string; data: string; updatedAt: Date | null }> = await db
-    .select({
-      id: savedToolRecords.id,
-      collection: savedToolRecords.collection,
-      clientId: savedToolRecords.clientId,
-      data: savedToolRecords.data,
-      updatedAt: savedToolRecords.updatedAt,
-    })
+  const newest: ToolRecordRow[] = await db
+    .select(TOOL_RECORD_COLUMNS)
     .from(savedToolRecords)
     .where(eq(savedToolRecords.userId, userId))
     .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
     .limit(SQL_TOOL_SEARCH_SCAN_MAX);
   const items: ToolRecordSearchItem[] = [];
-  for (const row of rows) {
-    const collection = String(row.collection ?? "");
-    const meta = findListableToolCollection(collection);
-    if (!meta) continue;
-    const data = String(row.data ?? "");
-    const clientId = String(row.clientId ?? "");
-    const title = toolRecordItemTitle(meta.label, data, clientId, collection);
-    if (!titleMatchesQuery(`${title} ${meta.label}`, query)) continue;
-    items.push({
-      collection,
-      label: meta.label,
-      id: Number(row.id),
-      title,
-      updatedAt: (row.updatedAt instanceof Date ? row.updatedAt : new Date(0)).toISOString(),
-      href: UNLINKED_TOOL_COLLECTIONS.has(collection) ? null : toolRecordItemHref(collection, meta.href, data, clientId),
-    });
+  for (const row of newest) {
+    const item = matchToolRecord(row, query);
+    if (item) items.push(item);
+    if (items.length >= limit) return items;
+  }
+  const rowFilter = toolRecordRowFilter(query);
+  if (newest.length < SQL_TOOL_SEARCH_SCAN_MAX || !rowFilter) return items;
+  // Every newest row sorts at or before every row it left out, so rows from this
+  // narrower read that weren't already scanned come after the matches above.
+  const seen = new Set(newest.map((row) => Number(row.id)));
+  const older: ToolRecordRow[] = await db
+    .select(TOOL_RECORD_COLUMNS)
+    .from(savedToolRecords)
+    .where(and(eq(savedToolRecords.userId, userId), rowFilter))
+    .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
+    .limit(SQL_TOOL_SEARCH_SCAN_MAX);
+  for (const row of older) {
+    if (seen.has(Number(row.id))) continue;
+    const item = matchToolRecord(row, query);
+    if (item) items.push(item);
     if (items.length >= limit) break;
   }
   return items;
