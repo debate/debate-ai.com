@@ -14,6 +14,7 @@ import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { UpcomingTournamentRow } from "./UpcomingTournamentPreview";
 import { StatePicker } from "./StatePicker";
+import { TournamentGridHead } from "../tournament-grid-cells";
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-states";
 
 /**
@@ -367,12 +368,15 @@ function UpcomingList({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <ul className="divide-y">
-        {filtered.map((t) => (
-          <UpcomingTournamentRow key={t.id} tourn={t} past={past} hrefs={hrefs} Link={Link} circuitsLabel={circuitsOf(t)} />
-        ))}
-      </ul>
+    <Card className="overflow-x-auto">
+      <table className="w-full text-sm" aria-label={past ? "Past tournaments with results" : "Upcoming tournaments"}>
+        <TournamentGridHead />
+        <tbody>
+          {filtered.map((t) => (
+            <UpcomingTournamentRow key={t.id} tourn={t} past={past} hrefs={hrefs} Link={Link} circuitsLabel={circuitsOf(t)} />
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }

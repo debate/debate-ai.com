@@ -26,6 +26,12 @@ describe("upcoming expandable rows", () => {
             country: null,
             start: iso(Date.now() - day),
             end: iso(Date.now() + day),
+            schoolCount: 40,
+            events: ["OO", "LD", "PF"],
+            eventTypes: ["debate", "speech"],
+            online: 0,
+            hybrid: 0,
+            inPerson: 12,
           },
         ];
       }
@@ -79,6 +85,18 @@ describe("upcoming expandable rows", () => {
     const el = await render(<UpcomingTournamentsPage />, contextValue({ client }));
     await settle(20);
     expect(text(el)).toContain("Live Classic");
+    expect([...el.querySelectorAll("table[aria-label='Upcoming tournaments'] thead th")].map((th) => th.textContent)).toEqual([
+      "Name",
+      "Location",
+      "Teams entered",
+      "Formats",
+      "Date",
+      "Online / hybrid",
+    ]);
+    expect(text(el)).toContain("Austin, TX");
+    expect(text(el)).toContain("40");
+    expect(text(el)).toContain("LD, PF, OO");
+    expect(el.querySelector("[data-tournament-mode]")).toBeNull();
     const expand = el.querySelector<HTMLButtonElement>("[data-upcoming-expand]");
     expect(expand).toBeTruthy();
     await click(expand);
