@@ -1,35 +1,38 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, open saved tool records on their Teamwork tab)
+# Account data & tool integration (scheduled run, 2026-12-15, open four more saved tool records on their Teamwork tab)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Nineteen synced tool collections whose tool is a Teamwork (`/research`) tab — judge and opponent profiles, card
-scores, coaching programs, the task inbox and more — linked from Settings → Saved data, Manage and the Ctrl/Cmd-K
-**Tool data** group to the bare `/research` hub, which opens its first tab. This run points each at its own
-`?section=` tab (Known gap "every other collection's records link to the tool's page" in
-`dev-docs/database/app-schema.md`). (Tracker sync: #3009 merged.)
+PR #3011 pointed 19 synced Teamwork-tab collections at their own `?section=` tab. Four more still linked from
+Settings → Saved data, Manage and the Ctrl/Cmd-K **Tool data** group to the bare `/research` hub although their
+panel renders on exactly one tab. This run maps them (Known gap "every other collection's records link to the
+tool's page" in `dev-docs/database/app-schema.md`). (Tracker sync: #3011 merged.)
 
 ## In Progress
 
-- [ ] **Open saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-ijmv45`, PR #3011, started 2026-12-15)
-      - Goal: picking a judge profile (or any other Teamwork-tab record) in Manage, Tool data or the palette opens
-        the tab that shows it, not Topic Coverage.
-      - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` becomes
-        `/research?section=<tab>` for 19 collections whose panel is verified to render on that tab.
-        `resolveToolStorage` already compares paths only, so storage resolution is unchanged.
-      - Non-goals: a per-record deep link inside a tab (judge id, card id); prep notes, flow edit log, coach
-        persona preferences and other collections with no single owning tab.
-      - [x] Acceptance: each remapped collection names an existing `RESEARCH_WORKSPACE_SECTIONS` id; the
-            unmapped `/research` collections are unchanged.
-      - [x] Tests: new `debate-webview/test/components/research/tool-record-tab-links.test.ts`; updated
-            `saved-tool-record-items.test.ts` and `settings-saved-data-tools-route.test.ts`.
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/database/app-schema.md`, catalog `href` doc comment.
-      - [x] Tests also: `debate-videos/test/tool-record-sync-catalog.test.ts` compares the route path, not the query.
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2505 files / 32407 tests, the one
-            failure (sidebar-href check) fixed and re-run green; `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3011).
+- [ ] **Open four more saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-91mj8l`, PR #3012, started 2026-12-15)
+      - Goal: an "Ask the coach" turn, an AI Coach session version, a sprint whiteboard note or a pending task
+        verification opens the tab that shows it, not Topic Coverage.
+      - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` —
+        `coachConversation` → `materials` (only `CoachMaterialsPanel` reads it), `coachingSessionHistory` →
+        `ai-coach` (`CoachingSessionsPanel`), `sprintWhiteboardNotes` → `sprint` (`TopicSprintPanel`),
+        `pendingTaskVerifications` → `routing` (`TaskInboxPanel`). Each mapping traced from the storage module
+        to the panel to the tab that mounts it.
+      - Non-goals: relabelling `coachConversation` (still "AI Coach Mode"); prep notes, flow edit log, coach
+        persona preferences and Favorite References, which no single tab mounts.
+      - [x] Acceptance: each new mapping names an existing `RESEARCH_WORKSPACE_SECTIONS` id; the four
+            deliberately unmapped collections (incl. Favorite References) stay on `/research`.
+      - [x] Tests: four cases added to `debate-webview/test/components/research/tool-record-tab-links.test.ts`.
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (tab list, Known gap — also drops the
+            stale "video favorites … listed by id" clause, since those are titled by PRs #2955–#2962).
+      - [x] Verification: `bun run typecheck` exit 0 (36/36).
+      - [x] Verification: `bun run build` exit 0 (4/4). `bun run coverage` run 1: one failure from this change
+            (`tool-record-catalog.test.ts` pinned the old `/research` href) — fixed. Run 2: 32423 passed, 1 failure in
+            unrelated `docs-voice-reader.test.tsx` (timing under full-suite load; passed in run 1 and 3/3 alone).
+      - [ ] PR review (PR #3012).
 
 ## Completed
 
+- [x] **Open saved tool records on their Teamwork tab** (PR #3011, merged 2026-12-15)
 - [x] **Open a followed video channel from Manage and Ctrl/Cmd-K** (PR #3009, merged 2026-12-15)
 - [x] **Spread the empty-box Tool data list across tools** (PR #3000, merged 2026-12-15)
 - [x] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (PR #2998, merged 2026-12-15)

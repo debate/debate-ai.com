@@ -250,7 +250,7 @@ describe("the synced collection catalog", () => {
     expect(findToolRecordCollection("pendingTaskVerifications")).toMatchObject({
       storageKey: "pendingTaskVerifications",
       idField: "id",
-      href: "/research",
+      href: "/research?section=routing",
     });
   });
 
