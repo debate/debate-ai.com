@@ -9,7 +9,7 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
 ## In Progress
 
 - [ ] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (branch
-      `claude/gifted-babbage-c9e3op`, started 2026-12-15)
+      `claude/gifted-babbage-c9e3op`, PR #3033, started 2026-12-15)
       - Goal: the dependency-update PR never again moves a pin a package depends on.
       - Scope: a `"updatePins"` field (`name → reason`) in any `package.json`; `.github/scripts/dependency-pins.ts`
         reads it, `update-dependencies.ts` snapshots every pinned spec before updating and writes back any the update
@@ -21,7 +21,7 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
       - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32450 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3033).
 
 ## Completed
 
