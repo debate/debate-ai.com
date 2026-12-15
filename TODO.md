@@ -10,7 +10,7 @@ collection whose records have no title field and no builder" in `dev-docs/databa
 
 ## In Progress
 
-- [ ] **Title Card Score History records by contributor, card, score and day** (branch `claude/gifted-babbage-1lvz5c`, PR pending, started 2026-12-15)
+- [ ] **Title Card Score History records by contributor, card, score and day** (branch `claude/gifted-babbage-1lvz5c`, PR #3017, started 2026-12-15)
       - Goal: "alice · card-12 · 72/100 · 2026-12-15" (the Card Scoring trend's own point label and caption)
         instead of "Card Score History · csh-1", so "alice" or "card-12" in Ctrl/Cmd-K finds each scoring.
       - Scope: `RECORD_TITLE_BUILDERS.cardScoreHistory` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`;
@@ -24,7 +24,7 @@ collection whose records have no title field and no builder" in `dev-docs/databa
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 5).
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32430 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3017).
 
 ## Completed
 
