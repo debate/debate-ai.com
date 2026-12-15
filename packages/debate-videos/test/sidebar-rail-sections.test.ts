@@ -6,6 +6,12 @@
  */
 
 import { describe, expect, it } from "vitest";
+import {
+  IconCollectiveMind,
+  IconDoc,
+  IconFlowFlower,
+  IconRoundsYoutube,
+} from "@debate-ai/icons/app-icons";
 
 import {
   LEARNING_SECTION_ID,
@@ -17,6 +23,7 @@ import {
   isSidebarRailAppActive,
   railSectionForPath,
 } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
+import { isImageIconSource } from "../src/components/navigation/sidebar-nav/icon-kind";
 import {
   LEARNING_LINKS,
   SIDEBAR_TOOL_SECTIONS,
@@ -51,6 +58,19 @@ describe("getSidebarRailApps", () => {
       expect(app.description.length).toBeGreaterThan(10);
       expect(app.icon).toBeTruthy();
     }
+  });
+
+  it("prefers colored Debate app icons where a dock/tile asset maps", () => {
+    const byHref = (href: string) => apps.find((app) => app.href === href)!;
+    expect(byHref("/videos/rounds").icon).toBe(IconRoundsYoutube);
+    expect(byHref("/debate").icon).toBe(IconFlowFlower);
+    expect(byHref("/research/agents").icon).toBe(IconDoc);
+    expect(byHref("/research/cards").icon).toBe(IconCollectiveMind);
+    expect(isImageIconSource(byHref("/lectures").icon)).toBe(true);
+    expect(isImageIconSource(byHref("/rank").icon)).toBe(true);
+    // No colored Forums / Topics asset — Lucide stays.
+    expect(isImageIconSource(byHref("/news").icon)).toBe(false);
+    expect(isImageIconSource(byHref("/topics").icon)).toBe(false);
   });
 
   it("puts Forums, Lectures, AI Journal and Docs on the Learn stack", () => {
