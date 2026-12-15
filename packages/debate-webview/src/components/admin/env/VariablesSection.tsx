@@ -57,12 +57,10 @@ export function VariablesSection({
   enabled,
   canRebuild,
   onRebuild,
-  onApplied,
 }: {
   enabled: boolean;
   canRebuild: boolean;
   onRebuild: (result: RebuildResult) => void;
-  onApplied: () => void;
 }) {
   const [data, setData] = useState<VarsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +155,6 @@ export function VariablesSection({
       setPlan(null);
       setNotice(res.applied === 0 ? "Nothing to change: the Worker already has these values." : `Applied ${res.applied} ${res.applied === 1 ? "change" : "changes"} to the Worker.`);
       if (res.rebuild) onRebuild(res.rebuild);
-      onApplied();
       await load();
     } catch (caught) {
       setNotice((caught as Error).message);
@@ -173,7 +170,7 @@ export function VariablesSection({
       <Card>
         <CardHeader>
           <CardTitle>Variables and secrets</CardTitle>
-          <CardDescription>Save the Cloudflare token and account ID above to load the Worker's variables.</CardDescription>
+          <CardDescription>Save the Cloudflare token and account ID below to load the Worker's variables.</CardDescription>
         </CardHeader>
       </Card>
     );

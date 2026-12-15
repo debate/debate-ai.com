@@ -2,21 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { type EnvStatus, type RebuildResult, api } from "./api";
-import { AuditSection, BuildSection } from "./BuildSection";
+import { BuildSection } from "./BuildSection";
 import { CredentialsSection } from "./CredentialsSection";
 import { VariablesSection } from "./VariablesSection";
 
 /**
- * Admin → Config → Environment: connect a Cloudflare API token and a GitHub token, edit
- * the Worker's variables and secrets with a reviewed diff, and rebuild so the
- * change ships (`/api/admin/env/*`). Tokens and secret values never come back
- * from the server.
+ * Admin → Config → Environment: edit the Worker's variables and secrets with a
+ * reviewed diff, connect Cloudflare / GitHub deploy credentials below that
+ * list, and rebuild so the change ships (`/api/admin/env/*`). Tokens and
+ * secret values never come back from the server.
  */
 export function EnvironmentPanel() {
   const [status, setStatus] = useState<EnvStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rebuild, setRebuild] = useState<RebuildResult | null>(null);
-  const [auditKey, setAuditKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,24 +30,19 @@ export function EnvironmentPanel() {
   if (error) return <p className="text-destructive text-sm">{error}</p>;
   if (!status) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
-  const refreshAudit = () => setAuditKey((key) => key + 1);
   return (
     <>
+      <VariablesSection
+        enabled={status.cloudflare.set && Boolean(status.cloudflare.accountId)}
+        canRebuild={status.github.set}
+        onRebuild={setRebuild}
+      />
       <CredentialsSection
         status={status}
         onStatus={(next) => {
           setStatus(next);
           refreshAudit();
         }}
-      />
-      <VariablesSection
-        enabled={status.cloudflare.set && Boolean(status.cloudflare.accountId)}
-        canRebuild={status.github.set}
-        onRebuild={(result) => {
-          setRebuild(result);
-          refreshAudit();
-        }}
-        onApplied={refreshAudit}
       />
       <BuildSection
         canRebuild={status.github.set}

@@ -40,7 +40,6 @@ function routes(extra: Parameters<typeof mockFetch>[0] = [], status: unknown = S
     { match: "/api/admin/env/credentials", method: "POST", respond: { ok: true, status } },
     { match: "/api/admin/env/credentials", respond: { status } },
     { match: "/api/admin/env/vars", respond: VARS },
-    { match: "/api/admin/env/audit", respond: { entries: [{ id: 1, at: 1, actor: "admin@example.com", action: "apply", names: ["update:SITE_NAME"], detail: "ok" }] } },
   ]);
 }
 
@@ -98,8 +97,22 @@ describe("credentials", () => {
     routes([], { ...STATUS, cloudflare: { ...STATUS.cloudflare, set: false, endsIn: "" } });
     mount(<EnvironmentPanel />);
     await flush();
-    expect(bodyText()).toContain("Save the Cloudflare token and account ID above");
+    expect(bodyText()).toContain("Save the Cloudflare token and account ID below");
     expect(row("SITE_NAME")).toBeNull();
+  });
+
+  it("renders Cloudflare and GitHub credentials below the variables list", async () => {
+    routes();
+    mount(<EnvironmentPanel />);
+    await flush();
+    const vars = document.querySelector("#env-vars");
+    const cloudflare = document.querySelector("#env-cloudflare");
+    const github = document.querySelector("#env-github");
+    expect(vars).toBeTruthy();
+    expect(cloudflare).toBeTruthy();
+    expect(github).toBeTruthy();
+    expect(Boolean(vars!.compareDocumentPosition(cloudflare!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(cloudflare!.compareDocumentPosition(github!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 });
 
