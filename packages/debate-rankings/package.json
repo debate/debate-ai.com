@@ -515,6 +515,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "grab-url": "^3.0.11",
+    "katex": "0.19.1",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.89.0",
     "recharts": "3.11.3",
@@ -528,7 +529,6 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "katex": "0.19.1",
     "next": "16.5.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
