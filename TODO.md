@@ -24,7 +24,8 @@ title builders (Known gap "a collection whose records have no title field and no
             the page tests); backfill test now rewrites a version-less (v1) round title and no longer assumes v1 is
             current (`settings-saved-data-tools-search-route.test.ts`).
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 2).
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32427 passed,
+            1 expected fail); `bun run build` exit 0 (4/4).
       - [ ] PR.
 
 ## Completed
