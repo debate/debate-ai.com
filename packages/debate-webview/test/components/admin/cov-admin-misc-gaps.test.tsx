@@ -2,7 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuditSection, BuildSection } from "../../../src/components/admin/env/BuildSection";
+import { BuildSection } from "../../../src/components/admin/env/BuildSection";
 import { EnvironmentPanel } from "../../../src/components/admin/env/EnvironmentPanel";
 import { parseEnvText } from "../../../src/components/admin/env/parse-env";
 import type { RebuildResult } from "../../../src/components/admin/env/api";
@@ -94,20 +94,6 @@ describe("BuildSection", () => {
     });
     expect(calls.length).toBe(2);
     expect(bodyText()).toContain("Deployed");
-  });
-});
-
-describe("AuditSection", () => {
-  it("shows a load error, and Nothing yet. for an empty log", async () => {
-    mockFetch([{ match: "/api/admin/env/audit", respond: { error: "No access" }, status: 403 }]);
-    mount(<AuditSection refreshKey={0} />);
-    await flush();
-    expect(bodyText()).toContain("No access");
-    cleanup();
-    mockFetch([{ match: "/api/admin/env/audit", respond: { entries: [] } }]);
-    mount(<AuditSection refreshKey={0} />);
-    await flush();
-    expect(bodyText()).toContain("Nothing yet.");
   });
 });
 
