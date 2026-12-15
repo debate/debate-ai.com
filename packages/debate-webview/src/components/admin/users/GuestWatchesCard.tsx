@@ -2,9 +2,9 @@
 
 /**
  * @fileoverview Admin → Users card for guest (signed-out) video watching:
- * how many videos guests have opened, hours watched, and a leaderboard of
- * guest visitors by watch activity with coarse city from Cloudflare edge
- * metadata. Data from `GET /api/admin/videos/guest-watches`.
+ * how many videos guests have opened, hours watched, and a compact
+ * leaderboard of guest visitors by watch activity with coarse city from
+ * Cloudflare edge metadata. Data from `GET /api/admin/videos/guest-watches`.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -47,7 +47,6 @@ type State =
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
-  year: "numeric",
 });
 
 function formatWatchedAt(seconds: number): string {
@@ -57,7 +56,7 @@ function formatWatchedAt(seconds: number): string {
 
 /** Short label for a salted IP hash — never the raw address. */
 function guestHashLabel(ipHash: string): string {
-  return `${ipHash.slice(0, 12)}…`;
+  return `${ipHash.slice(0, 8)}…`;
 }
 
 /**
@@ -90,12 +89,12 @@ type SummaryTile =
   | { key: "totalWatchSeconds"; label: string; hint: string; kind: "hours" };
 
 const SUMMARY_TILES: SummaryTile[] = [
-  { key: "totalWatches", label: "Guest watches", hint: "Distinct guest video opens", kind: "count" },
-  { key: "uniqueGuests", label: "Guest IPs", hint: "Distinct salted guest addresses", kind: "count" },
+  { key: "totalWatches", label: "Opens", hint: "Distinct guest video opens", kind: "count" },
+  { key: "uniqueGuests", label: "IPs", hint: "Distinct salted guest addresses", kind: "count" },
   { key: "uniqueVideos", label: "Videos", hint: "Distinct videos opened by guests", kind: "count" },
   {
     key: "totalWatchSeconds",
-    label: "Hours watched",
+    label: "Hours",
     hint: "Accumulated guest playback time",
     kind: "hours",
   },
@@ -121,21 +120,20 @@ export function GuestWatchesCard() {
   }, [load]);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle>Guest video watches</CardTitle>
-          <CardDescription>
-            Videos opened by signed-out visitors, ranked by salted guest IP. Re-opening the same
-            video does not count twice. Hours watched accumulate from playback progress. Signed-in
-            watches stay on the Users table below.
+    <Card data-testid="guest-watches-card">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 px-4 py-3">
+        <div className="min-w-0 space-y-0.5">
+          <CardTitle className="text-base">Guest video watches</CardTitle>
+          <CardDescription className="text-xs">
+            Ranked by salted guest IP. Re-opening the same video does not count twice; hours from
+            playback progress. Signed-in watches stay on the Users table above.
           </CardDescription>
         </div>
-        <Button size="sm" variant="outline" onClick={load} disabled={state.status === "loading"}>
-          {state.status === "loading" ? "Loading…" : "Refresh"}
+        <Button size="sm" variant="outline" className="h-7 shrink-0 px-2 text-xs" onClick={load} disabled={state.status === "loading"}>
+          {state.status === "loading" ? "…" : "Refresh"}
         </Button>
       </CardHeader>
-      <CardContent className="space-y-4 text-sm">
+      <CardContent className="space-y-2 px-4 pb-3 pt-0 text-xs">
         {state.status === "error" && (
           <p role="alert" className="text-destructive">
             {state.message}
@@ -146,11 +144,11 @@ export function GuestWatchesCard() {
 
         {state.status === "ready" && (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-4 gap-1.5">
               {SUMMARY_TILES.map((tile) => (
-                <div key={tile.key} className="rounded-lg border px-3 py-2" title={tile.hint}>
-                  <div className="text-muted-foreground text-xs">{tile.label}</div>
-                  <div className="text-lg font-semibold tabular-nums">
+                <div key={tile.key} className="rounded-md border px-2 py-1" title={tile.hint}>
+                  <div className="text-muted-foreground text-[11px] leading-tight">{tile.label}</div>
+                  <div className="text-sm font-semibold tabular-nums leading-tight">
                     {tile.kind === "hours"
                       ? formatWatchHours(state.data.totals.totalWatchSeconds)
                       : state.data.totals[tile.key].toLocaleString()}
@@ -162,36 +160,31 @@ export function GuestWatchesCard() {
             {state.data.topGuests.length === 0 ? (
               <p className="text-muted-foreground">No guest watches recorded yet.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-muted/40 text-muted-foreground">
+              <div className="max-h-48 overflow-auto rounded-md border">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 border-b bg-muted/40 text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-medium">#</th>
-                      <th className="px-3 py-2 font-medium">City</th>
-                      <th className="px-3 py-2 font-medium text-right">Videos</th>
-                      <th className="px-3 py-2 font-medium text-right">Hours</th>
-                      <th className="px-3 py-2 font-medium">Last watch</th>
+                      <th className="px-2 py-1 font-medium">#</th>
+                      <th className="px-2 py-1 font-medium">City</th>
+                      <th className="px-2 py-1 font-medium text-right">Videos</th>
+                      <th className="px-2 py-1 font-medium text-right">Hours</th>
+                      <th className="px-2 py-1 font-medium">Last</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {state.data.topGuests.map((guest, index) => (
                       <tr key={guest.ipHash}>
-                        <td className="px-3 py-2 tabular-nums text-muted-foreground">{index + 1}</td>
-                        <td className="px-3 py-2" title={guest.ipHash}>
-                          <div>{guestPlaceLabel(guest)}</div>
-                          {(guest.city || guest.region || guest.country) && (
-                            <div className="font-mono text-xs text-muted-foreground">
-                              {guestHashLabel(guest.ipHash)}
-                            </div>
-                          )}
+                        <td className="px-2 py-1 tabular-nums text-muted-foreground">{index + 1}</td>
+                        <td className="max-w-[10rem] truncate px-2 py-1" title={`${guestPlaceLabel(guest)} · ${guest.ipHash}`}>
+                          {guestPlaceLabel(guest)}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums font-medium">
+                        <td className="px-2 py-1 text-right tabular-nums font-medium">
                           {guest.watches.toLocaleString()}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums font-medium">
+                        <td className="px-2 py-1 text-right tabular-nums font-medium">
                           {formatWatchHours(guest.watchedSeconds ?? 0)}
                         </td>
-                        <td className="px-3 py-2 text-muted-foreground">
+                        <td className="whitespace-nowrap px-2 py-1 text-muted-foreground">
                           {formatWatchedAt(guest.lastWatchedAt)}
                         </td>
                       </tr>
