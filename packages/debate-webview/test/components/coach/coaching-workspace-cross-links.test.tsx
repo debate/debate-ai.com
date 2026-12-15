@@ -2,7 +2,7 @@
 /**
  * @fileoverview AI Coach Mode, one of the round workspace's "Tools for this
  * round" (`FLOW_TOOL_LINKS`), shows the same **Other round tools** row as the
- * other targets, and only on its own Prep Tools tab.
+ * other targets, and only on its own Teamwork tab.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -89,7 +89,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe("Prep Tools Coaching — Other round tools", () => {
+describe("Teamwork Coaching — Other round tools", () => {
   it("keys the AI Coach Mode row by the same href the round-tool list links to", () => {
     expect(FLOW_TOOL_LINKS.map((link) => link.href)).toContain(coachingHref("ai-coach"))
   })
@@ -124,7 +124,7 @@ describe("Prep Tools Coaching — Other round tools", () => {
   })
 })
 
-describe("Prep Tools Coaching — Materials deep link", () => {
+describe("Teamwork Coaching — Materials deep link", () => {
   it("hands the ?material= id to the Coach Materials panel", () => {
     const el = mount("section=materials&material=m%201")
     expect(el.querySelector('[data-testid="materials"]')?.getAttribute("data-linked")).toBe("m 1")

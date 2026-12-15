@@ -90,7 +90,7 @@ const PRODUCT_LINKS: readonly HomepageNavLink[] = [
   },
   {
     href: "/research",
-    title: "Prep Tools",
+    title: "Teamwork",
     description: "Research coverage, briefings, and pre-round intelligence.",
     icon: Search,
   },

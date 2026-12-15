@@ -80,46 +80,18 @@ import { HubPanelAnchor } from "../hubs/HubSectionNav"
 const CONTRIBUTOR_KEY = "researchHubContributorId"
 
 /** Tab group labels (the Round Prep tabs' group is in `PrepPanels.tsx`). */
-const GROUP_RESEARCH = "Research"
-const GROUP_TEAM = "Team Collaboration"
+const GROUP_TEAM_RESEARCH = "Team & Research"
 const GROUP_REWARDS = "Progress & Rewards"
 
 /**
  * The research cycle, one tab per stage — see the Research collaboration guide.
- * Grouped by what the tab does: working the evidence, working it with the
- * squad, and tracking the squad's contributions.
+ * Grouped by what the tab does: working the evidence with the squad, then
+ * tracking the squad's contributions.
  */
 export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
   {
-    id: "coverage",
-    group: GROUP_RESEARCH,
-    label: "Research Coverage",
-    icon: PieChart,
-    description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
-    guide: "research-collaboration",
-    panels: [panel("Topic Coverage Dashboard")],
-  },
-  {
-    id: "review",
-    group: GROUP_RESEARCH,
-    label: "Review",
-    icon: MessageSquareText,
-    description: "Move submitted cards through peer review: comment, request changes, approve, publish.",
-    guide: "research-collaboration",
-    panels: [panel("Review Queue")],
-  },
-  {
-    id: "scoring",
-    group: GROUP_RESEARCH,
-    label: "Scoring",
-    icon: Gauge,
-    description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability.",
-    guide: "research-collaboration",
-    panels: [panel("LLM Card Scoring", "/research/cards/scoring")],
-  },
-  {
     id: "sprint",
-    group: GROUP_TEAM,
+    group: GROUP_TEAM_RESEARCH,
     label: "Sprint",
     icon: Presentation,
     description: "Work a topic together: the prep room, the sprint composition, live prep notes, and the brainstorm board.",
@@ -133,7 +105,7 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
   },
   {
     id: "routing",
-    group: GROUP_TEAM,
+    group: GROUP_TEAM_RESEARCH,
     label: "Routing",
     icon: Inbox,
     description: "Research tasks routed to contributors by skill level, grouped by topic, with peer verification.",
@@ -142,7 +114,7 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
   },
   {
     id: "quests",
-    group: GROUP_TEAM,
+    group: GROUP_TEAM_RESEARCH,
     label: "Quests",
     icon: CheckSquare,
     description: "Daily team goals, quest streaks, and squad challenges that keep the sprint moving.",
@@ -152,6 +124,33 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
       panel("Quest Streaks", "/research/cards/streaks"),
       panel("Group Challenges", "/research/cards/group-challenges"),
     ],
+  },
+  {
+    id: "coverage",
+    group: GROUP_TEAM_RESEARCH,
+    label: "Research Coverage",
+    icon: PieChart,
+    description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
+    guide: "research-collaboration",
+    panels: [panel("Topic Coverage Dashboard")],
+  },
+  {
+    id: "review",
+    group: GROUP_TEAM_RESEARCH,
+    label: "Review",
+    icon: MessageSquareText,
+    description: "Move submitted cards through peer review: comment, request changes, approve, publish.",
+    guide: "research-collaboration",
+    panels: [panel("Review Queue")],
+  },
+  {
+    id: "scoring",
+    group: GROUP_TEAM_RESEARCH,
+    label: "Scoring",
+    icon: Gauge,
+    description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability.",
+    guide: "research-collaboration",
+    panels: [panel("LLM Card Scoring", "/research/cards/scoring")],
   },
   {
     id: "progress",

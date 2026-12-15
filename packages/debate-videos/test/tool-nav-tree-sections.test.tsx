@@ -56,7 +56,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).not.toMatch(/<h1[^>]*>Practice<\/h1>/);
   });
 
-  it("lists Researchers above Prep Tools, with no Prep Workspace and no Practice row", () => {
+  it("lists Researchers above Teamwork, with no Prep Workspace and no Practice row", () => {
     const html = render({ sectionIds: [RESEARCH_SECTION_ID] });
 
     expect(html).not.toContain('href="/practice/versus-ai"');
@@ -66,7 +66,7 @@ describe("ToolNavTree sectionIds", () => {
     expect(html).toContain('href="/research/agents"');
     expect(html).toContain('href="/research"');
     expect(html.indexOf("Researchers")).toBeGreaterThan(-1);
-    expect(html.indexOf("Researchers")).toBeLessThan(html.indexOf("Prep Tools"));
+    expect(html.indexOf("Researchers")).toBeLessThan(html.indexOf("Teamwork"));
   });
 
   it("leaves out the glossary/rankings pair, which rides with Inference", () => {
@@ -94,7 +94,7 @@ describe("ToolNavTree sectionIds", () => {
 
     // Team Research merged into the Research Workspace row, which also
     // answers for `/research/team`.
-    expect(html).toContain("Prep Tools");
+    expect(html).toContain("Teamwork");
     expect(html).toContain("Shared Cites");
   });
 
@@ -236,14 +236,14 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists My Outlines after Shared Cites, then Topics, with coaching under Prep Tools", async () => {
+  it("lists My Outlines after Shared Cites, then Topics, with coaching under Teamwork", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
     expect(research?.tools.map((tool) => [tool.href, tool.title])).toEqual([
       ["/research/agents", "Researchers"],
-      ["/research", "Prep Tools"],
+      ["/research", "Teamwork"],
       ["/research/cards", "Shared Cites"],
       ["/reason-editor", "My Outlines"],
       ["/topics", "Topics"],

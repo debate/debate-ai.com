@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview A coach material deep link (`/research?material=<id>`) lands
- * on Coach Materials whichever tab Prep Tools was last left on, and
+ * on Coach Materials whichever tab Teamwork was last left on, and
  * `?stage=` links open the Coach Workspace hub tab that owns the stages.
  */
 import { act } from "react"
@@ -102,7 +102,7 @@ describe("preferredCoachingSection", () => {
   })
 })
 
-describe("Prep Tools — coach material links", () => {
+describe("Teamwork — coach material links", () => {
   it("opens Coach Materials on the linked material, over the remembered tab", () => {
     localStorage.setItem("researchHubSection", "calendar")
     const el = mount("material=mat-1")
@@ -130,7 +130,7 @@ describe("Prep Tools — coach material links", () => {
     expect(el.querySelector('[data-testid="calendar"]')).not.toBeNull()
   })
 
-  it("migrates the former coachingSection memory into Prep Tools", async () => {
+  it("migrates the former coachingSection memory into Teamwork", async () => {
     localStorage.setItem("coachingSection", "programs")
     const el = mount("")
     await act(async () => {})

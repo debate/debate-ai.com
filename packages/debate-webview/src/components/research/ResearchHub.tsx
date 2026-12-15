@@ -1,14 +1,14 @@
 "use client"
 
 /**
- * @fileoverview Prep Tools — one tabbed app surface over every crowdsourcing
+ * @fileoverview Teamwork — one tabbed app surface over every crowdsourcing
  * panel, every pre-round prep panel, and every coaching panel, at `/research`.
  *
  * Tabs are split into SiteFooter-style columns (uppercase category headings
  * with stacked links) so a long strip reads as a few sets, not a flat dump:
  *
- * - **Research** — working the evidence (`ResearchPanels.tsx`): Research
- *   Coverage, Review, Scoring.
+ * - **Team & Research** — squad research work (`ResearchPanels.tsx`): Sprint,
+ *   Routing, Quests, Research Coverage, Review, Scoring.
  * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
  *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
  *   These were the Prep Workspace (`/practice/prep`); it and its old
@@ -17,7 +17,6 @@
  *   (`/coaching`): Coach Workspace, AI Coach Mode, Coaching Programs, Team
  *   Calendar, Coach Materials, Prediction Markets, Laptop-less Debating,
  *   Debate Institute.
- * - **Team Collaboration** — Sprint, Routing, Quests.
  * - **Progress & Rewards** — Progress, Research Progress, Rewards,
  *   Leaderboard, Debater Level.
  *
@@ -74,7 +73,7 @@ export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId | Coa
 
 /**
  * The workspace's tabs, in strip order. Round Prep sits right after the
- * evidence tabs it draws on; Coaching follows Round Prep; team tabs close.
+ * Team & Research tabs it draws on; Coaching follows Round Prep; rewards close.
  */
 export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceSectionId>[] = [
   ...RESEARCH_SECTIONS.filter((section) => section.group === RESEARCH_SECTIONS[0].group),

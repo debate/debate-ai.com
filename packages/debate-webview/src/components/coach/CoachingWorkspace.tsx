@@ -3,7 +3,7 @@
 /**
  * @fileoverview Back-compat shim for the former `/coaching` tabbed page.
  *
- * Coaching tools now live under Prep Tools (`/research`) as the "Coaching"
+ * Coaching tools now live under Teamwork (`/research`) as the "Coaching"
  * tab group — see {@link ResearchHub} and `components/research/CoachPanels.tsx`.
  * This module re-exports the section helpers tests and deep links still import,
  * and mounts {@link ResearchHub} so the webview `/coaching` route (and old
@@ -31,7 +31,7 @@ export interface CoachingWorkspaceProps {
 }
 
 /**
- * Renders Prep Tools opened on a coaching tab — the old `/coaching` page.
+ * Renders Teamwork opened on a coaching tab — the old `/coaching` page.
  *
  * @param props - See {@link CoachingWorkspaceProps}.
  */
