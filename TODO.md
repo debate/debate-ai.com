@@ -1,37 +1,35 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, title Judge Awards records)
+# Account data & tool integration (scheduled run, 2026-12-15, unblock master's typecheck/build/coverage)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every judge-given award
-(`judgeAwards`) by its judge's name alone (the generic `judgeName` field), so every award one judge gave read
-the same. This run gives that collection its own title builder — the next slice of the "Title the remaining
-untitled collections" follow-up. (Tracker sync: #3017 merged.)
+Every slice of that idea now waits on a red master: 0305190 ("chore(deps): update Bun dependencies") moved
+`@hey-api/openapi-ts` in `packages/debate-api-client` from the TypeScript-7-compatible `0.0.0-next-20260930190945`
+build to stable `0.99.0`, which does `import ts from "typescript"` and crashes under the workspace's TypeScript 7
+(`reading 'AnyKeyword'`). `@debate-ai/api-client#generate` runs before every `typecheck` and `build`, so both fail,
+and `bun run coverage` fails `test/generate.test.ts` (which asserts the `0.0.0-next-*` pin) and `mcp-tools.test.ts`.
+The same bump moved `api2ai` 1.0.6 → 1.0.79, whose published package ships no `dist/`, so
+`mcp-tools.test.ts` can't import it. This run restores both pins. (Tracker sync: #3020 Judge Awards titles merged.)
 
 ## In Progress
 
-- [ ] **Title Judge Awards records by award, debater, judge, tournament and day** (branch `claude/gifted-babbage-izf0lk`, started 2026-12-15)
-      - Goal: "Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15" (what the debater's page shows under
-        each award) instead of "Jane Doe", so "best speaker glenbrooks" in Ctrl/Cmd-K finds it.
-      - Scope: `RECORD_TITLE_BUILDERS.judgeAwards` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
-        reading the award title from `JUDGE_AWARD_BY_KIND` (`@debate-ai/community`'s `lib/judge-awards`); day is the
-        UTC calendar day of the Unix-ms `awardedAt`; `TOOL_RECORD_TITLE_VERSION` 5 → 6 so stored titles are
-        rewritten by the search backfill.
-      - Non-goals: opening the debater's `/coaching/leaderboard/{id}` page from the record; other untitled collections.
-      - [x] Acceptance: an unknown `kind` falls through to the generic fields, then `<label> · <id>`; a blank
-            debater, judge or tournament and an unreadable `awardedAt` are left out.
-      - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
-      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 6).
-      - [x] Verification (this change): focused test 54/54; `apps/debate-web` `bun run typecheck` exit 0;
-            `bun run typecheck --continue` 33/36 (only `@debate-ai/api-client` fails); `bun run coverage` 2506 files /
-            32424 passed, only `@debate-ai/api-client`'s `generate.test.ts` and `mcp-tools.test.ts` fail.
-      - [ ] **Blocked:** master is red since 0305190 ("chore(deps): update Bun dependencies"): it set
-            `@hey-api/openapi-ts` to `0.99.0` (its own test expects a TS-7-compatible `0.0.0-next-*` pin) under
-            TypeScript 7, so `@debate-ai/api-client#generate` crashes (`reading 'AnyKeyword'`) and `bun run build`,
-            typecheck and coverage fail on master too. PR waits until that is fixed.
-      - [ ] Open PR and review.
+- [ ] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (branch `claude/gifted-babbage-ideviw`, started 2026-12-15)
+      - Goal: `bun run typecheck`, `bun run coverage` and `bun run build` pass on master again.
+      - Scope: `packages/debate-api-client/package.json` devDependency `@hey-api/openapi-ts` `0.99.0` →
+        `0.0.0-next-20260930190945` (the version the package pinned before 0305190 and `generate.test.ts` requires),
+        and `api2ai` `1.0.79` → `1.0.6`. Both are devDependencies. `bun.lock` is gitignored, so nothing else changes.
+      - Non-goals: moving to a newer openapi-ts; changing the generate script or its test.
+      - [x] Acceptance: `bun run generate` in `packages/debate-api-client` writes `src/generated` without the crash;
+            `scripts/mcp-tools.ts` imports `api2ai` again.
+      - [x] Tests: existing `test/generate.test.ts` (the pin and a real generate run) and `test/mcp-tools.test.ts`
+            cover both; no test change needed.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run build` exit 0 (4/4); `bun run coverage` with
+            the openapi-ts fix: 2510 files / 32432 passed, only `mcp-tools.test.ts` failing, then 4/4 files / 96 tests
+            in `packages/debate-api-client` after the `api2ai` fix (the only importer of `api2ai`).
+      - [ ] PR review.
 
 ## Completed
 
+- [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
 - [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
 - [x] **Title Review Queue records by card, status, author and comment count** (PR #3015, merged 2026-12-15)
 - [x] **Title pasted-speech verdicts by judge, day and speech count** (PR #3014, merged 2026-12-15)
@@ -57,14 +55,14 @@ untitled collections" follow-up. (Tracker sync: #3017 merged.)
 
 ## Follow-ups (Ideas)
 
-- **Fix master: restore a TypeScript-7-compatible `@hey-api/openapi-ts` pin** in `packages/debate-api-client`
-  (regressed by 0305190; `test/generate.test.ts` expects `0.0.0-next-*`). Dependency choice — needs the owner.
-
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards taken this run.)
+  title-version bump. (Judge Awards done in #3020.)
+- **Keep dependency bumps from undoing the openapi-ts pin** — the Bun dependency-update job moved a deliberate
+  `0.0.0-next-*` pin to stable `0.99.0` and `api2ai` to a release with no `dist/`; teach it to skip both (or move the pin's reason into
+  the package README) so the next bump doesn't break master again.
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
