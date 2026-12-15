@@ -1062,7 +1062,8 @@ describe("AdminDashboard merged sections", () => {
 
 describe("AdminDashboard config section", () => {
   const siteConfig = {
-    readOnly: true,
+    readOnly: false,
+    needsSetup: false,
     parts: [
       {
         key: "site",
@@ -1071,12 +1072,24 @@ describe("AdminDashboard config section", () => {
           {
             title: "Identity",
             items: [
-              { label: "Site name", value: "Debate AI", source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME", origin: "code" },
               {
+                id: "site.app_name",
+                label: "Site name",
+                value: "Debate AI",
+                editValue: "Debate AI",
+                source: "packages/debate-webview/src/lib/config/site.ts · APP_NAME",
+                origin: "code",
+                input: "text",
+                required: true,
+              },
+              {
+                id: "site.next_public_app_url",
                 label: "Base URL override",
                 value: "not set",
-                source: "environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)",
+                editValue: "",
+                source: "environment variable NEXT_PUBLIC_APP_URL",
                 origin: "env",
+                input: "url",
                 note: "Build-time.",
               },
             ],
@@ -1091,23 +1104,50 @@ describe("AdminDashboard config section", () => {
             title: "Plans",
             items: [
               {
+                id: "stripe.plan.pro-vip.paymentLink",
                 label: "Pro VIP · Payment Link",
                 value: "https://buy.stripe.com/abc",
+                editValue: "https://buy.stripe.com/abc",
                 source: "packages/debate-webview/src/lib/stripe/plans.ts · PLANS[pro-vip].paymentLink",
                 origin: "code",
+                input: "url",
               },
             ],
           },
         ],
       },
-      { key: "api-limits", description: "Plan limits.", groups: [{ title: "Free", items: [{ label: "AI requests", value: "10 / day", source: "limits.ts · TIER_LIMITS[free]", origin: "code" }] }] },
+      {
+        key: "api-limits",
+        description: "Plan limits.",
+        groups: [
+          {
+            title: "Free",
+            items: [
+              {
+                id: "limits.free.llmRequestsPerDay",
+                label: "AI requests",
+                value: "10 / day",
+                editValue: "10",
+                source: "limits.ts · TIER_LIMITS[free]",
+                origin: "code",
+                input: "number",
+              },
+            ],
+          },
+        ],
+      },
       { key: "rate-limits", description: "Rate limits.", groups: [] },
     ],
   };
   const configRoute = (extra: Partial<Route> = {}): Route => ({ method: "GET", match: "/api/admin/site-config", respond: siteConfig, ...extra });
+  const credsRoute = (): Route => ({
+    method: "GET",
+    match: "/api/admin/env/credentials",
+    respond: { status: { github: { set: true }, cloudflare: { set: true } } },
+  });
 
   it("sits under General site admin with Environment first, then Site, Stripe, API limits and Rate limits", async () => {
-    adminRoutes([configRoute()]);
+    adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config");
     mount(<AdminDashboard />);
     await flush();
@@ -1116,41 +1156,43 @@ describe("AdminDashboard config section", () => {
     expect(tabNames()).toEqual(["Environment", "Site", "Stripe", "API limits", "Rate limits"]);
   });
 
-  it("shows each value with where it comes from, and offers nothing to edit", async () => {
-    const { calls } = adminRoutes([configRoute()]);
+  it("shows each value in an editable control with where it comes from", async () => {
+    const { calls } = adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/site");
     mount(<AdminDashboard />);
     await flush();
     const text = bodyText();
     expect(text).toContain("Site name");
-    expect(text).toContain("Debate AI");
     expect(text).toContain("Source: packages/debate-webview/src/lib/config/site.ts · APP_NAME");
-    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_BASE_URL)");
-    expect(text).toContain("In code");
+    expect(text).toContain("Source: environment variable NEXT_PUBLIC_APP_URL");
+    expect(text).toContain("In git");
     expect(text).toContain("Environment");
-    expect(text).toContain("Read-only");
     const panel = document.getElementById("config-site")!;
-    expect(panel.querySelectorAll("input, textarea, select, button")).toHaveLength(0);
-    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toEqual(["GET"]);
+    const nameInput = panel.querySelector("#site-config-site\\.app_name") as HTMLInputElement;
+    expect(nameInput?.value).toBe("Debate AI");
+    expect(panel.querySelectorAll("input").length).toBeGreaterThan(0);
+    expect(panel.textContent).toContain("Save");
+    expect(calls.filter((call) => call.url.includes("/api/admin/site-config")).map((call) => call.method)).toContain("GET");
   });
 
   it("opens the Stripe tab from its hash and switches tabs", async () => {
-    adminRoutes([configRoute()]);
+    adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/stripe");
     mount(<AdminDashboard />);
     await flush();
     expect(tab("Stripe").getAttribute("aria-selected")).toBe("true");
-    expect(bodyText()).toContain("https://buy.stripe.com/abc");
+    const stripeInput = document.getElementById("site-config-stripe.plan.pro-vip.paymentLink") as HTMLInputElement | null;
+    expect(stripeInput?.value).toBe("https://buy.stripe.com/abc");
     expect(bodyText()).not.toContain("Site name");
 
     await selectTab("API limits");
     expect(window.location.hash).toBe("#config/api-limits");
-    expect(bodyText()).toContain("10 / day");
-    expect(bodyText()).not.toContain("https://buy.stripe.com/abc");
+    expect(bodyText()).toContain("AI requests");
+    expect(document.getElementById("site-config-stripe.plan.pro-vip.paymentLink")).toBeNull();
   });
 
   it("reports a load failure", async () => {
-    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 })]);
+    adminRoutes([configRoute({ respond: { error: "Forbidden" }, status: 403 }), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/site");
     mount(<AdminDashboard />);
     await flush();
@@ -1158,7 +1200,7 @@ describe("AdminDashboard config section", () => {
   });
 
   it("hides Config from moderators, even by hash", async () => {
-    const { calls } = adminRoutes([configRoute()]);
+    const { calls } = adminRoutes([configRoute(), credsRoute()]);
     window.history.replaceState(null, "", "/admin#config/stripe");
     mount(<AdminDashboard isAdmin={false} />);
     await flush();

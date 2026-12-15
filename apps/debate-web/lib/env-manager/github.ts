@@ -170,11 +170,73 @@ export async function findDispatchedRun(creds: GithubCredentials, since: number)
 
 export const GITHUB_REQUIRED = [
   "Fine-grained token on the repository: Actions · Read and write (trigger and follow the deploy workflow)",
-  "Contents · Read (read wrangler.jsonc)",
+  "Contents · Read and write (read wrangler.jsonc; commit site-config source edits)",
   "Variables · Read and write (keep NEXT_PUBLIC_* build variables in step)",
   "Metadata · Read",
   "Classic token alternative: the `repo` scope",
 ] as const;
+
+function contentsPath(filePath: string): string {
+  return filePath.split("/").map(encodeURIComponent).join("/");
+}
+
+/** UTF-8 file text from the configured branch (Contents API). */
+export async function fetchRepoFile(creds: GithubCredentials, filePath: string): Promise<{ content: string; sha: string }> {
+  const res = await raw(
+    creds,
+    `${repoPath(creds)}/contents/${contentsPath(filePath)}?ref=${encodeURIComponent(creds.branch)}`,
+  );
+  if (!res.ok) return fail(creds, res);
+  const body = (await res.json()) as { content?: string; encoding?: string; sha?: string; message?: string };
+  if (!body.sha || typeof body.content !== "string") {
+    throw new GithubError(`GitHub did not return contents for ${filePath}.`, 422);
+  }
+  const text =
+    body.encoding === "base64"
+      ? new TextDecoder().decode(Uint8Array.from(atob(body.content.replace(/\n/g, "")), (c) => c.charCodeAt(0)))
+      : body.content;
+  return { content: text, sha: body.sha };
+}
+
+/**
+ * Create or update one file on the configured branch (one commit). Used by
+ * Admin → Config to overwrite TypeScript site-config sources.
+ */
+export async function commitRepoFile(
+  creds: GithubCredentials,
+  filePath: string,
+  content: string,
+  message: string,
+  previousSha?: string,
+): Promise<{ sha: string; url: string }> {
+  let sha = previousSha;
+  if (!sha) {
+    const existing = await fetchRepoFile(creds, filePath).catch((error) => {
+      if (error instanceof GithubError && error.status === 404) return null;
+      throw error;
+    });
+    sha = existing?.sha;
+  }
+  const encoded =
+    typeof btoa === "function"
+      ? btoa(Array.from(new TextEncoder().encode(content), (b) => String.fromCharCode(b)).join(""))
+      : Buffer.from(content, "utf8").toString("base64");
+  const res = await raw(creds, `${repoPath(creds)}/contents/${contentsPath(filePath)}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      message,
+      content: encoded,
+      branch: creds.branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) return fail(creds, res);
+  const body = (await res.json()) as { content?: { sha?: string; html_url?: string }; commit?: { sha?: string; html_url?: string } };
+  return {
+    sha: body.commit?.sha || body.content?.sha || "",
+    url: body.commit?.html_url || body.content?.html_url || "",
+  };
+}
 
 /** Validates the token against the repo, the workflow, the branch and wrangler.jsonc, without changing anything. */
 export async function testGithub(creds: GithubCredentials): Promise<ConnectionTest> {

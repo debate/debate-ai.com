@@ -13,14 +13,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import {
+  backfillToolRecordTitles,
   parseToolRecordSearchLimit,
   parseToolRecordSearchQuery,
   searchOwnToolRecords,
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
+  TOOL_RECORD_TITLE_BACKFILL_BATCH,
   toolRecordRowWords,
   toolRecordTitleWords,
 } from "@/lib/saved-data/saved-tool-record-search";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "@/lib/saved-data/saved-sql-tool-items";
+import { D1_MAX_BOUND_PARAMS } from "@/lib/database/bound-params";
+import { and, eq, isNull } from "drizzle-orm";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "user-1";
@@ -143,11 +147,35 @@ describe("tool data search past the newest records", () => {
       updatedAt: new Date(Date.UTC(2025, 0, 1)),
     });
     await db.insert(schema.savedToolRecords).values([team("Lincoln AB", "Lincoln AB · 4-2"), team("Garfield CD", null)]);
-    const found = await searchOwnToolRecords(db, "user-1", "4-2");
+    const found = await searchOwnToolRecords(db, "user-1", "lincoln 4-2");
     expect(found.map((i) => i.title)).toEqual(["Lincoln AB · 4-2"]);
-    // The untitled row (synced before the column) is still found by a word written in it.
-    expect((await searchOwnToolRecords(db, "user-1", "garfield 4-2")).map((i) => i.title)).toEqual([]);
     expect((await searchOwnToolRecords(db, "user-1", "garfield")).map((i) => i.title)).toEqual(["Garfield CD · 4-2"]);
+  });
+
+  it("titles untitled older rows as it searches, so a builder-only word then finds them", async () => {
+    const garfield = {
+      userId: "user-1",
+      collection: "opponentTeamProfiles",
+      clientId: "Garfield CD",
+      data: JSON.stringify({ teamId: "Garfield CD", record: { wins: 4, losses: 2 } }),
+      updatedAt: new Date(Date.UTC(2025, 0, 1)),
+    };
+    await db.insert(schema.savedToolRecords).values(garfield);
+    // The first search's backfill runs before its older read, so the oldest untitled row is found at once.
+    expect((await searchOwnToolRecords(db, "user-1", "garfield 4-2")).map((i) => i.title)).toEqual(["Garfield CD · 4-2"]);
+    const [row] = await db
+      .select({ title: schema.savedToolRecords.title, updatedAt: schema.savedToolRecords.updatedAt })
+      .from(schema.savedToolRecords)
+      .where(eq(schema.savedToolRecords.clientId, "Garfield CD"));
+    expect(row).toEqual({ title: "Garfield CD · 4-2", updatedAt: garfield.updatedAt });
+  });
+
+  it("still searches when the backfill fails", async () => {
+    const failing = new Proxy(db, {
+      get: (target, key, receiver) =>
+        key === "update" ? () => { throw new Error("write failed") } : Reflect.get(target, key, receiver),
+    });
+    expect((await searchOwnToolRecords(failing, "user-1", "biopower")).map((i) => i.title)).toEqual(["Biopower critique", "Biopower"]);
   });
 
   it("still checks a stored title against the record, so a stale title never shows a non-match", async () => {
@@ -165,6 +193,68 @@ describe("tool data search past the newest records", () => {
   it("finds nothing older when every word could come from a tool's label", async () => {
     // "profiles" narrows nothing in SQL, so only the newest scan is searched and the old judge profile is missed.
     expect(await searchOwnToolRecords(db, "user-1", "judge profiles")).toEqual([]);
+  });
+});
+
+describe("backfillToolRecordTitles", () => {
+  /** The caller's untitled rows' client ids, watch history and the uncatalogued row (never titled) left out. */
+  const untitled = async () =>
+    (await db.select({ clientId: schema.savedToolRecords.clientId }).from(schema.savedToolRecords).where(and(eq(schema.savedToolRecords.userId, "user-1"), isNull(schema.savedToolRecords.title))))
+      .map((row) => row.clientId)
+      .filter((id) => id !== "dQw4w9WgXcQ" && id !== "x")
+      .sort();
+
+  beforeEach(async () => {
+    db = drizzle(await freshSchemaClient(), { schema });
+    const now = new Date();
+    await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
+    await db.insert(schema.savedToolRecords).values([
+      { userId: "user-1", collection: "judgeProfiles", clientId: "Smith", data: JSON.stringify({ judgeId: "Smith", roundsJudged: 4 }), updatedAt: at(1) },
+      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Kept" }), title: "Kept as stored", updatedAt: at(0) },
+      { userId: "user-1", collection: "debateVideoWatchHistory", clientId: "dQw4w9WgXcQ", data: "{}", updatedAt: at(0) },
+      { userId: "user-1", collection: "notACatalogCollection", clientId: "x", data: "{}", updatedAt: at(0) },
+      { userId: "user-2", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ id: "w9", word: "Theirs" }), updatedAt: at(0) },
+    ]);
+  });
+
+  it("titles the caller's untitled listable rows and nothing else", async () => {
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(1);
+    const rows = await db.select({ userId: schema.savedToolRecords.userId, clientId: schema.savedToolRecords.clientId, title: schema.savedToolRecords.title }).from(schema.savedToolRecords);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { userId: "user-1", clientId: "Smith", title: "Smith · 4 rounds" },
+        { userId: "user-1", clientId: "w1", title: "Kept as stored" },
+        { userId: "user-1", clientId: "dQw4w9WgXcQ", title: null },
+        { userId: "user-1", clientId: "x", title: null },
+        { userId: "user-2", clientId: "w9", title: null },
+      ]),
+    );
+    // Rows that never get a title don't keep being picked.
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(0);
+  });
+
+  it("titles at most one batch per call, oldest first", async () => {
+    const words = Array.from({ length: TOOL_RECORD_TITLE_BACKFILL_BATCH + 5 }, (_, i) => ({
+      userId: "user-1",
+      collection: "spellcheckDictionary",
+      clientId: `b${i}`,
+      data: JSON.stringify({ id: `b${i}`, word: `word${i}` }),
+      updatedAt: new Date(Date.UTC(2025, 0, 1, 0, i)),
+    }));
+    await db.insert(schema.savedToolRecords).values(words);
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(TOOL_RECORD_TITLE_BACKFILL_BATCH);
+    // The five newest words and the (newer still) judge profile are what's left.
+    expect(await untitled()).toEqual(["Smith", "b30", "b31", "b32", "b33", "b34"]);
+    expect(await backfillToolRecordTitles(db, "user-1", 2)).toBe(2);
+    expect(await untitled()).toEqual(["Smith", "b32", "b33", "b34"]);
+    // A batch over the cap is held to it; this one is all that remains.
+    expect(await backfillToolRecordTitles(db, "user-1", 500)).toBe(4);
+    expect(await untitled()).toEqual([]);
+    expect(await backfillToolRecordTitles(db, "user-1", 0)).toBe(0);
+  });
+
+  it("fits one update inside D1's bound-parameter ceiling", () => {
+    expect(3 * TOOL_RECORD_TITLE_BACKFILL_BATCH + 1).toBeLessThanOrEqual(D1_MAX_BOUND_PARAMS);
   });
 });
 

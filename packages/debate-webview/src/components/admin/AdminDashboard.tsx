@@ -42,6 +42,7 @@ import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
 import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
 import { HsClassYearSyncPanel } from "./data/HsClassYearSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
+import { FirstRunSiteConfigGate } from "./config/FirstRunSiteConfigGate";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
 import { TableExportPanel } from "./data/TableExportPanel";
@@ -953,6 +954,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 px-4 py-10 lg:flex-row lg:gap-8">
+      {isAdmin && <FirstRunSiteConfigGate />}
       <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:self-start">
         {/* Narrow screens get a dropdown, as the settings sidebar does. */}
         <div className="lg:hidden">
