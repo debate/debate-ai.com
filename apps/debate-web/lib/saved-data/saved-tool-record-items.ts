@@ -156,6 +156,9 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Argument Library, Evidence Library and Contributions Feed, the note for Sprint Notes, the Sprint Whiteboard
  *   and the Prep Room checklist, and the task's argument for completed and pending research tasks.
  * - **Daily Best Card Announcements** `{ dayKey, contribution }` → "2026-12-06 · <argument or topic>".
+ * - **Contributor Award Announcements** `{ dayKey, awards: [{ label, contributorId }] }` →
+ *   "2026-12-06 · Best Evidence Finder: alice · +2 more": the day, its first award with a category and a
+ *   winner, and how many more such awards were announced that day (just the day when none is well-formed).
  * - **Flow Summaries** `{ roundId, summaries }` → "Round r-12 · Deterrence DA": the round as the Flow Summaries
  *   panel heads it, then the first non-heading row's argument (left out when every row is a heading or blank).
  */
@@ -254,6 +257,18 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
   }
   const id = clientId.trim();
   return clip(id ? `${label} · ${id}` : label);
+}
+
+/**
+ * The title a sync or restore stores in `saved_tool_records.title`: the
+ * record's {@link toolRecordItemTitle} when Settings lists the collection,
+ * else `null` (unlisted and unknown collections are never searched by title).
+ * Search rebuilds the title from the record when it shows a row, so this
+ * column only narrows the SQL read and never decides what a row is called.
+ */
+export function toolRecordStoredTitle(collection: string, rawData: string, clientId: string): string | null {
+  const meta = findListableToolCollection(collection);
+  return meta ? toolRecordItemTitle(meta.label, rawData, clientId, collection) : null;
 }
 
 /** A YouTube video id: what every video collection stores and `/videos/watch/<id>` resolves. */

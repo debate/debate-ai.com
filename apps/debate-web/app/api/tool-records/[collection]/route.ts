@@ -6,6 +6,8 @@ import { savedToolRecords } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { chunkStatements } from "@/lib/database/query-budget"
+import { ensureTableColumns } from "@/lib/database/ensure-columns"
+import { toolRecordStoredTitle } from "@/lib/saved-data/saved-tool-record-items"
 import {
   findToolRecordCollection,
   isSyncableToolRecord,
@@ -106,7 +108,7 @@ export const PUT = withRouteErrors(
 
     // Validate and serialize the whole batch before writing any of it, so a
     // single bad record can't leave half a store synced.
-    const values: { clientId: string; data: string }[] = []
+    const values: { clientId: string; data: string; title: string | null }[] = []
     const seen = new Set<string>()
     for (const record of records) {
       if (!isSyncableToolRecord(collection, record)) {
@@ -126,10 +128,12 @@ export const PUT = withRouteErrors(
       // batch's own rows collide with each other mid-write.
       if (seen.has(clientId)) continue
       seen.add(clientId)
-      values.push({ clientId, data })
+      values.push({ clientId, data, title: toolRecordStoredTitle(key, data, clientId) })
     }
 
     const db = await getDBFromContext()
+    // `title` is newer than the table; a database the migration hasn't reached gets it here.
+    await ensureTableColumns(db, savedToolRecords)
     if (collection.maxRecords !== undefined) {
       // A collection with a stated limit counts what the account already
       // holds plus what this push adds, so the cap holds however the client
@@ -151,13 +155,13 @@ export const PUT = withRouteErrors(
     // of D1's per-invocation queries (50 on the Free plan), so a store of a
     // hundred-odd records — a long-lived `docsChatTabs` list, say — failed
     // mid-loop with a bare 500. See `lib/database/query-budget.ts`.
-    const upserts = values.map(({ clientId, data }) =>
+    const upserts = values.map(({ clientId, data, title }) =>
       db
         .insert(savedToolRecords)
-        .values({ userId, collection: key, clientId, data, createdAt: now, updatedAt: now })
+        .values({ userId, collection: key, clientId, data, title, createdAt: now, updatedAt: now })
         .onConflictDoUpdate({
           target: [savedToolRecords.userId, savedToolRecords.collection, savedToolRecords.clientId],
-          set: { data, updatedAt: now },
+          set: { data, title, updatedAt: now },
         }),
     )
     for (const batch of chunkStatements(upserts)) await db.batch(batch)

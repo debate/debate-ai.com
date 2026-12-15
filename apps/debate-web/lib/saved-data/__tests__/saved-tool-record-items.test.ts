@@ -20,6 +20,7 @@ import {
   listOwnToolRecordItemsPage,
   toolRecordItemHref,
   toolRecordItemTitle,
+  toolRecordStoredTitle,
   UNLISTED_TOOL_COLLECTIONS,
   VIDEO_RECORD_COLLECTIONS,
   VIDEO_TITLED_COLLECTIONS,
@@ -36,6 +37,15 @@ async function freshDb() {
 }
 
 const NOW = new Date("2026-11-30T12:00:00.000Z");
+
+describe("toolRecordStoredTitle", () => {
+  it("is the listed title for a collection Settings lists, else null", () => {
+    expect(toolRecordStoredTitle("judgeProfiles", JSON.stringify({ judgeId: "Smith", roundsJudged: 4 }), "Smith")).toBe("Smith · 4 rounds");
+    expect(toolRecordStoredTitle("pinnedDebates", "not json", "r-1")).toBe("Pinned Debates · r-1");
+    expect(toolRecordStoredTitle("debateVideoWatchHistory", JSON.stringify({ title: "Lecture" }), "dQw4w9WgXcQ")).toBeNull();
+    expect(toolRecordStoredTitle("notACatalogCollection", "{}", "x")).toBeNull();
+  });
+});
 
 describe("toolRecordItemTitle", () => {
   it("reads the first title-like field a record holds", () => {
