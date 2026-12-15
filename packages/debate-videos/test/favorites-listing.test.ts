@@ -25,15 +25,23 @@ describe("isLecturesOnlyListing", () => {
     expect(isLecturesOnlyListing(undefined, "lectures", "all", "")).toBe(false);
   });
 
-  it("does not narrow a style, category or other view", () => {
+  it("does not narrow a style filter or a non-lectures view", () => {
     expect(isLecturesOnlyListing("pf", "lectures", "all", 2)).toBe(false);
-    expect(isLecturesOnlyListing("topic_lectures", "lectures", "topic_lectures", "")).toBe(false);
     expect(isLecturesOnlyListing("history", "history", "all", "")).toBe(false);
   });
 
-  it("keeps Mock Trial lectures lectures-only so style-10 rounds stay off that shelf", () => {
+  it("keeps skill lecture shelves lectures-only so leftover hybrid rounds stay off them", () => {
+    expect(isLecturesOnlyListing("topic_lectures", "lectures", "topic_lectures", "")).toBe(true);
+    expect(isLecturesOnlyListing("novice___introductory", "lectures", "novice___introductory", "")).toBe(
+      true,
+    );
     expect(isLecturesOnlyListing("mock_trial", "lectures", "mock_trial", "")).toBe(true);
     expect(isLecturesOnlyListing("mock_trial", "lectures", "all", 10)).toBe(false);
+  });
+
+  it("keeps dual-shelf format collections listing rounds beside lectures", () => {
+    expect(isLecturesOnlyListing("wsd", "lectures", "wsd", "")).toBe(false);
+    expect(isLecturesOnlyListing("parli", "lectures", "parli", "")).toBe(false);
   });
 });
 
