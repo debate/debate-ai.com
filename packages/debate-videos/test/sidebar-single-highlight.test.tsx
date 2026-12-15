@@ -27,6 +27,10 @@ vi.mock("next/image", () => ({
     createElement("img", { src: typeof src === "string" ? src : (src as { src: string }).src, alt }),
 }));
 
+vi.mock("@debate-ai/rankings/src/leaderboard/hooks/useSeasonRankingsSidebarCount", () => ({
+  useSeasonRankingsSidebarCount: () => undefined,
+}));
+
 const { VideoSidebarTree } = await import(
   "../src/components/navigation/sidebar-nav/VideoSidebarTree"
 );

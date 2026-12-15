@@ -7,24 +7,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { RANKING_DATASETS, loadRankingDataset, type RankingDataset } from "../../index"
-
-/**
- * Full-season datasets only: a scoped slice (LD's Sep–Oct topic) re-ranks the
- * same entries and would list every one of them twice on a profile.
- */
-const PROFILE_DATASET_IDS = RANKING_DATASETS.filter((d) => !d.scope).map((d) => d.id)
-
-/** Shared across mounts so moving between profiles never re-parses the CSVs. */
-let cached: Promise<RankingDataset[]> | null = null
-
-function loadAll(): Promise<RankingDataset[]> {
-  cached ??= Promise.all(PROFILE_DATASET_IDS.map((id) => loadRankingDataset(id))).catch((err) => {
-    cached = null
-    throw err
-  })
-  return cached
-}
+import type { RankingDataset } from "../../index"
+import { loadFullSeasonRankingDatasets } from "./fullSeasonRankingDatasets"
 
 /** Return value of {@link useAllRankingDatasets}. */
 export interface AllRankingDatasets {
@@ -49,7 +33,7 @@ export function useAllRankingDatasets(enabled = true): AllRankingDatasets {
     if (!enabled) return
     let cancelled = false
     setLoading(true)
-    loadAll()
+    loadFullSeasonRankingDatasets()
       .then((loaded) => {
         if (!cancelled) setDatasets(loaded)
       })
