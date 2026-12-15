@@ -4,7 +4,8 @@
  * API keys), then Interfaces (holding former General rows, Sound effects,
  * display prefs), Sound & speech and Privacy, then the editor's tabs under an
  * Editor heading (its own General rows as "Editor prefs"), and the old
- * `?category=my-school`, `?category=preferences` and `?category=general` links.
+ * `?category=my-school`, `?category=preferences` and `?category=general` links,
+ * and the `?category=coaching-styles` link saved coaching styles open.
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -39,7 +40,9 @@ for (const name of [
   "CoachingStylesSection",
   "SubscriptionSection",
 ]) {
-  vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} /> }))
+  // Coaching styles keeps its real block id, so `?category=coaching-styles` can scroll to it.
+  const id = name === "CoachingStylesSection" ? "coaching-styles" : undefined
+  vi.doMock(`../../../src/components/settings/sections/${name}`, () => ({ [name]: () => <div data-testid={name} id={id} /> }))
 }
 vi.doMock("../../../src/components/settings/sections/AccountSecuritySection", () => ({
   PasskeysSection: () => <div data-testid="PasskeysSection" />,
@@ -156,6 +159,23 @@ describe("EditorSettingsPanel", () => {
     expect(host.querySelector("#settings-my-team [data-testid='my-team']")).not.toBeNull()
     expect(host.querySelector("#settings-my-school [data-testid='my-school']")).not.toBeNull()
     expect(host.querySelector("[data-editor-category='general']")).toBeNull()
+  })
+
+  it("opens Debate Account scrolled to Coaching styles for ?category=coaching-styles", async () => {
+    vi.useFakeTimers()
+    search = "category=coaching-styles"
+    const scrolled: string[] = []
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      scrolled.push(this.id)
+    })
+    const host = await mount()
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Debate Account")
+    expect(host.querySelector("#coaching-styles[data-testid='CoachingStylesSection']")).not.toBeNull()
+    await act(async () => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(scrolled).toEqual(["coaching-styles"])
+    scroll.mockRestore()
   })
 
   it("shows sound effects in Interfaces without the removed per-tool storage list", async () => {

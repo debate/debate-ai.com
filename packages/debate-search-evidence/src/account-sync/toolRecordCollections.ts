@@ -591,6 +591,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     // (`@debate-ai/speech-writer`'s `state/coachPersonaPreferences.ts`), one
     // record per picker surface (AI Coach Mode, "Ask the coach", Practice vs
     // AI's judge feedback style), so the picker starts there on every device.
+    // Manage and Ctrl/Cmd-K open each record on Settings' Coaching styles
+    // block (`COACHING_STYLES_SETTINGS_HREF` in the web app's
+    // `saved-tool-record-items.ts`); this href stays the tool's storage home.
     label: "AI Coach Mode",
     href: "/research",
     section: "Coaching",

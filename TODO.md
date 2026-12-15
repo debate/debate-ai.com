@@ -1,27 +1,27 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, open a judge award on its debater's page)
+# Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #3033 (keep `updatePins` pins through the weekly dependency job) merged. This run takes the next small slice from
-the follow-ups: a judge award saved to the account opens the page it belongs to instead of the bare leaderboard.
+The pins fix (PR #3033) merged. This run takes the next unclaimed slice of "title the remaining untitled
+collections" (open PRs #3034–#3038 already hold judge-award links, card revisions, coaching styles, the flow edit
+log and quest streaks / challenge wins).
 
 ## In Progress
 
-- [ ] **Open a judge award on its debater's page from Settings → Saved data → Manage** (branch
-      `claude/gifted-babbage-gk1rfs`, PR #3034, started 2026-12-15)
-      - Goal: each synced `judgeAwards` record links to `/coaching/leaderboard/{debaterId}`, where
-        `JudgeAwardsSection` lists it, like the other per-record links in `LINKED_RECORD_COLLECTIONS`.
-      - Scope: a `judgeAwards` entry in `LINKED_RECORD_COLLECTIONS` (`apps/debate-web/lib/saved-data/
-        saved-tool-record-items.ts`); the debater id is trimmed, length/control-character checked and encoded;
-        dev-docs `app-schema.md`, the Judge Awards user doc and the catalog comment updated.
-      - Non-goals: anchoring/highlighting the award on that page; changing the catalog `href` fallback.
-      - [x] Acceptance: a well-formed `debaterId` opens its encoded leaderboard page; a blank, non-string,
-            overlong or control-character id, or unparseable data, opens the tool page; the row's client id
-            (the award id) is never used as the debater.
-      - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
+- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
+      started 2026-12-15)
+      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
+        snapshot of a topic is titled by the topic alone.
+      - Scope: a `topicCoverageSnapshots` builder in `RECORD_TITLE_BUILDERS` → "Nuclear deterrence · 2026-12-15 ·
+        14/20 covered · 3 thin · 3 missing" (the dashboard's snapshot row); `TOOL_RECORD_TITLE_VERSION` 6 → 7 so the
+        backfill rewrites stored titles; app-ui + app-schema docs.
+      - Non-goals: linking a snapshot to its topic on the dashboard; other collections.
+      - [x] Acceptance: needs a topic and a valid `createdAt` (else the generic `topic` field, then the id); the counts
+            are shown only when all four are whole numbers ≥ 0.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32451 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3034).
+      - [ ] PR review (PR #3039).
 
 ## Completed
 
@@ -57,10 +57,13 @@ the follow-ups: a judge award saved to the account opens the page it belongs to 
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020.)
-- **Outline the linked judge award on the debater's page** — Manage now opens `/coaching/leaderboard/{debaterId}`
-  for a judge award; an `?award=<id>` query that `JudgeAwardsSection` outlines and scrolls to (like
-  `?briefing=` on the Briefings tab) would point at the exact award. Deferred from the judge-award link slice.
+  title-version bump. (Judge Awards done in #3020; Topic Coverage this run.) Audited 2026-12-15, still falling
+  back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Debate Versus AI
+  (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
+  References without a `title` (their `citation` is never read).
+- **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
+  linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
 # Ideas for New Contributors
 
