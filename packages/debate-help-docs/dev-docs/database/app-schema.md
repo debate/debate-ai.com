@@ -152,16 +152,21 @@ JSON, falling back to `<tool label> · <client_id>`. The Ctrl/Cmd-K palette's
 **Tool data** group searches those titles across every listable collection at
 once (`GET /api/settings/saved-data/tools?q=`,
 `lib/saved-data/saved-tool-record-search.ts`: every word in the title or the
-tool's label, the newest 2000 rows scanned; when that leaves fewer than
-`limit` matches, a second read keeps older rows whose stored `title` holds
-each ASCII search word a tool label can't supply (`toolRecordTitleWords`) or,
-for rows with no stored title, whose `data` or `client_id` holds each such word
-JSON stores as typed, `toolRecordRowWords`). Before that second read, the
-search titles up to `TOOL_RECORD_TITLE_BACKFILL_BATCH` (30) of the caller's
-untitled rows in listable collections — or rows whose `title_version` is older
-than `TOOL_RECORD_TITLE_VERSION` — untitled first, then oldest first, in one
+tool's label). When the query has an ASCII word a tool label can't supply
+(`toolRecordTitleWords`), the search first titles up to
+`TOOL_RECORD_TITLE_BACKFILL_BATCH` (30) of the caller's untitled rows in
+listable collections — or rows whose `title_version` is older than
+`TOOL_RECORD_TITLE_VERSION` — untitled first, then oldest first, in one
 `UPDATE … SET title = CASE id …, title_version = <current>`
 (`backfillToolRecordTitles`; `updated_at` is left alone, a failure is ignored).
+If that pass read fewer rows than a batch and titled them all, no untitled or
+stale listable row is left, and the whole search is one read of the newest
+2000 rows whose `title` holds each of those words (`toolRecordTitledFilter`),
+re-matched in memory. Otherwise the newest 2000 rows are scanned; when that
+leaves fewer than `limit` matches, a second read keeps older rows whose stored
+`title` holds each of those words or, for rows with no stored title, whose
+`data` or `client_id` holds each such word JSON stores as typed
+(`toolRecordRowWords`).
 Bump `TOOL_RECORD_TITLE_VERSION` whenever a builder change would retitle an
 existing record. Collections whose records
 hold none of those fields, or only a `topic` every record shares, are titled by
@@ -747,7 +752,7 @@ _Drizzle export `savedToolRecords`, `schema.ts:1989`._
 | `collection` | text | no |  | Which tool the record belongs to; must be in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS`. |
 | `client_id` | text | no |  | The record's id on the client that created it; upserts are keyed on (user_id, client_id). |
 | `data` | text | no |  | The whole client record, JSON-encoded. Its fields belong to the feature that owns it. |
-| `title` | text | yes |  | The record's display title (`toolRecordStoredTitle`, the same text Manage and Tool data show), written on every sync and restore; `NULL` for collections Settings never lists and for rows synced before the column (`apps/debate-web/migrations/0013_saved_tool_records_title.sql`) until a Tool data search that reaches older rows backfills them, 30 per search, oldest first (`backfillToolRecordTitles`). Only narrows Tool data search's older-row read; titles are always rebuilt from `data` for display. |
+| `title` | text | yes |  | The record's display title (`toolRecordStoredTitle`, the same text Manage and Tool data show), written on every sync and restore; `NULL` for collections Settings never lists and for rows synced before the column (`apps/debate-web/migrations/0013_saved_tool_records_title.sql`) until a Tool data search backfills them, 30 per search, oldest first (`backfillToolRecordTitles`). Only narrows Tool data search's reads (the whole read once an account has no untitled or stale row); titles are always rebuilt from `data` for display. |
 | `title_version` | integer | yes |  | Which title builder wrote `title` (`TOOL_RECORD_TITLE_VERSION` in `lib/saved-data/saved-tool-record-items.ts`), written with it on every sync and restore; `NULL` on a titled row means version 1 (`apps/debate-web/migrations/0014_saved_tool_records_title_version.sql`). Bumping the constant after a title-builder change makes the same backfill rewrite older titles, untitled rows first, then oldest first. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
