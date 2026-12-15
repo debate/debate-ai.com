@@ -579,6 +579,15 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
 };
 
 /**
+ * Where a saved coaching style (`coachPersonaPreferences`, one record per AI
+ * coach picker) opens: Settings → Debate Account's Coaching styles block,
+ * which lists every picker's style with a picker to change it. The record has
+ * no page of its own, and its tool page (`/research`) mounts only some of the
+ * pickers.
+ */
+export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles";
+
+/**
  * Where one synced record opens from its Manage row: the record itself when
  * its collection has a page for one, else the tool's page (`toolHref`).
  *
@@ -609,6 +618,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
  * record's own `videoId`, falling back to the row's client id), and only a
  * well-formed YouTube id is linked, so a malformed record can't make a link
  * to somewhere else.
+ *
+ * A saved coaching style (`coachPersonaPreferences`) always opens Settings'
+ * Coaching styles block ({@link COACHING_STYLES_SETTINGS_HREF}).
  */
 export function toolRecordItemHref(collection: string, toolHref: string, rawData: string, clientId: string): string {
   const data = parseObject(rawData);
@@ -629,6 +641,7 @@ export function toolRecordItemHref(collection: string, toolHref: string, rawData
   if (collection === "pageFlowCharts") {
     return sameSitePath(data.pageKey) ?? sameSitePath(clientId) ?? toolHref;
   }
+  if (collection === "coachPersonaPreferences") return COACHING_STYLES_SETTINGS_HREF;
   const linked = Object.hasOwn(LINKED_RECORD_COLLECTIONS, collection) ? LINKED_RECORD_COLLECTIONS[collection] : undefined;
   return linked?.(data, clientId) ?? toolHref;
 }

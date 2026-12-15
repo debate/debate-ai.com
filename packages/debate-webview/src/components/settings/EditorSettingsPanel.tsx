@@ -67,6 +67,9 @@ const ACCOUNT_USER_SETTINGS_FIELDS = ["debateStyle"] as const
 const SOUND_SPEECH_TAB = "sound-speech"
 // Old General (`preferences`) opens Interfaces. My team / My school and MCP
 // fold into Debate Account (still reachable via their old `?category=` ids).
+// `coaching-styles` opens Debate Account at the Coaching styles block: Settings
+// → Saved data → Manage and Ctrl/Cmd-K link each saved coaching-style record
+// (`coachPersonaPreferences`) there.
 const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
   [PREFERENCES_TAB]: { tab: INTERFACES_TAB, anchor: "" },
   "my-team": { tab: "account", anchor: "settings-my-team" },
@@ -74,6 +77,7 @@ const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
   mcp: { tab: "account", anchor: "settings-api" },
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
+  "coaching-styles": { tab: "account", anchor: "coaching-styles" },
 }
 // The editor's own General category (workspace, word counts, backup, about
 // this install…), listed first under the Editor heading. Its id stays
