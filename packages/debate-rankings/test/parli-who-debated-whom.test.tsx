@@ -120,7 +120,8 @@ describe("ParliWhoDebatedWhom", () => {
     view = await mount(<ParliWhoDebatedWhom rankings={rankings} loadRounds={async () => rounds} />)
     await settle()
     const root = view.container
-    expect(root.querySelector("#h2h-network-title")?.textContent).toBe("Who debated whom")
+    expect(root.querySelector('[data-testid="h2h-network"]')).not.toBeNull()
+    expect(root.textContent).not.toContain("Who debated whom")
     expect(root.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
     expect(root.querySelector('[data-testid="parli-graph-note"]')?.textContent).toContain("only 1 of them have a known result")
     expect(root.querySelector("#parli-sheets-title")).toBeNull()
@@ -144,11 +145,12 @@ describe("ParliWhoDebatedWhom", () => {
     expect(card.querySelector("a[href*='tourn_id=39001&round_id=7003']")).not.toBeNull()
   })
 
-  it("shows the empty state under the original title when no pair met", async () => {
+  it("shows the empty state when no pair met", async () => {
     view = await mount(<ParliWhoDebatedWhom rankings={{ ...rankings, teams: rankings.teams.slice(1) }} loadRounds={async () => rounds} />)
     await settle()
     expect(view.container.querySelector("svg[role=img]")).toBeNull()
-    expect(view.container.querySelector("#h2h-network-title")?.textContent).toBe("Who debated whom")
+    expect(view.container.querySelector('[data-testid="h2h-network"]')).not.toBeNull()
+    expect(view.container.textContent).not.toContain("Who debated whom")
     expect(view.container.querySelector("#parli-sheets-title")).toBeNull()
     expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds")
   })
