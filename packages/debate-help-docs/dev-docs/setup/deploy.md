@@ -17,18 +17,29 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
 `wrangler.jsonc`. D1, KV and R2 are simulated on disk under `apps/debate-web/.wrangler/state`
 (gitignored). Nothing reaches your Cloudflare account.
 
-1. **Fetch the rankings data submodule and install** (once per clone):
+1. **Fetch git submodules and install** (once per clone):
 
    ```bash
-   git submodule update --init   # packages/debate-rankings-sync-data
+   git submodule update --init   # packages/debate-rankings-sync-data (+ optional sync clones)
    bun install
    ```
 
-   `packages/debate-rankings-sync-data` is a git submodule (see `.gitmodules`) holding the
-   ranking CSVs and config JSON that `@debate-ai/rankings` imports. A plain `git clone` leaves
-   it empty, and then `bun run typecheck` fails on missing `debate-rankings-sync-data/config/*.json`
-   imports and `bun run test` fails a few hundred files that resolve `@debate-ai/rankings`.
-   Clone with `git clone --recurse-submodules` to skip this step.
+   `.gitmodules` lists three checkouts under `packages/`:
+
+   - `packages/debate-rankings-sync-data` — ranking CSVs/config that `@debate-ai/rankings`
+     imports (**required** for `bun run typecheck` / a full test run).
+   - `packages/debate-editor-cardmirror` — optional clone of [debate/debate-editor](https://github.com/debate/debate-editor)
+     for pulling CardMirror / Debate Editor upstream (runtime still uses
+     `packages/debate-editor/vendor/cardmirror`).
+   - `packages/debate-tournaments-tabroom` — optional clone of
+     [debate/debate-tournaments](https://github.com/debate/debate-tournaments) for Tabroom
+     upstream sync (runtime uses `packages/debate-tabroom/src`).
+
+   A plain `git clone` leaves them empty; without rankings, `bun run typecheck` fails on
+   missing `debate-rankings-sync-data/config/*.json` and `bun run test` fails a few hundred
+   files that resolve `@debate-ai/rankings`. Clone with `git clone --recurse-submodules` to
+   skip this step. Later, `bun run up` (`.github/scripts/update-submodules.sh`) fetches each
+   submodule's tracked branch tip so you can bump pins and re-run the package sync scripts.
 
 2. **Create the local database schema** (once, and again after schema changes; see
    [Create the schema](#create-the-schema)):

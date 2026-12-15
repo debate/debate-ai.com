@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Pulls upstream Tabroom (github.com/debate/debate-tournaments) into
- * `packages/debate-tournaments-tabroom/` (a local clone, not a git submodule)
- * and copies the reachable parts into `packages/debate-tabroom/src/` (see
- * `upstream.json` `vendorDir`), with this package's modifications re-applied
- * on top.
+ * `packages/debate-tournaments-tabroom/` (git submodule; also cloned on demand
+ * when missing) and copies the reachable parts into `packages/debate-tabroom/src/`
+ * (see `upstream.json` `vendorDir`), with this package's modifications
+ * re-applied on top.
  *
  * Runtime and CI import `@debate-ai/tabroom` (committed under
- * `packages/debate-tabroom/src/`). The local upstream clone is optional and
- * created on demand when you run this script.
+ * `packages/debate-tabroom/src/`). Prefer `bun run up` to advance the submodule
+ * pin, or let this script clone the path when it is missing.
  *
  *   node scripts/sync-upstream.mjs              # re-vendor the pinned commit
  *   node scripts/sync-upstream.mjs --latest     # move the pin to upstream's branch head
@@ -74,7 +74,7 @@ const gitRaw = (...args) => execFileSync("git", ["-C", UPSTREAM, ...args], { enc
 const git = (...args) => gitRaw(...args).trim();
 const log = (msg) => console.log(`[sync-upstream] ${msg}`);
 
-// ── 1. local upstream clone (not a git submodule — CI must not require it) ─────
+// ── 1. local upstream clone (submodule or on-demand; CI uses vendored tabroom) ─
 function ensureUpstreamCheckout() {
   const source = option("--source") ? resolve(option("--source")) : config.repository;
   if (!existsSync(join(UPSTREAM, ".git"))) {

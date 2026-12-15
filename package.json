@@ -10,10 +10,11 @@
     "packages/*",
     "!packages/debate-rankings-sync-data",
     "!packages/debate-tournaments-tabroom",
+    "!packages/debate-editor-cardmirror",
     "apps/*"
   ],
   "scripts": {
-    "up": "git submodule update --remote --recursive",
+    "up": "bash .github/scripts/update-submodules.sh",
     "merge": "bash .github/scripts/merge.sh",
     "dev": "turbo dev",
     "build": "turbo build --filter=@debate-ai/web",

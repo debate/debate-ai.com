@@ -37,7 +37,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: false
+
+      - name: Init rankings submodule
+        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
 
       - name: Resolve package directory
         id: pkg

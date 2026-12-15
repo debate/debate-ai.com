@@ -276,11 +276,11 @@ node scripts/sync-upstream.mjs --seed && bun run test   # + every route on upstr
 
 What `scripts/sync-upstream.mjs` does:
 
-1. Clones (or fetches) upstream into the local
-   `packages/debate-tournaments-tabroom/` directory (gitignored; not a
-   submodule — CI and runtime never need it) and checks out the commit pinned
-   in `upstream.json` (or `--latest` / `--ref <sha>`; `--source <path>` uses a
-   local clone).
+1. Uses the `packages/debate-tournaments-tabroom/` git submodule (or clones it
+   on demand when missing — CI and runtime never need it) and checks out the
+   commit pinned in `upstream.json` (or `--latest` / `--ref <sha>`;
+   `--source <path>` uses a local clone). Advance the submodule with
+   `bun run up` from the repo root.
 2. Applies `patches/*.patch` with `git apply --3way`: small line fixes to
    upstream files. If upstream touched the same lines, the conflict is left in
    the clone; resolve it and run `--save-patch`, then sync again.
@@ -303,13 +303,14 @@ What `scripts/sync-upstream.mjs` does:
    (`scripts/lib/schema-doc.mjs`), and `--seed` nulls the sentinels,
    credentials and personal contact details in the sample data.
 
-**The local clone vs `packages/debate-tabroom/src/`.** Sync patches a disposable clone of
-upstream ([debate/debate-tournaments](https://github.com/debate/debate-tournaments))
+**The submodule vs `packages/debate-tabroom/src/`.** Sync patches the upstream
+checkout ([debate/debate-tournaments](https://github.com/debate/debate-tournaments))
 under `packages/debate-tournaments-tabroom/`. Upstream's files import `express` and
 `@tabroom/types` and pull in Node-only modules, so the app imports
 `packages/debate-tabroom/src/`: the generated copy of just the reachable files, with
 those imports rewritten to the in-package shims. Commit `upstream.json` and
-`packages/debate-tabroom/src/` after a sync — not the local clone.
+`packages/debate-tabroom/src/` after a sync — the submodule gitlink only when you
+intentionally bump the pin.
 
 **Tournament admin.** Besides the public `/rest` and `/pages` trees, the handler
 mounts upstream's tournament-admin routers at

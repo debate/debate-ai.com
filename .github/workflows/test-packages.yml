@@ -17,7 +17,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          submodules: true
+          # Rankings is required for typecheck/tests. Editor + Tabroom sync
+          # clones in .gitmodules are optional (bun run up); do not fetch them.
+          submodules: false
+
+      - name: Init rankings submodule
+        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -31,7 +36,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       # debate-editor tracks only its patch and overlay; its src/ is assembled
-      # from the submodule by its postinstall, which --ignore-scripts skips.
+      # from vendored CardMirror by its postinstall, which --ignore-scripts skips.
       - name: Assemble debate-editor's sources
         working-directory: .
         run: node packages/debate-editor/scripts/sync-upstream.mjs

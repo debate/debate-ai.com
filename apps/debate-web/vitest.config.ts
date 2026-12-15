@@ -30,6 +30,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
  */
 const EXCLUDED_PACKAGE_DIRS = new Set([
   "debate-rankings-sync-data",
+  "debate-editor-cardmirror",
   "debate-tournaments-tabroom",
 ]);
 const measuredPackageSources = readdirSync(path.join(repoRoot, "packages"), { withFileTypes: true })
@@ -46,7 +47,9 @@ export default defineConfig({
     projects: [
       "packages/*",
       "!packages/README.md",
-      // Optional local clone of upstream Tabroom used only by sync-upstream.mjs.
+      // Git submodules / optional upstream sync clones (own toolchains; not ours to test).
+      "!packages/debate-rankings-sync-data",
+      "!packages/debate-editor-cardmirror",
       "!packages/debate-tournaments-tabroom",
       // The browser extension carries its own config (jsdom, its own `@`
       // alias), so it's registered by path and runs under that config.
