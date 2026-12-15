@@ -8,6 +8,19 @@ log and quest streaks / challenge wins).
 
 ## In Progress
 
+- [ ] **Open a judge award on its debater's page from Settings → Saved data → Manage** (branch
+      `claude/gifted-babbage-gk1rfs`, PR #3034, started 2026-12-15)
+      - Scope: a `judgeAwards` entry in `LINKED_RECORD_COLLECTIONS` → `/coaching/leaderboard/<debaterId>`
+        (trimmed, length/control-character checked, encoded); blank or malformed ids keep the tool page.
+      - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
+      - [x] Verification: `bun run typecheck`, `bun run coverage`, `bun run build` all exit 0.
+      - [x] Restored `contributorProfilePath` and the dev-docs paragraph dropped by the master merge (`add1ad6`).
+      - [x] Fixed master's red `saved-tool-record-items.test.ts`: the `dailyMissionResults` / `challengeWinEvents`
+            title builders from `b95ac1a` (PR #3036) were lost when it merged alongside Topic Coverage (both used
+            title version 7). Restored them, their docs, and bumped `TOOL_RECORD_TITLE_VERSION` to 8 so rows already
+            stored at 7 get the new titles.
+      - [ ] PR review (PR #3034).
+
 - [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
       started 2026-12-15)
       - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
@@ -62,8 +75,9 @@ log and quest streaks / challenge wins).
   (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
   References without a `title` (their `citation` is never read).
-- **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
-  linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
+- **Outline the linked judge award on the debater's page** — once PR #3034 lands, Manage opens
+  `/coaching/leaderboard/{debaterId}` for a judge award; an `?award=<id>` query that `JudgeAwardsSection` outlines
+  and scrolls to (like `?briefing=` on the Briefings tab) would point at the exact award.
 
 # Ideas for New Contributors
 
