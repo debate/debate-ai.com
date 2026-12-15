@@ -43,7 +43,7 @@
  * @module leaderboard/profile/hsAllTimeTeams
  */
 
-import type { CollegeParticipant } from "../../sync/college-participants"
+import { collegeResultsSchoolDisplay, type CollegeParticipant } from "../../sync/college-participants"
 import { BARKLEY_RESULTS, type BarkleyResult } from "../../sync/barkley-champions"
 import { CAL_RESULTS, type CalResult } from "../../sync/berkeley-champions"
 import { GLENBROOKS_RESULTS, type GlenbrooksResult } from "../../sync/glenbrooks-champions"
@@ -310,12 +310,14 @@ export function collegeLookupFromNdt(table: Pick<NdtAllSeasonsTable, "debaters">
 /**
  * A lookup of the college debaters College Debate Results lists, by name. A
  * name matches on {@link sameHsDebater} (same surname, given names that
- * agree) and counts only when the college debater's first season ended after
- * the high school debater's last nationals and within
- * {@link HS_COLLEGE_MAX_GAP_YEARS} of it, their record spans at most
- * {@link HS_COLLEGE_MAX_CAREER_YEARS} years, and exactly one such college debater
- * has the name; two same-named candidates are left uncredited, since they
- * can't be told apart.
+ * agree) and counts only when the college debater's first season ended in or
+ * after the high school debater's last nationals and within
+ * {@link HS_COLLEGE_MAX_GAP_YEARS} of it (same calendar year is allowed —
+ * College Debate Results years are season-end years, so a spring nationals
+ * year can equal the first college season's end year, e.g. Gulakov at Texas),
+ * their record spans at most {@link HS_COLLEGE_MAX_CAREER_YEARS} years, and
+ * exactly one such college debater has the name; two same-named candidates
+ * are left uncredited, since they can't be told apart.
  */
 export function participationLookupFromResults(participants: readonly CollegeParticipant[]): HsParticipationLookup {
   const bySurname = new Map<string, CollegeParticipant[]>()
@@ -328,7 +330,7 @@ export function participationLookupFromResults(participants: readonly CollegePar
     const matches = (bySurname.get(nameKey(lastWord(name))) ?? []).filter(
       (p) =>
         sameHsDebater(name, p.name) &&
-        p.firstYear > lastYear &&
+        p.firstYear >= lastYear &&
         p.firstYear <= lastYear + HS_COLLEGE_MAX_GAP_YEARS &&
         p.lastYear - p.firstYear <= HS_COLLEGE_MAX_CAREER_YEARS,
     )
@@ -497,7 +499,7 @@ export function buildHsAllTimeTeams(input: HsAllTimeSources = {}): Record<HsAllT
               if (!listed) return null
               return {
                 debater,
-                school: listed.school,
+                school: collegeResultsSchoolDisplay(listed.school),
                 collegePoints: 0,
                 participationPoints: HS_ALL_TIME_PARTICIPATION_POINTS,
                 participation: "results",
