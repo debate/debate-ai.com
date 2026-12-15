@@ -1,33 +1,38 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, title Card Score History records)
+# Account data & tool integration (scheduled run, 2026-12-15, title Judge Awards records)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every Card Score History record
-(`cardScoreHistory`, one scoring of a contributor's card) "Card Score History · <id>", since a
-`CardScoreHistoryEntry` has no title field. This run gives that collection its own title builder (Known gap "a
-collection whose records have no title field and no builder" in `dev-docs/database/app-schema.md`).
-(Tracker sync: #3015 merged.)
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled every judge-given award
+(`judgeAwards`) by its judge's name alone (the generic `judgeName` field), so every award one judge gave read
+the same. This run gives that collection its own title builder — the next slice of the "Title the remaining
+untitled collections" follow-up. (Tracker sync: #3017 merged.)
 
 ## In Progress
 
-- [ ] **Title Card Score History records by contributor, card, score and day** (branch `claude/gifted-babbage-1lvz5c`, PR #3017, started 2026-12-15)
-      - Goal: "alice · card-12 · 72/100 · 2026-12-15" (the Card Scoring trend's own point label and caption)
-        instead of "Card Score History · csh-1", so "alice" or "card-12" in Ctrl/Cmd-K finds each scoring.
-      - Scope: `RECORD_TITLE_BUILDERS.cardScoreHistory` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`;
-        day is the UTC calendar day of the ISO `scoredAt`; `TOOL_RECORD_TITLE_VERSION` 4 → 5 so stored titles are
+- [ ] **Title Judge Awards records by award, debater, judge, tournament and day** (branch `claude/gifted-babbage-izf0lk`, started 2026-12-15)
+      - Goal: "Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15" (what the debater's page shows under
+        each award) instead of "Jane Doe", so "best speaker glenbrooks" in Ctrl/Cmd-K finds it.
+      - Scope: `RECORD_TITLE_BUILDERS.judgeAwards` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`,
+        reading the award title from `JUDGE_AWARD_BY_KIND` (`@debate-ai/community`'s `lib/judge-awards`); day is the
+        UTC calendar day of the Unix-ms `awardedAt`; `TOOL_RECORD_TITLE_VERSION` 5 → 6 so stored titles are
         rewritten by the search backfill.
-      - Non-goals: a link that opens one scoring (Card Scoring has no per-entry URL); titles for judge awards and
-        other untitled collections.
-      - [x] Acceptance: a blank `cardId` falls through to `<label> · <id>`; a blank contributor, a score that isn't
-            a finite number in 0–100, and an unreadable or out-of-range `scoredAt` are left out.
+      - Non-goals: opening the debater's `/coaching/leaderboard/{id}` page from the record; other untitled collections.
+      - [x] Acceptance: an unknown `kind` falls through to the generic fields, then `<label> · <id>`; a blank
+            debater, judge or tournament and an unreadable `awardedAt` are left out.
       - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
-      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 5).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32430 passed,
-            1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3017).
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 6).
+      - [x] Verification (this change): focused test 54/54; `apps/debate-web` `bun run typecheck` exit 0;
+            `bun run typecheck --continue` 33/36 (only `@debate-ai/api-client` fails); `bun run coverage` 2506 files /
+            32424 passed, only `@debate-ai/api-client`'s `generate.test.ts` and `mcp-tools.test.ts` fail.
+      - [ ] **Blocked:** master is red since 0305190 ("chore(deps): update Bun dependencies"): it set
+            `@hey-api/openapi-ts` to `0.99.0` (its own test expects a TS-7-compatible `0.0.0-next-*` pin) under
+            TypeScript 7, so `@debate-ai/api-client#generate` crashes (`reading 'AnyKeyword'`) and `bun run build`,
+            typecheck and coverage fail on master too. PR waits until that is fixed.
+      - [ ] Open PR and review.
 
 ## Completed
 
+- [x] **Title Card Score History records by contributor, card, score and day** (PR #3017, merged 2026-12-15)
 - [x] **Title Review Queue records by card, status, author and comment count** (PR #3015, merged 2026-12-15)
 - [x] **Title pasted-speech verdicts by judge, day and speech count** (PR #3014, merged 2026-12-15)
 - [x] **Title logged judge, opponent and own rounds by the round** (PR #3013, merged 2026-12-15)
@@ -52,10 +57,16 @@ collection whose records have no title field and no builder" in `dev-docs/databa
 
 ## Follow-ups (Ideas)
 
+- **Fix master: restore a TypeScript-7-compatible `@hey-api/openapi-ts` pin** in `packages/debate-api-client`
+  (regressed by 0305190; `test/generate.test.ts` expects `0.0.0-next-*`). Dependency choice — needs the owner.
+
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
-  `<label> · <id>` (e.g. judge awards) and give the next one a builder; same pattern, another title-version bump.
+  `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
+  title-version bump. (Judge Awards taken this run.)
+- **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
+  linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
 # Ideas for New Contributors
 
