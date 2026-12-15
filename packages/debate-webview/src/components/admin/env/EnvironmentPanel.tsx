@@ -7,10 +7,10 @@ import { CredentialsSection } from "./CredentialsSection";
 import { VariablesSection } from "./VariablesSection";
 
 /**
- * Admin → Config → Environment: connect a Cloudflare API token and a GitHub token, edit
- * the Worker's variables and secrets with a reviewed diff, and rebuild so the
- * change ships (`/api/admin/env/*`). Tokens and secret values never come back
- * from the server.
+ * Admin → Config → Environment: edit the Worker's variables and secrets with a
+ * reviewed diff, connect Cloudflare / GitHub deploy credentials below that
+ * list, and rebuild so the change ships (`/api/admin/env/*`). Tokens and
+ * secret values never come back from the server.
  */
 export function EnvironmentPanel() {
   const [status, setStatus] = useState<EnvStatus | null>(null);
@@ -32,13 +32,27 @@ export function EnvironmentPanel() {
 
   return (
     <>
-      <CredentialsSection status={status} onStatus={setStatus} />
       <VariablesSection
         enabled={status.cloudflare.set && Boolean(status.cloudflare.accountId)}
         canRebuild={status.github.set}
         onRebuild={setRebuild}
       />
-      <BuildSection canRebuild={status.github.set} result={rebuild} onResult={setRebuild} />
+      <CredentialsSection
+        status={status}
+        onStatus={(next) => {
+          setStatus(next);
+          refreshAudit();
+        }}
+      />
+      <BuildSection
+        canRebuild={status.github.set}
+        result={rebuild}
+        onResult={(next) => {
+          setRebuild(next);
+          refreshAudit();
+        }}
+      />
+      <AuditSection refreshKey={auditKey} />
     </>
   );
 }

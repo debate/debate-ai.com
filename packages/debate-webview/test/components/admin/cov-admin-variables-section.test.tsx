@@ -67,7 +67,7 @@ describe("VariablesSection loading", () => {
     const { calls } = mockFetch([{ match: "/api/admin/env/vars", respond: VARS }]);
     const view = mount(<VariablesSection enabled={false} canRebuild onRebuild={vi.fn()} />);
     await flush();
-    expect(bodyText()).toContain("Save the Cloudflare token and account ID above");
+    expect(bodyText()).toContain("Save the Cloudflare token and account ID below");
     expect(calls).toHaveLength(0);
     view.rerender(<VariablesSection enabled canRebuild onRebuild={vi.fn()} />);
     await flush();
