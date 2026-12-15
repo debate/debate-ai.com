@@ -156,6 +156,9 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Argument Library, Evidence Library and Contributions Feed, the note for Sprint Notes, the Sprint Whiteboard
  *   and the Prep Room checklist, and the task's argument for completed and pending research tasks.
  * - **Daily Best Card Announcements** `{ dayKey, contribution }` → "2026-12-06 · <argument or topic>".
+ * - **Contributor Award Announcements** `{ dayKey, awards: [{ label, contributorId }] }` →
+ *   "2026-12-06 · Best Evidence Finder: alice · +2 more": the day, its first award with a category and a
+ *   winner, and how many more such awards were announced that day (just the day when none is well-formed).
  * - **Flow Summaries** `{ roundId, summaries }` → "Round r-12 · Deterrence DA": the round as the Flow Summaries
  *   panel heads it, then the first non-heading row's argument (left out when every row is a heading or blank).
  */
