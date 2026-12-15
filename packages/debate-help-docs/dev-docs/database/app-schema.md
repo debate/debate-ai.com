@@ -156,7 +156,11 @@ tool's label, the newest 2000 rows scanned; when that leaves fewer than
 `limit` matches, a second read keeps older rows whose stored `title` holds
 each ASCII search word a tool label can't supply (`toolRecordTitleWords`) or,
 for rows with no stored title, whose `data` or `client_id` holds each such word
-JSON stores as typed, `toolRecordRowWords`). Collections whose records
+JSON stores as typed, `toolRecordRowWords`). Before that second read, the
+search titles up to `TOOL_RECORD_TITLE_BACKFILL_BATCH` (30) of the caller's
+untitled rows in listable collections, oldest first, in one `UPDATE … SET
+title = CASE id …` (`backfillToolRecordTitles`; `updated_at` is left alone, a
+failure is ignored). Collections whose records
 hold none of those fields, or only a `topic` every record shares, are titled by
 their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
@@ -740,7 +744,7 @@ _Drizzle export `savedToolRecords`, `schema.ts:1989`._
 | `collection` | text | no |  | Which tool the record belongs to; must be in `debate-search-evidence`'s `TOOL_RECORD_COLLECTIONS`. |
 | `client_id` | text | no |  | The record's id on the client that created it; upserts are keyed on (user_id, client_id). |
 | `data` | text | no |  | The whole client record, JSON-encoded. Its fields belong to the feature that owns it. |
-| `title` | text | yes |  | The record's display title (`toolRecordStoredTitle`, the same text Manage and Tool data show), written on every sync and restore; `NULL` for collections Settings never lists and for rows synced before the column (`apps/debate-web/migrations/0013_saved_tool_records_title.sql`). Only narrows Tool data search's older-row read; titles are always rebuilt from `data` for display. |
+| `title` | text | yes |  | The record's display title (`toolRecordStoredTitle`, the same text Manage and Tool data show), written on every sync and restore; `NULL` for collections Settings never lists and for rows synced before the column (`apps/debate-web/migrations/0013_saved_tool_records_title.sql`) until a Tool data search that reaches older rows backfills them, 30 per search, oldest first (`backfillToolRecordTitles`). Only narrows Tool data search's older-row read; titles are always rebuilt from `data` for display. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
