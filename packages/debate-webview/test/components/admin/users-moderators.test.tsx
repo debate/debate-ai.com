@@ -94,7 +94,8 @@ describe("UsersTable", () => {
 
     expect(calls[0].url).toBe("/api/admin/users?page=1&limit=25&sort=joined&dir=desc");
     const text = bodyText();
-    expect(text).toContain((1234).toLocaleString());
+    // Site-wide totals live in UsageSummaryTiles above this table, not inside it.
+    expect(text).not.toContain((1234).toLocaleString());
     expect(text).toContain("7 matching");
     expect(text).toContain("anon");
     expect(text).toContain("unverified");

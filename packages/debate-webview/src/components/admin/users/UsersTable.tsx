@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../ui/primitives/card";
+import { USAGE_SUMMARY_COLUMNS } from "./usage-summary";
 
 interface UserRow {
   id: string;
@@ -56,26 +57,10 @@ interface UsersResponse {
 /**
  * The usage counters, in table order. `key` matches both the API response
  * field and the `sort` parameter it accepts, so a header click maps straight
- * onto a server-side ORDER BY.
+ * onto a server-side ORDER BY. Labels live in {@link USAGE_SUMMARY_COLUMNS}
+ * so Overview / the Users page strip stay in sync.
  */
-const USAGE_COLUMNS = [
-  { key: "videosWatched", label: "Videos", hint: "Videos watched" },
-  { key: "docs", label: "Docs", hint: "REASON editor documents" },
-  { key: "flows", label: "Flows", hint: "Saved flows" },
-  { key: "rounds", label: "Rounds", hint: "Saved rounds" },
-  { key: "wordCountRounds", label: "Words", hint: "Saved word-count rounds" },
-  { key: "judgeDecisions", label: "Judging", hint: "Saved judge decisions" },
-  { key: "speeches", label: "Speeches", hint: "Speech documents sent" },
-  { key: "practiceRounds", label: "vs AI", hint: "Practice-vs-AI rounds" },
-  { key: "drills", label: "Drills", hint: "Saved drill sets" },
-] as const;
-
-const SUMMARY_TILES = [
-  { key: "users", label: "Users" },
-  { key: "sessions", label: "Sessions" },
-  { key: "activity", label: "Saved items" },
-  ...USAGE_COLUMNS.map(({ key, label }) => ({ key, label })),
-] as const;
+const USAGE_COLUMNS = USAGE_SUMMARY_COLUMNS;
 
 const PAGE_SIZE = 25;
 
@@ -256,22 +241,10 @@ export function UsersTable() {
         <CardDescription>
           Every account with what it has actually saved — documents, flows, rounds, judging,
           speeches, practice rounds, drills and videos watched. Click a column to sort by it across all users.
+          Site-wide totals live in the strip above this table.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {data && (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-11">
-            {SUMMARY_TILES.map((tile) => (
-              <div key={tile.key} className="rounded-lg border px-2 py-2 text-center">
-                <div className="text-lg font-semibold tabular-nums">
-                  {(data.totals[tile.key] ?? 0).toLocaleString()}
-                </div>
-                <div className="text-muted-foreground text-xs">{tile.label}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
         <div className="flex flex-wrap items-center gap-3">
           <Input
             value={search}
