@@ -9,7 +9,7 @@ tool's page" in `dev-docs/database/app-schema.md`). (Tracker sync: #3011 merged.
 
 ## In Progress
 
-- [ ] **Open four more saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-91mj8l`, started 2026-12-15)
+- [ ] **Open four more saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-91mj8l`, PR #3012, started 2026-12-15)
       - Goal: an "Ask the coach" turn, an AI Coach session version, a sprint whiteboard note or a pending task
         verification opens the tab that shows it, not Topic Coverage.
       - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` —
@@ -28,7 +28,7 @@ tool's page" in `dev-docs/database/app-schema.md`). (Tracker sync: #3011 merged.
       - [x] Verification: `bun run build` exit 0 (4/4). `bun run coverage` run 1: one failure from this change
             (`tool-record-catalog.test.ts` pinned the old `/research` href) — fixed. Run 2: 32423 passed, 1 failure in
             unrelated `docs-voice-reader.test.tsx` (timing under full-suite load; passed in run 1 and 3/3 alone).
-      - [ ] PR review.
+      - [ ] PR review (PR #3012).
 
 ## Completed
 
