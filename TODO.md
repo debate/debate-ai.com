@@ -19,7 +19,8 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
             an untouched manifest is left byte-for-byte; a malformed `updatePins` or a pin on an undeclared
             dependency fails loudly / warns.
       - [x] Tests: `apps/debate-web/lib/__tests__/dependency-pins.test.ts` (18 tests, incl. the real api-client pins).
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
+            32450 tests passed); `bun run build` exit 0 (4/4).
       - [ ] PR review.
 
 ## Completed
