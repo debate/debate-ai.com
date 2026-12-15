@@ -13,18 +13,12 @@ import {
 } from "../../../../src/components/layout/homepage-header/homepage-nav"
 
 describe("homepage-nav", () => {
-  it("lists Explore, Pricing, and About in that order", () => {
+  it("lists Explore and About in that order without Pricing", () => {
     expect(HOMEPAGE_BAR.map((item) => item.label)).toEqual([
       "Explore",
-      "Pricing",
       "About",
     ])
-  })
-
-  it("gives Pricing no dropdown links", () => {
-    const pricing = HOMEPAGE_BAR.find((item) => item.id === "pricing")
-    expect(pricing?.variant).toBe("none")
-    expect(pricing?.links).toBeUndefined()
+    expect(HOMEPAGE_BAR.find((item) => item.id === "pricing")).toBeUndefined()
   })
 
   it("builds Debate / Research / Learn categories matching footer and sidebar", () => {

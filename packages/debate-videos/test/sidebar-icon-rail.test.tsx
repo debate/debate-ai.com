@@ -29,6 +29,20 @@ vi.mock("next/link", () => ({
     createElement("a", { href, className, ...rest }, children),
 }));
 
+vi.mock("next/image", () => ({
+  default: ({
+    alt = "",
+    ...rest
+  }: {
+    alt?: string;
+    src?: unknown;
+    width?: number;
+    height?: number;
+    className?: string;
+    unoptimized?: boolean;
+  }) => createElement("img", { alt, ...rest }),
+}));
+
 vi.mock("../src/hooks/useVideoFeed", () => ({
   useVideoMeta: () => ({
     meta: null,
@@ -106,11 +120,47 @@ describe("SidebarIconRail", () => {
       const link = appLink(container, app.title);
       expect(link.getAttribute("href")).toBe(app.href);
       expect(link.hasAttribute("data-rail-squircle")).toBe(true);
-      expect(link.className).toMatch(/rounded-2xl|rounded-\[1\.35rem\]/);
-      expect(link.className).toContain("size-12");
+      expect(link.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
+      expect(link.className).toContain("size-10");
       expect(link.textContent).toContain(app.shortTitle);
-      expect(link.querySelector("svg")).not.toBeNull();
+      const colored = link.querySelector("[data-rail-colored-icon]");
+      const glyph = link.querySelector("svg");
+      expect(colored != null || glyph != null).toBe(true);
     }
+  });
+
+  it("uses compact vertical stacking so more icons fit", async () => {
+    const container = await render();
+    const rail = container.querySelector("nav[data-sidebar-rail]")!;
+    const stack = rail.querySelector(":scope > div")!;
+    const debate = container.querySelector('[data-rail-group="debate"]')!;
+    expect(rail.className).toContain("py-1.5");
+    expect(stack.className).toContain("gap-1");
+    expect(debate.className).toContain("gap-1");
+  });
+
+  it("draws colored Debate app icons for Videos / QwkSearch-style destinations", async () => {
+    const container = await render();
+    for (const href of [
+      "/videos/rounds",
+      "/debate",
+      "/research/agents",
+      "/research/cards",
+      "/lectures",
+    ]) {
+      const colored = container.querySelector(
+        `[data-rail-app="${href}"] [data-rail-colored-icon]`,
+      );
+      expect(colored).not.toBeNull();
+    }
+    // Forums and Topics still use Lucide when no colored asset maps.
+    expect(
+      container.querySelector('[data-rail-app="/news"] [data-rail-colored-icon]'),
+    ).toBeNull();
+    expect(container.querySelector('[data-rail-app="/news"] svg')).not.toBeNull();
+    expect(
+      container.querySelector('[data-rail-app="/topics"] [data-rail-colored-icon]'),
+    ).toBeNull();
   });
 
   it("separates Debate, Research, and Learn stacks", async () => {
@@ -137,7 +187,7 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const activePill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]');
     expect(activePill).not.toBeNull();
-    expect(activePill!.className).toContain("h-10");
+    expect(activePill!.className).toContain("h-8");
   });
 
   it("shows the Lectures count badge when a library total is present", async () => {

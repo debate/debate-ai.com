@@ -9,7 +9,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { click, cleanup, installDomShims, mount } from "../../../helpers/dom"
 
 const nav = vi.hoisted(() => ({ pathname: "/" as string }))
-const stripe = vi.hoisted(() => ({ openSubscriptionDialog: vi.fn() }))
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
@@ -32,10 +31,6 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-vi.mock("../../../../src/lib/stripe/subscription-dialog", () => ({
-  openSubscriptionDialog: stripe.openSubscriptionDialog,
-}))
-
 vi.mock("../../../../src/components/layout/auth/LoginDialog", () => ({
   LoginDialog: ({ open }: { open: boolean }) => (
     <div data-testid="login-dialog" data-open={String(open)} />
@@ -50,7 +45,6 @@ describe("HomepageHeader", () => {
   afterEach(() => {
     cleanup()
     nav.pathname = "/"
-    stripe.openSubscriptionDialog.mockClear()
   })
 
   it("renders the marketing topbar on the homepage", () => {
@@ -59,11 +53,12 @@ describe("HomepageHeader", () => {
     expect(document.querySelector("[data-testid=homepage-header]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-header-logo]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-nav-explore]")).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-nav-pricing]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-nav-pricing]")).toBeNull()
     expect(document.querySelector("[data-testid=homepage-nav-about]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-header-login]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-header-get-started]")).toBeNull()
     expect(document.body.textContent).not.toContain("Get started")
+    expect(document.body.textContent).not.toMatch(/\bPricing\b/)
   })
 
   it("returns null on /practice/features", () => {
@@ -125,13 +120,6 @@ describe("HomepageHeader", () => {
     expect(panel.querySelector('a[href="/about"]')).toBeTruthy()
   })
 
-  it("opens the subscription dialog from Pricing", () => {
-    nav.pathname = "/"
-    mount(<HomepageHeader />)
-    click(document.querySelector("[data-testid=homepage-nav-pricing]")!)
-    expect(stripe.openSubscriptionDialog).toHaveBeenCalledTimes(1)
-  })
-
   it("opens the login dialog from Log in without navigating to /login", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
@@ -152,6 +140,7 @@ describe("HomepageHeader", () => {
     mount(<HomepageHeader />)
     click(document.querySelector("[data-testid=homepage-header-menu]")!)
     expect(document.querySelector("[data-testid=homepage-mobile-drawer]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mobile-nav-pricing]")).toBeNull()
     click(document.querySelector("[data-testid=homepage-mobile-nav-research]")!)
     const section = document.querySelector("[data-testid=homepage-mobile-section-research]")!
     expect(section.textContent).toContain("Researchers")
