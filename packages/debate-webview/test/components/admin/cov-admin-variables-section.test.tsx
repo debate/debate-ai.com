@@ -50,11 +50,10 @@ type Props = Partial<React.ComponentProps<typeof VariablesSection>>;
 
 async function render(vars: unknown = VARS, extra: Parameters<typeof mockFetch>[0] = [], props: Props = {}) {
   const api = mockFetch([...extra, { match: "/api/admin/env/vars", respond: vars }]);
-  const onApplied = vi.fn();
   const onRebuild = vi.fn();
-  mount(<VariablesSection enabled canRebuild onRebuild={onRebuild} onApplied={onApplied} {...props} />);
+  mount(<VariablesSection enabled canRebuild onRebuild={onRebuild} {...props} />);
   await flush();
-  return { ...api, onApplied, onRebuild };
+  return { ...api, onRebuild };
 }
 
 beforeAll(installDomShims);
@@ -66,21 +65,21 @@ afterEach(() => {
 describe("VariablesSection loading", () => {
   it("is inert until enabled, then loads, and forgets its data when disabled again", async () => {
     const { calls } = mockFetch([{ match: "/api/admin/env/vars", respond: VARS }]);
-    const view = mount(<VariablesSection enabled={false} canRebuild onRebuild={vi.fn()} onApplied={vi.fn()} />);
+    const view = mount(<VariablesSection enabled={false} canRebuild onRebuild={vi.fn()} />);
     await flush();
-    expect(bodyText()).toContain("Save the Cloudflare token and account ID above");
+    expect(bodyText()).toContain("Save the Cloudflare token and account ID below");
     expect(calls).toHaveLength(0);
-    view.rerender(<VariablesSection enabled canRebuild onRebuild={vi.fn()} onApplied={vi.fn()} />);
+    view.rerender(<VariablesSection enabled canRebuild onRebuild={vi.fn()} />);
     await flush();
     expect(bodyText()).toContain("Variables and secrets · d-ebate-app");
-    view.rerender(<VariablesSection enabled={false} canRebuild onRebuild={vi.fn()} onApplied={vi.fn()} />);
+    view.rerender(<VariablesSection enabled={false} canRebuild onRebuild={vi.fn()} />);
     await flush();
     expect(bodyText()).toContain("Save the Cloudflare token");
   });
 
   it("shows a load error", async () => {
     mockFetch([{ match: "/api/admin/env/vars", respond: { error: "Cloudflare said 403" }, status: 403 }]);
-    mount(<VariablesSection enabled canRebuild onRebuild={vi.fn()} onApplied={vi.fn()} />);
+    mount(<VariablesSection enabled canRebuild onRebuild={vi.fn()} />);
     await flush();
     expect(document.querySelector("[role=alert]")!.textContent).toBe("Cloudflare said 403");
     expect(bodyText()).not.toContain("Loading…");
@@ -236,8 +235,8 @@ describe("VariablesSection review and apply", () => {
     expect(button("Review changes")).toBeTruthy();
   });
 
-  it("applies without a rebuild, clears staging, reloads and tells the parent", async () => {
-    const { calls, onApplied, onRebuild } = await stageSiteName([
+  it("applies without a rebuild, clears staging and reloads", async () => {
+    const { calls, onRebuild } = await stageSiteName([
       { match: "/api/admin/env/apply", method: "POST", respond: (call: FetchCall) => ((call.body as any).dryRun ? { plan: plan() } : { applied: 1, rebuild: null }) },
     ]);
     await clickAsync(button("Review changes"));
@@ -247,7 +246,6 @@ describe("VariablesSection review and apply", () => {
     expect(apply.body).toMatchObject({ confirmDelete: false, confirmProtected: false, rebuild: false });
     expect(bodyText()).toContain("Applied 1 change to the Worker.");
     expect(staged()).toBeNull();
-    expect(onApplied).toHaveBeenCalledTimes(1);
     expect(onRebuild).not.toHaveBeenCalled();
     expect(calls.filter((c) => c.url.endsWith("/vars"))).toHaveLength(2);
   });
