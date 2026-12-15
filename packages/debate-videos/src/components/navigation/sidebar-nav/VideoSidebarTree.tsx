@@ -38,7 +38,7 @@
 
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Clapperboard } from "lucide-react";
 import { TreeItem } from "./TreeItem";
@@ -83,7 +83,20 @@ interface VideoSidebarTreeProps {
   rankingsCount?: number;
 }
 
-export function VideoSidebarTree({
+/**
+ * Full videos sidebar tree. Uses `useSearchParams()` for query-aware active
+ * rows, so the inner tree sits under Suspense — same CSR-bailout pattern as
+ * {@link SidebarIconRail}.
+ */
+export function VideoSidebarTree(props: VideoSidebarTreeProps) {
+  return (
+    <Suspense fallback={null}>
+      <VideoSidebarTreeInner {...props} />
+    </Suspense>
+  );
+}
+
+function VideoSidebarTreeInner({
   counts,
   browsingLectures = false,
   activeId,

@@ -18,7 +18,7 @@
 
 "use client";
 
-import React, { useMemo } from "react";
+import React, { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PanelLeftOpen } from "lucide-react";
@@ -55,7 +55,40 @@ export interface SidebarIconRailProps {
   className?: string;
 }
 
-export function SidebarIconRail({
+/**
+ * Half-collapsed app icon rail. Reads `useSearchParams()` for query-aware
+ * active state (Shared Cites vs Team Outlines), so the inner tree must sit
+ * under Suspense — otherwise Next/vinext SSR of `/`, `/docs`, `/docs/dev`,
+ * and every other generic sidebar route 500s with the missing-suspense
+ * CSR-bailout error (deploy smoke gate).
+ */
+export function SidebarIconRail(props: SidebarIconRailProps) {
+  return (
+    <Suspense fallback={<SidebarIconRailFallback className={props.className} />}>
+      <SidebarIconRailInner {...props} />
+    </Suspense>
+  );
+}
+
+/** Same width / chrome as the live rail so Suspense does not shift the layout. */
+function SidebarIconRailFallback({ className }: { className?: string }) {
+  return (
+    <nav
+      aria-label="Apps"
+      data-app-chrome
+      data-sidebar-rail
+      data-sidebar-rail-fallback
+      style={{ width: SIDEBAR_RAIL_WIDTH }}
+      className={cn(
+        "flex max-md:hidden sticky top-0 z-40 h-screen shrink-0 self-start flex-col items-center",
+        "border-r border-border bg-muted/50 py-3",
+        className,
+      )}
+    />
+  );
+}
+
+function SidebarIconRailInner({
   onExpand,
   footer,
   lectureCount: lectureCountProp,
