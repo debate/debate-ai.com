@@ -182,7 +182,8 @@ opponent team profile `<team> · <wins>-<losses>`, a judge profile
 `<team> · <tournament> · <date> · <side> · <Win|Loss>`, one of Your Round
 History `<tournament> · <date> · <side> · <Win|Loss> · vs <opponent>` (title
 version 2; before it, every round at one tournament was titled by its name
-alone), a contributor award
+alone), a pasted-speech verdict `<judge> · <UTC day> · <n> speeches` (title
+version 3; before it, every verdict by one judge was titled by its name), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

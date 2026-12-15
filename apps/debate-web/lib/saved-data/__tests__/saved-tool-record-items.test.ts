@@ -198,6 +198,29 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("ownRoundHistory", { ...round, tournamentName: "" }, "h1")).toBe("Tool · h1");
   });
 
+  it("titles a pasted-speech verdict by its judge, day and speech count", () => {
+    const speech = (id: string, text: unknown) => ({ id, name: id.toUpperCase(), side: "aff", text });
+    const verdict = {
+      id: "speech-judge-1",
+      judgeName: "Tabula Rasa",
+      judgedAt: Date.UTC(2026, 11, 15, 23, 30),
+      decision: "Decision: Aff. RFD: ...",
+      speeches: [speech("1ac", "Plan text"), speech("1nc", " <p>DA</p> "), speech("2ac", "  "), speech("2nc", 7)],
+    };
+    expect(title("speechJudgeDecisions", verdict, "speech-judge-1")).toBe("Tabula Rasa · 2026-12-15 · 2 speeches");
+    expect(title("speechJudgeDecisions", { ...verdict, speeches: [speech("1ac", "x")] })).toBe("Tabula Rasa · 2026-12-15 · 1 speech");
+    expect(title("speechJudgeDecisions", { ...verdict, speeches: [] })).toBe("Tabula Rasa · 2026-12-15 · 0 speeches");
+    expect(title("speechJudgeDecisions", { ...verdict, speeches: "lost" })).toBe("Tabula Rasa · 2026-12-15");
+    expect(title("speechJudgeDecisions", { ...verdict, judgeName: " " })).toBe("2026-12-15 · 2 speeches");
+    // Two verdicts by one judge no longer share its name as their title.
+    expect(title("speechJudgeDecisions", { ...verdict, judgedAt: Date.UTC(2026, 11, 16) })).not.toBe(title("speechJudgeDecisions", verdict));
+    // Without a usable judgedAt the generic fields take over (the judge), then the id.
+    for (const judgedAt of [undefined, "2026-12-15", Number.NaN, 9e15]) {
+      expect(title("speechJudgeDecisions", { ...verdict, judgedAt }, "speech-judge-1")).toBe("Tabula Rasa");
+    }
+    expect(title("speechJudgeDecisions", { speeches: [] }, "speech-judge-1")).toBe("Tool · speech-judge-1");
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];
