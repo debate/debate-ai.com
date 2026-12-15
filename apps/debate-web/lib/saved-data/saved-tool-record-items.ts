@@ -95,6 +95,12 @@ const MAX_DATE_MS = 8.64e15;
 const utcDay = (value: unknown): string =>
   typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_DATE_MS ? new Date(value).toISOString().slice(0, 10) : "";
 
+/**
+ * An ISO timestamp's UTC calendar day ("2026-12-15"), or `""` when it isn't a
+ * string `Date.parse` reads (or lands outside a `Date`'s range).
+ */
+const isoUtcDay = (value: unknown): string => (typeof value === "string" ? utcDay(Date.parse(value)) : "");
+
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
@@ -279,6 +285,12 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const comments = Array.isArray(data.comments) ? data.comments.length : null;
     return joinParts(data.cardId, status, author ? `by ${author}` : "", comments === null ? "" : `${comments} comment${comments === 1 ? "" : "s"}`);
   },
+  cardScoreHistory: (data) => {
+    if (!plain(data.cardId)) return "";
+    const score = data.overallScore;
+    const shown = typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100 ? `${score}/100` : "";
+    return joinParts(data.contributorId, data.cardId, shown, isoUtcDay(data.scoredAt));
+  },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
     const what = firstText(contribution.argBlock, contribution.topic);
@@ -335,9 +347,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version was written by version 1. Version 2 titles judge, opponent and own
  * round records by the round, not only its tournament; version 3 titles
  * pasted-speech verdicts by their judge, day and speech count, not only the judge;
- * version 4 titles Review Queue records by their card, status, author and comment count.
+ * version 4 titles Review Queue records by their card, status, author and comment count;
+ * version 5 titles Card Score History records by their contributor, card, score and day.
  */
-export const TOOL_RECORD_TITLE_VERSION = 4;
+export const TOOL_RECORD_TITLE_VERSION = 5;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

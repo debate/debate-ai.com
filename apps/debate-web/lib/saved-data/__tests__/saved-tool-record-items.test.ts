@@ -238,6 +238,25 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("peerReviews", { ...review, cardId: " " }, "card-12")).toBe("Tool · card-12");
   });
 
+  it("titles a Card Score History record by its contributor, card, score and day", () => {
+    const entry = { id: "csh-1", cardId: "card-12", contributorId: "alice", overallScore: 72, scoredAt: "2026-12-15T23:30:00.000Z" };
+    expect(title("cardScoreHistory", entry, "csh-1")).toBe("alice · card-12 · 72/100 · 2026-12-15");
+    expect(title("cardScoreHistory", { ...entry, overallScore: 0 })).toBe("alice · card-12 · 0/100 · 2026-12-15");
+    expect(title("cardScoreHistory", { ...entry, contributorId: " " })).toBe("card-12 · 72/100 · 2026-12-15");
+    // A score outside 0–100 or not a finite number is left out rather than shown raw.
+    for (const overallScore of [-1, 101, Number.NaN, Number.POSITIVE_INFINITY, "72", undefined]) {
+      expect(title("cardScoreHistory", { ...entry, overallScore })).toBe("alice · card-12 · 2026-12-15");
+    }
+    // An unreadable or out-of-range scoredAt leaves the day out.
+    for (const scoredAt of ["not a date", 1765843200000, "+300000-01-01T00:00:00Z", undefined]) {
+      expect(title("cardScoreHistory", { ...entry, scoredAt })).toBe("alice · card-12 · 72/100");
+    }
+    // Two scorings of one card no longer read the same.
+    expect(title("cardScoreHistory", { ...entry, overallScore: 80, scoredAt: "2026-12-16T01:00:00.000Z" })).not.toBe(title("cardScoreHistory", entry));
+    // Without a card the generic fields take over, then the id.
+    expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];
