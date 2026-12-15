@@ -1,17 +1,10 @@
 /**
  * @file features-catalog.ts
  * @description Catalog metadata for Help Guide (Features) pages: nav groups
- * and "Built with" chips. Mirrors the structure of Untitled UI component docs
+ * and related-page hints. Mirrors the structure of Untitled UI component docs
  * (section groups + page chrome) without copying that product's branding.
  */
 import { withBasePath } from './base-path';
-
-/** A small linked chip under a Features page title ("Built with …"). */
-export interface FeatureBuiltWithChip {
-  label: string;
-  /** Optional docs or app URL; omit for a non-linking chip. */
-  href?: string;
-}
 
 /** One card in the Features examples / related grid. */
 export interface FeatureCatalogEntry {
@@ -21,7 +14,6 @@ export interface FeatureCatalogEntry {
   description: string;
   /** Sidebar / catalog section label. */
   group: FeatureNavGroup;
-  builtWith: FeatureBuiltWithChip[];
   /** Other feature slugs to suggest as related examples. */
   related: string[];
 }
@@ -49,8 +41,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     description:
       'Documentation for the debate-ai.com monorepo — CARDS, FIAT, LEARN, STREAM, and REASON',
     group: 'Overview',
-    // Top Features page: no "Built with" chrome (no Debate AI / Fumadocs chips).
-    builtWith: [],
     related: ['rounds', 'research', 'videos', 'plugin-tools'],
   },
   {
@@ -58,10 +48,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Debate Rounds',
     description: 'Core debate round features including practice, AI opponents, and cloud save',
     group: 'Product',
-    builtWith: [
-      { label: 'FIAT', href: 'https://debate-ai.com/debate' },
-      { label: 'Practice vs AI', href: 'https://debate-ai.com/practice/versus-ai' },
-    ],
     related: ['flow', 'ai-coach', 'tournaments-debaters'],
   },
   {
@@ -69,10 +55,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Flow & Speech Documents',
     description: 'Flow annotations, speech documents, and cloud synchronization',
     group: 'Product',
-    builtWith: [
-      { label: 'ebb flow', href: withBasePath('/features/flow') },
-      { label: 'Speech docs', href: 'https://debate-ai.com/speech-documents' },
-    ],
     related: ['rounds', 'research', 'cite-format'],
   },
   {
@@ -80,10 +62,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Research & Evidence',
     description: 'Argument libraries, evidence management, card imports, and research tools',
     group: 'Product',
-    builtWith: [
-      { label: 'CARDS', href: 'https://debate-ai.com/research/cards' },
-      { label: 'Teamwork', href: 'https://debate-ai.com/research' },
-    ],
     related: ['cite-format', 'team-collaboration', 'plugin-tools'],
   },
   {
@@ -91,10 +69,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Video Library',
     description: 'Video library, watch pages, topic statistics, and native wrapper',
     group: 'Product',
-    builtWith: [
-      { label: 'LEARN', href: 'https://debate-ai.com/videos' },
-      { label: 'YouTube' },
-    ],
     related: ['rounds', 'tournaments-debaters', 'ai-coach'],
   },
   {
@@ -102,10 +76,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Tournaments & Judging',
     description: 'Tournament management, judge profiles, opponent scouting, and practice drills',
     group: 'Product',
-    builtWith: [
-      { label: 'Tabroom', href: 'https://www.tabroom.com/' },
-      { label: 'Rankings', href: 'https://debate-ai.com/rank' },
-    ],
     related: ['rounds', 'ai-coach', 'team-collaboration'],
   },
   {
@@ -113,10 +83,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'AI Coaching',
     description: 'AI-powered coaching, outcome responses, and LLM features',
     group: 'Practice & coaching',
-    builtWith: [
-      { label: 'Coach Workspace', href: 'https://debate-ai.com/coaching' },
-      { label: 'Practice drills', href: 'https://debate-ai.com/practice/drills' },
-    ],
     related: ['rounds', 'tournaments-debaters', 'team-collaboration'],
   },
   {
@@ -124,10 +90,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Team & Collaboration',
     description: 'Team features, collaboration tools, activity feeds, and social features',
     group: 'Collaboration',
-    builtWith: [
-      { label: 'Prep room', href: 'https://debate-ai.com/research' },
-      { label: 'Community' },
-    ],
     related: ['research', 'ai-coach', 'app-ui'],
   },
   {
@@ -135,10 +97,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'UI & Navigation',
     description: 'App navigation, settings, editor features, and offline support',
     group: 'Collaboration',
-    builtWith: [
-      { label: 'Debate Editor' },
-      { label: 'MCP', href: withBasePath('/features/app-ui#mcp-server') },
-    ],
     related: ['plugin-tools', 'flow', 'research'],
   },
   {
@@ -147,11 +105,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     description:
       'Build third-party tools on the Debate AI API, publish them, and install them from the Debate apps marketplace',
     group: 'Collaboration',
-    builtWith: [
-      { label: 'REST API', href: 'https://debate-ai.com/api' },
-      { label: 'MCP', href: 'https://debate-ai.com/api/mcp' },
-      { label: 'Debate Editor' },
-    ],
     related: ['app-ui', 'research', 'team-collaboration'],
   },
   {
@@ -160,7 +113,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     description:
       'How debate cards are cited, the Chicago style rules, the Research Paper refDoc standard, and the words that introduce a quote',
     group: 'Reference',
-    builtWith: [{ label: 'Chicago' }, { label: 'CARDS', href: 'https://debate-ai.com/research/cards' }],
     related: ['research', 'flow', 'plugin-tools'],
   },
   {
@@ -168,7 +120,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'History Changelog',
     description: 'Product changelog and recent Feature Guide updates',
     group: 'Reference',
-    builtWith: [{ label: 'Debate AI', href: 'https://debate-ai.com' }],
     related: ['index', 'app-ui', 'plugin-tools'],
   },
   {
@@ -176,10 +127,6 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Tournament Admin',
     description: 'Host and tab a tournament: entries, pairing, judging, results, and public pages',
     group: 'Admin',
-    builtWith: [
-      { label: 'Tournaments', href: 'https://debate-ai.com/tournaments' },
-      { label: 'Tabroom', href: 'https://www.tabroom.com/' },
-    ],
     related: ['tournaments-debaters', 'rounds', 'team-collaboration'],
   },
 ];

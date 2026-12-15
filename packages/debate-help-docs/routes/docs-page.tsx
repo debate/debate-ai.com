@@ -217,8 +217,8 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
     undefined;
 
   // Fumadocs' own header stays off: ours (sticky breadcrumbs, title + prev/next,
-  // description, Built-with chips) replaces it. A body `#` heading that repeats
-  // the title is dropped at compile time (lib/mdx/remark-drop-title-heading.ts).
+  // description) replaces it. A body `#` heading that repeats the title is
+  // dropped at compile time (lib/mdx/remark-drop-title-heading.ts).
   return (
     <DocsPage
       toc={toc}
@@ -231,7 +231,6 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             title={data.title}
             breadcrumbs={breadcrumbs}
             description={pageDescription}
-            builtWith={featureMeta?.builtWith}
             previous={neighbours.previous}
             next={neighbours.next}
           />
