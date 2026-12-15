@@ -26,6 +26,7 @@ import katex from "katex"
 import "katex/dist/katex.min.css"
 import { CircleHelp, Medal, X } from "lucide-react"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
+import { LegendsListInfo } from "../LegendsListInfo"
 import { Button } from "../ui/primitives/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
 import { useSchoolLogo } from "../lib/school-art-settings"
@@ -472,9 +473,10 @@ export function NdtAllSeasonsScoring() {
 }
 
 /**
- * The ranking itself: title, intro, the teams/schools tabs, the "Rank by"
- * picker, a filter and the ranked rows with the scoring underneath. The
- * modal and the Schools rankings page both render it.
+ * The ranking itself: short header + info tooltip (full title and scoring
+ * blurb), the teams/schools tabs, the "Rank by" picker, a filter and the
+ * ranked rows with the scoring underneath. The modal and the Schools
+ * rankings page both render it.
  * @param props.history - The loaded NDT school history.
  * @param props.school - NDT name of a school to highlight and summarize, or `null` for none.
  * @param props.titleId - id for the title, so a dialog or section can be labelled by it.
@@ -569,17 +571,24 @@ export function NdtAllSeasonsRankings({
     <div className={`flex flex-col ${className}`}>
       <header className="border-b px-4 pb-3 pt-4">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id={titleId} className="text-lg font-semibold">
-              All seasons: NDT points
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
+              All seasons
+              <LegendsListInfo
+                title="All seasons: NDT points"
+                description={
+                  <>
+                    Every NDT team and school since 1947, ranked by points for elim finishes, Copeland Awards,
+                    first-round bids and speaker awards, plus each debater&apos;s high school TOC and NDCA results.
+                    Individual debaters are college NDT debaters with points. Seasons before {NDT_ERA_CUTOFF_YEAR}{" "}
+                    count {NDT_PRE_ERA_MULTIPLIER}×.
+                    {season && seasonCounted && (
+                      <> The {seasonLabel(season.year)} season counts so far through the live rankings.</>
+                    )}
+                  </>
+                }
+              />
             </h2>
-            <p className="text-sm text-muted-foreground">
-              Every NDT team and school since 1947, ranked by points for elim finishes, Copeland Awards,
-              first-round bids and speaker awards, plus each debater's high school TOC and NDCA results.
-              Individual debaters are college NDT debaters with points.
-              Seasons before {NDT_ERA_CUTOFF_YEAR} count {NDT_PRE_ERA_MULTIPLIER}×.
-              {season && seasonCounted && <> The {seasonLabel(season.year)} season counts so far through the live rankings.</>}
-            </p>
           </div>
           {onClose && (
             <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">

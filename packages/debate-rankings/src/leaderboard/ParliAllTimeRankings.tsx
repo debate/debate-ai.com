@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react"
 import { Crown } from "lucide-react"
 import type { LeaderboardView } from "./leaderboardTypes"
+import { LegendsListInfo } from "./LegendsListInfo"
 import {
   NPDL_ALL_TIME_PATH,
   type NpdlAllTimeResponse,
@@ -80,29 +81,36 @@ export function ParliAllTimeList({
   const rows = view === "schools" ? schoolRows : teams
   const spanLabel = span === "decade" ? "last decade" : "all time"
   const titleSpan = span === "decade" ? "of the last decade" : "of all time"
+  const kind = view === "schools" ? "schools" : "teams"
+  const fullTitle = `Greatest ${titleSpan} · parliamentary ${kind}`
   return (
     <div className={cn("flex max-h-[calc(100dvh-10rem)] min-h-[24rem] flex-col", className)}>
       <div className="border-b px-4 py-3">
         <h2 id={TITLE_ID} className="flex items-center gap-2 text-base font-semibold">
           <Crown className="h-4 w-4 text-amber-500" aria-hidden />
-          Greatest {titleSpan} · parliamentary {view === "schools" ? "schools" : "teams"}
+          Greatest {titleSpan}
+          <LegendsListInfo
+            title={fullTitle}
+            description={
+              <>
+                {view === "schools"
+                  ? `The top programs of ${spanLabel} by program points, scored like the high school events' schools: `
+                  : "The top teams of all time, scored per season like the high school events' program points: "}
+                each season a school&apos;s two best teams in the National Parliamentary Debate League&apos;s top 100
+                earn (101 - rank) / 20 points, so #1 is 5 and #100 is 0.05
+                {view === "schools" && span === "decade" && decadeFrom
+                  ? `, from ${seasonLabel(decadeFrom)} on`
+                  : oldest && newest
+                    ? `, summed over ${oldest} to ${newest}`
+                    : ""}
+                . The league publishes no national finishes, so those points are not part of the Parli score.
+                {view === "schools"
+                  ? " Momentum (−9 to +9) compares a 3-year EMA of yearly strength share to all-time, 30-year and 10-year baselines."
+                  : ""}
+              </>
+            }
+          />
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {view === "schools"
-            ? `The top programs of ${spanLabel} by program points, scored like the high school events' schools: `
-            : "The top teams of all time, scored per season like the high school events' program points: "}
-          each season a school&apos;s two best teams in the National Parliamentary Debate League&apos;s top 100 earn
-          (101 - rank) / 20 points, so #1 is 5 and #100 is 0.05
-          {view === "schools" && span === "decade" && decadeFrom
-            ? `, from ${seasonLabel(decadeFrom)} on`
-            : oldest && newest
-              ? `, summed over ${oldest} to ${newest}`
-              : ""}
-          . The league publishes no national finishes, so those points are not part of the Parli score.
-          {view === "schools"
-            ? " Momentum (−9 to +9) compares a 3-year EMA of yearly strength share to all-time, 30-year and 10-year baselines."
-            : ""}
-        </p>
         {view === "schools" && onSpan && (
           <div role="tablist" aria-label="Span" className="mt-3 inline-flex rounded-md border p-0.5">
             {(

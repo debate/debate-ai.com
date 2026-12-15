@@ -82,13 +82,31 @@ const liveSeason = {
 const rowNames = (root: HTMLElement) => [...root.querySelectorAll("ol > li a")].map((a) => a.textContent)
 
 describe("NdtAllSeasonsRankings season and filters", () => {
-  it("counts the live season once its rankings load, and says so in the intro", async () => {
+  it("counts the live season once its rankings load, and says so in the info tip", async () => {
+    class FakeResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver)
     m.loadDataset.mockResolvedValue(liveSeason)
     view = await mount(<NdtAllSeasonsRankings history={SAMPLE} titleId="t" />)
     await flush()
     expect(m.loadDataset).toHaveBeenCalledWith("cpd")
-    expect(view.container.textContent).toContain("season counts so far through the live rankings.")
     expect(rowNames(view.container)).toContain("Brand New State")
+    const info = view.container.querySelector(
+      'button[aria-label="About All seasons: NDT points"]',
+    ) as HTMLButtonElement
+    expect(info).not.toBeNull()
+    expect(view.container.textContent).not.toContain("season counts so far through the live rankings.")
+    await flush(() => {
+      info.focus()
+    })
+    await flush()
+    const tip = [...document.querySelectorAll("[data-slot=tooltip-content]")].find((el) =>
+      el.textContent?.includes("All seasons: NDT points"),
+    )
+    expect(tip?.textContent).toContain("season counts so far through the live rankings.")
   })
 
   it("falls back to the current season year when the dataset does not name one", async () => {
@@ -220,7 +238,8 @@ describe("NdtAllSeasonsSection and button", () => {
     m.history = SAMPLE
     await view.rerender(<NdtAllSeasonsSection className="sec" />)
     await flush()
-    expect(view.container.querySelector("h2")?.textContent).toBe("All seasons: NDT points")
+    expect(view.container.querySelector("h2")?.textContent).toMatch(/All seasons/)
+    expect(view.container.querySelector('[aria-label="About All seasons: NDT points"]')).not.toBeNull()
   })
 
   it("closes its modal from the close button, a backdrop click or the close event", async () => {

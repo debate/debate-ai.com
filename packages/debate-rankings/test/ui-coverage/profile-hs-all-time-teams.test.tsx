@@ -91,20 +91,23 @@ describe("HsAllTimeTeamsRankings", () => {
       <HsAllTimeTeamsRankings lists={lists({ Policy: [team({})], "Lincoln-Douglas": [team({ event: "Lincoln-Douglas" })] })} schoolKey={null} collegeLoaded event="Lincoln-Douglas" onClose={onClose} />,
     )
     expect(view.container.querySelector('[role="tablist"]')).toBeNull()
-    expect(view.container.querySelector("h2")?.textContent).toContain("high school Lincoln-Douglas")
+    expect(view.container.querySelector("h2")?.textContent).toContain("Greatest of all time")
+    expect(
+      view.container.querySelector('[aria-label="About Greatest of all time · high school Lincoln-Douglas"]'),
+    ).not.toBeNull()
     await click(view.container.querySelector('button[aria-label="Close"]')!)
     expect(onClose).toHaveBeenCalledOnce()
   })
 
   it("explains whether college records have loaded and whether a school is highlighted", async () => {
     view = await mount(<HsAllTimeTeamsRankings lists={lists({ Policy: [team({})] })} schoolKey="alpha prep" collegeLoaded={false} />)
-    expect(view.container.textContent).toContain("(loading college records…)")
-    expect(view.container.textContent).toContain("This school's teams are highlighted.")
+    expect(view.container.textContent).toContain("Loading college records")
+    expect(view.container.querySelector('[aria-label="About Greatest of all time · high school"]')).not.toBeNull()
     expect(view.container.querySelector("button[aria-label=Close]")).toBeNull()
     await view.rerender(<HsAllTimeTeamsRankings lists={lists({ Policy: [team({})] })} schoolKey={null} collegeLoaded limit={7} />)
-    expect(view.container.textContent).not.toContain("loading college records")
+    expect(view.container.textContent).not.toContain("Loading college records")
     expect(view.container.textContent).not.toContain("highlighted")
-    expect(view.container.textContent).toContain("Top 7 teams per event")
+    expect(view.container.querySelector('[aria-label="About Greatest of all time · high school"]')).not.toBeNull()
   })
 
   it("pins the school's best team below the list when it ranks outside the limit", async () => {
@@ -179,7 +182,7 @@ describe("ProfileHsAllTimeTeams", () => {
     await click(view.container.querySelector("button[aria-haspopup=dialog]")!)
     await flush()
     expect(m.load).toHaveBeenCalledOnce()
-    expect(view.container.textContent).not.toContain("loading college records")
+    expect(view.container.textContent).not.toContain("Loading college records")
     await click(view.container.querySelector("button[aria-label=Close]")!)
     await view.unmount()
 
@@ -187,7 +190,7 @@ describe("ProfileHsAllTimeTeams", () => {
     view = await mount(<ProfileHsAllTimeTeams school={school} />)
     await click(view.container.querySelector("button[aria-haspopup=dialog]")!)
     await flush()
-    expect(view.container.textContent).toContain("loading college records")
+    expect(view.container.textContent).toContain("Loading college records")
     expect(view.container.querySelector("ol li")).not.toBeNull()
   })
 
