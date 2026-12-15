@@ -8,7 +8,7 @@ a lazy, batched backfill. (Tracker sync: #2970 merged.)
 
 ## In Progress
 
-- [ ] **Backfill `saved_tool_records.title` for rows synced before the column** (branch `claude/gifted-babbage-txspas`, PR pending, started 2026-12-15)
+- [ ] **Backfill `saved_tool_records.title` for rows synced before the column** (branch `claude/gifted-babbage-txspas`, PR #2979, started 2026-12-15)
       - Goal: an account synced before the column gains stored titles, so a builder-only word ("4-2", "4 rounds")
         finds its older records too, without a one-off migration job.
       - Scope: `backfillToolRecordTitles` (`lib/saved-data/saved-tool-record-search.ts`) titles up to 30 of the
@@ -21,8 +21,10 @@ a lazy, batched backfill. (Tracker sync: #2970 merged.)
             batch per call, oldest first; a failed backfill doesn't break search.
       - [x] Tests: `settings-saved-data-tools-search-route.test.ts` (`backfillToolRecordTitles` suite + search cases).
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] Verification: `bun run build` 4/4; focused suites 477/477. `bun run typecheck` 30/31 and `bun run coverage`
+            31768 passed / 10 failed — all failures pre-existing and outside this change: `EnvironmentPanel.tsx` audit refs
+            (master, fixed by open PR #2978) and `apps/debate-browser-ext` missing `.wxt/tsconfig.json` in this container.
+      - [ ] PR review (PR #2979).
 
 ## Completed
 
