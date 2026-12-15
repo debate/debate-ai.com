@@ -21,8 +21,14 @@ untitled collections" follow-up. (Tracker sync: #3017 merged.)
             debater, judge or tournament and an unreadable `awardedAt` are left out.
       - [x] Tests: builder case in `saved-tool-record-items.test.ts` (backfill tests are version-agnostic).
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 6).
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
-      - [ ] PR review.
+      - [x] Verification (this change): focused test 54/54; `apps/debate-web` `bun run typecheck` exit 0;
+            `bun run typecheck --continue` 33/36 (only `@debate-ai/api-client` fails); `bun run coverage` 2506 files /
+            32424 passed, only `@debate-ai/api-client`'s `generate.test.ts` and `mcp-tools.test.ts` fail.
+      - [ ] **Blocked:** master is red since 0305190 ("chore(deps): update Bun dependencies"): it set
+            `@hey-api/openapi-ts` to `0.99.0` (its own test expects a TS-7-compatible `0.0.0-next-*` pin) under
+            TypeScript 7, so `@debate-ai/api-client#generate` crashes (`reading 'AnyKeyword'`) and `bun run build`,
+            typecheck and coverage fail on master too. PR waits until that is fixed.
+      - [ ] Open PR and review.
 
 ## Completed
 
@@ -50,6 +56,9 @@ untitled collections" follow-up. (Tracker sync: #3017 merged.)
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: restore a TypeScript-7-compatible `@hey-api/openapi-ts` pin** in `packages/debate-api-client`
+  (regressed by 0305190; `test/generate.test.ts` expects `0.0.0-next-*`). Dependency choice — needs the owner.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
