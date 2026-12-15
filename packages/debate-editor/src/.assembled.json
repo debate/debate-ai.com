@@ -1,5 +1,5 @@
 {
-  "inputs": "ab9f1880831bedf9aab378e76a434794dc254eb29553f8276f8ed778bd8e1808",
+  "inputs": "62a72edb4059f2cdd6b5eda8a7b0a283a056bf827a81795c7518a73c0017ade7",
   "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -278,8 +278,8 @@
     "editor/ribbon-button-info.ts": "1ee882e2a626abf921f2225b746640d2bb9c262f4bfcfa797ad7ee512da70796",
     "editor/ribbon-commands.ts": "061e957736fe64eca49228e1862567708cd49d59fd0e9f80180c5da0382695fe",
     "editor/ribbon-groups.ts": "5886ad3a019f1f908896adaad423a1e83c92b03a95f27ea4ad6134199cbea7dc",
-    "editor/ribbon-lucide-icons.ts": "9b8c7c1253b48acd870692c18b06f5eb0007b868f17e6bf3bea8d599ccfc0768",
-    "editor/ribbon-shadcn.css": "9bc64a416d31bba032349b5410253e87b87e9ce4a2821d3b9bd13f3ccec823d9",
+    "editor/ribbon-lucide-icons.ts": "7fab699b57dac89cbceee71c15cf690713b0fc45f34bc97fdc2420f84adf4235",
+    "editor/ribbon-shadcn.css": "9c35a94956f353f39124766bcf934abc765a3a21d287ab3164d95d16c2c8e765",
     "editor/ribbon-tooltips.ts": "88380367d706a24f4167a01be04d90473c3b3804c350cea644b0a780e3662337",
     "editor/save-as-ui.ts": "e6ffaabfec30d50fd76ca4ab1ee7bd81d4fed440448fc91c2e749b79b4066d34",
     "editor/save-clean-token.ts": "107b328b3271afbe33ace89c89eaf8934febdf8a41db202425954b20fa431320",
@@ -395,7 +395,7 @@
     "ooxml/xml.ts": "dc5ad4b8b04d212ebfb14c9b9b2aa691e92e1c7edbc5f5a8f7259f62355c73af",
     "react/DebateEditor.tsx": "1905a748bc258e8aa5540464084349a8c2ab65e45d10f639dffcba10f9c83137",
     "react/DebateEditorSettingsSection.tsx": "b7e4bb03bfd940f04569dc630f8ad1dfb14a6944ef4b1e8117621c1dbc882e0d",
-    "react/MenuBar.tsx": "7c95c83e77ac63ee507a6484818105f8d6ee845bd18a2c258992c0cd19530da6",
+    "react/MenuBar.tsx": "1e7801e92b7641db1f7ff02c1e261a4c8e4734bbd51fe5fb04971bde449cddc0",
     "react/ReadOnlyPreview.tsx": "159cd986d1be4e178904ffe45e9c09e9428fa13f26fd6c81abe5c3e768c8a937",
     "react/RibbonTooltips.tsx": "8cd2c46d936a449366da75b7f108782121e46a94cf5330ec4daac49289b95bb4",
     "react/change-reporter.ts": "d54d687d4d051f5f6717017306acd610d2468af57997474094504526073af48a",
