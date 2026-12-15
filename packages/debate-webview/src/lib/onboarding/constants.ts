@@ -21,3 +21,10 @@ export const TEAMMATE_SIGNUP_XP_MAX = 10;
 
 /** Max teammate emails from the onboarding invite step. */
 export const TEAMMATE_INVITE_MAX = 10;
+
+/** `debater_xp_grants.source` for teammate-invite rewards. */
+export const TEAMMATE_INVITE_SOURCE = "teammate_invite";
+
+/** Debater Level activity kind recorded when claiming a teammate-signup grant. */
+export const TEAMMATE_SIGNUP_ACTIVITY_KIND = "teammate_signup";
+

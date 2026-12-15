@@ -16,10 +16,9 @@ import {
   googleFaviconUrl,
   parseFaviconDomain,
   parseFaviconSize,
-} from "../docs-favicon";
+} from "../../../src/lib/favicon/docs-favicon";
 
-const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const REPO_ROOT = resolve(APP_ROOT, "..", "..");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const TOOLS_ORGS = join(
   REPO_ROOT,
   "packages",
