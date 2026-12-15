@@ -188,12 +188,12 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("is a theme-aware brand footer: wordmark and slogan, with no call-to-action button", () => {
+  it("is a theme-aware brand footer: wordmark with no slogan or call-to-action button", () => {
     expect(html).toMatch(/<footer[^>]*bg-background[^>]*text-muted-foreground/);
     expect(html).not.toMatch(/neutral-\d|text-white|bg-white|white\/|blue-\d/);
     expect(html).toContain(`aria-label="Debate AI home"`);
     expect(html).toContain(`alt="Debate AI"`);
-    expect(html).toContain(
+    expect(html).not.toContain(
       "If AI is humanity&#x27;s last invention, then the debate on collective consciousness is the final frontier.",
     );
     expect(html).not.toContain("Start a debate vs AI");
@@ -222,11 +222,10 @@ describe("SiteFooter", () => {
     expect(APP_EMAIL).toBe("support@debate-ai.com");
   });
 
-  it("stacks the brand column: logo, slogan, then the icon row, then the copyright, then Terms and Privacy", () => {
+  it("stacks the brand column: logo, then the icon row, then the copyright, then Terms and Privacy", () => {
     const at = (needle: string) => html.indexOf(needle);
     const order = [
       `aria-label="Debate AI home"`,
-      "If AI is humanity&#x27;s last invention",
       `<nav aria-label="Site"`,
       "© 2026 Debate AI Institute. All rights reserved.",
       `<nav aria-label="Legal">`,

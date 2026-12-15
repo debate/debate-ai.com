@@ -9,12 +9,12 @@
  * under a nav tree. It is not the right shape for the bottom of a full-width
  * page: on the homepage there is no sidebar to hang it from, and the page ends
  * at the catalog with nothing after it. This is that footer: a brand block
- * (wordmark and slogan) beside three columns — Debate (Practice, Tournaments,
+ * (wordmark) beside three columns — Debate (Practice, Tournaments,
  * Rankings), Research (from the shared tool section), then Learn — rather
  * than restating every sidebar row. There is no Apps column: the dock's five
  * destinations are the dock icons themselves, not a restated catalog. The
- * brand block also carries, under the slogan, one row of icon buttons for the
- * site and community links (including a mailto mail icon for the support
+ * brand block also carries, under the wordmark, one row of icon buttons for
+ * the site and community links (including a mailto mail icon for the support
  * inbox) and then the copyright with a row of labelled links (each with a
  * Lucide icon): Terms, Privacy, Status, Docs and Feedback. Feedback opens
  * the same {@link FeedbackDialog} the settings sidebar footer uses (not a
@@ -261,7 +261,7 @@ function FooterRow({
 /**
  * The standard footer for a full-width page.
  *
- * @returns The footer element: brand block (wordmark, slogan, icons, copyright, legal links) and link columns.
+ * @returns The footer element: brand block (wordmark, icons, copyright, legal links) and link columns.
  */
 export function SiteFooter() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -281,10 +281,6 @@ export function SiteFooter() {
                 className="h-auto w-full max-w-[220px]"
               />
             </a>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              If AI is humanity&apos;s last invention, then the debate on collective
-              consciousness is the final frontier.
-            </p>
             <nav aria-label="Site" className="mt-4">
               <ul className="flex flex-wrap gap-2">
                 {SITE_ICON_LINKS.map((link) => (
