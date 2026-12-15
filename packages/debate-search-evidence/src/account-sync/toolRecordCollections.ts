@@ -106,7 +106,13 @@ export interface ToolRecordCollection {
   idField: string;
   /** The tool this store belongs to, as the sidebar names it. */
   label: string;
-  /** Where that tool is reached, for the sync-status UI. */
+  /**
+   * Where that tool is reached, for the sync-status UI and as the fallback
+   * link for a saved record with no page of its own (Settings → Saved data →
+   * Manage, Ctrl/Cmd-K **Tool data**). A tool mounted as a Teamwork tab names
+   * that tab (`/research?section=judges`), not the bare hub; readers that
+   * match a route compare the path only.
+   */
   href: string;
   /** Which {@link TOOL_RECORD_SECTIONS} group the sync-status UI lists this under. */
   section: ToolRecordSection;
@@ -339,7 +345,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     // one object, synced as a single `progress` record. A conflict merges the
     // two copies field by field, so XP earned on either device survives.
     label: "Debater Level & XP",
-    href: "/research",
+    href: "/research?section=level",
     section: "Practice",
     codec: { decode: decodeDebaterLevel, encode: encodeDebaterLevel },
     merge: mergeDebaterLevel,
@@ -357,7 +363,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "preRoundBriefings",
     idField: "roundId",
     label: "Pre-Round Briefings",
-    href: "/research",
+    href: "/research?section=briefings",
     section: "Practice",
   },
   {
@@ -365,7 +371,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "opponentTeamProfiles",
     idField: "teamId",
     label: "Opponent Team Profiles",
-    href: "/research",
+    href: "/research?section=opponents",
     section: "Scouting and judging",
   },
   {
@@ -373,7 +379,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "opponentRoundRecords",
     idField: "id",
     label: "Opponent round records",
-    href: "/research",
+    href: "/research?section=opponents",
     section: "Scouting and judging",
   },
   {
@@ -381,7 +387,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "judgeProfiles",
     idField: "judgeId",
     label: "Judge Profiles",
-    href: "/research",
+    href: "/research?section=judges",
     section: "Scouting and judging",
   },
   {
@@ -389,7 +395,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "judgeRoundRecords",
     idField: "id",
     label: "Judge round records",
-    href: "/research",
+    href: "/research?section=judges",
     section: "Scouting and judging",
   },
   {
@@ -548,7 +554,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingPrograms",
     idField: "id",
     label: "Coaching Programs",
-    href: "/research",
+    href: "/research?section=programs",
     section: "Coaching",
   },
   {
@@ -556,7 +562,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "teamCalendarItems",
     idField: "id",
     label: "Team Calendar",
-    href: "/research",
+    href: "/research?section=calendar",
     section: "Coaching",
   },
   {
@@ -572,7 +578,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingSessions",
     idField: "id",
     label: "AI Coach Mode",
-    href: "/research",
+    href: "/research?section=ai-coach",
     section: "Coaching",
   },
   {
@@ -642,7 +648,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "cardScores",
     idField: "id",
     label: "Card Scores",
-    href: "/research",
+    href: "/research?section=scoring",
     section: "Research",
   },
   {
@@ -650,7 +656,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "cardScoreHistory",
     idField: "id",
     label: "Card Score History",
-    href: "/research",
+    href: "/research?section=scoring",
     section: "Research",
   },
   {
@@ -658,7 +664,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "aiCardAssessments",
     idField: "cardId",
     label: "AI Card Assessments",
-    href: "/research",
+    href: "/research?section=scoring",
     section: "Research",
   },
   {
@@ -666,7 +672,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "peerReviews",
     idField: "cardId",
     label: "Review Queue",
-    href: "/research",
+    href: "/research?section=review",
     section: "Research",
   },
   {
@@ -674,7 +680,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "contributions",
     idField: "id",
     label: "Contributions Feed",
-    href: "/research",
+    href: "/research?section=rewards",
     section: "Research",
   },
   {
@@ -718,7 +724,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "topicCoverageSnapshots",
     idField: "id",
     label: "Topic Coverage",
-    href: "/research",
+    href: "/research?section=coverage",
     section: "Research",
   },
   // — Team —
@@ -727,7 +733,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "brainstormIdeas",
     idField: "id",
     label: "Team Brainstorm Assist",
-    href: "/research",
+    href: "/research?section=sprint",
     section: "Team",
   },
   {
@@ -751,7 +757,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "prepRoomChecklist",
     idField: "id",
     label: "Collaboration Prep Room",
-    href: "/research",
+    href: "/research?section=sprint",
     section: "Team",
   },
   {
@@ -759,7 +765,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "sprintNotes",
     idField: "id",
     label: "Sprint Notes",
-    href: "/research",
+    href: "/research?section=sprint",
     section: "Team",
   },
   {
@@ -775,7 +781,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "routedTaskQueues",
     idField: "topicId",
     label: "Task Inbox",
-    href: "/research",
+    href: "/research?section=routing",
     section: "Team",
   },
   {
