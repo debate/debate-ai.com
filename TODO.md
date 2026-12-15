@@ -1,29 +1,27 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, keep the dependency bump from breaking master)
+# Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Last run's master fix (PR #3030) merged. PR #3033 then closed the hole that caused it:
-the weekly `update-packages.yml` job runs `bun update --latest` everywhere and has no way to skip a deliberate pin,
-so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins again next Monday and turn master red.
+The pins fix (PR #3033) merged. This run takes the next unclaimed slice of "title the remaining untitled
+collections" (open PRs #3034–#3038 already hold judge-award links, card revisions, coaching styles, the flow edit
+log and quest streaks / challenge wins).
 
 ## In Progress
 
-- [ ] **Open a Flow Edit Log entry on its flow from Settings → Saved data → Manage** (branch
-      `claude/gifted-babbage-ep9iv4`, PR #3037, started 2026-12-15)
-      - Goal: a synced proposed flow edit (`flowEdits`) opens the flow it edits, `/debate?flowId=<flowId>`, from
-        Manage and the Ctrl/Cmd-K **Tool data** group, instead of the bare `/research` hub (a listed Known gap).
-      - Scope: a `flowEdits` entry in `LINKED_RECORD_COLLECTIONS`
-        (`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`), positive safe-integer `flowId` only;
-        dev-docs `database/app-schema.md` (link list + Known gaps) and `features/flow.mdx`.
-      - Non-goals: jumping to the edited box (the flow page only selects the flow tab, `useJumpToPrepNoteBox`);
-        changing the catalog `href`; Flow Annotations (they already open `/annotations`); any schema/API change.
-      - [x] Acceptance: a well-formed `flowId` (number or digit string) links the flow; a missing, zero, negative,
-            fractional, non-numeric or non-scalar `flowId`, or unparsable JSON, opens the tool page; the row's
-            client id (the edit's own id) is never used as a flow id.
-      - [x] Tests: `saved-tool-record-items.test.ts` "opens a Flow Edit Log entry on the flow it edits".
+- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
+      started 2026-12-15)
+      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
+        snapshot of a topic is titled by the topic alone.
+      - Scope: a `topicCoverageSnapshots` builder in `RECORD_TITLE_BUILDERS` → "Nuclear deterrence · 2026-12-15 ·
+        14/20 covered · 3 thin · 3 missing" (the dashboard's snapshot row); `TOOL_RECORD_TITLE_VERSION` 6 → 7 so the
+        backfill rewrites stored titles; app-ui + app-schema docs.
+      - Non-goals: linking a snapshot to its topic on the dashboard; other collections.
+      - [x] Acceptance: needs a topic and a valid `createdAt` (else the generic `topic` field, then the id); the counts
+            are shown only when all four are whole numbers ≥ 0.
+      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32451 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3037).
+            32451 tests passed); `bun run build` exit 0 (4/4).
+      - [ ] PR review (PR #3039).
 
 ## Completed
 
@@ -59,7 +57,11 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020.)
+  title-version bump. (Judge Awards done in #3020; Topic Coverage this run.) Audited 2026-12-15, still falling
+  back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Debate Versus AI
+  (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
+  References without a `title` (their `citation` is never read).
 - **Open a judge award on its debater's page** — the `judgeAwards` collection opens `/coaching/leaderboard`;
   linking each record to `/coaching/leaderboard/{debaterId}` would match the other per-record links.
 
