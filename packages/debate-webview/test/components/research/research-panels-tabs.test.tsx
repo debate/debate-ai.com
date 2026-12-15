@@ -36,7 +36,7 @@ async function render(rows?: number, onChange: (id: string) => void = () => {}) 
     root!.render(
       <HubSectionNav
         sections={FLAT_SECTIONS}
-        active="coverage"
+        active={FLAT_SECTIONS[0].id}
         onChange={onChange}
         label="Research sections"
         rows={rows}
@@ -77,7 +77,7 @@ describe("HubSectionNav rows", () => {
     expect(rows.every((row) => row.className.includes("flex-wrap"))).toBe(true);
     expect(el.querySelector('[role="tablist"]')?.className).not.toContain("overflow-x-auto");
     expect(labels(el)).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
-    expect(labels(rows[0])[5]).toBe("Quests3");
+    expect(labels(rows[0])[5]).toBe("Scoring1");
     expect(labels(rows[1])[0]).toBe("Progress1");
   });
 

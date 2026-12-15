@@ -66,8 +66,8 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
         highlights: ["Research chat tabs next to your documents", "The main sidebar stays on screen", "The full-screen version is still Debate Docs"],
       },
       {
-        href: "/research", label: "Prep Tools", icon: Library,
-        description: "Work a topic with your squad end to end, get ready for a round, and coach — on one page of labelled tab groups: Research, Round Prep, Coaching, Team Collaboration and Progress & Rewards.",
+        href: "/research", label: "Teamwork", icon: Library,
+        description: "Work a topic with your squad end to end, get ready for a round, and coach — on one page of labelled tab groups: Team & Research, Round Prep, Coaching and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard and peer review",
           "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",

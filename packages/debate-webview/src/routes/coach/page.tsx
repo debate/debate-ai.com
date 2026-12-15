@@ -4,7 +4,7 @@ import type { CoachingSectionId } from "../../components/research/coaching-secti
 import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 
 /**
- * `/coaching` — legacy address for Prep Tools' Coaching tabs. The Next app
+ * `/coaching` — legacy address for Teamwork's Coaching tabs. The Next app
  * redirects here to `/research`; outside Next this page mounts the same hub
  * so old `/coaching?section=` links and the webview router stay green.
  */

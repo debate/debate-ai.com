@@ -355,15 +355,15 @@ describe("the REASON docs workspace", () => {
   });
 });
 
-describe("Researchers and Prep Tools", () => {
+describe("Researchers and Teamwork", () => {
   const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
 
-  it("lists Researchers directly above Prep Tools, and no Prep Workspace", () => {
+  it("lists Researchers directly above Teamwork, and no Prep Workspace", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
     expect(hrefs.indexOf("/research/agents")).toBeGreaterThanOrEqual(0);
     expect(hrefs.indexOf("/research")).toBe(hrefs.indexOf("/research/agents") + 1);
     expect(research?.tools.find((tool) => tool.href === "/research/agents")?.title).toBe("Researchers");
-    expect(research?.tools.find((tool) => tool.href === "/research")?.title).toBe("Prep Tools");
+    expect(research?.tools.find((tool) => tool.href === "/research")?.title).toBe("Teamwork");
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Prep Workspace");
     expect(hrefs).not.toContain("/practice/prep");
   });
@@ -376,7 +376,7 @@ describe("Researchers and Prep Tools", () => {
     expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");
   });
 
-  it("keeps the old prep and coaching addresses under the Prep Tools row", () => {
+  it("keeps the old prep and coaching addresses under the Teamwork row", () => {
     const row = research?.tools.find((tool) => tool.href === "/research");
     for (const alias of [
       "/practice/prep",
@@ -392,7 +392,7 @@ describe("Researchers and Prep Tools", () => {
     }
   });
 
-  it("files the old Prep Notes and Coaching addresses under Prep Tools", () => {
+  it("files the old Prep Notes and Coaching addresses under Teamwork", () => {
     const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
     const prep = tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toEqual(

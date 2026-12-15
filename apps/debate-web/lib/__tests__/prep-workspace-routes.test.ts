@@ -46,11 +46,11 @@ describe("Prep Workspace redirects", () => {
     expect(redirectFor("/practice/judges")?.destination).toBe("/research?section=judges")
   })
 
-  it("sends the old Prep Notes address to Prep Tools' Coach Workspace Prep stage", () => {
+  it("sends the old Prep Notes address to Teamwork's Coach Workspace Prep stage", () => {
     expect(redirectFor("/practice/prep-notes")?.destination).toBe("/research?section=workspace&stage=prep")
   })
 
-  it("sends the Coaching page into Prep Tools, carrying section query when present", () => {
+  it("sends the Coaching page into Teamwork, carrying section query when present", () => {
     expect(redirectFor("/coaching")).toEqual({ status: 308, destination: "/research" })
     expect(redirectFor("/coaching?section=ai-coach")?.destination).toBe("/research")
     expect(redirectFor("/coaching/ai-coach")?.destination).toBe("/research?section=ai-coach")

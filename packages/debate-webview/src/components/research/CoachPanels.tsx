@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * @fileoverview The Coaching tabs of Prep Tools (`/research`) — the coach
+ * @fileoverview The Coaching tabs of Teamwork (`/research`) — the coach
  * tools that used to be the Coaching page at `/coaching`.
  *
  * Section metadata lives in {@link ./coaching-sections.ts}; this file mounts

@@ -38,7 +38,7 @@ import { ALL_TOOLS } from "../../src/routes/tools/tool-groups"
  * - `/news` drops the shared tool chrome (back/Docs/star) so the
  *   News / Forums tabs and feed are the first content on the page.
  * - `/research` drops the shared tool chrome (back/Chrome extension/Docs/star)
- *   so the Prep Tools section tabs are the first content on the page.
+ *   so the Teamwork section tabs are the first content on the page.
  */
 const TOOLS_WITHOUT_TOOL_PAGE_HEADER = new Set([
   "/reason-editor",

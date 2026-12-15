@@ -136,22 +136,26 @@ afterEach(() => cleanup());
 describe("ResearchHub", () => {
   it("opens on the first tab with its panels and the sample bar", () => {
     mount(<ResearchHub />);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
     expect(document.querySelector("[data-testid=sample-bar]")).toBeTruthy();
     expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
   });
 
-  it("lists the research, round-prep, and coaching tabs in SiteFooter-style category columns", () => {
+  it("lists the team & research, round-prep, and coaching tabs in SiteFooter-style category columns", () => {
     mount(<ResearchHub />);
     const tablist = document.querySelector('[role="tablist"]')!;
     expect(tablist.className).toContain("grid");
     expect(tablist.className).toContain("lg:grid-flow-col");
     const groups = [...document.querySelectorAll("[data-tab-group]")].map((el) => el.getAttribute("data-tab-group"));
     expect(groups).toEqual([
-      "Research",
+      "Team & Research",
       "Round Prep",
       "Coaching",
-      "Team Collaboration",
       "Progress & Rewards",
     ]);
     for (const name of groups) {
@@ -160,8 +164,11 @@ describe("ResearchHub", () => {
       expect(column.querySelector("h2")?.className).toContain("uppercase");
       expect(column.querySelector("ul")).toBeTruthy();
     }
-    const researchGroup = document.querySelector('[data-tab-group="Research"]')!;
-    expect([...researchGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+    const teamResearchGroup = document.querySelector('[data-tab-group="Team & Research"]')!;
+    expect([...teamResearchGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
+      "Sprint",
+      "Routing",
+      "Quests",
       "Research Coverage",
       "Review",
       "Scoring",
@@ -178,12 +185,6 @@ describe("ResearchHub", () => {
       "Prediction Markets",
       "Laptop-less Debating",
       "Debate Institute",
-    ]);
-    const teamGroup = document.querySelector('[data-tab-group="Team Collaboration"]')!;
-    expect([...teamGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
-      "Sprint",
-      "Routing",
-      "Quests",
     ]);
     const rewardsGroup = document.querySelector('[data-tab-group="Progress & Rewards"]')!;
     expect([...rewardsGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
@@ -291,16 +292,26 @@ describe("ResearchHub", () => {
     window.history.replaceState({}, "", `/research?section=${id}`);
     localStorage.setItem("researchHubSection", id);
     mount(<ResearchHub />);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
-    expect(localStorage.getItem("researchHubSection")).toBe("coverage");
-    expect(window.location.search).toBe("?section=coverage");
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
+    expect(localStorage.getItem("researchHubSection")).toBe("sprint");
+    expect(window.location.search).toBe("?section=sprint");
   });
 
   it("sends a removed tab id in the URL to the first tab even when storage remembers another", () => {
     mocks.search = new URLSearchParams({ section: "library" });
     localStorage.setItem("researchHubSection", "routing");
     mount(<ResearchHub />);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
   });
 
   it("has no Prep Notes or Debater Stats tab", () => {
@@ -315,12 +326,22 @@ describe("ResearchHub", () => {
   it.each(["notes", "stats"])("falls back to the first tab for the removed '%s' id in the URL or storage", (id) => {
     mocks.search = new URLSearchParams({ section: id });
     const view = mount(<ResearchHub />);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
     view.unmount();
     mocks.search = new URLSearchParams();
     localStorage.setItem("researchHubSection", id);
     mount(<ResearchHub />);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
   });
 
   it("restores the last open tab from storage when the URL names none", () => {
@@ -413,6 +434,11 @@ describe("ResearchHub", () => {
     const before = document.querySelector("[data-stub]");
     act(() => mocks.sampleChange!());
     expect(document.querySelector("[data-stub]")).not.toBe(before);
-    expect(stubs()).toEqual(["TopicCoverageDashboardPanel"]);
+    expect(stubs()).toEqual([
+      "PrepRoomWithIdentity",
+      "TopicSprintPanel",
+      "SprintNotesWithIdentity",
+      "BrainstormBoardWithIdentity",
+    ]);
   });
 });

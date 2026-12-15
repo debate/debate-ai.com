@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pure helper: which Coaching tab a Prep Tools deep link
+ * @fileoverview Pure helper: which Coaching tab a Teamwork deep link
  * should open when `?section=` does not already name a hub tab.
  *
  * Kept free of React so unit tests can call it without mounting the hub.
@@ -20,7 +20,7 @@ const STAGE_PARAM = "stage"
 const COACH_STAGE_IDS = new Set(["flow", "coaching", "prep", "scouting", "practice"])
 
 /**
- * The tab a URL without a known Prep Tools `?section=` should open for
+ * The tab a URL without a known Teamwork `?section=` should open for
  * coaching deep links, ahead of the remembered one.
  *
  * - A pre-tabs stage link (`?section=practice`) or a `?stage=` link names a
