@@ -177,7 +177,12 @@ their own builder first (`RECORD_TITLE_BUILDERS`): e.g. an AI outcome response
 reads `<speech> · <Aff|Neg> · <judge>`, a pre-round briefing `<tournament> ·
 <round> · <side> vs <opponent>`, a dictionary word its `word`, an
 opponent team profile `<team> · <wins>-<losses>`, a judge profile
-`<judge> · <n> rounds` ("1 round" for one), a contributor award
+`<judge> · <n> rounds` ("1 round" for one), a judge round record
+`<judge> · <tournament> · <date> · <Aff|Neg> win`, an opponent round record
+`<team> · <tournament> · <date> · <side> · <Win|Loss>`, one of Your Round
+History `<tournament> · <date> · <side> · <Win|Loss> · vs <opponent>` (title
+version 2; before it, every round at one tournament was titled by its name
+alone), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

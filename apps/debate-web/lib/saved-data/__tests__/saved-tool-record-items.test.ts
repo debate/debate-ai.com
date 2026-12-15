@@ -168,6 +168,36 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("judgeProfiles", profile, "j-1")).toBe("Tool · j-1");
   });
 
+  it("titles a judge round record by the judge, tournament, date and winning side", () => {
+    const round = { id: "j1", judgeId: "Jane Doe", tournamentName: "Glenbrooks", date: "2026-11-14", division: "VCX", winningSide: "aff", affSpeakerPoints: 29, negSpeakerPoints: 28.5 };
+    expect(title("judgeRoundRecords", round, "j1")).toBe("Jane Doe · Glenbrooks · 2026-11-14 · Aff win");
+    expect(title("judgeRoundRecords", { ...round, winningSide: "neg" })).toBe("Jane Doe · Glenbrooks · 2026-11-14 · Neg win");
+    expect(title("judgeRoundRecords", { ...round, winningSide: "both", date: " " })).toBe("Jane Doe · Glenbrooks");
+    // Two rounds at one tournament no longer share its name as their title.
+    expect(title("judgeRoundRecords", { ...round, date: "2026-11-15" })).not.toBe(title("judgeRoundRecords", round));
+    // Without a judge the generic fields take over (the tournament), then the id.
+    expect(title("judgeRoundRecords", { ...round, judgeId: "  " }, "j1")).toBe("Glenbrooks");
+    expect(title("judgeRoundRecords", { winningSide: "aff" }, "j1")).toBe("Tool · j1");
+  });
+
+  it("titles an opponent round record by the team, tournament, date, side and result", () => {
+    const round = { id: "o1", teamId: "Westlake AB", tournamentName: "Glenbrooks", date: "2026-11-14", division: "VCX", side: "neg", won: false, caseName: "Courts CP" };
+    expect(title("opponentRoundRecords", round, "o1")).toBe("Westlake AB · Glenbrooks · 2026-11-14 · Neg · Loss");
+    expect(title("opponentRoundRecords", { ...round, side: "aff", won: true })).toBe("Westlake AB · Glenbrooks · 2026-11-14 · Aff · Win");
+    expect(title("opponentRoundRecords", { ...round, side: "?", won: "yes" })).toBe("Westlake AB · Glenbrooks · 2026-11-14");
+    expect(title("opponentRoundRecords", { teamId: " Lex  CD " })).toBe("Lex CD");
+    expect(title("opponentRoundRecords", { ...round, teamId: "" }, "o1")).toBe("Glenbrooks");
+    expect(title("opponentRoundRecords", { side: "neg", won: true }, "o1")).toBe("Tool · o1");
+  });
+
+  it("titles your own round by its tournament, date, side, result and opponent", () => {
+    const round = { id: "h1", teamId: "Us AB", tournamentName: "Glenbrooks", date: "2026-11-14", division: "VCX", side: "aff", won: true, opponentTeamId: "Lexington CD" };
+    expect(title("ownRoundHistory", round, "h1")).toBe("Glenbrooks · 2026-11-14 · Aff · Win · vs Lexington CD");
+    expect(title("ownRoundHistory", { ...round, opponentTeamId: " ", won: false })).toBe("Glenbrooks · 2026-11-14 · Aff · Loss");
+    expect(title("ownRoundHistory", { ...round, opponentTeamId: 7 })).toBe("Glenbrooks · 2026-11-14 · Aff · Win");
+    expect(title("ownRoundHistory", { ...round, tournamentName: "" }, "h1")).toBe("Tool · h1");
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];
@@ -365,11 +395,11 @@ describe("listOwnToolRecordItemsPage", () => {
   async function seeded() {
     const db = await freshDb();
     await db.insert(savedToolRecords).values([
-      { userId: "a", collection: "judgeRoundRecords", clientId: "j1", data: JSON.stringify({ judgeId: "j1", name: "Judge Lee" }), updatedAt: new Date("2026-11-01") },
-      { userId: "a", collection: "judgeRoundRecords", clientId: "j2", data: JSON.stringify({ judgeId: "j2", name: "Judge Kim" }), updatedAt: new Date("2026-11-03") },
-      { userId: "a", collection: "judgeRoundRecords", clientId: "j3", data: JSON.stringify({ judgeId: "j3" }), updatedAt: new Date("2026-11-02") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j1", data: JSON.stringify({ id: "j1", judgeId: "Judge Lee" }), updatedAt: new Date("2026-11-01") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j2", data: JSON.stringify({ id: "j2", judgeId: "Judge Kim" }), updatedAt: new Date("2026-11-03") },
+      { userId: "a", collection: "judgeRoundRecords", clientId: "j3", data: JSON.stringify({ id: "j3" }), updatedAt: new Date("2026-11-02") },
       { userId: "a", collection: "pinnedDebates", clientId: "r1", data: JSON.stringify({ roundId: "r1" }) },
-      { userId: "b", collection: "judgeRoundRecords", clientId: "j9", data: JSON.stringify({ judgeId: "j9", name: "Theirs" }) },
+      { userId: "b", collection: "judgeRoundRecords", clientId: "j9", data: JSON.stringify({ id: "j9", judgeId: "Theirs" }) },
     ]);
     return db;
   }

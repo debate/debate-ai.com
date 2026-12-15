@@ -1,37 +1,36 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, open four more saved tool records on their Teamwork tab)
+# Account data & tool integration (scheduled run, 2026-12-15, title logged judge / opponent / own rounds by the round)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #3011 pointed 19 synced Teamwork-tab collections at their own `?section=` tab. Four more still linked from
-Settings → Saved data, Manage and the Ctrl/Cmd-K **Tool data** group to the bare `/research` hub although their
-panel renders on exactly one tab. This run maps them (Known gap "every other collection's records link to the
-tool's page" in `dev-docs/database/app-schema.md`). (Tracker sync: #3011 merged.)
+Settings → Saved data → Manage and the Ctrl/Cmd-K **Tool data** group titled a logged judge ballot, scouted
+opponent round or own round by its `tournamentName` alone (the generic title field), so every round at one
+tournament looked the same and the judge or team wasn't named. This run gives those three collections their own
+title builders (Known gap "a collection whose records have no title field and no builder" in
+`dev-docs/database/app-schema.md`). (Tracker sync: #3012 merged.)
 
 ## In Progress
 
-- [ ] **Open four more saved tool records on their Teamwork tab** (branch `claude/gifted-babbage-91mj8l`, PR #3012, started 2026-12-15)
-      - Goal: an "Ask the coach" turn, an AI Coach session version, a sprint whiteboard note or a pending task
-        verification opens the tab that shows it, not Topic Coverage.
-      - Scope: catalog `href` in `debate-search-evidence/src/account-sync/toolRecordCollections.ts` —
-        `coachConversation` → `materials` (only `CoachMaterialsPanel` reads it), `coachingSessionHistory` →
-        `ai-coach` (`CoachingSessionsPanel`), `sprintWhiteboardNotes` → `sprint` (`TopicSprintPanel`),
-        `pendingTaskVerifications` → `routing` (`TaskInboxPanel`). Each mapping traced from the storage module
-        to the panel to the tab that mounts it.
-      - Non-goals: relabelling `coachConversation` (still "AI Coach Mode"); prep notes, flow edit log, coach
-        persona preferences and Favorite References, which no single tab mounts.
-      - [x] Acceptance: each new mapping names an existing `RESEARCH_WORKSPACE_SECTIONS` id; the four
-            deliberately unmapped collections (incl. Favorite References) stay on `/research`.
-      - [x] Tests: four cases added to `debate-webview/test/components/research/tool-record-tab-links.test.ts`.
-      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (tab list, Known gap — also drops the
-            stale "video favorites … listed by id" clause, since those are titled by PRs #2955–#2962).
-      - [x] Verification: `bun run typecheck` exit 0 (36/36).
-      - [x] Verification: `bun run build` exit 0 (4/4). `bun run coverage` run 1: one failure from this change
-            (`tool-record-catalog.test.ts` pinned the old `/research` href) — fixed. Run 2: 32423 passed, 1 failure in
-            unrelated `docs-voice-reader.test.tsx` (timing under full-suite load; passed in run 1 and 3/3 alone).
-      - [ ] PR review (PR #3012).
+- [ ] **Title logged judge, opponent and own rounds by the round** (branch `claude/gifted-babbage-745gpx`, PR #3013, started 2026-12-15)
+      - Goal: "Jane Doe · Glenbrooks · 2026-11-14 · Aff win", "Westlake AB · Glenbrooks · 2026-11-14 · Neg · Loss"
+        and "Glenbrooks · 2026-11-14 · Aff · Win · vs Lexington CD" instead of "Glenbrooks" three times.
+      - Scope: `RECORD_TITLE_BUILDERS` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts` for
+        `judgeRoundRecords` (needs `judgeId`), `opponentRoundRecords` (needs `teamId`) and `ownRoundHistory`
+        (needs `tournamentName`); columns as the Judge Profiles / Opponent Team Profiles round tables show them.
+        `TOOL_RECORD_TITLE_VERSION` 1 → 2 so stored titles are rewritten by the search backfill.
+      - Non-goals: per-round links (no URL opens one round record); titles for other untitled collections.
+      - [x] Acceptance: a record missing its judge/team/tournament falls through to the generic fields, then
+            `<label> · <id>`; a side other than aff/neg or a non-boolean `won` is left out.
+      - [x] Tests: three builder cases in `saved-tool-record-items.test.ts` (and realistic judge-round fixtures for
+            the page tests); backfill test now rewrites a version-less (v1) round title and no longer assumes v1 is
+            current (`settings-saved-data-tools-search-route.test.ts`).
+      - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 2).
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32427 passed,
+            1 expected fail); `bun run build` exit 0 (4/4).
+      - [ ] PR review (PR #3013).
 
 ## Completed
 
+- [x] **Open four more saved tool records on their Teamwork tab** (PR #3012, merged 2026-12-15)
 - [x] **Open saved tool records on their Teamwork tab** (PR #3011, merged 2026-12-15)
 - [x] **Open a followed video channel from Manage and Ctrl/Cmd-K** (PR #3009, merged 2026-12-15)
 - [x] **Spread the empty-box Tool data list across tools** (PR #3000, merged 2026-12-15)

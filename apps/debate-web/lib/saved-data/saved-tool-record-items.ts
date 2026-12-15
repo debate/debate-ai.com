@@ -82,6 +82,12 @@ const firstText = (...values: unknown[]): string => values.map(plain).find(Boole
 /** `"aff"` / `"neg"` as the side label tools show ("Aff", "Neg"); anything else is left out. */
 const sideLabel = (value: unknown): string => (value === "aff" ? "Aff" : value === "neg" ? "Neg" : "");
 
+/** "Win" / "Loss" for a round's boolean `won`, else `""`. */
+const resultLabel = (value: unknown): string => (value === true ? "Win" : value === false ? "Loss" : "");
+
+/** `<tournament> · <date>` then `<side> · <result>` of one logged round (`OpponentRoundRecord`), blank parts left out. */
+const loggedRound = (data: Record<string, unknown>): string => joinParts(data.tournamentName, data.date, sideLabel(data.side), resultLabel(data.won));
+
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
@@ -161,6 +167,13 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   winner, and how many more such awards were announced that day (just the day when none is well-formed).
  * - **Flow Summaries** `{ roundId, summaries }` → "Round r-12 · Deterrence DA": the round as the Flow Summaries
  *   panel heads it, then the first non-heading row's argument (left out when every row is a heading or blank).
+ * - **Judge round records** `{ judgeId, tournamentName, date, winningSide }` → "Jane Doe · Glenbrooks · 2026-11-14 ·
+ *   Aff win", and **Opponent round records** `{ teamId, tournamentName, date, side, won }` → "Westlake AB ·
+ *   Glenbrooks · 2026-11-14 · Neg · Loss": the columns the Judge Profiles and Opponent Team Profiles round tables
+ *   show, so two rounds at one tournament no longer share its name as their title (needs the judge or team).
+ * - **Your Round History** (the same record as an opponent round, from this team's side) → "Glenbrooks ·
+ *   2026-11-14 · Aff · Win · vs Lexington CD": the tournament, then the round's date, side, result and opponent
+ *   (needs the tournament). A side other than aff/neg, or a `won` that isn't a boolean, is left out.
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -213,6 +226,15 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const rows = Array.isArray(data.summaries) ? data.summaries.map(child) : [];
     const first = rows.find((row) => row.isHeading !== true && plain(row.argument));
     return joinParts(`Round ${round}`, first?.argument);
+  },
+  judgeRoundRecords: (data) => {
+    const side = sideLabel(data.winningSide);
+    return plain(data.judgeId) ? joinParts(data.judgeId, data.tournamentName, data.date, side ? `${side} win` : "") : "";
+  },
+  opponentRoundRecords: (data) => (plain(data.teamId) ? joinParts(data.teamId, loggedRound(data)) : ""),
+  ownRoundHistory: (data) => {
+    const opponent = plain(data.opponentTeamId);
+    return plain(data.tournamentName) ? joinParts(loggedRound(data), opponent ? `vs ${opponent}` : "") : "";
   },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
@@ -267,9 +289,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * (`backfillToolRecordTitles`) then rewrites titles stored by an older
  * version, a batch per search, so search narrows on the new wording without
  * waiting for each tool to sync its records again. A titled row with no
- * version was written by version 1.
+ * version was written by version 1. Version 2 titles judge, opponent and own
+ * round records by the round, not only its tournament.
  */
-export const TOOL_RECORD_TITLE_VERSION = 1;
+export const TOOL_RECORD_TITLE_VERSION = 2;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

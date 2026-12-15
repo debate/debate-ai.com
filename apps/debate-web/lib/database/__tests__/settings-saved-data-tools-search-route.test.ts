@@ -292,7 +292,7 @@ describe("backfillToolRecordTitles", () => {
     await db.insert(schema.user).values(["user-1", "user-2"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
     await db.insert(schema.savedToolRecords).values([
       { userId: "user-1", collection: "judgeProfiles", clientId: "Smith", data: JSON.stringify({ judgeId: "Smith", roundsJudged: 4 }), updatedAt: at(1) },
-      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Kept" }), title: "Kept as stored", updatedAt: at(0) },
+      { userId: "user-1", collection: "spellcheckDictionary", clientId: "w1", data: JSON.stringify({ id: "w1", word: "Kept" }), title: "Kept as stored", titleVersion: TOOL_RECORD_TITLE_VERSION, updatedAt: at(0) },
       { userId: "user-1", collection: "debateVideoWatchHistory", clientId: "dQw4w9WgXcQ", data: "{}", updatedAt: at(0) },
       { userId: "user-1", collection: "notACatalogCollection", clientId: "x", data: "{}", updatedAt: at(0) },
       { userId: "user-2", collection: "spellcheckDictionary", clientId: "w9", data: JSON.stringify({ id: "w9", word: "Theirs" }), updatedAt: at(0) },
@@ -341,6 +341,8 @@ describe("backfillToolRecordTitles", () => {
       { userId: "user-1", collection: "judgeProfiles", clientId: "Lee", data: JSON.stringify({ judgeId: "Lee", roundsJudged: 2 }), title: "Lee (old wording)", titleVersion: V - 1, updatedAt: at(0) },
       { userId: "user-1", collection: "judgeProfiles", clientId: "Kim", data: JSON.stringify({ judgeId: "Kim", roundsJudged: 3 }), title: "Kim as stored", titleVersion: V, updatedAt: at(0) },
       { userId: "user-2", collection: "judgeProfiles", clientId: "Lee", data: JSON.stringify({ judgeId: "Lee", roundsJudged: 2 }), title: "Theirs (old wording)", titleVersion: V - 1, updatedAt: at(0) },
+      // A titled row with no version was written by version 1, older than the current builders.
+      { userId: "user-1", collection: "opponentRoundRecords", clientId: "r1", data: JSON.stringify({ id: "r1", teamId: "Westlake AB", tournamentName: "Glenbrooks", date: "2026-11-14", side: "neg", won: false }), title: "Glenbrooks", updatedAt: at(0) },
     ]);
     const row = async (userId: string, clientId: string) =>
       (
@@ -353,11 +355,12 @@ describe("backfillToolRecordTitles", () => {
     expect(await backfillToolRecordTitles(db, "user-1", 1)).toBe(1);
     expect(await row("user-1", "Smith")).toMatchObject({ title: "Smith · 4 rounds", titleVersion: V });
     expect((await row("user-1", "Lee"))?.title).toBe("Lee (old wording)");
-    expect(await backfillToolRecordTitles(db, "user-1")).toBe(1);
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(2);
     expect(await row("user-1", "Lee")).toEqual({ title: "Lee · 2 rounds", titleVersion: V, updatedAt: at(0) });
-    // A current title, and a titled row with no version (written by version 1, still current), are left as stored.
+    expect(await row("user-1", "r1")).toEqual({ title: "Westlake AB · Glenbrooks · 2026-11-14 · Neg · Loss", titleVersion: V, updatedAt: at(0) });
+    // Current titles are left as stored.
     expect(await row("user-1", "Kim")).toMatchObject({ title: "Kim as stored", titleVersion: V });
-    expect(await row("user-1", "w1")).toMatchObject({ title: "Kept as stored", titleVersion: null });
+    expect(await row("user-1", "w1")).toMatchObject({ title: "Kept as stored", titleVersion: V });
     // Another user's stale row is theirs to refresh.
     expect((await row("user-2", "Lee"))?.title).toBe("Theirs (old wording)");
     expect(await backfillToolRecordTitles(db, "user-1")).toBe(0);
