@@ -63,32 +63,26 @@ describe("FeaturesPanel", () => {
     expect(html).not.toContain('data-testid="outcomes-promo-section"');
   });
 
-  it("renders the Workspaces Features section as an alternating list, not a card grid", () => {
+  it("renders Workspaces as a compact single-row icon grid with the four product links", () => {
     expect(html).toContain('data-testid="features-showcase"');
-    expect(html).toContain('aria-labelledby="showcase-heading"');
-    expect(html).toMatch(/id="showcase-heading"[^>]*>Workspaces</);
-    expect(html).toContain("LEARN, CARDS, FIAT, and REASON");
+    expect(html).toContain('aria-label="Workspaces"');
     expect(html).toContain('data-testid="features-showcase-list"');
     expect(html).toMatch(
-      /<(?:div)[^>]*(?:class="[^"]*gap-20[^"]*"[^>]*data-testid="features-showcase-list"|data-testid="features-showcase-list"[^>]*class="[^"]*gap-20[^"]*")/,
+      /<(?:div)[^>]*(?:class="[^"]*grid-cols-2[^"]*lg:grid-cols-4[^"]*"[^>]*data-testid="features-showcase-list"|data-testid="features-showcase-list"[^>]*class="[^"]*grid-cols-2[^"]*lg:grid-cols-4[^"]*")/,
     );
-    // No dense multi-column SpotlightCard dashboard for workspaces.
     const showcaseEnd = html.indexOf('id="catalog"');
     const showcaseHtml = html.slice(html.indexOf('id="showcase"'), showcaseEnd);
-    expect(showcaseHtml).not.toContain("grid-cols-4");
-    expect(showcaseHtml).not.toContain("group/workspace");
-    expect(showcaseHtml).not.toContain("SpotlightCard");
-    expect(showcaseHtml).not.toContain("da-card-tint");
+    // Compact row: not the spaced alternating marketing list.
+    expect(showcaseHtml).not.toContain("gap-20");
+    expect(showcaseHtml).not.toContain("lg:order-2");
+    expect(showcaseHtml).not.toContain("rounded-[20px]");
+    expect(showcaseHtml).toContain("group/workspace");
+    expect(showcaseHtml).toContain("da-card-tint");
     for (const workspace of README_SHOWCASE) {
       expect(html).toContain(`data-testid="showcase-block-${workspace.name.toLowerCase()}"`);
+      expect(showcaseHtml).toContain(`href="${workspace.href}"`);
+      expect(showcaseHtml).toContain(workspace.name);
     }
-    // Alternating order: second block flips copy/preview on large screens.
-    const cardsBlock = html.match(
-      /data-testid="showcase-block-cards"[\s\S]*?<\/article>/,
-    )?.[0] ?? "";
-    expect(cardsBlock).toContain("lg:order-2");
-    expect(cardsBlock).toContain("rounded-[20px]");
-    expect(cardsBlock).toContain("ring-1");
   });
 
   it("hides the videos label visually but keeps it for screen readers", () => {
