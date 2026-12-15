@@ -10,7 +10,7 @@ collection whose records have no title field and no builder" in `dev-docs/databa
 
 ## In Progress
 
-- [ ] **Title pasted-speech verdicts by judge, day and speech count** (branch `claude/gifted-babbage-akqgat`, started 2026-12-15)
+- [ ] **Title pasted-speech verdicts by judge, day and speech count** (branch `claude/gifted-babbage-akqgat`, PR #3014, started 2026-12-15)
       - Goal: "Tabula Rasa · 2026-12-15 · 8 speeches" (as the AI Judge Decision page's Saved verdicts list heads
         each one) instead of "Tabula Rasa" for every verdict.
       - Scope: `RECORD_TITLE_BUILDERS.speechJudgeDecisions` in
@@ -25,7 +25,7 @@ collection whose records have no title field and no builder" in `dev-docs/databa
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 3).
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32428 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3014).
 
 ## Completed
 
