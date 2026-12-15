@@ -37,22 +37,8 @@ export function EnvironmentPanel() {
         canRebuild={status.github.set}
         onRebuild={setRebuild}
       />
-      <CredentialsSection
-        status={status}
-        onStatus={(next) => {
-          setStatus(next);
-          refreshAudit();
-        }}
-      />
-      <BuildSection
-        canRebuild={status.github.set}
-        result={rebuild}
-        onResult={(next) => {
-          setRebuild(next);
-          refreshAudit();
-        }}
-      />
-      <AuditSection refreshKey={auditKey} />
+      <CredentialsSection status={status} onStatus={setStatus} />
+      <BuildSection canRebuild={status.github.set} result={rebuild} onResult={setRebuild} />
     </>
   );
 }
