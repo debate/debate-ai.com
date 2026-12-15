@@ -38,7 +38,7 @@
 
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { TreeItem } from "./TreeItem";
 import {
@@ -148,7 +148,20 @@ export interface ToolNavTreeProps {
   sectionIds?: readonly string[];
 }
 
-export function ToolNavTree({
+/**
+ * Research tool sections in the sidebar. Uses `useSearchParams()` for
+ * query-aware active rows, so the inner tree sits under Suspense — same
+ * CSR-bailout pattern as {@link SidebarIconRail}.
+ */
+export function ToolNavTree(props: ToolNavTreeProps = {}) {
+  return (
+    <Suspense fallback={null}>
+      <ToolNavTreeInner {...props} />
+    </Suspense>
+  );
+}
+
+function ToolNavTreeInner({
   defaultExpanded = true,
   expandedSectionIds,
   onToggleSection,
