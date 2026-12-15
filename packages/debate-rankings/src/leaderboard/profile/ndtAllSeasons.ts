@@ -113,7 +113,8 @@ export const NDT_MOMENTUM_WINDOWS = [1, 3, 10] as const
 
 /**
  * A school's recent form: its average points per season over its last 1, 3 and
- * 10 seasons (see {@link ndtMomentum}).
+ * 10 seasons (see {@link ndtMomentum}). The UI shows {@link ndtMacd} (3−10)
+ * rather than all three averages.
  */
 export interface NdtMomentum {
   /** Average over the latest season alone. */
@@ -128,6 +129,20 @@ export interface NdtMomentum {
   partial: boolean
   /** Seasons since the school first scored, up to 10: how many seasons the 10-season average actually spans. */
   seasons: number
+}
+
+/**
+ * KaTeX (no delimiters) for the school-row MACD: short (3-season) minus long
+ * (10-season) average points, the same short−long structure as classic MACD.
+ */
+export const NDT_MACD_TEX = String.raw`\mathrm{MACD} = \bar{P}_{3} - \bar{P}_{10}`
+
+/**
+ * School MACD from the 1·3·10 averages: 3-season average minus 10-season
+ * average ({@link NDT_MACD_TEX}).
+ */
+export function ndtMacd(momentum: Pick<NdtMomentum, "last3" | "last10">): number {
+  return round2(momentum.last3 - momentum.last10)
 }
 
 /** One ranked row: a team or a school. */
@@ -653,8 +668,9 @@ export function buildNdtAllSeasons(
 }
 
 /**
- * A school's momentum: its average points per season over the latest 1, 3 and
- * 10 seasons, scored like its total (so seasons before 2000 count 0.6×).
+ * A school's momentum windows: average points per season over the latest 1, 3
+ * and 10 seasons, scored like its total (so seasons before 2000 count 0.6×).
+ * The rankings UI surfaces {@link ndtMacd} from these windows.
  *
  * - A season is one in which some school has points, so a year with no results
  *   in the data (an NDT not yet loaded) is skipped, not counted as a zero for
