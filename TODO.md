@@ -1,35 +1,34 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, Tool data search stores record titles)
+# Account data & tool integration (scheduled run, 2026-12-15, backfill stored tool record titles)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Older synced tool records were reachable from Ctrl/Cmd-K **Tool data** only by words written in their JSON, so a
-judge's "4 rounds" or a team's "4-2" record (words only a title builder adds) missed anything past the newest 2000.
-This run takes that follow-up: a stored `saved_tool_records.title`. (Tracker sync: #2968 merged; the
-`readme-media.test.ts` badge-mirror follow-up was fixed on master by #2967.)
+PR #2970 stored `saved_tool_records.title` so Ctrl/Cmd-K **Tool data** finds older records by any title word, but
+rows synced before that column stayed `NULL` until their tool next synced them. This run takes that follow-up:
+a lazy, batched backfill. (Tracker sync: #2970 merged.)
 
 ## In Progress
 
-- [ ] **Tool data search finds older records by any word of their title** (branch `claude/gifted-babbage-8a19vy`, PR #2970, started 2026-12-15)
-      - Goal: a signed-in user finds an old judge profile by "4 rounds" or an old team profile by "4-2".
-      - Scope: nullable `saved_tool_records.title` (`schema.ts` + `apps/debate-web/migrations/0013_saved_tool_records_title.sql`,
-        and `ensureTableColumns` before each read/write that names it); `toolRecordStoredTitle`
-        (`saved-tool-record-items.ts`) written by `PUT /api/tool-records/<collection>`, `PUT …/<id>` and the saved-data
-        restore; `toolRecordRowFilter` narrows titled rows on `title` (`toolRecordTitleWords`: every ASCII word a label
-        can't supply) and untitled rows on JSON as before.
-      - Non-goals: backfilling titles for rows synced before the column; FTS; changing the route's params or
-        response; using the stored title for display (titles are still rebuilt from `data`).
-      - [x] Acceptance: titled older record found by a builder-only word; untitled row keeps the JSON fallback; a
-            stale stored title never shows a non-matching row; sync (bulk + single) and restore write the title;
-            unlisted collections store `NULL`.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`,
-            `saved-tool-record-items.test.ts`, `saved-data-restore.test.ts`.
+- [ ] **Backfill `saved_tool_records.title` for rows synced before the column** (branch `claude/gifted-babbage-txspas`, PR #2979, started 2026-12-15)
+      - Goal: an account synced before the column gains stored titles, so a builder-only word ("4-2", "4 rounds")
+        finds its older records too, without a one-off migration job.
+      - Scope: `backfillToolRecordTitles` (`lib/saved-data/saved-tool-record-search.ts`) titles up to 30 of the
+        caller's untitled rows in listable collections, oldest first, with one read and one
+        `UPDATE … SET title = CASE id …` (91 bound params ≤ D1's 100; collection list inlined as literals);
+        `searchOwnToolRecords` runs it before its older-record read and ignores a failure.
+      - Non-goals: an admin/cron backfill across all users; FTS; moving the whole match into SQL (next follow-up).
+      - [x] Acceptance: untitled older record found by a builder-only word on the first search that reaches it;
+            `updated_at` unchanged; unlisted / uncatalogued / other users' / already-titled rows untouched; at most one
+            batch per call, oldest first; a failed backfill doesn't break search.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts` (`backfillToolRecordTitles` suite + search cases).
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [x] Verification: `bun run typecheck` 35/35, `bun run build` 4/4. `bun run coverage`: 32239 passed, 1 failed —
-            `docs-voice-reader.test.tsx` (timing flake under full-suite load; passes 3/3 in isolation, unrelated).
-      - [ ] PR review (PR #2970).
+      - [x] Verification: `bun run build` 4/4; focused suites 477/477. `bun run typecheck` 30/31 and `bun run coverage`
+            31768 passed / 10 failed — all failures pre-existing and outside this change: `EnvironmentPanel.tsx` audit refs
+            (master, fixed by open PR #2978) and `apps/debate-browser-ext` missing `.wxt/tsconfig.json` in this container.
+      - [ ] PR review (PR #2979).
 
 ## Completed
 
+- [x] **Tool data search finds older records by any word of their title** (PR #2970, merged 2026-12-15)
 - [x] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (PR #2968, merged 2026-12-14)
 - [x] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (PR #2964, merged 2026-12-14)
 - [x] **Manage titles contributor award announcements by day and winners** (PR #2960, merged 2026-12-14)
@@ -42,11 +41,12 @@ This run takes that follow-up: a stored `saved_tool_records.title`. (Tracker syn
 
 ## Follow-ups (Ideas)
 
-- **Backfill `saved_tool_records.title` for rows synced before the column** — rows keep `NULL` until their tool
-  next syncs them, so their old records are still found only by words written in the JSON. A one-off (or lazy,
-  batched on search) backfill using `toolRecordStoredTitle` would close it; mind D1's per-invocation query budget.
-- **Let SQL do the whole Tool data match on titled rows** — with every row titled, the newest-2000 in-memory scan
-  could become one `LIKE` read over `title`, paging in SQL like the derived-title kinds.
+- **Let SQL do the whole Tool data match on titled rows** — once the backfill has titled an account, the
+  newest-2000 in-memory scan could become one `LIKE` read over `title`, paging in SQL like the derived-title kinds.
+  Needs a way to know an account is fully titled (e.g. backfill returned `0`) before skipping the JSON scan.
+- **Refresh stale stored titles after a title-builder change** — the backfill only fills `NULL`; a builder change
+  leaves old titles until the next sync. A versioned title (or clearing `title` in a migration) would let the same
+  backfill redo them.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 

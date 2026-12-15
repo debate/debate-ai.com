@@ -1,65 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Badge } from "../../../ui/primitives/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../ui/primitives/card";
+import { useCallback, useEffect, useState } from "react";
+import {
+  SiteConfigEditor,
+  type SiteConfigChange,
+  type SiteConfigPart,
+  type SiteConfigPartKey,
+  type SiteConfigReport,
+  type SiteConfigSaveResult,
+} from "@debate-ai/site-config";
 
-export type SiteConfigPartKey = "site" | "stripe" | "api-limits" | "rate-limits";
+export type { SiteConfigPartKey };
 
-/** One value of `/api/admin/site-config` (apps/debate-web/lib/admin/site-config.ts). */
-export interface SiteConfigItem {
-  label: string;
-  value: string;
-  source: string;
-  origin: "code" | "env";
-  note?: string;
+async function postSiteConfig(changes: SiteConfigChange[], rebuild: boolean): Promise<SiteConfigSaveResult> {
+  const res = await fetch("/api/admin/site-config", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ changes, rebuild }),
+  });
+  const body = (await res.json().catch(() => null)) as SiteConfigSaveResult & { error?: string };
+  if (!res.ok) return { applied: 0, error: body?.error || `Save failed (${res.status})` };
+  return body;
 }
 
-export interface SiteConfigGroup {
-  title: string;
-  items: SiteConfigItem[];
+async function loadGithubReady(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/admin/env/credentials", { credentials: "include" });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { status?: { github?: { set?: boolean } } };
+    return Boolean(body.status?.github?.set);
+  } catch {
+    return false;
+  }
 }
-
-export interface SiteConfigPart {
-  key: SiteConfigPartKey;
-  description: string;
-  groups: SiteConfigGroup[];
-}
-
-const PART_TITLES: Record<SiteConfigPartKey, string> = {
-  site: "Site name and domain",
-  stripe: "Stripe links",
-  "api-limits": "API limits",
-  "rate-limits": "Rate limits",
-};
-
-const ORIGIN_LABELS: Record<SiteConfigItem["origin"], string> = {
-  code: "In code",
-  env: "Environment",
-};
 
 /**
- * One read-only slice of the site configuration. Nothing on it can be edited:
- * every value names the file or environment variable it is read from, because
- * this repo keeps these settings in source (there is no config.json), so
- * changing one means editing that file, or Config → Environment for the
- * variables.
+ * Editable slice of the site configuration (Admin → Config). Values live in
+ * TypeScript sources or environment variables; save commits / applies them and
+ * can redeploy via the same GitHub workflow as Environment.
  */
 export function SiteConfigPanel({ part }: { part: SiteConfigPartKey }) {
   const [data, setData] = useState<SiteConfigPart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [canRebuild, setCanRebuild] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/admin/site-config", { credentials: "include" });
-        const body = await res.json();
+        const [res, githubReady] = await Promise.all([
+          fetch("/api/admin/site-config", { credentials: "include" }),
+          loadGithubReady(),
+        ]);
+        const body = (await res.json()) as SiteConfigReport & { error?: string };
         if (!res.ok) throw new Error(body?.error || "Could not load the site configuration");
-        const found = (body.parts as SiteConfigPart[]).find((candidate) => candidate.key === part);
+        const found = body.parts.find((candidate) => candidate.key === part);
         if (!found) throw new Error("This part of the configuration is missing");
         if (!cancelled) {
           setData(found);
+          setCanRebuild(githubReady);
           setError(null);
         }
       } catch (err) {
@@ -69,45 +70,30 @@ export function SiteConfigPanel({ part }: { part: SiteConfigPartKey }) {
     return () => {
       cancelled = true;
     };
-  }, [part]);
+  }, [part, reloadToken]);
 
-  return (
-    <Card id={`config-${part}`}>
-      <CardHeader>
-        <CardTitle>{PART_TITLES[part]}</CardTitle>
-        <CardDescription>
-          {data?.description ?? "Read-only."} Read-only: values come from the files named under each one, so a change is
-          a code edit and a deploy, or Config → Environment for environment variables.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6 text-sm">
-        {error && <p className="text-destructive">{error}</p>}
-        {!data && !error && <p className="text-muted-foreground">Loading…</p>}
-        {data?.groups.map((group) => (
-          <section key={group.title} aria-labelledby={`config-${part}-${group.title}`}>
-            <h3 id={`config-${part}-${group.title}`} className="mb-2 font-medium">
-              {group.title}
-            </h3>
-            <dl className="divide-y rounded-md border">
-              {group.items.map((item) => (
-                <div key={item.source + item.label} className="grid gap-1 px-3 py-2 sm:grid-cols-[14rem_1fr]">
-                  <dt className="text-muted-foreground">{item.label}</dt>
-                  <dd className="min-w-0 space-y-1">
-                    <div className="break-all font-mono">{item.value}</div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="outline">{ORIGIN_LABELS[item.origin]}</Badge>
-                      <span>
-                        Source: <code className="break-all">{item.source}</code>
-                      </span>
-                    </div>
-                    {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-      </CardContent>
-    </Card>
-  );
+  const onSave = useCallback(async (changes: SiteConfigChange[], rebuild: boolean) => {
+    const result = await postSiteConfig(changes, rebuild);
+    if (!result.error) setReloadToken((n) => n + 1);
+    return result;
+  }, []);
+
+  if (error) {
+    return (
+      <div id={`config-${part}`} className="text-destructive text-sm">
+        {error}
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div id={`config-${part}`} className="text-muted-foreground text-sm">
+        Loading…
+      </div>
+    );
+  }
+
+  return <SiteConfigEditor part={data} canRebuild={canRebuild} onSave={onSave} />;
 }
+
+export { postSiteConfig, loadGithubReady };
