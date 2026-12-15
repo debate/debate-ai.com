@@ -11,7 +11,7 @@ award link is PR #3034 from a parallel run, not touched here.)
 ## In Progress
 
 - [ ] **Title Card Revision History records by card, contributor, day and argument** (branch
-      `claude/gifted-babbage-bfotrg`, started 2026-12-15)
+      `claude/gifted-babbage-bfotrg`, PR #3035, started 2026-12-15)
       - Goal: "card-12 · by alice · 2026-12-15 · Deterrence DA" (Revision Incentives' Recent revisions columns,
         then the revised card's argument) instead of "Card Revision History · rev-1", so "deterrence" or "alice"
         in Ctrl/Cmd-K finds each revision.
@@ -25,7 +25,7 @@ award link is PR #3034 from a parallel run, not touched here.)
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 7).
       - [x] Verification: focused test 55/55; `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0
             (2512 files passed, 5 skipped; 32451 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3035).
 
 ## Completed
 
