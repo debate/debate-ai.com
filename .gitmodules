@@ -2,3 +2,11 @@
 	path = packages/debate-rankings-sync-data
 	url = https://github.com/shreerammodi/debate-rankings.git
 	branch = main
+[submodule "debate-editor"]
+	path = packages/debate-editor-cardmirror
+	url = https://github.com/debate/debate-editor.git
+	branch = main
+[submodule "debate-tournaments"]
+	path = packages/debate-tournaments-tabroom
+	url = https://github.com/debate/debate-tournaments.git
+	branch = main

@@ -159,8 +159,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          submodules: true
+          # Only rankings is build-required; optional editor/tabroom sync clones stay out of CI.
+          submodules: false
           fetch-depth: 0
+
+      - name: Init rankings submodule
+        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2

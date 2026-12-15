@@ -31,6 +31,7 @@ const SKIPPED_DIRS = new Set([
 const SKIPPED_PATHS = new Set([
   "packages/debate-editor/src",
   "packages/debate-editor/vendor",
+  "packages/debate-editor-cardmirror",
   "packages/debate-tournaments-tabroom",
   "packages/debate-rankings-sync-data",
 ]);

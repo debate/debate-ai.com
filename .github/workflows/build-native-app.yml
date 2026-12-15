@@ -149,11 +149,15 @@ jobs:
       BUILD_DIR: .output/chrome-mv3
 
     steps:
-      # Rankings sync-data submodule is needed before bun install; CardMirror is vendored.
+      # Rankings sync-data is needed before bun install; CardMirror is vendored.
+      # Optional editor/tabroom sync clones in .gitmodules stay out of this job.
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Init rankings submodule
+        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
