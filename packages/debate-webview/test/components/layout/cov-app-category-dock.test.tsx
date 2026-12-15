@@ -238,20 +238,33 @@ describe("CategoryDock layout", () => {
     expect(fixedBars()[0].className).not.toContain("md:block");
   });
 
-  it("hides the floating dock where the generic sidebar embeds one, until the sidebar is collapsed", () => {
+  it("hides the floating dock while the icon rail is up; shows it only when the rail is expanded and the sidebar is hidden", () => {
     mocks.pathname = "/videos";
     const view = mount(<CategoryDock />);
     expect(fixedBars()[0].className).not.toContain("md:block");
     mocks.sidebarCollapsed = true;
     view.rerender(<CategoryDock />);
+    // Rail still visible (default half-collapsed) — dock stays suppressed.
+    expect(fixedBars()[0].className).not.toContain("md:block");
+    mocks.railExpanded = true;
+    view.rerender(<CategoryDock />);
     expect(fixedBars()[0].className).toContain("md:block");
   });
 
-  it("shows the floating dock on a route that owns its layout", () => {
+  it("shows the floating dock on a layout-owning route once the icon rail is expanded away", () => {
     mocks.pathname = "/debate";
+    mocks.railExpanded = true;
     mount(<CategoryDock />);
     expect(fixedBars()[0].className).toContain("md:block");
     expect(fixedBars()[0].className).toContain("left-2");
+  });
+
+  it("keeps the floating dock hidden on a layout-owning route while the icon rail is showing", () => {
+    mocks.pathname = "/debate";
+    mocks.railExpanded = false;
+    mount(<CategoryDock />);
+    expect(fixedBars()[0].className).toMatch(/\bhidden\b/);
+    expect(fixedBars()[0].className).not.toContain("md:block");
   });
 
   it("never floats over the editor, whether or not its icon rail is collapsed", () => {

@@ -368,7 +368,8 @@ describe("ResizableSidebarLayout rail", () => {
   it("shows the tab for a hidden column beside the rail, not over it", async () => {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
     const container = await render({ rail: <nav>rail</nav> });
-    expect(showTab(container)!.className).toContain("left-14");
+    const { SIDEBAR_RAIL_WIDTH } = await import("../src/ui/layout/sidebar-rail");
+    expect(showTab(container)!.style.left).toBe(`${SIDEBAR_RAIL_WIDTH}px`);
     expect(showTab(container)!.className).not.toContain("left-0");
   });
 

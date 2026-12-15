@@ -12,6 +12,7 @@ import {
   sendYouTubeCommand,
   useCategoryDockState,
   useSidebarCollapsed,
+  useSidebarRailExpanded,
   type CategoryType,
 } from "@debate-ai/videos"
 import {
@@ -37,7 +38,7 @@ import { useSignOut } from "../../lib/auth/use-sign-out"
 import { useSession } from "../../lib/hooks/useSession"
 import { useAdminUserCount } from "../../lib/admin/use-admin-user-count"
 import { UserCountBadge } from "../admin/UserCountBadge"
-import { suppressesFloatingDesktopDock } from "../../lib/nav/floating-dock"
+import { showsAppIconRailChrome, suppressesFloatingDesktopDock } from "../../lib/nav/floating-dock"
 import { NAV_ITEMS } from "../../lib/nav/dock-nav-items"
 import { NavigationSubmenu } from "./navigation-submenu"
 import { dockIdlePrefetchTargets, scheduleDockIdlePrefetch } from "../../lib/nav/dock-idle-prefetch"
@@ -572,6 +573,7 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   const [loginOpen, setLoginOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const sidebarCollapsed = useSidebarCollapsed()
+  const railExpanded = useSidebarRailExpanded()
   const { isAuthenticated } = useSession()
   const dockHidden = useDockHidden()
   // Called for their app-wide side effects, not for anything this component
@@ -718,7 +720,8 @@ export function CategoryDock({ embedded = false }: { embedded?: boolean } = {}) 
   // fixed top-left floating dock stays hidden rather than showing twice —
   // unless the reader hid the app sidebar, which takes its dock with it.
   // Debate Editor never shows it: its sidebar column carries the embedded dock.
-  const suppressDesktopDock = suppressesFloatingDesktopDock(activePath, sidebarCollapsed)
+  const iconRailVisible = showsAppIconRailChrome(activePath) && !railExpanded
+  const suppressDesktopDock = suppressesFloatingDesktopDock(activePath, sidebarCollapsed, iconRailVisible)
 
   return (
     <>
