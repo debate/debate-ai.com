@@ -8,8 +8,19 @@ alwaysApply: false
 # CLAUDE.md — `debate-speech-writer`
 
 Public (`@debate-ai/` scope). The **AI prompt library** behind FIAT's speech and flow features:
-flow extraction, judge decisions, flaw finding, research outlines, and a batch
+flow extraction, judge decisions, flaw finding, research outlines, the Debate
+Card-Cutting Standard (with qwksearch full-text research), and a batch
 quote-analysis helper. Entry `src/index.ts`, tests in `test/`.
+
+## Card-cutting automation
+
+- `debateCardCuttingStandardPrompt` is the operating spec. Load it at the start
+  of every card assignment via `loadCardCuttingStandard` /
+  `startCardCuttingAssignment`.
+- Research uses qwksearch (`agentSearch` → `getArticle` full text). Snippets are
+  leads only — never cut from search snippets alone.
+- Master-file path is the caller’s `masterFilePath` (speech-writer / Debate
+  Editor output). Do not hardcode a personal machine path.
 
 ## This package is prompts, and prompts are code
 
