@@ -9,7 +9,7 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
 ## In Progress
 
 - [ ] **Open a Flow Edit Log entry on its flow from Settings → Saved data → Manage** (branch
-      `claude/gifted-babbage-ep9iv4`, started 2026-12-15)
+      `claude/gifted-babbage-ep9iv4`, PR #3037, started 2026-12-15)
       - Goal: a synced proposed flow edit (`flowEdits`) opens the flow it edits, `/debate?flowId=<flowId>`, from
         Manage and the Ctrl/Cmd-K **Tool data** group, instead of the bare `/research` hub (a listed Known gap).
       - Scope: a `flowEdits` entry in `LINKED_RECORD_COLLECTIONS`
@@ -23,7 +23,7 @@ so it will move `debate-api-client`'s `@hey-api/openapi-ts` and `api2ai` pins ag
       - [x] Tests: `saved-tool-record-items.test.ts` "opens a Flow Edit Log entry on the flow it edits".
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32451 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3037).
 
 ## Completed
 
