@@ -151,6 +151,21 @@ function main() {
 		name: workerConfig.name,
 		main: relativeFrom(outDir, path.join(bundleDir, "index.js")),
 		no_bundle: true,
+		// Wrangler's defaults only match Text/Data/Wasm. With no_bundle the
+		// Worker entry's relative imports (`./_next/static/…`, and the
+		// dynamic `import("./ssr/index.js")` used for HTML) must be
+		// registered as ESModule siblings or workerd fails at startup with
+		// `No such module "_next/static/rolldown-runtime-….js"` — and then
+		// Durable Object exports like DebateRoomSignal look missing too.
+		// `**/*.js` covers root, `_next/`, and `ssr/` under the Build Output
+		// bundle directory (the entry's module root).
+		rules: [
+			{
+				type: "ESModule",
+				globs: ["**/*.js", "**/*.mjs"],
+				fallthrough: true,
+			},
+		],
 		compatibility_date: workerConfig.compatibilityDate,
 		compatibility_flags: workerConfig.compatibilityFlags ?? [],
 		// Preserve dashboard plaintext vars on deploy (see wrangler.jsonc).

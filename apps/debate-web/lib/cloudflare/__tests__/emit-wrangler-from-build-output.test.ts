@@ -43,6 +43,16 @@ describe("emit-wrangler-from-build-output", () => {
       compatibility_date: "2026-03-10",
     });
     expect(wrangler.main).toContain("bundle/index.js");
+    // no_bundle Workers need ESModule rules so `_next/static/*.js` and
+    // `ssr/*.js` chunks resolve with index.js (rolldown-runtime, SSR loader).
+    expect(wrangler.rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "ESModule",
+          globs: expect.arrayContaining(["**/*.js", "**/*.mjs"]),
+        }),
+      ]),
+    );
     expect(wrangler.assets?.binding).toBe("ASSETS");
     expect(wrangler.d1_databases?.some((d: { binding: string }) => d.binding === "debate_db")).toBe(
       true,
