@@ -11,8 +11,9 @@ import { codegenSchemaStatements } from "./codegen-schema";
 export const pkgPath = (rel: string) => resolve(import.meta.dirname, "../..", rel);
 
 /**
- * The Tabroom schema migration (tracked under
- * `packages/debate-tournaments/migrations/`, applied by `db:migrate:d1`).
+ * The Tabroom schema migration (generated under
+ * `packages/debate-tournaments/migrations/` by `sync-upstream`, gitignored;
+ * applied by `db:migrate:d1` when present).
  */
 export const TABROOM_SCHEMA = pkgPath("migrations/0001_tabroom_schema.sql");
 export const hasTabroomMigration = existsSync(TABROOM_SCHEMA);
@@ -25,8 +26,9 @@ export const hasTabroomMigration = existsSync(TABROOM_SCHEMA);
 export const hasTabroomSchema = true;
 
 /**
- * Creates the Tabroom tables: the real migration when this checkout has one,
- * otherwise the stand-in from upstream's kysely-codegen types.
+ * Creates the Tabroom tables: the real migration when this checkout has one
+ * (after `bun run sync-upstream`), otherwise the stand-in from upstream's
+ * kysely-codegen types.
  */
 export function applyTabroomSchema(d1: { raw: DatabaseSync }) {
   if (hasTabroomMigration) applySqlFile(d1, TABROOM_SCHEMA);

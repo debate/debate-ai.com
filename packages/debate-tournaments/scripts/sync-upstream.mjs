@@ -10,6 +10,15 @@
  * `packages/debate-tabroom/src/`). Prefer `bun run up` to advance the submodule
  * pin, or let this script clone the path when it is missing.
  *
+ * Package layout (sync inputs → outputs):
+ *   patches/     line patches applied to the upstream checkout
+ *   overlay/     whole-file Workers replacements (MariaDB → D1, etc.)
+ *   scripts/     this sync + seed/schema helpers
+ *   seed/        committed demo tournament SQL
+ *   migrations/  generated D1 DDL (gitignored — regenerate here)
+ *   src/         runtime adapter + React UI (not overwritten by sync)
+ *   test/        unit tests
+ *
  *   node scripts/sync-upstream.mjs              # re-vendor the pinned commit
  *   node scripts/sync-upstream.mjs --latest     # move the pin to upstream's branch head
  *   node scripts/sync-upstream.mjs --ref <sha>  # move the pin to a specific commit
@@ -29,12 +38,12 @@
  *     files into `packages/debate-tabroom/src/`, rewriting `express` and
  *     `@tabroom/types` imports to their in-package targets and marking `.ts`
  *     files `// @ts-nocheck` (upstream is type-checked upstream, not here).
- *  4. Layer `overlays/` on top — whole-file replacements for the modules that
+ *  4. Layer `overlay/` on top — whole-file replacements for the modules that
  *     cannot run on Workers (MariaDB pool, Sequelize, winston, config.json).
- *  5. Regenerate the D1 migration and the boolean/date column lists from
- *     upstream's schema dump (`scripts/lib/mysql-to-sqlite.mjs`).
+ *  5. Regenerate `migrations/` (gitignored) and the boolean/date column lists
+ *     from upstream's schema dump (`scripts/lib/mysql-to-sqlite.mjs`).
  *
- * `packages/debate-tabroom/src/` is generated — edit `patches/` or `overlays/`
+ * `packages/debate-tabroom/src/` is generated — edit `patches/` or `overlay/`
  * instead, so the change survives the next upstream pull.
  */
 
@@ -61,7 +70,7 @@ const config = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 const UPSTREAM = join(PKG, "../debate-tournaments-tabroom");
 const VENDOR = join(PKG, config.vendorDir);
 const PATCHES = join(PKG, "patches");
-const OVERLAYS = join(PKG, "overlays");
+const OVERLAYS = join(PKG, "overlay");
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -74,7 +83,7 @@ const gitRaw = (...args) => execFileSync("git", ["-C", UPSTREAM, ...args], { enc
 const git = (...args) => gitRaw(...args).trim();
 const log = (msg) => console.log(`[sync-upstream] ${msg}`);
 
-// ── 1. local upstream clone (submodule or on-demand; CI uses vendored tabroom) ─
+// ── 1. upstream checkout (submodule or on-demand; CI uses vendored tabroom) ────
 function ensureUpstreamCheckout() {
   const source = option("--source") ? resolve(option("--source")) : config.repository;
   if (!existsSync(join(UPSTREAM, ".git"))) {
@@ -143,7 +152,7 @@ function savePatch() {
   }
 }
 
-// ── 3. overlays ───────────────────────────────────────────────────────────────
+// ── 3. overlay ────────────────────────────────────────────────────────────────
 const overlayPath = (rel) => join(OVERLAYS, rel);
 const upstreamPath = (rel) => join(UPSTREAM, rel);
 const sourceOf = (rel) => (existsSync(overlayPath(rel)) ? overlayPath(rel) : upstreamPath(rel));

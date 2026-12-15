@@ -1,5 +1,5 @@
 {
-  "$comment": "Pinned upstream for scripts/sync-upstream.mjs. Bump `commit` (or run the script with --latest) to take new upstream changes; the patches and overlays are re-applied on top.",
+  "$comment": "Pinned upstream for scripts/sync-upstream.mjs. Bump `commit` (or run the script with --latest) to take new upstream changes; patches/ and overlay/ are re-applied on top. migrations/ is generated and gitignored.",
   "repository": "https://github.com/debate/debate-tournaments.git",
   "branch": "main",
   "commit": "c8535f9ef133a18dca5283133e2bd69e8e4a4cbe",

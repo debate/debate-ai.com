@@ -329,7 +329,7 @@ types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-parad
 `/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). Depends on
 `@debate-ai/tabroom`.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
-overlays into `packages/debate-tabroom/src/`, so upstream changes keep flowing in.
+`overlay/` into `packages/debate-tabroom/src/`, so upstream changes keep flowing in.
 
 ## debate-tournaments-tabroom
 

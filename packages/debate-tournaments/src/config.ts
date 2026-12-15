@@ -1,6 +1,6 @@
 /**
  * Runtime configuration for the vendored upstream code, standing in for
- * upstream's `config.json` (see `overlays/indexcards/api/config.ts`).
+ * upstream's `config.json` (see `overlay/indexcards/api/config.ts`).
  *
  * Only the keys the vendored public routes read have meaningful values;
  * {@link configureTabroom} deep-merges overrides, e.g. from Worker env vars.

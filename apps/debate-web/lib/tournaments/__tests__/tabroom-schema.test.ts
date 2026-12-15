@@ -1,11 +1,12 @@
 /**
- * The Tabroom tables (`packages/debate-tournaments/migrations`) and the
- * prediction-market tables live in the same D1 database as the app's own
- * schema (`debate_db`). Every migration statement is `CREATE … IF NOT EXISTS`,
- * so a name clash would not fail the deploy: the second table would silently
- * never be created and the first one's columns would be read by code expecting
- * the other's. These tests build that shared database the way production
- * holds it and prove nothing collides.
+ * The Tabroom tables (`packages/debate-tournaments/migrations`, generated and
+ * gitignored) and the prediction-market tables live in the same D1 database as
+ * the app's own schema (`debate_db`). Every migration statement is
+ * `CREATE … IF NOT EXISTS`, so a name clash would not fail the deploy: the
+ * second table would silently never be created and the first one's columns
+ * would be read by code expecting the other's. These tests build that shared
+ * database the way production holds it and prove nothing collides when the
+ * local migration SQL is present.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,8 +18,8 @@ import { splitStatements } from "../../database/migration-sql";
 import { applySchema, schemaStatements } from "../../database/__tests__/schema-sql";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../..");
-// Tabroom migrations are tracked; prediction-market package migrations may still
-// be absent on a fresh checkout (gitignored), so those assertions stay conditional.
+// Tabroom and prediction-market package migrations are gitignored, so these
+// assertions stay conditional on a local generate / leftover checkout.
 const migrationPath = (pkg: string, file: string) => join(REPO_ROOT, "packages", pkg, "migrations", file);
 const hasTabroomMigration = existsSync(migrationPath("debate-tournaments", "0001_tabroom_schema.sql"));
 const hasPredictionsMigration = existsSync(migrationPath("debate-predictions", "0001_prediction_markets.sql"));
