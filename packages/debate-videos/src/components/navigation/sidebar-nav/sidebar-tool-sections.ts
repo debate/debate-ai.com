@@ -275,10 +275,13 @@ export const REFERENCE_DOC_LINKS: readonly SidebarToolLink[] = [
 /** Every Learning destination, pinned or in the "Argument Overviews" folder. */
 export const ALL_LEARNING_LINKS: readonly SidebarToolLink[] = [...LEARNING_LINKS, ...REFERENCE_DOC_LINKS];
 
+/** Route fields {@link matchesLearningLink} / active matching need — icon-agnostic. */
+export type SidebarLinkMatch = Pick<SidebarToolLink, "href" | "aliases" | "exact">;
+
 /** True when `pathname` is one of `link`'s destinations, or a page under it. */
 export function matchesLearningLink(
   pathname: string | null | undefined,
-  link: SidebarToolLink,
+  link: SidebarLinkMatch,
 ): boolean {
   if (!pathname) return false;
   return [link.href, ...(link.aliases ?? [])].some(

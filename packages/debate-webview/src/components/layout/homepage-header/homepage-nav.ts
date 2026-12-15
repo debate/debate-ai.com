@@ -51,16 +51,15 @@ export interface HomepageMegaCategory {
   links: readonly HomepageNavLink[]
 }
 
-/** Top-level bar item outside the mega (Pricing, About). */
+/** Top-level bar item outside the mega (About). */
 export interface HomepageBarItem {
   id: string
   label: string
   /**
    * - `mega` — opens the category-rail mega menu
-   * - `none` — Pricing → subscription dialog
    * - `simple` — compact About dropdown
    */
-  variant: "mega" | "none" | "simple"
+  variant: "mega" | "simple"
   links?: readonly HomepageNavLink[]
 }
 
@@ -279,18 +278,13 @@ const ABOUT_LINKS: readonly HomepageNavLink[] = [
 
 /**
  * Top-level homepage bar, left-to-right. Explore opens the category-rail mega;
- * Pricing has no dropdown; About is a compact list.
+ * About is a compact list. Pricing is intentionally omitted from this chrome.
  */
 export const HOMEPAGE_BAR: readonly HomepageBarItem[] = [
   {
     id: "explore",
     label: "Explore",
     variant: "mega",
-  },
-  {
-    id: "pricing",
-    label: "Pricing",
-    variant: "none",
   },
   {
     id: "about",

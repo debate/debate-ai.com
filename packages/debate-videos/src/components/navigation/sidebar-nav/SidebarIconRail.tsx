@@ -6,10 +6,11 @@
  * pill that grows for the active app, compact vertical stacking with
  * separators between Debate, Research, and Learn, and a rounded tooltip to
  * the right with the full app name plus a short description. Brand colours
- * stay the app's (`primary` / `muted` / `foreground`). Lectures keeps its
- * library count badge (e.g. `3.0k`) on the squircle. On editor / `/docs`
- * routes a secondary column still carries document / fdocs panels beside the
- * rail.
+ * stay the app's (`primary` / `muted` / `foreground`). Most squircles draw
+ * colored `@debate-ai/icons/app-icons` assets (Videos / QwkSearch style);
+ * Lucide glyphs fill gaps. Lectures keeps its library count badge (e.g.
+ * `3.0k`) on the squircle. On editor / `/docs` routes a secondary column
+ * still carries document / fdocs panels beside the rail.
  *
  * Hidden below `md`, like the wide sidebar: phones keep the dock's drawer.
  *
@@ -19,6 +20,7 @@
 "use client";
 
 import React, { Suspense, useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PanelLeftOpen } from "lucide-react";
@@ -36,6 +38,8 @@ import {
   isSidebarRailAppActive,
   type SidebarRailApp,
 } from "./sidebar-rail-sections";
+import { isImageIconSource } from "./icon-kind";
+import { isComponentIcon } from "./tree-item-icon";
 import { SIDEBAR_RAIL_WIDTH } from "../../../ui/layout/sidebar-rail";
 
 export interface SidebarIconRailProps {
@@ -81,7 +85,7 @@ function SidebarIconRailFallback({ className }: { className?: string }) {
       style={{ width: SIDEBAR_RAIL_WIDTH }}
       className={cn(
         "flex max-md:hidden sticky top-0 z-40 h-screen shrink-0 self-start flex-col items-center",
-        "border-r border-border bg-muted/50 py-3",
+        "border-r border-border bg-muted/50 py-1.5",
         className,
       )}
     />
@@ -111,11 +115,11 @@ function SidebarIconRailInner({
           // `flex max-md:hidden` (not `hidden md:flex`): same docs.css trap as
           // ResizableSidebarLayout — a late `.hidden` without `md:flex`.
           "flex max-md:hidden sticky top-0 z-40 h-screen shrink-0 self-start flex-col items-center",
-          "border-r border-border bg-muted/50 py-3",
+          "border-r border-border bg-muted/50 py-1.5",
           className,
         )}
       >
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
           {groups.map((group, index) => (
             <React.Fragment key={group.id}>
               {index > 0 ? (
@@ -128,7 +132,7 @@ function SidebarIconRailInner({
               ) : null}
               <ul
                 data-rail-group={group.id}
-                className="flex w-full flex-col items-center gap-2"
+                className="flex w-full flex-col items-center gap-1"
               >
                 {group.apps.map((app) => (
                   <li key={app.href} className="w-full" data-rail-app={app.href}>
@@ -151,9 +155,9 @@ function SidebarIconRailInner({
             onClick={onExpand}
             aria-label="Expand sidebar"
             title="Expand sidebar"
-            className="mt-2 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.35rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-1 inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <PanelLeftOpen className="size-5" aria-hidden="true" />
+            <PanelLeftOpen className="size-4" aria-hidden="true" />
           </button>
         ) : null}
 
@@ -161,8 +165,8 @@ function SidebarIconRailInner({
           <div
             data-sidebar-rail-footer
             className={cn(
-              "flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-2",
-              onExpand ? "mt-2" : "mt-auto",
+              "flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-1.5",
+              onExpand ? "mt-1" : "mt-auto",
             )}
           >
             {footer}
@@ -184,9 +188,10 @@ function RailAppLink({
   search: string;
   count?: number;
 }) {
-  const Icon = app.icon;
   const active = isSidebarRailAppActive(app, pathname, search);
   const current = active ? "page" : undefined;
+  const imageSrc = isImageIconSource(app.icon) ? app.icon : null;
+  const Glyph = !imageSrc && isComponentIcon(app.icon) ? app.icon : null;
   const badge =
     count != null && count > 0 ? (
       <span
@@ -204,20 +209,34 @@ function RailAppLink({
     ) : null;
 
   // Discord-like squircle: rounded-2xl at rest, slightly rounder toward a
-  // circle on hover; active fills with the brand primary.
+  // circle on hover; active fills with the brand primary. Colored image
+  // icons keep their baked-in colours on both states (like the dock).
   const squircleClass = cn(
-    "relative mx-auto flex size-12 flex-col items-center justify-center gap-0.5",
+    "relative mx-auto flex size-10 flex-col items-center justify-center gap-0.5",
     "rounded-2xl transition-[border-radius,background-color,color,box-shadow] duration-200 ease-out",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
-      ? "rounded-[1.35rem] bg-primary text-primary-foreground shadow-sm"
-      : "bg-muted/80 text-muted-foreground group-hover/rail:rounded-[1.35rem] group-hover/rail:bg-accent group-hover/rail:text-foreground",
+      ? "rounded-[1.15rem] bg-primary text-primary-foreground shadow-sm"
+      : "bg-muted/80 text-muted-foreground group-hover/rail:rounded-[1.15rem] group-hover/rail:bg-accent group-hover/rail:text-foreground",
   );
 
   const content = (
     <>
       {badge}
-      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      {imageSrc ? (
+        <Image
+          src={imageSrc}
+          alt=""
+          width={20}
+          height={20}
+          className="size-5 shrink-0 object-contain"
+          unoptimized
+          data-rail-colored-icon
+          aria-hidden="true"
+        />
+      ) : Glyph ? (
+        <Glyph className="size-4 shrink-0" aria-hidden="true" />
+      ) : null}
       <span className="max-w-[2.75rem] truncate px-0.5 text-[8px] font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
       </span>
@@ -257,8 +276,8 @@ function RailAppLink({
           "pointer-events-none absolute left-0 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-foreground",
           "transition-[height,opacity] duration-200 ease-out",
           active
-            ? "h-10 opacity-100"
-            : "h-2 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100 group-focus-within/rail:h-5 group-focus-within/rail:opacity-100",
+            ? "h-8 opacity-100"
+            : "h-1.5 opacity-0 group-hover/rail:h-4 group-hover/rail:opacity-100 group-focus-within/rail:h-4 group-focus-within/rail:opacity-100",
         )}
       />
       <Tooltip>

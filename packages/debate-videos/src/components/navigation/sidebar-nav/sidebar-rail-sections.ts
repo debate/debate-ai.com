@@ -8,13 +8,29 @@
  * On `/docs`, the separate fdocs column beside the rail still carries the
  * full docs tree.
  *
- * {@link getSidebarRailSections} remains for callers that still need the
- * section grouping (expanded tree parity, path → section matching).
+ * Rail squircles prefer colored `@debate-ai/icons/app-icons` assets (same set
+ * as the Videos / QwkSearch dock icons) when one maps to the destination; the
+ * expanded tree keeps its Lucide glyphs. {@link getSidebarRailSections}
+ * remains for callers that still need the section grouping (expanded tree
+ * parity, path → section matching).
  *
  * @module components/sidebar-nav/sidebar-rail-sections
  */
 
 import { BookOpen, Clapperboard, Sparkles, type LucideIcon } from "lucide-react";
+import {
+  IconBook,
+  IconCollectiveMind,
+  IconDoc,
+  IconFlowFlower,
+  IconLeaderboard,
+  IconLectures,
+  IconRead,
+  IconRoundsYoutube,
+  IconTools,
+  IconTrophy,
+  IconVsAi,
+} from "@debate-ai/icons/app-icons";
 import { isTopicStarterDocsPath } from "./sidebar-routes";
 import {
   VIDEOS_SECTION_ID,
@@ -35,6 +51,7 @@ import {
   type SidebarVideoLink,
 } from "./sidebar-video-links";
 import { isToolActive } from "./ToolNavTree";
+import type { SidebarIcon } from "./icon-kind";
 
 /** Id of the Learning section — the docs tree is not one of the tool sections. */
 export const LEARNING_SECTION_ID = "learning";
@@ -46,7 +63,8 @@ export const RAIL_DOCS_HOME_HREF = "/docs";
 export const RAIL_JOURNAL_HOME_HREF = "/journal";
 
 /** One row of a rail flyout (section mode) or a labelled app link. */
-export interface SidebarRailLink extends SidebarToolLink {
+export interface SidebarRailLink extends Omit<SidebarToolLink, "icon"> {
+  icon: SidebarIcon;
   /** Open with a full page load (`/docs` is outside the app's own layout). */
   reloadDocument?: boolean;
 }
@@ -74,6 +92,28 @@ export interface SidebarRailApp extends SidebarRailLink {
   /** Debate / Research / Learn — drives separators between stacks. */
   group: SidebarRailAppGroup;
 }
+
+/**
+ * Colored Debate app icons for rail destinations that have one. Mirrors the
+ * dock's Videos (`IconRoundsYoutube`), Debate (`IconFlowFlower`), Shared
+ * (`IconCollectiveMind`), and QwkSearch (`IconDoc`) assets, plus the lectures
+ * / rankings / practice tiles elsewhere in the product. Destinations without
+ * a colored asset keep the Lucide glyph from the tool tree.
+ */
+const RAIL_COLORED_ICONS: Readonly<Partial<Record<string, SidebarIcon>>> = {
+  "/videos/rounds": IconRoundsYoutube,
+  "/debate": IconFlowFlower,
+  "/practice/debates": IconVsAi,
+  "/tournament": IconTrophy,
+  "/rank": IconLeaderboard,
+  "/research/agents": IconDoc,
+  "/research": IconTools,
+  "/research/cards": IconCollectiveMind,
+  "/reason-editor": IconRead,
+  "/lectures": IconLectures,
+  // Journal keeps Lucide Sparkles — no journal-specific colored asset.
+  [RAIL_DOCS_HOME_HREF]: IconBook,
+};
 
 /** Short labels and hover blurbs keyed by destination href for the rail apps. */
 const RAIL_APP_META: Readonly<
@@ -177,8 +217,10 @@ function videoLinks(): SidebarRailLink[] {
 
 function toRailApp(link: SidebarRailLink, group: SidebarRailAppGroup): SidebarRailApp {
   const meta = RAIL_APP_META[link.href];
+  const colored = RAIL_COLORED_ICONS[link.href];
   return {
     ...link,
+    icon: colored ?? link.icon,
     shortTitle: meta?.shortTitle ?? link.title,
     description: meta?.description ?? link.title,
     group,
