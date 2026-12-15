@@ -16,4 +16,5 @@ export {
   getTrustedClientIp,
   isCloudflareIp,
   isLikelyIp,
+  normalizeClientIp,
 } from "./client-ip";

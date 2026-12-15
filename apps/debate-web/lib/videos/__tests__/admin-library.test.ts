@@ -131,6 +131,38 @@ describe("buildLibraryUpdate", () => {
     expect(update.style).toBeNull();
   });
 
+  it("clears leftover lecture categories when promoting a video into Rounds", () => {
+    const lecture = {
+      ...current,
+      style: null,
+      category: "Novice & Introductory",
+      categoryKey: "novice___introductory",
+      source: "lecture",
+    };
+    const update = buildLibraryUpdate(lecture, { style: 4 }) as any;
+
+    expect(update.style).toBe(4);
+    expect(update.category).toBeNull();
+    expect(update.categoryKey).toBeNull();
+    expect(update.source).toBe("round");
+  });
+
+  it("keeps dual-shelf format categories when promoting into Rounds", () => {
+    const parli = {
+      ...current,
+      style: null,
+      category: "Parli",
+      categoryKey: "parli",
+      source: "lecture",
+    };
+    const update = buildLibraryUpdate(parli, { style: 8 }) as any;
+
+    expect(update.style).toBe(8);
+    expect(update).not.toHaveProperty("category");
+    expect(update).not.toHaveProperty("categoryKey");
+    expect(update.source).toBe("round");
+  });
+
   it("stores a demo debate's format, and clears it on a blank or unknown pick", () => {
     expect((buildLibraryUpdate(current, { demoStyle: "2" }) as any).demoStyle).toBe(2);
     expect((buildLibraryUpdate(current, { demoStyle: 3 }) as any).demoStyle).toBe(3);

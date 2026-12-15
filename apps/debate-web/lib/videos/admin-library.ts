@@ -15,6 +15,7 @@
 
 import { and, asc, count, desc, eq, getTableColumns, isNull, not, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { asDebateStyle } from "@debate-ai/videos/src/data/demo-style";
+import { STYLE_FOR_CATEGORY_KEY } from "@debate-ai/videos/src/data/video-query";
 import {
   publishedMsForDate,
   seasonYearForDate,
@@ -213,6 +214,21 @@ export function buildLibraryUpdate(
   if (has("demoStyle")) update.demoStyle = asDebateStyle(optionalNumber(patch.demoStyle));
   if (has("category")) update.category = optionalText(patch.category);
   if (has("categoryKey")) update.categoryKey = optionalText(patch.categoryKey);
+
+  // Promoting a video into Rounds (setting a numeric style) must drop leftover
+  // lecture shelf keys — otherwise `/lectures/novice___introductory` keeps
+  // showing Harvard/Wake octofinals that already have style 4. Dual-shelf
+  // format collections (WSD/ACC/Parli/Congress) keep their category on purpose.
+  // Skip when the patch also sets category: an admin may be filing a dual-shelf
+  // round in one save.
+  if (has("style") && update.style != null && !has("category") && !has("categoryKey")) {
+    const keptKey = (current.categoryKey ?? "").toLowerCase();
+    if (!keptKey || !Object.prototype.hasOwnProperty.call(STYLE_FOR_CATEGORY_KEY, keptKey)) {
+      update.category = null;
+      update.categoryKey = null;
+    }
+    if (!has("source")) update.source = "round";
+  }
   // Saved without its year ("2024 TOC" -> "TOC"): the season column holds it.
   if (has("tournament")) update.tournament = stripTournamentYear(optionalText(patch.tournament));
   if (has("roundLevel")) update.roundLevel = optionalText(patch.roundLevel);

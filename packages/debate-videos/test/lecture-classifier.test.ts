@@ -142,7 +142,27 @@ describe("classifyLecture", () => {
   it("recognises tournament round titles that belong in Rounds", () => {
     expect(looksLikeTournamentRoundTitle("2024 Ivy Street RR - Blake OR v Durham HH")).toBe(true)
     expect(looksLikeTournamentRoundTitle("Greenhill 2017 Semis - Immaculate Heart DD v Klein Oak AG")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("2026 Harvard Octofinals- Iowa EW vs Northwestern CY")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("2026 Wake Octofinals- UTD HD vs Michigan CS")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("2026 Shirley: UTD HD vs Michigan CS")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("Greenhill RR: Sacred Heart AT v  Clements RG")).toBe(true)
+    expect(looksLikeTournamentRoundTitle("Valley: Evanston EW v Bronx ID")).toBe(true)
+    expect(
+      looksLikeTournamentRoundTitle(
+        "2018 Emory DoubleOctofinals West Broward EM v Law Magnet MG (Neg)",
+      ),
+    ).toBe(true)
     expect(looksLikeTournamentRoundTitle("Intro to policy debate")).toBe(false)
+    expect(
+      looksLikeTournamentRoundTitle(
+        "Argumentation 101 - Lesson 1 of Debate Basics Unit 1: Fundamentals of Argumentation",
+      ),
+    ).toBe(false)
+    expect(
+      looksLikeTournamentRoundTitle(
+        "🤖 Round Analysis  🏆 2026 Greenhill LD Finals  ⚖️  Harvard Westlake KM vs Harker SD",
+      ),
+    ).toBe(false)
   })
 
   it.each(cases)("files %j on %s", (title, description, shelf) => {

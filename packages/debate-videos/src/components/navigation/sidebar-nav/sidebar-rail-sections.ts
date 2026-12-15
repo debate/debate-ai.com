@@ -1,14 +1,14 @@
 /**
- * @fileoverview The top-level sections of the sidebar as plain data, for the
- * icon rail (`SidebarIconRail`): one square icon per section, each opening a
- * flyout of that section's links.
+ * @fileoverview The app icon rail's destinations as plain data.
  *
- * Nothing here restates a link. Debates reads the same
- * `sidebar-video-links` the tree's Debates node renders, every tool section
- * is {@link SIDEBAR_TOOL_SECTIONS} itself (so a section added, renamed or
- * reordered there shows up in the rail with no change here), and Learning is
- * {@link ALL_LEARNING_LINKS} plus the link to the docs home, whose page tree the
- * expanded sidebar fetches (`DocsNavTree`) and the flyout does not.
+ * The half-collapsed site chrome (`SidebarIconRail`) is a narrow column of
+ * the ten main Debate + Research apps — one square icon and short label per
+ * destination — not the three section headings with flyouts. Learn destinations
+ * (Forums, Lectures, the docs hub) stay out of this list: they live in the
+ * expanded tree and, on `/docs`, in the separate fdocs column beside the rail.
+ *
+ * {@link getSidebarRailSections} remains for callers that still need the
+ * section grouping (expanded tree parity, path → section matching).
  *
  * @module components/sidebar-nav/sidebar-rail-sections
  */
@@ -39,19 +39,81 @@ export const LEARNING_SECTION_ID = "learning";
 /** The help docs' landing page; `/docs` renders outside the app layout. */
 export const RAIL_DOCS_HOME_HREF = "/docs";
 
-/** One row of a rail flyout. */
+/** One row of a rail flyout (section mode) or a labelled app link. */
 export interface SidebarRailLink extends SidebarToolLink {
   /** Open with a full page load (`/docs` is outside the app's own layout). */
   reloadDocument?: boolean;
 }
 
-/** One icon of the rail and the links its flyout lists. */
+/** One icon of the section rail and the links its flyout lists. */
 export interface SidebarRailSection {
   id: string;
   title: string;
   icon: LucideIcon;
   links: SidebarRailLink[];
 }
+
+/** Group id for separators on the half-collapsed rail (Debate vs Research). */
+export type SidebarRailAppGroup = "debate" | "research";
+
+/** One squircle on the half-collapsed main-apps rail. */
+export interface SidebarRailApp extends SidebarRailLink {
+  /**
+   * Compact label under the icon. Kept short so the rail stays a narrow
+   * column; {@link title} remains the accessible name and tooltip heading.
+   */
+  shortTitle: string;
+  /** One-line blurb shown with the title in the hover preview tooltip. */
+  description: string;
+  /** Debate vs Research — drives the separator between stacks. */
+  group: SidebarRailAppGroup;
+}
+
+/** Short labels and hover blurbs keyed by destination href for the ten apps. */
+const RAIL_APP_META: Readonly<
+  Record<string, { shortTitle: string; description: string }>
+> = {
+  "/videos/rounds": {
+    shortTitle: "Watch",
+    description: "Round videos from every format in one listing.",
+  },
+  "/debate": {
+    shortTitle: "Live",
+    description: "Live flow workspace for in-round flowing and FIAT.",
+  },
+  "/practice/debates": {
+    shortTitle: "Practice",
+    description: "Drills, challenges, partners, and practice vs AI.",
+  },
+  "/tournament": {
+    shortTitle: "Tourneys",
+    description: "Live Tabroom and tournaments hosted here.",
+  },
+  "/rank": {
+    shortTitle: "Rank",
+    description: "Team and school standings across debate formats.",
+  },
+  "/research/agents": {
+    shortTitle: "Agents",
+    description: "Quick-search research agents and document chat.",
+  },
+  "/research": {
+    shortTitle: "Team",
+    description: "Team prep, coaching tabs, and research collaboration.",
+  },
+  "/research/cards": {
+    shortTitle: "Cites",
+    description: "Crowdsourced shared cites and card library.",
+  },
+  "/reason-editor": {
+    shortTitle: "Files",
+    description: "Personal outlines and files in the Debate Editor.",
+  },
+  "/topics": {
+    shortTitle: "Topics",
+    description: "Topic areas, statistics, and season overviews.",
+  },
+};
 
 /** The rows under the sidebar tree's Debates node, in the same order. */
 function videoLinks(): SidebarRailLink[] {
@@ -87,6 +149,38 @@ export function getSidebarRailSections(): SidebarRailSection[] {
         { href: RAIL_DOCS_HOME_HREF, title: "Documentation", icon: BookOpen, reloadDocument: true },
       ],
     },
+  ];
+}
+
+/**
+ * The ten Debate + Research apps for the half-collapsed icon rail, in the
+ * same order the expanded tree lists them. Learn / fdocs destinations are
+ * intentionally omitted.
+ */
+export function getSidebarRailApps(): SidebarRailApp[] {
+  const research =
+    SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools ?? [];
+  const debateCount = videoLinks().length;
+  return [...videoLinks(), ...research].map((link, index) => {
+    const meta = RAIL_APP_META[link.href];
+    return {
+      ...link,
+      shortTitle: meta?.shortTitle ?? link.title,
+      description: meta?.description ?? link.title,
+      group: (index < debateCount ? "debate" : "research") as SidebarRailAppGroup,
+    };
+  });
+}
+
+/** The ten apps split into Debate then Research stacks (for rail separators). */
+export function getSidebarRailAppGroups(): {
+  id: SidebarRailAppGroup;
+  apps: SidebarRailApp[];
+}[] {
+  const apps = getSidebarRailApps();
+  return [
+    { id: "debate", apps: apps.filter((app) => app.group === "debate") },
+    { id: "research", apps: apps.filter((app) => app.group === "research") },
   ];
 }
 

@@ -9,12 +9,19 @@
 "use client"
 
 import React, { useMemo, useRef, useState } from "react"
+import { ChevronsLeft } from "lucide-react"
 import { useParams, usePathname } from "next/navigation"
 import { isRoundCollection, isRoundsListing, librarySlug } from "./lectureRouteConfig"
 import type { CategoryType, TopicType, VideoFacets, VideoSuggestions } from "../types/videos"
 import type { LectureCategoryFacet, VideoType } from "../types/videos"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
+import { setSidebarCollapsed } from "../ui/layout/sidebar-collapse"
+import {
+  setSidebarRailExpanded,
+  useSidebarRailExpanded,
+} from "../ui/layout/sidebar-rail"
+import { SidebarIconRail } from "../components/navigation/sidebar-nav/SidebarIconRail"
 import { VideoSearchBar } from "../components/videos/search/VideoSearchBar"
 import { LibraryToolbarControls } from "../components/videos/search/LibraryToolbarControls"
 import { LibraryResultsControls } from "../components/videos/search/LibraryResultsControls"
@@ -497,8 +504,16 @@ export function LecturesVideoGridView({
   )
 
 
+  const railExpanded = useSidebarRailExpanded()
+  const showRail = !railExpanded
+  const expandRail = () => {
+    setSidebarRailExpanded(true)
+    setSidebarCollapsed(false)
+  }
+
   return (
-    // Persistent left sidebar (md+): app dock, video categories, lecture
+    // Persistent left sidebar (md+): half-collapsed labelled icon rail by
+    // default; expanding it reveals the app dock, video categories, lecture
     // categories, footer — in the shared drag-resizable column
     // (`ResizableSidebarLayout`), so its width matches the rest of the app's.
     // The search and filter controls are deliberately not here — they sit at
@@ -510,10 +525,22 @@ export function LecturesVideoGridView({
     <ResizableSidebarLayout
       className="bg-background"
       contentClassName="p-3 sm:p-6"
+      autoCollapse={showRail}
+      rail={showRail ? <SidebarIconRail onExpand={expandRail} footer={accountSlot} /> : null}
       footer={accountSlot}
       sidebar={
         <>
           {dockSlot}
+          {railExpanded ? (
+            <button
+              type="button"
+              onClick={() => setSidebarRailExpanded(false)}
+              className="flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <ChevronsLeft className="size-4 shrink-0" aria-hidden="true" />
+              Collapse to icons
+            </button>
+          ) : null}
 
           {/* Videos only: the app's REASON document panels used to mount here
               (`docsSlot`), above the tree. They belong on the routes the

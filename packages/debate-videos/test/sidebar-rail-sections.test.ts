@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import {
   LEARNING_SECTION_ID,
   RAIL_DOCS_HOME_HREF,
+  getSidebarRailAppGroups,
+  getSidebarRailApps,
   getSidebarRailSections,
   railSectionForPath,
 } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
@@ -22,6 +24,46 @@ import {
   VIDEO_ROUNDS_LINK,
 } from "../src/components/navigation/sidebar-nav/sidebar-video-links";
 
+describe("getSidebarRailApps", () => {
+  const apps = getSidebarRailApps();
+
+  it("is the ten Debate + Research apps in tree order", () => {
+    expect(apps.map((app) => [app.title, app.href])).toEqual([
+      [VIDEO_ROUNDS_LINK.title, VIDEO_ROUNDS_LINK.href],
+      ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
+      ...SIDEBAR_TOOL_SECTIONS.flatMap((section) =>
+        section.tools.map((tool) => [tool.title, tool.href]),
+      ),
+    ]);
+    expect(apps).toHaveLength(10);
+  });
+
+  it("gives every app a short label, description and icon", () => {
+    for (const app of apps) {
+      expect(app.shortTitle).toBeTruthy();
+      expect(app.description.length).toBeGreaterThan(10);
+      expect(app.icon).toBeTruthy();
+    }
+  });
+
+  it("omits Learn / fdocs destinations from the main rail", () => {
+    const hrefs = apps.map((app) => app.href);
+    expect(hrefs).not.toContain("/news");
+    expect(hrefs).not.toContain("/lectures");
+    expect(hrefs).not.toContain(RAIL_DOCS_HOME_HREF);
+    expect(hrefs).not.toContain(VIDEO_GOAT_LINK.href);
+  });
+
+  it("groups Debate then Research for the rail separator", () => {
+    const groups = getSidebarRailAppGroups();
+    expect(groups.map((group) => group.id)).toEqual(["debate", "research"]);
+    expect(groups[0].apps).toHaveLength(5);
+    expect(groups[1].apps).toHaveLength(5);
+    expect(groups[0].apps.every((app) => app.group === "debate")).toBe(true);
+    expect(groups[1].apps.every((app) => app.group === "research")).toBe(true);
+  });
+});
+
 describe("getSidebarRailSections", () => {
   const sections = getSidebarRailSections();
 
@@ -33,35 +75,7 @@ describe("getSidebarRailSections", () => {
     ]);
   });
 
-  it("gives every section a title, an icon and at least one link", () => {
-    for (const section of sections) {
-      expect(section.title).toBeTruthy();
-      expect(section.icon).toBeTruthy();
-      expect(section.links.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("lists each tool section's links exactly as the tree does", () => {
-    for (const toolSection of SIDEBAR_TOOL_SECTIONS) {
-      const section = sections.find((candidate) => candidate.id === toolSection.id)!;
-      expect(section.title).toBe(toolSection.title);
-      expect(section.icon).toBe(toolSection.icon);
-      expect(section.links).toEqual(toolSection.tools);
-    }
-  });
-
-  it("lists the rows under the tree's Debates node without Hall of Fame", () => {
-    const videos = sections.find((section) => section.id === "videos")!;
-    expect(videos.title).toBe("Debate");
-    expect(videos.links.map((link) => [link.title, link.href])).toEqual([
-      [VIDEO_ROUNDS_LINK.title, VIDEO_ROUNDS_LINK.href],
-      ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
-    ]);
-    expect(videos.links.map((link) => link.href)).not.toContain(VIDEO_GOAT_LINK.href);
-    expect(videos.links.map((link) => link.title)).not.toContain(VIDEO_GOAT_LINK.title);
-  });
-
-  it("lists Learning's pinned links and the docs home, opened with a page load", () => {
+  it("lists Learning's pinned links and the docs home for the expanded tree", () => {
     const learning = sections.find((section) => section.id === LEARNING_SECTION_ID)!;
     expect(learning.links.slice(0, LEARNING_LINKS.length).map((link) => link.href)).toEqual(
       LEARNING_LINKS.map((link) => link.href),

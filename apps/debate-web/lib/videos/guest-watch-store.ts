@@ -87,10 +87,17 @@ export function ensureGuestWatchTable(db: Database): Promise<void> {
   return ensured;
 }
 
-/** Salted SHA-256 of a client address, so raw IPs are never stored. */
+/**
+ * Salted SHA-256 of a client address, so raw IPs are never stored.
+ * Callers should pass an already-normalized address from
+ * {@link resolveGuestWatchIdentity}; trimming here keeps the salt stable if a
+ * test or legacy path hands in whitespace.
+ */
 export async function hashGuestWatchAddress(ip: string | null): Promise<string | null> {
   if (!ip) return null;
-  const bytes = new TextEncoder().encode(`debate-ai-video-watch:${ip}`);
+  const trimmed = ip.trim();
+  if (!trimmed) return null;
+  const bytes = new TextEncoder().encode(`debate-ai-video-watch:${trimmed}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }

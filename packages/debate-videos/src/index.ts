@@ -166,9 +166,13 @@ export {
 } from "./ui/layout/sidebar-icon-hover";
 export { SidebarIconRail, type SidebarIconRailProps } from "./components/navigation/sidebar-nav/SidebarIconRail"
 export {
+  getSidebarRailAppGroups,
+  getSidebarRailApps,
   getSidebarRailSections,
   railSectionForPath,
   LEARNING_SECTION_ID,
+  type SidebarRailApp,
+  type SidebarRailAppGroup,
   type SidebarRailLink,
   type SidebarRailSection,
 } from "./components/navigation/sidebar-nav/sidebar-rail-sections"

@@ -48,26 +48,26 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  * portaled into this column, so a previously collapsed sidebar would leave
  * MDX docs with no navigation on screen.
  *
- * While Debate Editor is open (`isEditorPathname`) the app's sidebar is an
- * icon rail instead (`SidebarIconRail`): one square icon per top-level
- * section, each opening a flyout of that section's links, with the editor's
- * own sidebar — the dock and the document panels — as the wide text column
- * beside it. The rail's expand button swaps it back for the full tree for
- * as long as the reader stays on the editor (`sidebar-rail`); the hide
- * button and Ctrl/Cmd+B still hide the wide column, and the rail stays.
- * Below `md` nothing changes: the dock's drawer carries the same panels.
+ * By default the chrome is the half-collapsed icon rail (`SidebarIconRail`):
+ * the ten Debate + Research apps as labelled squares. Learn / fdocs stay out
+ * of that rail — on editor and `/docs` routes the wide column beside the rail
+ * still carries those panels. Expanding the rail swaps it for the full tree
+ * for the rest of the session (`sidebar-rail`); collapsing back is the
+ * "Collapse to icons" control. The fully-hidden choice (Ctrl/Cmd+B) is still
+ * app-wide and persisted (`sidebar-collapse`).
  *
  * `/debate` and `/research/docs` fill the viewport with a workspace sidebar
  * of their own (`ownsItsLayout`, in @debate-ai/videos' `sidebar-routes`), so
- * there the column starts collapsed (`autoCollapse`): the page's own sidebar
- * is the only one on screen, and the app's still peeks out from the left
- * edge. The account row does not go with it: a slim strip at the left edge
- * keeps the account menu, Settings and a button that shows the column
- * (`collapsedFooter`). The editor's icon rail carries the same compact row
- * while its wide column is hidden, and `/settings` is a generic sidebar
- * route, so Settings has the full row like every other page. That leaves the app-wide hidden/shown choice alone. Below `md` the column is
- * not drawn at all: the bottom dock's Sidebar button opens
- * `MobileSidebarDrawer` instead, with the same tree.
+ * there the column starts collapsed (`autoCollapse`) while the rail stays:
+ * the page's own sidebar is the secondary column, and the app's still peeks
+ * out from the left edge when expanded. The account row does not go with a
+ * hidden column: a slim strip at the left edge keeps the account menu,
+ * Settings and a button that shows the column (`collapsedFooter`) when there
+ * is no rail. The icon rail carries the same compact row while its wide
+ * column is hidden, and `/settings` is a generic sidebar route, so Settings
+ * has the full row like every other page. Below `md` the column is not drawn
+ * at all: the bottom dock's Sidebar button opens `MobileSidebarDrawer`
+ * instead, with the same tree.
  */
 export function AppSidebarShell({
   children,
@@ -87,6 +87,12 @@ export function AppSidebarShell({
   const settingsViewport = managesOwnDockClearance(pathname)
   const railExpanded = useSidebarRailExpanded()
   const columnHidden = useSidebarCollapsed()
+  // Editor / docs / Shared Cites keep a secondary wide column beside the rail
+  // (document panels or fdocs). Everywhere else the rail stands alone until
+  // the reader expands it into the full tree.
+  const secondaryColumn = editorOpen || always || cardsWorkspace
+  const showRail = !railExpanded
+  const hideGenericColumn = showRail && (ownLayout || !secondaryColumn)
 
   useEffect(() => {
     // Docs chrome (`always`) and the Research Workspace both need the column
@@ -94,29 +100,29 @@ export function AppSidebarShell({
     if (cardsWorkspace || always) setSidebarCollapsed(false)
   }, [cardsWorkspace, always])
 
-  // Every arrival at (or departure from) the editor starts with the rail.
-  useEffect(() => {
-    setSidebarRailExpanded(false)
-  }, [editorOpen])
-
   if (!always && !ownLayout && !isGenericToolSidebarRoute(pathname) && !showsReasonDocsPanels(pathname)) {
     return <>{children}</>
   }
 
-  // `undefined` off the editor leaves the layout's markup as it always was;
-  // `null` on it keeps the rail's wrapper while the reader has the tree out.
-  const rail = !editorOpen ? undefined : railExpanded ? null : (
+  const expandRail = () => {
+    setSidebarRailExpanded(true)
+    setSidebarCollapsed(false)
+  }
+
+  // `null` keeps the rail wrapper while the reader has the tree out, so
+  // swapping modes does not remount the page beside the sidebar.
+  const rail = showRail ? (
     <SidebarIconRail
-      onExpand={() => setSidebarRailExpanded(true)}
+      onExpand={expandRail}
       // The wide column carries the account row; with it hidden, the rail does.
-      footer={columnHidden ? <SidebarAccount compact /> : undefined}
+      footer={columnHidden || hideGenericColumn ? <SidebarAccount compact /> : undefined}
     />
-  )
+  ) : null
 
   return (
     <ResizableSidebarLayout
       appChrome
-      autoCollapse={ownLayout}
+      autoCollapse={hideGenericColumn}
       className={settingsViewport ? "bg-background max-[640px]:min-h-screen min-[641px]:h-screen min-[641px]:min-h-0 min-[641px]:overflow-hidden" : "bg-background"}
       // `relative` (from the layout) makes the column the containing block for
       // the page's absolutely positioned bits; a column flex box at least a
@@ -132,13 +138,13 @@ export function AppSidebarShell({
       sidebar={
         <AppSidebar
           docsPanels={!(editorOpen && railExpanded)}
-          onCollapseToRail={editorOpen && railExpanded ? () => setSidebarRailExpanded(false) : undefined}
+          onCollapseToRail={railExpanded ? () => setSidebarRailExpanded(false) : undefined}
         />
       }
       footer={<SidebarAccount />}
-      // A page with a sidebar of its own starts with the column hidden; the
-      // account menu stays at the left edge instead of going with it.
-      collapsedFooter={ownLayout ? <SidebarAccount compact /> : undefined}
+      // A page with its own sidebar starts with the column hidden when there
+      // is no rail; the account menu stays at the left edge instead.
+      collapsedFooter={!showRail && ownLayout ? <SidebarAccount compact /> : undefined}
     >
       {children}
     </ResizableSidebarLayout>
