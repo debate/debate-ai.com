@@ -126,6 +126,7 @@ import {
 } from "@debate-ai/speech-writer";
 import type { getDBFromContext } from "@/lib/database/context";
 import { chunkStatements } from "@/lib/database/query-budget";
+import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
   documents,
@@ -164,6 +165,7 @@ import { CONTACTS_KEY, hasContactData } from "./saved-contacts";
 import { FILE_MARKET_KEY, hasFileMarketData } from "./saved-file-market";
 import { restoreDocumentPublication } from "./saved-document-publications";
 import { ITEM_KINDS, type ItemKind } from "./saved-data-items";
+import { toolRecordStoredTitle } from "./saved-tool-record-items";
 import { restoreOwnSettings } from "./saved-data-settings";
 
 type AccountDB = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -506,6 +508,8 @@ export async function restoreOwnToolRecords(
   };
   if (groups.length === 0) return { restored: 0, skipped };
 
+  // `title` is newer than the table; a database the migration hasn't reached gets it here.
+  await ensureTableColumns(db, savedToolRecords);
   const held = new Set<string>();
   const existing: Array<{ collection: string; clientId: string }> = await db
     .select({ collection: savedToolRecords.collection, clientId: savedToolRecords.clientId })
@@ -546,7 +550,7 @@ export async function restoreOwnToolRecords(
       // Marked as held so a second copy of the same id in this file is
       // reported as already restored rather than colliding mid-batch.
       held.add(heldKey);
-      values.push({ userId, collection: key, clientId, data, createdAt: now, updatedAt: now });
+      values.push({ userId, collection: key, clientId, data, title: toolRecordStoredTitle(key, data, clientId), createdAt: now, updatedAt: now });
     }
     skip(collection.label, already, "Already in your account.");
     skip(collection.label, invalid, `Not valid ${collection.label} records.`);
