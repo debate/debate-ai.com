@@ -1,7 +1,8 @@
 /**
  * @fileoverview The icon rail's sections are the expanded sidebar's own
  * sections: derived from the same link data, in the same order, with the same
- * labels, so the two cannot drift.
+ * labels, so the two cannot drift. Learn apps join Debate + Research on the
+ * half-collapsed rail.
  */
 
 import { describe, expect, it } from "vitest";
@@ -9,9 +10,11 @@ import { describe, expect, it } from "vitest";
 import {
   LEARNING_SECTION_ID,
   RAIL_DOCS_HOME_HREF,
+  RAIL_JOURNAL_HOME_HREF,
   getSidebarRailAppGroups,
   getSidebarRailApps,
   getSidebarRailSections,
+  isSidebarRailAppActive,
   railSectionForPath,
 } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
 import {
@@ -27,15 +30,19 @@ import {
 describe("getSidebarRailApps", () => {
   const apps = getSidebarRailApps();
 
-  it("is the ten Debate + Research apps in tree order", () => {
+  it("is Debate + Research + Learn apps in tree order", () => {
     expect(apps.map((app) => [app.title, app.href])).toEqual([
       [VIDEO_ROUNDS_LINK.title, VIDEO_ROUNDS_LINK.href],
       ...VIDEOS_SECTION_DEBATE_LINKS.map((link) => [link.title, link.href]),
       ...SIDEBAR_TOOL_SECTIONS.flatMap((section) =>
         section.tools.map((tool) => [tool.title, tool.href]),
       ),
+      ["Forums", "/news"],
+      ["Lectures", "/lectures"],
+      ["AI Journal", RAIL_JOURNAL_HOME_HREF],
+      ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
-    expect(apps).toHaveLength(10);
+    expect(apps).toHaveLength(14);
   });
 
   it("gives every app a short label, description and icon", () => {
@@ -46,21 +53,73 @@ describe("getSidebarRailApps", () => {
     }
   });
 
-  it("omits Learn / fdocs destinations from the main rail", () => {
-    const hrefs = apps.map((app) => app.href);
-    expect(hrefs).not.toContain("/news");
-    expect(hrefs).not.toContain("/lectures");
-    expect(hrefs).not.toContain(RAIL_DOCS_HOME_HREF);
-    expect(hrefs).not.toContain(VIDEO_GOAT_LINK.href);
+  it("puts Forums, Lectures, AI Journal and Docs on the Learn stack", () => {
+    const learn = apps.filter((app) => app.group === "learn");
+    expect(learn.map((app) => app.href)).toEqual([
+      "/news",
+      "/lectures",
+      RAIL_JOURNAL_HOME_HREF,
+      RAIL_DOCS_HOME_HREF,
+    ]);
+    expect(learn.find((app) => app.href === "/news")).toMatchObject({
+      title: "Forums",
+      shortTitle: "Forums",
+    });
+    expect(learn.find((app) => app.href === "/lectures")).toMatchObject({
+      title: "Lectures",
+      shortTitle: "Lectures",
+    });
+    expect(learn.find((app) => app.href === RAIL_JOURNAL_HOME_HREF)).toMatchObject({
+      title: "AI Journal",
+      shortTitle: "Journal",
+      reloadDocument: true,
+    });
+    expect(learn.find((app) => app.href === RAIL_DOCS_HOME_HREF)).toMatchObject({
+      title: "Learn to Debate",
+      shortTitle: "Docs",
+      reloadDocument: true,
+    });
+    expect(apps.map((app) => app.href)).not.toContain(VIDEO_GOAT_LINK.href);
   });
 
-  it("groups Debate then Research for the rail separator", () => {
+  it("groups Debate, Research, then Learn for rail separators", () => {
     const groups = getSidebarRailAppGroups();
-    expect(groups.map((group) => group.id)).toEqual(["debate", "research"]);
+    expect(groups.map((group) => group.id)).toEqual(["debate", "research", "learn"]);
     expect(groups[0].apps).toHaveLength(5);
     expect(groups[1].apps).toHaveLength(5);
+    expect(groups[2].apps).toHaveLength(4);
     expect(groups[0].apps.every((app) => app.group === "debate")).toBe(true);
     expect(groups[1].apps.every((app) => app.group === "research")).toBe(true);
+    expect(groups[2].apps.every((app) => app.group === "learn")).toBe(true);
+  });
+});
+
+describe("isSidebarRailAppActive", () => {
+  const apps = getSidebarRailApps();
+  const byHref = (href: string) => apps.find((app) => app.href === href)!;
+
+  it("keeps Debate / Research exact matching", () => {
+    expect(isSidebarRailAppActive(byHref("/research"), "/research")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/research"), "/research/cards")).toBe(false);
+  });
+
+  it("lights Forums on /news and forum thread aliases", () => {
+    expect(isSidebarRailAppActive(byHref("/news"), "/news")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/news"), "/practice/forums/t1")).toBe(true);
+  });
+
+  it("lights Lectures on the lecture library, not Formats under /lectures", () => {
+    expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/topic_lectures")).toBe(true);
+    expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/wsd")).toBe(false);
+  });
+
+  it("lights AI Journal under /journal and Docs under help /docs", () => {
+    expect(isSidebarRailAppActive(byHref(RAIL_JOURNAL_HOME_HREF), "/journal")).toBe(true);
+    expect(isSidebarRailAppActive(byHref(RAIL_JOURNAL_HOME_HREF), "/journal/critiques")).toBe(true);
+    expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs")).toBe(true);
+    expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/features/timers")).toBe(true);
+    expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/vcx27/neg/cp")).toBe(false);
   });
 });
 
@@ -99,9 +158,11 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/rank")).toBe("videos");
   });
 
-  it("puts the docs and the pinned learning pages in Learning", () => {
+  it("puts the docs, journal and the pinned learning pages in Learning", () => {
     expect(railSectionForPath("/docs")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/docs/features/timers")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/journal")).toBe(LEARNING_SECTION_ID);
+    expect(railSectionForPath("/journal/critiques")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/lectures")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/lectures/topic_lectures")).toBe(LEARNING_SECTION_ID);
     expect(railSectionForPath("/docs/debate-basics/formats-rules")).toBe(LEARNING_SECTION_ID);

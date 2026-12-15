@@ -49,12 +49,12 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  * MDX docs with no navigation on screen.
  *
  * By default the chrome is the half-collapsed icon rail (`SidebarIconRail`):
- * the ten Debate + Research apps as labelled squares. Learn / fdocs stay out
- * of that rail — on editor and `/docs` routes the wide column beside the rail
- * still carries those panels. Expanding the rail swaps it for the full tree
- * for the rest of the session (`sidebar-rail`); collapsing back is the
- * "Collapse to icons" control. The fully-hidden choice (Ctrl/Cmd+B) is still
- * app-wide and persisted (`sidebar-collapse`).
+ * Debate, Research, and Learn apps as labelled squares (Forums, Lectures, AI
+ * Journal, Docs in the Learn stack). On editor and `/docs` routes the wide
+ * column beside the rail still carries document / fdocs panels. Expanding the
+ * rail swaps it for the full tree for the rest of the session (`sidebar-rail`);
+ * collapsing back is the "Collapse to icons" control. The fully-hidden choice
+ * (Ctrl/Cmd+B) is still app-wide and persisted (`sidebar-collapse`).
  *
  * `/debate` and `/research/docs` fill the viewport with a workspace sidebar
  * of their own (`ownsItsLayout`, in @debate-ai/videos' `sidebar-routes`), so

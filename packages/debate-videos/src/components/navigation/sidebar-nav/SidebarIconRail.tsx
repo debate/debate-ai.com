@@ -1,15 +1,15 @@
 /**
  * @fileoverview The sidebar half-collapsed into a Discord-like narrow rail of
- * squircle icons — one per main Debate / Research app.
+ * squircle icons — one per main Debate / Research / Learn app.
  *
  * Interaction chrome (not a Discord theme): rounded-square icons, a left-edge
- * pill that grows for the active app, compact vertical stacking with a
- * separator between Debate and Research, and a rounded tooltip to the right
- * with the full app name plus a short description. Brand colours stay the
- * app's (`primary` / `muted` / `foreground`). Learn / fdocs destinations are
- * not listed here; the expand button opens the full tree (and on editor /
- * `/docs` routes a secondary column still carries those panels beside the
- * rail).
+ * pill that grows for the active app, compact vertical stacking with
+ * separators between Debate, Research, and Learn, and a rounded tooltip to
+ * the right with the full app name plus a short description. Brand colours
+ * stay the app's (`primary` / `muted` / `foreground`). Lectures keeps its
+ * library count badge (e.g. `3.0k`) on the squircle. On editor / `/docs`
+ * routes a secondary column still carries document / fdocs panels beside the
+ * rail.
  *
  * Hidden below `md`, like the wide sidebar: phones keep the dock's drawer.
  *
@@ -22,6 +22,7 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PanelLeftOpen } from "lucide-react";
+import { formatCount } from "@debate-ai/rankings/src/format-count";
 import { cn } from "../../../ui/lib/utils";
 import {
   Tooltip,
@@ -29,9 +30,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../../../ui/primitives/tooltip";
-import { isToolActive } from "./ToolNavTree";
+import { useVideoMeta } from "../../../hooks/useVideoFeed";
 import {
   getSidebarRailAppGroups,
+  isSidebarRailAppActive,
   type SidebarRailApp,
 } from "./sidebar-rail-sections";
 import { SIDEBAR_RAIL_WIDTH } from "../../../ui/layout/sidebar-rail";
@@ -45,13 +47,25 @@ export interface SidebarIconRailProps {
    * carries it is hidden.
    */
   footer?: React.ReactNode;
+  /**
+   * Optional override for the Lectures library count (tests). When omitted,
+   * the rail reads the same `/api/videos/meta` total the expanded tree uses.
+   */
+  lectureCount?: number;
   className?: string;
 }
 
-export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRailProps) {
+export function SidebarIconRail({
+  onExpand,
+  footer,
+  lectureCount: lectureCountProp,
+  className,
+}: SidebarIconRailProps) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const groups = useMemo(() => getSidebarRailAppGroups(), []);
+  const { counts } = useVideoMeta();
+  const lectureCount = lectureCountProp ?? counts.lectures;
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -85,7 +99,12 @@ export function SidebarIconRail({ onExpand, footer, className }: SidebarIconRail
               >
                 {group.apps.map((app) => (
                   <li key={app.href} className="w-full" data-rail-app={app.href}>
-                    <RailAppLink app={app} pathname={pathname} search={search} />
+                    <RailAppLink
+                      app={app}
+                      pathname={pathname}
+                      search={search}
+                      count={app.href === "/lectures" ? lectureCount : undefined}
+                    />
                   </li>
                 ))}
               </ul>
@@ -125,14 +144,31 @@ function RailAppLink({
   app,
   pathname,
   search,
+  count,
 }: {
   app: SidebarRailApp;
   pathname: string | null;
   search: string;
+  count?: number;
 }) {
   const Icon = app.icon;
-  const active = isToolActive(app, pathname, search);
+  const active = isSidebarRailAppActive(app, pathname, search);
   const current = active ? "page" : undefined;
+  const badge =
+    count != null && count > 0 ? (
+      <span
+        data-rail-count
+        className={cn(
+          "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
+          "text-[8px] font-semibold leading-none tabular-nums",
+          active
+            ? "bg-primary-foreground text-primary"
+            : "bg-background text-muted-foreground ring-1 ring-border",
+        )}
+      >
+        {formatCount(count)}
+      </span>
+    ) : null;
 
   // Discord-like squircle: rounded-2xl at rest, slightly rounder toward a
   // circle on hover; active fills with the brand primary.
@@ -147,6 +183,7 @@ function RailAppLink({
 
   const content = (
     <>
+      {badge}
       <Icon className="size-5 shrink-0" aria-hidden="true" />
       <span className="max-w-[2.75rem] truncate px-0.5 text-[8px] font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
