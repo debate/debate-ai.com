@@ -191,7 +191,10 @@ version 4; before it, every review was `Review Queue · <card>`), a Card
 Score History record `<contributor> · <card> · <score>/100 · <UTC day>` (title
 version 5; before it, every scoring was `Card Score History · <id>`), a judge award
 `<award> · <debater> · by <judge> · <tournament> · <UTC day>` (title version 6;
-before it, every award was `Judge Awards · <id>`), a contributor award
+before it, every award was `Judge Awards · <id>`), a Quest Streak History
+day `<contributor> · <day> · Quests complete|incomplete` and a Group Challenge
+Win Event `<contributor> · Challenge win · <UTC day>` (title version 7; before
+it, each was `<tool label> · <id>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden
