@@ -8,7 +8,7 @@
  * a result (inferred from advancement, marked *); every other round is drawn
  * as a link with an unknown result, and W-L counts come from known results
  * only. When the season has no usable rounds the graph is left out and the
- * card's empty state shows under the "Who debated whom" title.
+ * card's empty state shows in place of the graph.
  *
  * The graph's season select offers the ten seasons before the current one
  * too; those (and a shown season the snapshot has no rounds for) come from

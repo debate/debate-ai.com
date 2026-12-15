@@ -180,4 +180,19 @@ describe("rankings season select", () => {
     await flush();
     expect(seasonSelect(view.container).value).toBe("2020");
   });
+
+  it("trophy button jumps to All time rankings", async () => {
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    const root = view.container;
+    const trophy = root.querySelector<HTMLButtonElement>('button[aria-label="All time rankings"]');
+    expect(trophy).not.toBeNull();
+    expect(trophy!.getAttribute("aria-pressed")).toBe("false");
+    expect(seasonSelect(root).querySelector('option[value="all-time"]')).not.toBeNull();
+
+    await flush(() => trophy!.click());
+    expect(m.replace).toHaveBeenLastCalledWith("/rank/VPF?season=all-time");
+    expect(seasonSelect(root).value).toBe("all-time");
+    expect(trophy!.getAttribute("aria-pressed")).toBe("true");
+  });
 });

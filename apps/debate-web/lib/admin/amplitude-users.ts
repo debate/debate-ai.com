@@ -7,8 +7,9 @@
  * lookback still uses ~30-day months (`months * 30`) so a "12 months" window
  * spans about a year of daily points. Buckets follow the project's timezone,
  * so counts can differ slightly from a calendar chart inside Amplitude.
- * A trailing today=0 point is dropped before caching — Amplitude includes the
- * incomplete current day as zero, which would otherwise cliff the chart.
+ * Trailing today and/or yesterday points at exactly 0 are dropped before
+ * caching — Amplitude often includes incomplete recent days as zero, which
+ * would otherwise cliff the chart. Older zeros stay.
  * Results are cached per request URL for an hour in this isolate's memory —
  * best effort on Workers, where each isolate keeps its own copy. The key and
  * secret are only ever put in the outgoing `Authorization` header; they are
@@ -160,20 +161,34 @@ function parsePoints(payload: unknown): MonthlyUsersPoint[] | null {
 }
 
 /**
- * Amplitude's `/api/2/users` end date includes the current (incomplete) day,
- * which often arrives as a trailing 0 and draws a false cliff on the Daily
- * users chart. Drop that point when it is today's UTC date and still zero;
- * keep a non-zero today, and keep historical zeros.
+ * Near-zero threshold for incomplete trailing days on the Daily users chart.
+ * Counts are whole users from Amplitude; only exact 0 is treated as near-zero.
+ */
+export const TRAILING_NEAR_ZERO_USERS = 0;
+
+/**
+ * Amplitude's `/api/2/users` end date includes recent incomplete days, which
+ * often arrive as trailing zeros and draw a false cliff on the Daily users
+ * chart. Drop the last point when it is today's UTC date and still near zero,
+ * then drop yesterday the same way if it becomes the new trailing point.
+ * Keep a non-zero today/yesterday, and keep older historical zeros.
  */
 export function dropIncompleteTodayZero(
   points: MonthlyUsersPoint[],
   now = new Date(),
 ): MonthlyUsersPoint[] {
   if (points.length === 0) return points;
-  const last = points[points.length - 1]!;
   const today = now.toISOString().slice(0, 10);
-  if (last.label === today && last.users === 0) return points.slice(0, -1);
-  return points;
+  const yesterday = new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10);
+  let result = points;
+  const last = () => result[result.length - 1]!;
+  if (result.length > 0 && last().label === today && last().users === TRAILING_NEAR_ZERO_USERS) {
+    result = result.slice(0, -1);
+  }
+  if (result.length > 0 && last().label === yesterday && last().users === TRAILING_NEAR_ZERO_USERS) {
+    result = result.slice(0, -1);
+  }
+  return result;
 }
 
 export async function getMonthlyUsers(
