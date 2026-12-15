@@ -187,7 +187,9 @@ version 3; before it, every verdict by one judge was titled by its name), a
 Review Queue record `<card> · <status> · by <author> · <n> comments` (title
 version 4; before it, every review was `Review Queue · <card>`), a Card
 Score History record `<contributor> · <card> · <score>/100 · <UTC day>` (title
-version 5; before it, every scoring was `Card Score History · <id>`), a contributor award
+version 5; before it, every scoring was `Card Score History · <id>`), a judge award
+`<award> · <debater> · by <judge> · <tournament> · <UTC day>` (title version 6;
+before it, every award was `Judge Awards · <id>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

@@ -257,6 +257,24 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("cardScoreHistory", { ...entry, cardId: "" }, "csh-1")).toBe("Tool · csh-1");
   });
 
+  it("titles a judge award by the award, debater, judge, tournament and day", () => {
+    const award = { id: "ja-1", kind: "best_speaker", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", awardedAt: Date.UTC(2026, 11, 15, 23, 30) };
+    expect(title("judgeAwards", award, "ja-1")).toBe("Best Speaker · alice · by Jane Doe · Glenbrooks · 2026-12-15");
+    expect(title("judgeAwards", { ...award, kind: "best_research" })).toBe("Best Research Award · alice · by Jane Doe · Glenbrooks · 2026-12-15");
+    expect(title("judgeAwards", { ...award, judgeName: " ", tournament: "", debaterId: undefined })).toBe("Best Speaker · 2026-12-15");
+    // An unreadable or out-of-range awardedAt leaves the day out.
+    for (const awardedAt of ["2026-12-15", Number.NaN, 9e15, undefined]) {
+      expect(title("judgeAwards", { ...award, awardedAt })).toBe("Best Speaker · alice · by Jane Doe · Glenbrooks");
+    }
+    // Two awards to one debater no longer read alike.
+    expect(title("judgeAwards", { ...award, kind: "most_improved", tournament: "TOC" })).not.toBe(title("judgeAwards", award));
+    // An unknown kind (or one only on the object prototype) falls through to the generic fields, then the id.
+    for (const kind of ["best_dancer", "toString", 3, undefined]) {
+      expect(title("judgeAwards", { ...award, kind }, "ja-1")).toBe("Jane Doe");
+      expect(title("judgeAwards", { ...award, kind, judgeName: "" }, "ja-1")).toBe("Tool · ja-1");
+    }
+  });
+
   it("titles a contributor award announcement by its day, first winner and how many more", () => {
     const award = (label: unknown, contributorId: unknown) => ({ kind: "card", label, contributorId, contributionCount: 2, totalHelpfulnessScore: 9 });
     const awards = [award("Best Evidence Finder", "alice"), award("Best Explainer", "bob"), award("Best Refutation", "cara")];

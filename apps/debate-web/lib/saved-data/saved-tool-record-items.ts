@@ -17,6 +17,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
+import { isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords, videos } from "../database/schema";
@@ -210,6 +211,10 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   2 comments": the card, its status badge and author as the Review Queue heads each review, then how many
  *   comments it has, so a review reads by where it stands instead of "Review Queue · card-12" (needs the card;
  *   an unknown status or blank author is left out, and the count when `comments` isn't a list).
+ * - **Judge Awards** `{ kind, debaterId, judgeName, tournament, awardedAt }` → "Best Speaker · alice · by Jane Doe ·
+ *   Glenbrooks · 2026-12-15": the award's title, the debater, then the judge, tournament and UTC day the debater's
+ *   page shows under it, so two awards to one debater read apart (needs a known `kind`; a blank judge, tournament
+ *   or debater and an unreadable `awardedAt` are left out).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -291,6 +296,11 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const shown = typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100 ? `${score}/100` : "";
     return joinParts(data.contributorId, data.cardId, shown, isoUtcDay(data.scoredAt));
   },
+  judgeAwards: (data) => {
+    if (!isJudgeAwardKind(data.kind)) return "";
+    const judge = plain(data.judgeName);
+    return joinParts(JUDGE_AWARD_BY_KIND[data.kind].title, data.debaterId, judge ? `by ${judge}` : "", data.tournament, utcDay(data.awardedAt));
+  },
   dailyBestCardAnnouncements: (data) => {
     const contribution = child(data.contribution);
     const what = firstText(contribution.argBlock, contribution.topic);
@@ -348,9 +358,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * round records by the round, not only its tournament; version 3 titles
  * pasted-speech verdicts by their judge, day and speech count, not only the judge;
  * version 4 titles Review Queue records by their card, status, author and comment count;
- * version 5 titles Card Score History records by their contributor, card, score and day.
+ * version 5 titles Card Score History records by their contributor, card, score and day;
+ * version 6 titles Judge Awards by the award, debater, judge, tournament and day.
  */
-export const TOOL_RECORD_TITLE_VERSION = 5;
+export const TOOL_RECORD_TITLE_VERSION = 6;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
