@@ -69,15 +69,6 @@ export interface RebuildResult {
   error?: string;
 }
 
-export interface AuditEntry {
-  id: number;
-  at: number;
-  actor: string | null;
-  action: string;
-  names: string[];
-  detail: string | null;
-}
-
 export interface ConnectionTest {
   target: "cloudflare" | "github";
   ok: boolean;
