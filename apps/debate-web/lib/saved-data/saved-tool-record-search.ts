@@ -112,11 +112,21 @@ export function toolRecordTitleWords(query: string): string[] {
  * the title words, so when there are no title words there is no filter.
  */
 export function toolRecordRowFilter(query: string): SQL | undefined {
-  const titled = titleContains(savedToolRecords.title, toolRecordTitleWords(query).join(" "));
-  if (!titled) return undefined;
+  const titledClause = toolRecordTitledFilter(query);
+  if (!titledClause) return undefined;
   const untitled = titleContains([savedToolRecords.data, savedToolRecords.clientId], toolRecordRowWords(query).join(" "));
-  const titledClause = and(isNotNull(savedToolRecords.title), titled);
   return untitled ? or(titledClause, and(isNull(savedToolRecords.title), untitled)) : titledClause;
+}
+
+/**
+ * SQL narrowing over stored titles alone: a titled row holding every
+ * {@link toolRecordTitleWords} word in its `title`, or `undefined` when no
+ * word qualifies. Once no listable row is untitled or stale (see
+ * {@link searchOwnToolRecords}) this is the whole SQL side of a search.
+ */
+export function toolRecordTitledFilter(query: string): SQL | undefined {
+  const titled = titleContains(savedToolRecords.title, toolRecordTitleWords(query).join(" "));
+  return titled ? and(isNotNull(savedToolRecords.title), titled) : undefined;
 }
 
 /**
@@ -165,8 +175,17 @@ export async function backfillToolRecordTitles(
   userId: string,
   batch = TOOL_RECORD_TITLE_BACKFILL_BATCH,
 ): Promise<number> {
+  return (await runTitleBackfill(db, userId, batch)).titled;
+}
+
+/** One {@link backfillToolRecordTitles} pass, also reporting whether it left no untitled or stale listable row. */
+async function runTitleBackfill(
+  db: AccountDB,
+  userId: string,
+  batch = TOOL_RECORD_TITLE_BACKFILL_BATCH,
+): Promise<{ titled: number; complete: boolean }> {
   const size = Math.min(Math.max(0, Math.floor(batch)), TOOL_RECORD_TITLE_BACKFILL_BATCH);
-  if (size < 1) return 0;
+  if (size < 1) return { titled: 0, complete: false };
   const rows: Array<{ id: number; collection: string; clientId: string; data: string }> = await db
     .select({ id: savedToolRecords.id, collection: savedToolRecords.collection, clientId: savedToolRecords.clientId, data: savedToolRecords.data })
     .from(savedToolRecords)
@@ -183,7 +202,9 @@ export async function backfillToolRecordTitles(
     const title = toolRecordStoredTitle(String(row.collection ?? ""), String(row.data ?? ""), String(row.clientId ?? ""));
     return title === null ? [] : [{ id: Number(row.id), title }];
   });
-  if (titled.length === 0) return 0;
+  // A short read holds every row still to title; titling all of it leaves none.
+  const complete = rows.length < size && titled.length === rows.length;
+  if (titled.length === 0) return { titled: 0, complete };
   const cases = sql.join(
     titled.map((row) => sql`when ${row.id} then ${row.title}`),
     sql` `,
@@ -201,7 +222,7 @@ export async function backfillToolRecordTitles(
         ),
       ),
     );
-  return titled.length;
+  return { titled: titled.length, complete };
 }
 
 type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
@@ -239,22 +260,29 @@ function matchToolRecord(row: ToolRecordRow, query: string): ToolRecordSearchIte
  * word of `query` (case-insensitive, any order), newest first, at most
  * `limit`. A blank query returns `[]` (this is a search, not a list).
  *
- * Titles are read from each record's JSON, so the match runs in memory over
- * the caller's newest {@link SQL_TOOL_SEARCH_SCAN_MAX} rows across all
- * collections. When that leaves fewer than `limit` matches and the caller has
- * more rows, a second read reaches older records, skips the ones already read
- * and titles the rest the same way. SQL keeps rows whose stored `title` holds
- * each word of {@link toolRecordTitleWords}, or — for rows synced before that
- * column existed — whose JSON or `client_id` holds each word of
- * {@link toolRecordRowWords} (newest {@link SQL_TOOL_SEARCH_SCAN_MAX} of
- * those). A titled older record is therefore found by any ASCII word of its
- * title or label, counts and "more" included; an untitled one only by words
- * written in the record itself or its label. Each search that reaches that
- * second read first titles a batch of the caller's untitled or stale rows
- * ({@link backfillToolRecordTitles}, untitled then oldest first), so an
- * account synced before the column — or before a title-builder change —
- * gains current stored titles a batch per search; a failed backfill
- * is ignored and the search goes on.
+ * Titles are built from each record's JSON and matched in memory; SQL only
+ * narrows which rows are read. When the query has a word SQL can require in a
+ * stored `title` ({@link toolRecordTitleWords}), the search first titles a
+ * batch of the caller's untitled or stale rows
+ * ({@link backfillToolRecordTitles}, untitled then oldest first; a failure is
+ * ignored). If that pass left none behind, every listable row carries a
+ * current title — and every write keeps it in step with `data` — so one read
+ * of the newest {@link SQL_TOOL_SEARCH_SCAN_MAX} rows whose title holds those
+ * words ({@link toolRecordTitledFilter}) is the whole search.
+ *
+ * Otherwise (rows still to title, a failed backfill, or no such word) the
+ * match runs over the caller's newest {@link SQL_TOOL_SEARCH_SCAN_MAX} rows
+ * across all collections. When that leaves fewer than `limit` matches and the
+ * caller has more rows, a second read reaches older records, skips the ones
+ * already read and titles the rest the same way. SQL keeps rows whose stored
+ * `title` holds each word of {@link toolRecordTitleWords}, or — for rows
+ * synced before that column existed — whose JSON or `client_id` holds each
+ * word of {@link toolRecordRowWords}. A titled older record is therefore
+ * found by any ASCII word of its title or label, counts and "more" included;
+ * an untitled one only by words written in the record itself or its label.
+ * An account synced before the column — or before a title-builder change —
+ * gains current stored titles a batch per search until the single read takes
+ * over.
  * Collections that aren't in the catalog or that Settings never lists (watch
  * history) are skipped. Another user's records are never read.
  */
@@ -265,41 +293,60 @@ export async function searchOwnToolRecords(
   limit = TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
 ): Promise<ToolRecordSearchItem[]> {
   if (titleQueryWords(query).length === 0 || limit < 1) return [];
+  const titledFilter = toolRecordTitledFilter(query);
+  let complete = false;
+  if (titledFilter) {
+    try {
+      // `title` and `title_version` are newer than the table; a database the migration hasn't reached gets it here.
+      await ensureTableColumns(db, savedToolRecords);
+      complete = (await runTitleBackfill(db, userId)).complete;
+    } catch {
+      // Best effort: untitled rows still match on their JSON in the two-pass search below.
+    }
+  }
+  if (titledFilter && complete) {
+    // Every listable row carries a current title, and every write keeps it in step with `data`,
+    // so the newest matching titles hold every match the newest-records scan could find.
+    const rows: ToolRecordRow[] = await db
+      .select(TOOL_RECORD_COLUMNS)
+      .from(savedToolRecords)
+      .where(and(eq(savedToolRecords.userId, userId), titledFilter))
+      .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
+      .limit(SQL_TOOL_SEARCH_SCAN_MAX);
+    return collectMatches(rows, query, limit, []);
+  }
   const newest: ToolRecordRow[] = await db
     .select(TOOL_RECORD_COLUMNS)
     .from(savedToolRecords)
     .where(eq(savedToolRecords.userId, userId))
     .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
     .limit(SQL_TOOL_SEARCH_SCAN_MAX);
-  const items: ToolRecordSearchItem[] = [];
-  for (const row of newest) {
-    const item = matchToolRecord(row, query);
-    if (item) items.push(item);
-    if (items.length >= limit) return items;
-  }
+  const items = collectMatches(newest, query, limit, []);
   const rowFilter = toolRecordRowFilter(query);
-  if (newest.length < SQL_TOOL_SEARCH_SCAN_MAX || !rowFilter) return items;
+  if (items.length >= limit || newest.length < SQL_TOOL_SEARCH_SCAN_MAX || !rowFilter) return items;
   // Every newest row sorts at or before every row it left out, so rows from this
   // narrower read that weren't already scanned come after the matches above.
   const seen = new Set(newest.map((row) => Number(row.id)));
-  // `title` and `title_version` are newer than the table; a database the migration hasn't reached gets it here.
-  await ensureTableColumns(db, savedToolRecords);
-  try {
-    await backfillToolRecordTitles(db, userId);
-  } catch {
-    // Best effort: untitled rows still match on their JSON below.
-  }
   const older: ToolRecordRow[] = await db
     .select(TOOL_RECORD_COLUMNS)
     .from(savedToolRecords)
     .where(and(eq(savedToolRecords.userId, userId), rowFilter))
     .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
     .limit(SQL_TOOL_SEARCH_SCAN_MAX);
-  for (const row of older) {
-    if (seen.has(Number(row.id))) continue;
+  return collectMatches(
+    older.filter((row) => !seen.has(Number(row.id))),
+    query,
+    limit,
+    items,
+  );
+}
+
+/** Appends `rows`' matches to `items`, in order, until it holds `limit`. */
+function collectMatches(rows: readonly ToolRecordRow[], query: string, limit: number, items: ToolRecordSearchItem[]): ToolRecordSearchItem[] {
+  for (const row of rows) {
+    if (items.length >= limit) break;
     const item = matchToolRecord(row, query);
     if (item) items.push(item);
-    if (items.length >= limit) break;
   }
   return items;
 }

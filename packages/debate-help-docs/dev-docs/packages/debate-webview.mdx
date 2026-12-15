@@ -441,19 +441,22 @@ the app's `lib/saved-data/__tests__/saved-recent-work.test.ts`.
 
 Known gaps:
 
-- Tool data search titles the newest 2000 tool records in memory (titles come
-  from JSON). Older records are reached by a second, SQL-narrowed read on the
-  stored `saved_tool_records.title` (written on every sync and restore), so a
-  word only a title builder adds — a count, a `4-2` record, "more" — finds them
-  too. Rows synced before that column are titled lazily — 30 per search that
-  reaches older records, oldest first (`backfillToolRecordTitles`) — and until
-  then fall back to words written in the record itself, so a large untitled
-  account needs several such searches before every row is titled; a non-ASCII word (`café`, `·`) never narrows the read; after a
-  title-builder change (with `TOOL_RECORD_TITLE_VERSION` bumped) stored titles are
-  rewritten the same lazy way, untitled rows first, so until the backfill reaches
-  a row older records are still narrowed on its old wording; and a search whose every
-  word is in some tool's label never reaches older records. It has no empty-box
-  list and isn't merged into Saved work's ranking.
+- Tool data search narrows in SQL on the stored `saved_tool_records.title`
+  (written on every sync and restore), so a word only a title builder adds — a
+  count, a `4-2` record, "more" — finds a record too. Rows synced before that
+  column are titled lazily — 30 per search with a title word, oldest first
+  (`backfillToolRecordTitles`); once none is left, the search is one
+  title-narrowed read. Until then it titles the newest 2000 records in memory
+  and reaches older ones by a second narrowed read, where untitled rows fall back
+  to words written in the record itself, so a large untitled account needs
+  several searches before every row is titled. A non-ASCII word (`café`, `·`)
+  never narrows the read; after a title-builder change (with
+  `TOOL_RECORD_TITLE_VERSION` bumped) stored titles are rewritten the same lazy
+  way, untitled rows first, and the account is back on the two-read search until
+  they are; the single read holds the newest 2000 title matches, so label or
+  non-ASCII words that reject most of them can miss older matches; and a search
+  whose every word is in some tool's label never reaches past the newest 2000.
+  It has no empty-box list and isn't merged into Saved work's ranking.
 - The homepage strip and the palette's empty-box list only merge the four
   working-file kinds; word-count rounds, drills, judge decisions and sent
   speeches are reachable only through a typed search.
