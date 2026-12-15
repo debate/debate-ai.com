@@ -40,8 +40,20 @@ export interface UpcomingTournament {
   circuits?: UpcomingCsvField;
   events?: UpcomingCsvField;
   eventTypes?: UpcomingCsvField;
+  /**
+   * Legacy free-text mode string some hosted rows still send. Live Tabroom
+   * uses the site counts below instead.
+   */
   modes?: string | null;
+  /** Registered schools on the upcoming list — shown as "teams entered". */
   schoolCount?: number;
+  /**
+   * Counts of online / hybrid / in-person sites from live Tabroom's upcoming
+   * list. Past `/rest/tourns` rows omit these.
+   */
+  online?: number | boolean | null;
+  hybrid?: number | boolean | null;
+  inPerson?: number | boolean | null;
   /** Which source the row came from: hosted on this site, or live Tabroom. */
   source?: TournamentSource;
 }

@@ -9,6 +9,19 @@ export {
   type JudgeMenuLink,
 } from "./TournamentJudgeMenu";
 export { RecentResultsSection } from "./pages/RecentResults";
+export {
+  TOURNAMENT_GRID_COLUMNS,
+  formatsOffered,
+  formatsOfferedLabel,
+  formatKindOf,
+  teamsEnteredLabel,
+  tournamentFormatsLabel,
+  tournamentLocation,
+  tournamentModeLabel,
+  tournamentModeOf,
+  type FormatKind,
+  type TournamentMode,
+} from "./tournament-grid";
 export { topFormatOf, topFormatEvents, TOP_FORMATS, type TopFormat } from "./top-formats";
 export { HostTournamentPage } from "./pages/HostTournamentPage";
 export { TournamentAdminPage } from "./pages/TournamentAdminPage";

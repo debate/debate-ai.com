@@ -206,6 +206,14 @@ describe("RecentResultsSection", () => {
     expect(text(el)).toContain("Recent results");
     expect(text(el)).toContain("UCLA Invitational");
     expect(text(el)).toContain("Nov 20-22");
+    expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      "Name",
+      "Location",
+      "Teams entered",
+      "Formats",
+      "Date",
+      "Online / hybrid",
+    ]);
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
     expect(requested).toEqual([]);
   });

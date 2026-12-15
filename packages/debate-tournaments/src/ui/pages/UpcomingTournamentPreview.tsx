@@ -8,10 +8,9 @@
  */
 
 import { useState } from "react";
-import { CalendarDays, ChevronRight, ListOrdered, MapPin } from "lucide-react";
+import { ChevronRight, ListOrdered } from "lucide-react";
 import { isElimRound } from "../bracket";
 import {
-  csvText,
   tournamentTime,
   type PublishedRound,
   type ResultsIndexEvent,
@@ -20,6 +19,8 @@ import {
 import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
 import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
+import { TournamentGridDataCells } from "../tournament-grid-cells";
+import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
 import { pickResultSets } from "../top-formats";
 import type { TournamentHrefs } from "../../routes";
 import { ElimBracket } from "./ElimBracket";
@@ -153,67 +154,63 @@ export function UpcomingTournamentRow({
         ]).then(([rounds, results]) => ({ rounds, results })),
   );
   const expandable = !past && probe.status === "ready" && hasUpcomingPreview(probe.data.rounds, probe.data.results);
-  const eventsLabel = csvText(tourn.events);
+  const href = past ? hrefs.results(tourn.tournId) : hrefs.tournament(tourn.tournId);
+  const name = (
+    <span className="flex min-w-0 flex-wrap items-center gap-2">
+      <span onClick={(event) => event.stopPropagation()}>
+        <Link href={href} className="truncate font-medium text-foreground hover:underline">
+          {tourn.name}
+        </Link>
+      </span>
+      {tourn.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
+      {circuitsLabel.map((c) => (
+        <Badge key={c} variant="outline">
+          {c}
+        </Badge>
+      ))}
+    </span>
+  );
 
   return (
-    <li className="transition-colors hover:bg-accent/60" data-upcoming-row="" data-expandable={expandable ? "true" : undefined}>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
-        {expandable ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${open ? "Collapse" : "Expand"} ${tourn.name}`}
-            onClick={() => setOpen((value) => !value)}
-            className="mt-0.5 shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            data-upcoming-expand=""
-          >
-            <ChevronRight className={cn("h-4 w-4 transition-transform", open && "rotate-90")} aria-hidden />
-          </button>
-        ) : (
-          <span className="mt-0.5 inline-block w-5 shrink-0" aria-hidden />
-        )}
-        <Link
-          href={past ? hrefs.results(tourn.tournId) : hrefs.tournament(tourn.tournId)}
-          className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 font-medium">
-              {tourn.name}
-              {tourn.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
-            </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                {tourn.fullDates || tourn.dates}
-              </span>
-              {(tourn.location || tourn.state) && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden />
-                  {[tourn.location, tourn.state].filter(Boolean).join(", ")}
-                </span>
-              )}
-              {tourn.modes && <Badge variant="outline">{tourn.modes.trim()}</Badge>}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1 text-right text-xs text-muted-foreground">
-            {circuitsLabel.length > 0 && (
-              <span className="flex flex-wrap justify-end gap-1">
-                {circuitsLabel.map((c) => (
-                  <Badge key={c}>{c}</Badge>
-                ))}
-              </span>
+    <>
+      <tr
+        data-upcoming-row=""
+        data-expandable={expandable ? "true" : undefined}
+        className={cn("border-b border-border transition-colors", expandable && "cursor-pointer hover:bg-muted/50")}
+        onClick={expandable ? () => setOpen((value) => !value) : undefined}
+      >
+        <td className="px-3 py-2 align-middle">
+          <div className="flex min-w-0 items-center gap-2">
+            {expandable ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={`${open ? "Collapse" : "Expand"} ${tourn.name}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setOpen((value) => !value);
+                }}
+                className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                data-upcoming-expand=""
+              >
+                <ChevronRight className={cn("h-4 w-4 transition-transform", open && "rotate-90")} aria-hidden />
+              </button>
+            ) : (
+              <span className="inline-block w-5 shrink-0" aria-hidden />
             )}
-            {eventsLabel && <p className="max-w-[16rem] truncate">{eventsLabel}</p>}
-            {tourn.schoolCount ? <p>{tourn.schoolCount} schools</p> : null}
+            {name}
           </div>
-        </Link>
-      </div>
+        </td>
+        <TournamentGridDataCells tourn={tourn} />
+      </tr>
       {open && expandable && probe.status === "ready" ? (
-        <div className="border-t bg-background px-4 py-3" data-upcoming-preview="">
-          <UpcomingPreviewPanel tournId={tourn.tournId} rounds={probe.data.rounds} results={probe.data.results} />
-        </div>
+        <tr className="border-b border-border bg-background" data-upcoming-preview="">
+          <td colSpan={TOURNAMENT_GRID_COLUMNS} className="px-3 py-3">
+            <UpcomingPreviewPanel tournId={tourn.tournId} rounds={probe.data.rounds} results={probe.data.results} />
+          </td>
+        </tr>
       ) : null}
-    </li>
+    </>
   );
 }
 

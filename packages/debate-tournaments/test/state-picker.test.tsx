@@ -128,7 +128,8 @@ describe("state picker on the Tournaments list", () => {
       }),
     );
 
-  const names = (el: HTMLElement) => [...el.querySelectorAll("li a p.font-medium")].map((n) => n.firstChild?.textContent?.trim());
+  const names = (el: HTMLElement) =>
+    [...el.querySelectorAll("[data-upcoming-row] a")].map((n) => n.textContent?.trim()).filter(Boolean);
   const openPicker = (el: HTMLElement) => click([...el.querySelectorAll("button[aria-expanded]")].find((b) => text(b).startsWith("States"))!);
   const press = async (el: HTMLElement, label: string) =>
     click(stateButtons(el).find((b) => text(b.querySelector(".sr-only")).startsWith(label))!);
