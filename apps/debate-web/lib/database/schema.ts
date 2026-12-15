@@ -2739,6 +2739,12 @@ export const savedToolRecords = sqliteTable(
     // collections Settings never lists, have none. Search narrows older rows
     // on it so a word only a title builder adds ("4 rounds", "3-1") is found.
     title: text("title"),
+    // Which title builder wrote `title` (`TOOL_RECORD_TITLE_VERSION`). `NULL`
+    // on a titled row means version 1, the builder every title before this
+    // column was written with. The Tool data backfill rewrites titles older
+    // than the current version, so a title-builder change reaches stored rows
+    // without waiting for each tool to sync them again.
+    titleVersion: integer("title_version"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

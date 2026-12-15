@@ -260,6 +260,18 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
 }
 
 /**
+ * The version of the title builders ({@link toolRecordItemTitle} and the
+ * per-collection titles it calls) that `saved_tool_records.title_version`
+ * records next to each stored title. Bump it whenever a change would give an
+ * existing record a different title: Tool data search's backfill
+ * (`backfillToolRecordTitles`) then rewrites titles stored by an older
+ * version, a batch per search, so search narrows on the new wording without
+ * waiting for each tool to sync its records again. A titled row with no
+ * version was written by version 1.
+ */
+export const TOOL_RECORD_TITLE_VERSION = 1;
+
+/**
  * The title a sync or restore stores in `saved_tool_records.title`: the
  * record's {@link toolRecordItemTitle} when Settings lists the collection,
  * else `null` (unlisted and unknown collections are never searched by title).
@@ -269,6 +281,21 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
 export function toolRecordStoredTitle(collection: string, rawData: string, clientId: string): string | null {
   const meta = findListableToolCollection(collection);
   return meta ? toolRecordItemTitle(meta.label, rawData, clientId, collection) : null;
+}
+
+/**
+ * The `title` and `title_version` columns a sync or restore writes for a
+ * record: its {@link toolRecordStoredTitle} stamped with
+ * {@link TOOL_RECORD_TITLE_VERSION}, or both `null` when the collection is
+ * never titled.
+ */
+export function toolRecordStoredTitleColumns(
+  collection: string,
+  rawData: string,
+  clientId: string,
+): { title: string | null; titleVersion: number | null } {
+  const title = toolRecordStoredTitle(collection, rawData, clientId);
+  return { title, titleVersion: title === null ? null : TOOL_RECORD_TITLE_VERSION };
 }
 
 /** A YouTube video id: what every video collection stores and `/videos/watch/<id>` resolves. */

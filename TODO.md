@@ -1,33 +1,34 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, backfill stored tool record titles)
+# Account data & tool integration (scheduled run, 2026-12-15, refresh stale stored tool record titles)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PR #2970 stored `saved_tool_records.title` so Ctrl/Cmd-K **Tool data** finds older records by any title word, but
-rows synced before that column stayed `NULL` until their tool next synced them. This run takes that follow-up:
-a lazy, batched backfill. (Tracker sync: #2970 merged.)
+PR #2979 backfilled `saved_tool_records.title` for rows synced before the column, but the backfill only fills
+`NULL`: once a title builder changes, every stored title lags until its tool next syncs the row. This run takes
+that follow-up: version the stored title so the same lazy backfill redoes stale ones. (Tracker sync: #2979 merged.)
 
 ## In Progress
 
-- [ ] **Backfill `saved_tool_records.title` for rows synced before the column** (branch `claude/gifted-babbage-txspas`, PR #2979, started 2026-12-15)
-      - Goal: an account synced before the column gains stored titles, so a builder-only word ("4-2", "4 rounds")
-        finds its older records too, without a one-off migration job.
-      - Scope: `backfillToolRecordTitles` (`lib/saved-data/saved-tool-record-search.ts`) titles up to 30 of the
-        caller's untitled rows in listable collections, oldest first, with one read and one
-        `UPDATE … SET title = CASE id …` (91 bound params ≤ D1's 100; collection list inlined as literals);
-        `searchOwnToolRecords` runs it before its older-record read and ignores a failure.
-      - Non-goals: an admin/cron backfill across all users; FTS; moving the whole match into SQL (next follow-up).
-      - [x] Acceptance: untitled older record found by a builder-only word on the first search that reaches it;
-            `updated_at` unchanged; unlisted / uncatalogued / other users' / already-titled rows untouched; at most one
-            batch per call, oldest first; a failed backfill doesn't break search.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts` (`backfillToolRecordTitles` suite + search cases).
+- [ ] **Refresh stored tool record titles written by an older title builder** (branch `claude/gifted-babbage-ncr0iw`, PR #2987, started 2026-12-15)
+      - Goal: bumping one constant after a title-builder change makes stored titles catch up a batch per search,
+        the same way untitled rows do, with no one-off migration job.
+      - Scope: nullable `saved_tool_records.title_version` (migration 0014; `NULL` on a titled row means version 1,
+        the builder that wrote every title so far); `TOOL_RECORD_TITLE_VERSION` in `saved-tool-record-items.ts`;
+        sync routes and restore write it with the title; `backfillToolRecordTitles` picks untitled rows first, then
+        rows whose version is older, oldest first, and stamps the current version.
+      - Non-goals: changing any title builder now (the version stays 1); search matching stale titles differently;
+        an admin/cron backfill across all users.
+      - [x] Acceptance: a row stored with an older version is retitled and stamped by the backfill; a current-version
+            or version-`NULL` titled row is left alone; untitled rows are picked before stale ones; `updated_at`
+            unchanged; the update stays inside D1's 100 bound params; sync and restore write the current version.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `tool-records-routes.test.ts`, `saved-data-restore.test.ts`.
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
-      - [x] Verification: `bun run build` 4/4; focused suites 477/477. `bun run typecheck` 30/31 and `bun run coverage`
-            31768 passed / 10 failed — all failures pre-existing and outside this change: `EnvironmentPanel.tsx` audit refs
-            (master, fixed by open PR #2978) and `apps/debate-browser-ext` missing `.wxt/tsconfig.json` in this container.
-      - [ ] PR review (PR #2979).
+      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2493 files / 32281 tests passed, 0 failed;
+            `bun run build` 4/4; focused suites 135/135.
+      - [ ] PR review (PR #2987).
 
 ## Completed
 
+- [x] **Backfill `saved_tool_records.title` for rows synced before the column** (PR #2979, merged 2026-12-15)
 - [x] **Tool data search finds older records by any word of their title** (PR #2970, merged 2026-12-15)
 - [x] **Ctrl/Cmd-K Tool data search finds records older than the newest 2000** (PR #2968, merged 2026-12-14)
 - [x] **Ctrl/Cmd-K finds any tool's saved items by name under "Tool data"** (PR #2964, merged 2026-12-14)
@@ -44,9 +45,6 @@ a lazy, batched backfill. (Tracker sync: #2970 merged.)
 - **Let SQL do the whole Tool data match on titled rows** — once the backfill has titled an account, the
   newest-2000 in-memory scan could become one `LIKE` read over `title`, paging in SQL like the derived-title kinds.
   Needs a way to know an account is fully titled (e.g. backfill returned `0`) before skipping the JSON scan.
-- **Refresh stale stored titles after a title-builder change** — the backfill only fills `NULL`; a builder change
-  leaves old titles until the next sync. A versioned title (or clearing `title` in a migration) would let the same
-  backfill redo them.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 

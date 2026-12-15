@@ -38,6 +38,7 @@ import { MAX_SAVED_DAILY_BEST_CARD_COMMENT_BYTES } from "@debate-ai/community";
 import { MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration";
 import { MAX_SAVED_COACH_MATERIAL_BYTES, MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES, MAX_VERSIONS_PER_MATERIAL } from "@debate-ai/speech-writer";
 import { MAX_TOOL_RECORD_BYTES } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
+import { TOOL_RECORD_TITLE_VERSION } from "../saved-tool-record-items";
 import { exportAllOwnSavedData, exportOwnSavedItem, exportOwnSqlTool, listOwnSavedItems, wordCountRoundTitle } from "../saved-data-items";
 import { exportOwnSqlToolItem } from "../saved-sql-tool-items";
 import { SAVED_SQL_TOOLS } from "../saved-data";
@@ -562,6 +563,7 @@ describe("tool data in an export file", () => {
     expect(rows[0].createdAt).toEqual(NOW);
     // The display title is stored too, so Tool data search can narrow older rows on it.
     expect(rows[0].title).toBe("Pinned Debates · r1");
+    expect(rows[0].titleVersion).toBe(TOOL_RECORD_TITLE_VERSION);
   });
 
   it("never overwrites a record still in the account, and sums skips into one line per tool and reason", async () => {

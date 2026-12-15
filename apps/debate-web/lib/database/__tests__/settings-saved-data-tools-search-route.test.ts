@@ -23,6 +23,7 @@ import {
   toolRecordTitleWords,
 } from "@/lib/saved-data/saved-tool-record-search";
 import { SQL_TOOL_SEARCH_SCAN_MAX } from "@/lib/saved-data/saved-sql-tool-items";
+import { TOOL_RECORD_TITLE_VERSION } from "@/lib/saved-data/saved-tool-record-items";
 import { D1_MAX_BOUND_PARAMS } from "@/lib/database/bound-params";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -251,6 +252,34 @@ describe("backfillToolRecordTitles", () => {
     expect(await backfillToolRecordTitles(db, "user-1", 500)).toBe(4);
     expect(await untitled()).toEqual([]);
     expect(await backfillToolRecordTitles(db, "user-1", 0)).toBe(0);
+  });
+
+  it("rewrites titles an older title builder stored, and only those, keeping updated_at", async () => {
+    const V = TOOL_RECORD_TITLE_VERSION;
+    await db.insert(schema.savedToolRecords).values([
+      { userId: "user-1", collection: "judgeProfiles", clientId: "Lee", data: JSON.stringify({ judgeId: "Lee", roundsJudged: 2 }), title: "Lee (old wording)", titleVersion: V - 1, updatedAt: at(0) },
+      { userId: "user-1", collection: "judgeProfiles", clientId: "Kim", data: JSON.stringify({ judgeId: "Kim", roundsJudged: 3 }), title: "Kim as stored", titleVersion: V, updatedAt: at(0) },
+      { userId: "user-2", collection: "judgeProfiles", clientId: "Lee", data: JSON.stringify({ judgeId: "Lee", roundsJudged: 2 }), title: "Theirs (old wording)", titleVersion: V - 1, updatedAt: at(0) },
+    ]);
+    const row = async (userId: string, clientId: string) =>
+      (
+        await db
+          .select({ title: schema.savedToolRecords.title, titleVersion: schema.savedToolRecords.titleVersion, updatedAt: schema.savedToolRecords.updatedAt })
+          .from(schema.savedToolRecords)
+          .where(and(eq(schema.savedToolRecords.userId, userId), eq(schema.savedToolRecords.clientId, clientId)))
+      )[0];
+    // Untitled rows go first, even when a stale row is older: the untitled Smith (at 1) before the stale Lee (at 0).
+    expect(await backfillToolRecordTitles(db, "user-1", 1)).toBe(1);
+    expect(await row("user-1", "Smith")).toMatchObject({ title: "Smith · 4 rounds", titleVersion: V });
+    expect((await row("user-1", "Lee"))?.title).toBe("Lee (old wording)");
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(1);
+    expect(await row("user-1", "Lee")).toEqual({ title: "Lee · 2 rounds", titleVersion: V, updatedAt: at(0) });
+    // A current title, and a titled row with no version (written by version 1, still current), are left as stored.
+    expect(await row("user-1", "Kim")).toMatchObject({ title: "Kim as stored", titleVersion: V });
+    expect(await row("user-1", "w1")).toMatchObject({ title: "Kept as stored", titleVersion: null });
+    // Another user's stale row is theirs to refresh.
+    expect((await row("user-2", "Lee"))?.title).toBe("Theirs (old wording)");
+    expect(await backfillToolRecordTitles(db, "user-1")).toBe(0);
   });
 
   it("fits one update inside D1's bound-parameter ceiling", () => {

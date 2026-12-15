@@ -21,6 +21,8 @@ import {
   toolRecordItemHref,
   toolRecordItemTitle,
   toolRecordStoredTitle,
+  toolRecordStoredTitleColumns,
+  TOOL_RECORD_TITLE_VERSION,
   UNLISTED_TOOL_COLLECTIONS,
   VIDEO_RECORD_COLLECTIONS,
   VIDEO_TITLED_COLLECTIONS,
@@ -44,6 +46,15 @@ describe("toolRecordStoredTitle", () => {
     expect(toolRecordStoredTitle("pinnedDebates", "not json", "r-1")).toBe("Pinned Debates · r-1");
     expect(toolRecordStoredTitle("debateVideoWatchHistory", JSON.stringify({ title: "Lecture" }), "dQw4w9WgXcQ")).toBeNull();
     expect(toolRecordStoredTitle("notACatalogCollection", "{}", "x")).toBeNull();
+  });
+
+  it("is stamped with the current title version, or neither column when untitled", () => {
+    expect(toolRecordStoredTitleColumns("judgeProfiles", JSON.stringify({ judgeId: "Smith", roundsJudged: 4 }), "Smith")).toEqual({
+      title: "Smith · 4 rounds",
+      titleVersion: TOOL_RECORD_TITLE_VERSION,
+    });
+    expect(toolRecordStoredTitleColumns("debateVideoWatchHistory", JSON.stringify({ title: "Lecture" }), "dQw4w9WgXcQ")).toEqual({ title: null, titleVersion: null });
+    expect(Number.isInteger(TOOL_RECORD_TITLE_VERSION) && TOOL_RECORD_TITLE_VERSION >= 1).toBe(true);
   });
 });
 

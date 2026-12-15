@@ -448,8 +448,10 @@ Known gaps:
   too. Rows synced before that column are titled lazily — 30 per search that
   reaches older records, oldest first (`backfillToolRecordTitles`) — and until
   then fall back to words written in the record itself, so a large untitled
-  account needs several such searches before every row is titled; a non-ASCII word (`café`, `·`) never narrows the read; a stored title
-  can lag a title-builder change until the next sync; and a search whose every
+  account needs several such searches before every row is titled; a non-ASCII word (`café`, `·`) never narrows the read; after a
+  title-builder change (with `TOOL_RECORD_TITLE_VERSION` bumped) stored titles are
+  rewritten the same lazy way, untitled rows first, so until the backfill reaches
+  a row older records are still narrowed on its old wording; and a search whose every
   word is in some tool's label never reaches older records. It has no empty-box
   list and isn't merged into Saved work's ranking.
 - The homepage strip and the palette's empty-box list only merge the four
