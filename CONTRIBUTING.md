@@ -57,11 +57,16 @@ git clone https://github.com/YOUR-USERNAME/debate-ai.com.git
 cd debate-ai.com
 git checkout -b feat/short-description
 
-git submodule update --init   # rankings data (packages/debate-rankings-sync-data)
+git submodule update --init   # rankings + optional editor/tabroom sync clones
 bun install          # installs every workspace package
 bun run dev          # starts the full dev pipeline via turbo
 bun run test         # runs the Vitest suite
 ```
+
+`packages/debate-rankings-sync-data` is required for typecheck/tests.
+`packages/debate-editor-cardmirror` and `packages/debate-tournaments-tabroom` are
+optional upstream sync clones — bump them later with `bun run up` (see
+`.github/scripts/update-submodules.sh`).
 
 Requires [Bun](https://bun.sh) 1.4.2 or newer (`packageManager` pins the exact version).
 
@@ -70,6 +75,7 @@ Useful filtered targets:
 ```bash
 bun run dev:web      # just the debate-ai.com web app
 bun run dev:editor   # just the reason-editor package
+bun run up           # pull submodule branch tips (rankings / editor / tabroom)
 ```
 
 

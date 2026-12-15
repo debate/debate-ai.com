@@ -104,11 +104,8 @@ apps/*/.wxt/
 !.claude/CLAUDE.md
 !.claude/AGENTS.md
 
-# Local clone of upstream Tabroom used only by sync-upstream.mjs. Runtime and
-# CI use the committed vendor/tabroom-build/ tree — do not register this path
-# as a git submodule (a private/missing remote blocks checkout).
-/packages/debate-tournaments-tabroom/
-
+# Optional upstream Tabroom checkout lives at packages/debate-tournaments-tabroom
+# as a git submodule (see .gitmodules). Keep the path out of bun workspaces.
 
 # local clone, not a submodule (breaks CI submodule checkout)
 /debate-editor/

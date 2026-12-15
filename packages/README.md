@@ -59,6 +59,15 @@ vendored commit. The former `debate-editor-cm-adapter` helpers
 (`importDocx`, `exportDocxBlob`, `outlineOf`, `cardsOf`) live on
 `@debate-ai/editor/engine`.
 
+## debate-editor-cardmirror
+
+Git submodule of [debate/debate-editor](https://github.com/debate/debate-editor)
+(the org fork of CardMirror / Debate Editor), kept out of the bun workspace.
+Use it to pull upstream editor commits (`bun run up`), then refresh
+`packages/debate-editor/vendor/cardmirror` and run that package's
+`sync-upstream --rebase`. Runtime and CI still use the vendored tree under
+`debate-editor`, not this checkout.
+
 ## debate-emails
 
 Package name `@debate-ai/emails`. The site's transactional emails as React Email
@@ -322,14 +331,14 @@ types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-parad
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays into `packages/debate-tabroom/src/`, so upstream changes keep flowing in.
 
-## debate-tournaments-tabroom (optional local clone)
+## debate-tournaments-tabroom
 
-`packages/debate-tournaments-tabroom/` is an optional, gitignored local clone of upstream
-Tabroom ([debate/debate-tournaments](https://github.com/debate/debate-tournaments)). It is
-only the source `debate-tournaments`'s `scripts/sync-upstream.mjs` patches and vendors from;
-nothing imports it at runtime, and CI must not require it. The committed tree under
-`packages/debate-tabroom/src/` is what the app and tests use. Running the sync script clones
-the path on demand when it is missing.
+Git submodule of upstream Tabroom
+([debate/debate-tournaments](https://github.com/debate/debate-tournaments)), kept out of the
+bun workspace. It is only the source `debate-tournaments`'s `scripts/sync-upstream.mjs`
+patches and vendors from; nothing imports it at runtime. The committed tree under
+`packages/debate-tabroom/src/` is what the app and tests use. `bun run up` advances the
+pin; the sync script can also clone the path on demand when the submodule is missing.
 
 ## debate-videos
 
