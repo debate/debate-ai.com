@@ -8,7 +8,7 @@ the follow-ups: a judge award saved to the account opens the page it belongs to 
 ## In Progress
 
 - [ ] **Open a judge award on its debater's page from Settings → Saved data → Manage** (branch
-      `claude/gifted-babbage-gk1rfs`, started 2026-12-15)
+      `claude/gifted-babbage-gk1rfs`, PR #3034, started 2026-12-15)
       - Goal: each synced `judgeAwards` record links to `/coaching/leaderboard/{debaterId}`, where
         `JudgeAwardsSection` lists it, like the other per-record links in `LINKED_RECORD_COLLECTIONS`.
       - Scope: a `judgeAwards` entry in `LINKED_RECORD_COLLECTIONS` (`apps/debate-web/lib/saved-data/
@@ -21,7 +21,7 @@ the follow-ups: a judge award saved to the account opens the page it belongs to 
       - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32451 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3034).
 
 ## Completed
 
