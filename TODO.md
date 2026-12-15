@@ -1,33 +1,33 @@
 
-# Account data & tool integration (scheduled run, 2026-12-15, recent Tool data in the empty Ctrl/Cmd-K box)
+# Account data & tool integration (scheduled run, 2026-12-15, spread the empty-box Tool data list across tools)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-Settings no longer lists per-tool records, and Ctrl/Cmd-K's **Tool data** group only appeared after typing
-(Known gap: "It has no empty-box list"). This run surfaces the newest synced tool records in the empty palette.
-(Tracker sync: #2989 merged.)
+The empty Ctrl/Cmd-K **Tool data** group listed the newest four records by `updated_at`, so one tool that syncs
+often (the personal dictionary) could fill every slot (Known gap in `dev-docs/packages/debate-webview.mdx`).
+This run ranks each tool's rows in SQL so the list shows every tool's newest item before any tool's second.
+(Tracker sync: #2998 merged.)
 
 ## In Progress
 
-- [ ] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (branch
-      `claude/gifted-babbage-weov2e`, PR #2998, started 2026-12-15)
-      - Goal: a signed-in user who opens the palette sees their four most recently saved tool items (judge
-        profiles, flashcards, dictionary words…) without typing, and can open one in a click.
-      - Scope: `GET /api/settings/saved-data/tools?recent=1[&limit=]` → `listRecentOwnToolRecords` (one read,
-        listable collections narrowed in SQL, titled/linked like a search hit, default 4); palette fetches it on
-        every opening behind the saved-work account gate and shows it under **Tool data** after Saved work.
-      - Non-goals: merging tool records into Saved work's ranking or the homepage strip; per-tool pinning.
-      - [x] Acceptance: newest listable records only (no watch history, unknown collections or another user's
-            rows); `recent` other than `1`, `recent` with `q`, bad `limit` → 400; signed out → 401 and the palette
-            never asks; a failed read leaves the group out; typing swaps the list for search results.
-      - [x] Tests: `settings-saved-data-tools-search-route.test.ts`, `global-command-palette-tool-data.test.tsx`,
-            `tool-record-search.test.ts`.
-      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` (section + Known gap).
-      - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2501 files / 32361 tests passed, 0 failed;
-            `bun run build` 4/4; focused suites 36/36 (route), 73/73 (palette + client).
-      - [ ] PR review (PR #2998).
+- [ ] **Spread the empty-box Tool data list across tools** (branch `claude/gifted-babbage-shakth`, PR #3000, started 2026-12-15)
+      - Goal: a signed-in user who opens the palette sees recent items from several tools, not four dictionary words.
+      - Scope: `listRecentOwnToolRecords` reads one ranked query (`row_number() over (partition by collection order
+        by updated_at desc, id desc)`, ordered by rank then recency, limit N) and shows the picked rows newest
+        first (`sortNewestFirst`). Route, params and palette client unchanged.
+      - Non-goals: per-tool pinning; merging tool records into Saved work; changing the typed search.
+      - [x] Acceptance: each tool's newest row before any tool's second; fewer tools than slots fills with next-newest
+            rows; shown newest first, ties by higher id; still one read; other accounts and unlisted collections
+            never take a slot.
+      - [x] Tests: `settings-saved-data-tools-search-route.test.ts` (3 new `?recent=1` cases, `sortNewestFirst`).
+      - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` (section + Known gap),
+            `dev-docs/database/app-schema.md`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2501 files / 32375 tests passed, 0 failed;
+            `bun run build` 4/4; focused suite 41/41.
+      - [ ] PR review (PR #3000).
 
 ## Completed
 
+- [x] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (PR #2998, merged 2026-12-15)
 - [x] **Let SQL do the whole Tool data match on titled rows** (PR #2989, merged 2026-12-15)
 - [x] **Refresh stored tool record titles written by an older title builder** (PR #2987, merged 2026-12-15)
 - [x] **Backfill `saved_tool_records.title` for rows synced before the column** (PR #2979, merged 2026-12-15)

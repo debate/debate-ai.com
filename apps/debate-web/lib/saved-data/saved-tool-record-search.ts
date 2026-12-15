@@ -225,7 +225,7 @@ async function runTitleBackfill(
   return { titled: titled.length, complete };
 }
 
-type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
+export type ToolRecordRow = { id: number; collection: string; clientId: string; data: string; updatedAt: Date | null };
 
 const TOOL_RECORD_COLUMNS = {
   id: savedToolRecords.id,
@@ -352,6 +352,12 @@ export const RECENT_TOOL_RECORDS_DEFAULT_LIMIT = 4;
  * collections not in the catalog never come back, so they can't crowd the
  * list out); stored JSON is titled in memory, so no backfill is needed.
  * Another user's records are never read.
+ *
+ * The list is spread across tools: SQL ranks each collection's rows newest
+ * first (`row_number() over (partition by collection …)`) and takes every
+ * tool's newest record before any tool's second, so one tool that syncs often
+ * can't fill every slot. Rows of the same rank go newest first; the picked
+ * rows are then shown newest first ({@link sortNewestFirst}).
  */
 export async function listRecentOwnToolRecords(
   db: AccountDB,
@@ -360,14 +366,44 @@ export async function listRecentOwnToolRecords(
 ): Promise<ToolRecordSearchItem[]> {
   const size = Math.min(Math.max(0, Math.floor(limit)), TOOL_RECORD_SEARCH_MAX_LIMIT);
   if (size < 1) return [];
-  const rows: ToolRecordRow[] = await db
-    .select(TOOL_RECORD_COLUMNS)
+  const ranked = db
+    .select({
+      ...TOOL_RECORD_COLUMNS,
+      toolRank: sql<number>`row_number() over (partition by ${savedToolRecords.collection} order by ${savedToolRecords.updatedAt} desc, ${savedToolRecords.id} desc)`.as(
+        "tool_rank",
+      ),
+    })
     .from(savedToolRecords)
     .where(and(eq(savedToolRecords.userId, userId), sql`${savedToolRecords.collection} in (${TITLED_COLLECTIONS_SQL})`))
-    .orderBy(desc(savedToolRecords.updatedAt), desc(savedToolRecords.id))
+    .as("ranked_tool_records");
+  const rows: ToolRecordRow[] = await db
+    .select({
+      id: ranked.id,
+      collection: ranked.collection,
+      clientId: ranked.clientId,
+      data: ranked.data,
+      updatedAt: ranked.updatedAt,
+    })
+    .from(ranked)
+    .orderBy(asc(ranked.toolRank), desc(ranked.updatedAt), desc(ranked.id))
     .limit(size);
   // A blank query matches every listable row, so this only titles and links them.
-  return collectMatches(rows, "", size, []);
+  return collectMatches(sortNewestFirst(rows), "", size, []);
+}
+
+/** Epoch milliseconds of a row's `updatedAt`; a missing or unreadable time sorts last. */
+function updatedAtMs(row: ToolRecordRow): number {
+  const ms = row.updatedAt instanceof Date ? row.updatedAt.getTime() : Number.NaN;
+  return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+}
+
+/** `rows` newest first by `updatedAt`, then by `id` (higher first), as the other reads order them. */
+export function sortNewestFirst(rows: readonly ToolRecordRow[]): ToolRecordRow[] {
+  return [...rows].sort((a, b) => {
+    const byTime = updatedAtMs(b) - updatedAtMs(a);
+    if (byTime !== 0 && !Number.isNaN(byTime)) return byTime;
+    return Number(b.id) - Number(a.id);
+  });
 }
 
 /** Appends `rows`' matches to `items`, in order, until it holds `limit`. */
