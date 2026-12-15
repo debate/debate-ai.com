@@ -9,7 +9,7 @@ builder" in `dev-docs/database/app-schema.md`). (Tracker sync: #3014 merged.)
 
 ## In Progress
 
-- [ ] **Title Review Queue records by card, status, author and comment count** (branch `claude/gifted-babbage-6ei10g`, PR pending, started 2026-12-15)
+- [ ] **Title Review Queue records by card, status, author and comment count** (branch `claude/gifted-babbage-6ei10g`, PR #3015, started 2026-12-15)
       - Goal: "card-12 · Changes requested · by alice · 2 comments" (the Review Queue's own header for each review)
         instead of "Review Queue · card-12", so "changes requested" in Ctrl/Cmd-K finds every card waiting on a fix.
       - Scope: `RECORD_TITLE_BUILDERS.peerReviews` in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
@@ -23,7 +23,7 @@ builder" in `dev-docs/database/app-schema.md`). (Tracker sync: #3014 merged.)
       - [x] Docs: `features/app-ui.mdx`; `dev-docs/database/app-schema.md` (builder list, title version 4).
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2508 files, 32429 passed,
             1 expected fail); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3015).
 
 ## Completed
 
