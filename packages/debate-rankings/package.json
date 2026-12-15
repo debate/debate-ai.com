@@ -81,6 +81,8 @@
     "./src/leaderboard/leaderboardTypes.ts": "./src/leaderboard/leaderboardTypes.ts",
     "./src/leaderboard/leaderboardUtils": "./src/leaderboard/leaderboardUtils.ts",
     "./src/leaderboard/leaderboardUtils.ts": "./src/leaderboard/leaderboardUtils.ts",
+    "./src/leaderboard/LegendsListInfo": "./src/leaderboard/LegendsListInfo.tsx",
+    "./src/leaderboard/LegendsListInfo.tsx": "./src/leaderboard/LegendsListInfo.tsx",
     "./src/leaderboard/lib/school-art-settings": "./src/leaderboard/lib/school-art-settings.ts",
     "./src/leaderboard/lib/school-art-settings.ts": "./src/leaderboard/lib/school-art-settings.ts",
     "./src/leaderboard/lib/schoolLogos": "./src/leaderboard/lib/schoolLogos.ts",

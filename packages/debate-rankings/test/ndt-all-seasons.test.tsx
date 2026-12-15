@@ -528,7 +528,8 @@ describe("NdtAllSeasonsButton", () => {
     await click(button);
     const dialog = mounted.container.querySelector("dialog")!;
     expect(dialog.hasAttribute("open")).toBe(true);
-    expect(dialog.textContent).toContain("All seasons: NDT points");
+    expect(dialog.querySelector("h2")?.textContent).toMatch(/All seasons/);
+    expect(dialog.querySelector('[aria-label="About All seasons: NDT points"]')).not.toBeNull();
     const link = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Andrew Arsht & Andrew Markoff")!;
     expect(link.getAttribute("href")).toBe("/@georgetown-arsht-markoff");
     expect(dialog.querySelectorAll("[data-own-school]").length).toBe(1);
@@ -588,8 +589,9 @@ describe("NdtAllSeasonsRankings", () => {
     mounted = await mount(<NdtAllSeasonsRankings history={sample} titleId="t" />);
     const root = mounted.container;
     expect(root.querySelector("dialog")).toBeNull();
-    expect(root.querySelector("#t")?.textContent).toBe("All seasons: NDT points");
-    expect(root.textContent).toContain("Every NDT team and school since 1947");
+    expect(root.querySelector("#t")?.textContent).toMatch(/All seasons/);
+    expect(root.querySelector('[aria-label="About All seasons: NDT points"]')).not.toBeNull();
+    expect(root.textContent).not.toContain("Every NDT team and school since 1947");
     expect([...root.querySelectorAll("a")].map((a) => a.textContent)).toContain("Andrew Arsht & Andrew Markoff");
     expect(root.querySelectorAll("[data-own-school]").length).toBe(0);
     expect(root.querySelector('[aria-label="Close"]')).toBeNull();

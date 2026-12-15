@@ -20,6 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { Crown, X } from "lucide-react"
+import { LegendsListInfo } from "../LegendsListInfo"
 import { Button } from "../ui/primitives/button"
 import { SchoolLogo } from "../SchoolLogo"
 import { TeamSpeakerAwards } from "../TeamSpeakerAwards"
@@ -148,28 +149,39 @@ export function HsAllTimeTeamsRankings({
   const ownBest = schoolKey ? list.find((team) => team.schoolKey === schoolKey) : undefined
   const ownOutside = ownBest && !top.includes(ownBest) ? ownBest : null
   const p = HS_ALL_TIME_POINTS
+  const fullTitle = `Greatest of all time · high school${controlledEvent ? ` ${controlledEvent}` : ""}`
   return (
     <div className={`flex flex-col ${className}`}>
       <div className="flex items-start gap-3 border-b px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="flex items-center gap-2 text-base font-semibold">
             <Crown className="h-4 w-4 text-amber-500" aria-hidden />
-            Greatest of all time · high school{controlledEvent ? ` ${controlledEvent}` : ""}
+            Greatest of all time
+            <LegendsListInfo
+              title={fullTitle}
+              description={
+                <>
+                  Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard, Glenbrooks and college
+                  NDT titles score about evenly. High school finishes at {HS_ALL_TIME_MULTIPLIER}× the high school points
+                  (champion {p.Champion} → {p.Champion * HS_ALL_TIME_MULTIPLIER}, finalist {p.Finalist} →{" "}
+                  {p.Finalist * HS_ALL_TIME_MULTIPLIER}, semifinalist {p.Semifinalist} →{" "}
+                  {p.Semifinalist * HS_ALL_TIME_MULTIPLIER}, top speaker {p["Top speaker"]} →{" "}
+                  {p["Top speaker"] * HS_ALL_TIME_MULTIPLIER}), and {NDT_PRE_ERA_MULTIPLIER}× before {NDT_ERA_CUTOFF_YEAR}.
+                  College credit is each debater&apos;s own NDT championship and finish points
+                  {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`} (an
+                  NDT title is 30, matching a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}), or about 1 pt when they
+                  debated in college with little/no NDT finish — never a partner&apos;s points copied onto the other. A
+                  debater&apos;s third and later partnerships fold into their top two.
+                  {schoolKey ? " This school's teams are highlighted." : ""}
+                </>
+              }
+            />
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Top {limit} teams per event: TOC, NDCA, Barkley Forum, Cal (UC Berkeley), Harvard, Glenbrooks and college
-            NDT titles score about evenly. High school finishes at {HS_ALL_TIME_MULTIPLIER}× the high school points
-            (champion {p.Champion} → {p.Champion * HS_ALL_TIME_MULTIPLIER}, finalist {p.Finalist} →{" "}
-            {p.Finalist * HS_ALL_TIME_MULTIPLIER}, semifinalist {p.Semifinalist} → {p.Semifinalist * HS_ALL_TIME_MULTIPLIER},
-            top speaker {p["Top speaker"]} → {p["Top speaker"] * HS_ALL_TIME_MULTIPLIER}), and {NDT_PRE_ERA_MULTIPLIER}×
-            before {NDT_ERA_CUTOFF_YEAR}. College credit is each debater&apos;s own NDT championship and finish points
-            {HS_ALL_TIME_COLLEGE_SHARE >= 1 ? " in full" : ` at ${Math.round(HS_ALL_TIME_COLLEGE_SHARE * 100)}%`} (an NDT
-            title is 30, matching a TOC title at {p.Champion * HS_ALL_TIME_MULTIPLIER}), or about 1 pt when they
-            debated in college with little/no NDT finish — never a partner&apos;s points copied onto the other
-            {collegeLoaded ? "" : " (loading college records…)"}
-            . A debater&apos;s third and later partnerships fold into their top two.
-            {schoolKey ? " This school's teams are highlighted." : ""}
-          </p>
+          {!collegeLoaded && (
+            <p className="mt-1 text-xs text-muted-foreground" role="status">
+              Loading college records…
+            </p>
+          )}
         </div>
         {onClose && (
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">

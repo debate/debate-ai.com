@@ -22,6 +22,7 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { Crown } from "lucide-react"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
+import { LegendsListInfo } from "./LegendsListInfo"
 import { fetchSchoolElite, type HsAllTimeSchool } from "../school-elite"
 import { formatProgramMomentum } from "../program-momentum"
 import { SchoolLogo } from "./SchoolLogo"
@@ -131,22 +132,28 @@ export function HsAllTimeSchoolsList({
 }) {
   const spanLabel = span === "decade" ? "last decade" : "all time"
   const titleSpan = span === "decade" ? "of the last decade" : "of all time"
+  const fullTitle = `Greatest ${titleSpan} · high school ${event} schools`
   return (
     <div className={`flex flex-col ${className}`}>
       <div className="border-b px-4 py-3">
         <h2 id={TITLE_ID} className="flex items-center gap-2 text-base font-semibold">
           <Crown className="h-4 w-4 text-amber-500" aria-hidden />
-          Greatest {titleSpan} · high school {event} schools
+          Greatest {titleSpan}
+          <LegendsListInfo
+            title={fullTitle}
+            description={
+              <>
+                The top {event} programs of {spanLabel} by program points, the same rank and score as each school
+                page&apos;s program strength
+                {span === "decade" && decadeFrom ? ` from ${seasonLabel(decadeFrom)} on` : ""} and the Top 20 chart:
+                Tournament of Champions finishes back to 1972 (champion 30, runner-up 18, semifinalist 12, top speaker
+                10) and NDCA, Cal, Harvard and Glenbrooks finishes scored alike, plus each season&apos;s two best
+                top-100 entries and TOC qualifiers from 2015-16 on. Momentum (−9 to +9) compares a 3-year EMA of yearly
+                strength share to all-time, 30-year and 10-year baselines.
+              </>
+            }
+          />
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          The top {event} programs of {spanLabel} by program points, the same rank and score as each school page&apos;s
-          program strength
-          {span === "decade" && decadeFrom ? ` from ${seasonLabel(decadeFrom)} on` : ""} and the Top 20 chart:
-          Tournament of Champions finishes back to 1972 (champion 30, runner-up 18, semifinalist 12, top speaker 10)
-          and NDCA, Cal, Harvard and Glenbrooks finishes scored alike, plus each season&apos;s two best top-100 entries
-          and TOC qualifiers from 2015-16 on. Momentum (−9 to +9) compares a 3-year EMA of yearly strength share to
-          all-time, 30-year and 10-year baselines.
-        </p>
         {onSpan && (
           <div role="tablist" aria-label="Span" className="mt-3 inline-flex rounded-md border p-0.5">
             {(
