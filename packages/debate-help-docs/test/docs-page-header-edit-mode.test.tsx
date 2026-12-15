@@ -66,7 +66,7 @@ describe("DocsPageHeader in suggest-edit mode", () => {
 })
 
 describe("DocsPageHeader chrome", () => {
-  it("shows description, Built-with chips, and neighbour controls", async () => {
+  it("shows description and neighbour controls without Built-with chips", async () => {
     await act(async () => {
       root.render(
         <DocsPageHeader
@@ -79,10 +79,6 @@ describe("DocsPageHeader chrome", () => {
             },
           ]}
           description="Build third-party tools on the Debate AI API"
-          builtWith={[
-            { label: "REST API", href: "https://debate-ai.com/api" },
-            { label: "MCP" },
-          ]}
           previous={{ name: "UI & Navigation", url: "/docs/features/app-ui" }}
           next={{ name: "Cite Format", url: "/docs/features/cite-format" }}
         />,
@@ -91,8 +87,8 @@ describe("DocsPageHeader chrome", () => {
 
     expect(container.querySelector("h1")?.textContent).toBe("Plugin Tools & Apps Marketplace")
     expect(container.textContent).toContain("Build third-party tools on the Debate AI API")
-    expect(container.querySelector('[aria-label="Built with"]')?.textContent).toContain("REST API")
-    expect(container.querySelector('a[href="https://debate-ai.com/api"]')?.textContent).toBe("REST API")
+    expect(container.querySelector('[aria-label="Built with"]')).toBeNull()
+    expect(container.textContent).not.toContain("Built with")
     expect(container.querySelector('nav[aria-label="Breadcrumb"]')).toBeTruthy()
     expect(
       container.querySelector('a[aria-label="Previous page: UI & Navigation"]'),
