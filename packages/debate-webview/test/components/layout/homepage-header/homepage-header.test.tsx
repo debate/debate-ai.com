@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
- * @fileoverview HomepageHeader: renders only on `/`, opens the Explore mega
- * menu with category rail + Apps column, opens LoginDialog from Log in, and
+ * @fileoverview HomepageHeader: renders only on `/`, opens Research / Learn /
+ * Debate mega panels with Apps column, opens LoginDialog from Log in, and
  * stays hidden on `/practice/features`.
  */
 
@@ -52,7 +52,10 @@ describe("HomepageHeader", () => {
     mount(<HomepageHeader />)
     expect(document.querySelector("[data-testid=homepage-header]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-header-logo]")).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-nav-explore]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-nav-research]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-nav-learn]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-nav-debate]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-nav-explore]")).toBeNull()
     expect(document.querySelector("[data-testid=homepage-nav-pricing]")).toBeNull()
     expect(document.querySelector("[data-testid=homepage-nav-about]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-header-login]")).toBeTruthy()
@@ -67,47 +70,47 @@ describe("HomepageHeader", () => {
     expect(document.querySelector("[data-testid=homepage-header]")).toBeNull()
   })
 
-  it("opens the Explore mega menu with category rail and Apps column", () => {
+  it("opens the Research mega panel with Apps column", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
-    click(document.querySelector("[data-testid=homepage-nav-explore]")!)
-    const mega = document.querySelector("[data-testid=homepage-mega-explore]")!
+    click(document.querySelector("[data-testid=homepage-nav-research]")!)
+    const mega = document.querySelector("[data-testid=homepage-mega-research]")!
     expect(mega).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-mega-rail]")).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-mega-category-debate]")).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-mega-category-research]")).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-mega-category-learn]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mega-rail]")).toBeNull()
     expect(document.querySelector("[data-testid=homepage-mega-apps]")).toBeTruthy()
-    const debatePanel = document.querySelector("[data-testid=homepage-mega-panel-debate]")!
-    expect(debatePanel.textContent).toContain("Watch Debates")
-    expect(debatePanel.textContent).toContain("Practice")
-    expect(mega.querySelector('a[href="/videos/rounds"]')).toBeTruthy()
-    expect(mega.querySelector('a[href="/debate"]')).toBeTruthy()
+    const researchPanel = document.querySelector("[data-testid=homepage-mega-panel-research]")!
+    expect(researchPanel.textContent).toContain("Researchers")
+    expect(researchPanel.textContent).toContain("Teamwork")
+    expect(mega.querySelector('a[href="/research/agents"]')).toBeTruthy()
+    expect(mega.querySelector('a[href="/research"]')).toBeTruthy()
   })
 
-  it("switches the mega panel when a rail category is activated", () => {
+  it("opens Learn and Debate panels from their topbar triggers", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
-    click(document.querySelector("[data-testid=homepage-nav-explore]")!)
-    click(document.querySelector("[data-testid=homepage-mega-category-learn]")!)
+    click(document.querySelector("[data-testid=homepage-nav-learn]")!)
     const learnPanel = document.querySelector("[data-testid=homepage-mega-panel-learn]")!
     expect(learnPanel).toBeTruthy()
     expect(learnPanel.textContent).toContain("Introduction")
     expect(learnPanel.textContent).toContain("AI Journal")
     expect(learnPanel.querySelector('a[href="/docs"]')).toBeTruthy()
-    expect(document.querySelector("[data-testid=homepage-mega-category-learn]")?.getAttribute("data-active")).toBe(
-      "true",
-    )
+
+    click(document.querySelector("[data-testid=homepage-nav-debate]")!)
+    const debatePanel = document.querySelector("[data-testid=homepage-mega-panel-debate]")!
+    expect(debatePanel).toBeTruthy()
+    expect(debatePanel.textContent).toContain("Watch Debates")
+    expect(debatePanel.textContent).toContain("Practice")
+    expect(document.querySelector("[data-testid=homepage-mega-panel-learn]")).toBeNull()
   })
 
   it("keeps an open mega menu open when its trigger is clicked again", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
-    const trigger = document.querySelector("[data-testid=homepage-nav-explore]")!
+    const trigger = document.querySelector("[data-testid=homepage-nav-research]")!
     click(trigger)
-    expect(document.querySelector("[data-testid=homepage-mega-explore]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mega-research]")).toBeTruthy()
     click(trigger)
-    expect(document.querySelector("[data-testid=homepage-mega-explore]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mega-research]")).toBeTruthy()
   })
 
   it("opens the About simple panel", () => {
@@ -135,12 +138,15 @@ describe("HomepageHeader", () => {
     )
   })
 
-  it("opens mobile drawer with category drill-in and Log in", () => {
+  it("opens mobile drawer with Research / Learn / Debate drill-in and Log in", () => {
     nav.pathname = "/"
     mount(<HomepageHeader />)
     click(document.querySelector("[data-testid=homepage-header-menu]")!)
     expect(document.querySelector("[data-testid=homepage-mobile-drawer]")).toBeTruthy()
     expect(document.querySelector("[data-testid=homepage-mobile-nav-pricing]")).toBeNull()
+    expect(document.querySelector("[data-testid=homepage-mobile-nav-research]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mobile-nav-learn]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mobile-nav-debate]")).toBeTruthy()
     click(document.querySelector("[data-testid=homepage-mobile-nav-research]")!)
     const section = document.querySelector("[data-testid=homepage-mobile-section-research]")!
     expect(section.textContent).toContain("Researchers")

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Pins the homepage mega-menu destinations: Explore categories
- * (Debate / Research / Learn), Apps column, and that every href is a real
+ * @fileoverview Pins the homepage mega-menu destinations: topbar categories
+ * (Research / Learn / Debate), Apps column, and that every href is a real
  * Debate route or outside link (not Spaceship product names).
  */
 
@@ -13,27 +13,22 @@ import {
 } from "../../../../src/components/layout/homepage-header/homepage-nav"
 
 describe("homepage-nav", () => {
-  it("lists Explore and About in that order without Pricing", () => {
+  it("lists Research, Learn, Debate, then About without Pricing", () => {
     expect(HOMEPAGE_BAR.map((item) => item.label)).toEqual([
-      "Explore",
+      "Research",
+      "Learn",
+      "Debate",
       "About",
     ])
     expect(HOMEPAGE_BAR.find((item) => item.id === "pricing")).toBeUndefined()
+    expect(HOMEPAGE_BAR.find((item) => item.id === "explore")).toBeUndefined()
   })
 
-  it("builds Debate / Research / Learn categories matching footer and sidebar", () => {
+  it("builds Research / Learn / Debate categories matching footer and sidebar", () => {
     expect(HOMEPAGE_MEGA_CATEGORIES.map((c) => c.label)).toEqual([
-      "Debate",
       "Research",
       "Learn",
-    ])
-    const debate = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "debate")
-    expect(debate?.links.map((l) => l.title)).toEqual([
-      "Watch Debates",
-      "Live Debate",
-      "Practice",
-      "Tournaments",
-      "Rankings",
+      "Debate",
     ])
     const research = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "research")
     expect(research?.links.map((l) => [l.title, l.href])).toEqual([
@@ -47,6 +42,21 @@ describe("homepage-nav", () => {
     expect(learn?.links.map((l) => l.title)).toContain("Introduction")
     expect(learn?.links.map((l) => l.title)).toContain("AI Journal")
     expect(learn?.links.map((l) => l.title)).toContain("Forums")
+    const debate = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "debate")
+    expect(debate?.links.map((l) => l.title)).toEqual([
+      "Watch Debates",
+      "Live Debate",
+      "Practice",
+      "Tournaments",
+      "Rankings",
+    ])
+  })
+
+  it("wires each mega topbar item to its category panel", () => {
+    for (const item of HOMEPAGE_BAR.filter((i) => i.variant === "mega")) {
+      expect(item.categoryId).toBe(item.id)
+      expect(HOMEPAGE_MEGA_CATEGORIES.some((c) => c.id === item.categoryId)).toBe(true)
+    }
   })
 
   it("includes an Apps secondary column from dock destinations", () => {
