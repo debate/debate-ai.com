@@ -5,7 +5,9 @@
  * Interaction chrome (not a Discord theme): rounded-square icons, a left-edge
  * pill that grows for the active app, compact vertical stacking with
  * separators between Debate, Research, and Learn, and a rounded tooltip to
- * the right with the full app name plus a short description. Brand colours
+ * the right with the full app name plus a short description. Hovering a
+ * squircle applies a fisheye scale (hovered icon largest, nearby neighbors
+ * slightly up); the active pill stays outside the transform. Brand colours
  * stay the app's (`primary` / `muted` / `foreground`). Most squircles draw
  * colored `@debate-ai/icons/app-icons` assets (Videos / QwkSearch style);
  * Lucide glyphs fill gaps. Lectures keeps its library count badge (e.g.
@@ -19,7 +21,7 @@
 
 "use client";
 
-import React, { Suspense, useMemo } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -41,6 +43,7 @@ import {
 import { isImageIconSource } from "./icon-kind";
 import { isComponentIcon } from "./tree-item-icon";
 import { SIDEBAR_RAIL_WIDTH } from "../../../ui/layout/sidebar-rail";
+import { railIconFisheyeScale } from "../../../ui/layout/sidebar-rail-fisheye";
 
 export interface SidebarIconRailProps {
   /** Present to show the foot button that expands the rail into the full sidebar. */
@@ -101,6 +104,11 @@ function SidebarIconRailInner({
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const groups = useMemo(() => getSidebarRailAppGroups(), []);
+  const flatApps = useMemo(() => groups.flatMap((group) => group.apps), [groups]);
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const hoveredIndex = hoveredHref
+    ? flatApps.findIndex((app) => app.href === hoveredHref)
+    : -1;
   const { counts } = useVideoMeta();
   const lectureCount = lectureCountProp ?? counts.lectures;
 
@@ -118,8 +126,9 @@ function SidebarIconRailInner({
           "border-r border-border bg-muted/50 py-1.5",
           className,
         )}
+        onPointerLeave={() => setHoveredHref(null)}
       >
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-visible">
           {groups.map((group, index) => (
             <React.Fragment key={group.id}>
               {index > 0 ? (
@@ -134,16 +143,25 @@ function SidebarIconRailInner({
                 data-rail-group={group.id}
                 className="flex w-full flex-col items-center gap-1"
               >
-                {group.apps.map((app) => (
-                  <li key={app.href} className="w-full" data-rail-app={app.href}>
-                    <RailAppLink
-                      app={app}
-                      pathname={pathname}
-                      search={search}
-                      count={app.href === "/lectures" ? lectureCount : undefined}
-                    />
-                  </li>
-                ))}
+                {group.apps.map((app) => {
+                  const appIndex = flatApps.findIndex((entry) => entry.href === app.href);
+                  const scale =
+                    hoveredIndex < 0
+                      ? 1
+                      : railIconFisheyeScale(Math.abs(appIndex - hoveredIndex));
+                  return (
+                    <li key={app.href} className="w-full" data-rail-app={app.href}>
+                      <RailAppLink
+                        app={app}
+                        pathname={pathname}
+                        search={search}
+                        count={app.href === "/lectures" ? lectureCount : undefined}
+                        scale={scale}
+                        onHoverChange={(href) => setHoveredHref(href)}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             </React.Fragment>
           ))}
@@ -182,11 +200,16 @@ function RailAppLink({
   pathname,
   search,
   count,
+  scale,
+  onHoverChange,
 }: {
   app: SidebarRailApp;
   pathname: string | null;
   search: string;
   count?: number;
+  /** Fisheye transform scale (1 = rest). Applied to the squircle only. */
+  scale: number;
+  onHoverChange: (href: string | null) => void;
 }) {
   const active = isSidebarRailAppActive(app, pathname, search);
   const current = active ? "page" : undefined;
@@ -198,7 +221,7 @@ function RailAppLink({
         data-rail-count
         className={cn(
           "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
-          "text-[8px] font-semibold leading-none tabular-nums",
+          "text-[9px] font-semibold leading-none tabular-nums",
           active
             ? "bg-primary-foreground text-primary"
             : "bg-background text-muted-foreground ring-1 ring-border",
@@ -211,14 +234,24 @@ function RailAppLink({
   // Discord-like squircle: rounded-2xl at rest, slightly rounder toward a
   // circle on hover; active fills with the brand primary. Colored image
   // icons keep their baked-in colours on both states (like the dock).
+  // Fisheye scale is a transform so layout / active pill stay put.
   const squircleClass = cn(
     "relative mx-auto flex size-10 flex-col items-center justify-center gap-0.5",
-    "rounded-2xl transition-[border-radius,background-color,color,box-shadow] duration-200 ease-out",
+    "rounded-2xl transition-[border-radius,background-color,color,box-shadow,transform] duration-200 ease-out",
+    "origin-center will-change-transform motion-reduce:transition-[border-radius,background-color,color,box-shadow]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
       ? "rounded-[1.15rem] bg-primary text-primary-foreground shadow-sm"
       : "bg-muted/80 text-muted-foreground group-hover/rail:rounded-[1.15rem] group-hover/rail:bg-accent group-hover/rail:text-foreground",
   );
+
+  const squircleStyle =
+    scale === 1
+      ? undefined
+      : ({
+          transform: `scale(${scale})`,
+          zIndex: Math.round(scale * 20),
+        } satisfies React.CSSProperties);
 
   const content = (
     <>
@@ -237,7 +270,7 @@ function RailAppLink({
       ) : Glyph ? (
         <Glyph className="size-4 shrink-0" aria-hidden="true" />
       ) : null}
-      <span className="max-w-[2.75rem] truncate px-0.5 text-[8px] font-medium leading-none tracking-tight opacity-90">
+      <span className="max-w-[3rem] truncate px-0.5 text-[10px] font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
       </span>
     </>
@@ -247,9 +280,11 @@ function RailAppLink({
     <a
       href={app.href}
       className={squircleClass}
+      style={squircleStyle}
       aria-label={app.title}
       aria-current={current}
       data-rail-squircle
+      data-rail-scale={scale === 1 ? undefined : String(scale)}
     >
       {content}
     </a>
@@ -257,16 +292,27 @@ function RailAppLink({
     <Link
       href={app.href}
       className={squircleClass}
+      style={squircleStyle}
       aria-label={app.title}
       aria-current={current}
       data-rail-squircle
+      data-rail-scale={scale === 1 ? undefined : String(scale)}
     >
       {content}
     </Link>
   );
 
   return (
-    <div className="group/rail relative flex w-full justify-center">
+    <div
+      className="group/rail relative flex w-full justify-center"
+      onPointerEnter={() => onHoverChange(app.href)}
+      onFocusCapture={() => onHoverChange(app.href)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          onHoverChange(null);
+        }
+      }}
+    >
       {/* Left-edge pill: short on hover, tall when active (Discord indicator). */}
       <span
         aria-hidden="true"
@@ -288,8 +334,8 @@ function RailAppLink({
           className="max-w-56 rounded-lg border border-border/40 px-3 py-2 text-left shadow-md"
           data-rail-tooltip={app.href}
         >
-          <p className="text-xs font-semibold leading-snug">{app.title}</p>
-          <p className="mt-0.5 text-[11px] font-normal leading-snug text-background/80">
+          <p className="text-sm font-semibold leading-snug">{app.title}</p>
+          <p className="mt-0.5 text-xs font-normal leading-snug text-background/80">
             {app.description}
           </p>
         </TooltipContent>
