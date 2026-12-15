@@ -374,14 +374,14 @@ describe("listOwnToolRecordItemsPage", () => {
     return db;
   }
 
-  it("lists only the caller's records in that collection, newest first, linked to the tool", async () => {
+  it("lists only the caller's records in that collection, newest first, linked to the tool's tab", async () => {
     const db = await seeded();
     const page = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((item) => [item.title, item.href])).toEqual([
-      ["Judge Kim", "/research"],
-      ["Judge round records · j3", "/research"],
-      ["Judge Lee", "/research"],
+      ["Judge Kim", "/research?section=judges"],
+      ["Judge round records · j3", "/research?section=judges"],
+      ["Judge Lee", "/research?section=judges"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
   });
