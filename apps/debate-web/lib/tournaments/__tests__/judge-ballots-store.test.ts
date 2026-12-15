@@ -177,7 +177,14 @@ describe("createTabroomForward", () => {
 describe("checkBallotAccount", () => {
   it("reports signed out without a lookup", async () => {
     const findTabroomPerson = vi.fn()
-    expect(await ballots.checkBallotAccount(null, { findTabroomPerson }, true)).toEqual({ signedIn: false, email: null, tabroomPerson: null, tabroomForwarding: true })
+    expect(await ballots.checkBallotAccount(null, { findTabroomPerson }, true)).toEqual({
+      signedIn: false,
+      email: null,
+      tabroomPerson: null,
+      tabroomForwarding: true,
+      tabroomLoginEmail: null,
+      tabroomCredentialsConfigured: false,
+    })
     expect(await ballots.checkBallotAccount({ id: "u", email: "" }, { findTabroomPerson }, false)).toMatchObject({ signedIn: false })
     expect(findTabroomPerson).not.toHaveBeenCalled()
   })
@@ -185,6 +192,13 @@ describe("checkBallotAccount", () => {
   it("normalizes the email and attaches the Tabroom person", async () => {
     const person = { id: 1, name: "Pat", email: "pat@example.com" }
     const check = await ballots.checkBallotAccount({ id: "u", email: " Pat@Example.com " }, { findTabroomPerson: async () => person }, false)
-    expect(check).toEqual({ signedIn: true, email: "pat@example.com", tabroomPerson: person, tabroomForwarding: false })
+    expect(check).toEqual({
+      signedIn: true,
+      email: "pat@example.com",
+      tabroomPerson: person,
+      tabroomForwarding: false,
+      tabroomLoginEmail: null,
+      tabroomCredentialsConfigured: false,
+    })
   })
 })

@@ -38,10 +38,11 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 /**
  * A judge's ballot for one round of this tournament. It can be submitted only
  * when the email of the Tabroom account it names matches the email the judge
- * is signed in with — checked here as they type, and again by the host's API,
- * which is the check that counts. The ballot always lands in the host's own
- * ballot API; "Tabroom" sends it on to Tabroom as well, with the judge's own
- * Tabroom token, which is passed through and never stored.
+ * is signed in with, or the Tabroom email saved under Settings → Debate
+ * Account — checked here as they type, and again by the host's API, which is
+ * the check that counts. The ballot always lands in the host's own ballot API;
+ * "Tabroom" sends it on to Tabroom as well, with either a pasted Tabroom API
+ * token or a session minted from the saved Tabroom login.
  */
 export function BallotPage({ tournId, name, events = [] }: { tournId: number; name?: string; events?: readonly string[] }) {
   const { hrefs, ballotApiBase } = useTournaments();
@@ -97,7 +98,9 @@ function BallotForm({
   onSubmitted: () => void;
 }) {
   const [prefill] = useState(readPrefill);
-  const [tabroomEmail, setTabroomEmail] = useState(account.tabroomPerson?.email ?? account.email ?? "");
+  const [tabroomEmail, setTabroomEmail] = useState(
+    account.tabroomLoginEmail ?? account.tabroomPerson?.email ?? account.email ?? "",
+  );
   const [event, setEvent] = useState(prefill.event ?? "");
   const [round, setRound] = useState(prefill.round ?? "");
   const [room, setRoom] = useState(prefill.room ?? "");
@@ -122,7 +125,8 @@ function BallotForm({
     if (!account.tabroomForwarding && destination === "tabroom") setDestination("local");
   }, [account.tabroomForwarding, destination]);
 
-  const match = emailsMatch(tabroomEmail, account.email);
+  const match =
+    emailsMatch(tabroomEmail, account.email) || emailsMatch(tabroomEmail, account.tabroomLoginEmail);
   const sending = status.kind === "sending";
 
   const submit = async (e: FormEvent) => {
@@ -147,7 +151,12 @@ function BallotForm({
     };
     const checked = validateJudgeBallot(payload);
     if (!checked.ok) return setStatus({ kind: "error", message: checked.errors.join(" ") });
-    if (!match) return setStatus({ kind: "error", message: "Your Tabroom account email must match the email you are signed in with." });
+    if (!match) {
+      return setStatus({
+        kind: "error",
+        message: "Your Tabroom account email must match the email you are signed in with, or the Tabroom login saved in Settings.",
+      });
+    }
 
     setStatus({ kind: "sending" });
     try {
@@ -284,14 +293,36 @@ function BallotForm({
               </Select>
             </Field>
             {destination === "tabroom" ? (
-              <Field id="ballot-tabroom-token" label="Your Tabroom API token">
+              account.tabroomCredentialsConfigured ? (
+                <p className="text-sm text-muted-foreground sm:col-span-1">
+                  Using the Tabroom login saved in{" "}
+                  <a href="/settings?category=account#settings-tabroom" className="underline">
+                    Settings → Debate Account
+                  </a>
+                  {account.tabroomLoginEmail ? ` (${account.tabroomLoginEmail})` : ""}. You can still paste a one-off
+                  API token below to override it.
+                </p>
+              ) : (
+                <Field id="ballot-tabroom-token" label="Your Tabroom API token">
+                  <Input
+                    id="ballot-tabroom-token"
+                    type="password"
+                    autoComplete="off"
+                    value={tabroomToken}
+                    onChange={(e) => setTabroomToken(e.target.value)}
+                    required
+                  />
+                </Field>
+              )
+            ) : null}
+            {destination === "tabroom" && account.tabroomCredentialsConfigured ? (
+              <Field id="ballot-tabroom-token" label="Tabroom API token (optional override)">
                 <Input
                   id="ballot-tabroom-token"
                   type="password"
                   autoComplete="off"
                   value={tabroomToken}
                   onChange={(e) => setTabroomToken(e.target.value)}
-                  required
                 />
               </Field>
             ) : null}

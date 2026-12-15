@@ -9,6 +9,7 @@ import {
   submitJudgeBallot,
   tabroomBallotUrl,
 } from "@/lib/tournaments/judge-ballots"
+import { resolveUserTabroomToken, userTabroomLoginStatus } from "@/lib/user-tabroom-login"
 
 /**
  * Judge ballots — the local API behind the tournaments UI's Ballot tab and
@@ -18,9 +19,11 @@ import {
  * GET  — the signed-in judge's own ballots, newest first; `?tournId=` narrows
  *        to one tournament.
  * POST — submit a ballot (`JudgeBallotInput` as JSON). Rejected with 403 unless
- *        its `tabroomEmail` matches the signed-in email. With destination
- *        `tabroom`, the judge's Tabroom token goes in the `x-tabroom-token`
- *        header; it is forwarded, never stored.
+ *        its `tabroomEmail` matches the signed-in email or the Tabroom email
+ *        saved under Settings → Debate Account. With destination `tabroom`,
+ *        the judge's Tabroom token goes in the `x-tabroom-token` header, or
+ *        the server mints one from the saved Tabroom login when the header is
+ *        absent.
  */
 
 export const GET = withRouteErrors("GET /api/judge-ballots", async (req: NextRequest) => {
@@ -35,11 +38,15 @@ export const GET = withRouteErrors("GET /api/judge-ballots", async (req: NextReq
 export const POST = withRouteErrors("POST /api/judge-ballots", async (req: NextRequest) => {
   const session = await getSession()
   const raw = await req.json().catch(() => null)
+  const db = await getDBFromContext()
+  const login = session ? await userTabroomLoginStatus(db, session.user.id) : null
   const result = await submitJudgeBallot({
     user: session ? { id: session.user.id, email: session.user.email, name: session.user.name } : null,
     raw,
     tabroomToken: req.headers.get(TABROOM_TOKEN_HEADER),
-    store: createD1BallotStore(await getDBFromContext()),
+    allowedTabroomEmails: login?.email ? [login.email] : null,
+    resolveStoredToken: session ? () => resolveUserTabroomToken(db, session.user.id) : undefined,
+    store: createD1BallotStore(db),
     forward: createTabroomForward(tabroomBallotUrl()),
   })
   return NextResponse.json(result.body, { status: result.status, headers: { "cache-control": "no-store" } })

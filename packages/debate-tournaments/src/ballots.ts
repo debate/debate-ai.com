@@ -72,6 +72,13 @@ export interface BallotAccountCheck {
   tabroomPerson: { id: number; name: string; email: string } | null;
   /** Whether the forward to Tabroom is set up on this server. */
   tabroomForwarding: boolean;
+  /**
+   * Tabroom email saved under Settings → Debate Account (when a password is
+   * stored). The Ballot tab prefills from this; the password is never returned.
+   */
+  tabroomLoginEmail: string | null;
+  /** True when a Tabroom password is saved for this Debate AI account. */
+  tabroomCredentialsConfigured: boolean;
 }
 
 export const RFD_MAX_LENGTH = 10_000;

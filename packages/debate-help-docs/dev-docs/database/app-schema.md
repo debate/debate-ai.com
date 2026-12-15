@@ -707,6 +707,23 @@ _Drizzle export `qwksearchConnection`, `schema.ts:303`._
 | `connection` | text | no |  | JSON `QwkSearchConnection`: API key, profile and plan. Treat as a secret. |
 | `updated_at` | integer | no |  | When the row was last changed. |
 
+### user_tabroom_logins
+
+One row per user for the Tabroom email/password saved under **Settings → Debate Account → Tabroom login** (`/api/settings/tabroom`), so ballot control/submit can sign in as that judge. The password and session token are AES-GCM sealed with `SERVICE_LOGINS_SECRET` / `BETTER_AUTH_SECRET` (same crypto as Admin → Service logins). Created on first use by `lib/user-tabroom-login/store.ts` (and migration `0016_user_tabroom_logins.sql`). Client responses never return the password or token — only status.
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `user_id` | text | no |  | Owning account (`user.id`). _(PK)_ |
+| `email` | text | yes |  | Tabroom account email (readable for settings UI / ballot prefill). |
+| `password_enc` | text | yes |  | AES-GCM sealed Tabroom password (`v1.<iv>.<ciphertext>`). |
+| `token_enc` | text | yes |  | AES-GCM sealed Tabroom session token after a successful login. |
+| `token_expires_at` | integer | yes |  | Token expiry (ms), when Tabroom provided one. |
+| `last_login_at` | integer | yes |  | Last successful Tabroom login (ms). |
+| `last_failure_at` | integer | yes |  | Last failed login attempt (ms). |
+| `failure_count` | integer | no | `0` | Consecutive failed logins. |
+| `last_error` | text | yes |  | Last login error message (truncated). |
+| `updated_at` | integer | no |  | When the credentials were last saved. |
+
 ### user_settings
 
 One row per user of account-linked preferences (`/api/settings`, `/settings`). Every column is nullable: null means "use the client default". New columns reach a live D1 through `ensureTableColumns`.
