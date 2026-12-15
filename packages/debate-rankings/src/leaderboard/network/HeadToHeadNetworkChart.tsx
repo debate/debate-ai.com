@@ -12,7 +12,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { Minus, Network, Plus, RotateCcw, X } from "lucide-react"
+import { Minus, Plus, RotateCcw, X } from "lucide-react"
 import { formatSiteRating, loadCsvRankingDataset } from "../../rating-offset"
 import { teamSearchNames } from "../../team-lookup"
 import type { RankingDatasetId, RankingEntry } from "../../types"
@@ -523,28 +523,22 @@ export function HeadToHeadNetworkChart({
     : { left: 8, top: 8 }
 
   return (
-    <section aria-labelledby="h2h-network-title" className={`mb-4 rounded-lg border p-3 sm:p-4 ${className}`}>
-      <div className="mb-3 flex items-center gap-2">
-        <Network className="h-4 w-4 text-violet-500" aria-hidden />
-        <h2 id="h2h-network-title" className="text-base font-semibold">
-          Who debated whom
-        </h2>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {controls}
-          <div className="flex items-center gap-1 text-xs" role="group" aria-label="Color by">
-            <span className="text-muted-foreground">Color by</span>
-            {(["rank", "state"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={colorMode === mode}
-                onClick={() => setColorMode(mode)}
-                className={`rounded border px-1.5 py-0.5 ${colorMode === mode ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted"}`}
-              >
-                {mode === "rank" ? "Rank" : "State"}
-              </button>
-            ))}
-          </div>
+    <section aria-label="Head-to-head network" data-testid="h2h-network" className={`mb-4 rounded-lg border p-3 sm:p-4 ${className}`}>
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        {controls}
+        <div className="flex items-center gap-1 text-xs" role="group" aria-label="Color by">
+          <span className="text-muted-foreground">Color by</span>
+          {(["rank", "state"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={colorMode === mode}
+              onClick={() => setColorMode(mode)}
+              className={`rounded border px-1.5 py-0.5 ${colorMode === mode ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted"}`}
+            >
+              {mode === "rank" ? "Rank" : "State"}
+            </button>
+          ))}
         </div>
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Rank bands">
