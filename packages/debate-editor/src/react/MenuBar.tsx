@@ -113,7 +113,7 @@ export function MenuBar({ className }: MenuBarProps): React.JSX.Element {
   return (
     <div
       className={
-        "dec-menubar relative z-[225] flex items-center gap-1 border-b border-border bg-muted/40 px-1 h-8 shrink-0" +
+        "dec-menubar relative z-[225] flex items-center gap-0.5 border-b border-border px-1.5 h-8 shrink-0" +
         (className ? ` ${className}` : "")
       }
     >
