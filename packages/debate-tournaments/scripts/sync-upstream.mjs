@@ -14,8 +14,7 @@
  *   patches/     line patches applied to the upstream checkout
  *   overlay/     whole-file Workers replacements (MariaDB → D1, etc.)
  *   scripts/     this sync + seed/schema helpers
- *   seed/        committed demo tournament SQL
- *   migrations/  generated D1 DDL (gitignored — regenerate here)
+ *   migrations/  generated D1 DDL (gitignored schema) + tracked demo_tournament.sql
  *   src/         runtime adapter + React UI (not overwritten by sync)
  *   test/        unit tests
  *

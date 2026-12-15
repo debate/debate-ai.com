@@ -172,10 +172,15 @@ describe("BENIGN_ALTER_ERROR", () => {
  */
 describe("replaying every migration onto a partially-migrated database", () => {
   // Mirrors applyMigration() in .github/scripts/migrate-d1.ts, against SQLite directly
-  // instead of through wrangler.
+  // instead of through wrangler. Demo tournament seed needs Tabroom `tourn` first.
+  const hasTabroomTourn = (db: DatabaseSync) =>
+    db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tourn' LIMIT 1").get() !=
+    null;
+
   const applyAll = (db: DatabaseSync) => {
     let benign = 0;
     for (const { name, sql } of migrationFiles) {
+      if (/demo/.test(name) && !/tabroom_schema/.test(name) && !hasTabroomTourn(db)) continue;
       for (const step of planMigration(sql)) {
         try {
           db.exec(step.sql);

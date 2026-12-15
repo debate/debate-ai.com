@@ -52,11 +52,11 @@ Local development runs the real Worker runtime: `@cloudflare/vite-plugin` (in
    bun run db:migrate:d1 -- --local   # applies package migrations to both local D1s
    ```
 
-3. **Optionally seed data:**
-
-   ```bash
-   bun run db:seed:tournaments   # demo Tabroom tournament (packages/debate-tournaments/seed/demo.sql)
-   ```
+3. **Demo tournament data** lands with `db:migrate:d1` from
+   `packages/debate-tournaments/migrations/demo_tournament.sql` (tracked). That
+   file needs Tabroom tables first — run `bun run sync-upstream` in
+   `packages/debate-tournaments` before a local migrate on an empty D1. The app
+   also reloads the demo via `POST /api/tabroom/host/demo` when it is missing.
 
 4. **Add local secrets** in `apps/debate-web/.dev.vars` (gitignored, `KEY="value"` lines).
    Wrangler also reads `.env` in that folder when `.dev.vars` is absent; `.env*` is gitignored
@@ -109,7 +109,7 @@ Tables come from three places (applied to **both** databases):
 | Source | Tables | How they reach a database |
 | --- | --- | --- |
 | `apps/debate-web/lib/database/schema.ts` (Drizzle) | The app tables | `drizzle-kit export` or `db:push:d1` (below). The app's own `drizzle/` migrations folder is deliberately **not** in git. |
-| `packages/*/migrations/*.sql` | Tabroom (`debate-tournaments/migrations`, **generated / gitignored** — run that package's `sync-upstream` first), prediction markets, YouTube channels, topic polls, profile follows, plus data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Missing package folders are skipped. |
+| `packages/*/migrations/*.sql` | Tabroom schema (`debate-tournaments/migrations/0001_*`, **generated / gitignored** — run that package's `sync-upstream` first), Tabroom demo seed (`debate-tournaments/migrations/demo_tournament.sql`, **tracked**), prediction markets, YouTube channels, topic polls, profile follows, plus data migrations for the video queue | `bun run db:migrate:d1` (`.github/scripts/migrate-d1.ts`). Missing package folders are skipped; the demo seed is skipped when the `tourn` table is absent. |
 | Runtime `CREATE … IF NOT EXISTS` | `organization`/`member`/`invitation`, `qwksearch_connection`, `video_durations`, the card search FTS tables | Created by the app on first use |
 
 ### A fresh database
@@ -209,7 +209,6 @@ Run from `apps/debate-web`:
 | `bun run db:seed:videos:d1` | Writes the same as SQL and executes it on the remote D1. |
 | `bun run db:seed:rankings` | One-shot: loads `packages/debate-rankings/data` NPDL + NDT JSON into local libSQL (`npdl_*`, `ndt_*`). Runtime reads D1 only. |
 | `bun run db:seed:rankings:d1` | Same seed for remote D1 (`drizzle/seed/rankings-seed.sql` + wrangler). Day-to-day NPDL updates are scrape → D1 (cron / `/api/rankings/npdl`). |
-| `bun run db:seed:tournaments` / `:d1` | Applies migrations and loads the demo Tabroom tournament, locally or remotely. |
 | `bun run db:watch-counts` / `:d1` | Prints row counts while an import runs. |
 | `bun run db:studio` | Drizzle Studio on the libSQL file. |
 
