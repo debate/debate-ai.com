@@ -460,6 +460,18 @@ describe("toolRecordItemHref", () => {
     expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
   });
 
+  it("opens a Flow Edit Log entry on the flow it edits", () => {
+    expect(href("flowEdits", { id: "e1", flowId: 1733500000001, boxPath: [0, 2], authorId: "alice", content: "Extend", timestampMs: 1 }, "e1")).toBe(
+      "/debate?flowId=1733500000001",
+    );
+    expect(href("flowEdits", { id: "e2", flowId: " 88 ", boxPath: [0] }, "e2")).toBe("/debate?flowId=88");
+    // A missing, zero, negative, fractional or non-numeric flowId opens the tool page; the client id is the edit's id, never a flow.
+    for (const flowId of [undefined, 0, -3, 1.5, "abc", "12a", null, { id: 5 }]) {
+      expect(href("flowEdits", { id: "e3", flowId, boxPath: [0] }, "123"), String(flowId)).toBe("/tool");
+    }
+    expect(href("flowEdits", "not json", "123")).toBe("/tool");
+  });
+
   it("opens a round-wide prep note's flow summary", () => {
     // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
     expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/summaries?round=1733500000000");
