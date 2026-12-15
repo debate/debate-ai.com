@@ -8,7 +8,7 @@ that follow-up: version the stored title so the same lazy backfill redoes stale 
 
 ## In Progress
 
-- [ ] **Refresh stored tool record titles written by an older title builder** (branch `claude/gifted-babbage-ncr0iw`, started 2026-12-15)
+- [ ] **Refresh stored tool record titles written by an older title builder** (branch `claude/gifted-babbage-ncr0iw`, PR #2987, started 2026-12-15)
       - Goal: bumping one constant after a title-builder change makes stored titles catch up a batch per search,
         the same way untitled rows do, with no one-off migration job.
       - Scope: nullable `saved_tool_records.title_version` (migration 0014; `NULL` on a titled row means version 1,
@@ -24,7 +24,7 @@ that follow-up: version the stored title so the same lazy backfill redoes stale 
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` Known gap, `dev-docs/database/app-schema.md`.
       - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2493 files / 32281 tests passed, 0 failed;
             `bun run build` 4/4; focused suites 135/135.
-      - [ ] PR review.
+      - [ ] PR review (PR #2987).
 
 ## Completed
 
