@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   history: null as NdtSchoolHistory[] | null,
 }))
 
+vi.mock("katex/dist/katex.min.css", () => ({}))
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>

@@ -22,9 +22,12 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Medal, X } from "lucide-react"
+import katex from "katex"
+import "katex/dist/katex.min.css"
+import { CircleHelp, Medal, X } from "lucide-react"
 import type { NdtSchoolHistory } from "../../sync/ndt-school-history"
 import { Button } from "../ui/primitives/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
 import { useSchoolLogo } from "../lib/school-art-settings"
 import { SchoolLogo } from "../SchoolLogo"
 import { TeamSpeakerAwards } from "../TeamSpeakerAwards"
@@ -39,10 +42,12 @@ import {
   HS_TOC_POINTS,
   highSchoolPlaceLabel,
   NDT_ERA_CUTOFF_YEAR,
+  NDT_MACD_TEX,
   NDT_POINTS_MULTIPLIERS,
   NDT_PRE_ERA_MULTIPLIER,
   NDT_POINTS_PARTS,
   NDT_RANKING_MODES,
+  ndtMacd,
   ndtSchoolDisplayName,
   rowRanks,
   type NdtAllSeasonsTable,
@@ -173,7 +178,7 @@ function Breakdown({ row }: { row: NdtPointsRow }) {
         </span>
       ))}
       {row.programMomentum && <ProgramMomentumStat momentum={row.programMomentum} />}
-      {row.momentum && <MomentumStat momentum={row.momentum} />}
+      {row.momentum && <MacdStat momentum={row.momentum} />}
     </div>
   )
 }
@@ -192,22 +197,44 @@ function ProgramMomentumStat({ momentum }: { momentum: NonNullable<NdtPointsRow[
   )
 }
 
-/** The school's 1-, 3- and 10-season average points, with what it means as a tooltip. */
-function MomentumStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]> }) {
+const MACD_FORMULA_HTML = katex.renderToString(NDT_MACD_TEX, {
+  displayMode: true,
+  throwOnError: false,
+})
+
+/** School MACD (3-season − 10-season average points) with a KaTeX formula help tip. */
+function MacdStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]> }) {
+  const value = ndtMacd(momentum)
   const latest = seasonLabel(momentum.through)
-  const title =
-    `Momentum: average points per season over the latest 1, 3 and 10 seasons (through ${latest}` +
-    `${momentum.partial ? ", so far" : ""}), scored like the total. ` +
-    `Seasons without points count 0, and a window never reaches before the school's first points` +
-    `${momentum.seasons < 10 ? ` (only ${momentum.seasons} so far)` : ""}.` +
-    `${momentum.partial ? ` ${latest} counts only its live rankings points so far.` : ""}`
   return (
-    <span title={title} data-momentum>
-      Momentum{" "}
-      <span className="tabular-nums text-foreground">
-        {momentum.last1} · {momentum.last3} · {momentum.last10}
-      </span>{" "}
-      <span className="text-muted-foreground/80">(1·3·10 yr)</span>
+    <span className="inline-flex items-center gap-1" data-macd>
+      MACD <span className="tabular-nums text-foreground">{value}</span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+            aria-label="MACD formula"
+          >
+            <CircleHelp className="size-3.5" aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs space-y-2 p-3 text-left">
+          <p>
+            MACD is the gap between this school&apos;s 3- and 10-season average NDT points (through {latest}
+            {momentum.partial ? ", so far" : ""}
+            {momentum.seasons < 10 ? `; only ${momentum.seasons} seasons so far` : ""}).
+          </p>
+          <div
+            className="overflow-x-auto text-[0.95em] [&_.katex]:text-background"
+            dangerouslySetInnerHTML={{ __html: MACD_FORMULA_HTML }}
+          />
+          <p className="opacity-80">
+            P̄ₙ is average points per season over the latest n seasons, scored like the total. Seasons sat out count 0;
+            a window never reaches before the school&apos;s first points.
+          </p>
+        </TooltipContent>
+      </Tooltip>
     </span>
   )
 }
@@ -407,7 +434,7 @@ export function NdtAllSeasonsScoring() {
           are matched by full name or a known spelling variant, and each result names the high school partner.
         </li>
         <li>
-          Momentum (schools): average points per season over the latest 1, 3 and 10 seasons, scored like the total.
+          MACD (schools): 3-season average NDT points minus 10-season average (short−long, like classic MACD).
           Seasons a school sat out count 0, a window never reaches before its first points, and the season under way
           counts only its live rankings points so far.
         </li>
