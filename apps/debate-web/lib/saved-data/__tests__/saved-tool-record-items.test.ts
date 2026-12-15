@@ -524,6 +524,22 @@ describe("toolRecordItemHref", () => {
     expect(href("speechDocLinks", { title: "x" }, "314")).toBe("/tool");
   });
 
+  it("opens a judge award on its debater's leaderboard page", () => {
+    const award = { id: "ja-1", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", kind: "best_speaker", awardedAt: 1 };
+    expect(href("judgeAwards", award, "ja-1")).toBe("/coaching/leaderboard/alice");
+    // Typed-in names are trimmed and encoded into the one path segment.
+    expect(href("judgeAwards", { ...award, debaterId: "  Sam O'Neil / Jr?#x  " }, "ja-1")).toBe(
+      "/coaching/leaderboard/Sam%20O'Neil%20%2F%20Jr%3F%23x",
+    );
+    // The row's client id is the award id, never the debater, so it is not a fallback.
+    expect(href("judgeAwards", { ...award, debaterId: undefined }, "alice")).toBe("/tool");
+    expect(href("judgeAwards", { ...award, debaterId: " " }, "ja-1")).toBe("/tool");
+    expect(href("judgeAwards", { ...award, debaterId: 42 }, "ja-1")).toBe("/tool");
+    expect(href("judgeAwards", { ...award, debaterId: "x".repeat(PLAYLIST_ID_MAX + 1) }, "ja-1")).toBe("/tool");
+    expect(href("judgeAwards", { ...award, debaterId: "a\u0000b" }, "ja-1")).toBe("/tool");
+    expect(href("judgeAwards", "not json", "ja-1")).toBe("/tool");
+  });
+
   it("opens the tool page for every other collection", () => {
     expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.

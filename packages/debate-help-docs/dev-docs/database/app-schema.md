@@ -194,7 +194,9 @@ version 5; before it, every scoring was `Card Score History · <id>`), a judge a
 before it, every award was `Judge Awards · <id>`), a Topic Coverage snapshot
 `<topic> · <UTC day> · <covered>/<total> covered · <thin> thin · <missing> missing`
 (title version 7; before it, every snapshot of a topic was titled by the topic
-alone), a contributor award
+alone), a Quest Streak History day `<contributor> · <day> · Quests
+complete|incomplete` and a Group Challenge Win Event `<contributor> · Challenge
+win · <UTC day>` (title version 8; before it, each was `<tool label> · <id>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden
@@ -234,7 +236,10 @@ a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
-with the same id checks. A saved coaching style (`coachPersonaPreferences`, one
+with the same id checks. A judge award (`judgeAwards`) opens its debater's
+leaderboard page, `/coaching/leaderboard/<debaterId>` (encoded; blank, over
+`PLAYLIST_ID_MAX` (100) characters or with control characters → the tool page),
+where the award is listed. A saved coaching style (`coachPersonaPreferences`, one
 record per AI coach picker) opens Settings → Debate Account's Coaching styles
 block, `/settings?category=coaching-styles` (`COACHING_STYLES_SETTINGS_HREF`;
 the settings page's `coaching-styles` alias scrolls to that block), where every

@@ -882,7 +882,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     idField: "id",
     // Judge-given awards (Most Improved, Best Speaker, …) —
     // `debate-contributor-progress/src/state/judgeAwards.ts`. They show on the
-    // debater's `/coaching/leaderboard/{id}` page, so this points there.
+    // debater's `/coaching/leaderboard/{id}` page; Manage opens each record
+    // there (`LINKED_RECORD_COLLECTIONS` in the web app's
+    // `saved-tool-record-items.ts`), and this bare leaderboard is the fallback.
     label: "Judge Awards",
     href: "/coaching/leaderboard",
     section: "Team",

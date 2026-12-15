@@ -1485,6 +1485,8 @@ export const APP_FILE_LIST = [
   '/_next/static/css/DKCDTRM9.css',
   '/_next/static/css/DgYCAZ8J.css',
   '/_next/static/css/ixmxQfUa.css',
+  '/_next/static/e684af52-f36a-4fcb-aee5-0d1cf4dc3338/_buildManifest.js',
+  '/_next/static/e684af52-f36a-4fcb-aee5-0d1cf4dc3338/_ssgManifest.js',
   '/_next/static/media/KaTeX_AMS-Regular.BQhdFMY1.woff2',
   '/_next/static/media/KaTeX_AMS-Regular.DMm9YOAa.woff',
   '/_next/static/media/KaTeX_AMS-Regular.DRggAlZN.ttf',

@@ -305,6 +305,20 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const judge = plain(data.judgeName);
     return joinParts(JUDGE_AWARD_BY_KIND[data.kind].title, data.debaterId, judge ? `by ${judge}` : "", data.tournament, utcDay(data.awardedAt));
   },
+  // `{ id, contributorId, dayKey, isComplete }` (`debate-contributor-progress`'s
+  // `state/dailyMissionResults.ts`): one contributor's Daily Quests result for one day.
+  dailyMissionResults: (data) => {
+    const day = plain(data.dayKey);
+    if (!day) return "";
+    const result = data.isComplete === true ? "Quests complete" : data.isComplete === false ? "Quests incomplete" : "";
+    return joinParts(data.contributorId, day, result);
+  },
+  // `{ id, contributorId, occurredAt }` (`debate-team-collaboration`'s
+  // `state/challengeWinEvents.ts`): one group-challenge win, by who and when.
+  challengeWinEvents: (data) => {
+    const contributor = plain(data.contributorId);
+    return contributor ? joinParts(contributor, "Challenge win", utcDay(data.occurredAt)) : "";
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -374,9 +388,13 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 4 titles Review Queue records by their card, status, author and comment count;
  * version 5 titles Card Score History records by their contributor, card, score and day;
  * version 6 titles Judge Awards by the award, debater, judge, tournament and day;
- * version 7 titles Topic Coverage snapshots by their topic, day and coverage counts.
+ * version 7 titles Topic Coverage snapshots by their topic, day and coverage counts;
+ * version 8 titles Quest Streak History by contributor, day and result, and Group
+ * Challenge Win Events by contributor and day (their builders were first added
+ * as a second "version 7" and lost in a merge, so rows stored at 7 still hold
+ * the old `<label> · <id>` titles).
  */
-export const TOOL_RECORD_TITLE_VERSION = 7;
+export const TOOL_RECORD_TITLE_VERSION = 8;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
@@ -571,6 +589,11 @@ function summaryRoundId(value: unknown): string | null {
  *   `/research?section=briefings&briefing=<roundId>`
  *   (`buildPreRoundBriefingOpenHref`). Its round id is free text, so it gets
  *   the same checks as a flow summary's.
+ * - A judge award (`judgeAwards`, `{ debaterId, judgeName, kind, … }`) opens
+ *   the debater's leaderboard page, `/coaching/leaderboard/<debaterId>`, where
+ *   `JudgeAwardsSection` lists it. The debater id is a typed-in name, so it
+ *   gets the playlist id checks (blank, over {@link PLAYLIST_ID_MAX} or with
+ *   control characters → the tool page) and is encoded into the path.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -600,7 +623,20 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const docId = positiveId(data.docId);
     return docId === null ? null : `/reason-editor?doc=${docId}`;
   },
+  judgeAwards: (data) => {
+    const debaterId = playlistId(data.debaterId);
+    return debaterId === null ? null : contributorProfilePath(debaterId);
+  },
 };
+
+/**
+ * A contributor's leaderboard page, `/coaching/leaderboard/<id>`, the way the
+ * leaderboard links its rows (`ContributionLeaderboardPanel`). The id is
+ * encoded, so a `/`, `?` or `#` in a typed-in name stays in the path segment.
+ */
+function contributorProfilePath(contributorId: string): string {
+  return `/coaching/leaderboard/${encodeURIComponent(contributorId)}`;
+}
 
 /**
  * Where a saved coaching style (`coachPersonaPreferences`, one record per AI
