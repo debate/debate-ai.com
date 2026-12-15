@@ -22,7 +22,7 @@ sessions (#3034 judge award link, #3035 Card Revision History titles), so this r
       - [x] Tests: `saved-tool-record-items.test.ts` ("opens a saved coaching style on Settings' Coaching styles
             block"), `editor-settings-panel.test.tsx` ("opens Debate Account scrolled to Coaching styles…").
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32452 tests passed, 1 expected fail); `bun run build` pending at commit time.
+            32452 tests passed, 1 expected fail); `bun run build` exit 0 (4/4).
       - [ ] PR review.
 
 ## Completed
