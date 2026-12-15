@@ -560,6 +560,8 @@ describe("tool data in an export file", () => {
     ]);
     expect(JSON.parse(rows[0].data)).toEqual(pin("r1"));
     expect(rows[0].createdAt).toEqual(NOW);
+    // The display title is stored too, so Tool data search can narrow older rows on it.
+    expect(rows[0].title).toBe("Pinned Debates · r1");
   });
 
   it("never overwrites a record still in the account, and sums skips into one line per tool and reason", async () => {
