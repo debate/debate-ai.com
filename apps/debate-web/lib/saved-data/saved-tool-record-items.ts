@@ -259,6 +259,18 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
   return clip(id ? `${label} · ${id}` : label);
 }
 
+/**
+ * The title a sync or restore stores in `saved_tool_records.title`: the
+ * record's {@link toolRecordItemTitle} when Settings lists the collection,
+ * else `null` (unlisted and unknown collections are never searched by title).
+ * Search rebuilds the title from the record when it shows a row, so this
+ * column only narrows the SQL read and never decides what a row is called.
+ */
+export function toolRecordStoredTitle(collection: string, rawData: string, clientId: string): string | null {
+  const meta = findListableToolCollection(collection);
+  return meta ? toolRecordItemTitle(meta.label, rawData, clientId, collection) : null;
+}
+
 /** A YouTube video id: what every video collection stores and `/videos/watch/<id>` resolves. */
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 

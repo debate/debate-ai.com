@@ -156,6 +156,20 @@ describe("/api/tool-records", () => {
       const left = await rows("alex");
       expect(left.map((r) => r.clientId)).toEqual(["r2"]);
     });
+
+    it("stores each record's display title on every write, and none for a collection Settings never lists", async () => {
+      const title = async (key: string, clientId: string) =>
+        (await db.select({ title: schema.savedToolRecords.title }).from(schema.savedToolRecords)
+          .where(and(eq(schema.savedToolRecords.collection, key), eq(schema.savedToolRecords.clientId, clientId))))[0]?.title;
+      await collection("PUT", "judgeProfiles", { records: [{ judgeId: "Smith", roundsJudged: 4 }] });
+      expect(await title("judgeProfiles", "Smith")).toBe("Smith · 4 rounds");
+      await record("PUT", "judgeProfiles", "Smith", { record: { judgeId: "Smith", roundsJudged: 1 } });
+      expect(await title("judgeProfiles", "Smith")).toBe("Smith · 1 round");
+      await collection("PUT", "judgeProfiles", { records: [{ judgeId: "Smith", roundsJudged: 6 }] });
+      expect(await title("judgeProfiles", "Smith")).toBe("Smith · 6 rounds");
+      await collection("PUT", "debateVideoWatchHistory", { records: [{ videoId: "dQw4w9WgXcQ", title: "Lecture" }] });
+      expect(await title("debateVideoWatchHistory", "dQw4w9WgXcQ")).toBeNull();
+    });
   });
   describe("video playlists (a collection with a record cap)", () => {
     const PLAYLISTS = "debateVideoPlaylists";
