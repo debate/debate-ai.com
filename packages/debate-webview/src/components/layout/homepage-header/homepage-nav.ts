@@ -1,8 +1,8 @@
 /**
  * @fileoverview Nav data for the homepage Spaceship-style mega-menu topbar.
  *
- * Destinations mirror the footer columns and main sidebar sections (Debate /
- * Research / Learn) plus the dock Apps row as an optional secondary column.
+ * Destinations mirror the footer columns and main sidebar sections (Research /
+ * Learn / Debate) plus the dock Apps row as an optional secondary column.
  * Short descriptions are layered here so mega-menu rows can show title +
  * blurb without importing the whole sidebar tree UI.
  *
@@ -41,7 +41,7 @@ export interface HomepageNavLink {
   hardNavigate?: boolean
 }
 
-/** Left-rail category whose panel fills the right side of the mega menu. */
+/** Category whose panel fills the mega menu for a topbar trigger. */
 export interface HomepageMegaCategory {
   id: string
   label: string
@@ -51,15 +51,17 @@ export interface HomepageMegaCategory {
   links: readonly HomepageNavLink[]
 }
 
-/** Top-level bar item outside the mega (About). */
+/** Top-level bar item (Research / Learn / Debate mega, About). */
 export interface HomepageBarItem {
   id: string
   label: string
   /**
-   * - `mega` — opens the category-rail mega menu
+   * - `mega` — opens that category's mega panel (title + description links)
    * - `simple` — compact About dropdown
    */
   variant: "mega" | "simple"
+  /** For `mega`: which {@link HOMEPAGE_MEGA_CATEGORIES} panel to show. */
+  categoryId?: string
   links?: readonly HomepageNavLink[]
 }
 
@@ -216,15 +218,11 @@ export const HOMEPAGE_APPS_LINKS: readonly HomepageNavLink[] = [
   },
 ]
 
-/** Left-rail categories inside the Explore mega menu. */
+/**
+ * Topbar category order: Research, Learn, Debate — same three sections as
+ * the footer / sidebar, listed left-to-right on the marketing header.
+ */
 export const HOMEPAGE_MEGA_CATEGORIES: readonly HomepageMegaCategory[] = [
-  {
-    id: "debate",
-    label: "Debate",
-    description: "Watch rounds, flow live, practice, and track standings.",
-    icon: Clapperboard,
-    links: DEBATE_LINKS,
-  },
   {
     id: "research",
     label: "Research",
@@ -238,6 +236,13 @@ export const HOMEPAGE_MEGA_CATEGORIES: readonly HomepageMegaCategory[] = [
     description: "Docs, lectures, forums, and the AI Journal.",
     icon: BookOpen,
     links: LEARN_LINKS,
+  },
+  {
+    id: "debate",
+    label: "Debate",
+    description: "Watch rounds, flow live, practice, and track standings.",
+    icon: Clapperboard,
+    links: DEBATE_LINKS,
   },
 ]
 
@@ -277,14 +282,28 @@ const ABOUT_LINKS: readonly HomepageNavLink[] = [
 ]
 
 /**
- * Top-level homepage bar, left-to-right. Explore opens the category-rail mega;
- * About is a compact list. Pricing is intentionally omitted from this chrome.
+ * Top-level homepage bar, left-to-right. Research / Learn / Debate each open
+ * that category's mega panel; About is a compact list. Pricing is intentionally
+ * omitted from this chrome (removed in #3003).
  */
 export const HOMEPAGE_BAR: readonly HomepageBarItem[] = [
   {
-    id: "explore",
-    label: "Explore",
+    id: "research",
+    label: "Research",
     variant: "mega",
+    categoryId: "research",
+  },
+  {
+    id: "learn",
+    label: "Learn",
+    variant: "mega",
+    categoryId: "learn",
+  },
+  {
+    id: "debate",
+    label: "Debate",
+    variant: "mega",
+    categoryId: "debate",
   },
   {
     id: "about",

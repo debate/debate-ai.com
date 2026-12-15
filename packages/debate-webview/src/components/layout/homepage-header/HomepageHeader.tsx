@@ -4,12 +4,12 @@
  * @fileoverview Spaceship lf-mega-menu–style marketing topbar for the Debate
  * homepage (`/`) only.
  *
- * Logo, desktop Explore mega (left category rail + right title/description
- * links + optional Apps column), About, Log in, and a mobile drawer with
- * category → panel drill-in. Tokens follow the app theme (`background`,
- * `foreground`, `muted-foreground`, `border`, `primary`, `accent`) so light
- * and dark modes stay readable. Destinations come from
- * {@link ./homepage-nav} (Debate / Research / Learn + Apps).
+ * Logo, desktop Research / Learn / Debate megas (title + description links +
+ * optional Apps column), About, Log in, and a mobile drawer with category →
+ * panel drill-in. Tokens follow the app theme (`background`, `foreground`,
+ * `muted-foreground`, `border`, `primary`, `accent`) so light and dark modes
+ * stay readable. Destinations come from {@link ./homepage-nav} (Research /
+ * Learn / Debate + Apps).
  *
  * Mounted from the features page; returns null on every route except `/` so
  * `/practice/features` and the rest of the app keep their existing chrome.
@@ -39,7 +39,6 @@ import {
   HOMEPAGE_APPS_LINKS,
   HOMEPAGE_BAR,
   HOMEPAGE_MEGA_CATEGORIES,
-  HOMEPAGE_MEGA_DEFAULT_CATEGORY_ID,
   type HomepageBarItem,
   type HomepageMegaCategory,
   type HomepageNavLink,
@@ -164,76 +163,28 @@ function CategoryPanel({
 }
 
 /**
- * Spaceship-style mega: left category rail, right content panel. Category
- * hover/focus switches the panel; active rail row uses accent fill + chevron.
+ * Per-category mega panel for a Research / Learn / Debate topbar trigger.
+ * Categories live on the topbar itself, so there is no left rail here.
  */
-function MegaMenu({
+function CategoryMegaMenu({
   open,
-  categoryId,
-  setCategoryId,
+  category,
   onNavigate,
 }: {
   open: boolean
-  categoryId: string
-  setCategoryId: (id: string) => void
+  category: HomepageMegaCategory
   onNavigate: () => void
 }) {
   if (!open) return null
 
-  const active =
-    HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === categoryId) ?? HOMEPAGE_MEGA_CATEGORIES[0]!
-
   return (
     <div
-      className="absolute left-1/2 top-full z-50 mt-2 w-[min(100vw-1.5rem,52rem)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-background shadow-lg dark:shadow-black/40"
-      data-testid="homepage-mega-explore"
+      className="absolute left-1/2 top-full z-50 mt-2 w-[min(100vw-1.5rem,40rem)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-background p-4 shadow-lg dark:shadow-black/40 sm:p-5"
+      data-testid={`homepage-mega-${category.id}`}
       role="region"
-      aria-label="Explore Debate AI"
+      aria-label={category.label}
     >
-      <div className="flex min-h-[20rem]">
-        <ul
-          className="flex w-[11.5rem] shrink-0 flex-col gap-0.5 border-r border-border bg-muted/30 p-2 dark:bg-muted/20"
-          data-testid="homepage-mega-rail"
-          role="list"
-        >
-          {HOMEPAGE_MEGA_CATEGORIES.map((category) => {
-            const selected = category.id === active.id
-            const Icon = category.icon
-            return (
-              <li key={category.id} role="none">
-                <button
-                  type="button"
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    selected
-                      ? "bg-background text-foreground shadow-sm ring-1 ring-border dark:bg-background/80"
-                      : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
-                  )}
-                  data-testid={`homepage-mega-category-${category.id}`}
-                  data-active={selected || undefined}
-                  aria-current={selected ? "true" : undefined}
-                  onMouseEnter={() => setCategoryId(category.id)}
-                  onFocus={() => setCategoryId(category.id)}
-                  onClick={() => setCategoryId(category.id)}
-                >
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{category.label}</span>
-                  <ChevronRight
-                    aria-hidden
-                    className={cn(
-                      "size-3.5 shrink-0 transition-transform",
-                      selected ? "translate-x-0.5 text-foreground" : "text-muted-foreground/70",
-                    )}
-                  />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <div className="min-w-0 flex-1 p-4 sm:p-5">
-          <CategoryPanel category={active} onNavigate={onNavigate} showApps />
-        </div>
-      </div>
+      <CategoryPanel category={category} onNavigate={onNavigate} showApps />
     </div>
   )
 }
@@ -265,13 +216,9 @@ function AboutPanel({
 function DesktopNav({
   openId,
   setOpenId,
-  categoryId,
-  setCategoryId,
 }: {
   openId: string | null
   setOpenId: (id: string | null) => void
-  categoryId: string
-  setCategoryId: (id: string) => void
 }) {
   const close = useCallback(() => setOpenId(null), [setOpenId])
 
@@ -279,6 +226,10 @@ function DesktopNav({
     <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Homepage">
       {HOMEPAGE_BAR.map((item) => {
         const open = openId === item.id
+        const megaCategory =
+          item.variant === "mega"
+            ? HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === (item.categoryId ?? item.id))
+            : undefined
         return (
           <div key={item.id} className="relative" data-testid={`homepage-nav-item-${item.id}`}>
             <button
@@ -291,12 +242,7 @@ function DesktopNav({
               // Open on click or hover. Do not toggle closed on click when already
               // open (hover opens first; a following click must not close).
               onClick={() => setOpenId(item.id)}
-              onMouseEnter={() => {
-                setOpenId(item.id)
-                if (item.variant === "mega") {
-                  setCategoryId(HOMEPAGE_MEGA_DEFAULT_CATEGORY_ID)
-                }
-              }}
+              onMouseEnter={() => setOpenId(item.id)}
             >
               {item.label}
               <ChevronDown
@@ -304,13 +250,8 @@ function DesktopNav({
                 className={cn("size-4 transition-transform", open && "rotate-180")}
               />
             </button>
-            {item.variant === "mega" ? (
-              <MegaMenu
-                open={open}
-                categoryId={categoryId}
-                setCategoryId={setCategoryId}
-                onNavigate={close}
-              />
+            {item.variant === "mega" && megaCategory ? (
+              <CategoryMegaMenu open={open} category={megaCategory} onNavigate={close} />
             ) : open ? (
               <AboutPanel item={item} onNavigate={close} />
             ) : null}
@@ -411,9 +352,6 @@ function MobileDrawer({
             </div>
           ) : (
             <div className="flex flex-1 flex-col">
-              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Explore
-              </p>
               {HOMEPAGE_MEGA_CATEGORIES.map((category) => {
                 const Icon = category.icon
                 return (
@@ -469,7 +407,6 @@ function MobileDrawer({
 export function HomepageHeader() {
   const pathname = usePathname()
   const [openId, setOpenId] = useState<string | null>(null)
-  const [categoryId, setCategoryId] = useState(HOMEPAGE_MEGA_DEFAULT_CATEGORY_ID)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
@@ -526,12 +463,7 @@ export function HomepageHeader() {
           </a>
 
           <div className="min-w-0 flex-1 justify-center lg:flex">
-            <DesktopNav
-              openId={openId}
-              setOpenId={setOpenId}
-              categoryId={categoryId}
-              setCategoryId={setCategoryId}
-            />
+            <DesktopNav openId={openId} setOpenId={setOpenId} />
           </div>
 
           <div className="ml-auto flex items-center gap-2">
