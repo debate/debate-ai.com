@@ -9,7 +9,7 @@ Settings no longer lists per-tool records, and Ctrl/Cmd-K's **Tool data** group 
 ## In Progress
 
 - [ ] **List recently saved tool records under Tool data in the empty Ctrl/Cmd-K box** (branch
-      `claude/gifted-babbage-weov2e`, started 2026-12-15)
+      `claude/gifted-babbage-weov2e`, PR #2998, started 2026-12-15)
       - Goal: a signed-in user who opens the palette sees their four most recently saved tool items (judge
         profiles, flashcards, dictionary words…) without typing, and can open one in a click.
       - Scope: `GET /api/settings/saved-data/tools?recent=1[&limit=]` → `listRecentOwnToolRecords` (one read,
@@ -24,7 +24,7 @@ Settings no longer lists per-tool records, and Ctrl/Cmd-K's **Tool data** group 
       - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-webview.mdx` (section + Known gap).
       - [x] Verification: `bun run typecheck` exit 0; `bun run coverage` 2501 files / 32361 tests passed, 0 failed;
             `bun run build` 4/4; focused suites 36/36 (route), 73/73 (palette + client).
-      - [ ] PR review.
+      - [ ] PR review (PR #2998).
 
 ## Completed
 
