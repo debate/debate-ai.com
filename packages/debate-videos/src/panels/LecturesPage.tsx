@@ -405,7 +405,6 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
         topPicks: counts.topPicks,
         favorites: playlists.favoriteIds.length,
         history: watchHistory.size,
-        rankings: 4,
         statistics: counts.total,
          dictionary: DICTIONARY_ENTRY_COUNT,
          // Add lecture category counts for WSD, ACC, Parli, Congress and Speech

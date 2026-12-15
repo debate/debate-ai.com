@@ -46,6 +46,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock("@debate-ai/rankings/src/leaderboard/hooks/useSeasonRankingsSidebarCount", () => ({
+  useSeasonRankingsSidebarCount: () => undefined,
+}));
+
 const { VideoSidebarTree } = await import("../src/components/navigation/sidebar-nav/VideoSidebarTree");
 const { QuickLinksGrid } = await import("../src/components/navigation/category-gallery/QuickLinksGrid");
 const { VIDEOS_SECTION_DEBATE_LINKS } = await import(

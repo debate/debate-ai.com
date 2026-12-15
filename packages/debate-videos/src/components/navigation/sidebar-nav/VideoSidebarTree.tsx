@@ -3,10 +3,12 @@
  * sidebar on the videos pages. Structure:
  *   Debates (h1, expandable, heading-only)
  *     -> Watch Debates (h2, plain link), then the former Debates rows
- *        (Practice, Tournaments, Rankings). Hall of Fame is not a sidebar
- *        row — it lives on the videos page format cards / quick links;
- *        `/videos/goat` still works. My Playlists and Watch History live
- *        beside the library search bar (`LibraryToolbarControls`).
+ *        (Practice, Tournaments, Rankings). Rankings carries a season-entry
+ *        total badge (College Policy + HS Policy + Forum + Individual +
+ *        Parli), abbreviated like Lectures via `formatCount`. Hall of Fame
+ *        is not a sidebar row — it lives on the videos page format cards /
+ *        quick links; `/videos/goat` still works. My Playlists and Watch
+ *        History live beside the library search bar (`LibraryToolbarControls`).
  *   Research (h1, expandable) -> tool links (including Topics)
  *     — this trailing portion is `ToolNavTree`, shared with the non-video
  *       tool pages those links point to (see `ToolNavTree`'s file comment).
@@ -57,6 +59,10 @@ import {
   toggleExpandedSection,
   withSectionExpanded,
 } from "./sidebar-section-expansion";
+import { useSeasonRankingsSidebarCount } from "@debate-ai/rankings/src/leaderboard/hooks/useSeasonRankingsSidebarCount";
+
+/** Rankings row in {@link VIDEOS_SECTION_DEBATE_LINKS}; its count badge uses the season entry total. */
+const RANKINGS_HREF = "/rank";
 
 interface VideoSidebarTreeProps {
   /** Per-category video counts, keyed by quick-link id. */
@@ -70,15 +76,23 @@ interface VideoSidebarTreeProps {
   browsingLectures?: boolean;
   /** Id of the currently active nav item, used for highlighting. */
   activeId?: string;
+  /**
+   * Optional override for the Rankings season-entry badge (tests). When
+   * omitted, the live current-season total is loaded once per page.
+   */
+  rankingsCount?: number;
 }
 
 export function VideoSidebarTree({
   counts,
   browsingLectures = false,
   activeId,
+  rankingsCount: rankingsCountProp,
 }: VideoSidebarTreeProps) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const fetchedRankingsCount = useSeasonRankingsSidebarCount();
+  const rankingsCount = rankingsCountProp ?? fetchedRankingsCount;
   // Debates and the tool sections are one accordion: this component owns
   // which of them is open and hands the same state down to `ToolNavTree`, so
   // opening a tool section closes Debates rather than stacking on top of it.
@@ -133,6 +147,7 @@ export function VideoSidebarTree({
             href={tool.href}
             title={tool.title}
             icon={tool.icon}
+            count={tool.href === RANKINGS_HREF ? rankingsCount : undefined}
             isActive={isToolActive(tool, pathname, search)}
           />
         ))}
