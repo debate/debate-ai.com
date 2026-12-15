@@ -8,7 +8,7 @@ log and quest streaks / challenge wins).
 
 ## In Progress
 
-- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`,
+- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
       started 2026-12-15)
       - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
         snapshot of a topic is titled by the topic alone.
@@ -21,7 +21,7 @@ log and quest streaks / challenge wins).
       - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32451 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review.
+      - [ ] PR review (PR #3039).
 
 ## Completed
 
