@@ -12,7 +12,7 @@ The same bump moved `api2ai` 1.0.6 → 1.0.79, whose published package ships no 
 
 ## In Progress
 
-- [ ] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (branch `claude/gifted-babbage-ideviw`, started 2026-12-15)
+- [ ] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (branch `claude/gifted-babbage-ideviw`, PR #3030, started 2026-12-15)
       - Goal: `bun run typecheck`, `bun run coverage` and `bun run build` pass on master again.
       - Scope: `packages/debate-api-client/package.json` devDependency `@hey-api/openapi-ts` `0.99.0` →
         `0.0.0-next-20260930190945` (the version the package pinned before 0305190 and `generate.test.ts` requires),
@@ -25,7 +25,7 @@ The same bump moved `api2ai` 1.0.6 → 1.0.79, whose published package ships no 
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run build` exit 0 (4/4); `bun run coverage` with
             the openapi-ts fix: 2510 files / 32432 passed, only `mcp-tools.test.ts` failing, then 4/4 files / 96 tests
             in `packages/debate-api-client` after the `api2ai` fix (the only importer of `api2ai`).
-      - [ ] PR review.
+      - [ ] PR review (PR #3030).
 
 ## Completed
 
