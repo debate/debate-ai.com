@@ -217,20 +217,19 @@ or one with control characters opens the tool page. A pre-round briefing
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
 with the same id checks. A tool on a Teamwork tab opens that tab: its
 catalog `href` is `/research?section=<tab>` (judge and opponent profiles and
-round records, Debater Level, briefings, AI Coach sessions, programs, team
-calendar, card scores / score history / AI assessments, review queue,
-contributions, topic coverage, sprint notes, prep-room checklist, brainstorm,
-task inbox), pinned against the hub's tab ids by
+round records, Debater Level, briefings, AI Coach sessions and their version
+history, programs, team calendar, the Coach Materials "Ask the coach"
+conversation, card scores / score history / AI assessments, review queue,
+contributions, topic coverage, sprint notes, sprint whiteboard, prep-room
+checklist, brainstorm, task inbox and its verification queue), pinned against the hub's tab ids by
 `debate-webview/test/components/research/tool-record-tab-links.test.ts`;
 `resolveToolStorage` drops the query, so those still resolve to `/research`.
 Known gaps: every other collection's records link to the tool's page, not
 to the record itself, since those tools have no URL that opens one record
 (prep notes without a flow or round, the flow edit log, coach persona
-preferences and a few others still open the bare `/research` hub); and a collection whose records have no title field and no builder
-lists them by id — notably video favorites, hidden videos and video flow
-charts (they store only a `videoId`; a title needs a lookup in the video
-index), and records keyed only by a round, judge or day id (practice
-rounds, flow summaries, argument trees). **Restore from
+preferences and Favorite References, whose panel no tab mounts, still open
+the bare `/research` hub); and a collection whose records have no title field
+and no builder lists them as `<tool label> · <client_id>`. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
   topic sprints, best-card comments, quick cards, flashcard decks, flashcards,

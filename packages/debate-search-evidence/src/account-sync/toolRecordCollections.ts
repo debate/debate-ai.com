@@ -545,8 +545,10 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     key: "coachConversation",
     storageKey: "coachConversation",
     idField: "id",
+    // The "Ask the coach" conversation, which only the Coach Materials tab
+    // (`@debate-ai/speech-writer`'s `CoachMaterialsPanel`) reads and writes.
     label: "AI Coach Mode",
-    href: "/research",
+    href: "/research?section=materials",
     section: "Coaching",
   },
   {
@@ -570,7 +572,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "coachingSessionHistory",
     idField: "id",
     label: "Coach Workspace History",
-    href: "/research",
+    href: "/research?section=ai-coach",
     section: "Coaching",
   },
   {
@@ -773,7 +775,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "sprintWhiteboardNotes",
     idField: "id",
     label: "Sprint Whiteboard",
-    href: "/research",
+    href: "/research?section=sprint",
     section: "Team",
   },
   {
@@ -789,7 +791,7 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "pendingTaskVerifications",
     idField: "id",
     label: "Task Verification Queue",
-    href: "/research",
+    href: "/research?section=routing",
     section: "Team",
   },
   {
