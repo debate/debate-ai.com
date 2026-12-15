@@ -2,21 +2,20 @@
  * @fileoverview Whether the reader expanded the icon rail back into the full
  * sidebar, shared by the shell that draws it and the dock that floats beside it.
  *
- * Where a page carries its own wide sidebar (the Debate Editor's files), the
- * app's sidebar is a narrow icon rail (`SidebarIconRail`) instead of the wide
- * column. The rail's expand button flips it back. This is a choice for the
- * page alone and is not remembered: it lives in memory, and the shell resets
- * it whenever the page changes, so the editor always opens with the rail.
- * It is separate from `sidebar-collapse.ts`, whose choice (hide the wide
- * column entirely) is app-wide, stored, and still applies beside the rail.
+ * The app's default chrome is a narrow labelled icon rail (`SidebarIconRail`)
+ * of the ten Debate + Research apps. The rail's expand button flips it back
+ * into the wide tree for the rest of the session; that choice lives in memory
+ * (it is not written to localStorage — only the fully-hidden preference in
+ * `sidebar-collapse.ts` is persisted). Editor / `/docs` routes keep a separate
+ * secondary column beside the rail for fdocs / document panels.
  *
  * @module ui/layout/sidebar-rail
  */
 
 import { useSyncExternalStore } from "react"
 
-/** Width of the icon rail in px (Tailwind `w-14`). */
-export const SIDEBAR_RAIL_WIDTH = 56
+/** Width of the labelled icon rail in px (icon + short label). */
+export const SIDEBAR_RAIL_WIDTH = 72
 
 let expanded = false
 const listeners = new Set<() => void>()
@@ -26,7 +25,7 @@ export function readSidebarRailExpanded(): boolean {
   return expanded
 }
 
-/** Expands (`true`) or collapses (`false`) the rail, for this page. */
+/** Expands (`true`) or collapses (`false`) the rail, for this session. */
 export function setSidebarRailExpanded(next: boolean): void {
   if (expanded === next) return
   expanded = next

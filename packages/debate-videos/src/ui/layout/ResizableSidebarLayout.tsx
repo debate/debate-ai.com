@@ -73,6 +73,7 @@ import { playUISoundEffect } from "@debate-ai/timer"
 import { cn } from "../lib/utils"
 import { setSidebarCollapsed, toggleSidebarCollapsed, useSidebarCollapsed } from "./sidebar-collapse"
 import { useSidebarIconHover } from "./sidebar-icon-hover"
+import { SIDEBAR_RAIL_WIDTH } from "./sidebar-rail"
 import { PERSISTENT_VIDEO_PLAYER_DOCK_ID } from "../../components/videos/player/player-sidebar-dock"
 
 /** localStorage key for the sidebar width the user last dragged to, in px. */
@@ -351,9 +352,10 @@ export function ResizableSidebarLayout({
           onClick={() => setCollapsed(false)}
           aria-label="Show sidebar"
           title="Show sidebar (Ctrl+B)"
+          style={rail ? { left: SIDEBAR_RAIL_WIDTH } : undefined}
           className={cn(
             "fixed top-1/2 z-40 flex max-md:hidden -translate-y-1/2 items-center justify-center rounded-r-md border border-l-0 border-border bg-background py-3 pl-1 pr-1.5 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground",
-            rail ? "left-14" : "left-0",
+            !rail && "left-0",
           )}
         >
           <PanelLeftOpen className="size-4" />
