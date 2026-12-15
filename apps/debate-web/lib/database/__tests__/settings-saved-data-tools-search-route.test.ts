@@ -19,6 +19,7 @@ import {
   listRecentOwnToolRecords,
   RECENT_TOOL_RECORDS_DEFAULT_LIMIT,
   searchOwnToolRecords,
+  sortNewestFirst,
   TOOL_RECORD_SEARCH_DEFAULT_LIMIT,
   TOOL_RECORD_TITLE_BACKFILL_BATCH,
   toolRecordRowWords,
@@ -434,8 +435,50 @@ describe("tool record search params", () => {
       await db.insert(schema.savedToolRecords).values(many);
       expect((await (await get("?recent=1")).json()).items).toHaveLength(RECENT_TOOL_RECORDS_DEFAULT_LIMIT);
       expect((await (await get("?recent=1&limit=")).json()).items).toHaveLength(RECENT_TOOL_RECORDS_DEFAULT_LIMIT);
+      // Each tool's newest record comes before any tool's second, so the older argument beats Word5.
       const { items } = await (await get("?recent=1&limit=2")).json();
-      expect(items.map((i: { title: string }) => i.title)).toEqual(["Word6", "Word5"]);
+      expect(items.map((i: { title: string }) => i.title)).toEqual(["Word6", "Hegemony solves war"]);
+    });
+
+    it("spreads the list across tools so one busy tool can't fill every slot", async () => {
+      await db.insert(schema.savedToolRecords).values([
+        ...Array.from({ length: 10 }, (_, i) => ({
+          userId: "user-1",
+          collection: "spellcheckDictionary",
+          clientId: `busy${i}`,
+          data: JSON.stringify({ id: `busy${i}`, word: `Busy${i}` }),
+          updatedAt: at(40 + i),
+        })),
+        { userId: "user-1", collection: "judgeProfiles", clientId: "j1", data: JSON.stringify({ id: "j1", name: "Judge Rivera" }), updatedAt: at(4) },
+        // Another account's newer records of a third tool never take a slot.
+        { userId: "user-2", collection: "trackedArguments", clientId: "a9", data: JSON.stringify({ id: "a9", argBlock: "Theirs" }), updatedAt: at(59) },
+      ]);
+      queries = [];
+      const items = await listRecentOwnToolRecords(db, "user-1", 4);
+      // Newest of each of the three tools, then the busy tool's second, shown newest first.
+      expect(items.map((i) => i.title)).toEqual(["Busy9", "Busy8", "Judge Rivera", "Hegemony solves war"]);
+      expect(items.map((i) => i.collection)).toEqual(["spellcheckDictionary", "spellcheckDictionary", "judgeProfiles", "trackedArguments"]);
+      // Still one read, ranked per tool in SQL.
+      const reads = queries.filter((q) => /from "saved_tool_records"/.test(q));
+      expect(reads).toHaveLength(1);
+      expect(reads[0]).toMatch(/row_number\(\) over \(partition by ("saved_tool_records"\.)?"collection"/);
+    });
+
+    it("fills with each tool's next-newest records when there are fewer tools than slots", async () => {
+      const items = await listRecentOwnToolRecords(db, "user-1", 25);
+      expect(items.map((i) => i.title)).toEqual(["Securitization", "Hegemony solves war", "Hegemony"]);
+      const two = await listRecentOwnToolRecords(db, "user-1", 2);
+      expect(two.map((i) => i.title)).toEqual(["Securitization", "Hegemony solves war"]);
+    });
+
+    it("breaks a tie on time by the newer id, the same within a tool and across tools", async () => {
+      await db.insert(schema.savedToolRecords).values([
+        { userId: "user-1", collection: "judgeProfiles", clientId: "t1", data: JSON.stringify({ id: "t1", name: "Tie first" }), updatedAt: at(50) },
+        { userId: "user-1", collection: "judgeProfiles", clientId: "t2", data: JSON.stringify({ id: "t2", name: "Tie second" }), updatedAt: at(50) },
+        { userId: "user-1", collection: "trackedArguments", clientId: "t3", data: JSON.stringify({ id: "t3", argBlock: "Tie third" }), updatedAt: at(50) },
+      ]);
+      const items = await listRecentOwnToolRecords(db, "user-1", 3);
+      expect(items.map((i) => i.title)).toEqual(["Tie third", "Tie second", "Securitization"]);
     });
 
     it("keeps unlisted collections out in SQL, so they can't crowd the list out", async () => {
@@ -472,5 +515,21 @@ describe("tool record search params", () => {
       const neverRead = { select: () => { throw new Error("read") } } as unknown as Parameters<typeof listRecentOwnToolRecords>[0];
       expect(await listRecentOwnToolRecords(neverRead, "user-1", 0)).toEqual([]);
     });
+  });
+});
+
+describe("sortNewestFirst", () => {
+  const row = (id: number, updatedAt: Date | null) => ({ id, collection: "judgeProfiles", clientId: String(id), data: "{}", updatedAt });
+
+  it("orders by time, newest first, then by the higher id", () => {
+    const rows = [row(1, at(1)), row(2, at(3)), row(3, at(3)), row(4, at(2))];
+    expect(sortNewestFirst(rows).map((r) => r.id)).toEqual([3, 2, 4, 1]);
+    // The input is left as it was.
+    expect(rows.map((r) => r.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("puts a missing or unreadable time last, by id", () => {
+    const rows = [row(1, null), row(2, new Date(Number.NaN)), row(3, at(1))];
+    expect(sortNewestFirst(rows).map((r) => r.id)).toEqual([3, 2, 1]);
   });
 });
