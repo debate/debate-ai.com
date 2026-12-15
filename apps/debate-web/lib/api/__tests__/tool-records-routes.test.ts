@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
+import { TOOL_RECORD_TITLE_VERSION } from "@/lib/saved-data/saved-tool-record-items";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
@@ -158,17 +159,21 @@ describe("/api/tool-records", () => {
     });
 
     it("stores each record's display title on every write, and none for a collection Settings never lists", async () => {
-      const title = async (key: string, clientId: string) =>
-        (await db.select({ title: schema.savedToolRecords.title }).from(schema.savedToolRecords)
-          .where(and(eq(schema.savedToolRecords.collection, key), eq(schema.savedToolRecords.clientId, clientId))))[0]?.title;
+      const stored = async (key: string, clientId: string) =>
+        (await db.select({ title: schema.savedToolRecords.title, titleVersion: schema.savedToolRecords.titleVersion }).from(schema.savedToolRecords)
+          .where(and(eq(schema.savedToolRecords.collection, key), eq(schema.savedToolRecords.clientId, clientId))))[0];
+      const title = async (key: string, clientId: string) => (await stored(key, clientId))?.title;
       await collection("PUT", "judgeProfiles", { records: [{ judgeId: "Smith", roundsJudged: 4 }] });
       expect(await title("judgeProfiles", "Smith")).toBe("Smith · 4 rounds");
+      // A row an older title builder wrote is stamped current by the next sync.
+      await db.update(schema.savedToolRecords).set({ titleVersion: 0 }).where(eq(schema.savedToolRecords.clientId, "Smith"));
       await record("PUT", "judgeProfiles", "Smith", { record: { judgeId: "Smith", roundsJudged: 1 } });
-      expect(await title("judgeProfiles", "Smith")).toBe("Smith · 1 round");
+      expect(await stored("judgeProfiles", "Smith")).toEqual({ title: "Smith · 1 round", titleVersion: TOOL_RECORD_TITLE_VERSION });
+      await db.update(schema.savedToolRecords).set({ titleVersion: 0 }).where(eq(schema.savedToolRecords.clientId, "Smith"));
       await collection("PUT", "judgeProfiles", { records: [{ judgeId: "Smith", roundsJudged: 6 }] });
-      expect(await title("judgeProfiles", "Smith")).toBe("Smith · 6 rounds");
+      expect(await stored("judgeProfiles", "Smith")).toEqual({ title: "Smith · 6 rounds", titleVersion: TOOL_RECORD_TITLE_VERSION });
       await collection("PUT", "debateVideoWatchHistory", { records: [{ videoId: "dQw4w9WgXcQ", title: "Lecture" }] });
-      expect(await title("debateVideoWatchHistory", "dQw4w9WgXcQ")).toBeNull();
+      expect(await stored("debateVideoWatchHistory", "dQw4w9WgXcQ")).toEqual({ title: null, titleVersion: null });
     });
   });
   describe("video playlists (a collection with a record cap)", () => {
