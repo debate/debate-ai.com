@@ -87,7 +87,7 @@ function splitToolHref(href: string): { path: string; params: URLSearchParams } 
  * is set.
  */
 export function isToolActive(
-  tool: SidebarToolLink,
+  tool: Pick<SidebarToolLink, "href" | "aliases" | "exact">,
   pathname: string | null,
   search: string | null = null,
 ): boolean {
