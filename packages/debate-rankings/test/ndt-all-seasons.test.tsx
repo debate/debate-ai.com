@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("katex/dist/katex.min.css", () => ({}));
+
 // The modal also loads this season's live college rankings; keep the dialog tests on the bundled history alone.
 vi.mock("../src/extinction", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/extinction")>()),
@@ -18,9 +20,12 @@ import {
   hsNdcaPoints,
   NDT_POINTS_MULTIPLIERS,
   ndtEraMultiplier,
+  ndtMacd,
   ndtMomentum,
+  NDT_MACD_TEX,
   rowRanks,
 } from "../src/leaderboard/profile/ndtAllSeasons";
+import katex from "katex";
 import {
   findNdcaSchoolRecord,
   NDCA_EVENTS,
@@ -185,6 +190,15 @@ describe("buildNdtAllSeasons", () => {
     // 2011 and 2013 are other schools' seasons, so they count as zeros; 2015 is a gap nobody played.
     expect(ndtMomentum(points, [2010, 2011, 2012, 2013, 2014])).toMatchObject({ last1: 30, last3: 16.67, last10: 12, through: 2014, seasons: 5 });
     expect(ndtMomentum(new Map(), [2010])).toMatchObject({ last1: 0, last3: 0, last10: 0 });
+  });
+
+  it("computes school MACD as the 3-season average minus the 10-season average", () => {
+    expect(ndtMacd({ last3: 45.98, last10: 35.39 })).toBe(10.59);
+    expect(ndtMacd({ last3: 16.67, last10: 12 })).toBe(4.67);
+    expect(ndtMacd({ last3: 24, last10: 24 })).toBe(0);
+    const html = katex.renderToString(NDT_MACD_TEX, { displayMode: true, throwOnError: true });
+    expect(html).toContain("katex");
+    expect(html).not.toContain("katex-error");
   });
 
   it("keys a pair the same whichever order the names come in", () => {
@@ -552,12 +566,12 @@ describe("NdtAllSeasonsButton", () => {
     // Career years show the latest season only, not a first–last range.
     expect(dialog.textContent).toContain("2013");
     expect(dialog.textContent).not.toContain("2012–2013");
-    // Each school row ends with its momentum stat, with a tooltip defining it.
-    const momentum = dialog.querySelector<HTMLElement>("[data-momentum]")!;
-    expect(momentum.textContent).toContain("Momentum");
-    expect(momentum.textContent).toContain("(1·3·10 yr)");
-    expect(momentum.title).toContain("average points per season");
-    expect(momentum.parentElement?.lastElementChild).toBe(momentum);
+    // Each school row ends with its MACD stat and a formula help control.
+    const macd = dialog.querySelector<HTMLElement>("[data-macd]")!;
+    expect(macd.textContent).toContain("MACD");
+    expect(macd.textContent).not.toContain("(1·3·10 yr)");
+    expect(macd.querySelector('[aria-label="MACD formula"]')).not.toBeNull();
+    expect(macd.parentElement?.lastElementChild).toBe(macd);
     const never = [...dialog.querySelectorAll("a")].find((a) => a.textContent === "Never Broke College");
     expect(never?.querySelector("img, svg") ?? null).toBeNull();
   });
