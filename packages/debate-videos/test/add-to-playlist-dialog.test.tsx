@@ -50,6 +50,11 @@ function renderButton(
   videoId = "vid1",
   queue?: { isInQueue: boolean; onAddToQueue: () => void },
   channelName?: string,
+  menuAlign?: "start" | "end",
+  nav?: {
+    nextVideo?: { onSelect: () => void; disabled?: boolean };
+    previousVideo?: { onSelect: () => void; disabled?: boolean };
+  },
 ) {
   return (
     <AddToPlaylistButton
@@ -58,6 +63,9 @@ function renderButton(
       isInQueue={queue?.isInQueue}
       onAddToQueue={queue?.onAddToQueue}
       channelName={channelName}
+      menuAlign={menuAlign}
+      nextVideo={nav?.nextVideo}
+      previousVideo={nav?.previousVideo}
       renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
         <button
           type="button"
@@ -219,6 +227,58 @@ describe("Autoplay next in the same dropdown", () => {
   });
 });
 
+describe("Next / Previous video in the same dropdown", () => {
+  it("omits the rows when the watch page has not wired them", async () => {
+    mounted = await mount(renderButton());
+    await openMenu();
+    expect(menu().querySelector('[aria-label="Next video"]')).toBeNull();
+    expect(menu().querySelector('[aria-label="Previous video"]')).toBeNull();
+  });
+
+  it("places Next then Previous after Autoplay and navigates when enabled", async () => {
+    const onNext = vi.fn();
+    const onPrevious = vi.fn();
+    mounted = await mount(
+      renderButton("vid1", undefined, undefined, undefined, {
+        nextVideo: { onSelect: onNext },
+        previousVideo: { onSelect: onPrevious },
+      }),
+    );
+    await openMenu();
+
+    const labels = [...menu().querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]')].map(
+      (el) => el.getAttribute("aria-label") ?? el.textContent?.trim(),
+    );
+    const autoplayAt = labels.findIndex((label) => label?.includes(AUTOPLAY_NEXT_LABEL));
+    expect(labels[autoplayAt + 1]).toBe("Next video");
+    expect(labels[autoplayAt + 2]).toBe("Previous video");
+
+    await click(menu().querySelector<HTMLButtonElement>('[aria-label="Next video"]')!);
+    expect(onNext).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+
+    await openMenu();
+    await click(menu().querySelector<HTMLButtonElement>('[aria-label="Previous video"]')!);
+    expect(onPrevious).toHaveBeenCalledOnce();
+  });
+
+  it("disables a neighbor with no target", async () => {
+    const onNext = vi.fn();
+    mounted = await mount(
+      renderButton("vid1", undefined, undefined, undefined, {
+        nextVideo: { onSelect: onNext, disabled: true },
+        previousVideo: { onSelect: vi.fn(), disabled: true },
+      }),
+    );
+    await openMenu();
+
+    const next = menu().querySelector<HTMLButtonElement>('[aria-label="Next video"]')!;
+    expect(next.disabled).toBe(true);
+    await click(next);
+    expect(onNext).not.toHaveBeenCalled();
+  });
+});
+
 describe("Follow channel in the same dropdown", () => {
   it("omits the follow row when no channel is given", async () => {
     mounted = await mount(renderButton());
@@ -305,5 +365,21 @@ describe("the add to playlist trigger's indicator", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: VIDEO_FAVORITES_KEY }));
     });
     expect(trigger().dataset.inPlaylist).toBe("true");
+  });
+});
+
+describe("add to playlist menu alignment", () => {
+  it("defaults to start-aligned for card and list surfaces", async () => {
+    mounted = await mount(renderButton());
+    await openMenu();
+    expect(menu().className).toContain("left-0");
+    expect(menu().className).not.toContain("right-0");
+  });
+
+  it("end-aligns when the watch toolbar asks so labels stay on-screen", async () => {
+    mounted = await mount(renderButton("vid1", undefined, undefined, "end"));
+    await openMenu();
+    expect(menu().className).toContain("right-0");
+    expect(menu().className).not.toContain("left-0");
   });
 });

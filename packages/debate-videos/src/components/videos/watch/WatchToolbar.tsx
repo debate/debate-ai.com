@@ -210,6 +210,8 @@ interface CopyLinkControlProps {
  *
  * A small hand-rolled menu rather than a Radix dropdown: the package has no
  * menu primitive, and a few radio items do not justify a new dependency.
+ * Panels use `right-0` so a toolbar control at the viewport edge does not
+ * clip labels off-screen.
  */
 function CopyLinkControl({
   isCopied,
@@ -265,7 +267,7 @@ function CopyLinkControl({
           id={menuId}
           role="menu"
           aria-label="What to copy"
-          className="absolute left-0 top-full z-50 mt-1 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute right-0 top-full z-50 mt-1 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           {COPY_FORMATS.map((option) => {
             const checked = option.value === format
@@ -327,7 +329,8 @@ interface OpenVideoControlProps {
 /**
  * One Open button whose menu holds the ways to watch elsewhere: YouTube, the
  * floating popout, picture-in-picture, fullscreen, and optionally the mini
- * player. Same hand-rolled menu pattern as {@link CopyLinkControl}.
+ * player. Same hand-rolled menu pattern as {@link CopyLinkControl}, including
+ * end-aligned positioning so the panel stays inside the viewport.
  */
 function OpenVideoControl({
   youtubeUrl,
@@ -380,7 +383,7 @@ function OpenVideoControl({
           id={menuId}
           role="menu"
           aria-label="Open video"
-          className="absolute left-0 top-full z-50 mt-1 min-w-52 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute right-0 top-full z-50 mt-1 min-w-52 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <a
             role="menuitem"

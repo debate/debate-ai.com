@@ -143,6 +143,7 @@ import { anotherTabIsPlaying, mayAutoplayInThisTab } from "../../state/oneTabPla
 import { useVideoDuration } from "../../state/videoDurations"
 import { videoWatchHref } from "../../lib/video-slug"
 import { videoRouteHref } from "../../lib/video-route"
+import { watchAdjacentVideos } from "../../lib/watch-adjacent-videos"
 import { miniPlayerHref, openMiniPlayerWindow } from "../../lib/mini-player-window"
 import type { VideoDocument } from "../../lib/video-documents"
 import {
@@ -1076,6 +1077,19 @@ export function VideoWatchPage({
   // unmount effect above carries the position across.
   const handlePopOut = useCallback(() => router.push("/videos"), [router])
 
+  // Playlist-menu Next / Previous: stack neighbors first, else the related feed.
+  const adjacentVideos = useMemo(
+    () => watchAdjacentVideos(videoId, stack, related),
+    [videoId, stack, related],
+  )
+  const goToAdjacentVideo = useCallback(
+    (target: typeof adjacentVideos.next) => {
+      if (!target) return
+      router.push(videoRouteHref(target))
+    },
+    [router],
+  )
+
   // The library seeds its search box from `?q=` on mount, so a click on a
   // tournament or channel here lands on that search rather than on an
   // unfiltered grid. A team name goes to its team page instead (see
@@ -1416,6 +1430,15 @@ export function VideoWatchPage({
                      isInQueue={isInQueue}
                      onAddToQueue={() => addToQueue(videoId, title, videoMeta)}
                      channelName={channel}
+                     menuAlign="end"
+                     nextVideo={{
+                       onSelect: () => goToAdjacentVideo(adjacentVideos.next),
+                       disabled: !adjacentVideos.next,
+                     }}
+                     previousVideo={{
+                       onSelect: () => goToAdjacentVideo(adjacentVideos.previous),
+                       disabled: !adjacentVideos.previous,
+                     }}
                      renderTrigger={(toggle, { inPlaylist, open, menuId }) => (
                        <PlayerIconButton
                          size="md"
