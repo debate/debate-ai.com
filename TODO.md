@@ -9,7 +9,7 @@ This run ranks each tool's rows in SQL so the list shows every tool's newest ite
 
 ## In Progress
 
-- [ ] **Spread the empty-box Tool data list across tools** (branch `claude/gifted-babbage-shakth`, started 2026-12-15)
+- [ ] **Spread the empty-box Tool data list across tools** (branch `claude/gifted-babbage-shakth`, PR #3000, started 2026-12-15)
       - Goal: a signed-in user who opens the palette sees recent items from several tools, not four dictionary words.
       - Scope: `listRecentOwnToolRecords` reads one ranked query (`row_number() over (partition by collection order
         by updated_at desc, id desc)`, ordered by rank then recency, limit N) and shows the picked rows newest
@@ -23,7 +23,7 @@ This run ranks each tool's rows in SQL so the list shows every tool's newest ite
             `dev-docs/database/app-schema.md`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` 2501 files / 32375 tests passed, 0 failed;
             `bun run build` 4/4; focused suite 41/41.
-      - [ ] PR review.
+      - [ ] PR review (PR #3000).
 
 ## Completed
 
