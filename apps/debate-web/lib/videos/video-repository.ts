@@ -405,6 +405,20 @@ function buildConditions(
         : sql`(${videos.style} IS NULL OR ${videos.style} NOT IN (${sql.join(params.excludeStyles.map((style) => sql`${style}`), sql`, `)}))`,
     );
   }
+  // Own-page browsing keeps the category: exclude only on mixed feeds.
+  // NULL category keys stay (rounds); `NOT IN` alone would drop them in SQL.
+  if (!params.categoryKey && params.excludeCategories && params.excludeCategories.length) {
+    const excludedKeys = [
+      ...new Set(params.excludeCategories.flatMap((key) => categoryKeyAliases(key))),
+    ];
+    const keepNullOrOther = or(isNull(videos.categoryKey), notInArray(videos.categoryKey, excludedKeys))!;
+    if (excludedKeys.includes(MISCELLANEOUS_CATEGORY_KEY)) {
+      // Miscellaneous hide also drops unsorted lectures (null/unknown key).
+      conditions.push(and(keepNullOrOther, sql`NOT (${unsortedLectureCondition()})`)!);
+    } else {
+      conditions.push(keepNullOrOther);
+    }
+  }
   const phrases = competitorPhrases(params.competitors);
   if (phrases.length) conditions.push(competitorCondition(phrases));
   if (!options.skipStyle && params.style != null) {

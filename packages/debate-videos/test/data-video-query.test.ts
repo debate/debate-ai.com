@@ -229,6 +229,20 @@ describe("filterVideoRows", () => {
     expect(ids({ excludeStyles: [2] })).toContain("policy-new");
   });
 
+  it("drops hidden lecture categories while keeping rounds and other lectures", () => {
+    expect(ids({ excludeCategories: ["critique___critical_theory"] })).not.toContain("lecture-k");
+    expect(ids({ excludeCategories: ["critique___critical_theory"] })).toContain("lecture-demo");
+    expect(ids({ excludeCategories: ["critique___critical_theory"] })).toContain("pf-new");
+    expect(ids({ excludeCategories: ["demo_debates"] })).not.toContain("lecture-demo");
+    expect(ids({ excludeCategories: ["demo_debates"] })).toContain("lecture-k");
+  });
+
+  it("keeps a hidden lecture category when browsing its own page", () => {
+    expect(ids({ categoryKey: "critique___critical_theory", excludeCategories: ["critique___critical_theory"] })).toEqual([
+      "lecture-k",
+    ]);
+  });
+
   it("ignores an empty deny-list", () => {
     expect(ids({ excludeIds: [] })).toEqual(ROWS.map((r) => r.videoId));
   });

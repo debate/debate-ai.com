@@ -242,15 +242,16 @@ toolbar button), Clear all new (stamps `newBadgesSeenThroughMs` on
 stops counting as new — zeros category new-count pills even before the index
 remaps ids — and also dismisses every recent id from the local index, or the
 visible page as fallback, into `debateVideosClearedNew`), Hide categories
-(persist `hiddenStyles` under the same preferences key, applied as
-`excludeStyles` on the feed when no single style filter is active, and also omit
-matching format/collection labels from the results gallery and style dropdown),
-Reset all hidden (clears dismissals and the seen-through watermark), Top Channels
-Stats (modal with `YouTubeStatsCharts` when `/api/youtube-stats` resolved — not
-on `/topics`), and Add to the library (`SubmitToLibraryDialog`). Known gaps: the
-sidebar tree still shows only the total, not the yellow new badge; per-id
-watch/dismiss remaps to category counts still need the in-browser video index
-(Clear all new's watermark does not).
+(persist `hiddenStyles` and `hiddenLectureCategories` under the same preferences
+key, applied as `excludeStyles` / `excludeCategories` on the feed when no single
+style or category filter is active, and also omit matching format/collection
+labels and lecture shelf cards from the results gallery and style dropdown; own
+pages stay reachable), Reset all hidden (clears dismissals and the seen-through
+watermark), Top Channels Stats (modal with `YouTubeStatsCharts` when
+`/api/youtube-stats` resolved — not on `/topics`), and Add to the library
+(`SubmitToLibraryDialog`). Known gaps: the sidebar tree still shows only the
+total, not the yellow new badge; per-id watch/dismiss remaps to category counts
+still need the in-browser video index (Clear all new's watermark does not).
 
 ## All Time Greatest Legends banner
 

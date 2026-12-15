@@ -5,7 +5,9 @@
  * array-of-records shape `TOOL_RECORD_COLLECTIONS` syncs.
  *
  * Valid debate styles mirror `DEBATE_STYLE_ORDER` in the videos package
- * (repeated here so this leaf package does not import videos).
+ * (repeated here so this leaf package does not import videos). Lecture
+ * category slugs are accepted when they look like normalized keys; the
+ * videos package re-sanitizes against its hideable list on read.
  *
  * Pure — no storage or network.
  *
@@ -30,6 +32,22 @@ function validHiddenStyles(value: unknown): number[] {
   return out;
 }
 
+/**
+ * Keeps slug-shaped lecture category keys (lowercase letters, digits,
+ * underscores). Unknown keys are fine here — the videos package drops them.
+ */
+function validHiddenLectureCategories(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const key = entry.trim().toLowerCase();
+    if (!/^[a-z0-9_]+$/.test(key) || out.includes(key)) continue;
+    out.push(key);
+  }
+  return out;
+}
+
 /** Positive finite epoch ms, or undefined when missing/invalid. */
 function validSeenThroughMs(value: unknown): number | undefined {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
@@ -39,14 +57,25 @@ function validSeenThroughMs(value: unknown): number | undefined {
 /** Valid preferences from an untrusted object. */
 function validPreferences(value: unknown): {
   hiddenStyles?: number[];
+  hiddenLectureCategories?: string[];
   newBadgesSeenThroughMs?: number;
 } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const record = value as { hiddenStyles?: unknown; newBadgesSeenThroughMs?: unknown };
+  const record = value as {
+    hiddenStyles?: unknown;
+    hiddenLectureCategories?: unknown;
+    newBadgesSeenThroughMs?: unknown;
+  };
   const styles = validHiddenStyles(record.hiddenStyles);
+  const lectureCategories = validHiddenLectureCategories(record.hiddenLectureCategories);
   const seenThrough = validSeenThroughMs(record.newBadgesSeenThroughMs);
-  const out: { hiddenStyles?: number[]; newBadgesSeenThroughMs?: number } = {};
+  const out: {
+    hiddenStyles?: number[];
+    hiddenLectureCategories?: string[];
+    newBadgesSeenThroughMs?: number;
+  } = {};
   if (styles.length) out.hiddenStyles = styles;
+  if (lectureCategories.length) out.hiddenLectureCategories = lectureCategories;
   if (seenThrough !== undefined) out.newBadgesSeenThroughMs = seenThrough;
   return out;
 }
@@ -76,6 +105,13 @@ export function mergeVideoResultsPreferences(local: unknown, remote: unknown): u
   const styles = validHiddenStyles([...(left.hiddenStyles ?? []), ...(right.hiddenStyles ?? [])]);
   // Remote's list wins when both set styles: prefer the account's current hide set.
   const hiddenStyles = right.hiddenStyles?.length ? right.hiddenStyles : styles;
+  const lectureKeys = validHiddenLectureCategories([
+    ...(left.hiddenLectureCategories ?? []),
+    ...(right.hiddenLectureCategories ?? []),
+  ]);
+  const hiddenLectureCategories = right.hiddenLectureCategories?.length
+    ? right.hiddenLectureCategories
+    : lectureKeys;
   // Furthest "seen through" wins so Clear all new on either device sticks.
   const seenCandidates = [left.newBadgesSeenThroughMs, right.newBadgesSeenThroughMs].filter(
     (value): value is number => typeof value === "number",
@@ -84,6 +120,7 @@ export function mergeVideoResultsPreferences(local: unknown, remote: unknown): u
   return {
     id: VIDEO_RESULTS_PREFERENCES_RECORD_ID,
     ...(hiddenStyles.length ? { hiddenStyles } : {}),
+    ...(hiddenLectureCategories.length ? { hiddenLectureCategories } : {}),
     ...(newBadgesSeenThroughMs !== undefined ? { newBadgesSeenThroughMs } : {}),
   };
 }

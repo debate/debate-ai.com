@@ -27,6 +27,7 @@ import {
   markAllNewBadgesSeen,
   readVideoResultsPreferences,
   resetVideoResultsPreferences,
+  setLectureCategoryHidden,
   setStyleHidden,
   writeVideoResultsPreferences,
 } from "../src/state/videoResultsPreferences";
@@ -117,9 +118,38 @@ describe("videoResultsPreferences", () => {
     expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(0);
   });
 
+  it("hides and restores lecture categories without dropping styles or the watermark", () => {
+    markAllNewBadgesSeen(1_700_000_000_000);
+    setStyleHidden(2, true);
+    setLectureCategoryHidden("topic_lectures", true);
+    setLectureCategoryHidden("critique___critical_theory", true);
+    expect(readVideoResultsPreferences().hiddenStyles).toEqual([2]);
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([
+      "topic_lectures",
+      "critique___critical_theory",
+    ]);
+    expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
+    setLectureCategoryHidden("topic_lectures", false);
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([
+      "critique___critical_theory",
+    ]);
+    resetVideoResultsPreferences();
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([]);
+  });
+
   it("drops unknown styles on write", () => {
     writeVideoResultsPreferences({ hiddenStyles: [2, 99 as never, 3] });
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([2, 3]);
+  });
+
+  it("drops unknown lecture category keys on write", () => {
+    writeVideoResultsPreferences({
+      hiddenLectureCategories: ["topic_lectures", "not_a_real_shelf", "demo_debates"],
+    });
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([
+      "topic_lectures",
+      "demo_debates",
+    ]);
   });
 });
 

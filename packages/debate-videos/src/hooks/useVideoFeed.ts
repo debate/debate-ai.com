@@ -84,6 +84,11 @@ export interface VideoFeedFilters {
    * without a numeric style stay. Ignored when a single `style` filter is set.
    */
   excludeStyles?: DebateStyle[] | null;
+  /**
+   * Lecture category slugs to omit from All Videos results (Hide categories).
+   * Ignored when a single `categoryKey` filter is set so own-page access stays.
+   */
+  excludeCategories?: string[] | null;
   /** Page size override. */
   pageSize?: number;
   /** Whether to ask for the season/style dropdown counts. */
@@ -173,6 +178,9 @@ export function buildVideoParams(
   if (filters.ids) params.ids = filters.ids.join(",");
   if (filters.excludeIds?.length) params.excludeIds = filters.excludeIds.join(",");
   if (filters.excludeStyles?.length) params.excludeStyles = filters.excludeStyles.join(",");
+  if (filters.excludeCategories?.length) {
+    params.excludeCategories = filters.excludeCategories.join(",");
+  }
   if (filters.withFacets) params.facets = "1";
   params.limit = String(limit);
   params.offset = String(offset);
@@ -224,6 +232,7 @@ export function toVideoQueryParams(
     ids: filters.ids ?? null,
     excludeIds: filters.excludeIds?.length ? filters.excludeIds : null,
     excludeStyles: filters.excludeStyles?.length ? filters.excludeStyles : null,
+    excludeCategories: filters.excludeCategories?.length ? filters.excludeCategories : null,
     sort: filters.sort ?? null,
     limit,
     offset,

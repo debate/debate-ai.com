@@ -83,6 +83,8 @@ describe("LibraryResultsControls", () => {
     await click(view.container.querySelector('[data-testid="hide-categories"]')!);
     const list = document.querySelector('[data-testid="hide-categories-list"]');
     expect(list).toBeTruthy();
+    expect(document.body.textContent).toContain("Debate formats");
+    expect(document.body.textContent).toContain("Lecture categories");
     const pf = Array.from(document.querySelectorAll("label")).find((el) =>
       el.textContent?.includes("PF"),
     );
@@ -90,10 +92,18 @@ describe("LibraryResultsControls", () => {
     await click(checkbox);
     expect(readVideoResultsPreferences().hiddenStyles).toContain(2);
 
+    const topic = Array.from(
+      document.querySelectorAll('[data-testid="hide-lecture-categories-list"] label'),
+    ).find((el) => el.textContent?.includes("Topic Lectures"));
+    const topicCheckbox = topic?.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await click(topicCheckbox);
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toContain("topic_lectures");
+
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
     await click(view.container.querySelector('[data-testid="reset-results-defaults"]')!);
     expect(clearedNewVideoIds().size).toBe(0);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([]);
+    expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([]);
     expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(0);
   });
 

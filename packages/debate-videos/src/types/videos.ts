@@ -158,6 +158,12 @@ export interface VideoQueryParams {
    * Lectures with no numeric style are kept.
    */
   excludeStyles?: number[] | null;
+  /**
+   * Drop videos filed under these lecture category slugs — used by results
+   * "Hide categories". Ignored when a single `categoryKey` filter is set so
+   * own-page access still works.
+   */
+  excludeCategories?: string[] | null;
   /** Sort order; defaults to recency. */
   sort?: string | null;
   /** Page size. */
