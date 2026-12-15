@@ -62,6 +62,10 @@ export const FEATURES_CATALOG: FeatureCatalogEntry[] = [
     title: 'Research & Evidence',
     description: 'Argument libraries, evidence management, card imports, and research tools',
     group: 'Product',
+    builtWith: [
+      { label: 'CARDS', href: 'https://debate-ai.com/research/cards' },
+      { label: 'Teamwork', href: 'https://debate-ai.com/research' },
+    ],
     related: ['cite-format', 'team-collaboration', 'plugin-tools'],
   },
   {

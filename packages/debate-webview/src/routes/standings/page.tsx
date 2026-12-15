@@ -11,7 +11,7 @@ import { LinkedTournamentResultsPanel } from "./LinkedTournamentResultsPanel"
 export default function TournamentResultsPage() {
   return (
     <ToolPage>
-      <ToolPageHeader href="/coaching/standings" backHref="/research" backLabel="prep tools" guide="training-tools" />
+      <ToolPageHeader href="/coaching/standings" backHref="/research" backLabel="teamwork" guide="training-tools" />
       <Suspense>
         <LinkedTournamentResultsPanel />
       </Suspense>
