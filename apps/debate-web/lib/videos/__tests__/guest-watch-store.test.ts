@@ -103,6 +103,28 @@ describe("guest video watch analytics", () => {
     await db.run(sql`DELETE FROM guest_video_watches`);
   });
 
+  it("hashes IPv4-mapped and plain IPv4 to the same guest identity", async () => {
+    expect(
+      (await postBeacon({ videoId: YT }, "::ffff:203.0.113.77", { city: "Boston", country: "US" }))
+        .status,
+    ).toBe(200);
+    expect((await postBeacon({ videoId: YT }, "203.0.113.77")).status).toBe(200); // same guest, same video
+    expect((await postBeacon({ videoId: YT2 }, "203.0.113.77")).status).toBe(200);
+
+    const totals = await loadGuestWatchTotals(db as never);
+    expect(totals).toEqual({
+      totalWatches: 2,
+      uniqueGuests: 1,
+      uniqueVideos: 2,
+      totalWatchSeconds: 0,
+    });
+    const rows = (await db.all(sql`SELECT DISTINCT ip_hash FROM guest_video_watches`)) as {
+      ip_hash: string;
+    }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.ip_hash).toBe(await hashGuestWatchAddress("203.0.113.77"));
+  });
+
   it("stores a salted IP hash and Cloudflare city, never the raw address", async () => {
     const res = await postBeacon(
       { videoId: YT },

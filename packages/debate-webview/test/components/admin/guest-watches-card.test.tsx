@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("GuestWatchesCard", () => {
-  it("shows guest totals and cities on the leaderboard", async () => {
+  it("shows guest totals and cities on the compact leaderboard", async () => {
     mockFetch([
       {
         method: "GET",
@@ -51,15 +51,16 @@ describe("GuestWatchesCard", () => {
     ]);
     mount(<GuestWatchesCard />);
     await flush();
+    expect(document.querySelector("[data-testid='guest-watches-card']")).not.toBeNull();
     expect(bodyText()).toContain("Guest video watches");
+    expect(bodyText()).toContain("Users table above");
     expect(bodyText()).toContain("12");
     expect(bodyText()).toContain("3");
     expect(bodyText()).toContain("8");
-    expect(bodyText()).toContain("Hours watched");
+    expect(bodyText()).toContain("Hours");
     expect(bodyText()).toContain("2.0");
     expect(bodyText()).toContain("Austin, Texas");
-    expect(bodyText()).toContain("abcdef012345");
-    expect(bodyText()).toContain("fedcba987654");
+    expect(bodyText()).toContain("fedcba98");
     expect(bodyText()).toContain("5");
     expect(bodyText()).toContain("1.5");
   });

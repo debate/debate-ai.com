@@ -532,19 +532,30 @@ describe("AdminDashboard", () => {
     const cardTitles = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).map((el) => el.textContent ?? "");
-    expect(cardTitles.indexOf("Guest video watches")).toBeLessThan(
-      cardTitles.indexOf("Debater Level activity"),
+    // Guest watches sits below the Users table (and Debater Level), above Moderators.
+    expect(cardTitles.indexOf("Debater Level activity")).toBeLessThan(
+      cardTitles.indexOf("Guest video watches"),
     );
     const usageTiles = document.querySelector("[data-testid='usage-summary-tiles']")!;
-    const guestTitle = Array.from(section.querySelectorAll('[data-slot="card-title"]')).find(
-      (el) => el.textContent === "Guest video watches",
-    )!;
-    expect(usageTiles.compareDocumentPosition(guestTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const guestCard = document.querySelector("[data-testid='guest-watches-card']")!;
+    expect(usageTiles.compareDocumentPosition(guestCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const usersHeading = Array.from(section.querySelectorAll("h2, h3, [data-slot='card-title']")).find(
+      (el) => /users/i.test(el.textContent ?? "") && el.textContent !== "Guest video watches",
+    );
+    // Prefer the Users table card when present; otherwise ensure guest follows Debater Level.
     const debaterTitle = Array.from(
       section.querySelectorAll('[data-slot="card-title"]'),
     ).find((el) => el.textContent === "Debater Level activity")!;
     expect(
-      debaterTitle.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
+      debaterTitle.compareDocumentPosition(guestCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    if (usersHeading) {
+      expect(
+        usersHeading.compareDocumentPosition(guestCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(
+      guestCard.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

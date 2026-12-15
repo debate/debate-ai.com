@@ -1,6 +1,7 @@
 /**
  * @fileoverview Trusted client IP extraction: CF-Connecting-IP wins; XFF
  * fallbacks must not pick Cloudflare anycast / private hops (the NYC colo bug).
+ * Normalization collapses IPv4-mapped / cased IPv6 variants before hashing.
  */
 
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,7 @@ import {
   getTrustedClientIp,
   isCloudflareIp,
   isLikelyIp,
+  normalizeClientIp,
 } from "../../../src/lib/location/client-ip";
 
 describe("isLikelyIp / isCloudflareIp", () => {
@@ -27,12 +29,39 @@ describe("isLikelyIp / isCloudflareIp", () => {
   });
 });
 
+describe("normalizeClientIp", () => {
+  it("lowercases IPv6 and unwraps brackets / zone ids", () => {
+    expect(normalizeClientIp("2001:DB8::1")).toBe("2001:db8::1");
+    expect(normalizeClientIp("[2001:db8::1]")).toBe("2001:db8::1");
+    expect(normalizeClientIp("fe80::1%eth0")).toBe("fe80::1");
+  });
+
+  it("maps IPv4-mapped IPv6 to plain IPv4", () => {
+    expect(normalizeClientIp("::ffff:203.0.113.50")).toBe("203.0.113.50");
+    expect(normalizeClientIp("::FFFF:198.51.100.20")).toBe("198.51.100.20");
+  });
+
+  it("rejects garbage", () => {
+    expect(normalizeClientIp("")).toBeNull();
+    expect(normalizeClientIp("not-an-ip")).toBeNull();
+  });
+});
+
 describe("getTrustedClientIp", () => {
   it("prefers CF-Connecting-IP over X-Forwarded-For", () => {
     const request = new Request("https://debate-ai.com/", {
       headers: {
         "cf-connecting-ip": "203.0.113.50",
         "x-forwarded-for": "104.16.1.1, 203.0.113.50",
+      },
+    });
+    expect(getTrustedClientIp(request)).toBe("203.0.113.50");
+  });
+
+  it("normalizes CF-Connecting-IP before returning", () => {
+    const request = new Request("https://debate-ai.com/", {
+      headers: {
+        "cf-connecting-ip": "::ffff:203.0.113.50",
       },
     });
     expect(getTrustedClientIp(request)).toBe("203.0.113.50");
