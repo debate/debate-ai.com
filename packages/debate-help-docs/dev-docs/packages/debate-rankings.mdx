@@ -135,9 +135,11 @@ a team with no awards shows no line. Parli has no speaker data. High school grea
 (`hsAllTimeTeams`) score HS nationals at `HS_ALL_TIME_MULTIPLIER` (3, so a TOC title is 30 —
 equal to an NDT title) and credit each debater's own NDT championship/finish points at
 `HS_ALL_TIME_COLLEGE_SHARE` (1), or `HS_ALL_TIME_PARTICIPATION_POINTS` (~1) from College Debate
-Results when they have little/no NDT finish — never a Policy/PF partner's points. The college
-all-seasons table still uses `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for its own HS part; only
-the high school GOAT list uses the 3× nationals / personal NDT balance.
+Results when they have little/no NDT finish — never a Policy/PF partner's points. Participation
+matches allow the first college season-end year to equal the last HS nationals year (CDR years
+are season ends; e.g. Gulakov → University of Texas at Austin, 1 pt). The college all-seasons
+table still uses `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for its own HS part; only the high
+school GOAT list uses the 3× nationals / personal NDT balance.
 
 The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel
