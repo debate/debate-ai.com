@@ -8,7 +8,7 @@ two untitled Team collections from the "Title the remaining untitled collections
 
 ## In Progress
 
-- [ ] **Title Quest Streak History days and Group Challenge Win Events** (branch `claude/gifted-babbage-7l175x`,
+- [ ] **Title Quest Streak History days and Group Challenge Win Events** (branch `claude/gifted-babbage-7l175x`, PR #3038,
       started 2026-12-15)
       - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data stop listing every quest-streak day and
         challenge win as `<tool label> · <id>`, so a day or a win can be found by contributor and date.
@@ -21,7 +21,7 @@ two untitled Team collections from the "Title the remaining untitled collections
       - [x] Tests: two cases in `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
       - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
             32452 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review. Note: #3035 also bumps the title version to 7; whichever merges second takes 8.
+      - [ ] PR review (PR #3038). Note: #3035 also bumps the title version to 7; whichever merges second takes 8.
 
 ## Completed
 
