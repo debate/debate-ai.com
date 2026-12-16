@@ -3,8 +3,8 @@
  * squircle icons — one per main Debate / Research / Learn app.
  *
  * Interaction chrome (not a Discord theme): rounded-square icons, a left-edge
- * pill that grows for the active app, compact vertical stacking with
- * separators between Debate, Research, and Learn, and a rounded tooltip to
+ * pill that grows for the active app, compact vertical stacking of Debate,
+ * Research, and Learn apps (no bar separators), and a rounded tooltip to
  * the right with the full app name plus a short description. Hovering a
  * squircle applies a fisheye scale (hovered icon largest, nearby neighbors
  * slightly up); the active pill stays outside the transform. Brand colours
@@ -129,41 +129,32 @@ function SidebarIconRailInner({
         onPointerLeave={() => setHoveredHref(null)}
       >
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-visible">
-          {groups.map((group, index) => (
-            <React.Fragment key={group.id}>
-              {index > 0 ? (
-                <div
-                  role="separator"
-                  aria-hidden="true"
-                  data-rail-separator
-                  className="mx-auto h-0.5 w-8 shrink-0 rounded-full bg-border"
-                />
-              ) : null}
-              <ul
-                data-rail-group={group.id}
-                className="flex w-full flex-col items-center gap-1"
-              >
-                {group.apps.map((app) => {
-                  const appIndex = flatApps.findIndex((entry) => entry.href === app.href);
-                  const scale =
-                    hoveredIndex < 0
-                      ? 1
-                      : railIconFisheyeScale(Math.abs(appIndex - hoveredIndex));
-                  return (
-                    <li key={app.href} className="w-full" data-rail-app={app.href}>
-                      <RailAppLink
-                        app={app}
-                        pathname={pathname}
-                        search={search}
-                        count={app.href === "/lectures" ? lectureCount : undefined}
-                        scale={scale}
-                        onHoverChange={(href) => setHoveredHref(href)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </React.Fragment>
+          {groups.map((group) => (
+            <ul
+              key={group.id}
+              data-rail-group={group.id}
+              className="flex w-full flex-col items-center gap-1"
+            >
+              {group.apps.map((app) => {
+                const appIndex = flatApps.findIndex((entry) => entry.href === app.href);
+                const scale =
+                  hoveredIndex < 0
+                    ? 1
+                    : railIconFisheyeScale(Math.abs(appIndex - hoveredIndex));
+                return (
+                  <li key={app.href} className="w-full" data-rail-app={app.href}>
+                    <RailAppLink
+                      app={app}
+                      pathname={pathname}
+                      search={search}
+                      count={app.href === "/lectures" ? lectureCount : undefined}
+                      scale={scale}
+                      onHoverChange={(href) => setHoveredHref(href)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
           ))}
         </div>
 

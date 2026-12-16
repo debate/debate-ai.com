@@ -109,7 +109,7 @@ describe("getSidebarRailApps", () => {
     expect(apps.map((app) => app.href)).not.toContain(VIDEO_GOAT_LINK.href);
   });
 
-  it("groups Debate, Research, then Learn for rail separators", () => {
+  it("groups Debate, Research, then Learn stacks", () => {
     const groups = getSidebarRailAppGroups();
     expect(groups.map((group) => group.id)).toEqual(["debate", "research", "learn"]);
     expect(groups[0].apps).toHaveLength(5);
