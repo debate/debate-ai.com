@@ -17,7 +17,8 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
   - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
   - [x] Vitest case in `saved-tool-record-items.test.ts` (`lib/saved-data`: 477 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
+  - [x] `bun run typecheck` passed (36/36); coverage 32,535 passed. Coverage (13 failing files) and the build are
+        red only because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
 
 ## Completed
 
