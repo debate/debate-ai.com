@@ -7,7 +7,7 @@ PRs #3034–#3056 merged. This run: title Contributor Availability profiles (tit
 ## In Progress
 
 - [ ] **Title Contributor Availability profiles by contributor, skill level and task load** — branch
-      `claude/gifted-babbage-w64xha` (started 2026-12-16). Re-audit of `TOOL_RECORD_COLLECTIONS` for collections still
+      `claude/gifted-babbage-w64xha`, PR #3059 (started 2026-12-16). Re-audit of `TOOL_RECORD_COLLECTIONS` for collections still
       listed as `<label> · <id>`: a Task Inbox availability profile `{ contributorId, skillLevel, activeTaskCount,
       maxConcurrentTasks }` holds none of the generic title fields, so every profile reads "Contributor Availability ·
       alice".
@@ -18,8 +18,8 @@ PRs #3034–#3056 merged. This run: title Contributor Availability profiles (tit
   - [x] Builder and doc comment in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
   - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 535 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
-  - [ ] PR opened; move to Completed once merged.
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2,558 files, 32,896 tests); `bun run build` passed
+  - [x] PR #3059 opened; move to Completed once merged.
 
 ## Completed
 
