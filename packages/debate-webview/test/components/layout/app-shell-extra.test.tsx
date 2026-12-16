@@ -33,10 +33,11 @@ const stubs = vi.hoisted(() => ({
     "OwnAiKeyDialog",
     "SubscriptionDialog",
     "ServiceWorkerRegistrar",
-    "MixpanelProvider",
     "ToolRecordSyncProvider",
     "DebaterActivityListener",
   ],
+  /** Mounted after idle via DeferredChrome — not part of first paint. */
+  deferred: ["MixpanelProvider", "ReferralClaimer"] as const,
 }))
 
 vi.mock("../../../src/components/layout/CategoryDock", () => ({ CategoryDock: stubs.stub("CategoryDock") }))
@@ -100,9 +101,16 @@ beforeEach(() => {
   location.reload.mockClear()
   location.assign.mockClear()
   Object.defineProperty(window, "location", { configurable: true, value: location })
+  // DeferredChrome waits on idle; fire immediately so chrome assertions stay sync.
+  vi.stubGlobal("requestIdleCallback", (cb: () => void) => {
+    cb()
+    return 1
+  })
+  vi.stubGlobal("cancelIdleCallback", vi.fn())
 })
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   Object.defineProperty(window, "location", { configurable: true, value: originalLocation })
 })
 
@@ -114,6 +122,7 @@ describe("AppShell", () => {
       </AppShell>,
     )
     for (const name of stubs.names) expect(present(name), name).toBe(true)
+    for (const name of stubs.deferred) expect(present(name), name).toBe(true)
     expect(present("PersistentVideoPlayer")).toBe(true)
     expect(document.querySelector('[data-stub="PageTransition"]')?.textContent).toBe("page")
     expect(state.backspace).toHaveBeenLastCalledWith(true)

@@ -37,6 +37,7 @@ import { ReferralClaimer } from "../referrals/ReferralClaimer"
 import { TeammateInviteClaimer } from "../onboarding/TeammateInviteClaimer"
 import { DirectMessageDockHost } from "../contacts/DirectMessageDockHost"
 import { ServiceWorkerRegistrar } from "./providers/ServiceWorkerRegistrar"
+import { DeferredChrome } from "./providers/DeferredChrome"
 import { useIsFramedDocument } from "../../lib/layout/use-framed-document"
 import { isDocsPath, isMiniPlayerPath } from "../../lib/layout/frame-navigation"
 import { managesOwnDockClearance } from "../../lib/layout/dock-clearance"
@@ -135,16 +136,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ChromeErrorBoundary label="ReferralInviteDialog">
             <ReferralInviteDialog />
           </ChromeErrorBoundary>
-          <ChromeErrorBoundary label="ReferralClaimer">
-            <ReferralClaimer />
-          </ChromeErrorBoundary>
-          <ChromeErrorBoundary label="TeammateInviteClaimer">
-            <TeammateInviteClaimer />
-          </ChromeErrorBoundary>
-          <ChromeErrorBoundary label="DirectMessageDock">
-            <DirectMessageDockHost />
-          </ChromeErrorBoundary>
-          <MixpanelProvider />
+          <DeferredChrome>
+            <ChromeErrorBoundary label="ReferralClaimer">
+              <ReferralClaimer />
+            </ChromeErrorBoundary>
+            <ChromeErrorBoundary label="TeammateInviteClaimer">
+              <TeammateInviteClaimer />
+            </ChromeErrorBoundary>
+            <ChromeErrorBoundary label="DirectMessageDock">
+              <DirectMessageDockHost />
+            </ChromeErrorBoundary>
+            <MixpanelProvider />
+          </DeferredChrome>
           <Toaster position="top-center" richColors closeButton />
         </ReasonDocsWithSession>
       </CategoryDockProvider>
@@ -245,19 +248,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ChromeErrorBoundary label="ReferralInviteDialog">
         <ReferralInviteDialog />
       </ChromeErrorBoundary>
-      <ChromeErrorBoundary label="ReferralClaimer">
-        <ReferralClaimer />
-      </ChromeErrorBoundary>
-      <ChromeErrorBoundary label="TeammateInviteClaimer">
-        <TeammateInviteClaimer />
-      </ChromeErrorBoundary>
-      <ChromeErrorBoundary label="DirectMessageDock">
-        <DirectMessageDockHost />
-      </ChromeErrorBoundary>
       <ChromeErrorBoundary label="ServiceWorkerRegistrar">
         <ServiceWorkerRegistrar />
       </ChromeErrorBoundary>
-      <MixpanelProvider />
+      {/* Analytics, invite claimers and the DM dock are not first-paint work —
+          defer them so older phones paint the route before that JS runs. */}
+      <DeferredChrome>
+        <ChromeErrorBoundary label="ReferralClaimer">
+          <ReferralClaimer />
+        </ChromeErrorBoundary>
+        <ChromeErrorBoundary label="TeammateInviteClaimer">
+          <TeammateInviteClaimer />
+        </ChromeErrorBoundary>
+        <ChromeErrorBoundary label="DirectMessageDock">
+          <DirectMessageDockHost />
+        </ChromeErrorBoundary>
+        <MixpanelProvider />
+      </DeferredChrome>
       {/* Sign-in and sign-out report through toasts; without a mounted
           toaster every one of those messages was dropped silently. */}
       <Toaster position="top-center" richColors closeButton />

@@ -19,23 +19,57 @@ export const WEB_FONT_STYLESHEETS: readonly string[] = [
   "https://fonts.googleapis.com/css2?family=Architects+Daughter&family=DM+Sans:wght@400;700&family=Fira+Code:wght@400;700&family=Geist:wght@400;700&family=Geist+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=JetBrains+Mono:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Outfit:wght@400;700&family=Oxanium:wght@400;700&family=Plus+Jakarta+Sans:wght@400;700&family=Quicksand:wght@400;700&family=Source+Serif+4:wght@400;700&family=Space+Mono:wght@400;700&family=Ubuntu+Mono:wght@400;700&display=swap",
 ]
 
+function attachWebFontStylesheet(doc: Document, href: string): void {
+  if (doc.querySelector(`link[data-web-font][href="${href}"]`)) return
+  const link = doc.createElement("link")
+  link.rel = "stylesheet"
+  link.href = href
+  link.media = "print"
+  link.setAttribute("data-web-font", "")
+  link.onload = () => {
+    link.media = "all"
+  }
+  doc.head.appendChild(link)
+}
+
 /**
  * Attaches {@link WEB_FONT_STYLESHEETS} to `doc` without blocking render.
  * Idempotent. The root layout inlines the same steps as a head script
  * ({@link webFontsBootstrapScript}) so the request starts before hydration.
+ *
+ * The first stylesheet covers the faces most pages need; the second (theme /
+ * picker extras) waits for an idle callback so older phones are not pulling
+ * two Google Fonts CSS files during first paint. Pass `{ eager: true }` to
+ * attach both immediately (tests, or a host that already waited).
  */
-export function loadWebFonts(doc: Document = document): void {
-  for (const href of WEB_FONT_STYLESHEETS) {
-    if (doc.querySelector(`link[data-web-font][href="${href}"]`)) continue
-    const link = doc.createElement("link")
-    link.rel = "stylesheet"
-    link.href = href
-    link.media = "print"
-    link.setAttribute("data-web-font", "")
-    link.onload = () => {
-      link.media = "all"
-    }
-    doc.head.appendChild(link)
+export function loadWebFonts(
+  doc: Document = document,
+  options: { eager?: boolean; win?: Window } = {},
+): void {
+  const [primary, ...rest] = WEB_FONT_STYLESHEETS
+  if (primary) attachWebFontStylesheet(doc, primary)
+  if (rest.length === 0) return
+
+  const attachRest = () => {
+    for (const href of rest) attachWebFontStylesheet(doc, href)
+  }
+  if (options.eager) {
+    attachRest()
+    return
+  }
+
+  const win = options.win ?? (typeof window !== "undefined" ? window : undefined)
+  const idleWin = win as
+    | (Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      })
+    | undefined
+  if (idleWin && typeof idleWin.requestIdleCallback === "function") {
+    idleWin.requestIdleCallback(attachRest, { timeout: 3_000 })
+  } else if (idleWin) {
+    idleWin.setTimeout(attachRest, 500)
+  } else {
+    attachRest()
   }
 }
 

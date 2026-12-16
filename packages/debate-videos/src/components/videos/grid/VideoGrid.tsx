@@ -21,13 +21,10 @@ import { StackedVideoCard } from "../card/StackedVideoCard"
 import { HoverCardWrapper } from "../../../ui/primitives/hover-card-wrapper"
 import { buildVideoSlots, type VideoStackMap } from "./video-stacks"
 import { WindowedChunk } from "./WindowedChunk"
+import { gridChunkSize, GRID_CHUNK_SIZE } from "./windowed-layout"
 import { VideoTeamRankingContext, useVideoTeamRankings } from "../../../hooks/useVideoTeamRankings"
 
-/**
- * Slots per windowed chunk. 60 divides evenly into every column count the
- * grid uses (1–5), so only the last chunk can end on a partial row.
- */
-export const GRID_CHUNK_SIZE = 60
+export { GRID_CHUNK_SIZE, GRID_CHUNK_SIZE_MOBILE, gridChunkSize } from "./windowed-layout"
 
 /** Grid classes shared by every chunk, so the chunks line up as one grid. */
 const GRID_CLASSES = "grid grid-cols-1 gap-2 sm:grid-cols-4 sm:gap-4 xl:grid-cols-5"
@@ -66,14 +63,15 @@ function VideoGridComponent({ videos, showThumbnails, topics, videoContainerRef,
     [videos, stacks, stacksEnabled],
   )
 
+  const chunkSize = gridChunkSize()
   const chunks = React.useMemo(() => {
     const result: (typeof slots)[] = []
-    for (let i = 0; i < slots.length; i += GRID_CHUNK_SIZE) {
-      result.push(slots.slice(i, i + GRID_CHUNK_SIZE))
+    for (let i = 0; i < slots.length; i += chunkSize) {
+      result.push(slots.slice(i, i + chunkSize))
     }
     return result
-  }, [slots])
-  const estimatedHeight = Math.ceil(GRID_CHUNK_SIZE / currentColumnCount()) * ESTIMATED_ROW_HEIGHT
+  }, [slots, chunkSize])
+  const estimatedHeight = Math.ceil(chunkSize / currentColumnCount()) * ESTIMATED_ROW_HEIGHT
   // Lets each card's team badges show last names for current-season teams.
   const teamRanking = useVideoTeamRankings(videos)
 

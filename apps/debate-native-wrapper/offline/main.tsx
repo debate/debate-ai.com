@@ -15,7 +15,9 @@
  *
  * Normal offline use of local files and cloud files already cached on device
  * comes from the live site's service worker and webmanifest when the remote
- * hosts (debate-ai.com / d.ebate.app) load successfully.
+ * hosts (debate-ai.com / d.ebate.app) load successfully. This bundled host
+ * has no service worker of its own; public `/api` GETs still use IndexedDB
+ * stale-while-revalidate via `api-response-cache.ts`.
  */
 
 // First, so `/api` is repointed before any module the app imports (the auth
