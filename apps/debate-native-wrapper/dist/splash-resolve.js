@@ -53,9 +53,16 @@ export async function probeBundledExists(url, { fetchImpl = fetch } = {}) {
  * network success resolves even when CORS would hide the status; a timeout or
  * failed fetch means offline / unreachable.
  */
+/**
+ * Default reachability budget. 2.5s felt fine on desktop Wi-Fi; on older
+ * phones a hung probe delayed the offline fallback that long. 1.2s still
+ * catches a live origin and fails faster when there is none.
+ */
+export const DEFAULT_REMOTE_PROBE_MS = 1200
+
 export async function probeRemoteReachable(
   url,
-  { fetchImpl = fetch, timeoutMs = 2500 } = {},
+  { fetchImpl = fetch, timeoutMs = DEFAULT_REMOTE_PROBE_MS } = {},
 ) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

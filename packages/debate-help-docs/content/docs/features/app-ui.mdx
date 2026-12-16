@@ -48,6 +48,12 @@ browser extension for unlimited offline storage== that survives the browser
 clearing site data. See **Settings → Storage on this device** for what's
 active.
 
+The site's service worker precaches the app shell and static assets, and
+serves public catalogue API responses (==videos, rankings, topics==) with
+**stale-while-revalidate** so a slow phone can paint from cache while a
+refresh runs in the background. The native app's offline fallback does the
+same for those APIs in IndexedDB when it cannot register a service worker.
+
 ## Quick Cards Cloud Save [#quick-cards-cloud-save]
 
 Signed in, ==your Debate Editor Quick Cards library syncs to your account==.

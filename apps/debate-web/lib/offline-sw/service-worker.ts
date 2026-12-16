@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { VERSION } from "./version";
 import { APP_FILE_LIST } from "./app-file-list";
+import { isStaleWhileRevalidateApi } from "./api-cache";
 
 const sw: ServiceWorkerGlobalScope = self as unknown as ServiceWorkerGlobalScope;
 
@@ -308,11 +309,55 @@ function offlinePage(): Response {
   });
 }
 
+/**
+ * Stale-while-revalidate for public GET `/api/*`: answer from this build's
+ * cache immediately when present, and refresh in the background. On a cold
+ * cache (or a miss) wait on the network the way network-first does. Auth and
+ * other sensitive prefixes stay on the network-first branch below — see
+ * {@link isStaleWhileRevalidateApi}.
+ *
+ * Older phones on flaky LTE used to wait the full round-trip before any list
+ * painted; serving the last good catalogue response cuts that to a cache hit
+ * while the revalidation still updates the entry for the next visit.
+ */
+async function staleWhileRevalidateApi(event: FetchEvent): Promise<Response> {
+  const cached = await matchInCache(event.request);
+  const refresh = fetch(event.request)
+    .then(async (networkResponse) => {
+      if (networkResponse.ok) {
+        await putInCache(event.request, networkResponse.clone());
+      }
+      return networkResponse;
+    })
+    .catch((err) => {
+      // Background refresh failures must not become unhandled rejections; the
+      // page already has the stale body (or will see the miss path below).
+      console.warn("SW : SWR revalidate failed:", event.request.url, err);
+      return undefined;
+    });
+
+  if (cached) {
+    // Keep the worker alive long enough for the refresh to land in cache.
+    event.waitUntil(refresh);
+    return cached;
+  }
+
+  const networkResponse = await refresh;
+  if (networkResponse) return networkResponse;
+  return networkError(event.request, new TypeError("Failed to fetch"));
+}
+
 async function onFetch(event: FetchEvent): Promise<Response> {
   const url = new URL(event.request.url);
 
-  // Network-first for documents, RSC payloads and API routes (fresh data when
-  // online, cached copy only as an offline fallback).
+  // Public catalogue APIs: stale-while-revalidate (instant paint on repeat
+  // visits / slow phones). Documents and sensitive APIs stay network-first.
+  if (isStaleWhileRevalidateApi(event.request, url)) {
+    return staleWhileRevalidateApi(event);
+  }
+
+  // Network-first for documents, RSC payloads and non-SWR API routes (fresh
+  // data when online, cached copy only as an offline fallback).
   if (isDocumentRequest(event.request, url) || url.pathname.startsWith('/api/')) {
     try {
       const networkResponse = await fetch(event.request);
