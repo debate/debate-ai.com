@@ -15,6 +15,7 @@
 
 import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
+import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
@@ -626,6 +627,12 @@ function summaryRoundId(value: unknown): string | null {
  *   `JudgeAwardsSection` lists it. The debater id is a typed-in name, so it
  *   gets the playlist id checks (blank, over {@link PLAYLIST_ID_MAX} or with
  *   control characters → the tool page) and is encoded into the path.
+ * - A Debate Versus AI round (`aiVersusRounds`, `{ roundId, styleKey, … }`)
+ *   opens on the Coach Workspace's Practice stage, where
+ *   `AiVersusRoundPanel` makes it the active round
+ *   (`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`,
+ *   `buildAiVersusRoundOpenHref`). Its round id is free text, so it gets the
+ *   same checks as a flow summary's.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -650,6 +657,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   preRoundBriefings: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildPreRoundBriefingOpenHref(roundId);
+  },
+  aiVersusRounds: (data, clientId) => {
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
+    return roundId === null ? null : buildAiVersusRoundOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
@@ -701,8 +712,9 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
- *   pre-round briefing or a speech document link opens its round, flow, round
- *   summary, briefing card or document
+ *   pre-round briefing, a Debate Versus AI round or a speech document link
+ *   opens its round, flow, round summary, briefing card, Versus AI round or
+ *   document
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

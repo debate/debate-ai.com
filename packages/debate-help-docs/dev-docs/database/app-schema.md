@@ -238,7 +238,14 @@ a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
 or one with control characters opens the tool page. A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
-with the same id checks. A judge award (`judgeAwards`) opens its debater's
+with the same id checks. A Debate Versus AI round (`aiVersusRounds`, its
+`roundId` or the row's client id, same id checks) opens on the Coach
+Workspace's Practice stage,
+`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`
+(`buildAiVersusRoundOpenHref` in `debate-practice-drills`), where
+`AiVersusRoundPanel` makes it the active round — the catalog's
+`/practice/versus-ai` runs the timed Practice vs AI round and doesn't mount that
+panel. A judge award (`judgeAwards`) opens its debater's
 leaderboard page, `/coaching/leaderboard/<debaterId>` (encoded; blank, over
 `PLAYLIST_ID_MAX` (100) characters or with control characters → the tool page),
 where the award is listed. A saved coaching style (`coachPersonaPreferences`, one

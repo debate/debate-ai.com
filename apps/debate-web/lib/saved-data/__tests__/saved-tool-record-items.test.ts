@@ -538,6 +538,22 @@ describe("toolRecordItemHref", () => {
     expect(href("preRoundBriefings", { roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
+  it("opens a Debate Versus AI round on the Coach Workspace's Practice stage", () => {
+    const stage = "/research?section=workspace&stage=practice";
+    const round = { roundId: "r-12", styleKey: "publicForum", userSide: "primary", submittedSpeeches: [] };
+    expect(href("aiVersusRounds", round, "r-12")).toBe(`${stage}&versusRound=r-12#panel-practice-vs-ai`);
+    // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
+    expect(href("aiVersusRounds", { ...round, roundId: "  Semis & #2  " }, "x")).toBe(
+      `${stage}&versusRound=Semis%20%26%20%232#panel-practice-vs-ai`,
+    );
+    expect(href("aiVersusRounds", { ...round, roundId: undefined }, "r-9")).toBe(`${stage}&versusRound=r-9#panel-practice-vs-ai`);
+    expect(href("aiVersusRounds", "not json", "r-9")).toBe(`${stage}&versusRound=r-9#panel-practice-vs-ai`);
+    // The catalog's own page stays the fallback for an unusable id.
+    expect(href("aiVersusRounds", { ...round, roundId: "" }, " ")).toBe("/tool");
+    expect(href("aiVersusRounds", { ...round, roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
+    expect(href("aiVersusRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
+  });
+
   it("opens a speech document link's document", () => {
     expect(href("speechDocLinks", { docId: 314, title: "1AC", linkedAt: 1 }, "314")).toBe("/reason-editor?doc=314");
     expect(href("speechDocLinks", { docId: 0, title: "x" }, "0")).toBe("/tool");

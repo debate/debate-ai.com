@@ -104,6 +104,28 @@ link opened before the summary arrived then drops its note and outlines and
 scrolls to the card, once. The Round ID the note started the form on is kept.
 `test/FlowSummariesPanel.account-merge.test.tsx` drives that real write path.
 
+## Debate Versus AI round deep links
+
+Settings → Saved data → **Debate Versus AI** → **Manage** links each round
+(`aiVersusRounds`, a shared tool-record collection whose `client_id` is the
+`roundId`) to
+`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai` —
+`AI_VERSUS_ROUNDS_PAGE_HREF`, `AI_VERSUS_ROUND_LINK_PARAM`,
+`AI_VERSUS_ROUNDS_PANEL_ANCHOR` and `buildAiVersusRoundOpenHref` in
+`src/state/aiVersusRoundLinks.ts` (browser-free, so the app's
+`toolRecordItemHref` imports it). `AiVersusRoundPanel` is mounted only by
+`debate-webview`'s `CoachHub` Practice stage, not on `/practice/versus-ai`; the
+stage and anchor are pinned by `debate-webview`'s
+`test/components/research/tool-record-tab-links.test.ts`. The param isn't
+`round`, which `WordCountRoundsPanel` on the same stage reads.
+
+The panel passes its round ids to `hooks/useLinkedItem.ts`, makes the linked
+round the active round once per linked id (also when it only arrives with the
+account merge's same-tab `storage` event), and outlines its list card
+(`data-linked`, `aria-current`), scrolled into view once. The "not here"
+note waits on `useToolRecordPullStatus("aiVersusRounds")` like the outcome
+charts. Tests: `test/AiVersusRoundPanel.deep-link.test.tsx`.
+
 ## Opponent persona deep links
 
 `GET /api/settings/saved-data/more/<key>` links each
