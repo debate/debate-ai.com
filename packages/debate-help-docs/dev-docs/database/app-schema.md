@@ -191,7 +191,10 @@ version 4; before it, every review was `Review Queue · <card>`), a Card
 Score History record `<contributor> · <card> · <score>/100 · <UTC day>` (title
 version 5; before it, every scoring was `Card Score History · <id>`), a judge award
 `<award> · <debater> · by <judge> · <tournament> · <UTC day>` (title version 6;
-before it, every award was `Judge Awards · <id>`), a Topic Coverage snapshot
+before it, every award was `Judge Awards · <id>`), a Card Revision History
+record `<card> · by <contributor> · <UTC day> · <argument>` (title version 15;
+version 7 added it, a later merge dropped it, and until 15 every revision was
+`Card Revision History · <id>`), a Topic Coverage snapshot
 `<topic> · <UTC day> · <covered>/<total> covered · <thin> thin · <missing> missing`
 (title version 7; before it, every snapshot of a topic was titled by the topic
 alone), a Quest Streak History day `<contributor> · <day> · Quests
