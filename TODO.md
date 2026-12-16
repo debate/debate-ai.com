@@ -2,27 +2,18 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3042 merged. This run takes the "Open a Debate Versus AI round from Manage on its panel" follow-up.
+PRs #3034–#3045 merged. Last run: "Open a Debate Versus AI round from Manage on its panel" (PR #3045).
 
 ## In Progress
 
-- [ ] **Open a Debate Versus AI round from Manage on its panel** (PR #3045, branch `claude/gifted-babbage-qnhnk2`, started 2026-12-16)
-  - Goal: Settings → Saved data → **Debate Versus AI** → **Manage** opens the round itself, not the bare
-    `/practice/versus-ai` page (which doesn't mount `AiVersusRoundPanel` — the Coach Workspace's Practice stage does).
-  - Scope: `buildAiVersusRoundOpenHref(roundId)` →
-    `/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`; `AiVersusRoundPanel`
-    reads `?versusRound=` (not `?round=`, which `WordCountRoundsPanel` on the same stage owns), makes that round
-    active once, outlines / `aria-current` / scrolls its list card, and shows a pending/missing note that waits for
-    the shared tool-record pull (`useToolRecordPullStatus("aiVersusRounds")`); `toolRecordItemHref` links
-    `aiVersusRounds` rows there (`roundId`, else client id; blank / >200 chars / control chars → tool page).
-  - Non-goals: moving the panel onto `/practice/versus-ai`; changing titles.
-  - Acceptance: [x] link builder + Manage href tests; [x] panel deep-link tests (active, outline, pending, missing,
-    arrives via merge); [x] features + dev-docs updated; [x] `bun run typecheck`; [ ] coverage + build — red only on
-    master's `@ai-sdk/google` lockfile break (12 suites / `MISSING_EXPORT`, follow-up below); everything else passed
-    (32,511 tests). Remaining: review + merge PR #3045, then move to Completed.
+_Nothing in progress — the Debate Versus AI deep link merged as PR #3045._
 
 ## Completed
 
+- [x] **Open a Debate Versus AI round from Manage on its panel** (PR #3045, merged 2026-12-16) — Manage links
+      `aiVersusRounds` rows to `/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`;
+      `AiVersusRoundPanel` opens, outlines and scrolls to the round. `bun run typecheck` passed; coverage (32,511 tests
+      passed) and build were red only on master's `@ai-sdk/google` lockfile break (follow-up below).
 - [x] **Title Debate Versus AI rounds by round, format, side and speech count** (PR #3042, merged 2026-12-16)
       — `bun run typecheck` and the `lib/saved-data` suites (472 tests) passed; full coverage/build were red only
       on master's `@ai-sdk/google` lockfile break (follow-up below).
@@ -63,9 +54,6 @@ PRs #3034–#3042 merged. This run takes the "Open a Debate Versus AI round from
   imports `DecisionGoogleModel` from a version that lacks it. Breaks 12 Vitest suites (anything importing
   `lib/videos/video-autofill`) and `bun run build` (`MISSING_EXPORT`) on master since `b09efe8`. Needs a deliberate
   pin/lock update (dependency change — not taken automatically).
-
-- **Open a Debate Versus AI round from Manage on its panel** — Manage opens `/practice/versus-ai` for every round;
-  a `?round=<roundId>` query that `AiVersusRoundPanel` reads to make that round active would land on it.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
