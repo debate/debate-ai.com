@@ -42,7 +42,10 @@ terms.
 
 Known gaps: classification is heuristic (host fragments + cite aliases), not
 a stored column on `debate_cards`, so a mistyped cite can miss its outlet
-page until the URL is backfilled.
+page until the URL is backfilled. The source-type filter (`news`, `journals`)
+ORs every fragment against `source_url`, `cite`, and `fullcite`; D1's
+expression-tree limit is 100, so that OR has to stay a balanced tree
+(`balancedOr` in `debate-card-search.ts`) or `/source/news` throws.
 
 ## Authors snapshot → Shared Cites
 
