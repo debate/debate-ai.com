@@ -143,7 +143,7 @@ describe("sidebar rail expanded flag", () => {
 
   it("is collapsed by default, with a labelled 72px rail", () => {
     expect(rail.readSidebarRailExpanded()).toBe(false);
-    expect(rail.SIDEBAR_RAIL_WIDTH).toBe(72);
+    expect(rail.SIDEBAR_RAIL_WIDTH).toBe(84);
   });
 
   it("notifies subscribed components when it changes, but not when set to the same value", async () => {

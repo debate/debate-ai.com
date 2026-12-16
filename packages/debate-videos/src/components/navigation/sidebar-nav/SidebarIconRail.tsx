@@ -173,9 +173,9 @@ function SidebarIconRailInner({
             onClick={onExpand}
             aria-label="Expand sidebar"
             title="Expand sidebar"
-            className="mt-1 inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-1 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <PanelLeftOpen className="size-4" aria-hidden="true" />
+            <PanelLeftOpen className="size-5" aria-hidden="true" />
           </button>
         ) : null}
 
@@ -221,7 +221,7 @@ function RailAppLink({
         data-rail-count
         className={cn(
           "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
-          "text-[10px] font-semibold leading-none tabular-nums",
+          "text-xs font-semibold leading-none tabular-nums",
           active
             ? "bg-primary-foreground text-primary"
             : "bg-background text-muted-foreground ring-1 ring-border",
@@ -236,7 +236,7 @@ function RailAppLink({
   // icons keep their baked-in colours on both states (like the dock).
   // Fisheye scale is a transform so layout / active pill stay put.
   const squircleClass = cn(
-    "relative mx-auto flex size-10 flex-col items-center justify-center gap-0.5",
+    "relative mx-auto flex size-12 flex-col items-center justify-center gap-0.5",
     "rounded-2xl transition-[border-radius,background-color,color,box-shadow,transform] duration-200 ease-out",
     "origin-center will-change-transform motion-reduce:transition-[border-radius,background-color,color,box-shadow]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -260,17 +260,17 @@ function RailAppLink({
         <Image
           src={imageSrc}
           alt=""
-          width={20}
-          height={20}
-          className="size-5 shrink-0 object-contain"
+          width={24}
+          height={24}
+          className="size-6 shrink-0 object-contain"
           unoptimized
           data-rail-colored-icon
           aria-hidden="true"
         />
       ) : Glyph ? (
-        <Glyph className="size-4 shrink-0" aria-hidden="true" />
+        <Glyph className="size-5 shrink-0" aria-hidden="true" />
       ) : null}
-      <span className="max-w-[3.25rem] truncate px-0.5 text-xs font-medium leading-none tracking-tight opacity-90">
+      <span className="max-w-[4rem] truncate px-0.5 text-sm font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
       </span>
     </>
@@ -322,8 +322,8 @@ function RailAppLink({
           "pointer-events-none absolute left-0 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-foreground",
           "transition-[height,opacity] duration-200 ease-out",
           active
-            ? "h-8 opacity-100"
-            : "h-1.5 opacity-0 group-hover/rail:h-4 group-hover/rail:opacity-100 group-focus-within/rail:h-4 group-focus-within/rail:opacity-100",
+            ? "h-10 opacity-100"
+            : "h-2 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100 group-focus-within/rail:h-5 group-focus-within/rail:opacity-100",
         )}
       />
       <Tooltip>
