@@ -2,25 +2,31 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3054 merged. This run: "Title Favorite References" (PR #3055, title version 14).
+PRs #3034–#3055 merged. This run: restore the Card Revision History title builder (title version 15).
 
 ## In Progress
 
-- [ ] **Title Favorite References by title, authors and year, else their citation** — branch
-      `claude/gifted-babbage-3adj1z` (started 2026-12-16), PR #3055. Move to Completed once merged.
-  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a starred `docsFavoriteReferences` source by
-    what it is, not `Favorite References · ref-…` when it has no parsed `title` (its `citation` was never read).
-  - Acceptance: `RECORD_TITLE_BUILDERS.docsFavoriteReferences` → "Nuclear deterrence · Smith, J. · 2024"; blank
-    authors/year are left out; no title → the plain citation (tags and whitespace stripped, clipped at 80); neither
-    → generic fallback; `TOOL_RECORD_TITLE_VERSION` 13 → 14 so the backfill rewrites stored titles.
-  - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 533 tests pass)
+- [ ] **Restore the Card Revision History title builder lost in a merge** — branch `claude/gifted-babbage-937cgj`, PR #3056
+      (started 2026-12-16). Found re-auditing for untitled collections: PR #3035's `revisionHistory` builder, its
+      Vitest case and both doc lines are on master's history (`1593663`) but not in master's tree — a later merge
+      resolution dropped them (`git log --full-history -S"revisionHistory: (data) =>"` shows the add, no removal).
+      Every card revision lists as `Card Revision History · <id>` again, and rows re-titled at versions 8–14 stored that.
+  - Goal: Manage and Ctrl/Cmd-K Tool data name a revision "card-12 · by alice · 2026-12-15 · Deterrence DA" again.
+  - Acceptance: `RECORD_TITLE_BUILDERS.revisionHistory` restored (card, `by <contributor>`, UTC day of `revisedAt`,
+    `afterText.argBlock`; blank parts left out; no card → generic fallback); `TOOL_RECORD_TITLE_VERSION` 14 → 15 so
+    the backfill rewrites the generic titles; Vitest case restored; `app-schema.md` and `app-ui.mdx` lines restored.
+  - [x] Builder and doc comment in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + settings route suites: 479 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2540 files, 32,661 tests); `bun run build`
-        passed. Fresh install (no committed `bun.lock`), so the `@ai-sdk/google` break below did not reproduce.
+  - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage`: 32,661 passed, 1 failed —
+        `storage-key-coverage.test.ts`, only because submodules were checked out locally (it scans their `*_KEY`
+        names); passes with submodules deinitialised, as CI runs (`submodules: false`).
+  - [x] PR #3056 opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Title Favorite References by title, authors and year, else their citation** (PR #3055, merged 2026-12-16) —
+      `RECORD_TITLE_BUILDERS.docsFavoriteReferences`, title version 14.
 - [x] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** (PR #3054,
       merged 2026-12-16) — `RECORD_TITLE_BUILDERS.coachingSessionHistory`, title version 13.
 - [x] **Title Contributor Flows by contributor, round, side and argument count** (PR #3050, merged 2026-12-16) —
