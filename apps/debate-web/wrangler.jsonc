@@ -74,7 +74,15 @@
 	// Ship source maps with the Worker so runtime exceptions in Workers Logs
 	// resolve to real files/lines instead of minified bundle offsets. Source
 	// maps are stored separately and do not count against the Worker size limit.
+	// Vite currently builds with `sourcemap: false` (Worker gzip size budget),
+	// so the Vite-emitted deploy config keeps upload_source_maps false until
+	// maps are produced again — this flag is for wrangler-direct deploys.
 	"upload_source_maps": true,
+	// Cloudflare deployment id / tag for Sentry release tagging
+	// (@sentry/cloudflare reads CF_VERSION_METADATA.id).
+	"version_metadata": {
+		"binding": "CF_VERSION_METADATA"
+	},
 	"assets": {
 		"directory": "dist/client",
 		"binding": "ASSETS"
@@ -221,8 +229,12 @@
 					"30 * * * *",
 					"15 * * * *",
 					"45 * * * *",
-					"0 15 1 * *"
+					"0 15 1 * *",
+					"0 14 * * *"
 				]
+			},
+			"version_metadata": {
+				"binding": "CF_VERSION_METADATA"
 			},
 			"r2_buckets": [
 				{

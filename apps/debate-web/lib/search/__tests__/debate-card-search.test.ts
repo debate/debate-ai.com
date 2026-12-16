@@ -2,6 +2,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { sourceTypeMatchFragments } from "@debate-ai/research-evidence/src/lib/card-source-browse";
 import * as schema from "@/lib/database/schema";
 import { debateCards } from "@/lib/database/schema";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
@@ -18,6 +19,103 @@ import {
   sortSearchResults,
 } from "../debate-card-search";
 
+
+/**
+ * Depth of a SQLite expression the way D1 counts it: a left-associative
+ * `OR`/`AND` chain adds one level per operator, and parentheses only group.
+ * D1's `SQLITE_MAX_EXPR_DEPTH` is 100; a tree deeper than that throws
+ * "Expression tree is too large (maximum depth 100)".
+ */
+function sqliteExprDepth(expression: string): number {
+  const trimmed = expression.trim();
+  const unwrapped = unwrapParens(trimmed);
+  if (unwrapped !== trimmed) return sqliteExprDepth(unwrapped);
+
+  for (const operator of [" or ", " and "]) {
+    const parts = splitTopLevel(trimmed, operator);
+    if (parts.length > 1) {
+      let height = sqliteExprDepth(parts[0] ?? "");
+      for (let i = 1; i < parts.length; i++) {
+        height = 1 + Math.max(height, sqliteExprDepth(parts[i] ?? ""));
+      }
+      return height;
+    }
+  }
+  return 1;
+}
+
+function unwrapParens(expression: string): string {
+  if (!expression.startsWith("(") || !expression.endsWith(")")) return expression;
+  let depth = 0;
+  let inQuote = false;
+  for (let i = 0; i < expression.length; i++) {
+    const char = expression[i];
+    if (inQuote) {
+      if (char === "'") {
+        if (expression[i + 1] === "'") {
+          i += 1;
+          continue;
+        }
+        inQuote = false;
+      }
+      continue;
+    }
+    if (char === "'") {
+      inQuote = true;
+      continue;
+    }
+    if (char === "(") depth += 1;
+    else if (char === ")") {
+      depth -= 1;
+      if (depth === 0) return i === expression.length - 1 ? expression.slice(1, -1) : expression;
+    }
+  }
+  return expression;
+}
+
+function splitTopLevel(expression: string, separator: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inQuote = false;
+  let start = 0;
+  for (let i = 0; i < expression.length; i++) {
+    const char = expression[i];
+    if (inQuote) {
+      if (char === "'") {
+        if (expression[i + 1] === "'") {
+          i += 1;
+          continue;
+        }
+        inQuote = false;
+      }
+      continue;
+    }
+    if (char === "'") {
+      inQuote = true;
+      continue;
+    }
+    if (char === "(") depth += 1;
+    else if (char === ")") depth -= 1;
+    else if (
+      depth === 0 &&
+      expression.startsWith(separator, i)
+    ) {
+      parts.push(expression.slice(start, i));
+      i += separator.length - 1;
+      start = i + 1;
+    }
+  }
+  parts.push(expression.slice(start));
+  return parts;
+}
+
+/** Where-clause text from a search, without the surrounding SELECT. */
+function whereSql(input: Parameters<typeof buildCardSearchWhere>[0], db: Awaited<ReturnType<typeof freshDb>>) {
+  const { sql: text, params } = db.select().from(debateCards).where(buildCardSearchWhere(input)).toSQL();
+  const marker = " where ";
+  const at = text.toLowerCase().lastIndexOf(marker);
+  return { where: at === -1 ? text : text.slice(at + marker.length), params };
+}
 
 /** A fresh in-memory database with the card table migrated in. */
 async function freshDb() {
@@ -189,6 +287,38 @@ describe("buildCardSearchWhere", () => {
     ]);
     await expect(search({ sourceType: "journals" })).resolves.toEqual([5]);
     await expect(search({ sourceType: "books" })).resolves.toEqual([6]);
+  });
+
+  it("filters news cards without a D1 expression-tree that is too deep", async () => {
+    await db.insert(debateCards).values([
+      card({
+        id: 7,
+        cite: "Brooks 23, The New York Times",
+        fullcite: "David Brooks, The New York Times, 2023",
+        sourceUrl: "https://www.nytimes.com/2023/01/01/opinion/example.html",
+      }),
+      card({
+        id: 8,
+        cite: "Author 21",
+        fullcite: "Author, 2021",
+        sourceUrl: "https://doi.org/10.1287/isre.2021.0615",
+      }),
+    ]);
+    await expect(search({ sourceType: "news" })).resolves.toEqual([7]);
+
+    // D1 rejects a left-associative OR chain once it passes depth 100.
+    // News and journals each LIKE every fragment against source_url, cite,
+    // and fullcite (~108–120 terms), which used to 500 GET /source/news.
+    for (const sourceType of ["news", "journals"] as const) {
+      const { where, params } = whereSql({ sourceType }, db);
+      const fragments = sourceTypeMatchFragments(sourceType).map((fragment) => fragment.trim()).filter(Boolean);
+      expect(params).toHaveLength(fragments.length * 3);
+      const depth = sqliteExprDepth(where);
+      expect(depth).toBeLessThanOrEqual(100);
+      // Balanced pairing of ~100 LIKE leaves is logarithmic. A flat chain is
+      // the leaf count itself, which is what failed in production.
+      expect(depth).toBeLessThan(16);
+    }
   });
 
   it("filters by school and tournament against the caselist name", async () => {

@@ -60,6 +60,7 @@ export default defineConfig((ctx) => {
 						triggers.scheduled({ schedule: "15 * * * *" }),
 						triggers.scheduled({ schedule: "45 * * * *" }),
 						triggers.scheduled({ schedule: "0 15 1 * *" }),
+						triggers.scheduled({ schedule: "0 14 * * *" }),
 					],
 					env: {
 						debate_db: bindings.d1({
@@ -87,6 +88,8 @@ export default defineConfig((ctx) => {
 						AI: bindings.ai({}),
 						IMAGES: bindings.images({}),
 						ASSETS: bindings.assets(),
+						// Sentry release tagging — see worker/index.ts withSentry.
+						CF_VERSION_METADATA: bindings.versionMetadata(),
 					},
 					exports: {
 						DebateRoomSignal: exports.durableObject({ storage: "sqlite" }),
@@ -144,6 +147,7 @@ export default defineConfig((ctx) => {
 						AI: bindings.ai({}),
 						IMAGES: bindings.images({}),
 						ASSETS: bindings.assets(),
+						CF_VERSION_METADATA: bindings.versionMetadata(),
 					},
 					exports: {
 						DebateRoomSignal: exports.durableObject({ storage: "sqlite" }),

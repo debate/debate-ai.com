@@ -28,6 +28,7 @@ import { CARD_TEXT_MOVE_CRON, runHourlyCardTextMove } from "../lib/admin/card-te
 import { ROUND_FLOW_CRON, runHourlyRoundFlow } from "../lib/videos/hourly-round-flow";
 import { RANKED_SCRAPE_CRON, runHourlyRankedScrape } from "../lib/caselist/hourly-ranked-scrape";
 import { DIGEST_CRON, runScheduledDigest } from "../lib/digest/cron";
+import { SENTRY_DAILY_REPORT_CRON, runDailySentryReport } from "../lib/sentry/daily-report";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
 import { backfillFileStats } from "../lib/file-stats/backfill";
 import { getSchoolRankings, runDailySchoolRankingsRefresh } from "../lib/rankings/school-rankings-store";
@@ -147,6 +148,18 @@ interface Env extends TurnstileEnv {
   // optionally overrides the "production" label (e.g. "staging").
   SENTRY_DSN?: string;
   SENTRY_ENVIRONMENT?: string;
+  // Cloudflare version metadata binding (`version_metadata` in wrangler /
+  // cloudflare.config). @sentry/cloudflare reads CF_VERSION_METADATA.id as the
+  // release when no explicit release / SENTRY_RELEASE is set.
+  CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string };
+  // Daily Sentry issues digest (lib/sentry/daily-report.ts). Auth token + org
+  // + project are required to fetch. Markdown lands in DB_BACKUPS under
+  // sentry-reports/; email delivery is optional.
+  SENTRY_AUTH_TOKEN?: string;
+  SENTRY_ORG?: string;
+  SENTRY_PROJECT?: string;
+  SENTRY_REPORT_EMAIL?: string;
+  ADMIN_EMAIL?: string;
 }
 
 interface ExecutionContext {
@@ -359,6 +372,11 @@ const worker = {
   // A monthly cron (DIGEST_CRON, 1st of the month) drives the monthly digest
   // email: it sends only if an admin turned sending on and a month has passed
   // since the last send — see lib/digest/run.ts.
+  //
+  // A daily cron (SENTRY_DAILY_REPORT_CRON, 14:00 UTC) fetches top unresolved
+  // Sentry issues, LLM-summarizes them, writes Markdown to R2
+  // (`sentry-reports/`), and optionally emails SENTRY_REPORT_EMAIL — see
+  // lib/sentry/daily-report.ts.
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The jobs below never render a page, so nothing here needs the canonical
     // origin today — but a cron that logs a URL, or one that grows into sending
@@ -510,6 +528,20 @@ const worker = {
       return;
     }
 
+    if (event.cron === SENTRY_DAILY_REPORT_CRON) {
+      ctx.waitUntil(
+        runWithContext(env, async () => {
+          const outcome = await runDailySentryReport();
+          if (outcome.status === "failed") {
+            console.error("Scheduled Sentry daily report failed:", outcome.error);
+          }
+        }).catch((error) => {
+          console.error("Scheduled Sentry daily report failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
     if (event.cron === DB_BACKUP_CRON) {
       ctx.waitUntil(
         runWithPrimaryD1Session(() => runWithContext(env, () => runWeeklyDbBackup())).catch((error) => {
@@ -569,6 +601,9 @@ export default Sentry.withSentry(
     dsn: env.SENTRY_DSN,
     enabled: Boolean(env.SENTRY_DSN),
     environment: env.SENTRY_ENVIRONMENT || "production",
+    // Prefer the Cloudflare deployment id when the version_metadata binding is
+    // present; SDK also auto-reads CF_VERSION_METADATA on newer releases.
+    release: env.CF_VERSION_METADATA?.id,
     // Request traces for 10% of requests.
     tracesSampleRate: 0.1,
   }),
