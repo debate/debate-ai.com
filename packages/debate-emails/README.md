@@ -9,6 +9,7 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 | `file-invite` | Someone invited you to collaborate on a file | `POST /api/card-shares` |
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |
+| `school-setup-prep-drills` | Claim a school page and start Practice Drills from a flowed round | nothing yet |
 | `digest` | Every month: tip rounds (top 5) and top files (latest 2) per format, plus rankings and tools | the monthly cron (`apps/debate-web/lib/digest/`) |
 
 ```ts

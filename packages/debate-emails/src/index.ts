@@ -21,6 +21,8 @@ export { TeammateInviteEmail, teammateInviteSubject } from "./templates/Teammate
 export type { TeammateInviteEmailProps } from "./templates/TeammateInviteEmail";
 export { CoachFeaturesEmail } from "./templates/CoachFeaturesEmail";
 export type { CoachFeaturesEmailProps } from "./templates/CoachFeaturesEmail";
+export { SchoolSetupPrepDrillsEmail, schoolSetupPrepDrillsSubject } from "./templates/SchoolSetupPrepDrillsEmail";
+export type { SchoolSetupPrepDrillsEmailProps } from "./templates/SchoolSetupPrepDrillsEmail";
 export { DigestEmail, digestSubject, digestToolFeatures } from "./templates/DigestEmail";
 export type { DigestEmailFormatSection, DigestEmailItem, DigestEmailProps } from "./templates/DigestEmail";
 export { CustomEmail } from "./templates/CustomEmail";

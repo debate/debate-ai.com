@@ -88,7 +88,7 @@ export interface SidebarRailSection {
   links: SidebarRailLink[];
 }
 
-/** Group id for separators on the half-collapsed rail (Debate / Research / Learn). */
+/** Group id for Debate / Research / Learn stacks on the half-collapsed rail. */
 export type SidebarRailAppGroup = "debate" | "research" | "learn";
 
 /** One squircle on the half-collapsed main-apps rail. */
@@ -100,7 +100,7 @@ export interface SidebarRailApp extends SidebarRailLink {
   shortTitle: string;
   /** One-line blurb shown with the title in the hover preview tooltip. */
   description: string;
-  /** Debate / Research / Learn — drives separators between stacks. */
+  /** Debate / Research / Learn stack this app belongs to. */
   group: SidebarRailAppGroup;
 }
 
@@ -277,7 +277,7 @@ export function getSidebarRailApps(): SidebarRailApp[] {
   ];
 }
 
-/** Debate, Research, then Learn stacks (for rail separators). */
+/** Debate, Research, then Learn stacks on the half-collapsed rail. */
 export function getSidebarRailAppGroups(): {
   id: SidebarRailAppGroup;
   apps: SidebarRailApp[];

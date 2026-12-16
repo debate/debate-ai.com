@@ -4,6 +4,11 @@ import { DigestEmail, digestSubject, type DigestEmailProps } from "./templates/D
 import { FileInviteEmail, fileInviteSubject, type FileInviteEmailProps } from "./templates/FileInviteEmail";
 import { RoundInviteEmail, roundInviteSubject, type RoundInviteEmailProps } from "./templates/RoundInviteEmail";
 import {
+  SchoolSetupPrepDrillsEmail,
+  schoolSetupPrepDrillsSubject,
+  type SchoolSetupPrepDrillsEmailProps,
+} from "./templates/SchoolSetupPrepDrillsEmail";
+import {
   TeammateInviteEmail,
   teammateInviteSubject,
   type TeammateInviteEmailProps,
@@ -23,6 +28,7 @@ export interface EmailTemplateProps {
   "round-invite": RoundInviteEmailProps;
   "teammate-invite": TeammateInviteEmailProps;
   "coach-features": CoachFeaturesEmailProps;
+  "school-setup-prep-drills": SchoolSetupPrepDrillsEmailProps;
   digest: DigestEmailProps;
 }
 
@@ -102,6 +108,17 @@ const coachFeatures: EmailTemplate<"coach-features"> = {
   sampleProps: CoachFeaturesEmail.PreviewProps,
 };
 
+const schoolSetupPrepDrills: EmailTemplate<"school-setup-prep-drills"> = {
+  id: "school-setup-prep-drills",
+  name: "School setup + prep drills",
+  description:
+    "Walks a coach or school admin through claiming a school page and starting Practice Drills from a flowed round.",
+  sentFrom: null,
+  subject: schoolSetupPrepDrillsSubject,
+  element: (props) => <SchoolSetupPrepDrillsEmail {...props} />,
+  sampleProps: SchoolSetupPrepDrillsEmail.PreviewProps,
+};
+
 const digest: EmailTemplate<"digest"> = {
   id: "digest",
   name: "Monthly digest",
@@ -120,6 +137,7 @@ export const EMAIL_TEMPLATES = [
   roundInvite,
   teammateInvite,
   coachFeatures,
+  schoolSetupPrepDrills,
   digest,
 ] as const;
 
@@ -130,6 +148,7 @@ export const EMAIL_TEMPLATES_BY_ID: { [Id in EmailTemplateId]: EmailTemplate<Id>
   "round-invite": roundInvite,
   "teammate-invite": teammateInvite,
   "coach-features": coachFeatures,
+  "school-setup-prep-drills": schoolSetupPrepDrills,
   digest,
 };
 

@@ -10,6 +10,7 @@ import { customSubject } from "../src/templates/CustomEmail";
 import { digestSubject } from "../src/templates/DigestEmail";
 import { fileInviteSubject } from "../src/templates/FileInviteEmail";
 import { roundInviteLabel, roundInviteSubject } from "../src/templates/RoundInviteEmail";
+import { schoolSetupPrepDrillsSubject } from "../src/templates/SchoolSetupPrepDrillsEmail";
 import { welcomeSubject } from "../src/templates/WelcomeEmail";
 
 describe("template registry", () => {
@@ -41,6 +42,7 @@ describe("template registry", () => {
     ["hasOwnProperty", false],
     ["digest", true],
     ["coach-features", true],
+    ["school-setup-prep-drills", true],
     ["welcome-digest", true],
   ])("isEmailTemplateId(%j) is %s", (value, expected) => {
     expect(isEmailTemplateId(value)).toBe(expected);
@@ -51,6 +53,13 @@ describe("subjects", () => {
   it("welcome ignores its props", () => {
     expect(welcomeSubject()).toBe("Welcome to Debate AI");
     expect(welcomeSubject({ baseUrl: "https://x.test" })).toBe("Welcome to Debate AI");
+  });
+
+  it("school setup subject ignores name and school", () => {
+    expect(schoolSetupPrepDrillsSubject()).toBe("Set up your school on Debate AI and start prep drills");
+    expect(
+      schoolSetupPrepDrillsSubject({ name: "Jordan", schoolName: "Lincoln", baseUrl: "https://x.test" }),
+    ).toBe("Set up your school on Debate AI and start prep drills");
   });
 
   it("digest omits the period when none or empty is given", () => {
