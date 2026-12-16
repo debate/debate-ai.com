@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
 import { DIGEST_CRON } from "../digest/schedule";
 import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
 
+/** Keep in step with `SENTRY_DAILY_REPORT_CRON` in lib/sentry/daily-report.ts. */
+const SENTRY_DAILY_REPORT_CRON = "0 14 * * *";
+
 const configPath = fileURLToPath(new URL("../../cloudflare.config.ts", import.meta.url));
 const config = readFileSync(configPath, "utf8");
 
@@ -30,5 +33,10 @@ describe("cloudflare.config.ts", () => {
     expect(config).not.toContain('case "production"');
     expect(config).toContain(`schedule: "${YOUTUBE_SCAN_CRON}"`);
     expect(config).toContain(`schedule: "${DIGEST_CRON}"`);
+    expect(config).toContain(`schedule: "${SENTRY_DAILY_REPORT_CRON}"`);
+  });
+
+  it("binds CF_VERSION_METADATA for Sentry release tagging", () => {
+    expect(config).toContain("CF_VERSION_METADATA: bindings.versionMetadata()");
   });
 });
