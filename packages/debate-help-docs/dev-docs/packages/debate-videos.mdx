@@ -267,8 +267,9 @@ right-side name+description tooltips. Destinations map to colored
 Debate / `IconFlowFlower` pattern as the dock); Forums and Topics keep Lucide.
 Vertical gaps stay tight (`gap-1`) while squircles sit at `size-14` with
 `text-base` short labels (count badge `text-sm`); the rail is `96px` wide.
-Tooltips use `text-base` / `text-sm`. Hover applies a stronger fisheye
-transform (`ui/layout/sidebar-rail-fisheye.ts`, `1.42` / `1.22` / `1.08`)
+Tooltips use `text-base` / `text-sm`. Hover applies the same continuous
+fisheye as the app dock (`ui/layout/sidebar-rail-fisheye.ts`: pointer-Y
+distance falloff, 1.5× peak / 1.6× cap, fixed hit box + visual `scale`)
 on the squircle; the active left-edge pill stays outside the scale. The
 expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
 On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
