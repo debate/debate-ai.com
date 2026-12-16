@@ -5,11 +5,11 @@
  * homepage (`/`) only.
  *
  * Logo, desktop Research / Learn / Debate megas (title + description links +
- * optional Apps column), About, Log in, and a mobile drawer with category →
- * panel drill-in. Tokens follow the app theme (`background`, `foreground`,
- * `muted-foreground`, `border`, `primary`, `accent`) so light and dark modes
- * stay readable. Destinations come from {@link ./homepage-nav} (Research /
- * Learn / Debate + Apps).
+ * optional Apps column), About, Log in (guests only), and a mobile drawer with
+ * category → panel drill-in. Tokens follow the app theme (`background`,
+ * `foreground`, `muted-foreground`, `border`, `primary`, `accent`) so light and
+ * dark modes stay readable. Destinations come from {@link ./homepage-nav}
+ * (Research / Learn / Debate + Apps).
  *
  * Mounted from the features page; returns null on every route except `/` so
  * `/practice/features` and the rest of the app keep their existing chrome.
@@ -32,6 +32,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Menu, X } from "lucide-react"
 
 import { DebateAiLogo } from "@debate-ai/icons/brand"
 import { APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site"
+import { useSession } from "../../../lib/hooks/useSession"
 import { cn } from "../../../ui/lib/utils"
 import { Button } from "../../../ui/primitives/button"
 import { LoginDialog } from "../auth/LoginDialog"
@@ -266,10 +267,12 @@ function MobileDrawer({
   open,
   onOpenChange,
   onLogin,
+  showLogin,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onLogin: () => void
+  showLogin: boolean
 }) {
   const [mobileCategoryId, setMobileCategoryId] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -381,20 +384,22 @@ function MobileDrawer({
             </div>
           )}
 
-          <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              data-testid="homepage-mobile-login"
-              onClick={() => {
-                onLogin()
-                close()
-              }}
-            >
-              Log in
-            </Button>
-          </div>
+          {showLogin ? (
+            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                data-testid="homepage-mobile-login"
+                onClick={() => {
+                  onLogin()
+                  close()
+                }}
+              >
+                Log in
+              </Button>
+            </div>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -406,6 +411,7 @@ function MobileDrawer({
  */
 export function HomepageHeader() {
   const pathname = usePathname()
+  const { isAuthenticated } = useSession()
   const [openId, setOpenId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -413,6 +419,7 @@ export function HomepageHeader() {
   const labelId = useId()
 
   const isHomepage = pathname === "/" || pathname === ""
+  const showLogin = !isAuthenticated
 
   useEffect(() => {
     if (!openId) return
@@ -467,16 +474,18 @@ export function HomepageHeader() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="hidden sm:inline-flex"
-              data-testid="homepage-header-login"
-              onClick={() => setLoginOpen(true)}
-            >
-              Log in
-            </Button>
+            {showLogin ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="hidden sm:inline-flex"
+                data-testid="homepage-header-login"
+                onClick={() => setLoginOpen(true)}
+              >
+                Log in
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -496,8 +505,9 @@ export function HomepageHeader() {
         open={mobileOpen}
         onOpenChange={setMobileOpen}
         onLogin={() => setLoginOpen(true)}
+        showLogin={showLogin}
       />
-      <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
+      {showLogin ? <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} /> : null}
     </>
   )
 }
