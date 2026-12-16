@@ -266,8 +266,8 @@ right-side name+description tooltips. Destinations map to colored
 `IconRoundsYoutube`, QwkSearch / `IconDoc`, Shared / `IconCollectiveMind`,
 Debate / `IconFlowFlower` pattern as the dock); Forums and Topics keep Lucide.
 Vertical gaps stay tight (`gap-1`, `size-10`) so more icons fit before scroll.
-Short labels / tooltip type are a step larger than the dense 8px pass
-(`text-[10px]` labels, `text-sm` / `text-xs` tooltips). Hover applies a
+Short labels use the shared sidebar `text-xs` scale (count badge
+`text-[10px]`); tooltips stay `text-sm` / `text-xs`. Hover applies a
 fisheye transform (`ui/layout/sidebar-rail-fisheye.ts`) on the squircle;
 the active left-edge pill stays outside the scale. The expanded tree still
 draws Lucide-only rows via `sidebar-tool-sections`.
