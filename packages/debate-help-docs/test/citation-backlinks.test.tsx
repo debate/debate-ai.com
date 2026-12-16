@@ -276,6 +276,21 @@ describe("the data each References entry carries for the panel", () => {
     expect(code).toContain('"data-reference-surname": "Dean"')
     expect(code).toContain('"data-reference-year": "1994"')
   })
+
+  it("compiles journal-mdx sources as the journal collection", () => {
+    // Disk sources live in journal-mdx/{paper}/; collections stay journal/{paper}/.
+    const root = mkdtempSync(path.join(tmpdir(), "backlinks-"))
+    dirs.push(root)
+    const dir = path.join(root, "journal-mdx", "paper-one")
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, "references.mdx"), REFERENCES)
+    writeFileSync(path.join(dir, "01-a.mdx"), page("1. Alpha", "Dean (1994)."))
+    const collection = { dir: "journal/paper-one/", references: "references.mdx" } satisfies CitationCollection
+    const ids = find(processed(dir, collection, "01-a.mdx"), (n) => n.name === "CitationCard").map((n) => attr(n, "id"))
+    expect(ids).toContain(citationAnchorId(DEAN, 1))
+    const items = find(processed(dir, collection, "references.mdx"), (n) => n.tagName === "li")
+    expect(items[0]?.properties).toMatchObject({ id: DEAN, dataReferenceSurname: "Dean" })
+  })
 })
 
 describe("the button's place in a References entry", () => {

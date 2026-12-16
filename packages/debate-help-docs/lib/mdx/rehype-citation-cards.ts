@@ -247,27 +247,46 @@ function addAnchors(tree: HastNode, entries: ReferenceEntry[], href: string, bac
   });
 }
 
-/** The collection a file belongs to, and the absolute path of its References page. */
+/**
+ * Collections are keyed as `journal/{paper}/` — the content-relative path
+ * production compile uses. Full sources live in `journal-mdx/{paper}/` so they
+ * stay out of the Worker bundle (`content/docs/journal/` is frontmatter stubs).
+ * Matching has to see those disk paths as the same collection, or a compile of
+ * the source files attaches no citation cards and no reference-panel data.
+ */
+function logicalJournalPath(filePath: string): string {
+  return filePath.replace(/\\/g, '/').replace(/(^|\/)journal-mdx\//g, '$1journal/');
+}
+
+/** The collection a file belongs to, and the path of its References page. */
 function resolveCollection(
   filePath: string,
   collections: CitationCollection[],
 ): { collection: CitationCollection; referencesFile: string } | undefined {
   const normalized = filePath.replace(/\\/g, '/');
+  const logical = logicalJournalPath(normalized);
   for (const collection of collections) {
     const dir = collection.dir.replace(/\/?$/, '/');
-    if (normalized === dir.slice(0, -1) || normalized.startsWith(dir) || normalized.includes(`/${dir}`)) {
-      const at = normalized.indexOf(`/${dir}`);
-      const root =
-        at >= 0
-          ? normalized.slice(0, at + 1 + dir.length)
-          : normalized.startsWith(dir)
-            ? dir
-            : `${dir}`;
-      return {
-        collection,
-        referencesFile: path.posix.join(root.replace(/\/?$/, ''), collection.references),
-      };
+    if (!(logical === dir.slice(0, -1) || logical.startsWith(dir) || logical.includes(`/${dir}`))) {
+      continue;
     }
+    // Read the on-disk tree when the file itself lives under journal-mdx/.
+    // Splice that folder out of the original path so an earlier `journal/`
+    // segment in the absolute path is left alone.
+    const paper = dir.replace(/^journal\//, '').replace(/\/$/, '');
+    const marker = `journal-mdx/${paper}/`;
+    const diskAt = normalized.indexOf(marker);
+    if (diskAt >= 0) {
+      const root = normalized.slice(0, diskAt + marker.length - 1);
+      return { collection, referencesFile: path.posix.join(root, collection.references) };
+    }
+    const at = logical.indexOf(`/${dir}`);
+    const root =
+      at >= 0 ? logical.slice(0, at + 1 + dir.length) : logical.startsWith(dir) ? dir : `${dir}`;
+    return {
+      collection,
+      referencesFile: path.posix.join(root.replace(/\/?$/, ''), collection.references),
+    };
   }
   return undefined;
 }
