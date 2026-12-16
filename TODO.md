@@ -2,20 +2,21 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3045 merged. This run: "Outline the linked judge award on the debater's page".
+PRs #3034–#3045 merged. This run: "Outline the linked judge award on the debater's page" (PR #3047).
 
 ## In Progress
 
-- [ ] **Outline the linked judge award on the debater's page** (branch `claude/gifted-babbage-uk5zcn`, started 2026-12-16)
+- [ ] **Outline the linked judge award on the debater's page** — PR #3047 (branch `claude/gifted-babbage-uk5zcn`,
+      started 2026-12-16). Awaiting review/merge; move to Completed once merged.
   - Goal: Settings → Saved data → Manage opens a judge award on its debater's page *at that award*, not just the page.
   - Acceptance: Manage links `judgeAwards` rows to `/coaching/leaderboard/<debaterId>?award=<awardId>`
     (`buildJudgeAwardOpenHref`); `JudgeAwardsSection` outlines the named award, marks it `aria-current` and scrolls
     to it once; an award id not on this device shows a note; a blank/unusable award id falls back to the plain page.
-    Vitest covers the builder, the section and the Manage link; typecheck/coverage/build run; both docs updated.
-  - [ ] `buildJudgeAwardOpenHref` + `JUDGE_AWARD_LINK_PARAM` in `debate-contributor-progress` `lib/judge-awards.ts`
-  - [ ] `JudgeAwardsSection` / `ContributorProfilePanel` take `linkedAwardId`; the app wrapper reads `?award=`
-  - [ ] Manage's `judgeAwards` link carries the award id
-  - [ ] Tests, docs, verification
+  - [x] `buildJudgeAwardOpenHref` + `JUDGE_AWARD_LINK_PARAM` in `debate-contributor-progress` `lib/judge-awards.ts`
+  - [x] `JudgeAwardsSection` / `ContributorProfilePanel` take `linkedAwardId`; the app wrapper reads `?award=`
+  - [x] Manage's `judgeAwards` link carries the award id
+  - [x] Tests (+8) and both docs. `bun run typecheck` passed; coverage passed 32,519 tests; the 12 failing suites and
+        the red `bun run build` are only master's `@ai-sdk/google` lockfile break (follow-up below)
 
 ## Completed
 
