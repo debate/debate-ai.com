@@ -205,7 +205,10 @@ Simulator · <round>`), a Vulnerability Reports round `Round <round> · <n> argu
 <m> unanswered · most exposed: <argument>` (title version 11; before it, every report
 was `Vulnerability Reports · <round>`), a Contributor Flows record `<contributor> ·
 Round <round> · Side <side> · <n> arguments` (title version 12; before it, every
-record was `Contributor Flows · <contributor>`), a contributor award
+record was `Contributor Flows · <contributor>`), a Coach Workspace History snapshot
+`Round <round> · <side> · Replaced <UTC day> · <n> prompts · with AI feedback`
+(title version 13; before it, every snapshot was `Coach Workspace History · <id>`),
+a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

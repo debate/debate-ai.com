@@ -368,6 +368,33 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("roundContributorFlows", { ...record, roundId: "" }, "alice")).toBe("Tool · alice");
   });
 
+  it("titles a Coach Workspace History snapshot by its round, side, replaced day, prompt count and AI feedback", () => {
+    const prompt = (text: string) => ({ kind: "extension", prompt: text });
+    const record = {
+      id: "r-12-AFF-v1-0",
+      roundId: "r-12",
+      sideKey: "AFF",
+      prompts: [prompt("Extend Econ"), prompt("Weigh scope")],
+      aiFeedback: "Collapse earlier.",
+      createdAt: Date.UTC(2026, 11, 14),
+      replacedAt: Date.UTC(2026, 11, 15, 23, 30),
+    };
+    expect(title("coachingSessionHistory", record, "r-12-AFF-v1-0")).toBe("Round r-12 · AFF · Replaced 2026-12-15 · 2 prompts · with AI feedback");
+    expect(title("coachingSessionHistory", { ...record, prompts: [prompt("Extend Econ")], aiFeedback: " " })).toBe("Round r-12 · AFF · Replaced 2026-12-15 · 1 prompt");
+    expect(title("coachingSessionHistory", { ...record, prompts: [], aiFeedback: undefined })).toBe("Round r-12 · AFF · Replaced 2026-12-15 · 0 prompts");
+    // A non-list `prompts`, blank side and unreadable `replacedAt` are left out.
+    for (const prompts of [undefined, null, "x", { 0: prompt("Extend") }]) {
+      expect(title("coachingSessionHistory", { ...record, prompts })).toBe("Round r-12 · AFF · Replaced 2026-12-15 · with AI feedback");
+    }
+    for (const replacedAt of [undefined, "2026-12-15", Number.NaN, 9e15]) {
+      expect(title("coachingSessionHistory", { ...record, replacedAt, sideKey: " " })).toBe("Round r-12 · 2 prompts · with AI feedback");
+    }
+    // Two versions of one session replaced on different days no longer read alike.
+    expect(title("coachingSessionHistory", { ...record, replacedAt: Date.UTC(2026, 11, 16) })).not.toBe(title("coachingSessionHistory", record));
+    // Without a round id the generic fallback (label and id) takes over.
+    expect(title("coachingSessionHistory", { ...record, roundId: "" }, "r-12-AFF-v1-0")).toBe("Tool · r-12-AFF-v1-0");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
