@@ -98,6 +98,31 @@ describe("email templates", () => {
     expect(email.html).toContain("/research?section=routing");
   });
 
+  it("walks through school claim and Practice Drills with optional name and school", async () => {
+    const email = await renderEmail("school-setup-prep-drills", {
+      name: "Jordan Lee",
+      schoolName: "Lincoln High Debate",
+      baseUrl: "https://staging.example.com",
+    });
+    expect(email.subject).toBe("Set up your school on Debate AI and start prep drills");
+    expect(email.text).toContain("Jordan, set up your school and start drilling");
+    expect(email.text).toContain("Lincoln High Debate");
+    expect(email.text).toContain("Set up your school account");
+    expect(email.text).toContain("Get started with prep drills");
+    expect(email.html).toContain('href="https://staging.example.com/settings?category=my-school"');
+    expect(email.html).toContain('href="https://staging.example.com/practice/debates?section=drills"');
+    expect(email.html).toContain("/docs/features/team-collaboration#school-pages");
+    expect(email.html).toContain("/docs/features/tournaments-debaters#drill-sets");
+  });
+
+  it("uses a generic school-setup greeting when no name is given", async () => {
+    const email = await renderEmail("school-setup-prep-drills", {});
+    expect(email.text).toContain("Set up your school and start drilling");
+    expect(email.text).not.toContain("Jordan");
+    expect(email.text).not.toContain("Lincoln High Debate");
+    expect(email.text).toContain("for the squad.");
+  });
+
   it("renders the digest with only the formats that have items, linked to the sender's origin", async () => {
     const email = await renderEmail("digest", {
       baseUrl: "https://staging.example.com",
