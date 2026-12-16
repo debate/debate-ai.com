@@ -12,6 +12,7 @@ import {
 import { isDocsPath } from "../../../lib/layout/frame-navigation"
 import { CategoryDock } from "../CategoryDock"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
+import { TeamworkSidebarNav } from "./TeamworkSidebarNav"
 
 /**
  * Where the help docs (`debate-help-docs`' docs layout) portal their page
@@ -34,10 +35,14 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   Cites (`/research/cards`) they stack above the library tree so the
  *   original sidebar stays mounted while the document panels show. The dock
  *   above stays as the way back to every other destination.
+ * - **The Teamwork section list** on `/research` while the icon rail is up
+ *   (`teamworkNav`): Discord-style groups for Team & Research, Round Prep,
+ *   Coaching, and Progress & Rewards, replacing the library tree. Expanding
+ *   the rail swaps this back for the full tree.
  * - **The library tree** — Videos (Lectures is one of its rows) and the tool
- *   sections — on every route but the editor docs rail. The site links that
- *   used to sit under it as a footer row are a submenu of the account menu
- *   now (`nav-user.tsx`).
+ *   sections — on every route but the editor docs rail and the Teamwork
+ *   secondary column. The site links that used to sit under it as a footer
+ *   row are a submenu of the account menu now (`nav-user.tsx`).
  * - **The help docs' page tree** on `/docs` ({@link DOCS_SIDEBAR_SLOT_ID}),
  *   at the bottom of the column, below the tool sections' Debates
  *   category. Off /docs the tree ends in a collapsed "Learning" section listing
@@ -46,19 +51,25 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  */
 export function AppSidebar({
   docsPanels: allowDocsPanels = true,
+  teamworkNav = false,
   onCollapseToRail,
 }: {
   /** False swaps the docs panels for the tree, as the editor's expanded rail does. */
   docsPanels?: boolean
+  /**
+   * True on the Teamwork hub while the icon rail is showing: swap the library
+   * tree for the Teamwork section list (`TeamworkSidebarNav`).
+   */
+  teamworkNav?: boolean
   /** Present to show the button that collapses the column back into the icon rail. */
   onCollapseToRail?: () => void
 } = {}) {
   const pathname = usePathname()
   const docsPanels = allowDocsPanels && showsReasonDocsPanels(pathname)
   const cardsWorkspace = isCardsWorkspacePath(pathname)
-  // Shared Cites keeps the tool tree under the docs panels; editor routes
-  // still swap the tree out so documents own the column.
-  const showLibraryTree = !docsPanels || cardsWorkspace
+  // Shared Cites keeps the tool tree under the docs panels; editor routes and
+  // the Teamwork secondary column still swap the tree out.
+  const showLibraryTree = (!docsPanels || cardsWorkspace) && !teamworkNav
 
   return (
     <>
@@ -81,6 +92,11 @@ export function AppSidebar({
             className={cardsWorkspace ? "shrink-0" : "min-h-0 flex-1"}
             fill={!cardsWorkspace}
           />
+        </ChromeErrorBoundary>
+      )}
+      {teamworkNav && (
+        <ChromeErrorBoundary label="TeamworkSidebarNav">
+          <TeamworkSidebarNav />
         </ChromeErrorBoundary>
       )}
       {showLibraryTree && (

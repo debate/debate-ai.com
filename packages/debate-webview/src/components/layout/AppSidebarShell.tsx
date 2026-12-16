@@ -15,6 +15,7 @@ import { isCardsWorkspacePath, showsReasonDocsPanels } from "@debate-ai/reason-d
 import { isEditorPathname } from "@debate-ai/reason-docs/lib/reason-docs/route-selection"
 import { managesOwnDockClearance } from "../../lib/layout/dock-clearance"
 import { isGenericToolSidebarRoute, ownsItsLayout } from "../../lib/sidebar-routes"
+import { isTeamworkHubPath } from "../../lib/teamwork-hub-path"
 import { AppSidebar } from "./app-sidebar/app-sidebar"
 import { SidebarAccount } from "./app-sidebar/sidebar-account"
 
@@ -50,9 +51,10 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  *
  * By default the chrome is the half-collapsed icon rail (`SidebarIconRail`):
  * Debate, Research, and Learn apps as labelled squares (Forums, Lectures, AI
- * Journal, Docs in the Learn stack). On editor and `/docs` routes the wide
- * column beside the rail still carries document / fdocs panels. Expanding the
- * rail swaps it for the full tree for the rest of the session (`sidebar-rail`);
+ * Journal, Docs in the Learn stack). On editor, `/docs`, Shared Cites, and the
+ * Teamwork hub (`/research`) the wide column beside the rail still carries
+ * document / fdocs panels or the Teamwork section list. Expanding the rail
+ * swaps it for the full tree for the rest of the session (`sidebar-rail`);
  * collapsing back is the "Collapse to icons" control. The fully-hidden choice
  * (Ctrl/Cmd+B) is still app-wide and persisted (`sidebar-collapse`).
  *
@@ -81,24 +83,25 @@ export function AppSidebarShell({
 
   const ownLayout = ownsItsLayout(pathname)
   const cardsWorkspace = isCardsWorkspacePath(pathname)
+  const teamworkHub = isTeamworkHubPath(pathname)
   const editorOpen = isEditorPathname(pathname)
   // `/settings` fills the viewport and scrolls inside its pane — don't force
   // a second min-h-screen on the content column that can outgrow the shell.
   const settingsViewport = managesOwnDockClearance(pathname)
   const railExpanded = useSidebarRailExpanded()
   const columnHidden = useSidebarCollapsed()
-  // Editor / docs / Shared Cites keep a secondary wide column beside the rail
-  // (document panels or fdocs). Everywhere else the rail stands alone until
-  // the reader expands it into the full tree.
-  const secondaryColumn = editorOpen || always || cardsWorkspace
+  // Editor / docs / Shared Cites / Teamwork keep a secondary wide column beside
+  // the rail (document panels, fdocs, or the Teamwork section list). Everywhere
+  // else the rail stands alone until the reader expands it into the full tree.
+  const secondaryColumn = editorOpen || always || cardsWorkspace || teamworkHub
   const showRail = !railExpanded
   const hideGenericColumn = showRail && (ownLayout || !secondaryColumn)
 
   useEffect(() => {
-    // Docs chrome (`always`) and the Research Workspace both need the column
-    // open: their navigation lives only in this sidebar on desktop.
-    if (cardsWorkspace || always) setSidebarCollapsed(false)
-  }, [cardsWorkspace, always])
+    // Docs chrome (`always`), Shared Cites, and Teamwork need the column open:
+    // their navigation lives only in this sidebar on desktop.
+    if (cardsWorkspace || always || teamworkHub) setSidebarCollapsed(false)
+  }, [cardsWorkspace, always, teamworkHub])
 
   if (!always && !ownLayout && !isGenericToolSidebarRoute(pathname) && !showsReasonDocsPanels(pathname)) {
     return <>{children}</>
@@ -138,6 +141,9 @@ export function AppSidebarShell({
       sidebar={
         <AppSidebar
           docsPanels={!(editorOpen && railExpanded)}
+          // Teamwork's section list is the secondary column while the rail is
+          // up; expanding the rail swaps it for the full library tree.
+          teamworkNav={teamworkHub && showRail}
           onCollapseToRail={railExpanded ? () => setSidebarRailExpanded(false) : undefined}
         />
       }

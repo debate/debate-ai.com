@@ -1,0 +1,53 @@
+/** @vitest-environment jsdom */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+const nav = vi.hoisted(() => ({ section: null as string | null }))
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/research",
+  useSearchParams: () => new URLSearchParams(nav.section ? `section=${nav.section}` : ""),
+}))
+
+import { TeamworkSidebarNav } from "../../../src/components/layout/app-sidebar/TeamworkSidebarNav"
+import { TEAMWORK_SIDEBAR_SECTIONS } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections"
+import { cleanup, installDomShims, mount } from "../../helpers/dom"
+
+beforeAll(installDomShims)
+beforeEach(() => {
+  nav.section = null
+})
+afterEach(cleanup)
+
+describe("TeamworkSidebarNav", () => {
+  it("renders every Teamwork section under its group heading", () => {
+    mount(<TeamworkSidebarNav />)
+    const navEl = document.querySelector("[data-teamwork-sidebar]")
+    expect(navEl?.getAttribute("aria-label")).toBe("Teamwork sections")
+    expect(document.querySelectorAll("[data-teamwork-group]")).toHaveLength(4)
+    expect(document.querySelector('[data-teamwork-group="Team & Research"]')).not.toBeNull()
+    expect(document.querySelector('[data-teamwork-group="Round Prep"]')).not.toBeNull()
+    expect(document.querySelector('[data-teamwork-group="Coaching"]')).not.toBeNull()
+    expect(document.querySelector('[data-teamwork-group="Progress & Rewards"]')).not.toBeNull()
+    for (const section of TEAMWORK_SIDEBAR_SECTIONS) {
+      const link = document.querySelector<HTMLAnchorElement>(`[data-teamwork-section="${section.id}"]`)
+      expect(link, section.id).not.toBeNull()
+      expect(link!.getAttribute("href")).toBe(section.href)
+      expect(link!.textContent).toContain(section.label)
+    }
+  })
+
+  it("marks the active section from ?section=", () => {
+    nav.section = "judges"
+    mount(<TeamworkSidebarNav />)
+    const active = document.querySelector('[data-teamwork-section="judges"]')
+    expect(active?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="sprint"]')?.getAttribute("aria-current")).toBeNull()
+  })
+
+  it("defaults the active row to the first section when the URL names none", () => {
+    mount(<TeamworkSidebarNav />)
+    expect(document.querySelector('[data-teamwork-section="sprint"]')?.getAttribute("aria-current")).toBe(
+      "page",
+    )
+  })
+})
