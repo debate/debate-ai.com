@@ -135,7 +135,7 @@ const RAIL_APP_META: Readonly<
     description: "Round videos from every format in one listing.",
   },
   "/debate": {
-    shortTitle: "Live",
+    shortTitle: "Round",
     description: "Live flow workspace for in-round flowing and FIAT.",
   },
   "/practice/debates": {
