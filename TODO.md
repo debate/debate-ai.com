@@ -16,7 +16,8 @@ PRs #3034–#3054 merged. This run: "Title Favorite References" (title version 1
   - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
   - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 533 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [ ] Typecheck, coverage and build dry-run
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2540 files, 32,661 tests); `bun run build`
+        passed. Fresh install (no committed `bun.lock`), so the `@ai-sdk/google` break below did not reproduce.
 
 ## Completed
 
