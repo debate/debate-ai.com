@@ -34,19 +34,53 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
   const userId = await getUserIdOrUnavailable()
   await ensureDocumentColumns(db)
 
-  // Every row's content, so a slow D1 would otherwise hold this for as long
-  // as the read takes; past the budget it answers `503 busy` instead.
-  const rows = await withD1Retry(
+  // Metadata only — never `content`. The signed-out set is every row with
+  // `user_id` null, and selecting those bodies exceeded D1's 50 MB response
+  // limit (`GET /api/doc/documents` 500 on d-ebate-app). Opening a file loads
+  // its body from `GET /api/doc/documents/[id]`. Rows are marked `indexOnly`
+  // so a client does not treat empty `content` as a loaded file and save
+  // over it. A slow D1 still answers `503 busy` past the budget below.
+  const rows: Array<{
+    id: number
+    title: string
+    format: string
+    userId: string | null
+    parentId: number | null
+    isFolder: boolean
+    previousSlug: string | null
+    author: string | null
+    quoteCount: number | null
+    blockCount: number | null
+    pageCount: number | null
+    charCount: number | null
+    createdAt: Date | string | number
+    updatedAt: Date | string | number
+  }> = await withD1Retry(
     () =>
       db
-        .select()
+        .select({
+          id: documents.id,
+          title: documents.title,
+          format: documents.format,
+          userId: documents.userId,
+          parentId: documents.parentId,
+          isFolder: documents.isFolder,
+          previousSlug: documents.previousSlug,
+          author: documents.author,
+          quoteCount: documents.quoteCount,
+          blockCount: documents.blockCount,
+          pageCount: documents.pageCount,
+          charCount: documents.charCount,
+          createdAt: documents.createdAt,
+          updatedAt: documents.updatedAt,
+        })
         .from(documents)
         .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
         .orderBy(desc(documents.updatedAt)),
     { label: "my files list", attempts: 2, timeoutMs: 10_000, deadlineMs: 12_000 },
   )
 
-  return NextResponse.json(rows)
+  return NextResponse.json(rows.map((row) => ({ ...row, content: "", indexOnly: true as const })))
 })
 
 export async function POST(req: NextRequest) {
