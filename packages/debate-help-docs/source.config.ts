@@ -95,6 +95,36 @@ export default defineConfig({
     // processed Markdown (llms.txt, Copy Markdown) keeps citations as plain text.
     // Sentence numbering is last, so a citation card is one piece to it.
     rehypePlugins: (defaults) => [rehypeKatex, ...defaults, rehypeCitationCards, rehypeSentences],
+    // Docs code fences are almost all bash/ts/json. Limiting langs keeps the
+    // Vite graph smaller; the Worker still drops leftover Shiki grammar chunks
+    // (apps/debate-web/vite.config.ts serverDropsShikiLangChunks).
+    rehypeCodeOptions: {
+      langs: [
+        'bash',
+        'sh',
+        'ts',
+        'tsx',
+        'js',
+        'jsx',
+        'typescript',
+        'javascript',
+        'json',
+        'jsonc',
+        'md',
+        'mdx',
+        'css',
+        'html',
+        'python',
+        'sql',
+        'yaml',
+        'yml',
+        'toml',
+        'diff',
+        'text',
+        'plaintext',
+      ],
+      fallbackLanguage: 'plaintext',
+    },
     remarkImageOptions: {
       onError: 'ignore',
     },

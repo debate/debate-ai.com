@@ -5,8 +5,16 @@
  * suggest-edit mode. The reason-editor surface lives in
  * `suggest-edits-editor.tsx` and is loaded only after edit mode is entered,
  * so the toolbar / Marks control stay free of that bundle.
+ *
+ * The server never renders the editor (edit mode starts false; users enter it
+ * with a click), so the server build swaps the loader for a stub. Same pattern
+ * as `ResearchAgentEmbed`: `import.meta.env.SSR` is a literal `true` there,
+ * which drops the `import()` of `suggest-edits-editor` (and with it
+ * react-reason-editor + html-to-docx, ~4.5 MiB) from the Worker. With
+ * `no_bundle`, every SSR `.js` counts against Cloudflare's 63.9 MiB upload
+ * cap whether a request ever imports it.
  */
-import { lazy, Suspense, type ReactNode } from "react"
+import { lazy, Suspense, type ReactElement, type ReactNode } from "react"
 import { FilePenLine, Loader2 } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { buttonVariants } from "../ui/button"
@@ -22,10 +30,21 @@ export {
 /** Where suggestions are posted. */
 export const DOCS_EDIT_SUGGESTIONS_ENDPOINT = "/api/docs-edit-suggestions"
 
-const SuggestEditsEditor = lazy(async () => {
+const loadSuggestEditsEditor = async () => {
   const mod = await import("./suggest-edits-editor")
   return { default: mod.SuggestEditsEditor }
+}
+
+/** Empty shell so the SSR graph never pulls react-reason-editor into the Worker. */
+const stubSuggestEditsEditor = async () => ({
+  default: function SuggestEditsEditorStub(): ReactElement {
+    return <></>
+  },
 })
+
+const SuggestEditsEditor = lazy(
+  import.meta.env.SSR ? stubSuggestEditsEditor : loadSuggestEditsEditor,
+)
 
 /** Button that enters or leaves suggest-edit mode (Marks sidebar row or toolbar). */
 export function SuggestEditsControl({

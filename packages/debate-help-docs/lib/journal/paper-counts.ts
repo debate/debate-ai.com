@@ -22,7 +22,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pageStats } from '../fumadocs/page-stats';
 
-export const JOURNAL_CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'docs', 'journal');
+/** Full paper MDX for counts (stubs under content/docs/journal are frontmatter only). */
+export const JOURNAL_CONTENT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'journal-mdx');
 
 const REFERENCES_FILE = 'references.mdx';
 const REFERENCE_ITEM = /^\d+\. /gm;
