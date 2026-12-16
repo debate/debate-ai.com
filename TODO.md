@@ -2,11 +2,11 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (title version 10).
+PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (PR #3048, title version 10).
 
 ## In Progress
 
-- [ ] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** — PR pending (branch
+- [ ] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** — PR #3048 (branch
       `claude/gifted-babbage-dz1bz6`, started 2026-12-16). Move to Completed once merged.
   - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `practiceRounds` record by what the round
     was, not `Practice Round Simulator · <roundId>`.
@@ -17,7 +17,8 @@ PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (tit
   - [x] Builder + `practiceRoundOutcome` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
   - [x] Vitest case in `saved-tool-record-items.test.ts` (63 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [ ] Full typecheck / coverage / build results recorded in the PR
+  - [x] `bun run typecheck` passed; coverage 32,519 passed — the 12 failing suites and red build are only the
+        `@ai-sdk/google` follow-up below (the 1 `storage-key-coverage` failure was local submodules only)
 
 ## Completed
 
