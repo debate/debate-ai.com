@@ -2,11 +2,20 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3045 merged. Last run: "Open a Debate Versus AI round from Manage on its panel" (PR #3045).
+PRs #3034–#3045 merged. This run: "Outline the linked judge award on the debater's page".
 
 ## In Progress
 
-_Nothing in progress — the Debate Versus AI deep link merged as PR #3045._
+- [ ] **Outline the linked judge award on the debater's page** (branch `claude/gifted-babbage-uk5zcn`, started 2026-12-16)
+  - Goal: Settings → Saved data → Manage opens a judge award on its debater's page *at that award*, not just the page.
+  - Acceptance: Manage links `judgeAwards` rows to `/coaching/leaderboard/<debaterId>?award=<awardId>`
+    (`buildJudgeAwardOpenHref`); `JudgeAwardsSection` outlines the named award, marks it `aria-current` and scrolls
+    to it once; an award id not on this device shows a note; a blank/unusable award id falls back to the plain page.
+    Vitest covers the builder, the section and the Manage link; typecheck/coverage/build run; both docs updated.
+  - [ ] `buildJudgeAwardOpenHref` + `JUDGE_AWARD_LINK_PARAM` in `debate-contributor-progress` `lib/judge-awards.ts`
+  - [ ] `JudgeAwardsSection` / `ContributorProfilePanel` take `linkedAwardId`; the app wrapper reads `?award=`
+  - [ ] Manage's `judgeAwards` link carries the award id
+  - [ ] Tests, docs, verification
 
 ## Completed
 
@@ -63,9 +72,6 @@ _Nothing in progress — the Debate Versus AI deep link merged as PR #3045._
   still falling back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
   References without a `title` (their `citation` is never read).
-- **Outline the linked judge award on the debater's page** — once PR #3034 lands, Manage opens
-  `/coaching/leaderboard/{debaterId}` for a judge award; an `?award=<id>` query that `JudgeAwardsSection` outlines
-  and scrolls to (like `?briefing=` on the Briefings tab) would point at the exact award.
 
 # Ideas for New Contributors
 

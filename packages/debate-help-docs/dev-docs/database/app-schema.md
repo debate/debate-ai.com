@@ -246,9 +246,14 @@ Workspace's Practice stage,
 `AiVersusRoundPanel` makes it the active round — the catalog's
 `/practice/versus-ai` runs the timed Practice vs AI round and doesn't mount that
 panel. A judge award (`judgeAwards`) opens its debater's
-leaderboard page, `/coaching/leaderboard/<debaterId>` (encoded; blank, over
-`PLAYLIST_ID_MAX` (100) characters or with control characters → the tool page),
-where the award is listed. A saved coaching style (`coachPersonaPreferences`, one
+leaderboard page at that award, `/coaching/leaderboard/<debaterId>?award=<id>`
+(`buildJudgeAwardOpenHref` in `debate-contributor-progress`; the debater id is
+encoded, and blank, over `PLAYLIST_ID_MAX` (100) characters or with control
+characters → the tool page). The award id is the record's `id`, else the row's
+client id, with the same checks; without one the link opens the debater's page
+alone. `JudgeAwardsSection` outlines that award, marks it `aria-current` and
+scrolls to it once, and an id that isn't among the debater's awards on this
+device gets a note. A saved coaching style (`coachPersonaPreferences`, one
 record per AI coach picker) opens Settings → Debate Account's Coaching styles
 block, `/settings?category=coaching-styles` (`COACHING_STYLES_SETTINGS_HREF`;
 the settings page's `coaching-styles` alias scrolls to that block), where every

@@ -560,13 +560,20 @@ describe("toolRecordItemHref", () => {
     expect(href("speechDocLinks", { title: "x" }, "314")).toBe("/tool");
   });
 
-  it("opens a judge award on its debater's leaderboard page", () => {
+  it("opens a judge award on its debater's leaderboard page at that award", () => {
     const award = { id: "ja-1", debaterId: "alice", judgeName: "Jane Doe", tournament: "Glenbrooks", kind: "best_speaker", awardedAt: 1 };
-    expect(href("judgeAwards", award, "ja-1")).toBe("/coaching/leaderboard/alice");
+    expect(href("judgeAwards", award, "ja-1")).toBe("/coaching/leaderboard/alice?award=ja-1");
     // Typed-in names are trimmed and encoded into the one path segment.
     expect(href("judgeAwards", { ...award, debaterId: "  Sam O'Neil / Jr?#x  " }, "ja-1")).toBe(
-      "/coaching/leaderboard/Sam%20O'Neil%20%2F%20Jr%3F%23x",
+      "/coaching/leaderboard/Sam%20O'Neil%20%2F%20Jr%3F%23x?award=ja-1",
     );
+    // The record's own id wins; the row's client id (the award id the store keys by) is the fallback.
+    expect(href("judgeAwards", { ...award, id: "ja 2&x" }, "ja-1")).toBe("/coaching/leaderboard/alice?award=ja%202%26x");
+    expect(href("judgeAwards", { ...award, id: undefined }, " ja-3 ")).toBe("/coaching/leaderboard/alice?award=ja-3");
+    // No usable award id still opens the debater's page.
+    expect(href("judgeAwards", { ...award, id: 7 }, " ")).toBe("/coaching/leaderboard/alice");
+    expect(href("judgeAwards", { ...award, id: "a\u0000b" }, "")).toBe("/coaching/leaderboard/alice");
+    expect(href("judgeAwards", { ...award, id: "x".repeat(PLAYLIST_ID_MAX + 1) }, "")).toBe("/coaching/leaderboard/alice");
     // The row's client id is the award id, never the debater, so it is not a fallback.
     expect(href("judgeAwards", { ...award, debaterId: undefined }, "alice")).toBe("/tool");
     expect(href("judgeAwards", { ...award, debaterId: " " }, "ja-1")).toBe("/tool");

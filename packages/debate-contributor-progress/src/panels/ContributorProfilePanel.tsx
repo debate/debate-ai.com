@@ -46,6 +46,11 @@ export interface ContributorProfilePanelProps {
    * Shows a "You" badge when the two match.
    */
   signedInContributorId?: string
+  /**
+   * One judge award's `id` to outline and scroll to — the page's `?award=`
+   * param (`JUDGE_AWARD_LINK_PARAM`), passed through to `JudgeAwardsSection`.
+   */
+  linkedAwardId?: string | null
 }
 
 function EndorsementList({
@@ -83,7 +88,11 @@ function EndorsementList({
  * Reads localStorage on mount only (client-side), so it renders a loading
  * state during SSR/hydration rather than throwing.
  */
-export function ContributorProfilePanel({ contributorId, signedInContributorId }: ContributorProfilePanelProps) {
+export function ContributorProfilePanel({
+  contributorId,
+  signedInContributorId,
+  linkedAwardId,
+}: ContributorProfilePanelProps) {
   const [profile, setProfile] = useState<ContributorProfile | null>(null)
 
   useEffect(() => {
@@ -109,7 +118,7 @@ export function ContributorProfilePanel({ contributorId, signedInContributorId }
     return (
       <PanelShell title={profile.contributorId} description="Not yet ranked on the leaderboard">
         <EmptyState title="No activity yet for this contributor." />
-        <JudgeAwardsSection debaterId={profile.contributorId} />
+        <JudgeAwardsSection debaterId={profile.contributorId} linkedAwardId={linkedAwardId} />
       </PanelShell>
     )
   }
@@ -160,7 +169,7 @@ export function ContributorProfilePanel({ contributorId, signedInContributorId }
         )}
       </PanelSection>
 
-      <JudgeAwardsSection debaterId={profile.contributorId} />
+      <JudgeAwardsSection debaterId={profile.contributorId} linkedAwardId={linkedAwardId} />
 
       <PanelSection title="Top Contributor Awards">
         {profile.currentAwards.length > 0 && (
