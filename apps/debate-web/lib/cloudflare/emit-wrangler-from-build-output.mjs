@@ -49,6 +49,7 @@ function convertEnv(env = {}) {
 	let ai;
 	let images;
 	let assets;
+	let version_metadata;
 
 	for (const [name, binding] of Object.entries(env)) {
 		switch (binding?.type) {
@@ -85,6 +86,10 @@ function convertEnv(env = {}) {
 			case "assets":
 				assets = true;
 				break;
+			case "version-metadata":
+			case "version_metadata":
+				version_metadata = { binding: name };
+				break;
 			default:
 				throw new Error(
 					`emit-wrangler: unsupported binding type ${JSON.stringify(binding?.type)} for ${name}`,
@@ -92,7 +97,17 @@ function convertEnv(env = {}) {
 		}
 	}
 
-	return { d1_databases, r2_buckets, kv_namespaces, send_email, durable_objects, ai, images, assets };
+	return {
+		d1_databases,
+		r2_buckets,
+		kv_namespaces,
+		send_email,
+		durable_objects,
+		ai,
+		images,
+		assets,
+		version_metadata,
+	};
 }
 
 function migrationsFromExports(exports = {}) {
@@ -205,6 +220,7 @@ function main() {
 		send_email: converted.send_email.length ? converted.send_email : undefined,
 		ai: converted.ai,
 		images: converted.images,
+		version_metadata: converted.version_metadata,
 		durable_objects: converted.durable_objects.bindings.length
 			? converted.durable_objects
 			: undefined,
