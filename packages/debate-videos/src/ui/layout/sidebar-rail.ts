@@ -15,7 +15,7 @@
 import { useSyncExternalStore } from "react"
 
 /** Width of the labelled icon rail in px (icon + short label). */
-export const SIDEBAR_RAIL_WIDTH = 72
+export const SIDEBAR_RAIL_WIDTH = 84
 
 let expanded = false
 const listeners = new Set<() => void>()

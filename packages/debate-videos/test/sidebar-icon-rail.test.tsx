@@ -122,7 +122,7 @@ describe("SidebarIconRail", () => {
       expect(link.getAttribute("href")).toBe(app.href);
       expect(link.hasAttribute("data-rail-squircle")).toBe(true);
       expect(link.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
-      expect(link.className).toContain("size-10");
+      expect(link.className).toContain("size-12");
       expect(link.textContent).toContain(app.shortTitle);
       const colored = link.querySelector("[data-rail-colored-icon]");
       const glyph = link.querySelector("svg");
@@ -188,7 +188,7 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const activePill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]');
     expect(activePill).not.toBeNull();
-    expect(activePill!.className).toContain("h-8");
+    expect(activePill!.className).toContain("h-10");
   });
 
   it("shows the Lectures count badge when a library total is present", async () => {
@@ -209,19 +209,21 @@ describe("SidebarIconRail", () => {
 });
 
 describe("SidebarIconRail typography", () => {
-  it("uses sidebar-scale short labels (text-xs) above the prior 10px rail", async () => {
+  it("uses larger short labels (text-sm) above the prior text-xs rail", async () => {
     const container = await render({ lectureCount: 3000 });
     const label = container.querySelector(
       '[data-rail-app="/research"] [data-rail-squircle] span:not([data-rail-count])',
     )!;
-    expect(label.className).toContain("text-xs");
+    expect(label.className).toContain("text-sm");
+    expect(label.className).not.toContain("text-xs");
     expect(label.className).not.toContain("text-[10px]");
     expect(label.className).not.toContain("text-[8px]");
 
     const badge = container.querySelector(
       '[data-rail-app="/lectures"] [data-rail-count]',
     )!;
-    expect(badge.className).toContain("text-[10px]");
+    expect(badge.className).toContain("text-xs");
+    expect(badge.className).not.toContain("text-[10px]");
     expect(badge.className).not.toContain("text-[9px]");
 
     const app = apps.find((entry) => entry.href === "/debate")!;
@@ -253,7 +255,7 @@ describe("SidebarIconRail fisheye hover", () => {
     const row = container.querySelector('[data-rail-app="/research"] > div')!;
 
     expect(research.getAttribute("data-rail-scale")).toBeNull();
-    expect(pill.className).toContain("h-8");
+    expect(pill.className).toContain("h-10");
 
     // React wires onPointerEnter from bubbling pointerover (not pointerenter).
     await flush(() => {
@@ -271,7 +273,7 @@ describe("SidebarIconRail fisheye hover", () => {
     expect(neighborAgents.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
     // Pill stays a sibling outside the scaled squircle.
     expect(pill.parentElement).not.toBe(hovered);
-    expect(pill.className).toContain("h-8");
+    expect(pill.className).toContain("h-10");
     expect((pill as HTMLElement).style.transform).toBe("");
   });
 });

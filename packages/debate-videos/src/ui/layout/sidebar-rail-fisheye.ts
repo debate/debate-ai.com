@@ -10,7 +10,7 @@
  */
 
 /** Scale at distance 0 (hovered), 1, and 2 from the hovered icon. */
-export const RAIL_FISHEYE_SCALES = [1.28, 1.12, 1.04] as const
+export const RAIL_FISHEYE_SCALES = [1.42, 1.22, 1.08] as const
 
 /**
  * Transform scale for a rail icon `distance` steps away from the hovered
