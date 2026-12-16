@@ -23,6 +23,7 @@ export type ResearchSectionId =
   | "review"
   | "scoring"
   | "level"
+  | "references"
 
 /**
  * The old Team Research tab ids (`/research/team?section=…`), still found in

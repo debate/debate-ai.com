@@ -16,7 +16,9 @@
  * is purely navigation data plus the shared state the research tabs need: the
  * contributor id and topic ({@link useResearchWorkspace}), the sample-data bar
  * and identity card that sit around the tab content, and the panels each tab
- * mounts ({@link ResearchSectionPanels}). The individual `/research/cards/*`
+ * mounts ({@link ResearchSectionPanels}). The References tab lists the
+ * reader's Favorite References ({@link FavoriteReferencesPanel}), the sources
+ * starred from the docs. The individual `/research/cards/*`
  * routes still mount the same panels one at a time.
  *
  * The {@link SampleDataBar} fills the evidence library, tracked arguments and
@@ -33,6 +35,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import {
   Award,
+  BookMarked,
   CheckSquare,
   Gauge,
   Inbox,
@@ -65,6 +68,7 @@ import { BrainstormBoardWithIdentity } from "./identity/BrainstormBoardWithIdent
 import { GroupChallengesWithIdentity } from "./identity/GroupChallengesWithIdentity"
 import { PrepRoomWithIdentity } from "./identity/PrepRoomWithIdentity"
 import { DailyBestCardWithIdentity } from "./identity/DailyBestCardWithIdentity"
+import { FavoriteReferencesPanel } from "./FavoriteReferencesPanel"
 import type { TrackedArgument } from "@debate-ai/research-evidence/src/lib/topic-coverage"
 import type { EvidenceLibraryEntry } from "@debate-ai/research-evidence/src/lib/shared-evidence-library"
 import { listEvidenceLibraryEntries } from "@debate-ai/research-evidence/src/state/evidenceLibraryEntries"
@@ -151,6 +155,15 @@ export const RESEARCH_SECTIONS: readonly HubSection<ResearchSectionId>[] = [
     description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability.",
     guide: "research-collaboration",
     panels: [panel("LLM Card Scoring", "/research/cards/scoring")],
+  },
+  {
+    id: "references",
+    group: GROUP_TEAM_RESEARCH,
+    label: "References",
+    icon: BookMarked,
+    description: "The sources you starred from the docs' References panels: filter them, open them, copy a citation.",
+    guide: "research-collaboration",
+    panels: [panel("Favorite References")],
   },
   {
     id: "progress",
@@ -450,6 +463,12 @@ export function ResearchSectionPanels({ section, state, linkedSprintSessionId = 
       {section === "scoring" ? (
         <HubPanelAnchor anchor={ANCHORS["LLM Card Scoring"]}>
           <CardScoringPanel />
+        </HubPanelAnchor>
+      ) : null}
+
+      {section === "references" ? (
+        <HubPanelAnchor anchor={ANCHORS["Favorite References"]}>
+          <FavoriteReferencesPanel />
         </HubPanelAnchor>
       ) : null}
 

@@ -1,27 +1,43 @@
-
-# Account data & tool integration (scheduled run, 2026-12-15)
+# Account data & tool integration (scheduled run, 2026-12-16)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3056 merged. This run: title Contributor Availability profiles (title version 16).
+PRs #3034–#3059 merged. This run: give synced Favorite References a screen of their own (the References tab).
 
 ## In Progress
 
-- [ ] **Title Contributor Availability profiles by contributor, skill level and task load** — branch
-      `claude/gifted-babbage-w64xha`, PR #3059 (started 2026-12-16). Re-audit of `TOOL_RECORD_COLLECTIONS` for collections still
-      listed as `<label> · <id>`: a Task Inbox availability profile `{ contributorId, skillLevel, activeTaskCount,
-      maxConcurrentTasks }` holds none of the generic title fields, so every profile reads "Contributor Availability ·
-      alice".
-  - Goal: Manage and Ctrl/Cmd-K Tool data name a profile "alice · Advanced · 2 / 5 tasks", as the Task Inbox shows it.
-  - Acceptance: `RECORD_TITLE_BUILDERS.contributorAvailability` (needs the contributor; unknown skill level left out;
-    load left out unless both counts are whole numbers ≥ 0); `TOOL_RECORD_TITLE_VERSION` 15 → 16 so the backfill
-    rewrites stored titles; Vitest case; `app-schema.md` and `app-ui.mdx` lines.
-  - [x] Builder and doc comment in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 535 tests pass)
-  - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2,558 files, 32,896 tests); `bun run build` passed
-  - [x] PR #3059 opened; move to Completed once merged.
+- [ ] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage** —
+      branch `claude/gifted-babbage-hkbrge` (started 2026-12-16). Sources starred from a docs page's References panel
+      are saved to `localStorage` and synced to the account (`docsFavoriteReferences`), but no screen lists them:
+      Manage and Ctrl/Cmd-K opened the bare `/research` hub (the "whose panel no tab mounts" Known gap).
+  - Goal: a reader can see, filter, open, copy and remove their favorite references, and a Manage row opens its
+    favorite outlined.
+  - Scope: `FavoriteReferencesPanel` in `debate-webview`; a `references` tab in `RESEARCH_SECTIONS` (no sample bar
+    or contributor card); `buildFavoriteReferenceOpenHref` / `parseFavoriteReferenceId` in
+    `@debate-ai/reading-mode/favorites`; `LINKED_RECORD_COLLECTIONS.docsFavoriteReferences`; catalog `href`
+    `/research?section=references`.
+  - Non-goals: account-side edits of favorites (Manage stays read-only); sorting or grouping options; starring from
+    the panel itself.
+  - Acceptance: newest-first list with title / authors · year · publication / citation; http(s)-only source links
+    and same-site docs/journal "Starred on" links; filter by every word; Remove updates the store; `?reference=<id>`
+    outlines, marks `aria-current`, scrolls once and stays visible under any filter; unknown id → note; malformed
+    id → ignored (Manage falls back to the tab).
+  - [x] Link helpers + Vitest (`debate-reading-mode/test/favorites.test.ts`)
+  - [x] Panel + Vitest (`debate-webview/test/components/research/favorite-references-panel.test.tsx`)
+  - [x] Tab wiring + hub/tab tests (`research-hub-tabs`, `research-panels-tabs`, `cov-app-research-*`,
+        `tool-record-tab-links`)
+  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
+  - [x] Docs: `features/research.mdx` (Favorite References section), `features/app-ui.mdx`,
+        `dev-docs/database/app-schema.md` (Known gap narrowed), `dev-docs/packages/debate-reading-mode.mdx`,
+        `debate-reading-mode/README.md`
+  - [x] Teamwork sidebar row (`teamwork-sidebar-sections.ts`, pinned to the hub tabs by its test)
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 32,917 passed, 1 failure (the sidebar mirror,
+        fixed above; webview suite re-run: 321 files, 3,206 tests pass); `bun run build` passed
+  - [ ] PR opened; move to Completed once merged.
 
 ## Completed
+
+- [x] **Title Contributor Availability profiles by contributor, skill level and task load** (PR #3059, merged
+      2026-12-16) — `RECORD_TITLE_BUILDERS.contributorAvailability`, title version 16.
 
 - [x] **Restore the Card Revision History title builder lost in a merge** (PR #3056, merged 2026-12-16) —
       `RECORD_TITLE_BUILDERS.revisionHistory` restored, title version 15.
@@ -79,13 +95,17 @@ PRs #3034–#3056 merged. This run: title Contributor Availability profiles (tit
 
 ## Follow-ups (Ideas)
 
+- **Give prep notes without a flow or round, and Flow Edit Log entries, a page that opens one** — the last
+  collections whose Manage rows open the bare `/research` hub (`app-schema.md` Known gap). Needs a home: the
+  Coach Workspace's Prep stage mounts Prep Notes, so a `?prepNote=<id>` outline there is the likely first slice.
+
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
   Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References #3055, Contributor
-  Availability (this run).) Still falling back after this run's audit: none with record text worth naming —
+  Availability #3059.) Still falling back after this run's audit: none with record text worth naming —
   the rest are settings/preference records or already hold a generic title field. Re-audit
   for the next collection still falling back.
 

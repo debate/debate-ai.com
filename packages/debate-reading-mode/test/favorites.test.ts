@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   FAVORITE_REFERENCES_EVENT,
+  FAVORITE_REFERENCES_PAGE_HREF,
+  buildFavoriteReferenceOpenHref,
+  parseFavoriteReferenceId,
   FAVORITE_REFERENCES_STORAGE_KEY,
   MAX_FAVORITE_REFERENCES,
   favoriteReferenceId,
@@ -136,5 +139,29 @@ describe('subscribeFavoriteReferences', () => {
     stop();
     window.dispatchEvent(new Event(FAVORITE_REFERENCES_EVENT));
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('favorite links', () => {
+  it('accept only the ids favoriteReferenceId makes', () => {
+    const id = favoriteReferenceId({ citation: BOOK.citation });
+    expect(parseFavoriteReferenceId(id)).toBe(id);
+    expect(parseFavoriteReferenceId(`  ${id} `)).toBe(id);
+    for (const bad of ['', 'ref-', 'REF-abc', 'ref-ab/c', 'ref-abc?x=1', 'x'.repeat(30), 42, null, undefined]) {
+      expect(parseFavoriteReferenceId(bad)).toBeNull();
+    }
+  });
+
+  it('open the References tab with the favorite outlined', () => {
+    const url = new URL(buildFavoriteReferenceOpenHref('ref-abc123'), 'https://debate-ai.com');
+    expect(url.pathname).toBe('/research');
+    expect(url.searchParams.get('section')).toBe('references');
+    expect(url.searchParams.get('reference')).toBe('ref-abc123');
+    expect(url.hash).toBe('#panel-favorite-references');
+  });
+
+  it('open the tab alone for a malformed id', () => {
+    expect(buildFavoriteReferenceOpenHref('../settings')).toBe(FAVORITE_REFERENCES_PAGE_HREF);
+    expect(buildFavoriteReferenceOpenHref(undefined)).toBe('/research?section=references');
   });
 });
