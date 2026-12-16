@@ -20,6 +20,9 @@ vi.mock("@debate-ai/videos", () => ({
 vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
   ReasonDocsSidebarPanels: () => <div>docs-panels</div>,
 }))
+vi.mock("../../../src/components/layout/app-sidebar/TeamworkSidebarNav", () => ({
+  TeamworkSidebarNav: () => <div>teamwork-nav</div>,
+}))
 vi.mock("../../../src/components/layout/app-sidebar/sidebar-account", () => ({
   SidebarAccount: () => <div>account-row</div>,
 }))
@@ -60,6 +63,16 @@ describe("MobileSidebarDrawer", () => {
     expect(text).toContain("docs-panels")
     expect(text).toContain("library-tree")
     expect(text).toContain("tool-footer")
+    expect(text).toContain("account-row")
+  })
+
+  it("shows the Teamwork section list instead of the library tree", () => {
+    state.kind = "teamwork"
+    mount(<MobileSidebarDrawer open onOpenChange={() => {}} />)
+    const text = bodyText()
+    expect(text).toContain("teamwork-nav")
+    expect(text).not.toContain("library-tree")
+    expect(text).not.toContain("tool-footer")
     expect(text).toContain("account-row")
   })
 
