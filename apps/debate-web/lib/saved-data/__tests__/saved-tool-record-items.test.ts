@@ -313,6 +313,42 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("practiceRounds", { ...round, roundId: "" }, "r-12")).toBe("Tool · r-12");
   });
 
+  it("titles a Vulnerability Reports round by its round, counts and most exposed argument", () => {
+    const row = (argument: string, vulnerabilityScore: number, isUnanswered = false) => ({
+      rowIndex: 0,
+      argument,
+      originSpeech: "1AC",
+      sideKey: "aff",
+      lastSpeech: "1NC",
+      isUnanswered,
+      opposingResponses: 1,
+      sameSideExtensions: 0,
+      vulnerabilityScore,
+    });
+    const report = [row("Econ advantage", 50), row("Deterrence DA", 80, true), row("Solvency", 80, true)];
+    const record = { roundId: "r-12", report, sideKeys: ["aff", "neg"] };
+    // The first of two equally exposed arguments wins.
+    expect(title("vulnerabilityReports", record, "r-12")).toBe("Round r-12 · 3 arguments · 2 unanswered · most exposed: Deterrence DA");
+    expect(title("vulnerabilityReports", { ...record, report: [row("<p>Econ</p>", 10)] })).toBe("Round r-12 · 1 argument · 0 unanswered · most exposed: Econ");
+    // An empty report still counts; rows that aren't objects are not counted.
+    expect(title("vulnerabilityReports", { ...record, report: [] })).toBe("Round r-12 · 0 arguments · 0 unanswered");
+    expect(title("vulnerabilityReports", { ...record, report: [null, "x", [], row("Econ advantage", 50)] })).toBe(
+      "Round r-12 · 1 argument · 0 unanswered · most exposed: Econ advantage",
+    );
+    // Rows without text or a finite score are counted but never named the most exposed.
+    expect(
+      title("vulnerabilityReports", { ...record, report: [row(" ", 99, true), { ...row("Kritik", 0), vulnerabilityScore: Number.NaN }, { ...row("T", 0), vulnerabilityScore: "90" }] }),
+    ).toBe("Round r-12 · 3 arguments · 1 unanswered");
+    // A report that isn't a list leaves the counts and argument out.
+    for (const bad of [undefined, null, "report", { 0: row("Econ", 1) }]) {
+      expect(title("vulnerabilityReports", { ...record, report: bad })).toBe("Round r-12");
+    }
+    // Two rounds no longer read alike.
+    expect(title("vulnerabilityReports", { ...record, roundId: "r-13" })).not.toBe(title("vulnerabilityReports", record));
+    // Without a round id the generic fallback (label and id) takes over.
+    expect(title("vulnerabilityReports", { ...record, roundId: " " }, "r-12")).toBe("Tool · r-12");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
