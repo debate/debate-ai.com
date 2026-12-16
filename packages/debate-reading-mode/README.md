@@ -35,6 +35,9 @@ shared with the docs' Synergy Slayer Questions and Marks tools.
   `toggleFavoriteReference`, `readFavoriteReferences`, `removeFavoriteReference`
   and `subscribeFavoriteReferences`. The key is one of the app's account-synced
   tool collections, so a signed-in reader's favorites also reach their account.
+  The app's Research Workspace lists them on its References tab
+  (`FAVORITE_REFERENCES_PAGE_HREF`); `buildFavoriteReferenceOpenHref(id)` links
+  to one favorite there, outlined, and `parseFavoriteReferenceId` checks an id.
 - `@debate-ai/reading-mode/article-html`: `sanitizeArticleHtml`, an allowlist
   sanitizer for HTML extracted from the web, run in the browser before it is shown.
 

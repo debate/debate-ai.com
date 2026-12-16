@@ -68,17 +68,18 @@ describe("HubSectionNav rows", () => {
     expect(el.querySelectorAll('[role="tab"]')).toHaveLength(RESEARCH_SECTIONS.length);
   });
 
-  it("lays the research tabs out as 6 + 5 in tab order, with counts", async () => {
-    expect(RESEARCH_SECTIONS).toHaveLength(11);
+  it("lays the research tabs out as 6 + 6 in tab order, with counts", async () => {
+    expect(RESEARCH_SECTIONS).toHaveLength(12);
     const el = await render(2);
     const rows = Array.from(el.querySelectorAll("[data-tab-row]"));
     expect(rows).toHaveLength(2);
-    expect(rows.map((row) => row.querySelectorAll('[role="tab"]').length)).toEqual([6, 5]);
+    expect(rows.map((row) => row.querySelectorAll('[role="tab"]').length)).toEqual([6, 6]);
     expect(rows.every((row) => row.className.includes("flex-wrap"))).toBe(true);
     expect(el.querySelector('[role="tablist"]')?.className).not.toContain("overflow-x-auto");
     expect(labels(el)).toEqual(RESEARCH_SECTIONS.map((s) => `${s.label}${s.panels.length}`));
     expect(labels(rows[0])[5]).toBe("Scoring1");
-    expect(labels(rows[1])[0]).toBe("Progress1");
+    expect(labels(rows[1])[0]).toBe("References1");
+    expect(labels(rows[1])[1]).toBe("Progress1");
   });
 
   it("keeps active styling and roving tabindex", async () => {
@@ -103,8 +104,8 @@ describe("HubSectionNav rows", () => {
     await press(8, "Home");
     expect(picked).toEqual([
       RESEARCH_SECTIONS[6].id,
-      RESEARCH_SECTIONS[10].id,
-      RESEARCH_SECTIONS[10].id,
+      RESEARCH_SECTIONS[11].id,
+      RESEARCH_SECTIONS[11].id,
       RESEARCH_SECTIONS[0].id,
     ]);
   });

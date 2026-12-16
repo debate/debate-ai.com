@@ -54,12 +54,13 @@ describe("synced tool collections on Teamwork tabs", () => {
     ["coachingSessionHistory", "ai-coach"],
     ["sprintWhiteboardNotes", "sprint"],
     ["pendingTaskVerifications", "routing"],
+    ["docsFavoriteReferences", "references"],
   ])("%s opens the %s tab", (key, tab) => {
     expect(tabOf(key)).toBe(tab);
   });
 
   it("leaves a collection whose panel has no tab of its own on the hub", () => {
-    for (const key of ["prepNotes", "flowEdits", "coachPersonaPreferences", "docsFavoriteReferences"]) {
+    for (const key of ["prepNotes", "flowEdits", "coachPersonaPreferences"]) {
       expect(TOOL_RECORD_COLLECTIONS.find((collection) => collection.key === key)?.href).toBe("/research");
     }
   });

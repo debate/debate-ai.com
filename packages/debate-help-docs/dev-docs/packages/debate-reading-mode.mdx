@@ -12,7 +12,10 @@ the AI cut prompt (`marks`, the docs' auto-highlighter, auto-underliner and AI m
 document (`sections`), and exporting rendered text as Markdown or a standalone HTML document
 (`export`), plus Flesch readability / difficulty (`readability`) shared with docs Doc Metrics and
 extension article-read XP. No dependencies; used by the browser extension's article panel and by
-`debate-help-docs`' Synergy Slayer "Questions", Marks tools and Export menu.
+`debate-help-docs`' Synergy Slayer "Questions", Marks tools and Export menu. `favorites` keeps the
+sources starred from the docs' References panel; the app's Research Workspace lists them on its
+References tab (`FavoriteReferencesPanel` in `debate-webview`), and `buildFavoriteReferenceOpenHref`
+is the link Settings → Saved data → Manage gives each synced favorite.
 
 ## Dependency graph
 

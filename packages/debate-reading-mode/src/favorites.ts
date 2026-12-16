@@ -10,6 +10,11 @@
  * device. Nothing here knows about the account; it only reads and writes the
  * array and says when it changed.
  *
+ * The Research Workspace's References tab
+ * ({@link FAVORITE_REFERENCES_PAGE_HREF}) lists them, and
+ * {@link buildFavoriteReferenceOpenHref} is the link that opens one there —
+ * the one Settings → Saved data → Manage gives each synced favorite.
+ *
  * Framework- and fetch-free so the docs, the research panel and the tests all
  * share one definition of a favorite and of its id.
  */
@@ -172,4 +177,40 @@ export function subscribeFavoriteReferences(onChange: () => void): () => void {
     window.removeEventListener(FAVORITE_REFERENCES_EVENT, onChange)
     window.removeEventListener("storage", onStorage)
   }
+}
+
+/** The Research Workspace tab that lists the favorites (`/research?section=references`). */
+export const FAVORITE_REFERENCES_SECTION = "references"
+
+/** Query parameter naming the favorite the Favorite References panel should outline. */
+export const FAVORITE_REFERENCE_LINK_PARAM = "reference"
+
+/** In-page anchor the Favorite References panel is wrapped in. */
+export const FAVORITE_REFERENCES_PANEL_ANCHOR = "panel-favorite-references"
+
+/** Where the Favorite References panel lives: its Research Workspace tab. */
+export const FAVORITE_REFERENCES_PAGE_HREF = `/research?section=${FAVORITE_REFERENCES_SECTION}`
+
+/** A favorite id as {@link favoriteReferenceId} makes them: `ref-` and a base-36 hash. */
+const FAVORITE_ID = /^ref-[0-9a-z]{1,16}$/
+
+/**
+ * The favorite id in `value` when it is one {@link favoriteReferenceId} could
+ * have made, else `null` — so a malformed synced record or a hand-edited URL
+ * can't name anything else.
+ */
+export function parseFavoriteReferenceId(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const id = value.trim()
+  return FAVORITE_ID.test(id) ? id : null
+}
+
+/**
+ * The link that opens one favorite: its Research Workspace tab with the
+ * favorite outlined, or the tab alone when `id` isn't a favorite id.
+ */
+export function buildFavoriteReferenceOpenHref(id: unknown): string {
+  const parsed = parseFavoriteReferenceId(id)
+  if (parsed === null) return FAVORITE_REFERENCES_PAGE_HREF
+  return `${FAVORITE_REFERENCES_PAGE_HREF}&${FAVORITE_REFERENCE_LINK_PARAM}=${parsed}#${FAVORITE_REFERENCES_PANEL_ANCHOR}`
 }

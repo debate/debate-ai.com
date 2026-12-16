@@ -88,6 +88,9 @@ vi.mock("../../../src/components/research/identity/PrepRoomWithIdentity", async 
 vi.mock("../../../src/components/research/identity/DailyBestCardWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["DailyBestCardWithIdentity"]),
 );
+vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
+);
 vi.mock("@debate-ai/research-evidence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/research-evidence")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
@@ -172,6 +175,7 @@ describe("ResearchHub", () => {
       "Research Coverage",
       "Review",
       "Scoring",
+      "References",
     ]);
     const prepGroup = document.querySelector('[data-tab-group="Round Prep"]')!;
     expect([...prepGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual(PREP_SECTIONS.map((s) => s.label));
@@ -375,6 +379,14 @@ describe("ResearchHub", () => {
     mount(<ResearchHub />);
     expect(stubs()).toEqual(["Coach:ai-coach"]);
     expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
+  });
+
+  it("shows the References tab without the sample bar or contributor card", () => {
+    mount(<ResearchHub />);
+    click(tab("References"));
+    expect(document.querySelector("#panel-favorite-references [data-stub]")).toBeTruthy();
+    expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
+    expect(document.querySelector('[aria-label="Workspace identity"]')).toBeNull();
   });
 
   it("describes the active tab in its intro", () => {
