@@ -382,6 +382,55 @@ describe("failed page loads", () => {
   });
 });
 
+describe("stale-while-revalidate APIs", () => {
+  const videosRequest = () => new Request(`${ORIGIN}/api/videos?page=1`);
+
+  it("serves a cached public API response immediately and revalidates", async () => {
+    const { dispatch, cacheStorage } = await loadWorker(0);
+    await dispatch("install");
+    const [current] = [...cacheStorage.caches.values()];
+    await current.put(videosRequest(), new Response(JSON.stringify({ stale: true }), { status: 200 }));
+
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ fresh: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const responded = await dispatch("fetch", { request: videosRequest() });
+    expect(await responded!.json()).toEqual({ stale: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The revalidate is fire-and-forget via waitUntil; give it a turn to put.
+    await vi.waitFor(async () => {
+      const updated = await current.match(videosRequest());
+      expect(await updated!.json()).toEqual({ fresh: true });
+    });
+  });
+
+  it("waits on the network for a public API cold miss", async () => {
+    const { dispatch } = await loadWorker(0);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ cold: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const responded = await dispatch("fetch", { request: videosRequest() });
+    expect(await responded!.json()).toEqual({ cold: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps auth APIs on the network-first path (no stale-first answer)", async () => {
+    const { dispatch, cacheStorage } = await loadWorker(0);
+    await dispatch("install");
+    const auth = new Request(`${ORIGIN}/api/auth/session`);
+    const [current] = [...cacheStorage.caches.values()];
+    await current.put(auth, new Response(JSON.stringify({ stale: true }), { status: 200 }));
+
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ fresh: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const responded = await dispatch("fetch", { request: auth });
+    expect(await responded!.json()).toEqual({ fresh: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("request gating", () => {
   it("does not respondWith for same-origin GETs that are neither documents nor build assets", async () => {
     // The old catch-all pass-through answered these with Response.error() on

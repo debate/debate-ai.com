@@ -8,6 +8,16 @@ native project each platform needs around that core — and generating it needs 
 package can't assume you have (an Android SDK/NDK install, or a Mac with Xcode), so it isn't
 run automatically. Do it once per machine you build mobile from:
 
+## Older-phone performance
+
+When the live site loads, its service worker caches the shell, hashed assets, and public
+GET `/api/*` responses with stale-while-revalidate (auth/admin/billing stay network-first).
+When the splash falls back to the bundled offline dashboard (`offline/`), there is no service
+worker on `tauri://localhost`; `offline/api-response-cache.ts` mirrors that SWR behaviour in
+IndexedDB for the same public APIs. The splash reachability probe defaults to 1.2s so a dead
+network fails over to offline faster. The video grid uses smaller windowed chunks and a
+tighter IntersectionObserver margin below 640px so fewer thumbnail cards stay mounted.
+
 ```bash
 npm run android:init   # writes src-tauri/gen/android
 npm run ios:init       # writes src-tauri/gen/apple  (macOS host only)

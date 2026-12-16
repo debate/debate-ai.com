@@ -16,9 +16,12 @@
 "use client"
 
 import React, { useEffect, useRef, useState } from "react"
+import { windowedMountMargin } from "./windowed-layout"
 
-/** How far beyond the viewport a chunk mounts, so cards are ready before they scroll in. */
-const MOUNT_MARGIN = "1500px 0px"
+export {
+  WINDOWED_MOBILE_MAX_WIDTH,
+  windowedMountMargin,
+} from "./windowed-layout"
 
 interface WindowedChunkProps {
   /** Whether to mount the cards on the first render, before any measurement. */
@@ -70,7 +73,7 @@ export function WindowedChunk({
         }
         setMounted(entry.isIntersecting)
       },
-      { root: null, rootMargin: MOUNT_MARGIN, threshold: 0 },
+      { root: null, rootMargin: windowedMountMargin(), threshold: 0 },
     )
     observer.observe(element)
     return () => observer.disconnect()

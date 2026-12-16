@@ -10,6 +10,13 @@ import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
 import { WindowedChunk } from "../src/components/videos/grid/WindowedChunk";
+import {
+  windowedMountMargin,
+  WINDOWED_MOBILE_MAX_WIDTH,
+  gridChunkSize,
+  GRID_CHUNK_SIZE,
+  GRID_CHUNK_SIZE_MOBILE,
+} from "../src/components/videos/grid/windowed-layout";
 
 /** The callback of the one observer the chunk created. */
 let fire: (isIntersecting: boolean) => void;
@@ -36,6 +43,15 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+});
+
+describe("windowedMountMargin / gridChunkSize", () => {
+  it("uses a tighter margin and smaller chunks on phone widths", () => {
+    expect(windowedMountMargin(WINDOWED_MOBILE_MAX_WIDTH)).toBe("400px 0px");
+    expect(windowedMountMargin(WINDOWED_MOBILE_MAX_WIDTH + 1)).toBe("1500px 0px");
+    expect(gridChunkSize(390)).toBe(GRID_CHUNK_SIZE_MOBILE);
+    expect(gridChunkSize(1024)).toBe(GRID_CHUNK_SIZE);
+  });
 });
 
 describe("WindowedChunk", () => {
