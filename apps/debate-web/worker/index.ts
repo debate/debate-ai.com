@@ -14,7 +14,7 @@ import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
 import { getCorpusDBFromContext, getDBFromContext, runWithContext } from "../lib/database/context";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
-import { getUserId } from "../lib/auth/session";
+import { getUserIdFromRequest } from "../lib/auth/session";
 import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
 import { describeError } from "../lib/database/errors";
 import { applyD1Bookmark, runWithD1Session, runWithPrimaryD1Session } from "../lib/database/d1-session";
@@ -313,8 +313,11 @@ const worker = {
         // Guest watch beacon: answer from the pristine Worker snapshot so
         // vinext App Router reconstruction cannot lose CF-Connecting-IP /
         // request.cf and fall through to a colo hop that geolocates to NYC.
+        // The session is read from this request. `getUserId()` uses
+        // `next/headers`, which is not set until vinext handles the request,
+        // so it threw on every beacon and recorded signed-in viewers as guests.
         if (url.pathname === "/api/videos/watch-beacon" && stampedRequest.method === "POST") {
-          const userId = await getUserId().catch(() => null);
+          const userId = await getUserIdFromRequest(stampedRequest);
           const db = await getDBFromContext();
           const beaconResponse = await handleGuestWatchBeaconPost(stampedRequest, {
             userId,
