@@ -8,7 +8,7 @@ Debate Versus AI rounds.
 ## In Progress
 
 - [ ] **Title Debate Versus AI rounds by round, format, side and speech count** (branch
-      `claude/gifted-babbage-xobq8v`, started 2026-12-15)
+      `claude/gifted-babbage-xobq8v`, PR #3042, started 2026-12-15)
       - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell practice rounds apart and find them by format; today
         every round is titled "Debate Versus AI · <roundId>".
       - Scope: an `aiVersusRounds` builder in `RECORD_TITLE_BUILDERS` → "Round r-12 · Public Forum · as Aff ·
@@ -24,7 +24,7 @@ Debate Versus AI rounds.
       - [ ] Full `bun run coverage` / `bun run build` green — **blocked by master**: master's own CI (run
             49677918068 on `cfd4c9d`) and Build fail on `@ai-sdk/google/internal` not exporting `DecisionGoogleModel`
             (see follow-up); the same 12 suites fail here, none touch saved-data.
-      - [ ] PR review.
+      - [ ] PR review (PR #3042).
 
 ## Completed
 
