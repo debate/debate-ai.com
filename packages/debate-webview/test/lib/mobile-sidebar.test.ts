@@ -11,6 +11,8 @@ describe("mobileSidebarKind", () => {
     // Shared Cites keeps the tool tree too, with its panels above it.
     expect(mobileSidebarKind("/research/cards")).toBe("cards")
     expect(mobileSidebarKind("/research/cards/library")).toBe("cards")
+    expect(mobileSidebarKind("/research")).toBe("teamwork")
+    expect(mobileSidebarKind("/research/agents")).toBe("tools")
     expect(mobileSidebarKind("/reason-editor")).toBe("editor")
     expect(mobileSidebarKind("/videos")).toBe("videos")
     expect(mobileSidebarKind("/lectures")).toBe("videos")

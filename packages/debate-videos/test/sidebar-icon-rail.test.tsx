@@ -209,13 +209,20 @@ describe("SidebarIconRail", () => {
 });
 
 describe("SidebarIconRail typography", () => {
-  it("uses larger short labels and tooltip type than the dense 8px rail", async () => {
-    const container = await render();
+  it("uses sidebar-scale short labels (text-xs) above the prior 10px rail", async () => {
+    const container = await render({ lectureCount: 3000 });
     const label = container.querySelector(
       '[data-rail-app="/research"] [data-rail-squircle] span:not([data-rail-count])',
     )!;
-    expect(label.className).toContain("text-[10px]");
+    expect(label.className).toContain("text-xs");
+    expect(label.className).not.toContain("text-[10px]");
     expect(label.className).not.toContain("text-[8px]");
+
+    const badge = container.querySelector(
+      '[data-rail-app="/lectures"] [data-rail-count]',
+    )!;
+    expect(badge.className).toContain("text-[10px]");
+    expect(badge.className).not.toContain("text-[9px]");
 
     const app = apps.find((entry) => entry.href === "/debate")!;
     const link = appLink(container, app.title);

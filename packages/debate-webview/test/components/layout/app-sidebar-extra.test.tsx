@@ -7,7 +7,10 @@ const state = vi.hoisted(() => ({
   cardsWorkspace: false,
 }))
 
-vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => state.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}))
 vi.mock("@debate-ai/videos", () => ({ LibrarySidebarTree: () => <div data-stub="tree" /> }))
 vi.mock("@debate-ai/reason-docs/lib/reason-docs/sidebar-routes", () => ({
   showsReasonDocsPanels: () => state.docsRoute,
@@ -17,6 +20,9 @@ vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
   ReasonDocsSidebarPanels: ({ fill }: { fill?: boolean }) => (
     <div data-stub="panels" data-fill={String(!!fill)} />
   ),
+}))
+vi.mock("../../../src/components/layout/app-sidebar/TeamworkSidebarNav", () => ({
+  TeamworkSidebarNav: () => <div data-stub="teamwork-nav" />,
 }))
 vi.mock("../../../src/components/layout/CategoryDock", () => ({
   CategoryDock: ({ embedded }: { embedded?: boolean }) => (
@@ -68,6 +74,13 @@ describe("AppSidebar", () => {
     mount(<AppSidebar docsPanels={false} />)
     expect(stub("panels")).toBeNull()
     expect(stub("tree")).not.toBeNull()
+  })
+
+  it("swaps the library tree for the Teamwork section list when teamworkNav is set", () => {
+    state.pathname = "/research"
+    mount(<AppSidebar teamworkNav />)
+    expect(stub("teamwork-nav")).not.toBeNull()
+    expect(stub("tree")).toBeNull()
   })
 
   it("offers a collapse button when a handler is given", () => {

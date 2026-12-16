@@ -132,16 +132,26 @@ describe("AppSidebarShell defaults to the icon rail", () => {
   )
 
   it("hides the wide column on ordinary routes until expanded", async () => {
-    nav.pathname = "/research"
+    nav.pathname = "/tournament"
     await render()
     expect(layout()!.dataset.autoCollapse).toBe("true")
     expect(sidebar.props.onCollapseToRail).toBeUndefined()
+    expect(sidebar.props.teamworkNav).toBe(false)
+  })
+
+  it("keeps a secondary Teamwork column beside the rail on /research", async () => {
+    nav.pathname = "/research"
+    await render()
+    expect(layout()!.dataset.autoCollapse).toBe("false")
+    expect(sidebar.props.teamworkNav).toBe(true)
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
   })
 
   it("keeps a secondary column beside the rail on Shared Cites and docs", async () => {
     nav.pathname = "/research/cards"
     await render()
     expect(layout()!.dataset.autoCollapse).toBe("false")
+    expect(sidebar.props.teamworkNav).toBe(false)
 
     collapse.setSidebarCollapsed.mockClear()
     nav.pathname = "/docs/features/timers"
@@ -151,6 +161,7 @@ describe("AppSidebarShell defaults to the icon rail", () => {
   })
 
   it("swaps the rail for the full tree when expanded, and back", async () => {
+    nav.pathname = "/tournament"
     await render()
     await act(async () => expand()!.click())
 
@@ -163,6 +174,16 @@ describe("AppSidebarShell defaults to the icon rail", () => {
 
     await act(async () => collapseToRail())
     expect(rail()).not.toBeNull()
+  })
+
+  it("swaps Teamwork's section list for the library tree when the rail expands", async () => {
+    nav.pathname = "/research"
+    await render()
+    expect(sidebar.props.teamworkNav).toBe(true)
+
+    await act(async () => expand()!.click())
+    expect(sidebar.props.teamworkNav).toBe(false)
+    expect(sidebar.props.onCollapseToRail).toBeTypeOf("function")
   })
 
   it("keeps the expand choice across ordinary navigations", async () => {
@@ -212,9 +233,16 @@ describe("AppSidebarShell keeps the account row on screen", () => {
   )
 
   it("lets the rail carry the compact row while the wide column is hidden", async () => {
-    nav.pathname = "/research"
+    nav.pathname = "/tournament"
     await render()
     expect(container.querySelector('[data-testid="rail-footer"] [data-testid="account-compact"]')).not.toBeNull()
+  })
+
+  it("pins the full account row under Teamwork's secondary column", async () => {
+    nav.pathname = "/research"
+    await render()
+    expect(account()).not.toBeNull()
+    expect(container.querySelector('[data-testid="rail-footer"]')).toBeNull()
   })
 
   it("hands a page with its own sidebar the rail, not the collapsed strip", async () => {

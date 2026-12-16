@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { LibrarySidebarTree, ToolSidebarFooter } from "@debate-ai/videos"
 import { playUISoundEffect } from "@debate-ai/timer"
 import { SidebarAccount } from "./app-sidebar/sidebar-account"
+import { TeamworkSidebarNav } from "./app-sidebar/TeamworkSidebarNav"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
 import { ChromeErrorBoundary } from "../../lib/ui/layout/chrome-error-boundary"
 import { mobileSidebarKind } from "../../lib/mobile-sidebar"
@@ -60,11 +61,12 @@ export function MobileSidebarDrawer({
             {(kind === "editor" || kind === "cards") && (
               <ReasonDocsSidebarPanels className="shrink-0" />
             )}
+            {kind === "teamwork" && <TeamworkSidebarNav className="shrink-0" />}
             {/* The same tree as the desktop column: Videos (Lectures
                 included) and the tool sections. Shared Cites keeps this tree
-                under the document panels; the editor route still swaps it
-                out so documents own the drawer. */}
-            {kind !== "own" && kind !== "editor" && (
+                under the document panels; the editor and Teamwork routes still
+                swap it out so their own nav owns the drawer. */}
+            {kind !== "own" && kind !== "editor" && kind !== "teamwork" && (
               <>
                 <LibrarySidebarTree />
                 <ToolSidebarFooter />
