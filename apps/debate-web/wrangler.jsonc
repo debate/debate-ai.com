@@ -2,13 +2,15 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Vite plugin v2 reads `cloudflare.config.ts` (sibling of this file), not
 	// this Wrangler config. Keep this file for `wrangler d1` / admin env
-	// keep_vars checks / comments; after `vinext build`, smoke and
-	// `wrangler deploy` use the emitted `dist/server/wrangler.json` from
-	// `lib/cloudflare/emit-wrangler-from-build-output.mjs`.
+	// keep_vars checks / comments; after `vinext build`, smoke still uses the
+	// emitted `dist/server/wrangler.json` from
+	// `lib/cloudflare/emit-wrangler-from-build-output.mjs`. Production deploy
+	// is `cf deploy --prebuilt` (`bun run deploy:prebuilt`) — Wrangler refuses
+	// when `.cloudflare/output` exists.
 	//
-	// Must match the Cloudflare Workers Builds project name, otherwise CI
-	// overrides it at deploy time and a manual `wrangler deploy` from this
-	// directory targets a different Worker than production.
+	// Must match the Cloudflare Workers Builds project name. GitHub Actions
+	// rewrites Build Output to `deploy.json` → `productionWorkerName` before
+	// `cf deploy`; Workers Builds keeps this name.
 // apps/debate-web/wrangler.jsonc
 	"name": "d-ebate-app",
 	"main": "./worker/index.ts",

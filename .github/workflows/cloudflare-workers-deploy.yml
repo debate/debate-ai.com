@@ -313,32 +313,39 @@ jobs:
       # overrides the `name` in wrangler.jsonc / cloudflare.config.ts. An app
       # without a deploy.json deploys under its config's own name.
       #
-      # Always pass `--config dist/server/wrangler.json` (emitted after
-      # `vinext build` by emit-wrangler-from-build-output.mjs). Bare
-      # `wrangler deploy` sees `.cloudflare/output` (Vite plugin v2 Build
-      # Output) and refuses with "use cf deploy instead", so production
-      # never ships. Pointing at the emitted no_bundle config is what smoke
-      # already does, and keeps the Worker name override via `--name`.
-      - name: Deploy Worker with Wrangler
+      # Vite plugin v2 writes `.cloudflare/output`; wrangler 4.17x+ refuses
+      # `wrangler deploy` when that directory exists ("use cf deploy instead"),
+      # even with `--config dist/server/wrangler.json`. Deploy with
+      # `cf deploy --prebuilt` via deploy-prebuilt.mjs. When deploy.json names
+      # a production Worker (`debate-ai-com`), rewrite Build Output before
+      # upload so GitHub Actions still ships that script while Workers Builds
+      # (`d-ebate-app`) keeps the cloudflare.config.ts name.
+      - name: Deploy Worker with cf
         if: env.DEPLOY_PRODUCTION == 'true'
         run: |
           set -o pipefail
-          log="${RUNNER_TEMP}/wrangler-deploy.log"
-          if [[ ! -f dist/server/wrangler.json ]]; then
-            echo "::error::apps/${{ matrix.app }}/dist/server/wrangler.json missing after build; cannot deploy."
+          log="${RUNNER_TEMP}/cf-deploy.log"
+          if [[ ! -d .cloudflare/output ]]; then
+            echo "::error::apps/${{ matrix.app }}/.cloudflare/output missing after build; cannot cf deploy --prebuilt."
             exit 1
           fi
-          name_args=()
+          if [[ ! -f lib/cloudflare/deploy-prebuilt.mjs ]]; then
+            echo "::error::apps/${{ matrix.app }}/lib/cloudflare/deploy-prebuilt.mjs missing; Vite Build Output needs cf deploy --prebuilt."
+            exit 1
+          fi
+          deploy_args=()
           if [[ -f deploy.json ]]; then
             worker_name=$(jq -er '.productionWorkerName | select(type == "string" and length > 0)' deploy.json) || {
               echo "::error::apps/${{ matrix.app }}/deploy.json has no productionWorkerName."
               exit 1
             }
-            name_args=(--name "${worker_name}")
+            deploy_args=(--use-deploy-json-name)
             echo "Deploying production Worker: ${worker_name}"
+          else
+            echo "Deploying Build Output Worker (cloudflare.config.ts name)"
           fi
           for attempt in 1 2 3; do
-            if bunx wrangler deploy --config dist/server/wrangler.json "${name_args[@]}" 2>&1 | tee "${log}"; then
+            if node lib/cloudflare/deploy-prebuilt.mjs "${deploy_args[@]}" 2>&1 | tee "${log}"; then
               exit 0
             fi
             if [[ "${attempt}" -lt 3 ]] && grep -Eq 'code: (10002|10013)\]|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234] ' "${log}"; then

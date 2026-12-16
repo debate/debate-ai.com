@@ -155,20 +155,26 @@ production. Know what is in the migration directory before you run it.
 ## Deploy
 
 ```bash
-bun run deploy            # db:migrate:d1 → build → vinext deploy --skip-build
+bun run deploy            # db:migrate:d1 → build → @vinext/cloudflare deploy --skip-build
+bun run deploy:prebuilt   # cf deploy --prebuilt (Workers Builds / post-build)
 bun run deploy:staging    # same, --env staging
 bun run preview           # local wrangler dev against the real build
 ```
 
-The real deploy path is `.github/workflows/cloudflare-workers-deploy.yml`, on
-every push to `master` that touches `apps/**`. It installs, runs the full
-Vitest suite, builds, applies D1
-migrations and then runs `wrangler deploy` — the migration step mirrors the
-`deploy` script's, so the two paths cannot leave production on a different
-schema from each other. **A change to that workflow that drops the migration
-step silently reintroduces the drift `.github/scripts/migrate-d1.ts` exists to prevent:**
-the Worker ships, nothing goes red, and every route touching a new column
-starts answering 500 `no such column`.
+After `vinext build`, Deploy must use `cf deploy --prebuilt` (not bare
+`wrangler deploy`): Vite plugin v2 writes `.cloudflare/output` and Wrangler
+4.17x+ refuses. Workers Builds **Deploy command** should be
+`bun run deploy:prebuilt`.
+
+The GitHub deploy path is `.github/workflows/cloudflare-workers-deploy.yml`, on
+every push to `master` that touches `apps/**`. It installs, runs critical smoke,
+builds, applies D1 migrations and then runs `deploy-prebuilt.mjs` (`cf deploy
+--prebuilt`, renaming to `debate-ai-com` from `deploy.json`) — the migration
+step mirrors the `deploy` script's, so the two paths cannot leave production on
+a different schema from each other. **A change to that workflow that drops the
+migration step silently reintroduces the drift `.github/scripts/migrate-d1.ts`
+exists to prevent:** the Worker ships, nothing goes red, and every route
+touching a new column starts answering 500 `no such column`.
 
 The test step only blocks the deploy when the repository variable
 `REQUIRE_TESTS_TO_DEPLOY` is `true` (or a manual run ticks `require_tests`).

@@ -9,9 +9,9 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
  * only this file — without it, builds fail with "Found wrangler.jsonc but no
  * cloudflare.config.ts".
  *
- * `keep_vars` cannot be expressed here. It remains `true` in wrangler.jsonc;
- * production `wrangler versions upload` also passes `--keep-vars`
- * (`.github/scripts/deploy-upload.mjs`).
+ * `keep_vars` cannot be expressed here. It remains `true` in wrangler.jsonc.
+ * Production deploy is `cf deploy --prebuilt` (`bun run deploy:prebuilt` /
+ * Workers Builds Deploy command) — not bare `wrangler deploy`.
  *
  * Vite's default build mode is `production`. Wrangler's former
  * `env.production` was renamed to mode `prod` so a normal `vinext build` uses

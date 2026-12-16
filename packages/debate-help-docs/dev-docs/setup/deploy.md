@@ -264,30 +264,47 @@ From the **repo root** (Cloudflare Workers Builds imports the monorepo without
 `@debate-ai/web`):
 
 ```bash
-bun run build        # vinext build, then the offline service worker (build:sw). Both are needed.
-bunx wrangler deploy --config apps/debate-web/wrangler.jsonc
+bun run build          # vinext build → emit wrangler.json → offline SW (build:sw). All needed.
+bun run deploy:prebuilt  # cf deploy --prebuilt (required after Vite plugin v2 Build Output)
 # or the one-step path:
-bun run deploy       # db:migrate:d1, build, vinext deploy --skip-build
+bun run deploy         # db:migrate:d1, build, @vinext/cloudflare deploy --skip-build
 ```
 
-`bun run deploy` does `db:migrate:d1`, `build` and `vinext deploy --skip-build` in one step.
+`bun run deploy` does `db:migrate:d1`, `build` and `@vinext/cloudflare deploy --skip-build` in
+one step (that CLI also ends on `cf deploy --prebuilt` when `cloudflare.config.ts` is present).
 Use `bun run build`, never `vinext build` alone: skipping `build:sw` ships no service worker and
 offline mode silently stops working. The full monorepo turbo build is `bun run build:all`.
 
-**Production environment.** `wrangler.jsonc` defines `env.production`, which repeats every
-binding and is the only place the cron `triggers` are declared. A plain `wrangler deploy` uses the
-top-level config and therefore deploys **without** scheduled jobs; deploy with
-`--env production`, or copy the `triggers` block to the top level, if you want them.
+**Do not run bare `wrangler deploy` after `bun run build`.** Vite plugin v2 writes
+`.cloudflare/output`; Wrangler 4.17x+ refuses and asks for `cf deploy` instead. Use
+`bun run deploy:prebuilt` (or `bunx cf deploy --prebuilt` from `apps/debate-web`).
+
+**Cloudflare Workers Builds (dashboard).** Build command stays `bun run build` (repo root, or
+the app root if **Root directory** is `apps/debate-web`). Set **Deploy command** to one of:
+
+| Workers Builds root directory | Deploy command |
+| --- | --- |
+| Repository root (default for this monorepo) | `bun run deploy:prebuilt` |
+| `apps/debate-web` | `bun run deploy:prebuilt` or `bunx cf deploy --prebuilt` |
+
+Leave the old `bunx wrangler deploy` / `npx wrangler deploy` value and the build succeeds then
+deploy fails with “Please run `cf deploy` instead.”
+
+**Production environment.** `wrangler.jsonc` / `cloudflare.config.ts` mode `prod` holds the cron
+`triggers`. A plain default build uses the default Worker config (no crons). Select the
+cron-bearing mode with `cf`/`vite` `--mode prod` when you need scheduled jobs on that Worker.
 
 ### 6. Continuous deployment (optional)
 
 `.github/workflows/cloudflare-workers-deploy.yml` builds and deploys every app under `apps/`
 that has a wrangler config, on pushes to `master` that touch `apps/**` or `packages/**`. It runs
-`bun install`, the full test suite (`bun run test`), `bun run build`, `bun run db:migrate:d1`,
-then `bunx wrangler deploy --name <productionWorkerName>`, where the production Worker name
-(`debate-ai-com`) is read from the app's `deploy.json` (`apps/debate-web/deploy.json`). A manual
-run (**Actions → Build → Run workflow**) only builds and tests unless its **deploy_production**
-checkbox (default off) is ticked; pushes to `master` always deploy.
+`bun install`, critical smoke, `bun run build`, `bun run db:migrate:d1`, then
+`node lib/cloudflare/deploy-prebuilt.mjs --use-deploy-json-name`, which runs
+`cf deploy --prebuilt` after rewriting Build Output to the production Worker name
+(`debate-ai-com` from `apps/debate-web/deploy.json`). A manual run (**Actions → Build → Run
+workflow**) only builds and tests unless its **deploy_production** checkbox (default off) is
+ticked; pushes to `master` always deploy. Workers Builds for `d-ebate-app` keeps the
+`cloudflare.config.ts` name (no rename).
 
 **GitHub Actions secrets (repository → Settings → Secrets and variables → Actions).** The
 workflow runs `.github/scripts/configure-cloudflare-auth.sh` before migrate/deploy. It

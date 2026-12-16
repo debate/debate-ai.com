@@ -192,12 +192,13 @@ bun run deploy      # migrate, build, deploy
 
 Three things to know before a deploy surprises you:
 
-- **The Worker name is load-bearing.** `wrangler.jsonc` carries `"name": "d-ebate-app"`,
-  which must match the Cloudflare Workers Builds project name. If it does not, CI
-  overrides it at deploy time and a manual `wrangler deploy` from this directory
-  targets a different Worker than production. The GitHub deploy workflow instead
-  deploys the production Worker `debate-ai-com`, read from `productionWorkerName`
-  in `deploy.json` and passed as `wrangler deploy --name`.
+- **The Worker name is load-bearing.** `wrangler.jsonc` / `cloudflare.config.ts`
+  carry `"name": "d-ebate-app"`, which must match the Cloudflare Workers Builds
+  project name. Workers Builds must deploy with `bun run deploy:prebuilt`
+  (`cf deploy --prebuilt`), not `wrangler deploy` — Vite plugin v2 Build Output
+  makes Wrangler refuse. The GitHub deploy workflow instead ships the production
+  Worker `debate-ai-com`, read from `productionWorkerName` in `deploy.json` and
+  applied to Build Output before `cf deploy --prebuilt`.
 - **`keep_vars: true` is load-bearing.** This config defines no `vars`, so
   without it every deploy would delete the plaintext variables set in the
   dashboard.
