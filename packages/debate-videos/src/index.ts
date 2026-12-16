@@ -173,6 +173,7 @@ export {
   railSectionForPath,
   LEARNING_SECTION_ID,
   RAIL_DOCS_HOME_HREF,
+  RAIL_DOCS_ROUTE_PREFIX,
   RAIL_JOURNAL_HOME_HREF,
   type SidebarRailApp,
   type SidebarRailAppGroup,
