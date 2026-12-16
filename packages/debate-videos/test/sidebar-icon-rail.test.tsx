@@ -122,7 +122,7 @@ describe("SidebarIconRail", () => {
       expect(link.getAttribute("href")).toBe(app.href);
       expect(link.hasAttribute("data-rail-squircle")).toBe(true);
       expect(link.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
-      expect(link.className).toContain("size-12");
+      expect(link.className).toContain("size-14");
       expect(link.textContent).toContain(app.shortTitle);
       const colored = link.querySelector("[data-rail-colored-icon]");
       const glyph = link.querySelector("svg");
@@ -190,7 +190,7 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const activePill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]');
     expect(activePill).not.toBeNull();
-    expect(activePill!.className).toContain("h-10");
+    expect(activePill!.className).toContain("h-12");
   });
 
   it("shows the Lectures count badge when a library total is present", async () => {
@@ -211,12 +211,13 @@ describe("SidebarIconRail", () => {
 });
 
 describe("SidebarIconRail typography", () => {
-  it("uses larger short labels (text-sm) above the prior text-xs rail", async () => {
+  it("uses larger short labels (text-base) above the prior text-sm rail", async () => {
     const container = await render({ lectureCount: 3000 });
     const label = container.querySelector(
       '[data-rail-app="/research"] [data-rail-squircle] span:not([data-rail-count])',
     )!;
-    expect(label.className).toContain("text-sm");
+    expect(label.className).toContain("text-base");
+    expect(label.className).not.toContain("text-sm");
     expect(label.className).not.toContain("text-xs");
     expect(label.className).not.toContain("text-[10px]");
     expect(label.className).not.toContain("text-[8px]");
@@ -224,7 +225,8 @@ describe("SidebarIconRail typography", () => {
     const badge = container.querySelector(
       '[data-rail-app="/lectures"] [data-rail-count]',
     )!;
-    expect(badge.className).toContain("text-xs");
+    expect(badge.className).toContain("text-sm");
+    expect(badge.className).not.toContain("text-xs");
     expect(badge.className).not.toContain("text-[10px]");
     expect(badge.className).not.toContain("text-[9px]");
 
@@ -240,8 +242,8 @@ describe("SidebarIconRail typography", () => {
     const tip = await waitForTooltip(app.href);
     const title = tip.querySelector("p");
     const blurb = tip.querySelectorAll("p")[1];
-    expect(title?.className).toContain("text-sm");
-    expect(blurb?.className).toContain("text-xs");
+    expect(title?.className).toContain("text-base");
+    expect(blurb?.className).toContain("text-sm");
   });
 });
 
@@ -257,7 +259,7 @@ describe("SidebarIconRail fisheye hover", () => {
     const row = container.querySelector('[data-rail-app="/research"] > div')!;
 
     expect(research.getAttribute("data-rail-scale")).toBeNull();
-    expect(pill.className).toContain("h-10");
+    expect(pill.className).toContain("h-12");
 
     // React wires onPointerEnter from bubbling pointerover (not pointerenter).
     await flush(() => {
@@ -275,7 +277,7 @@ describe("SidebarIconRail fisheye hover", () => {
     expect(neighborAgents.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
     // Pill stays a sibling outside the scaled squircle.
     expect(pill.parentElement).not.toBe(hovered);
-    expect(pill.className).toContain("h-10");
+    expect(pill.className).toContain("h-12");
     expect((pill as HTMLElement).style.transform).toBe("");
   });
 });
