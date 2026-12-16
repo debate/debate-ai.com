@@ -2,12 +2,12 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (title version 11).
+PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (PR #3049, title version 11).
 
 ## In Progress
 
 - [ ] **Title Vulnerability Reports by round, argument counts and most exposed argument** — branch
-      `claude/gifted-babbage-5ryn5f` (started 2026-12-16), PR pending. Move to Completed once merged.
+      `claude/gifted-babbage-5ryn5f` (started 2026-12-16), PR #3049. Move to Completed once merged.
   - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `vulnerabilityReports` record by what the
     report found, not `Vulnerability Reports · <roundId>`.
   - Acceptance: `RECORD_TITLE_BUILDERS.vulnerabilityReports` → "Round r-12 · 5 arguments · 2 unanswered · most
@@ -17,7 +17,8 @@ PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (title version
   - [x] Builder + `vulnerabilityReportSummary` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
   - [x] Vitest case in `saved-tool-record-items.test.ts` (64 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [ ] Full `bun run typecheck`, `bun run coverage` and `bun run build`
+  - [x] `bun run typecheck` passed; coverage 32,520 passed. Coverage (13 failing files) and the build are red only
+        because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
 
 ## Completed
 
