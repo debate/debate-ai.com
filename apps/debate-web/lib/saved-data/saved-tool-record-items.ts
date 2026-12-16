@@ -19,6 +19,7 @@ import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRou
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
+import { debateStyleMap, debateStyleNames, debateStyles } from "@debate-ai/timer/src/formats/debate-format-times";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords, videos } from "../database/schema";
 import { UNLINKED_TOOL_COLLECTIONS } from "./saved-data";
@@ -104,6 +105,22 @@ const isoUtcDay = (value: unknown): string => (typeof value === "string" ? utcDa
 
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+/**
+ * A Debate Versus AI round's format and the side the user took, as the
+ * Online Debate Versus AI panel heads the round ("Public Forum", "as Aff"):
+ * the format's display name and its `primary`/`secondary` flow name. An
+ * unknown format leaves both out; a side the format has no flow for (Congress
+ * has no second side) leaves just the side out.
+ */
+const aiVersusFormatAndSide = (styleKey: unknown, userSide: unknown): [string, string] => {
+  const index = typeof styleKey === "string" ? debateStyleMap.findIndex((key) => key === styleKey) : -1;
+  if (index === -1) return ["", ""];
+  const style = debateStyles[debateStyleMap[index]];
+  const flow = userSide === "primary" ? style.primary : userSide === "secondary" ? style.secondary : undefined;
+  const side = plain(flow?.name);
+  return [debateStyleNames[index] ?? "", side ? `as ${side.charAt(0).toUpperCase()}${side.slice(1)}` : ""];
+};
 
 /**
  * A card review's status as the Review Queue badge reads it (`STATUS_LABEL`
@@ -215,6 +232,11 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   Glenbrooks · 2026-12-15": the award's title, the debater, then the judge, tournament and UTC day the debater's
  *   page shows under it, so two awards to one debater read apart (needs a known `kind`; a blank judge, tournament
  *   or debater and an unreadable `awardedAt` are left out).
+ * - **Debate Versus AI** rounds `{ roundId, styleKey, userSide, submittedSpeeches }` → "Round r-12 · Public Forum ·
+ *   as Aff · 3 speeches": the round, its format and the user's side as the Online Debate Versus AI panel heads it,
+ *   then how many speeches were delivered, so rounds read by what they are instead of "Debate Versus AI · r-12"
+ *   (needs the round id; an unknown format leaves format and side out, and the count is left out when
+ *   `submittedSpeeches` isn't a list).
  * - **Topic Coverage** snapshots `{ topic, createdAt, covered, total, thin, missing }` → "Nuclear deterrence ·
  *   2026-12-15 · 14/20 covered · 3 thin · 3 missing": the topic, the UTC day it was recorded and the counts the
  *   Topic Coverage Dashboard's snapshot rows show, so a topic's snapshots no longer all read as the topic
@@ -319,6 +341,15 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const contributor = plain(data.contributorId);
     return contributor ? joinParts(contributor, "Challenge win", utcDay(data.occurredAt)) : "";
   },
+  // `{ roundId, styleKey, userSide, submittedSpeeches }` (`debate-round`'s
+  // `state/aiVersusRounds.ts`): one Online Debate Versus AI round.
+  aiVersusRounds: (data) => {
+    const round = plain(data.roundId);
+    if (!round) return "";
+    const [format, side] = aiVersusFormatAndSide(data.styleKey, data.userSide);
+    const speeches = Array.isArray(data.submittedSpeeches) ? data.submittedSpeeches.length : null;
+    return joinParts(`Round ${round}`, format, side, speeches === null ? "" : `${speeches} speech${speeches === 1 ? "" : "es"}`);
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -392,9 +423,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 8 titles Quest Streak History by contributor, day and result, and Group
  * Challenge Win Events by contributor and day (their builders were first added
  * as a second "version 7" and lost in a merge, so rows stored at 7 still hold
- * the old `<label> · <id>` titles).
+ * the old `<label> · <id>` titles); version 9 titles Debate Versus AI rounds by
+ * their round, format, side and speech count.
  */
-export const TOOL_RECORD_TITLE_VERSION = 8;
+export const TOOL_RECORD_TITLE_VERSION = 9;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

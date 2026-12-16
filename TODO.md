@@ -2,42 +2,36 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-The pins fix (PR #3033) merged. This run takes the next unclaimed slice of "title the remaining untitled
-collections" (open PRs #3034–#3038 already hold judge-award links, card revisions, coaching styles, the flow edit
-log and quest streaks / challenge wins).
+PRs #3034–#3039 merged. This run takes the next unclaimed slice of "title the remaining untitled collections":
+Debate Versus AI rounds.
 
 ## In Progress
 
-- [ ] **Open a judge award on its debater's page from Settings → Saved data → Manage** (branch
-      `claude/gifted-babbage-gk1rfs`, PR #3034, started 2026-12-15)
-      - Scope: a `judgeAwards` entry in `LINKED_RECORD_COLLECTIONS` → `/coaching/leaderboard/<debaterId>`
-        (trimmed, length/control-character checked, encoded); blank or malformed ids keep the tool page.
-      - [x] Tests: `saved-tool-record-items.test.ts` "opens a judge award on its debater's leaderboard page".
-      - [x] Verification: `bun run typecheck`, `bun run coverage`, `bun run build` all exit 0.
-      - [x] Restored `contributorProfilePath` and the dev-docs paragraph dropped by the master merge (`add1ad6`).
-      - [x] Fixed master's red `saved-tool-record-items.test.ts`: the `dailyMissionResults` / `challengeWinEvents`
-            title builders from `b95ac1a` (PR #3036) were lost when it merged alongside Topic Coverage (both used
-            title version 7). Restored them, their docs, and bumped `TOOL_RECORD_TITLE_VERSION` to 8 so rows already
-            stored at 7 get the new titles.
-      - [ ] PR review (PR #3034).
-
-- [ ] **Title Topic Coverage snapshots by topic, day and coverage counts** (branch `claude/gifted-babbage-gzbbli`, PR #3039,
-      started 2026-12-15)
-      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell a topic's coverage snapshots apart; today every
-        snapshot of a topic is titled by the topic alone.
-      - Scope: a `topicCoverageSnapshots` builder in `RECORD_TITLE_BUILDERS` → "Nuclear deterrence · 2026-12-15 ·
-        14/20 covered · 3 thin · 3 missing" (the dashboard's snapshot row); `TOOL_RECORD_TITLE_VERSION` 6 → 7 so the
+- [ ] **Title Debate Versus AI rounds by round, format, side and speech count** (branch
+      `claude/gifted-babbage-xobq8v`, PR #3042, started 2026-12-15)
+      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell practice rounds apart and find them by format; today
+        every round is titled "Debate Versus AI · <roundId>".
+      - Scope: an `aiVersusRounds` builder in `RECORD_TITLE_BUILDERS` → "Round r-12 · Public Forum · as Aff ·
+        3 speeches" (the Online Debate Versus AI panel's round heading); `TOOL_RECORD_TITLE_VERSION` 8 → 9 so the
         backfill rewrites stored titles; app-ui + app-schema docs.
-      - Non-goals: linking a snapshot to its topic on the dashboard; other collections.
-      - [x] Acceptance: needs a topic and a valid `createdAt` (else the generic `topic` field, then the id); the counts
-            are shown only when all four are whole numbers ≥ 0.
-      - [x] Tests: `apps/debate-web/lib/saved-data/__tests__/saved-tool-record-items.test.ts`.
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `bun run coverage` exit 0 (2512 files passed, 5 skipped;
-            32451 tests passed); `bun run build` exit 0 (4/4).
-      - [ ] PR review (PR #3039).
+      - Non-goals: opening a round from Manage on the panel (no `?round=` deep link exists yet); other collections.
+      - [x] Acceptance: needs the round id (else `<label> · <id>`); an unknown format leaves format and side out, a
+            side the format has no flow for (Congress secondary, or not `primary`/`secondary`) leaves the side out,
+            and the count is left out when `submittedSpeeches` isn't a list.
+      - [x] Tests: `saved-tool-record-items.test.ts` "titles a Debate Versus AI round by its round, format, side and
+            speech count".
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `saved-data` suites 22/22 files, 472 tests passed.
+      - [ ] Full `bun run coverage` / `bun run build` green — **blocked by master**: master's own CI (run
+            49677918068 on `cfd4c9d`) and Build fail on `@ai-sdk/google/internal` not exporting `DecisionGoogleModel`
+            (see follow-up); the same 12 suites fail here, none touch saved-data.
+      - [ ] PR review (PR #3042).
 
 ## Completed
 
+- [x] **Open a judge award on its debater's page from Settings → Saved data → Manage** (PR #3034, merged 2026-12-15)
+- [x] **Title Topic Coverage snapshots by topic, day and coverage counts** (PR #3039, merged 2026-12-15)
+- [x] **Title Card Revision History; open coaching styles and Flow Edit Log entries; title Quest Streak History and
+      Group Challenge Win Events** (PRs #3035–#3038, merged 2026-12-15)
 - [x] **Let packages keep deliberate pins through the weekly `bun update --latest` job** (PR #3033, merged 2026-12-15)
 - [x] **Fix master: restore the `@hey-api/openapi-ts` and `api2ai` pins in `debate-api-client`** (PR #3030, merged 2026-12-15)
 - [x] **Title Judge Awards records by award, debater, judge, tournament and day** (PR #3020, merged 2026-12-15)
@@ -66,13 +60,21 @@ log and quest streaks / challenge wins).
 
 ## Follow-ups (Ideas)
 
+- **Fix master: `@ai-sdk/google-vertex@5.0.163` needs `@ai-sdk/google@4.0.141`** — `bun.lock` resolves the top-level
+  `@ai-sdk/google` to 4.0.133 and has no nested `@ai-sdk/google-vertex/@ai-sdk/google` entry, so `google-vertex`
+  imports `DecisionGoogleModel` from a version that lacks it. Breaks 12 Vitest suites (anything importing
+  `lib/videos/video-autofill`) and `bun run build` (`MISSING_EXPORT`) on master since `b09efe8`. Needs a deliberate
+  pin/lock update (dependency change — not taken automatically).
+
+- **Open a Debate Versus AI round from Manage on its panel** — Manage opens `/practice/versus-ai` for every round;
+  a `?round=<roundId>` query that `AiVersusRoundPanel` reads to make that round active would land on it.
+
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards done in #3020; Topic Coverage this run.) Audited 2026-12-15, still falling
-  back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Debate Versus AI
-  (`styleKey`, `userSide`, speech count), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI this run.) Audited 2026-12-15,
+  still falling back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
   References without a `title` (their `citation` is never read).
 - **Outline the linked judge award on the debater's page** — once PR #3034 lands, Manage opens

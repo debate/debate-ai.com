@@ -196,7 +196,9 @@ before it, every award was `Judge Awards · <id>`), a Topic Coverage snapshot
 (title version 7; before it, every snapshot of a topic was titled by the topic
 alone), a Quest Streak History day `<contributor> · <day> · Quests
 complete|incomplete` and a Group Challenge Win Event `<contributor> · Challenge
-win · <UTC day>` (title version 8; before it, each was `<tool label> · <id>`), a contributor award
+win · <UTC day>` (title version 8; before it, each was `<tool label> · <id>`), a Debate
+Versus AI round `Round <round> · <format> · as <side> · <n> speeches` (title version 9;
+before it, every round was `Debate Versus AI · <round>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden
