@@ -715,25 +715,35 @@ jobs:
       # Ubuntu 24.04 blocks unprivileged user namespaces, which bwrap (the
       # flatpak-builder sandbox) needs. The build uses the host flatpak-builder:
       # org.flatpak.Builder cannot see the runtimes installed here and tries to
-      # reinstall them through D-Bus, which does not exist on a headless runner.
-      # org.flatpak.Builder is still installed for flatpak-builder-lint.
+      # reinstall them through D-Bus. org.flatpak.Builder is still installed for
+      # flatpak-builder-lint. Headless runners also have no session bus, so
+      # `flatpak install` / `--install-deps-from` fail with
+      # "Cannot autolaunch D-Bus without X11 $DISPLAY" unless wrapped in
+      # dbus-run-session (dbus-x11).
       - name: Install flatpak, flatpak-builder and the GNOME runtime
         run: |
           set -euo pipefail
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
+          sudo apt-get install -y flatpak flatpak-builder dbus-x11
           RUNTIME="$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" "$WRAPPER"/flatpak/*.yml | head -n 1)"
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.flatpak.Builder "org.gnome.Platform//$RUNTIME" "org.gnome.Sdk//$RUNTIME"
+          dbus-run-session -- bash -ceu '
+            flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+            flatpak install --user -y --noninteractive flathub \
+              org.flatpak.Builder \
+              "org.gnome.Platform//'"$RUNTIME"'" \
+              "org.gnome.Sdk//'"$RUNTIME"'"
+          '
 
       - name: Lint the manifest
         continue-on-error: true
         working-directory: ${{ env.WRAPPER }}/flatpak
         run: |
-          for manifest in *.yml; do
-            flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest "$manifest"
-          done
+          dbus-run-session -- bash -ceu '
+            for manifest in *.yml; do
+              flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest "$manifest"
+            done
+          '
 
       # The Flathub copy of the manifest points at the release's normalized
       # .deb name (scripts/normalize-release-assets.ts never changes the bytes,
@@ -751,7 +761,10 @@ jobs:
             export FLATHUB_DEB_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/debate-ai-${VERSION}-linux-x64.deb"
           fi
           DEB="$(ls "$RUNNER_TEMP"/deb/*.deb | head -n 1)"
-          FLATPAK_OUT="$OUT" bash "$WRAPPER/scripts/build-flatpak.sh" "$DEB"
+          export FLATPAK_OUT="$OUT"
+          # Same session-bus requirement as the install step: flatpak-builder's
+          # --install-deps-from shells out to `flatpak install`.
+          dbus-run-session -- bash "$WRAPPER/scripts/build-flatpak.sh" "$DEB"
           echo "path=$OUT" >> "$GITHUB_OUTPUT"
           ls -l "$OUT"
 
