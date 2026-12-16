@@ -5,6 +5,7 @@
  * the active app highlighted, Lectures count badge, and the expand control.
  */
 
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 
@@ -65,10 +66,31 @@ vi.mock("../src/hooks/useVideoFeed", () => ({
 import { SidebarIconRail } from "../src/components/navigation/sidebar-nav/SidebarIconRail";
 import { getSidebarRailApps } from "../src/components/navigation/sidebar-nav/sidebar-rail-sections";
 import { SIDEBAR_RAIL_WIDTH } from "../src/ui/layout/sidebar-rail";
-import { RAIL_FISHEYE_SCALES } from "../src/ui/layout/sidebar-rail-fisheye";
+import {
+  RAIL_DISTANCE,
+  RAIL_ICON_SIZE,
+  RAIL_MAGNIFICATION,
+  railPeakScale,
+  scaleAt,
+} from "../src/ui/layout/sidebar-rail-fisheye";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
 
 let view: Mounted | null = null;
+let fine = true;
+let mediaListeners: Array<() => void> = [];
+
+function installMatchMedia() {
+  window.matchMedia = ((query: string) => ({
+    get matches() {
+      return fine;
+    },
+    media: query,
+    addEventListener: (_: string, cb: () => void) => mediaListeners.push(cb),
+    removeEventListener: (_: string, cb: () => void) => {
+      mediaListeners = mediaListeners.filter((l) => l !== cb);
+    },
+  })) as unknown as typeof window.matchMedia;
+}
 
 async function render(props: React.ComponentProps<typeof SidebarIconRail> = {}) {
   view = await mount(<SidebarIconRail {...props} />);
@@ -78,14 +100,20 @@ async function render(props: React.ComponentProps<typeof SidebarIconRail> = {}) 
 const apps = getSidebarRailApps();
 const appLink = (container: HTMLElement, title: string) =>
   container.querySelector<HTMLAnchorElement>(`a[aria-label="${title}"]`)!;
+const appSquircle = (container: HTMLElement, title: string) =>
+  appLink(container, title).querySelector<HTMLElement>("[data-rail-squircle]")!;
 
 beforeEach(() => {
   nav.pathname = "/research";
+  fine = true;
+  mediaListeners = [];
+  installMatchMedia();
 });
 
 afterEach(async () => {
   await view?.unmount();
   view = null;
+  vi.restoreAllMocks();
 });
 
 describe("SidebarIconRail footer", () => {
@@ -114,15 +142,18 @@ describe("SidebarIconRail footer", () => {
 describe("SidebarIconRail", () => {
   it("draws one labelled squircle link per Debate + Research + Learn app", async () => {
     const container = await render();
-    const links = [...container.querySelectorAll<HTMLAnchorElement>("nav[data-sidebar-rail] a[data-rail-squircle]")];
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("nav[data-sidebar-rail] a[data-rail-hit]")];
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(apps.map((app) => app.title));
     expect(links).toHaveLength(14);
     for (const app of apps) {
       const link = appLink(container, app.title);
+      const squircle = appSquircle(container, app.title);
       expect(link.getAttribute("href")).toBe(app.href);
-      expect(link.hasAttribute("data-rail-squircle")).toBe(true);
-      expect(link.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
+      expect(link.hasAttribute("data-rail-hit")).toBe(true);
+      expect(squircle).not.toBeNull();
+      expect(squircle.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
       expect(link.className).toContain("size-14");
+      expect(squircle.className).toContain("size-14");
       expect(link.textContent).toContain(app.shortTitle);
       const colored = link.querySelector("[data-rail-colored-icon]");
       const glyph = link.querySelector("svg");
@@ -176,7 +207,7 @@ describe("SidebarIconRail", () => {
   it("lists Forums, Lectures, AI Journal and Learn to Debate in the Learn stack", async () => {
     const container = await render();
     const learn = container.querySelector('[data-rail-group="learn"]')!;
-    const hrefs = [...learn.querySelectorAll("a[data-rail-squircle]")].map((a) => a.getAttribute("href"));
+    const hrefs = [...learn.querySelectorAll("a[data-rail-hit]")].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(["/news", "/lectures", "/journal", "/docs/debate-basics"]);
     expect(appLink(container, "Forums").getAttribute("href")).toBe("/news");
     expect(appLink(container, "Lectures").getAttribute("href")).toBe("/lectures");
@@ -249,37 +280,123 @@ describe("SidebarIconRail typography", () => {
 });
 
 describe("SidebarIconRail fisheye hover", () => {
-  it("scales the hovered squircle and nearby neighbors without moving the active pill", async () => {
-    nav.pathname = "/research";
-    const container = await render();
-    const researchApp = apps.find((entry) => entry.href === "/research")!;
-    const citesApp = apps.find((entry) => entry.href === "/research/cards")!;
-    const agentsApp = apps.find((entry) => entry.href === "/research/agents")!;
-    const research = appLink(container, researchApp.title);
-    const pill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]')!;
-    const row = container.querySelector('[data-rail-app="/research"] > div')!;
+  function scaleOf(transform: string) {
+    const match = /scale\(([\d.]+)\)/.exec(transform);
+    return match ? Number(match[1]) : 1;
+  }
 
-    expect(research.getAttribute("data-rail-scale")).toBeNull();
-    expect(pill.className).toContain("h-12");
+  /**
+   * Slot n sits at y = n * 60, 56px tall, so its centre is n * 60 + 28 —
+   * same layout stub the dock interaction suite uses on the X axis.
+   */
+  function stubRailRects() {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const appRow = this.closest("[data-rail-app]");
+      const rail = this.closest("[data-sidebar-rail]");
+      const appsInRail = rail ? [...rail.querySelectorAll("[data-rail-app]")] : [];
+      const slot = appRow ? appsInRail.indexOf(appRow) : 0;
+      const top = Math.max(0, slot) * 60;
+      return {
+        left: 0,
+        width: RAIL_ICON_SIZE,
+        right: RAIL_ICON_SIZE,
+        top,
+        bottom: top + RAIL_ICON_SIZE,
+        height: RAIL_ICON_SIZE,
+        x: 0,
+        y: top,
+        toJSON() {},
+      } as DOMRect;
+    });
+  }
 
-    // React wires onPointerEnter from bubbling pointerover (not pointerenter).
-    await flush(() => {
-      row.dispatchEvent(
-        new PointerEvent("pointerover", { bubbles: true, cancelable: true }),
+  function railEl(container: HTMLElement) {
+    return container.querySelector<HTMLElement>("nav[data-sidebar-rail]")!;
+  }
+
+  function enter(container: HTMLElement) {
+    act(() => {
+      railEl(container).dispatchEvent(
+        new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }),
       );
     });
+  }
 
-    const hovered = appLink(container, researchApp.title);
-    const neighborCites = appLink(container, citesApp.title);
-    const neighborAgents = appLink(container, agentsApp.title);
-    expect(hovered.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[0]));
-    expect((hovered as HTMLElement).style.transform).toBe(`scale(${RAIL_FISHEYE_SCALES[0]})`);
-    expect(neighborCites.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
-    expect(neighborAgents.getAttribute("data-rail-scale")).toBe(String(RAIL_FISHEYE_SCALES[1]));
+  function moveTo(container: HTMLElement, clientY: number) {
+    act(() => {
+      railEl(container).dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY }));
+    });
+  }
+
+  function leave(container: HTMLElement) {
+    act(() => {
+      railEl(container).dispatchEvent(
+        new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+  }
+
+  it("magnifies the icon under the cursor most and falls off with distance like the dock", async () => {
+    stubRailRects();
+    nav.pathname = "/research";
+    const container = await render();
+    const researchIndex = apps.findIndex((entry) => entry.href === "/research");
+    const researchApp = apps[researchIndex]!;
+    const citesApp = apps.find((entry) => entry.href === "/research/cards")!;
+    const agentsApp = apps.find((entry) => entry.href === "/research/agents")!;
+    const peak = railPeakScale(RAIL_ICON_SIZE, RAIL_MAGNIFICATION);
+    const pill = container.querySelector('[data-rail-app="/research"] [data-rail-pill][data-active]')!;
+
+    expect(appSquircle(container, researchApp.title).style.transform).toBe("none");
+    expect(pill.className).toContain("h-12");
+
+    const researchCenter = researchIndex * 60 + RAIL_ICON_SIZE / 2;
+    enter(container);
+    moveTo(container, researchCenter);
+
+    const hovered = appSquircle(container, researchApp.title);
+    const neighborCites = appSquircle(container, citesApp.title);
+    const neighborAgents = appSquircle(container, agentsApp.title);
+    expect(scaleOf(hovered.style.transform)).toBeCloseTo(peak, 5);
+    expect(hovered.getAttribute("data-rail-scale")).toBe(String(peak));
+    // Neighbours sit 60px away — same linear falloff as the dock.
+    const neighborScale = scaleAt(60, RAIL_DISTANCE, peak);
+    expect(scaleOf(neighborCites.style.transform)).toBeCloseTo(neighborScale, 5);
+    expect(scaleOf(neighborAgents.style.transform)).toBeCloseTo(neighborScale, 5);
+    expect(neighborScale).toBeGreaterThan(1);
+    expect(neighborScale).toBeLessThan(peak);
+    // Hit area stays a fixed size; scale is only on the visual squircle.
+    expect(appLink(container, researchApp.title).className).toContain("size-14");
     // Pill stays a sibling outside the scaled squircle.
     expect(pill.parentElement).not.toBe(hovered);
     expect(pill.className).toContain("h-12");
     expect((pill as HTMLElement).style.transform).toBe("");
+  });
+
+  it("returns icons to rest when the cursor leaves", async () => {
+    stubRailRects();
+    const container = await render();
+    const researchIndex = apps.findIndex((entry) => entry.href === "/research");
+    const researchApp = apps[researchIndex]!;
+    enter(container);
+    moveTo(container, researchIndex * 60 + RAIL_ICON_SIZE / 2);
+    expect(appSquircle(container, researchApp.title).style.transform).not.toBe("none");
+    leave(container);
+    expect(appSquircle(container, researchApp.title).style.transform).toBe("none");
+    expect(appSquircle(container, researchApp.title).getAttribute("data-rail-scale")).toBeNull();
+  });
+
+  it("leaves icons still for a coarse pointer", async () => {
+    fine = false;
+    stubRailRects();
+    const container = await render();
+    const researchIndex = apps.findIndex((entry) => entry.href === "/research");
+    const researchApp = apps[researchIndex]!;
+    enter(container);
+    moveTo(container, researchIndex * 60 + RAIL_ICON_SIZE / 2);
+    expect(appSquircle(container, researchApp.title).style.transform).toBe("none");
   });
 });
 
@@ -324,7 +441,11 @@ describe("SidebarIconRail active app", () => {
     const container = await render();
     const current = container.querySelectorAll('a[aria-current="page"]');
     expect([...current].map((a) => a.getAttribute("href"))).toEqual(["/research"]);
-    expect(current[0].className).toContain("text-primary");
+    // Active fill lives on the visual squircle; the hit area stays size-fixed.
+    expect(current[0].querySelector("[data-rail-squircle]")!.className).toContain(
+      "text-primary-foreground",
+    );
+    expect(current[0].querySelector("[data-rail-squircle]")!.className).toContain("bg-primary");
   });
 
   it("highlights Watch Debates on /videos/rounds", async () => {

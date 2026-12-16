@@ -1,29 +1,54 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  RAIL_FISHEYE_SCALES,
-  railIconFisheyeScale,
+  RAIL_DISTANCE,
+  RAIL_ICON_SIZE,
+  RAIL_MAGNIFICATION,
+  createPointerY,
+  railPeakScale,
+  scaleAt,
 } from "../src/ui/layout/sidebar-rail-fisheye"
 
-describe("railIconFisheyeScale", () => {
-  it("enlarges the hovered icon most, then nearby neighbors", () => {
-    expect(railIconFisheyeScale(0)).toBe(RAIL_FISHEYE_SCALES[0])
-    expect(railIconFisheyeScale(1)).toBe(RAIL_FISHEYE_SCALES[1])
-    expect(railIconFisheyeScale(2)).toBe(RAIL_FISHEYE_SCALES[2])
-    expect(RAIL_FISHEYE_SCALES).toEqual([1.42, 1.22, 1.08])
-    expect(RAIL_FISHEYE_SCALES[0]).toBeGreaterThan(RAIL_FISHEYE_SCALES[1])
-    expect(RAIL_FISHEYE_SCALES[1]).toBeGreaterThan(RAIL_FISHEYE_SCALES[2])
-    expect(RAIL_FISHEYE_SCALES[2]).toBeGreaterThan(1)
-    // Stronger than the #3028 curve (1.28 / 1.12 / 1.04).
-    expect(RAIL_FISHEYE_SCALES[0]).toBeGreaterThan(1.28)
-    expect(RAIL_FISHEYE_SCALES[1]).toBeGreaterThan(1.12)
-    expect(RAIL_FISHEYE_SCALES[2]).toBeGreaterThan(1.04)
+describe("scaleAt", () => {
+  it("peaks under the cursor and falls off linearly with distance", () => {
+    // Same curve the dock uses: peak 1.5, distance 100, offset 50 → 1.25.
+    expect(scaleAt(0, 100, 1.5)).toBeCloseTo(1.5, 5)
+    expect(scaleAt(50, 100, 1.5)).toBeCloseTo(1 + 0.5 * (1 - 50 / 100), 5)
+    expect(scaleAt(-50, 100, 1.5)).toBeCloseTo(1.25, 5)
+    expect(scaleAt(100, 100, 1.5)).toBe(1)
+    expect(scaleAt(200, 100, 1.5)).toBe(1)
   })
 
-  it("returns 1 when nothing is nearby or the distance is invalid", () => {
-    expect(railIconFisheyeScale(3)).toBe(1)
-    expect(railIconFisheyeScale(99)).toBe(1)
-    expect(railIconFisheyeScale(-1)).toBe(1)
-    expect(railIconFisheyeScale(Number.NaN)).toBe(1)
+  it("returns 1 for invalid offset or distance", () => {
+    expect(scaleAt(Number.POSITIVE_INFINITY, 100, 1.5)).toBe(1)
+    expect(scaleAt(Number.NaN, 100, 1.5)).toBe(1)
+    expect(scaleAt(0, 0, 1.5)).toBe(1)
+    expect(scaleAt(0, -10, 1.5)).toBe(1)
+  })
+})
+
+describe("railPeakScale", () => {
+  it("matches the dock's 1.5× default and 1.6× cap", () => {
+    expect(railPeakScale(RAIL_ICON_SIZE, RAIL_MAGNIFICATION)).toBeCloseTo(1.5, 5)
+    expect(RAIL_ICON_SIZE).toBe(56)
+    expect(RAIL_MAGNIFICATION).toBe(84)
+    expect(RAIL_DISTANCE).toBe(140)
+    expect(railPeakScale(40, 400)).toBeCloseTo(1.6, 5)
+    expect(railPeakScale(40, 10)).toBe(1)
+  })
+})
+
+describe("createPointerY", () => {
+  it("notifies subscribers when the cursor y changes", () => {
+    const pointer = createPointerY()
+    const seen: number[] = []
+    const stop = pointer.subscribe((y) => seen.push(y))
+    expect(pointer.get()).toBe(Number.POSITIVE_INFINITY)
+    pointer.set(120)
+    pointer.set(120)
+    pointer.set(200)
+    stop()
+    pointer.set(300)
+    expect(seen).toEqual([120, 200])
   })
 })
