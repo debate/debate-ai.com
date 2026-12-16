@@ -389,6 +389,98 @@ index aef0f88..fdfc1de 100644
        kept.addTextblock(child);
        if (kept.nodes.length > 0) {
          flushBody();
+diff --git a/src/editor/file-search.ts b/src/editor/file-search.ts
+index b5ee83b..173f906 100644
+--- a/src/editor/file-search.ts
++++ b/src/editor/file-search.ts
+@@ -1,14 +1,19 @@
+ /**
+  * Command-palette file search (the `f` prefix) — pure logic.
+  *
+- * Two layers, both on-demand (no persistent index yet; see
+- * ARCHITECTURE.md §11 "corpus search"):
++ * Two layers, both on-demand (no persistent full-content index; the `h`
++ * prefix / Search Headings command covers the cross-file heading case
++ * Cardmirror #115 asked for by searching headings in open + warm-cached
++ * files):
+  *   1. File layer  — match `.cmir` filenames recursively found under
+  *      the configured search root (the palette does the I/O).
+  *   2. Object layer — once a file is picked, parse it and surface its
+  *      structural objects (blocks / tags / cites / …) so the user can
+  *      search WITHIN it and insert one. Each object carries the doc
+  *      slice that gets inserted, mirroring quick cards / dropzone.
++ *   3. Cross-file headings (`h`) — same object extract as (2), ranked
++ *      across every open / warm-cached file at once (see
++ *      `searchHeadingsAcrossFiles`).
+  *
+  * Matching is the same order-independent multi-token substring AND
+  * ranking the rest of the palette uses (see quick-cards-match.ts) —
+@@ -289,6 +294,65 @@ export function searchFileObjects(objects: readonly FileObject[], query: string)
+   );
+ }
+ 
++/** Heading kinds only — cites are not headings (Cardmirror #115). */
++export const HEADING_OBJECT_KINDS: readonly FileObjectKind[] = [
++  'pocket',
++  'hat',
++  'block',
++  'tag',
++  'analytic',
++];
++
++const HEADING_KIND_SET: ReadonlySet<FileObjectKind> = new Set(HEADING_OBJECT_KINDS);
++
++/** Drop non-heading objects (and blank labels) from a file's extract. */
++export function filterHeadingObjects(objects: readonly FileObject[]): FileObject[] {
++  return objects.filter((o) => HEADING_KIND_SET.has(o.kind) && o.label.trim() !== '');
++}
++
++/** One file's contribution to cross-file heading search. */
++export interface HeadingCorpusFile {
++  /** Stable key — absolute path, or a synthetic id for an unsaved open doc. */
++  fileKey: string;
++  /** Display name shown beside each hit. */
++  fileLabel: string;
++  objects: readonly FileObject[];
++}
++
++/** A heading hit from `searchHeadingsAcrossFiles`. */
++export interface CrossFileHeadingHit {
++  fileKey: string;
++  fileLabel: string;
++  object: FileObject;
++}
++
++/**
++ * Search headings across many files at once (Cardmirror #115 / File →
++ * Search Headings in All Files). Ranks by heading label; the file name is
++ * the secondary field so a query can also prefer hits in a matching file.
++ * An empty query returns every heading, ordered by file then document order.
++ */
++export function searchHeadingsAcrossFiles(
++  files: readonly HeadingCorpusFile[],
++  query: string,
++): CrossFileHeadingHit[] {
++  const hits: CrossFileHeadingHit[] = [];
++  for (const file of files) {
++    for (const object of filterHeadingObjects(file.objects)) {
++      hits.push({ fileKey: file.fileKey, fileLabel: file.fileLabel, object });
++    }
++  }
++  return rank(
++    hits,
++    query,
++    (h) => h.object.label.toLowerCase(),
++    (h) => `${h.fileLabel.toLowerCase()} ${h.object.cite?.toLowerCase() ?? ''}`.trim(),
++    (a, b) =>
++      a.fileLabel.localeCompare(b.fileLabel) ||
++      a.object.from - b.object.from,
++  );
++}
++
+ /**
+  * Walk a parsed `.cmir` doc once and produce both:
+  *   - `objects`: the flat, searchable hits of the enabled kinds (+ cites)
 diff --git a/src/editor/highlight-frequency-plugin.ts b/src/editor/highlight-frequency-plugin.ts
 index 353f28d..0a3ddfc 100644
 --- a/src/editor/highlight-frequency-plugin.ts
@@ -637,7 +729,7 @@ index 33d941f..ca5bb8f 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index 927a931..858e17b 100644
+index 927a931..9a9c556 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -23,6 +23,7 @@ import { transformForExport, countMarkedCards } from '../export/transform-for-ex
@@ -886,7 +978,29 @@ index 927a931..858e17b 100644
    reformatAllCites: () => {
      if (!view) return;
      void runReformatAllCites(view);
-@@ -2350,15 +2406,6 @@ const ribbonContext: RibbonContext = {
+@@ -2221,6 +2277,21 @@ const ribbonContext: RibbonContext = {
+       docPath: view ? getViewDocPath(view) : null,
+     });
+   },
++  searchHeadingsAcrossFiles: () => {
++    // Cardmirror #115 — File → Search Headings in All Files. Same palette,
++    // seeded into the `h ` prefix so headings across the open doc and
++    // warm-cached / pinned files are searchable at once.
++    const paneEl =
++      (view?.dom.closest('.pmd-pane') as HTMLElement | null) ?? editorEl ?? null;
++    quickCardSearchUI.open({
++      view,
++      paneEl,
++      runCommand: runRibbonCommandById,
++      openFilePath: openFileByPath,
++      docPath: view ? getViewDocPath(view) : null,
++      headingAcrossFiles: true,
++    });
++  },
+   insertLiveZone: () => {
+     // Same picker, in transclude mode: pick a file, drill to a header, insert a
+     // live zone. Needs the current doc's path to build a portable source ref.
+@@ -2350,15 +2421,6 @@ const ribbonContext: RibbonContext = {
    selectSpeechDoc: () => {
      void openSelectSpeechDocModal();
    },
@@ -902,7 +1016,7 @@ index 927a931..858e17b 100644
    openHighlightPicker: () => colorPanel?.openPicker('highlight'),
    openShadingPicker: () => colorPanel?.openPicker('shading'),
    openFontColorPicker: () => colorPanel?.openPicker('fontcolor'),
-@@ -2366,13 +2413,33 @@ const ribbonContext: RibbonContext = {
+@@ -2366,13 +2428,33 @@ const ribbonContext: RibbonContext = {
    openDocToolsMenu: () => docMenuBtn?.click(),
    openCardToolsMenu: () => cardMenuBtn?.click(),
    openTableMenu: () => tableMenuBtn?.click(),
@@ -941,7 +1055,7 @@ index 927a931..858e17b 100644
  openBtn.addEventListener('mousedown', (e) => e.preventDefault());
  openBtn.addEventListener('click', () => {
    void runOpenFlow();
-@@ -2383,14 +2450,6 @@ if (newBtn) {
+@@ -2383,14 +2465,6 @@ if (newBtn) {
      void onNewDocClicked();
    });
  }
@@ -956,7 +1070,7 @@ index 927a931..858e17b 100644
  
  
  /**
-@@ -2880,6 +2939,51 @@ if (navPanePullTab) {
+@@ -2880,6 +2954,51 @@ if (navPanePullTab) {
      else settings.set('navPaneVisible', true);
    });
  }
@@ -1008,7 +1122,7 @@ index 927a931..858e17b 100644
  applyNavPaneVisible(settings.get('navPaneVisible'));
  
  /** Apply the `formatNavPaneByType` setting. When off, adds the
-@@ -2972,7 +3076,7 @@ export function notifyCommentsForActiveTransaction(
+@@ -2972,7 +3091,7 @@ export function notifyCommentsForActiveTransaction(
  }
  if (commentsToggleBtn && commentsColumn) {
    commentsToggleBtn.addEventListener('click', () => {
@@ -1017,7 +1131,7 @@ index 927a931..858e17b 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -3185,7 +3289,21 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
+@@ -3185,7 +3304,21 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
    applyEmphasis: 'emphasis-btn',
    clearToNormal: 'normal-btn',
  };
@@ -1039,7 +1153,7 @@ index 927a931..858e17b 100644
    setPocket: 'Pocket',
    setHat: 'Hat',
    setBlock: 'Block',
-@@ -3271,7 +3389,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
+@@ -3271,7 +3404,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {
          showToast(
@@ -1048,7 +1162,7 @@ index 927a931..858e17b 100644
              scoped ? 'in the selection' : 'in this document'
            }.`,
          );
-@@ -3325,8 +3443,10 @@ function applyFormattingPanel(
+@@ -3325,8 +3458,10 @@ function applyFormattingPanel(
  
  // Body-text zoom is PER-EDITOR and transient (not a setting): single-pane keeps
  // the window's live zoom here; multi-pane keeps it per pane on the DocRecord and
@@ -1061,7 +1175,7 @@ index 927a931..858e17b 100644
  let liveZoomPct = 100;
  let multiDocZoomBy: ((deltaPct: number) => void) | null = null;
  let multiDocZoomResetHook: (() => void) | null = null;
-@@ -3342,6 +3462,7 @@ export function clampZoom(pct: number): number {
+@@ -3342,6 +3477,7 @@ export function clampZoom(pct: number): number {
  function setZoom(pct: number): void {
    liveZoomPct = clampZoom(pct);
    applyZoom(liveZoomPct);
@@ -1069,7 +1183,7 @@ index 927a931..858e17b 100644
  }
  
  /** The window's live body zoom (single-pane). Exported for the mobile shell. */
-@@ -3354,6 +3475,7 @@ export function getLiveZoomPct(): number {
+@@ -3354,6 +3490,7 @@ export function getLiveZoomPct(): number {
  export function setLiveZoomPct(pct: number): void {
    liveZoomPct = Math.max(ZOOM_MIN_PCT, Math.min(ZOOM_MAX_PCT, Math.round(pct)));
    applyZoom(liveZoomPct);
@@ -1077,7 +1191,7 @@ index 927a931..858e17b 100644
  }
  
  function applyZoom(pct: number): void {
-@@ -3712,8 +3834,8 @@ systemDarkMedia.addEventListener('change', () => {
+@@ -3712,8 +3849,8 @@ systemDarkMedia.addEventListener('change', () => {
  
  /** Apply the `showDocNameChip` setting to `<html>`. The chip's CSS
   *  display is gated on this class — without it, the chip is
@@ -1088,7 +1202,7 @@ index 927a931..858e17b 100644
   *
   *  Deliberately does NOT call `updateWindowTitle`: at boot this
   *  runs before `currentDocFilename`'s module-level declaration
-@@ -4061,6 +4183,7 @@ settings.subscribe((s) => {
+@@ -4061,6 +4198,7 @@ settings.subscribe((s) => {
    }
    applyNavPaneVisible(s.navPaneVisible);
    applyFormatNavPaneByType(s.formatNavPaneByType);
@@ -1096,7 +1210,7 @@ index 927a931..858e17b 100644
    // Body zoom is NOT re-applied on settings change — it's per-editor and
    // transient, and `defaultZoomPct` only governs what NEW editors open at,
    // never re-zooms an already-open one. Chrome scale stays a synced global.
-@@ -4141,145 +4264,79 @@ settings.subscribe((s) => {
+@@ -4141,145 +4279,79 @@ settings.subscribe((s) => {
    notifyEditorLayoutChanged();
  });
  
@@ -1108,7 +1222,12 @@ index 927a931..858e17b 100644
 - *  checks for overflow; if it fits, leaves it visible; otherwise
 - *  hides it again. Converges in O(panel count) iterations.
 +/** Ribbon overflow = horizontal scroll, not vanishing buttons.
-+ *
+  *
+- *  Measured, not media-queried: panels hide only when they
+- *  LITERALLY don't fit, at any chrome scale / OS font size /
+- *  visible-panel-mix combination. */
+-function initRibbonResizer(): void {
+-  const ribbon = document.getElementById('ribbon');
 + *  The ribbon used to progressively `display: none` whole panels
 + *  (least-essential first, measured against `clientWidth`) as the
 + *  window narrowed, so in a narrow window most of the toolbar simply
@@ -1118,12 +1237,7 @@ index 927a931..858e17b 100644
 + *  unbroken row (see `#ribbon` in style.css) that overflows and
 + *  scrolls left ↔ right: every command stays reachable at every
 + *  width, it is just a scroll away.
-  *
-- *  Measured, not media-queried: panels hide only when they
-- *  LITERALLY don't fit, at any chrome scale / OS font size /
-- *  visible-panel-mix combination. */
--function initRibbonResizer(): void {
--  const ribbon = document.getElementById('ribbon');
++ *
 + *  This wires up the two parts CSS can't do alone:
 + *   - `.pmd-ribbon-scrollable` while the strip actually overflows, so
 + *     the scrollbar gutter (and the 6px it costs the button row) only
@@ -1306,7 +1420,7 @@ index 927a931..858e17b 100644
  
  applyTheme(settings.get('theme'), settings.get('themeAppliesToDocument'));
  applyShowDocNameChip(settings.get('showDocNameChip'));
-@@ -4353,7 +4410,6 @@ if (timerToggleBtn) {
+@@ -4353,7 +4425,6 @@ if (timerToggleBtn) {
    };
    button('open-btn', 'openFile');
    button('new-btn', 'newDocument');
@@ -1314,7 +1428,7 @@ index 927a931..858e17b 100644
    button('export-btn', 'save');
    button('settings-btn', 'openSettings');
    button('reference-btn', 'openShortcutsReference');
-@@ -4408,10 +4464,9 @@ if (timerToggleBtn) {
+@@ -4408,10 +4479,9 @@ if (timerToggleBtn) {
  }
  
  applyReadMode(settings.get('readMode'));
@@ -1328,7 +1442,7 @@ index 927a931..858e17b 100644
  applyZoom(liveZoomPct);
  applyChromeScale(settings.get('chromeScalePct'));
  applyDisplaySizes(settings.get('displaySizes'));
-@@ -4531,17 +4586,20 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
+@@ -4531,17 +4601,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
    // Toggling the nav-pane visibility only flips a transient
    // setting + body class; works without an active doc.
    'toggleNavPane',
@@ -1339,6 +1453,9 @@ index 927a931..858e17b 100644
 -  // its Mod-Shift-Space binding must work view-less too.
 +  // its Mod-p binding must work view-less too.
    'openQuickCardSearch',
++  // Cross-file heading search — same palette; useful without a focused
++  // view once pinned files have been warmed.
++  'searchHeadingsAcrossFiles',
    'insertLiveZone',
    'insertSelfLiveZone',
    'insertInDocCopy',
@@ -1353,12 +1470,13 @@ index 927a931..858e17b 100644
    // Multi-pane workspace commands — fire on the shell, not a
    // doc. View-less so they work even when no slot has a doc.
    'focusSlot1',
-@@ -4586,12 +4644,15 @@ function runViewlessRibbon(id: AnyCommandId): void {
+@@ -4586,12 +4662,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
      case 'zoomReset': ribbonContext.zoomReset(); return;
      case 'resetDefaultColors': ribbonContext.resetDefaultColors(); return;
      case 'toggleNavPane': ribbonContext.toggleNavPane(); return;
 -    case 'goHome': ribbonContext.goHome(); return;
      case 'openQuickCardSearch': ribbonContext.openQuickCardSearch(); return;
++    case 'searchHeadingsAcrossFiles': ribbonContext.searchHeadingsAcrossFiles(); return;
      case 'insertLiveZone': ribbonContext.insertLiveZone(); return;
      case 'insertSelfLiveZone': ribbonContext.insertSelfLiveZone(); return;
      case 'insertInDocCopy': ribbonContext.insertInDocCopy(); return;
@@ -1370,7 +1488,7 @@ index 927a931..858e17b 100644
      case 'toggleVoice': ribbonContext.toggleVoice(); return;
      case 'calibrateVoice': ribbonContext.calibrateVoice(); return;
      case 'startFlowHost': ribbonContext.startFlowHost(); return;
-@@ -5319,6 +5380,15 @@ export function getNavPanel(): NavigationPanel {
+@@ -5319,6 +5399,15 @@ export function getNavPanel(): NavigationPanel {
    return navPanel;
  }
  
@@ -1386,7 +1504,7 @@ index 927a931..858e17b 100644
  function makeStarterDoc(): PMNode {
    const n = schema.nodes;
    const m = schema.marks;
-@@ -5480,7 +5550,7 @@ function makeStarterDoc(): PMNode {
+@@ -5480,7 +5569,7 @@ function makeStarterDoc(): PMNode {
      ),
      blank(),
      paraText(
@@ -1395,7 +1513,7 @@ index 927a931..858e17b 100644
      ),
      blank(),
  
-@@ -5564,6 +5634,7 @@ function isMobileLayout(): boolean {
+@@ -5564,6 +5653,7 @@ function isMobileLayout(): boolean {
      coarsePointer:
        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
      viewportWidth: window.innerWidth,
@@ -1403,7 +1521,7 @@ index 927a931..858e17b 100644
    });
  }
  
-@@ -5874,6 +5945,9 @@ export function buildEditorPlugins(targetUid?: string | null): Plugin[] {
+@@ -5874,6 +5964,9 @@ export function buildEditorPlugins(targetUid?: string | null): Plugin[] {
    // while a session is active binds to the session's shared LoroDoc and gets
    // overwritten with the session doc (multi-pane document fusion).
    plugins.push(...collabPluginsFor(targetUid));
@@ -1413,7 +1531,7 @@ index 927a931..858e17b 100644
    return plugins;
  }
  
-@@ -6124,6 +6198,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6124,6 +6217,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    }
    currentDoc = doc;
    navPanel.attach(view);
@@ -1421,7 +1539,7 @@ index 927a931..858e17b 100644
    // Sync visible state with the persisted setting on every mount.
    const startVisible = settings.get('commentsVisible');
    if (commentsColumnEl) commentsColumnEl.hidden = !startVisible;
-@@ -6146,6 +6221,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6146,6 +6240,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    // Initial paint: do the heavy update synchronously so the user sees
    // the right thing immediately on doc load.
    navPanel.update(doc);
@@ -1429,7 +1547,7 @@ index 927a931..858e17b 100644
    refreshWordCount();
    refreshFontSizeDisplay();
    refreshFormattingPanelButtonStates();
-@@ -6168,6 +6244,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6168,6 +6263,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    // the previous doc was last in.
    navPanel.scrollToTop();
    appEl.scrollTop = 0;
@@ -1437,7 +1555,7 @@ index 927a931..858e17b 100644
    // Re-resolve this doc's flashcard highlights once the caller has set
    // the doc identity (adoptDocId runs synchronously right after
    // mountView returns, so defer a frame). No-op when the column is
-@@ -6264,6 +6341,7 @@ function scheduleHeavyUpdate(): void {
+@@ -6264,6 +6360,7 @@ function scheduleHeavyUpdate(): void {
      pendingHeavyUpdate = null;
      if (!view) return;
      navPanel.update(view.state.doc);
@@ -1445,7 +1563,7 @@ index 927a931..858e17b 100644
      // Re-apply the caret highlight now that `update()` has rebuilt
      // `liEntries` with fresh positions. The synchronous `setCaretHeading`
      // in `dispatchTransaction` ran against stale positions (it fires
-@@ -7069,6 +7147,10 @@ async function loadFileInPlace(file: {
+@@ -7069,6 +7166,10 @@ async function loadFileInPlace(file: {
    }
    void clearCurrentJournal();
    mountView(docNode, docThreads);
@@ -1456,7 +1574,7 @@ index 927a931..858e17b 100644
    currentDocFilename = file.filename;
    setCurrentDocHandle(file.handle);
    currentDocFormat = file.format;
-@@ -7847,8 +7929,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -7847,8 +7948,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
      okLabel: 'Create',
    });
    if (!speechName) return false;
@@ -1466,7 +1584,7 @@ index 927a931..858e17b 100644
    const docNode = settings.get('includeSpeechDocPocket')
      ? makeSpeechBlankDoc(filename.replace(/\.(cmir|docx)$/i, ''))
      : makeNewDocBody();
-@@ -7856,7 +7937,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -7856,7 +7956,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
    mountView(docNode);
    currentDocFilename = null;
    setCurrentDocHandle(null);
@@ -1476,7 +1594,7 @@ index 927a931..858e17b 100644
    currentDocUid = newSessionDocUid();
    currentDocId = null; // new doc → minted on first save
    markCurrentDocClean();
-@@ -9774,15 +9856,24 @@ const BOOT_MOBILE_ENV = {
+@@ -9774,15 +9875,24 @@ const BOOT_MOBILE_ENV = {
      typeof window.matchMedia === 'function' &&
      window.matchMedia('(pointer: coarse)').matches,
    viewportWidth: window.innerWidth,
@@ -1503,7 +1621,7 @@ index 927a931..858e17b 100644
  // Set when this window bounced itself as a redundant three-pane duplicate
  // (singleton enforcement). A bounced window that lingers (couldn't self-close)
  // must stop claiming to be a workspace, so it never blocks a future window.
-@@ -10137,7 +10228,14 @@ function positionRightTray(): void {
+@@ -10137,7 +10247,14 @@ function positionRightTray(): void {
  
  // Load the per-user Learn annotation store (flashcards / schedules /
  // anchors) so review counts + the comments column have it available.
@@ -1519,7 +1637,7 @@ index 927a931..858e17b 100644
  
  // Drag-and-drop file opening works in both single-doc and multi-pane modes.
  installDragToOpen();
-@@ -10207,7 +10305,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10207,7 +10324,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
      // and the shell re-shows it when the last doc closes) — an empty
      // workspace would otherwise land on a bare window with no
      // affordances. Any doc entering a slot hides it.
@@ -1534,7 +1652,7 @@ index 927a931..858e17b 100644
      // Tell main this window can take OS-opened files into its slot
      // picker (so "Open with…" reuses it instead of spawning a blank
      // window), and wire the forward channel.
-@@ -10242,7 +10346,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10242,7 +10365,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
    // Home screen is a single-doc-mode feature (multi-pane has its
    // own workspace layout). Mount it before boot so the overlay is
    // ready when initSingleDocBoot decides whether to show it.
@@ -1549,7 +1667,7 @@ index 927a931..858e17b 100644
    // Single-pane windows don't take OS-opened files in place — main
    // keeps spawning a fresh window per file. Report the mode so a
    // stale multi-pane registration (from before a mode-toggle reload)
-@@ -10573,8 +10683,9 @@ settings.subscribe((s, meta) => {
+@@ -10573,8 +10702,9 @@ settings.subscribe((s, meta) => {
    if (modeSwitchInFlight) return;
    // The mobile shell forces single-doc rendering without writing the
    // synced `multiDocWorkspace` setting, so the boot constant can
@@ -1561,7 +1679,7 @@ index 927a931..858e17b 100644
    // A `multiDocWorkspace` toggle in ANOTHER window reaches us through
    // the cross-window storage-event sync. Only the window the user
    // actually toggled in may drive the switch (close the other windows
-@@ -10786,12 +10897,25 @@ async function runStartupRecovery(): Promise<void> {
+@@ -10786,12 +10916,25 @@ async function runStartupRecovery(): Promise<void> {
  }
  
  async function runStartupRecoveryInner(): Promise<void> {
@@ -1593,7 +1711,7 @@ index 927a931..858e17b 100644
      return;
    }
    const host = getHost();
-@@ -10836,6 +10960,13 @@ async function runStartupRecoveryInner(): Promise<void> {
+@@ -10836,6 +10979,13 @@ async function runStartupRecoveryInner(): Promise<void> {
      return;
    }
    if (entries.length === 0) return;
@@ -2463,20 +2581,59 @@ index af62a86..0bd7810 100644
  
  const LEADER_LOCK = 'cardmirror-mailbox-leader';
 diff --git a/src/editor/quick-card-search-ui.ts b/src/editor/quick-card-search-ui.ts
-index 0c99bbb..06caa7a 100644
+index 0c99bbb..08d8b53 100644
 --- a/src/editor/quick-card-search-ui.ts
 +++ b/src/editor/quick-card-search-ui.ts
-@@ -18,6 +18,9 @@
+@@ -18,6 +18,13 @@
   *            the bar) to search its objects (blocks / tags / cites);
   *            Esc from there returns to the file list with the prior
   *            query restored. Selecting an object inserts it.
 + *   - `t ` → search the app's other workspace tools/pages
 + *            (`WORKSPACE_LINKS`, `workspace-links.ts`); selecting one
 + *            navigates there, leaving the editor
++ *   - `h ` → search headings across the open document and every
++ *            warm-cached / pinned file at once (Cardmirror #115; also
++ *            File → Search Headings in All Files). Enter jumps to a hit
++ *            in the open doc, or opens / dives into another file's outline.
   *   - `/ ` → browse the file-search folders (desktop only): subfolders and
   *            files, Enter/Tab steps into a folder, Esc steps back up. Text
   *            after the prefix searches the folder you're in — every file
-@@ -99,6 +102,8 @@ import {
+@@ -35,11 +42,13 @@
+  */
+ 
+ import type { EditorView } from 'prosemirror-view';
++import { TextSelection } from 'prosemirror-state';
+ import { flattenSelfRefsInSlice } from './self-transclusion.js';
+ import { Slice, type Node as PMNode } from 'prosemirror-model';
+ import { undo, redo } from 'prosemirror-history';
+ import { icon } from './icons';
+ import { schema, newHeadingId } from '../schema/index.js';
++import { scrollToHeadingId, preciseScrollIntoView } from './precise-scroll.js';
+ import {
+   settings,
+   SETTING_METADATA,
+@@ -81,7 +90,12 @@ import { ensureHeadingAnchor } from '../anchor-docx.js';
+ import {
+   extractFile,
+   searchFileObjects,
++  searchHeadingsAcrossFiles,
++  filterHeadingObjects,
++  HEADING_OBJECT_KINDS,
+   dirName,
++  baseName,
++  stripFileExt,
+   fileFormat,
+   matchesAllTokens,
+   tokenizeQuery,
+@@ -89,6 +103,7 @@ import {
+   type FileObject,
+   type FileObjectKind,
+   type OutlineEntry,
++  type HeadingCorpusFile,
+ } from './file-search.js';
+ import {
+   getFileIndexClient,
+@@ -99,6 +114,8 @@ import {
  import { toggleManualPin, recordUsage, effectivePins } from './pins-store.js';
  import { listRecents } from './recents-store.js';
  import { scheduleIdle } from './idle-scheduler.js';
@@ -2485,26 +2642,38 @@ index 0c99bbb..06caa7a 100644
  
  /** Warm cache of parsed pinned files — module-level so it survives the
   *  palette opening/closing within a session (only cleared on reload).
-@@ -433,7 +438,7 @@ export interface QuickCardSearchOptions {
+@@ -430,10 +447,18 @@ export interface QuickCardSearchOptions {
+    *  zone in place (located by identity, so a stale position is safe) rather
+    *  than inserting a new one. */
+   rePickTarget?: { pos: number; identity: string };
++  /** Open already in cross-file heading search (`h ` prefix) — File →
++   *  Search Headings in All Files / the `searchHeadingsAcrossFiles` command. */
++  headingAcrossFiles?: boolean;
++  /** Seed the input (used with `headingAcrossFiles` to land on `h `). */
++  initialQuery?: string;
  }
  
++/** Synthetic corpus key for the launching document when it has no path. */
++export const CURRENT_DOC_HEADING_KEY = '__current__';
++
  /** A unified palette row — a quick card, dropzone item, command,
 - *  settings shortcut, a file, or an object within a file. */
 + *  settings shortcut, a file, an object within a file, or a workspace tool. */
  interface PaletteResult {
    source:
      | 'quickcard'
-@@ -444,7 +449,8 @@ interface PaletteResult {
+@@ -444,7 +469,9 @@ interface PaletteResult {
      | 'settings'
      | 'folder'
      | 'file'
 -    | 'fileobject';
 +    | 'fileobject'
++    | 'headinghit'
 +    | 'tool';
    name: string;
    /** Right-aligned secondary text: card tags / command keybinding /
     *  the settings tab / the file's subfolder / a cite's owning tag. */
-@@ -485,9 +491,11 @@ interface PaletteResult {
+@@ -485,9 +512,11 @@ interface PaletteResult {
    collapsible?: boolean;
    /** Outline row is currently collapsed (children hidden). */
    collapsed?: boolean;
@@ -2513,11 +2682,11 @@ index 0c99bbb..06caa7a 100644
  }
  
 -type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | null;
-+type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | null;
++type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | 'h' | null;
  
  function activeTagSet(): Set<string> {
    return new Set(settings.get('quickCardActiveTags').map(normalizeTag));
-@@ -506,17 +514,37 @@ function parseBrowsePrefix(
+@@ -506,17 +535,37 @@ function parseBrowsePrefix(
    return /^\/c?$/i.test(raw) ? 'pending' : null;
  }
  
@@ -2557,7 +2726,7 @@ index 0c99bbb..06caa7a 100644
  function searchQuickCardSource(query: string): PaletteResult[] {
    return searchQuickCards(quickCardsStore.list(), query, activeTagSet()).map((r) => ({
      source: 'quickcard' as const,
-@@ -760,6 +788,10 @@ function searchSettingsSource(query: string): PaletteResult[] {
+@@ -760,6 +809,10 @@ function searchSettingsSource(query: string): PaletteResult[] {
    // "Version / About this install" — surfaces the running app version and,
    // on Enter, deep-links to the About section (Settings → General). Matched
    // the way a user looks for it: "version", "about", "about this install".
@@ -2568,16 +2737,51 @@ index 0c99bbb..06caa7a 100644
    const q = tokens.join(' ');
    const aboutKeys = ['version', 'about this install', 'about', 'release'];
    if (q.length > 0 && aboutKeys.some((k) => k.startsWith(q) || q.startsWith(k))) {
-@@ -947,6 +979,8 @@ function badgeText(r: PaletteResult): string {
+@@ -870,6 +923,22 @@ function fileObjectResult(o: FileObject): PaletteResult {
+   };
+ }
+ 
++function headingHitResult(
++  hit: ReturnType<typeof searchHeadingsAcrossFiles>[number],
++): PaletteResult {
++  const path = hit.fileKey === CURRENT_DOC_HEADING_KEY ? undefined : hit.fileKey;
++  return {
++    source: 'headinghit',
++    name: hit.object.label,
++    meta: hit.fileLabel,
++    matchedName: true,
++    snippet: null,
++    filePath: path,
++    fileRange: { from: hit.object.from, to: hit.object.to },
++    fileObjectKind: hit.object.kind,
++  };
++}
++
+ function pathParts(p: string): string[] {
+   return p.replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean);
+ }
+@@ -947,6 +1016,10 @@ function badgeText(r: PaletteResult): string {
        return r.browseRoot ? 'ROOT' : 'DIR';
      case 'fileobject':
        return r.fileObjectKind ? FILE_OBJECT_KIND_BADGES[r.fileObjectKind] : 'OBJ';
++    case 'headinghit':
++      return r.fileObjectKind ? FILE_OBJECT_KIND_BADGES[r.fileObjectKind] : 'HDG';
 +    case 'tool':
 +      return 'APP';
    }
  }
  
-@@ -979,6 +1013,8 @@ function enterVerb(source: PaletteResult['source']): string {
+@@ -954,6 +1027,9 @@ function badgeText(r: PaletteResult): string {
+  *  a re-render (e.g. a live file-index refresh) so the cursor doesn't
+  *  bounce back to the top. */
+ function resultKey(r: PaletteResult): string {
++  if (r.source === 'headinghit' && r.fileRange) {
++    return `headinghit:${r.filePath ?? CURRENT_DOC_HEADING_KEY}:${r.fileRange.from}`;
++  }
+   const id = r.filePath
+     ?? (r.browseLocation
+       ? `${r.browseLocation.root}:${r.browseLocation.relativeDirectory}`
+@@ -979,8 +1055,12 @@ function enterVerb(source: PaletteResult['source']): string {
        return 'open';
      case 'file':
        return 'open';
@@ -2585,8 +2789,44 @@ index 0c99bbb..06caa7a 100644
 +      return 'open';
      case 'folder':
        return 'enter';
++    case 'headinghit':
++      return 'go to';
      default:
-@@ -1412,13 +1448,16 @@ class QuickCardSearchUI {
+       return 'insert';
+   }
+@@ -1110,6 +1190,8 @@ class QuickCardSearchUI {
+     this.rePickTarget = opts.rePickTarget ?? null;
+     this.transcludeMode = (opts.transcludeMode ?? false) || this.rePickTarget != null;
+     this.docPath = opts.docPath ?? null;
++    // Kick a pin warm so heading search sees more than the open doc.
++    if (opts.headingAcrossFiles) prewarmQuickCardFiles();
+     this.fileQueryKey = null;
+     this.fileQueryPending = null;
+     this.fileRows = [];
+@@ -1165,6 +1247,11 @@ class QuickCardSearchUI {
+     window.addEventListener('resize', this.onResize);
+     this.unsubscribe = quickCardsStore.subscribe(() => this.runSearch());
+ 
++    // Seed before the first search so File → Search Headings lands in `h ` mode.
++    if (opts.headingAcrossFiles || opts.initialQuery != null) {
++      this.input.value = opts.initialQuery ?? 'h ';
++      this.input.placeholder = 'Search headings in all files…';
++    }
+     this.runSearch();
+     // Wake the file-index service NOW instead of on the first keystroke:
+     // configure kicks its revalidation (once per palette open, matching
+@@ -1377,6 +1464,10 @@ class QuickCardSearchUI {
+       this.runFileSearch(query);
+       return;
+     }
++    if (prefix === 'h') {
++      this.runHeadingSearch(query);
++      return;
++    }
+     if (prefix === 'q') {
+       this.results = searchQuickCardSource(query);
+       this.emptyText = quickCardsStore.list().length
+@@ -1412,13 +1503,16 @@ class QuickCardSearchUI {
          ...searchSettingCycleSource(query),
        ];
        this.emptyText = 'No matching settings.';
@@ -2600,11 +2840,11 @@ index 0c99bbb..06caa7a 100644
        this.emptyText = `Type to search everything · / browse · c commands${
          dropzoneOn() ? ' · d dropzone' : ''
 -      } · f files · q cards · s settings`;
-+      } · f files · q cards · s settings · t tools`;
++      } · f files · h headings · q cards · s settings · t tools`;
      } else {
        // No prefix — search everything. Files (by filename) join the
        // other sources; the ranked rows come from the file-index service
-@@ -1434,6 +1473,7 @@ class QuickCardSearchUI {
+@@ -1434,6 +1528,7 @@ class QuickCardSearchUI {
          ...searchSettingToggleSource(query),
          ...searchSettingCycleSource(query),
          ...searchSettingsSource(query),
@@ -2612,7 +2852,125 @@ index 0c99bbb..06caa7a 100644
        ];
        this.emptyText = 'No matches.';
        // Files join as the lazy tail — the service ranks in full and
-@@ -2473,6 +2513,18 @@ class QuickCardSearchUI {
+@@ -1734,6 +1829,105 @@ class QuickCardSearchUI {
+     this.renderResults();
+   }
+ 
++  /** Cross-file heading search (`h` prefix / File → Search Headings). */
++  private runHeadingSearch(query: string): void {
++    const corpus = this.buildHeadingCorpus();
++    const hits = searchHeadingsAcrossFiles(corpus, query);
++    this.results = hits.map(headingHitResult);
++    if (corpus.length === 0) {
++      this.emptyText =
++        'No documents to search — open a file, or pin files under Settings → Files so their headings stay indexed.';
++    } else if (hits.length === 0) {
++      this.emptyText = query.trim()
++        ? 'No matching headings in open or indexed files.'
++        : 'No headings in open or indexed files.';
++    } else {
++      this.emptyText = 'No matching headings.';
++    }
++    this.finishSearch();
++  }
++
++  /** Open doc + warm-cached files as the heading-search corpus. */
++  private buildHeadingCorpus(): HeadingCorpusFile[] {
++    const files: HeadingCorpusFile[] = [];
++    const seen = new Set<string>();
++    const headingKinds = new Set<FileObjectKind>(HEADING_OBJECT_KINDS);
++
++    if (this.view) {
++      const { objects } = extractFile(this.view.state.doc, headingKinds);
++      const key = this.docPath || CURRENT_DOC_HEADING_KEY;
++      files.push({
++        fileKey: key,
++        fileLabel: this.docPath ? stripFileExt(baseName(this.docPath)) : 'This document',
++        objects,
++      });
++      seen.add(key);
++    }
++
++    for (const [path, entry] of warmCache) {
++      if (seen.has(path)) continue;
++      seen.add(path);
++      files.push({
++        fileKey: path,
++        fileLabel: stripFileExt(baseName(path)),
++        objects: filterHeadingObjects(entry.objects),
++      });
++    }
++    return files;
++  }
++
++  /** Jump the launching editor to a heading at `from` (cross-file hit in
++   *  the open doc). */
++  private jumpToHeadingInCurrentDoc(from: number): void {
++    const view = this.view;
++    if (!view) return;
++    try {
++      const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, from + 1));
++      view.dispatch(tr);
++      view.focus();
++    } catch {
++      /* stale position — still try to scroll */
++    }
++    const headingId = resolveHeadingIdAt(view.state.doc, from);
++    if (headingId && scrollToHeadingId(view, headingId)) return;
++    try {
++      const at = view.domAtPos(from);
++      let el: Node | null = at.node;
++      while (el && el.nodeType !== Node.ELEMENT_NODE) el = el.parentNode;
++      if (el instanceof HTMLElement) preciseScrollIntoView(view, el);
++    } catch {
++      /* ignore */
++    }
++  }
++
++  /** Enter on a cross-file heading hit: jump in the open doc, or dive
++   *  into a warm-cached file's outline / open it. */
++  private activateHeadingHit(result: PaletteResult): void {
++    const range = result.fileRange;
++    if (!range) return;
++    const path = result.filePath;
++    const isCurrent = !path || path === this.docPath;
++    if (isCurrent) {
++      this.jumpToHeadingInCurrentDoc(range.from);
++      this.close();
++      return;
++    }
++    const warm = warmCache.get(path);
++    if (warm) {
++      const warmDoc = warmDocOf(warm);
++      const name = stripFileExt(baseName(path));
++      recordUsage(path);
++      this.mountInFile(path, name, warmDoc, warm.objects, warm.outline, this.input.value, null);
++      this.jumpToOutline(range);
++      return;
++    }
++    // Not warm — open the file like a normal file result.
++    recordUsage(path);
++    this.close();
++    this.openFilePath(path, result.meta || stripFileExt(baseName(path)));
++    showToast(`Opened “${result.meta || path}” — find “${result.name}” in the nav pane.`);
++  }
++
+   // ── File search (`f` prefix) ──────────────────────────────────────
+ 
+   private runFileSearch(query: string): void {
+@@ -2464,6 +2658,11 @@ class QuickCardSearchUI {
+       void import('./settings-ui.js').then((m) => m.openSettings(target));
+       return;
+     }
++    // Cross-file heading hit: jump in the open doc, or dive/open another file.
++    if (result.source === 'headinghit') {
++      this.activateHeadingHit(result);
++      return;
++    }
+     // File: close the palette, then open the document. atEnd irrelevant.
+     if (result.source === 'file') {
+       const path = result.filePath;
+@@ -2473,6 +2672,18 @@ class QuickCardSearchUI {
        if (path) this.openFilePath(path, name);
        return;
      }
@@ -3480,7 +3838,7 @@ index 1d78f01..4009649 100644
    if (id === 'minimizeWindow') return getElectronHost() !== null;
    // Placing windows (or slots by screen share) is a desktop thing.
 diff --git a/src/editor/ribbon-commands.ts b/src/editor/ribbon-commands.ts
-index 48d6476..37422fa 100644
+index 48d6476..f71dbf5 100644
 --- a/src/editor/ribbon-commands.ts
 +++ b/src/editor/ribbon-commands.ts
 @@ -4382,6 +4382,7 @@ export type RibbonCommandId =
@@ -3513,7 +3871,7 @@ index 48d6476..37422fa 100644
    | 'newSpeechDocument'
    | 'markActiveAsSpeech'
    | 'sendToSpeechAtCursor'
-@@ -4496,7 +4505,7 @@ export type RibbonCommandId =
+@@ -4496,10 +4505,12 @@ export type RibbonCommandId =
    | 'copyCardsWithMatchingCite'
    // Quick Cards (see reference-docs/SPEC-quick-cards.md). Add saves the
    // current selection as a named, tagged snippet (no default binding);
@@ -3522,7 +3880,12 @@ index 48d6476..37422fa 100644
    | 'addQuickCard'
    | 'manageQuickCards'
    | 'openQuickCardSearch'
-@@ -4555,7 +4564,6 @@ export type RibbonCommandId =
++  /** Cross-file heading search (Cardmirror #115) — File menu + `h` prefix. */
++  | 'searchHeadingsAcrossFiles'
+   | 'collabStartSession'
+   | 'collabJoinSession'
+   | 'collabCopyShareCode'
+@@ -4555,7 +4566,6 @@ export type RibbonCommandId =
    | 'flipQuoteDirection'
    | 'toggleParagraphIntegrity'
    | 'selectSpeechDoc'
@@ -3530,7 +3893,7 @@ index 48d6476..37422fa 100644
    | 'openHighlightPicker'
    | 'openShadingPicker'
    | 'openFontColorPicker'
-@@ -4647,6 +4655,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
+@@ -4647,6 +4657,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
    'uncondense',
    'toggleCase',
    'copyPreviousCite',
@@ -3538,7 +3901,7 @@ index 48d6476..37422fa 100644
    'pasteAsText',
    'pasteCondensed',
    'clearToNormal',
-@@ -4693,6 +4702,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
+@@ -4693,6 +4704,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
    'openCutterGuidance',
    'createFlashcard',
    'manageFlashcards',
@@ -3546,7 +3909,7 @@ index 48d6476..37422fa 100644
    'wordCountSelection',
    'openShortcutsReference',
    'startUiTour',
-@@ -4720,6 +4730,9 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
+@@ -4720,6 +4732,9 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
    'saveReadDoc',
    'saveMarkedCards',
    'toggleAutosave',
@@ -3556,7 +3919,15 @@ index 48d6476..37422fa 100644
    'newSpeechDocument',
    'markActiveAsSpeech',
    'sendToSpeechAtCursor',
-@@ -4793,7 +4806,6 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
+@@ -4755,6 +4770,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
+   'addQuickCard',
+   'manageQuickCards',
+   'openQuickCardSearch',
++  'searchHeadingsAcrossFiles',
+   'collabStartSession',
+   'collabJoinSession',
+   'collabCopyShareCode',
+@@ -4793,7 +4809,6 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
    'flipQuoteDirection',
    'toggleParagraphIntegrity',
    'selectSpeechDoc',
@@ -3564,7 +3935,7 @@ index 48d6476..37422fa 100644
    'openHighlightPicker',
    'openShadingPicker',
    'openFontColorPicker',
-@@ -4860,6 +4872,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
+@@ -4860,6 +4875,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
    uncondense: 'Uncondense',
    toggleCase: 'Toggle Case',
    copyPreviousCite: 'Copy Previous Cite',
@@ -3572,7 +3943,7 @@ index 48d6476..37422fa 100644
    pasteAsText: 'Paste Plain Text',
    pasteCondensed: 'Paste and Destructively Condense',
    clearToNormal: 'Clear',
-@@ -4906,6 +4919,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
+@@ -4906,6 +4922,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
    openCutterGuidance: 'Edit File Cutting Guidance',
    createFlashcard: 'Create Flashcard From Selection',
    manageFlashcards: 'Manage Flashcards',
@@ -3580,7 +3951,7 @@ index 48d6476..37422fa 100644
    wordCountSelection: 'Word Count Selection',
    openShortcutsReference: 'Open Keyboard Shortcuts',
    startUiTour: 'Take the UI Tour',
-@@ -4933,6 +4947,9 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
+@@ -4933,6 +4950,9 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
    saveReadDoc: 'Save Read Doc',
    saveMarkedCards: 'Save Marked Cards',
    toggleAutosave: 'Toggle Autosave',
@@ -3590,7 +3961,15 @@ index 48d6476..37422fa 100644
    newSpeechDocument: 'New Speech Document',
    markActiveAsSpeech: 'Mark / Unmark Active Doc as the Speech Doc',
    sendToSpeechAtCursor: 'Send to Speech (At Cursor)',
-@@ -5005,7 +5022,6 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
+@@ -4968,6 +4988,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
+   addQuickCard: 'Add Quick Card',
+   manageQuickCards: 'Manage Quick Cards',
+   openQuickCardSearch: 'Search Everything',
++  searchHeadingsAcrossFiles: 'Search Headings in All Files',
+   collabStartSession: 'Start Collaboration Session',
+   collabJoinSession: 'Join Collaboration Session',
+   collabCopyShareCode: 'Copy Session Share Code',
+@@ -5005,7 +5026,6 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
    flipQuoteDirection: 'Flip Quote Direction',
    toggleParagraphIntegrity: 'Toggle Paragraph Integrity',
    selectSpeechDoc: 'Select Speech Document',
@@ -3598,7 +3977,7 @@ index 48d6476..37422fa 100644
    openHighlightPicker: 'Open Highlight Color Picker',
    openShadingPicker: 'Open Background Color Picker',
    openFontColorPicker: 'Open Font Color Picker',
-@@ -5116,7 +5132,6 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
+@@ -5116,7 +5136,6 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
    previewReceived: ['preview last received', 'preview most recent received', 'look at received card', 'show received card'],
    moveContainerUp: ['move up', 'move card up', 'move section up', 'reorder up', 'shift up'],
    moveContainerDown: ['move down', 'move card down', 'move section down', 'reorder down', 'shift down'],
@@ -3606,7 +3985,21 @@ index 48d6476..37422fa 100644
    openShortcutsReference: ['hotkeys', 'key bindings', 'shortcuts'],
    startUiTour: ['tour', 'onboarding', 'walkthrough', 'coach marks', 'tutorial'],
    zoomReset: ['actual size'],
-@@ -5258,6 +5273,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5168,6 +5187,13 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
+     'linked copy updates',
+   ],
+   detachLiveZone: ['detach transclusion', 'unlink live zone', 'break live zone link'],
++  searchHeadingsAcrossFiles: [
++    'search headings',
++    'find headings',
++    'headings in all files',
++    'cross-file heading search',
++    'search all headings',
++  ],
+   timerToggleVisible: ['show timer', 'hide timer', 'toggle timer', 'timer panel'],
+   timerStartPause: ['start timer', 'pause timer', 'speech timer', 'play timer'],
+   timerPreset1: ['timer 9', 'first speech preset'],
+@@ -5258,6 +5284,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    uncondense: 'Mod-Alt-Shift-F3',
    toggleCase: 'Shift-F3',
    copyPreviousCite: 'Alt-F8',
@@ -3614,7 +4007,7 @@ index 48d6476..37422fa 100644
    pasteAsText: 'F2',
    pasteCondensed: '',
    clearToNormal: 'F12',
-@@ -5310,6 +5326,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5310,6 +5337,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    openCutterGuidance: '',
    createFlashcard: '',
    manageFlashcards: '',
@@ -3622,7 +4015,7 @@ index 48d6476..37422fa 100644
    wordCountSelection: '',
    openShortcutsReference: '',
    startUiTour: '',
-@@ -5344,6 +5361,9 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5344,6 +5372,9 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    saveReadDoc: '',
    saveMarkedCards: 'Mod-Alt-m',
    toggleAutosave: '',
@@ -3632,7 +4025,7 @@ index 48d6476..37422fa 100644
    insertLiveZone: '',
    insertSelfLiveZone: '',
    insertInDocCopy: '',
-@@ -5362,7 +5382,9 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5362,7 +5393,9 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    sendToDropzone: 'Mod-`',
    sendToStarred: '',
    sendToRecipient: '',
@@ -3643,7 +4036,7 @@ index 48d6476..37422fa 100644
    insertReceivedAtEnd: 'Mod-Alt-p',
    previewReceived: '',
    selectCurrentHeading: 'Alt-a',
-@@ -5383,7 +5405,10 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5383,7 +5416,12 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    copyCardsWithMatchingCite: '',
    addQuickCard: '',
    manageQuickCards: '',
@@ -3652,10 +4045,12 @@ index 48d6476..37422fa 100644
 +  // handler preventDefaults every bound chord, so this replaces the
 +  // browser's Print dialog while the editor is mounted.
 +  openQuickCardSearch: 'Mod-p',
++  // No default chord — File → Search Headings / palette `h` prefix.
++  searchHeadingsAcrossFiles: '',
    collabStartSession: '',
    collabJoinSession: '',
    collabCopyShareCode: '',
-@@ -5452,7 +5477,6 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
+@@ -5452,7 +5490,6 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
    flipQuoteDirection: '',
    toggleParagraphIntegrity: '',
    selectSpeechDoc: '',
@@ -3663,7 +4058,7 @@ index 48d6476..37422fa 100644
    openHighlightPicker: '',
    openShadingPicker: '',
    openFontColorPicker: '',
-@@ -5561,6 +5585,9 @@ export interface RibbonContext {
+@@ -5561,6 +5598,9 @@ export interface RibbonContext {
    addNoteToSelection: () => void;
    aiAskAboutSelection: () => void;
    aiCreateCite: () => void;
@@ -3673,7 +4068,7 @@ index 48d6476..37422fa 100644
    /** Confirm, then run the cite creator over every cite paragraph in the
     *  document — one model request each. */
    reformatAllCites: () => void;
-@@ -5599,6 +5626,7 @@ export interface RibbonContext {
+@@ -5599,6 +5639,7 @@ export interface RibbonContext {
    cardCutterActive: () => boolean;
    createFlashcard: () => void;
    manageFlashcards: () => void;
@@ -3681,7 +4076,7 @@ index 48d6476..37422fa 100644
    /** File-level commands. These work regardless of whether the editor
     *  is mounted / has a doc loaded — they always run the same handler
     *  the corresponding ribbon button uses. */
-@@ -5610,6 +5638,11 @@ export interface RibbonContext {
+@@ -5610,6 +5651,11 @@ export interface RibbonContext {
    saveReadDoc: () => void;
    saveMarkedCards: () => void;
    toggleAutosave: () => void;
@@ -3693,7 +4088,16 @@ index 48d6476..37422fa 100644
    /** Speech-doc commands (Verbatim's `Paperless.SendToSpeech` family).
     *  All four are wired via the speech-doc registry — when the host
     *  hasn't installed a real implementation, the defaults are
-@@ -5733,7 +5766,6 @@ export interface RibbonContext {
+@@ -5662,6 +5708,8 @@ export interface RibbonContext {
+   /** Open the floating quick-card search palette. Works with no
+    *  active doc (browse-only; insert no-ops). */
+   openQuickCardSearch: () => void;
++  /** Open the palette in cross-file heading search mode (`h` prefix). */
++  searchHeadingsAcrossFiles: () => void;
+   collabStartSession: () => void;
+   collabJoinSession: () => void;
+   collabCopyShareCode: () => void;
+@@ -5733,7 +5781,6 @@ export interface RibbonContext {
    cycleTimerPreset: () => void;
    toggleParagraphIntegrity: () => void;
    selectSpeechDoc: () => void;
@@ -3701,7 +4105,7 @@ index 48d6476..37422fa 100644
    openHighlightPicker: () => void;
    openShadingPicker: () => void;
    openFontColorPicker: () => void;
-@@ -5785,6 +5817,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
+@@ -5785,6 +5832,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
    addNoteToSelection: () => {},
    aiAskAboutSelection: () => {},
    aiCreateCite: () => {},
@@ -3709,7 +4113,7 @@ index 48d6476..37422fa 100644
    reformatAllCites: () => {},
    translate: () => {},
    repairText: () => {},
-@@ -5805,6 +5838,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
+@@ -5805,6 +5853,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
    cardCutterActive: () => false,
    createFlashcard: () => {},
    manageFlashcards: () => {},
@@ -3717,7 +4121,7 @@ index 48d6476..37422fa 100644
    newDocument: () => {},
    openFile: () => {},
    save: () => {},
-@@ -5813,6 +5847,9 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
+@@ -5813,6 +5862,9 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
    saveReadDoc: () => {},
    saveMarkedCards: () => {},
    toggleAutosave: () => {},
@@ -3727,7 +4131,15 @@ index 48d6476..37422fa 100644
    newSpeechDocument: () => {},
    markActiveAsSpeech: () => {},
    sendToSpeechAtCursor: () => {},
-@@ -5865,7 +5902,6 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
+@@ -5834,6 +5886,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
+   addQuickCard: () => {},
+   manageQuickCards: () => {},
+   openQuickCardSearch: () => {},
++  searchHeadingsAcrossFiles: () => {},
+   collabStartSession: () => {},
+   collabJoinSession: () => {},
+   collabCopyShareCode: () => {},
+@@ -5865,7 +5918,6 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
    cycleTimerPreset: () => {},
    toggleParagraphIntegrity: () => {},
    selectSpeechDoc: () => {},
@@ -3735,7 +4147,7 @@ index 48d6476..37422fa 100644
    openHighlightPicker: () => {},
    openShadingPicker: () => {},
    openFontColorPicker: () => {},
-@@ -6112,6 +6148,15 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+@@ -6112,6 +6164,15 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
          ctx.aiCreateCite();
          return true;
        };
@@ -3751,7 +4163,7 @@ index 48d6476..37422fa 100644
      case 'reformatAllCites':
        // Whole-document scope — no selection needed, and the run itself
        // reports when the doc has no cites to reformat.
-@@ -6239,6 +6284,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+@@ -6239,6 +6300,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
          ctx.manageFlashcards();
          return true;
        };
@@ -3764,7 +4176,7 @@ index 48d6476..37422fa 100644
      case 'wordCountSelection':
        return (_state, dispatch) => {
          if (!dispatch) return true;
-@@ -6343,6 +6394,24 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+@@ -6343,6 +6410,24 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
          ctx.toggleAutosave();
          return true;
        };
@@ -3789,7 +4201,20 @@ index 48d6476..37422fa 100644
      case 'newSpeechDocument':
        return (_state, dispatch) => {
          if (!dispatch) return true;
-@@ -6803,12 +6872,6 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+@@ -6558,6 +6643,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+         ctx.openQuickCardSearch();
+         return true;
+       };
++    case 'searchHeadingsAcrossFiles':
++      return (_state, dispatch) => {
++        if (!dispatch) return true;
++        ctx.searchHeadingsAcrossFiles();
++        return true;
++      };
+     case 'collabStartSession':
+       return (_state, dispatch) => {
+         if (!dispatch) return true;
+@@ -6803,12 +6894,6 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
          ctx.selectSpeechDoc();
          return true;
        };
@@ -3803,10 +4228,10 @@ index 48d6476..37422fa 100644
        return (_state, dispatch) => {
          if (!dispatch) return true;
 diff --git a/src/editor/ribbon-groups.ts b/src/editor/ribbon-groups.ts
-index 14b490c..a5377e6 100644
+index 14b490c..cf2a1bb 100644
 --- a/src/editor/ribbon-groups.ts
 +++ b/src/editor/ribbon-groups.ts
-@@ -18,7 +18,22 @@ export interface RibbonGroup {
+@@ -18,7 +18,23 @@ export interface RibbonGroup {
  export const RIBBON_GROUPS: RibbonGroup[] = [
    {
      title: 'File',
@@ -3823,6 +4248,7 @@ index 14b490c..a5377e6 100644
 +      'openContainingFolder',
 +      'saveWorkspace',
 +      'reopenWorkspace',
++      'searchHeadingsAcrossFiles',
 +      'cleanDocxStyles',
 +      'bulkConvertDocs',
 +      'bulkCompressDocs',
@@ -3830,7 +4256,7 @@ index 14b490c..a5377e6 100644
    },
    {
      title: 'Speech',
-@@ -117,6 +132,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
+@@ -117,6 +133,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
        'smartShrink',
        'regrow',
        'copyPreviousCite',
@@ -3838,7 +4264,7 @@ index 14b490c..a5377e6 100644
        'convertCardsToReadMode',
        'createReference',
        'extractUndertag',
-@@ -282,7 +298,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
+@@ -282,7 +299,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
    },
    {
      title: 'Learn',

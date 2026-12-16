@@ -1,14 +1,19 @@
 /**
  * Command-palette file search (the `f` prefix) — pure logic.
  *
- * Two layers, both on-demand (no persistent index yet; see
- * ARCHITECTURE.md §11 "corpus search"):
+ * Two layers, both on-demand (no persistent full-content index; the `h`
+ * prefix / Search Headings command covers the cross-file heading case
+ * Cardmirror #115 asked for by searching headings in open + warm-cached
+ * files):
  *   1. File layer  — match `.cmir` filenames recursively found under
  *      the configured search root (the palette does the I/O).
  *   2. Object layer — once a file is picked, parse it and surface its
  *      structural objects (blocks / tags / cites / …) so the user can
  *      search WITHIN it and insert one. Each object carries the doc
  *      slice that gets inserted, mirroring quick cards / dropzone.
+ *   3. Cross-file headings (`h`) — same object extract as (2), ranked
+ *      across every open / warm-cached file at once (see
+ *      `searchHeadingsAcrossFiles`).
  *
  * Matching is the same order-independent multi-token substring AND
  * ranking the rest of the palette uses (see quick-cards-match.ts) —
@@ -286,6 +291,65 @@ export function searchFileObjects(objects: readonly FileObject[], query: string)
     (o) => o.label.toLowerCase(),
     (o) => o.cite?.toLowerCase() ?? '',
     () => 0,
+  );
+}
+
+/** Heading kinds only — cites are not headings (Cardmirror #115). */
+export const HEADING_OBJECT_KINDS: readonly FileObjectKind[] = [
+  'pocket',
+  'hat',
+  'block',
+  'tag',
+  'analytic',
+];
+
+const HEADING_KIND_SET: ReadonlySet<FileObjectKind> = new Set(HEADING_OBJECT_KINDS);
+
+/** Drop non-heading objects (and blank labels) from a file's extract. */
+export function filterHeadingObjects(objects: readonly FileObject[]): FileObject[] {
+  return objects.filter((o) => HEADING_KIND_SET.has(o.kind) && o.label.trim() !== '');
+}
+
+/** One file's contribution to cross-file heading search. */
+export interface HeadingCorpusFile {
+  /** Stable key — absolute path, or a synthetic id for an unsaved open doc. */
+  fileKey: string;
+  /** Display name shown beside each hit. */
+  fileLabel: string;
+  objects: readonly FileObject[];
+}
+
+/** A heading hit from `searchHeadingsAcrossFiles`. */
+export interface CrossFileHeadingHit {
+  fileKey: string;
+  fileLabel: string;
+  object: FileObject;
+}
+
+/**
+ * Search headings across many files at once (Cardmirror #115 / File →
+ * Search Headings in All Files). Ranks by heading label; the file name is
+ * the secondary field so a query can also prefer hits in a matching file.
+ * An empty query returns every heading, ordered by file then document order.
+ */
+export function searchHeadingsAcrossFiles(
+  files: readonly HeadingCorpusFile[],
+  query: string,
+): CrossFileHeadingHit[] {
+  const hits: CrossFileHeadingHit[] = [];
+  for (const file of files) {
+    for (const object of filterHeadingObjects(file.objects)) {
+      hits.push({ fileKey: file.fileKey, fileLabel: file.fileLabel, object });
+    }
+  }
+  return rank(
+    hits,
+    query,
+    (h) => h.object.label.toLowerCase(),
+    (h) => `${h.fileLabel.toLowerCase()} ${h.object.cite?.toLowerCase() ?? ''}`.trim(),
+    (a, b) =>
+      a.fileLabel.localeCompare(b.fileLabel) ||
+      a.object.from - b.object.from,
   );
 }
 

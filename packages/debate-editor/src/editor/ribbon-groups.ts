@@ -30,6 +30,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'openContainingFolder',
       'saveWorkspace',
       'reopenWorkspace',
+      'searchHeadingsAcrossFiles',
       'cleanDocxStyles',
       'bulkConvertDocs',
       'bulkCompressDocs',

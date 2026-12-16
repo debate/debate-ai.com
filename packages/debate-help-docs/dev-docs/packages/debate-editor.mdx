@@ -141,6 +141,21 @@ hides it is the user's choice.
 bun run test        # or: npx vitest run
 ```
 
+## Cross-file heading search (Cardmirror #115)
+
+`searchHeadingsAcrossFiles` lives in the File ribbon group (File menu) and opens
+the quick-card search palette seeded with the `h ` prefix. Ranking is pure
+logic in `file-search.ts` (`searchHeadingsAcrossFiles` /
+`filterHeadingObjects`): it searches heading objects (pocket / hat / block /
+tag / analytic — not cites) across the launching document and every
+warm-cached / pinned file. Enter jumps in the open doc, or dives into a
+warm-cached file's outline / opens the file.
+
+Known gaps: web builds without a file-index warm cache only search the open
+document until the user has opened or pinned files in a desktop session that
+warms them. There is still no persistent on-disk content index of every
+heading under the search roots.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

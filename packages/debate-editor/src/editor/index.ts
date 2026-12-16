@@ -2277,6 +2277,21 @@ const ribbonContext: RibbonContext = {
       docPath: view ? getViewDocPath(view) : null,
     });
   },
+  searchHeadingsAcrossFiles: () => {
+    // Cardmirror #115 — File → Search Headings in All Files. Same palette,
+    // seeded into the `h ` prefix so headings across the open doc and
+    // warm-cached / pinned files are searchable at once.
+    const paneEl =
+      (view?.dom.closest('.pmd-pane') as HTMLElement | null) ?? editorEl ?? null;
+    quickCardSearchUI.open({
+      view,
+      paneEl,
+      runCommand: runRibbonCommandById,
+      openFilePath: openFileByPath,
+      docPath: view ? getViewDocPath(view) : null,
+      headingAcrossFiles: true,
+    });
+  },
   insertLiveZone: () => {
     // Same picker, in transclude mode: pick a file, drill to a header, insert a
     // live zone. Needs the current doc's path to build a portable source ref.
@@ -4589,6 +4604,9 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
   // Quick-card search palette — opens browse-only without a doc, so
   // its Mod-p binding must work view-less too.
   'openQuickCardSearch',
+  // Cross-file heading search — same palette; useful without a focused
+  // view once pinned files have been warmed.
+  'searchHeadingsAcrossFiles',
   'insertLiveZone',
   'insertSelfLiveZone',
   'insertInDocCopy',
@@ -4645,6 +4663,7 @@ function runViewlessRibbon(id: AnyCommandId): void {
     case 'resetDefaultColors': ribbonContext.resetDefaultColors(); return;
     case 'toggleNavPane': ribbonContext.toggleNavPane(); return;
     case 'openQuickCardSearch': ribbonContext.openQuickCardSearch(); return;
+    case 'searchHeadingsAcrossFiles': ribbonContext.searchHeadingsAcrossFiles(); return;
     case 'insertLiveZone': ribbonContext.insertLiveZone(); return;
     case 'insertSelfLiveZone': ribbonContext.insertSelfLiveZone(); return;
     case 'insertInDocCopy': ribbonContext.insertInDocCopy(); return;
