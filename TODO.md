@@ -2,29 +2,31 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3055 merged. This run: restore the Card Revision History title builder (title version 15).
+PRs #3034–#3056 merged. This run: title Contributor Availability profiles (title version 16).
 
 ## In Progress
 
-- [ ] **Restore the Card Revision History title builder lost in a merge** — branch `claude/gifted-babbage-937cgj`, PR #3056
-      (started 2026-12-16). Found re-auditing for untitled collections: PR #3035's `revisionHistory` builder, its
-      Vitest case and both doc lines are on master's history (`1593663`) but not in master's tree — a later merge
-      resolution dropped them (`git log --full-history -S"revisionHistory: (data) =>"` shows the add, no removal).
-      Every card revision lists as `Card Revision History · <id>` again, and rows re-titled at versions 8–14 stored that.
-  - Goal: Manage and Ctrl/Cmd-K Tool data name a revision "card-12 · by alice · 2026-12-15 · Deterrence DA" again.
-  - Acceptance: `RECORD_TITLE_BUILDERS.revisionHistory` restored (card, `by <contributor>`, UTC day of `revisedAt`,
-    `afterText.argBlock`; blank parts left out; no card → generic fallback); `TOOL_RECORD_TITLE_VERSION` 14 → 15 so
-    the backfill rewrites the generic titles; Vitest case restored; `app-schema.md` and `app-ui.mdx` lines restored.
+- [ ] **Title Contributor Availability profiles by contributor, skill level and task load** — branch
+      `claude/gifted-babbage-w64xha`, PR #3059 (started 2026-12-16). Re-audit of `TOOL_RECORD_COLLECTIONS` for collections still
+      listed as `<label> · <id>`: a Task Inbox availability profile `{ contributorId, skillLevel, activeTaskCount,
+      maxConcurrentTasks }` holds none of the generic title fields, so every profile reads "Contributor Availability ·
+      alice".
+  - Goal: Manage and Ctrl/Cmd-K Tool data name a profile "alice · Advanced · 2 / 5 tasks", as the Task Inbox shows it.
+  - Acceptance: `RECORD_TITLE_BUILDERS.contributorAvailability` (needs the contributor; unknown skill level left out;
+    load left out unless both counts are whole numbers ≥ 0); `TOOL_RECORD_TITLE_VERSION` 15 → 16 so the backfill
+    rewrites stored titles; Vitest case; `app-schema.md` and `app-ui.mdx` lines.
   - [x] Builder and doc comment in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + settings route suites: 479 tests pass)
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 535 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage`: 32,661 passed, 1 failed —
-        `storage-key-coverage.test.ts`, only because submodules were checked out locally (it scans their `*_KEY`
-        names); passes with submodules deinitialised, as CI runs (`submodules: false`).
-  - [x] PR #3056 opened; move to Completed once merged.
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2,558 files, 32,896 tests); `bun run build` passed
+  - [x] PR #3059 opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Restore the Card Revision History title builder lost in a merge** (PR #3056, merged 2026-12-16) —
+      `RECORD_TITLE_BUILDERS.revisionHistory` restored, title version 15.
+- [x] **Fix master: `@ai-sdk/google-vertex` needs `@ai-sdk/google@4.0.141`** — resolved on master (`bun.lock` now
+      resolves `@ai-sdk/google` 4.0.141; PR #3056's build passed).
 - [x] **Title Favorite References by title, authors and year, else their citation** (PR #3055, merged 2026-12-16) —
       `RECORD_TITLE_BUILDERS.docsFavoriteReferences`, title version 14.
 - [x] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** (PR #3054,
@@ -77,18 +79,14 @@ PRs #3034–#3055 merged. This run: restore the Card Revision History title buil
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `@ai-sdk/google-vertex@5.0.163` needs `@ai-sdk/google@4.0.141`** — `bun.lock` resolves the top-level
-  `@ai-sdk/google` to 4.0.133 and has no nested `@ai-sdk/google-vertex/@ai-sdk/google` entry, so `google-vertex`
-  imports `DecisionGoogleModel` from a version that lacks it. Breaks 12 Vitest suites (anything importing
-  `lib/videos/video-autofill`) and `bun run build` (`MISSING_EXPORT`) on master since `b09efe8`. Needs a deliberate
-  pin/lock update (dependency change — not taken automatically).
-
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References #3055.) Re-audit
+  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References #3055, Contributor
+  Availability (this run).) Still falling back after this run's audit: none with record text worth naming —
+  the rest are settings/preference records or already hold a generic title field. Re-audit
   for the next collection still falling back.
 
 # Ideas for New Contributors

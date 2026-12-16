@@ -214,6 +214,9 @@ record was `Contributor Flows · <contributor>`), a Coach Workspace History snap
 a Favorite References source `<title> · <authors> · <year>`, else its `citation`
 (title version 14; before it, a source without a parsed `title` was
 `Favorite References · <id>` because `citation` is not a generic title field),
+a Contributor Availability profile `<contributor> · <skill level> · <active> / <max>
+tasks` (title version 16; before it, every profile was `Contributor Availability ·
+<contributor>`),
 a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records

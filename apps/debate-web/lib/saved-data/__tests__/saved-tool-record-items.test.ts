@@ -289,6 +289,25 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("revisionHistory", { ...revision, cardId: "" }, "rev-1")).toBe("Tool · rev-1");
   });
 
+  it("titles a Contributor Availability profile by its contributor, skill level and task load", () => {
+    const profile = { contributorId: "alice", skillLevel: "advanced", activeTaskCount: 2, maxConcurrentTasks: 5 };
+    expect(title("contributorAvailability", profile, "alice")).toBe("alice · Advanced · 2 / 5 tasks");
+    expect(title("contributorAvailability", { ...profile, skillLevel: "novice", activeTaskCount: 0 })).toBe("alice · Novice · 0 / 5 tasks");
+    // An unknown skill level is left out; so is an inherited key.
+    for (const skillLevel of ["expert", "toString", 2, undefined]) {
+      expect(title("contributorAvailability", { ...profile, skillLevel })).toBe("alice · 2 / 5 tasks");
+    }
+    // The load is left out unless both counts are whole numbers ≥ 0.
+    for (const bad of [-1, 1.5, "2", Number.NaN, undefined]) {
+      expect(title("contributorAvailability", { ...profile, activeTaskCount: bad })).toBe("alice · Advanced");
+      expect(title("contributorAvailability", { ...profile, maxConcurrentTasks: bad })).toBe("alice · Advanced");
+    }
+    // Two profiles no longer read alike by their tool label.
+    expect(title("contributorAvailability", { ...profile, contributorId: "bob" })).not.toBe(title("contributorAvailability", profile));
+    // Without a contributor the generic fields take over, then the id.
+    expect(title("contributorAvailability", { ...profile, contributorId: " " }, "alice")).toBe("Tool · alice");
+  });
+
   it("titles a Debate Versus AI round by its round, format, side and speech count", () => {
     const speech = { name: "1AC", speaker: "user", text: "We affirm." };
     const round = { roundId: "r-12", styleKey: "publicForum", userSide: "primary", submittedSpeeches: [speech, speech, speech] };
