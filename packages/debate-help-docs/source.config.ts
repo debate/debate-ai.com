@@ -98,6 +98,8 @@ export default defineConfig({
     // Docs code fences are almost all bash/ts/json. Limiting langs keeps the
     // Vite graph smaller; the Worker still drops leftover Shiki grammar chunks
     // (apps/debate-web/vite.config.ts serverDropsShikiLangChunks).
+    // `text`/`plaintext`/`txt`/`plain` are Shiki SpecialLanguage ids, not
+    // BundledLanguage — leave them off `langs` and use fallbackLanguage.
     rehypeCodeOptions: {
       langs: [
         'bash',
@@ -120,8 +122,6 @@ export default defineConfig({
         'yml',
         'toml',
         'diff',
-        'text',
-        'plaintext',
       ],
       fallbackLanguage: 'plaintext',
     },
