@@ -4509,6 +4509,8 @@ export type RibbonCommandId =
   | 'addQuickCard'
   | 'manageQuickCards'
   | 'openQuickCardSearch'
+  /** Cross-file heading search (Cardmirror #115) — File menu + `h` prefix. */
+  | 'searchHeadingsAcrossFiles'
   | 'collabStartSession'
   | 'collabJoinSession'
   | 'collabCopyShareCode'
@@ -4768,6 +4770,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'addQuickCard',
   'manageQuickCards',
   'openQuickCardSearch',
+  'searchHeadingsAcrossFiles',
   'collabStartSession',
   'collabJoinSession',
   'collabCopyShareCode',
@@ -4985,6 +4988,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   addQuickCard: 'Add Quick Card',
   manageQuickCards: 'Manage Quick Cards',
   openQuickCardSearch: 'Search Everything',
+  searchHeadingsAcrossFiles: 'Search Headings in All Files',
   collabStartSession: 'Start Collaboration Session',
   collabJoinSession: 'Join Collaboration Session',
   collabCopyShareCode: 'Copy Session Share Code',
@@ -5183,6 +5187,13 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
     'linked copy updates',
   ],
   detachLiveZone: ['detach transclusion', 'unlink live zone', 'break live zone link'],
+  searchHeadingsAcrossFiles: [
+    'search headings',
+    'find headings',
+    'headings in all files',
+    'cross-file heading search',
+    'search all headings',
+  ],
   timerToggleVisible: ['show timer', 'hide timer', 'toggle timer', 'timer panel'],
   timerStartPause: ['start timer', 'pause timer', 'speech timer', 'play timer'],
   timerPreset1: ['timer 9', 'first speech preset'],
@@ -5409,6 +5420,8 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   // handler preventDefaults every bound chord, so this replaces the
   // browser's Print dialog while the editor is mounted.
   openQuickCardSearch: 'Mod-p',
+  // No default chord — File → Search Headings / palette `h` prefix.
+  searchHeadingsAcrossFiles: '',
   collabStartSession: '',
   collabJoinSession: '',
   collabCopyShareCode: '',
@@ -5695,6 +5708,8 @@ export interface RibbonContext {
   /** Open the floating quick-card search palette. Works with no
    *  active doc (browse-only; insert no-ops). */
   openQuickCardSearch: () => void;
+  /** Open the palette in cross-file heading search mode (`h` prefix). */
+  searchHeadingsAcrossFiles: () => void;
   collabStartSession: () => void;
   collabJoinSession: () => void;
   collabCopyShareCode: () => void;
@@ -5871,6 +5886,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   addQuickCard: () => {},
   manageQuickCards: () => {},
   openQuickCardSearch: () => {},
+  searchHeadingsAcrossFiles: () => {},
   collabStartSession: () => {},
   collabJoinSession: () => {},
   collabCopyShareCode: () => {},
@@ -6625,6 +6641,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         ctx.openQuickCardSearch();
+        return true;
+      };
+    case 'searchHeadingsAcrossFiles':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.searchHeadingsAcrossFiles();
         return true;
       };
     case 'collabStartSession':

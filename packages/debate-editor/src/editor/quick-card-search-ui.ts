@@ -21,6 +21,10 @@
  *   - `t ` → search the app's other workspace tools/pages
  *            (`WORKSPACE_LINKS`, `workspace-links.ts`); selecting one
  *            navigates there, leaving the editor
+ *   - `h ` → search headings across the open document and every
+ *            warm-cached / pinned file at once (Cardmirror #115; also
+ *            File → Search Headings in All Files). Enter jumps to a hit
+ *            in the open doc, or opens / dives into another file's outline.
  *   - `/ ` → browse the file-search folders (desktop only): subfolders and
  *            files, Enter/Tab steps into a folder, Esc steps back up. Text
  *            after the prefix searches the folder you're in — every file
@@ -38,11 +42,13 @@
  */
 
 import type { EditorView } from 'prosemirror-view';
+import { TextSelection } from 'prosemirror-state';
 import { flattenSelfRefsInSlice } from './self-transclusion.js';
 import { Slice, type Node as PMNode } from 'prosemirror-model';
 import { undo, redo } from 'prosemirror-history';
 import { icon } from './icons';
 import { schema, newHeadingId } from '../schema/index.js';
+import { scrollToHeadingId, preciseScrollIntoView } from './precise-scroll.js';
 import {
   settings,
   SETTING_METADATA,
@@ -84,7 +90,12 @@ import { ensureHeadingAnchor } from '../anchor-docx.js';
 import {
   extractFile,
   searchFileObjects,
+  searchHeadingsAcrossFiles,
+  filterHeadingObjects,
+  HEADING_OBJECT_KINDS,
   dirName,
+  baseName,
+  stripFileExt,
   fileFormat,
   matchesAllTokens,
   tokenizeQuery,
@@ -92,6 +103,7 @@ import {
   type FileObject,
   type FileObjectKind,
   type OutlineEntry,
+  type HeadingCorpusFile,
 } from './file-search.js';
 import {
   getFileIndexClient,
@@ -435,7 +447,15 @@ export interface QuickCardSearchOptions {
    *  zone in place (located by identity, so a stale position is safe) rather
    *  than inserting a new one. */
   rePickTarget?: { pos: number; identity: string };
+  /** Open already in cross-file heading search (`h ` prefix) — File →
+   *  Search Headings in All Files / the `searchHeadingsAcrossFiles` command. */
+  headingAcrossFiles?: boolean;
+  /** Seed the input (used with `headingAcrossFiles` to land on `h `). */
+  initialQuery?: string;
 }
+
+/** Synthetic corpus key for the launching document when it has no path. */
+export const CURRENT_DOC_HEADING_KEY = '__current__';
 
 /** A unified palette row — a quick card, dropzone item, command,
  *  settings shortcut, a file, an object within a file, or a workspace tool. */
@@ -450,6 +470,7 @@ interface PaletteResult {
     | 'folder'
     | 'file'
     | 'fileobject'
+    | 'headinghit'
     | 'tool';
   name: string;
   /** Right-aligned secondary text: card tags / command keybinding /
@@ -495,7 +516,7 @@ interface PaletteResult {
   toolHref?: string;
 }
 
-type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | null;
+type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | 'h' | null;
 
 function activeTagSet(): Set<string> {
   return new Set(settings.get('quickCardActiveTags').map(normalizeTag));
@@ -902,6 +923,22 @@ function fileObjectResult(o: FileObject): PaletteResult {
   };
 }
 
+function headingHitResult(
+  hit: ReturnType<typeof searchHeadingsAcrossFiles>[number],
+): PaletteResult {
+  const path = hit.fileKey === CURRENT_DOC_HEADING_KEY ? undefined : hit.fileKey;
+  return {
+    source: 'headinghit',
+    name: hit.object.label,
+    meta: hit.fileLabel,
+    matchedName: true,
+    snippet: null,
+    filePath: path,
+    fileRange: { from: hit.object.from, to: hit.object.to },
+    fileObjectKind: hit.object.kind,
+  };
+}
+
 function pathParts(p: string): string[] {
   return p.replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean);
 }
@@ -979,6 +1016,8 @@ function badgeText(r: PaletteResult): string {
       return r.browseRoot ? 'ROOT' : 'DIR';
     case 'fileobject':
       return r.fileObjectKind ? FILE_OBJECT_KIND_BADGES[r.fileObjectKind] : 'OBJ';
+    case 'headinghit':
+      return r.fileObjectKind ? FILE_OBJECT_KIND_BADGES[r.fileObjectKind] : 'HDG';
     case 'tool':
       return 'APP';
   }
@@ -988,6 +1027,9 @@ function badgeText(r: PaletteResult): string {
  *  a re-render (e.g. a live file-index refresh) so the cursor doesn't
  *  bounce back to the top. */
 function resultKey(r: PaletteResult): string {
+  if (r.source === 'headinghit' && r.fileRange) {
+    return `headinghit:${r.filePath ?? CURRENT_DOC_HEADING_KEY}:${r.fileRange.from}`;
+  }
   const id = r.filePath
     ?? (r.browseLocation
       ? `${r.browseLocation.root}:${r.browseLocation.relativeDirectory}`
@@ -1017,6 +1059,8 @@ function enterVerb(source: PaletteResult['source']): string {
       return 'open';
     case 'folder':
       return 'enter';
+    case 'headinghit':
+      return 'go to';
     default:
       return 'insert';
   }
@@ -1146,6 +1190,8 @@ class QuickCardSearchUI {
     this.rePickTarget = opts.rePickTarget ?? null;
     this.transcludeMode = (opts.transcludeMode ?? false) || this.rePickTarget != null;
     this.docPath = opts.docPath ?? null;
+    // Kick a pin warm so heading search sees more than the open doc.
+    if (opts.headingAcrossFiles) prewarmQuickCardFiles();
     this.fileQueryKey = null;
     this.fileQueryPending = null;
     this.fileRows = [];
@@ -1201,6 +1247,11 @@ class QuickCardSearchUI {
     window.addEventListener('resize', this.onResize);
     this.unsubscribe = quickCardsStore.subscribe(() => this.runSearch());
 
+    // Seed before the first search so File → Search Headings lands in `h ` mode.
+    if (opts.headingAcrossFiles || opts.initialQuery != null) {
+      this.input.value = opts.initialQuery ?? 'h ';
+      this.input.placeholder = 'Search headings in all files…';
+    }
     this.runSearch();
     // Wake the file-index service NOW instead of on the first keystroke:
     // configure kicks its revalidation (once per palette open, matching
@@ -1413,6 +1464,10 @@ class QuickCardSearchUI {
       this.runFileSearch(query);
       return;
     }
+    if (prefix === 'h') {
+      this.runHeadingSearch(query);
+      return;
+    }
     if (prefix === 'q') {
       this.results = searchQuickCardSource(query);
       this.emptyText = quickCardsStore.list().length
@@ -1457,7 +1512,7 @@ class QuickCardSearchUI {
       this.results = [];
       this.emptyText = `Type to search everything · / browse · c commands${
         dropzoneOn() ? ' · d dropzone' : ''
-      } · f files · q cards · s settings · t tools`;
+      } · f files · h headings · q cards · s settings · t tools`;
     } else {
       // No prefix — search everything. Files (by filename) join the
       // other sources; the ranked rows come from the file-index service
@@ -1772,6 +1827,105 @@ class QuickCardSearchUI {
     this.results = this.fullResults.slice(0, this.visibleCount);
     this.selected = Math.min(this.selected, Math.max(0, this.results.length - 1));
     this.renderResults();
+  }
+
+  /** Cross-file heading search (`h` prefix / File → Search Headings). */
+  private runHeadingSearch(query: string): void {
+    const corpus = this.buildHeadingCorpus();
+    const hits = searchHeadingsAcrossFiles(corpus, query);
+    this.results = hits.map(headingHitResult);
+    if (corpus.length === 0) {
+      this.emptyText =
+        'No documents to search — open a file, or pin files under Settings → Files so their headings stay indexed.';
+    } else if (hits.length === 0) {
+      this.emptyText = query.trim()
+        ? 'No matching headings in open or indexed files.'
+        : 'No headings in open or indexed files.';
+    } else {
+      this.emptyText = 'No matching headings.';
+    }
+    this.finishSearch();
+  }
+
+  /** Open doc + warm-cached files as the heading-search corpus. */
+  private buildHeadingCorpus(): HeadingCorpusFile[] {
+    const files: HeadingCorpusFile[] = [];
+    const seen = new Set<string>();
+    const headingKinds = new Set<FileObjectKind>(HEADING_OBJECT_KINDS);
+
+    if (this.view) {
+      const { objects } = extractFile(this.view.state.doc, headingKinds);
+      const key = this.docPath || CURRENT_DOC_HEADING_KEY;
+      files.push({
+        fileKey: key,
+        fileLabel: this.docPath ? stripFileExt(baseName(this.docPath)) : 'This document',
+        objects,
+      });
+      seen.add(key);
+    }
+
+    for (const [path, entry] of warmCache) {
+      if (seen.has(path)) continue;
+      seen.add(path);
+      files.push({
+        fileKey: path,
+        fileLabel: stripFileExt(baseName(path)),
+        objects: filterHeadingObjects(entry.objects),
+      });
+    }
+    return files;
+  }
+
+  /** Jump the launching editor to a heading at `from` (cross-file hit in
+   *  the open doc). */
+  private jumpToHeadingInCurrentDoc(from: number): void {
+    const view = this.view;
+    if (!view) return;
+    try {
+      const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, from + 1));
+      view.dispatch(tr);
+      view.focus();
+    } catch {
+      /* stale position — still try to scroll */
+    }
+    const headingId = resolveHeadingIdAt(view.state.doc, from);
+    if (headingId && scrollToHeadingId(view, headingId)) return;
+    try {
+      const at = view.domAtPos(from);
+      let el: Node | null = at.node;
+      while (el && el.nodeType !== Node.ELEMENT_NODE) el = el.parentNode;
+      if (el instanceof HTMLElement) preciseScrollIntoView(view, el);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Enter on a cross-file heading hit: jump in the open doc, or dive
+   *  into a warm-cached file's outline / open it. */
+  private activateHeadingHit(result: PaletteResult): void {
+    const range = result.fileRange;
+    if (!range) return;
+    const path = result.filePath;
+    const isCurrent = !path || path === this.docPath;
+    if (isCurrent) {
+      this.jumpToHeadingInCurrentDoc(range.from);
+      this.close();
+      return;
+    }
+    const warm = warmCache.get(path);
+    if (warm) {
+      const warmDoc = warmDocOf(warm);
+      const name = stripFileExt(baseName(path));
+      recordUsage(path);
+      this.mountInFile(path, name, warmDoc, warm.objects, warm.outline, this.input.value, null);
+      this.jumpToOutline(range);
+      return;
+    }
+    // Not warm — open the file like a normal file result.
+    recordUsage(path);
+    this.close();
+    this.openFilePath(path, result.meta || stripFileExt(baseName(path)));
+    showToast(`Opened “${result.meta || path}” — find “${result.name}” in the nav pane.`);
   }
 
   // ── File search (`f` prefix) ──────────────────────────────────────
@@ -2502,6 +2656,11 @@ class QuickCardSearchUI {
       const target = result.settingsTarget;
       this.close();
       void import('./settings-ui.js').then((m) => m.openSettings(target));
+      return;
+    }
+    // Cross-file heading hit: jump in the open doc, or dive/open another file.
+    if (result.source === 'headinghit') {
+      this.activateHeadingHit(result);
       return;
     }
     // File: close the palette, then open the document. atEnd irrelevant.
