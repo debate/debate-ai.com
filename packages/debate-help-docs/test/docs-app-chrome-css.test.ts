@@ -35,6 +35,22 @@ describe("docs.css app chrome", () => {
     expect(css).not.toMatch(/grid-template-rows:\s*repeat\(2,\s*auto\)/)
   })
 
+  it("keeps the page-tools row nowrap even when zoom drops under xl (no wrap fallback)", () => {
+    expect(css).toMatch(
+      /\.docs-header-toolbar\s*\{[\s\S]*?flex-wrap:\s*nowrap[\s\S]*?overflow:\s*visible/,
+    )
+    expect(css).toMatch(
+      /\.docs-header-toolbar\s*\[data-toolbar-item\]\s*\{[\s\S]*?flex:\s*0 1 auto[\s\S]*?min-width:\s*0/,
+    )
+    // Open sidepane rail: still one row; scroll instead of wrapping onto a second line.
+    const openRail = css.match(
+      /#nd-notebook-layout:has\(\[data-docs-tools-sidebar-panel\]:not\(\[hidden\]\)\)\s*>\s*#nd-subnav[\s\S]*?>\s*\.docs-header-toolbar\s*\{([^}]+)\}/,
+    )
+    expect(openRail?.[1]).toMatch(/flex-wrap:\s*nowrap/)
+    expect(openRail?.[1]).toMatch(/overflow-x:\s*auto/)
+    expect(openRail?.[1]).not.toMatch(/flex-wrap:\s*wrap/)
+  })
+
   it("opens page-tool panels as a full sidebar under the topbar button row", () => {
     expect(css).toMatch(/\.docs-tools-sidebar-panel/)
     expect(css).toMatch(/data-docs-tools-sidebar-panel/)
