@@ -107,6 +107,9 @@ const isoUtcDay = (value: unknown): string => (typeof value === "string" ? utcDa
 /** True for a win or loss count a profile can hold: a whole number ≥ 0. */
 const roundCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
+/** A Task Inbox contributor's `skillLevel` as its profile badge shows it; an unknown level is left out. */
+const SKILL_LEVEL_LABELS: Readonly<Record<string, string>> = { novice: "Novice", intermediate: "Intermediate", advanced: "Advanced" };
+
 /**
  * A Debate Versus AI round's format and the side the user took, as the
  * Online Debate Versus AI panel heads the round ("Public Forum", "as Aff"):
@@ -314,6 +317,11 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   panel's History list reads each version, so a session's versions no longer all read as
  *   "Coach Workspace History · <id>" (needs the round id; a blank side or unreadable `replacedAt` is left out, the
  *   count when `prompts` isn't a list, and "with AI feedback" unless `aiFeedback` holds text).
+ * - **Contributor Availability** `{ contributorId, skillLevel, activeTaskCount, maxConcurrentTasks }` → "alice ·
+ *   Advanced · 2 / 5 tasks": the contributor, skill badge and task load the Task Inbox panel's Contributor
+ *   availability rows show, so a profile reads by who it is and how loaded they are instead of
+ *   "Contributor Availability · alice" (needs the contributor; an unknown skill level is left out, and the load
+ *   unless both counts are whole numbers ≥ 0).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -419,6 +427,17 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
   challengeWinEvents: (data) => {
     const contributor = plain(data.contributorId);
     return contributor ? joinParts(contributor, "Challenge win", utcDay(data.occurredAt)) : "";
+  },
+  // `{ contributorId, skillLevel, activeTaskCount, maxConcurrentTasks }`
+  // (`debate-team-collaboration`'s `state/contributorAvailability.ts`): one
+  // contributor's Task Inbox availability profile, as the panel's profile row reads it.
+  contributorAvailability: (data) => {
+    const contributor = plain(data.contributorId);
+    if (!contributor) return "";
+    const skill = typeof data.skillLevel === "string" && Object.hasOwn(SKILL_LEVEL_LABELS, data.skillLevel) ? SKILL_LEVEL_LABELS[data.skillLevel] : "";
+    const load =
+      roundCount(data.activeTaskCount) && roundCount(data.maxConcurrentTasks) ? `${data.activeTaskCount} / ${data.maxConcurrentTasks} tasks` : "";
+    return joinParts(contributor, skill, load);
   },
   // `{ roundId, styleKey, userSide, submittedSpeeches }` (`debate-round`'s
   // `state/aiVersusRounds.ts`): one Online Debate Versus AI round.
@@ -557,9 +576,11 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 14 titles Favorite References by their title, authors and year, else
  * their citation; version 15 titles Card Revision History records by their card,
  * contributor, day and argument again (version 7 added that builder, but a later
- * merge dropped it, so rows stored at 7–14 may hold `<label> · <id>` titles).
+ * merge dropped it, so rows stored at 7–14 may hold `<label> · <id>` titles);
+ * version 16 titles Contributor Availability profiles by their contributor, skill
+ * level and task load.
  */
-export const TOOL_RECORD_TITLE_VERSION = 15;
+export const TOOL_RECORD_TITLE_VERSION = 16;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
