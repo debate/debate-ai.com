@@ -141,6 +141,34 @@ const practiceRoundOutcome = (speechOrder: unknown, judgeDecision: unknown): str
 };
 
 /**
+ * A Vulnerability Reports round's counts and most exposed argument, as the
+ * Vulnerability Charts panel shows each round (`VulnerabilityChartsPanel` in
+ * `debate-practice-drills`: "<n> arguments, <m> unanswered" and the "most
+ * exposed arguments" chart): "5 arguments · 2 unanswered · most exposed:
+ * Deterrence DA". The count is of object rows, "unanswered" of rows whose
+ * `isUnanswered` is `true`, and the most exposed argument is the row with the
+ * highest finite `vulnerabilityScore` that has argument text (the first one on
+ * a tie). `""` when `report` isn't a list.
+ */
+const vulnerabilityReportSummary = (report: unknown): string => {
+  if (!Array.isArray(report)) return "";
+  const rows = report.filter((row) => row && typeof row === "object" && !Array.isArray(row)).map(child);
+  const unanswered = rows.filter((row) => row.isUnanswered === true).length;
+  let exposed: { argument: string; score: number } | undefined;
+  for (const row of rows) {
+    const argument = plain(row.argument);
+    const score = row.vulnerabilityScore;
+    if (!argument || typeof score !== "number" || !Number.isFinite(score)) continue;
+    if (!exposed || score > exposed.score) exposed = { argument, score };
+  }
+  return joinParts(
+    `${rows.length} argument${rows.length === 1 ? "" : "s"}`,
+    `${unanswered} unanswered`,
+    exposed ? `most exposed: ${exposed.argument}` : "",
+  );
+};
+
+/**
  * A card review's status as the Review Queue badge reads it (`STATUS_LABEL`
  * in `@debate-ai/research-evidence`'s `ReviewQueuePanel`; `ReviewStatus` in
  * its `lib/peer-review.ts`). Copied, not imported: the panel is a client
@@ -265,6 +293,11 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   comparison lists each attempt, so rounds read by what they were instead of "Practice Round Simulator · r-12"
  *   (needs the round id; a missing day, persona or paradigm is left out, and the outcome is left out unless
  *   `setup.speechOrder` has the user's slot — "Pending" until an AI judge has decided).
+ * - **Vulnerability Reports** `{ roundId, report: [{ argument, isUnanswered, vulnerabilityScore }] }` → "Round r-12 ·
+ *   5 arguments · 2 unanswered · most exposed: Deterrence DA": the round as the Vulnerability Charts panel heads it,
+ *   its argument and unanswered counts and the argument with the highest vulnerability score, so a round's report
+ *   reads by what is exposed instead of "Vulnerability Reports · r-12" (needs the round id; the counts and argument
+ *   are left out when `report` isn't a list, and the argument when no row has text and a finite score).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -382,6 +415,11 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const opponent = plain(child(setup.opponentPersona).name);
     return joinParts(`Round ${round}`, utcDay(data.createdAt), opponent ? `vs ${opponent}` : "", child(setup.judgeParadigm).name, practiceRoundOutcome(setup.speechOrder, data.judgeDecision));
   },
+  // `{ roundId, report, sideKeys }` (`debate-practice-drills`'s `state/vulnerabilityReports.ts`).
+  vulnerabilityReports: (data) => {
+    const round = plain(data.roundId);
+    return round ? joinParts(`Round ${round}`, vulnerabilityReportSummary(data.report)) : "";
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -457,9 +495,11 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * as a second "version 7" and lost in a merge, so rows stored at 7 still hold
  * the old `<label> · <id>` titles); version 9 titles Debate Versus AI rounds by
  * their round, format, side and speech count; version 10 titles Practice Round
- * Simulator rounds by their round, day, opponent persona, judge paradigm and outcome.
+ * Simulator rounds by their round, day, opponent persona, judge paradigm and outcome;
+ * version 11 titles Vulnerability Reports by their round, argument and unanswered
+ * counts and most exposed argument.
  */
-export const TOOL_RECORD_TITLE_VERSION = 10;
+export const TOOL_RECORD_TITLE_VERSION = 11;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

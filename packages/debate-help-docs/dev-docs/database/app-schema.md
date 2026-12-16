@@ -201,7 +201,9 @@ Versus AI round `Round <round> · <format> · as <side> · <n> speeches` (title 
 before it, every round was `Debate Versus AI · <round>`), a Practice Round
 Simulator round `Round <round> · <UTC day> · vs <persona> · <paradigm> ·
 Won|Lost|Pending` (title version 10; before it, every round was `Practice Round
-Simulator · <round>`), a contributor award
+Simulator · <round>`), a Vulnerability Reports round `Round <round> · <n> arguments ·
+<m> unanswered · most exposed: <argument>` (title version 11; before it, every report
+was `Vulnerability Reports · <round>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

@@ -2,26 +2,28 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (PR #3048, title version 10).
+PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (PR #3049, title version 11).
 
 ## In Progress
 
-- [ ] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** — PR #3048 (branch
-      `claude/gifted-babbage-dz1bz6`, started 2026-12-16). Move to Completed once merged.
-  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `practiceRounds` record by what the round
-    was, not `Practice Round Simulator · <roundId>`.
-  - Acceptance: `RECORD_TITLE_BUILDERS.practiceRounds` → "Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker ·
-    Won", mirroring `buildPracticeRoundAttemptsComparison`'s outcome (Won/Lost from the user's `speechOrder` slot vs
-    the AI judge's `winner`, Pending before a decision); missing parts are left out, no round id falls back;
-    `TOOL_RECORD_TITLE_VERSION` 9 → 10 so the backfill rewrites stored titles.
-  - [x] Builder + `practiceRoundOutcome` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (63 tests pass)
+- [ ] **Title Vulnerability Reports by round, argument counts and most exposed argument** — branch
+      `claude/gifted-babbage-5ryn5f` (started 2026-12-16), PR #3049. Move to Completed once merged.
+  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `vulnerabilityReports` record by what the
+    report found, not `Vulnerability Reports · <roundId>`.
+  - Acceptance: `RECORD_TITLE_BUILDERS.vulnerabilityReports` → "Round r-12 · 5 arguments · 2 unanswered · most
+    exposed: Deterrence DA", mirroring the Vulnerability Charts panel's per-round heading and counts; the argument with
+    the highest finite `vulnerabilityScore` and text wins (first on a tie); a non-list `report` leaves counts out; no
+    round id falls back; `TOOL_RECORD_TITLE_VERSION` 10 → 11 so the backfill rewrites stored titles.
+  - [x] Builder + `vulnerabilityReportSummary` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (64 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed; coverage 32,519 passed — the 12 failing suites and red build are only the
-        `@ai-sdk/google` follow-up below (the 1 `storage-key-coverage` failure was local submodules only)
+  - [x] `bun run typecheck` passed; coverage 32,520 passed. Coverage (13 failing files) and the build are red only
+        because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
 
 ## Completed
 
+- [x] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** (PR #3048, merged
+      2026-12-16) — `RECORD_TITLE_BUILDERS.practiceRounds`, title version 10.
 - [x] **Outline the linked judge award on the debater's page** (PR #3047, merged 2026-12-16) — Manage links
       `judgeAwards` rows to `/coaching/leaderboard/<debaterId>?award=<awardId>`; `JudgeAwardsSection` outlines,
       marks `aria-current` and scrolls to the award.
@@ -74,9 +76,10 @@ PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (PR 
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator this run.) Audited 2026-12-15,
+  title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
+  Reports this run.) Audited 2026-12-15,
   still falling back: Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
-  (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
+  (`roundId`, `sideKey`, `createdAt`), and Docs Favorite
   References without a `title` (their `citation` is never read).
 
 # Ideas for New Contributors
