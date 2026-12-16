@@ -349,6 +349,25 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("vulnerabilityReports", { ...record, roundId: " " }, "r-12")).toBe("Tool · r-12");
   });
 
+  it("titles a Contributor Flow by its contributor, round, side and argument count", () => {
+    const box = (content: string) => ({ content, children: [] });
+    const record = { contributorId: "alice", roundId: "r-12", sideKey: "A", flow: { columns: ["1AC", "1NC"], children: [box("Econ"), box("Deterrence DA")] } };
+    expect(title("roundContributorFlows", record, "alice")).toBe("alice · Round r-12 · Side A · 2 arguments");
+    expect(title("roundContributorFlows", { ...record, flow: { children: [box("Econ")] } })).toBe("alice · Round r-12 · Side A · 1 argument");
+    // Entries that aren't boxes are not counted; an empty flow still counts.
+    expect(title("roundContributorFlows", { ...record, flow: { children: [null, "x", [], box("K")] } })).toBe("alice · Round r-12 · Side A · 1 argument");
+    expect(title("roundContributorFlows", { ...record, flow: { children: [] } })).toBe("alice · Round r-12 · Side A · 0 arguments");
+    // A flow without a children list leaves the count out; a blank side or contributor is left out.
+    for (const flow of [undefined, null, "flow", { children: { 0: box("Econ") } }]) {
+      expect(title("roundContributorFlows", { ...record, flow })).toBe("alice · Round r-12 · Side A");
+    }
+    expect(title("roundContributorFlows", { ...record, sideKey: " ", contributorId: undefined })).toBe("Round r-12 · 2 arguments");
+    // Two members' flows of different rounds no longer read alike.
+    expect(title("roundContributorFlows", { ...record, roundId: "r-13" })).not.toBe(title("roundContributorFlows", record));
+    // Without a round id the generic fallback (label and id) takes over.
+    expect(title("roundContributorFlows", { ...record, roundId: "" }, "alice")).toBe("Tool · alice");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
