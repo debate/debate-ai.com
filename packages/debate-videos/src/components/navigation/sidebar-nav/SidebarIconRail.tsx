@@ -221,7 +221,7 @@ function RailAppLink({
         data-rail-count
         className={cn(
           "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
-          "text-[9px] font-semibold leading-none tabular-nums",
+          "text-[10px] font-semibold leading-none tabular-nums",
           active
             ? "bg-primary-foreground text-primary"
             : "bg-background text-muted-foreground ring-1 ring-border",
@@ -270,7 +270,7 @@ function RailAppLink({
       ) : Glyph ? (
         <Glyph className="size-4 shrink-0" aria-hidden="true" />
       ) : null}
-      <span className="max-w-[3rem] truncate px-0.5 text-[10px] font-medium leading-none tracking-tight opacity-90">
+      <span className="max-w-[3.25rem] truncate px-0.5 text-xs font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
       </span>
     </>
