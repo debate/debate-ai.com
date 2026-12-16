@@ -2,7 +2,8 @@
 /**
  * @fileoverview Shared Cites page chrome composes DocsPageHeader + the same
  * MDX docs page tools (HeaderToolbar). Edit and Flow chart nest under Marks;
- * the top-level toolbar keeps seven tools (Appearance after Info).
+ * the top-level toolbar keeps seven tools (Appearance after Info) on one
+ * nowrap row so zoom cannot wrap Navigation … Appearance.
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createElement } from "react"
@@ -62,13 +63,13 @@ vi.mock("../components/fumadocs/layout/header-toolbar", () => ({
       {
         role: "toolbar",
         "aria-label": "Page tools",
-        className: "docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5",
+        className: "docs-header-toolbar flex min-w-0 flex-row flex-nowrap items-center gap-1.5 overflow-x-auto",
       },
       children as never,
       createElement("div", { "data-docs-tools-sidebar": "", id: "docs-tools-sidebar" }),
     ),
   ToolbarItem: ({ label, children }: { label: string; children?: unknown }) =>
-    createElement("div", { "data-toolbar-item": label }, children as never),
+    createElement("div", { "data-toolbar-item": label, className: "inline-flex min-w-0 shrink" }, children as never),
   ThemesToolbarButton: () =>
     createElement("div", { "data-toolbar-item": "Appearance" }, createElement("button", { type: "button" }, "Appearance")),
 }))
@@ -165,6 +166,9 @@ describe("sharedCitesPageTools", () => {
     expect(host.querySelector('[data-testid="docs-page-header"]')?.textContent).toContain("Warming")
     expect(host.querySelector("[data-docs-tools-sidebar]")).not.toBeNull()
     expect(host.querySelector(".docs-header-toolbar")?.className).toMatch(/flex-row/)
+    expect(host.querySelector(".docs-header-toolbar")?.className).toMatch(/flex-nowrap/)
+    expect(host.querySelector(".docs-header-toolbar")?.className).not.toMatch(/flex-wrap(?!-)/)
+    expect(host.querySelector(".docs-header-toolbar")?.className).toMatch(/overflow-x-auto/)
     expect(sharedCitesPageTools.Viewer).toBeTypeOf("function")
   })
 })

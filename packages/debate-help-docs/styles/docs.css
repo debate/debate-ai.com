@@ -131,11 +131,14 @@
  * with an "On this page" column, keep Search + page tools (Appearance after
  * Info) in ONE horizontal sticky topbar spanning the article + TOC columns.
  * A 5×2 TOC-rail grid used to wrap Info / Appearance onto a second row and
- * truncate labels — that is the wrap this block avoids. Overflow stays
- * visible so Navigation / Ask AI / Info / Appearance menus can open past the
- * box. When a tools sidepane opens (Marks / Ask AI / …), the same header
- * moves into the right column and fills it under the button row. Below `xl`
- * the default notebook header spanning + inline mobile toolbar are kept.
+ * truncate labels — that is the wrap this block avoids. The toolbar itself
+ * also defaults to nowrap (see `.docs-header-toolbar` below) so browser zoom
+ * that drops the viewport under `xl` cannot reintroduce a second row.
+ * Overflow stays visible so Navigation / Ask AI / Info / Appearance menus can
+ * open past the box. When a tools sidepane opens (Marks / Ask AI / …), the
+ * same header moves into the right column and fills it under the button row.
+ * Below `xl` the default notebook header spanning + inline mobile toolbar are
+ * kept — still a single horizontal row (scroll / shrink, never wrap).
  */
 @media (min-width: 80rem) {
   #nd-notebook-layout:has(> #nd-toc),
@@ -293,14 +296,18 @@
     min-height: 0;
   }
 
-  /* Narrow rail while open: allow the button row to wrap inside the TOC width. */
+  /* Narrow rail while open: keep one row; scroll horizontally if chips overflow. */
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-subnav
     [data-header-body]
     > .docs-page-tools-stack
     > .docs-header-toolbar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     gap: 0.2rem 0.15rem;
+    overflow-x: auto;
+    overflow-y: visible;
   }
 
   #nd-notebook-layout:has([data-docs-tools-sidebar-panel]:not([hidden])) > #nd-toc,
@@ -853,9 +860,13 @@ html[data-references-resizing] * {
  * readable label. Each `[data-toolbar-item]` holds one of the page's own
  * buttons (Copy, Ask AI, Underlining, … Info), restyled here so they keep
  * their own markup; only those trigger buttons are matched, not their menus
- * or panels. Roomier icon + label chrome for the spanning sticky topbar
- * (and the inline / open-sidepane fallbacks that may still wrap).
+ * or panels. Roomier icon + label chrome for the spanning sticky topbar.
+ * Items may shrink under zoom; the row itself never wraps.
  */
+.docs-header-toolbar [data-toolbar-item] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .docs-header-toolbar [data-toolbar-item] > button,
 .docs-header-toolbar [data-toolbar-item] > div > button,
 .docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn {
@@ -867,6 +878,7 @@ html[data-references-resizing] * {
   gap: 0.25rem;
   height: auto;
   min-width: 3.35rem;
+  max-width: 100%;
   padding: 0.4rem 0.55rem 0.35rem;
   border: 1px solid transparent;
   border-radius: 0.5rem;
@@ -920,11 +932,19 @@ html[data-references-resizing] * {
   text-overflow: ellipsis;
 }
 
-/* Default toolbar packing; xl closed state forces nowrap via the media query. */
+/*
+ * Always one horizontal row — including when browser zoom shrinks the CSS
+ * viewport under the xl media query that parks the sticky topbar. Prefer
+ * flex-shrink on chips; the open sidepane rail may overflow-x scroll. Keep
+ * overflow visible here so absolute Navigation / Ask AI / Info menus still
+ * paint past the box.
+ */
 .docs-header-toolbar {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-content: center;
+  align-items: center;
   gap: 0.35rem;
+  min-width: 0;
   overflow: visible;
 }
 
