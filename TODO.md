@@ -2,12 +2,12 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3049 merged. This run: "Title Contributor Flows" (title version 12).
+PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title version 12).
 
 ## In Progress
 
 - [ ] **Title Contributor Flows by contributor, round, side and argument count** — branch
-      `claude/gifted-babbage-pw0wlr` (started 2026-12-16), PR pending. Move to Completed once merged.
+      `claude/gifted-babbage-pw0wlr` (started 2026-12-16), PR #3050. Move to Completed once merged.
   - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `roundContributorFlows` record by the round
     the coaching-program member recorded, not `Contributor Flows · <contributorId>`.
   - Acceptance: `RECORD_TITLE_BUILDERS.roundContributorFlows` → "alice · Round r-12 · Side A · 4 arguments"; only
@@ -79,7 +79,7 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (title version 12)
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows this run.) Audited 2026-12-15,
+  Reports #3049, Contributor Flows #3050.) Audited 2026-12-15,
   still falling back: Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), and Docs Favorite
   References without a `title` (their `citation` is never read).
