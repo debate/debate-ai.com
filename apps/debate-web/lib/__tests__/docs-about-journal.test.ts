@@ -387,7 +387,9 @@ describe("Volume 1 paper card badges", () => {
     for (const slug of VOLUME_1_PAPERS) {
       expect(paperMeta(slug).author, slug).toBe("Debate AI Institute")
     }
-    const paper = join(JOURNAL_DIR, "collective-consciousness")
+    // Bodies live in journal-mdx. content/docs/journal holds frontmatter stubs so
+    // the full MDX stays out of the Worker bundle.
+    const paper = join(REPO_ROOT, "packages/debate-help-docs/journal-mdx/collective-consciousness")
     expect(readFileSync(join(paper, "index.mdx"), "utf8")).toMatch(/^\*\*Debate AI Institute, /m)
     expect(readFileSync(join(paper, "conclusion.mdx"), "utf8")).not.toContain("Gulakov")
   })
