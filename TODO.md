@@ -2,26 +2,28 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (PR #3049, title version 11).
+PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title version 12).
 
 ## In Progress
 
-- [ ] **Title Vulnerability Reports by round, argument counts and most exposed argument** — branch
-      `claude/gifted-babbage-5ryn5f` (started 2026-12-16), PR #3049. Move to Completed once merged.
-  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `vulnerabilityReports` record by what the
-    report found, not `Vulnerability Reports · <roundId>`.
-  - Acceptance: `RECORD_TITLE_BUILDERS.vulnerabilityReports` → "Round r-12 · 5 arguments · 2 unanswered · most
-    exposed: Deterrence DA", mirroring the Vulnerability Charts panel's per-round heading and counts; the argument with
-    the highest finite `vulnerabilityScore` and text wins (first on a tie); a non-list `report` leaves counts out; no
-    round id falls back; `TOOL_RECORD_TITLE_VERSION` 10 → 11 so the backfill rewrites stored titles.
-  - [x] Builder + `vulnerabilityReportSummary` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (64 tests pass)
+- [ ] **Title Contributor Flows by contributor, round, side and argument count** — branch
+      `claude/gifted-babbage-pw0wlr` (started 2026-12-16), PR #3050. Move to Completed once merged.
+  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `roundContributorFlows` record by the round
+    the coaching-program member recorded, not `Contributor Flows · <contributorId>`.
+  - Acceptance: `RECORD_TITLE_BUILDERS.roundContributorFlows` → "alice · Round r-12 · Side A · 4 arguments"; only
+    object entries of `flow.children` are counted; a non-list `flow.children` leaves the count out; a blank side or
+    contributor is left out; no round id falls back; `TOOL_RECORD_TITLE_VERSION` 11 → 12 so the backfill rewrites
+    stored titles.
+  - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (65 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed; coverage 32,520 passed. Coverage (13 failing files) and the build are red only
-        because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
+  - [x] `bun run typecheck` passed (36/36); coverage 32,521 passed. Coverage (13 failing files) and the build are
+        red only because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
 
 ## Completed
 
+- [x] **Title Vulnerability Reports by round, argument counts and most exposed argument** (PR #3049, merged
+      2026-12-16) — `RECORD_TITLE_BUILDERS.vulnerabilityReports`, title version 11.
 - [x] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** (PR #3048, merged
       2026-12-16) — `RECORD_TITLE_BUILDERS.practiceRounds`, title version 10.
 - [x] **Outline the linked judge award on the debater's page** (PR #3047, merged 2026-12-16) — Manage links
@@ -77,8 +79,8 @@ PRs #3034–#3048 merged. This run: "Title Vulnerability Reports" (PR #3049, tit
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports this run.) Audited 2026-12-15,
-  still falling back: Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  Reports #3049, Contributor Flows #3050.) Audited 2026-12-15,
+  still falling back: Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), and Docs Favorite
   References without a `title` (their `citation` is never read).
 

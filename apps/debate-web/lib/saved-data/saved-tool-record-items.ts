@@ -298,6 +298,11 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   its argument and unanswered counts and the argument with the highest vulnerability score, so a round's report
  *   reads by what is exposed instead of "Vulnerability Reports · r-12" (needs the round id; the counts and argument
  *   are left out when `report` isn't a list, and the argument when no row has text and a finite score).
+ * - **Contributor Flows** `{ contributorId, roundId, sideKey, flow: { children } }` → "alice · Round r-12 · Side A ·
+ *   4 arguments": the coaching-program member, the round they recorded, the side they flowed (the Coaching Programs
+ *   panel's free-text "A" / "N") and how many top-level arguments the flow holds, so a member's recorded flow reads
+ *   by its round instead of "Contributor Flows · alice" (needs the round id; a blank side is left out, and the count
+ *   when `flow.children` isn't a list).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -420,6 +425,16 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const round = plain(data.roundId);
     return round ? joinParts(`Round ${round}`, vulnerabilityReportSummary(data.report)) : "";
   },
+  // `{ contributorId, roundId, sideKey, flow: { children, columns } }` (`debate-team-collaboration`'s
+  // `state/roundContributorFlows.ts`): the flowed round a coaching-program member recorded.
+  roundContributorFlows: (data) => {
+    const round = plain(data.roundId);
+    if (!round) return "";
+    const side = plain(data.sideKey);
+    const args = child(data.flow).children;
+    const count = Array.isArray(args) ? args.filter((box) => box && typeof box === "object" && !Array.isArray(box)).length : null;
+    return joinParts(data.contributorId, `Round ${round}`, side ? `Side ${side}` : "", count === null ? "" : `${count} argument${count === 1 ? "" : "s"}`);
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -497,9 +512,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * their round, format, side and speech count; version 10 titles Practice Round
  * Simulator rounds by their round, day, opponent persona, judge paradigm and outcome;
  * version 11 titles Vulnerability Reports by their round, argument and unanswered
- * counts and most exposed argument.
+ * counts and most exposed argument; version 12 titles Contributor Flows by their
+ * contributor, round, side and argument count.
  */
-export const TOOL_RECORD_TITLE_VERSION = 11;
+export const TOOL_RECORD_TITLE_VERSION = 12;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
