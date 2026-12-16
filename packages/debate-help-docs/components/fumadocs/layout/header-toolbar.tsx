@@ -17,7 +17,10 @@
  * On wide docs pages with an "On this page" column, `styles/docs.css` keeps
  * `#nd-subnav` as one sticky topbar spanning the article + TOC columns, with
  * Search + page tools (Appearance after Info) in a single horizontal row.
- * Open tool panels retarget that header into the right column under the row.
+ * The toolbar uses `flex-nowrap` (plus shrink / overflow-x scroll) so browser
+ * zoom never wraps Navigation / Ask AI / Marks / Voice / References / Info
+ * onto a second row. Open tool panels retarget that header into the right
+ * column under the row.
  *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
@@ -71,7 +74,7 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
         ref={toolbarIconAnimationRef}
         role="toolbar"
         aria-label="Page tools"
-        className="docs-header-toolbar flex min-w-0 flex-wrap items-center gap-1.5"
+        className="docs-header-toolbar flex min-w-0 flex-nowrap items-center gap-1.5"
       >
         {showSearch && (
           <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
@@ -86,7 +89,7 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
             </button>
           </ToolbarItem>
         )}
-        <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-wrap items-center gap-1.5 max-lg:hidden" />
+        <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-nowrap items-center gap-1.5 max-lg:hidden" />
       </div>
       {/* lg+: page tools portal here; below lg the inline HeaderToolbar owns the host. */}
       <DocsToolsSidebarHost className="max-lg:hidden" />
@@ -167,7 +170,7 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
           ref={toolbarIconAnimationRef}
           role="toolbar"
           aria-label="Page tools"
-          className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5"
+          className="docs-header-toolbar flex min-w-0 flex-row flex-nowrap items-center gap-1.5 overflow-x-auto"
         >
           {children}
         </div>
@@ -179,7 +182,10 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
   // also flatten this node with `display: contents` into the single topbar row.
   // The tools sidebar host lives on SearchWithToolbarSlot under the button row.
   return createPortal(
-    <div ref={toolbarIconAnimationRef} className="docs-header-toolbar flex flex-row flex-wrap items-center gap-1.5">
+    <div
+      ref={toolbarIconAnimationRef}
+      className="docs-header-toolbar flex min-w-0 flex-row flex-nowrap items-center gap-1.5"
+    >
       {children}
     </div>,
     host,
@@ -229,7 +235,7 @@ export function ToolbarItem({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span ref={ref} data-toolbar-item={label} className={cn('inline-flex', className)}>
+        <span ref={ref} data-toolbar-item={label} className={cn('inline-flex min-w-0 shrink', className)}>
           {children}
         </span>
       </TooltipTrigger>
