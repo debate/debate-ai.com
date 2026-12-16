@@ -5,10 +5,11 @@
  * bundler); Accordion and friends come from `getMDXComponents()`.
  *
  * Cloudflare Workers forbid `new Function` / `AsyncFunction` ("Code generation
- * from strings disallowed"). `@fumadocs/mdx-remote` needs those to turn the
- * compiled function-body into a React `body`, so journal routes must skip this
- * path on Workers and fall back to build-time filesystem MDX — otherwise the
- * route throws and the client shows Minified React error #441.
+ * from strings disallowed"), so journal routes never call
+ * {@link compileSynergySlayerMdx} (full compile + execute) on the Worker.
+ * They use {@link compileSynergySlayerMdxFile} instead — `compileFile` only —
+ * and {@link executeMdxSync} in the browser (same pattern as Shared Cites).
+ * Full Synergy MDX lives in `journal-mdx/` + D1, not in the Vite/RSC graph.
  *
  * @module lib/synergy-slayer/compile
  */
@@ -54,27 +55,12 @@ export function synergyPagesByPath(pages: readonly SynergySlayerMdxPage[]): Reco
   return map;
 }
 
-/**
- * Compile one Synergy Slayer page. Pass every page of the same paper in
- * `paperPages` so citation cards and backlinks can resolve without `node:fs`.
- *
- * Callers must only invoke this when {@link mdxRemoteRuntimeEvalSupported} is
- * true (or catch EvalError). Shared Cites avoids this by using `compileFile`
- * only and running `executeMdxSync` in the browser.
- */
-export async function compileSynergySlayerMdx(options: {
-  page: SynergySlayerMdxPage;
-  paperPages: readonly SynergySlayerMdxPage[];
-}) {
-  if (!mdxRemoteRuntimeEvalSupported()) {
-    throw new EvalError(
-      'Code generation from strings disallowed for this context: Synergy MDX remote compile needs AsyncFunction',
-    );
-  }
-  const filePath = synergySlayerContentPath(options.page.slug);
-  const pages = synergyPagesByPath(options.paperPages);
-  const compiler = createCompiler({
+function synergyCompiler(pages: Record<string, string>) {
+  return createCompiler({
     remarkImageOptions: false,
+    // Synergy papers are prose; skipping rehype-code keeps Shiki's ~7 MiB of
+    // language grammars out of the Worker (see vite serverDropsShikiLangChunks).
+    rehypeCodeOptions: false,
     remarkPlugins: [
       remarkDebateHighlight,
       remarkDropTitleHeading,
@@ -87,11 +73,45 @@ export async function compileSynergySlayerMdx(options: {
       rehypeSentences,
     ],
   });
+}
 
-  return compiler.compile({
+/**
+ * Compile one Synergy Slayer page to a React body. Needs `AsyncFunction`
+ * (not available on Workers). Prefer {@link compileSynergySlayerMdxFile} +
+ * client `executeMdxSync` in production.
+ */
+export async function compileSynergySlayerMdx(options: {
+  page: SynergySlayerMdxPage;
+  paperPages: readonly SynergySlayerMdxPage[];
+}) {
+  if (!mdxRemoteRuntimeEvalSupported()) {
+    throw new EvalError(
+      'Code generation from strings disallowed for this context: Synergy MDX remote compile needs AsyncFunction',
+    );
+  }
+  const filePath = synergySlayerContentPath(options.page.slug);
+  const pages = synergyPagesByPath(options.paperPages);
+  return synergyCompiler(pages).compile({
     source: stripMdxImports(options.page.content),
     filePath,
   });
+}
+
+/**
+ * Compile Synergy MDX to the JavaScript string `@fumadocs/mdx-remote/client`'s
+ * `executeMdxSync` expects. Safe on Cloudflare Workers (no `AsyncFunction`).
+ */
+export async function compileSynergySlayerMdxFile(options: {
+  page: SynergySlayerMdxPage;
+  paperPages: readonly SynergySlayerMdxPage[];
+}): Promise<{ compiled: string }> {
+  const filePath = synergySlayerContentPath(options.page.slug);
+  const pages = synergyPagesByPath(options.paperPages);
+  const file = await synergyCompiler(pages).compileFile({
+    value: stripMdxImports(options.page.content),
+    path: filePath,
+  });
+  return { compiled: String(file) };
 }
 
 /** Plain text for Ask AI / metrics: strip frontmatter and import lines. */

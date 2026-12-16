@@ -1,10 +1,23 @@
 /**
  * @fileoverview Production builds load the Synergy Slayer seed JSON from
  * ASSETS (`/_data/synergy-slayer-mdx-seed.json`) so the ~1.5 MiB file is not a
- * Worker module under Cloudflare's upload cap.
+ * Worker module under Cloudflare's upload cap. The snapshot lives under
+ * `packages/debate-help-docs/journal-mdx/seed.json`, not in the app tree.
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import seedData from "../seed-data.json";
+
+const seedData = JSON.parse(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../../../packages/debate-help-docs/journal-mdx/seed.json",
+    ),
+    "utf8",
+  ),
+) as { slug: string }[];
 
 let assets: { fetch: (request: Request) => Promise<Response> } | undefined;
 vi.mock("@/lib/database/context", () => ({

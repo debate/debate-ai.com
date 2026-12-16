@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { collectionPath, extractAuthorsDataset, type CollectionSource } from './extract-authors';
 import type { AuthorsDataset } from './types';
 
-const CONTENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content');
+const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const CONTENT_ROOT = join(PACKAGE_ROOT, 'content');
 
 /** A content folder to read, and the path its folders are filed under (`dir`) in the dataset. */
 export interface ContentRoot {
@@ -21,11 +22,25 @@ export interface ContentRoot {
   prefix: string;
 }
 
-/** The docs root — journal papers live under `content/docs/journal/…`. */
+/**
+ * Docs MDX for author extraction. Synergy papers live under `journal-mdx/`
+ * (SQL source of truth); other docs stay under `content/docs/` (whose
+ * `journal/{paper}` stubs are skipped — see {@link SYNERGY_PAPER_SLUGS}).
+ */
 const CONTENT_ROOTS: ContentRoot[] = [
   { root: join(CONTENT_ROOT, 'docs'), prefix: '' },
+  { root: join(PACKAGE_ROOT, 'journal-mdx'), prefix: 'journal' },
 ];
 const REFERENCES_FILE = 'references.mdx';
+
+/** Paper folders whose full MDX is under `journal-mdx/`, not `content/docs`. */
+const SYNERGY_PAPER_SLUGS = new Set([
+  'critiques',
+  'critical-theory',
+  'intrinsicness',
+  'activism',
+  'collective-consciousness',
+]);
 
 function frontmatterTitle(source: string, fallback: string): string {
   const raw = /^---\r?\n[\s\S]*?\btitle:\s*(.+?)\s*\r?\n[\s\S]*?---/.exec(source)?.[1] ?? '';
@@ -35,10 +50,15 @@ function frontmatterTitle(source: string, fallback: string): string {
 
 function findReferenceFolders(root: string): string[] {
   const found: string[] = [];
+  const skipSynergyStubs = root === join(CONTENT_ROOT, 'docs');
   const walk = (dir: string) => {
     for (const name of readdirSync(dir).sort()) {
       const path = join(dir, name);
       if (!statSync(path).isDirectory()) continue;
+      // content/docs/journal/{paper} stubs — full bodies are in journal-mdx/.
+      if (skipSynergyStubs && SYNERGY_PAPER_SLUGS.has(name) && dir.endsWith(`${join('journal')}`)) {
+        continue;
+      }
       if (existsSync(join(path, REFERENCES_FILE))) found.push(path);
       walk(path);
     }
