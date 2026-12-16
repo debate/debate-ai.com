@@ -2,26 +2,27 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title version 12).
+PRs #3034–#3054 merged. This run: "Title Favorite References" (PR #3055, title version 14).
 
 ## In Progress
 
-- [ ] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** — branch
-      `claude/gifted-babbage-ds48dv` (started 2026-12-16), PR #3054. Move to Completed once merged.
-  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `coachingSessionHistory` snapshot as the AI
-    Coach Mode panel's History list reads it, not `Coach Workspace History · <id>`.
-  - Acceptance: `RECORD_TITLE_BUILDERS.coachingSessionHistory` → "Round r-12 · AFF · Replaced 2026-12-15 · 4 prompts ·
-    with AI feedback"; a blank side or unreadable `replacedAt` is left out; a non-list `prompts` leaves the count out;
-    "with AI feedback" only when `aiFeedback` holds text; no round id falls back; `TOOL_RECORD_TITLE_VERSION` 12 → 13 so
-    the backfill rewrites stored titles.
+- [ ] **Title Favorite References by title, authors and year, else their citation** — branch
+      `claude/gifted-babbage-3adj1z` (started 2026-12-16), PR #3055. Move to Completed once merged.
+  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a starred `docsFavoriteReferences` source by
+    what it is, not `Favorite References · ref-…` when it has no parsed `title` (its `citation` was never read).
+  - Acceptance: `RECORD_TITLE_BUILDERS.docsFavoriteReferences` → "Nuclear deterrence · Smith, J. · 2024"; blank
+    authors/year are left out; no title → the plain citation (tags and whitespace stripped, clipped at 80); neither
+    → generic fallback; `TOOL_RECORD_TITLE_VERSION` 13 → 14 so the backfill rewrites stored titles.
   - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (`lib/saved-data`: 477 tests pass)
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (saved-data + tool-records route suites: 533 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed (36/36); coverage 32,535 passed. Coverage (13 failing files) and the build are
-        red only because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (2540 files, 32,661 tests); `bun run build`
+        passed. Fresh install (no committed `bun.lock`), so the `@ai-sdk/google` break below did not reproduce.
 
 ## Completed
 
+- [x] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** (PR #3054,
+      merged 2026-12-16) — `RECORD_TITLE_BUILDERS.coachingSessionHistory`, title version 13.
 - [x] **Title Contributor Flows by contributor, round, side and argument count** (PR #3050, merged 2026-12-16) —
       `RECORD_TITLE_BUILDERS.roundContributorFlows`, title version 12.
 - [x] **Title Vulnerability Reports by round, argument counts and most exposed argument** (PR #3049, merged
@@ -81,8 +82,8 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054.) Audited 2026-12-16,
-  still falling back: Docs Favorite References without a `title` (their `citation` is never read).
+  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References #3055.) Re-audit
+  for the next collection still falling back.
 
 # Ideas for New Contributors
 

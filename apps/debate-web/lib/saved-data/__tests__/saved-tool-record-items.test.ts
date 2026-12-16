@@ -395,6 +395,35 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("coachingSessionHistory", { ...record, roundId: "" }, "r-12-AFF-v1-0")).toBe("Tool · r-12-AFF-v1-0");
   });
 
+  it("titles a Favorite Reference by its title, authors and year, else its citation", () => {
+    const citation = "Smith, J. (2024). Nuclear deterrence. Foreign Affairs, 103(2).";
+    const favorite = {
+      id: "ref-abc",
+      citation,
+      url: "https://example.org/deterrence",
+      title: "Nuclear deterrence in a multipolar world",
+      authors: "Smith, J.",
+      year: "2024",
+      publication: "Foreign Affairs",
+      page: "/docs/guides/evidence",
+      savedAt: Date.UTC(2026, 11, 15),
+    };
+    expect(title("docsFavoriteReferences", favorite, "ref-abc")).toBe("Nuclear deterrence in a multipolar world · Smith, J. · 2024");
+    // Blank or missing authors and year are left out.
+    expect(title("docsFavoriteReferences", { ...favorite, authors: " ", year: undefined })).toBe("Nuclear deterrence in a multipolar world");
+    // Without a parsed title the citation (previously never read) titles the source.
+    expect(title("docsFavoriteReferences", { ...favorite, title: undefined }, "ref-abc")).toBe(citation);
+    // A long citation is clipped like any title.
+    const long = title("docsFavoriteReferences", { citation: `Smith, J. (2024). ${"Deterrence ".repeat(20)}` });
+    expect(long).toHaveLength(80);
+    expect(long.startsWith("Smith, J. (2024). Deterrence") && long.endsWith("…")).toBe(true);
+    expect(title("docsFavoriteReferences", { id: "ref-x", citation: "  <i>Jones</i>   2023,\n Climate  report ", savedAt: 1 })).toBe("Jones 2023, Climate report");
+    // Two untitled favorites no longer read alike.
+    expect(title("docsFavoriteReferences", { citation: "Lee 2022" })).not.toBe(title("docsFavoriteReferences", { citation: "Kim 2021" }));
+    // With neither a title nor a citation the generic fallback (label and id) takes over.
+    expect(title("docsFavoriteReferences", { ...favorite, title: "", citation: " " }, "ref-abc")).toBe("Tool · ref-abc");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");
