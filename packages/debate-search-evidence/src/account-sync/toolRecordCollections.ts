@@ -702,10 +702,11 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     idField: "id",
     // Sources starred from the docs' References panel
     // (`@debate-ai/reading-mode/favorites`, the star beside each card's Reading
-    // mode button), one record per source. The Research Workspace's Library tab
-    // lists them as "Favorite References".
+    // mode button), one record per source. The Research Workspace's References
+    // tab lists them (`FavoriteReferencesPanel` in `debate-webview`), and
+    // Manage opens one there outlined (`buildFavoriteReferenceOpenHref`).
     label: "Favorite References",
-    href: "/research",
+    href: "/research?section=references",
     section: "Research",
   },
   {

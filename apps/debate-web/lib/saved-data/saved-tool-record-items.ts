@@ -20,6 +20,7 @@ import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRou
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
+import { buildFavoriteReferenceOpenHref, parseFavoriteReferenceId } from "@debate-ai/reading-mode/favorites";
 import { debateStyleMap, debateStyleNames, debateStyles } from "@debate-ai/timer/src/formats/debate-format-times";
 import type { getDBFromContext } from "@/lib/database/context";
 import { savedToolRecords, videos } from "../database/schema";
@@ -791,6 +792,14 @@ function summaryRoundId(value: unknown): string | null {
  *   (`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`,
  *   `buildAiVersusRoundOpenHref`). Its round id is free text, so it gets the
  *   same checks as a flow summary's.
+ * - A Favorite Reference (`docsFavoriteReferences`, `{ id: "ref-<hash>",
+ *   citation, … }`) opens on the Research Workspace's References tab with
+ *   that favorite outlined,
+ *   `/research?section=references&reference=<id>#panel-favorite-references`
+ *   (`buildFavoriteReferenceOpenHref` in `@debate-ai/reading-mode/favorites`).
+ *   The id is the record's `id`, else the row's client id, and must look like
+ *   one `favoriteReferenceId` makes; otherwise the tool page (the References
+ *   tab itself) opens.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -823,6 +832,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
     return docId === null ? null : `/reason-editor?doc=${docId}`;
+  },
+  docsFavoriteReferences: (data, clientId) => {
+    const id = parseFavoriteReferenceId(data.id) ?? parseFavoriteReferenceId(clientId);
+    return id === null ? null : buildFavoriteReferenceOpenHref(id);
   },
   judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
@@ -862,9 +875,9 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
- *   pre-round briefing, a Debate Versus AI round or a speech document link
- *   opens its round, flow, round summary, briefing card, Versus AI round or
- *   document
+ *   pre-round briefing, a Debate Versus AI round, a speech document link or a
+ *   Favorite Reference opens its round, flow, round summary, briefing card,
+ *   Versus AI round, document or outlined favorite
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

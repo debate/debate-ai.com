@@ -11,6 +11,7 @@
 import type { LucideIcon } from "lucide-react"
 import {
   Award,
+  BookMarked,
   Bot,
   CalendarCheck,
   CalendarDays,
@@ -78,6 +79,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
   },
   { id: "review", group: "Team & Research", label: "Review", icon: MessageSquareText, href: teamworkSectionHref("review") },
   { id: "scoring", group: "Team & Research", label: "Scoring", icon: Gauge, href: teamworkSectionHref("scoring") },
+  { id: "references", group: "Team & Research", label: "References", icon: BookMarked, href: teamworkSectionHref("references") },
   {
     id: "briefings",
     group: "Round Prep",

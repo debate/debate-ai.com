@@ -58,6 +58,9 @@ vi.mock("../../../src/components/research/identity/PrepRoomWithIdentity", async 
 vi.mock("../../../src/components/research/identity/DailyBestCardWithIdentity", async () =>
   (await import("../../helpers/cov-app-panel-stubs")).stubModule(["DailyBestCardWithIdentity"]),
 );
+vi.mock("../../../src/components/research/FavoriteReferencesPanel", async () =>
+  (await import("../../helpers/cov-app-panel-stubs")).stubModule(["FavoriteReferencesPanel"]),
+);
 vi.mock("@debate-ai/research-evidence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/research-evidence")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
@@ -99,6 +102,7 @@ const EXPECTED_PANELS: Record<string, string[]> = {
   review: ["ReviewQueueWithIdentity"],
   scoring: ["CardScoringPanel"],
   level: ["DebaterLevelPanel"],
+  references: ["FavoriteReferencesPanel"],
 };
 
 const state = (over: Partial<ResearchWorkspaceState> = {}): ResearchWorkspaceState => ({

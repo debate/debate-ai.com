@@ -8,7 +8,9 @@
  * with stacked links) so a long strip reads as a few sets, not a flat dump:
  *
  * - **Team & Research** — squad research work (`ResearchPanels.tsx`): Sprint,
- *   Routing, Quests, Research Coverage, Review, Scoring.
+ *   Routing, Quests, Research Coverage, Review, Scoring, References (the
+ *   Favorite References starred from the docs; a personal list, so it skips
+ *   the sample-data bar and contributor identity card).
  * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
  *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
  *   These were the Prep Workspace (`/practice/prep`); it and its old
@@ -159,8 +161,8 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
         sticky={false}
         grouped
       />
-      {researchSection ? <ResearchSampleBar state={research} /> : null}
-      {researchSection ? <ResearchIdentityCard state={research} /> : null}
+      {researchSection && researchSection !== "references" ? <ResearchSampleBar state={research} /> : null}
+      {researchSection && researchSection !== "references" ? <ResearchIdentityCard state={research} /> : null}
       {coachingSection === "workspace" ? null : (
         <HubSectionIntro
           section={active}

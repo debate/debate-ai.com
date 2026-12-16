@@ -779,6 +779,21 @@ describe("toolRecordItemHref", () => {
     expect(href("judgeAwards", "not json", "ja-1")).toBe("/tool");
   });
 
+  it("opens a Favorite Reference on the References tab with it outlined", () => {
+    const favorite = { id: "ref-abc123", citation: "Smith 2024", savedAt: 1 };
+    const linked = "/research?section=references&reference=ref-abc123#panel-favorite-references";
+    expect(href("docsFavoriteReferences", favorite, "ref-abc123")).toBe(linked);
+    // The record's own id wins; the row's client id is the fallback.
+    expect(href("docsFavoriteReferences", { ...favorite, id: undefined }, " ref-abc123 ")).toBe(linked);
+    expect(href("docsFavoriteReferences", { ...favorite, id: "ref-zzz" }, "ref-abc123")).toBe(
+      "/research?section=references&reference=ref-zzz#panel-favorite-references",
+    );
+    // Anything that isn't a favorite id opens the tool page.
+    expect(href("docsFavoriteReferences", { ...favorite, id: "../settings" }, "")).toBe("/tool");
+    expect(href("docsFavoriteReferences", { ...favorite, id: 7 }, "ref-?x")).toBe("/tool");
+    expect(href("docsFavoriteReferences", "not json", "")).toBe("/tool");
+  });
+
   it("opens the tool page for every other collection", () => {
     expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
