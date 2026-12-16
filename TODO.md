@@ -7,7 +7,7 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
 ## In Progress
 
 - [ ] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** — branch
-      `claude/gifted-babbage-ds48dv` (started 2026-12-16). Move to Completed once merged.
+      `claude/gifted-babbage-ds48dv` (started 2026-12-16), PR #3054. Move to Completed once merged.
   - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `coachingSessionHistory` snapshot as the AI
     Coach Mode panel's History list reads it, not `Coach Workspace History · <id>`.
   - Acceptance: `RECORD_TITLE_BUILDERS.coachingSessionHistory` → "Round r-12 · AFF · Replaced 2026-12-15 · 4 prompts ·
@@ -81,7 +81,7 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows #3050, Coach Workspace History in progress.) Audited 2026-12-16,
+  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054.) Audited 2026-12-16,
   still falling back: Docs Favorite References without a `title` (their `citation` is never read).
 
 # Ideas for New Contributors
