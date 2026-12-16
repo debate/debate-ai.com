@@ -6,7 +6,7 @@ PRs #3034–#3055 merged. This run: restore the Card Revision History title buil
 
 ## In Progress
 
-- [ ] **Restore the Card Revision History title builder lost in a merge** — branch `claude/gifted-babbage-937cgj`
+- [ ] **Restore the Card Revision History title builder lost in a merge** — branch `claude/gifted-babbage-937cgj`, PR #3056
       (started 2026-12-16). Found re-auditing for untitled collections: PR #3035's `revisionHistory` builder, its
       Vitest case and both doc lines are on master's history (`1593663`) but not in master's tree — a later merge
       resolution dropped them (`git log --full-history -S"revisionHistory: (data) =>"` shows the add, no removal).
@@ -21,7 +21,7 @@ PRs #3034–#3055 merged. This run: restore the Card Revision History title buil
   - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage`: 32,661 passed, 1 failed —
         `storage-key-coverage.test.ts`, only because submodules were checked out locally (it scans their `*_KEY`
         names); passes with submodules deinitialised, as CI runs (`submodules: false`).
-  - [ ] Open PR; move to Completed once merged.
+  - [x] PR #3056 opened; move to Completed once merged.
 
 ## Completed
 
