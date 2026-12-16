@@ -303,6 +303,12 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   panel's free-text "A" / "N") and how many top-level arguments the flow holds, so a member's recorded flow reads
  *   by its round instead of "Contributor Flows · alice" (needs the round id; a blank side is left out, and the count
  *   when `flow.children` isn't a list).
+ * - **Coach Workspace History** snapshots `{ roundId, sideKey, prompts, aiFeedback, replacedAt }` → "Round r-12 · AFF ·
+ *   Replaced 2026-12-15 · 4 prompts · with AI feedback": the round and side as the AI Coach Mode panel heads the
+ *   session, then the UTC day the snapshot was superseded, its prompt count and whether it held AI feedback, as the
+ *   panel's History list reads each version, so a session's versions no longer all read as
+ *   "Coach Workspace History · <id>" (needs the round id; a blank side or unreadable `replacedAt` is left out, the
+ *   count when `prompts` isn't a list, and "with AI feedback" unless `aiFeedback` holds text).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -435,6 +441,21 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const count = Array.isArray(args) ? args.filter((box) => box && typeof box === "object" && !Array.isArray(box)).length : null;
     return joinParts(data.contributorId, `Round ${round}`, side ? `Side ${side}` : "", count === null ? "" : `${count} argument${count === 1 ? "" : "s"}`);
   },
+  // `{ id, roundId, sideKey, prompts, aiFeedback, createdAt, replacedAt }` (`debate-practice-drills`'s
+  // `state/coachingSessionHistory.ts`): one superseded version of a round+side's coaching session.
+  coachingSessionHistory: (data) => {
+    const round = plain(data.roundId);
+    if (!round) return "";
+    const day = utcDay(data.replacedAt);
+    const prompts = Array.isArray(data.prompts) ? data.prompts.length : null;
+    return joinParts(
+      `Round ${round}`,
+      data.sideKey,
+      day ? `Replaced ${day}` : "",
+      prompts === null ? "" : `${prompts} prompt${prompts === 1 ? "" : "s"}`,
+      plain(data.aiFeedback) ? "with AI feedback" : "",
+    );
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -513,9 +534,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * Simulator rounds by their round, day, opponent persona, judge paradigm and outcome;
  * version 11 titles Vulnerability Reports by their round, argument and unanswered
  * counts and most exposed argument; version 12 titles Contributor Flows by their
- * contributor, round, side and argument count.
+ * contributor, round, side and argument count; version 13 titles Coach Workspace
+ * History snapshots by their round, side, replaced day, prompt count and AI feedback.
  */
-export const TOOL_RECORD_TITLE_VERSION = 12;
+export const TOOL_RECORD_TITLE_VERSION = 13;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the

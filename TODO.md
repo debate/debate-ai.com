@@ -6,22 +6,23 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
 
 ## In Progress
 
-- [ ] **Title Contributor Flows by contributor, round, side and argument count** — branch
-      `claude/gifted-babbage-pw0wlr` (started 2026-12-16), PR #3050. Move to Completed once merged.
-  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `roundContributorFlows` record by the round
-    the coaching-program member recorded, not `Contributor Flows · <contributorId>`.
-  - Acceptance: `RECORD_TITLE_BUILDERS.roundContributorFlows` → "alice · Round r-12 · Side A · 4 arguments"; only
-    object entries of `flow.children` are counted; a non-list `flow.children` leaves the count out; a blank side or
-    contributor is left out; no round id falls back; `TOOL_RECORD_TITLE_VERSION` 11 → 12 so the backfill rewrites
-    stored titles.
+- [ ] **Title Coach Workspace History snapshots by round, side, replaced day, prompt count and AI feedback** — branch
+      `claude/gifted-babbage-ds48dv` (started 2026-12-16). Move to Completed once merged.
+  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `coachingSessionHistory` snapshot as the AI
+    Coach Mode panel's History list reads it, not `Coach Workspace History · <id>`.
+  - Acceptance: `RECORD_TITLE_BUILDERS.coachingSessionHistory` → "Round r-12 · AFF · Replaced 2026-12-15 · 4 prompts ·
+    with AI feedback"; a blank side or unreadable `replacedAt` is left out; a non-list `prompts` leaves the count out;
+    "with AI feedback" only when `aiFeedback` holds text; no round id falls back; `TOOL_RECORD_TITLE_VERSION` 12 → 13 so
+    the backfill rewrites stored titles.
   - [x] Builder in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
-  - [x] Vitest case in `saved-tool-record-items.test.ts` (65 tests pass)
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (`lib/saved-data`: 477 tests pass)
   - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
-  - [x] `bun run typecheck` passed (36/36); coverage 32,521 passed. Coverage (13 failing files) and the build are
-        red only because of the `@ai-sdk/google` follow-up below and the submodule-only `storage-key-coverage` failure.
+  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
 
 ## Completed
 
+- [x] **Title Contributor Flows by contributor, round, side and argument count** (PR #3050, merged 2026-12-16) —
+      `RECORD_TITLE_BUILDERS.roundContributorFlows`, title version 12.
 - [x] **Title Vulnerability Reports by round, argument counts and most exposed argument** (PR #3049, merged
       2026-12-16) — `RECORD_TITLE_BUILDERS.vulnerabilityReports`, title version 11.
 - [x] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** (PR #3048, merged
@@ -79,10 +80,8 @@ PRs #3034–#3049 merged. This run: "Title Contributor Flows" (PR #3050, title v
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows #3050.) Audited 2026-12-15,
-  still falling back: Coach Workspace History
-  (`roundId`, `sideKey`, `createdAt`), and Docs Favorite
-  References without a `title` (their `citation` is never read).
+  Reports #3049, Contributor Flows #3050, Coach Workspace History in progress.) Audited 2026-12-16,
+  still falling back: Docs Favorite References without a `title` (their `citation` is never read).
 
 # Ideas for New Contributors
 
