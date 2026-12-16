@@ -20,7 +20,10 @@ Debate Versus AI rounds.
             and the count is left out when `submittedSpeeches` isn't a list.
       - [x] Tests: `saved-tool-record-items.test.ts` "titles a Debate Versus AI round by its round, format, side and
             speech count".
-      - [ ] Verification: `bun run typecheck`, `bun run coverage`, `bun run build`.
+      - [x] Verification: `bun run typecheck` exit 0 (36/36); `saved-data` suites 22/22 files, 472 tests passed.
+      - [ ] Full `bun run coverage` / `bun run build` green — **blocked by master**: master's own CI (run
+            49677918068 on `cfd4c9d`) and Build fail on `@ai-sdk/google/internal` not exporting `DecisionGoogleModel`
+            (see follow-up); the same 12 suites fail here, none touch saved-data.
       - [ ] PR review.
 
 ## Completed
@@ -56,6 +59,12 @@ Debate Versus AI rounds.
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: `@ai-sdk/google-vertex@5.0.163` needs `@ai-sdk/google@4.0.141`** — `bun.lock` resolves the top-level
+  `@ai-sdk/google` to 4.0.133 and has no nested `@ai-sdk/google-vertex/@ai-sdk/google` entry, so `google-vertex`
+  imports `DecisionGoogleModel` from a version that lacks it. Breaks 12 Vitest suites (anything importing
+  `lib/videos/video-autofill`) and `bun run build` (`MISSING_EXPORT`) on master since `b09efe8`. Needs a deliberate
+  pin/lock update (dependency change — not taken automatically).
 
 - **Open a Debate Versus AI round from Manage on its panel** — Manage opens `/practice/versus-ai` for every round;
   a `?round=<roundId>` query that `AiVersusRoundPanel` reads to make that round active would land on it.
