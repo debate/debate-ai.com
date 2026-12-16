@@ -193,7 +193,8 @@ describe("lecture category sections", () => {
       createElement(LectureCategoryGridGallery, { categories, formatCounts: { parli: 15 } }),
     );
     const formats = sectionOf(html, "Formats");
-    expect(formats).toContain('<ul class="grid grid-cols-4 gap-0.5"');
+    expect(formats).toContain('<section aria-label="Formats" class="min-w-0 max-w-xl"');
+    expect(formats).toContain('<ul class="grid max-w-xl grid-cols-4 gap-0.5"');
     expect(formats).not.toContain("sm:grid-cols-3");
     expect(formats).not.toContain("lg:grid-cols-4");
     expect(formats).toContain("gap-0.5 px-0.5 py-0.5");
@@ -208,7 +209,10 @@ describe("lecture category sections", () => {
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, { categories, layout: "list" }),
     );
-    expect(sectionOf(html, "Formats")).toContain('<ul class="grid grid-cols-1 gap-1.5"');
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain('<ul class="grid grid-cols-1 gap-1.5"');
+    // Sidebar list layout stays full-width of the rail; max-w-xl is grid-only.
+    expect(formats).not.toContain("max-w-xl");
   });
 
   it("draws the top badges as just a small logo, label and count, with no padding", () => {
