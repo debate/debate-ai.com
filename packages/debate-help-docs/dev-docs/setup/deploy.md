@@ -335,6 +335,8 @@ in `worker/index.ts`:
 | `0 7 * * SUN` | Weekly backup of content tables (videos, cards, history; no user data) to R2 and KV. |
 | `30 * * * *` | Moves card full text/markup and caselist doc HTML still in D1 into the `CARD_TEXT` R2 bucket, resuming from `cron/move-text-cursor.json` in that bucket; idles once done and rescans daily. Same work as the admin "Move card text to R2" button, but throttled because it shares D1 with live traffic: 100-card pages, a 3 s pause after each page, a 4-minute budget, and it stops for the hour as soon as D1 says it is overloaded. |
 | `45 * * * *` | Hourly "Scrape caselists by rank" (`lib/caselist/hourly-ranked-scrape.ts`): the admin Imports card's scrape for the next unsaved ranked teams, current season first, highest rank first, capped at 100 teams per run. Needs an openCaselist login (Admin → Service logins, else `OPENCASELIST_API_KEY` or `CASELIST_USERNAME` + `CASELIST_PASSWORD`) and the `CARD_TEXT` R2 bucket; with either missing it logs and skips. |
+| `0 14 * * *` | Daily Sentry issues digest (`lib/sentry/daily-report.ts`): top unresolved issues, LLM summary when OpenRouter is configured, Markdown written to R2 `DB_BACKUPS` under `sentry-reports/` (open at `/api/admin/sentry-reports`), optional email (`SENTRY_REPORT_EMAIL` / `ADMIN_EMAIL`). Needs `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT`; without them the cron skips. |
+| `0 15 1 * *` | Monthly product digest email (`lib/digest/`), only when an admin has turned sending on. |
 
 The Imports card **Cache caselist as CardMirror + index cites**
 (`/api/admin/caselist-cmir-index`) and **Sync Aff / Neg / Elim win rates**
