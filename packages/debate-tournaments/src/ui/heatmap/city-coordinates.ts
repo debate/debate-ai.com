@@ -67,14 +67,24 @@ type CitiesByState = Record<string, Record<string, [number, number]>>;
 let citiesByState: CitiesByState | null = null;
 let citiesLoad: Promise<CitiesByState> | null = null;
 
-/** Load the city gazetteer once; safe to call from the client on map open. */
+/** Public URL of the gazetteer among the web app's static assets (ROOT_ASSETS). */
+export const US_CITIES_ASSET_PATH = "/_data/us-cities-by-state.json";
+
+/** Load the city gazetteer once; safe to call from the client on map open.
+ *  Fetches the JSON from static assets so the ~532 KiB file is not a Worker
+ *  module under Cloudflare's no_bundle upload cap. */
 export function loadCityCoordinates(): Promise<CitiesByState> {
   if (citiesByState) return Promise.resolve(citiesByState);
   if (!citiesLoad) {
-    citiesLoad = import("./us-cities-by-state.json").then((mod) => {
-      citiesByState = (mod.default ?? mod) as unknown as CitiesByState;
-      return citiesByState;
-    });
+    citiesLoad = fetch(US_CITIES_ASSET_PATH)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${US_CITIES_ASSET_PATH} answered ${response.status}`);
+        return response.json() as Promise<CitiesByState>;
+      })
+      .then((data) => {
+        citiesByState = data;
+        return data;
+      });
   }
   return citiesLoad;
 }

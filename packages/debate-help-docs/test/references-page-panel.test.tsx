@@ -184,7 +184,7 @@ describe("the References button on a References page", () => {
 })
 
 describe("the five Volume 1 papers", () => {
-  const journal = path.join(import.meta.dirname, "../content/docs/journal")
+  const journal = path.join(import.meta.dirname, "../journal-mdx")
   const papers = [
     "critiques",
     "critical-theory",
