@@ -456,6 +456,13 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
       plain(data.aiFeedback) ? "with AI feedback" : "",
     );
   },
+  // `{ id, citation, url?, title?, authors?, year?, publication?, page?, savedAt }` (`@debate-ai/reading-mode`'s
+  // `favorites.ts`): a source starred from the docs' References panel. A parsed title reads with its authors and
+  // year; without one the bibliography entry itself (`citation`, which already names them) titles the source.
+  docsFavoriteReferences: (data) => {
+    const heading = plain(data.title);
+    return heading ? joinParts(heading, data.authors, data.year) : plain(data.citation);
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -535,9 +542,11 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * version 11 titles Vulnerability Reports by their round, argument and unanswered
  * counts and most exposed argument; version 12 titles Contributor Flows by their
  * contributor, round, side and argument count; version 13 titles Coach Workspace
- * History snapshots by their round, side, replaced day, prompt count and AI feedback.
+ * History snapshots by their round, side, replaced day, prompt count and AI feedback;
+ * version 14 titles Favorite References by their title, authors and year, else
+ * their citation.
  */
-export const TOOL_RECORD_TITLE_VERSION = 13;
+export const TOOL_RECORD_TITLE_VERSION = 14;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
