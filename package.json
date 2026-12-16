@@ -21,6 +21,7 @@
     "build:all": "turbo build --filter='!@debate-ai/help-docs' --filter='!@debate-ai/flow-ebb'",
     "start": "bun run --filter=@debate-ai/web start",
     "deploy": "bun run --filter=@debate-ai/web deploy",
+    "deploy:prebuilt": "bun run --filter=@debate-ai/web deploy:prebuilt",
     "preview": "bun run --filter=@debate-ai/web preview",
     "deploy:staging": "bun run --filter=@debate-ai/web deploy:staging",
     "dev:web": "turbo dev --filter=@debate-ai/web",

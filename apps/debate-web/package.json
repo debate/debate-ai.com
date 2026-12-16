@@ -13,6 +13,7 @@
     "offline:gen": "bun run build:sw",
     "start": "vinext start",
     "deploy": "npm run db:migrate:d1 && npm run build && npx @vinext/cloudflare deploy --skip-build",
+    "deploy:prebuilt": "node lib/cloudflare/deploy-prebuilt.mjs",
     "preview": "NODE_OPTIONS='--max-old-space-size=4096' vinext build  && wrangler dev",
     "deploy:staging": "npm run build && vinext deploy --skip-build --env staging",
     "db:generate": "drizzle-kit generate",

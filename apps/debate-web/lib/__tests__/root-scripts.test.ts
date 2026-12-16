@@ -50,7 +50,7 @@ describe("root web shortcuts", () => {
     expect(scriptFilters(command)).toEqual([webPackageName]);
   });
 
-  it.each(["start", "deploy", "preview", "deploy:staging"] as const)(
+  it.each(["start", "deploy", "deploy:prebuilt", "preview", "deploy:staging"] as const)(
     "%s forwards to the web app via bun --filter",
     (script) => {
       expect(webScripts[script], `apps/debate-web has no "${script}" script to mirror`).toBeDefined();
@@ -59,6 +59,10 @@ describe("root web shortcuts", () => {
       expect(command).toBe(`bun run --filter=${webPackageName} ${script}`);
     },
   );
+
+  it("keeps deploy:prebuilt on the cf Build Output path (not wrangler)", () => {
+    expect(webScripts["deploy:prebuilt"]).toBe("node lib/cloudflare/deploy-prebuilt.mjs");
+  });
 
   it("keeps the monorepo turbo build as build:all", () => {
     const command = rootScripts["build:all"];

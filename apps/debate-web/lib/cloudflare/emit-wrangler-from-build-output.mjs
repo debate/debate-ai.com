@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Vite plugin v2 writes Cloudflare Build Output under `.cloudflare/output/`
- * (not `dist/client` + `dist/server/wrangler.json`). Our CI smoke gate and
- * `wrangler deploy --name debate-ai-com` still expect the older shape.
+ * (not `dist/client` + `dist/server/wrangler.json`). Our CI smoke gate still
+ * expects the older shape. Production deploy uses `cf deploy --prebuilt`
+ * (`deploy-prebuilt.mjs`); this emit step is for smoke / local tooling.
  *
  * After `vinext build`, this reads `worker.config.json` from Build Output and
  * emits:
