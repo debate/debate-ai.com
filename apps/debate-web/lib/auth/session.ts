@@ -43,10 +43,13 @@ export class SessionUnavailableError extends Error {
  */
 export const SESSION_LOOKUP_RETRY = { label: "session lookup", attempts: 2, timeoutMs: 6000, deadlineMs: 8000 } as const;
 
-async function lookupSession(): Promise<AuthSession | null> {
+async function lookupSession(requestHeaders?: Headers): Promise<AuthSession | null> {
   const auth = await getAuth();
-  const requestHeaders = await headers();
-  const session = await withD1Retry(() => auth.api.getSession({ headers: requestHeaders }), SESSION_LOOKUP_RETRY);
+  // The Worker answers POST /api/videos/watch-beacon before vinext starts the
+  // App Router request, so `next/headers` has no async context and throws.
+  // That caller passes the Request's headers; route handlers omit them.
+  const resolvedHeaders = requestHeaders ?? (await headers());
+  const session = await withD1Retry(() => auth.api.getSession({ headers: resolvedHeaders }), SESSION_LOOKUP_RETRY);
   return session as AuthSession | null;
 }
 
@@ -74,6 +77,25 @@ export async function requireSession(): Promise<AuthSession> {
 export async function getUserId(): Promise<string | null> {
   const session = await getSession();
   return session?.user?.id ?? null;
+}
+
+/**
+ * The signed-in user's id from a Request the caller already holds, or `null`
+ * when signed out or when the lookup fails.
+ *
+ * The Worker entry runs before vinext installs the `next/headers` async
+ * context. {@link getUserId} throws there (`headers() can only be called from
+ * a Server Component...`), and {@link getSession} swallows that into `null`,
+ * so every watch beacon was logged as an error and stored as a guest watch.
+ */
+export async function getUserIdFromRequest(request: Request): Promise<string | null> {
+  try {
+    const session = await lookupSession(request.headers);
+    return session?.user?.id ?? null;
+  } catch (error) {
+    console.error("Session retrieval error:", describeError(error));
+    return null;
+  }
 }
 
 /**
