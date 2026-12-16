@@ -102,6 +102,18 @@ saves it or on the next reload; reading it sends no request. The unsaved copy
 of a gone file lives only in that tab's memory: a reload, or a later refusal
 line, loses it; and a gone file this tab only renamed (no body edit) has no copy.
 
+## My Files list
+
+`GET /api/doc/documents` lists the signed-in user's rows, or every row with
+`user_id` null when signed out. It used to `select()` each row's `content`.
+The shared signed-out set grew past D1's 50 MB response limit, so the route
+500'd (`D1 query result exceeded the maximum response size limit of 50 MB` on
+`d-ebate-app`, `GET /api/doc/documents`). The list is now metadata only
+(`content: ""`, `indexOnly: true`), the same shape as the Topic Starters
+catalogue. Opening a file still loads its body from `GET /api/doc/documents/[id]`,
+which the provider already does for an `indexOnly` row. `GET
+/api/doc/documents/file-index` was already names-only.
+
 ## Topic Starters catalogue memory
 
 `topic_starter_items.content` is stored inline (base64 `.cmir`). Production's

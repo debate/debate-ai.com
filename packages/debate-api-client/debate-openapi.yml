@@ -1375,7 +1375,10 @@ paths:
     get:
       operationId: listDocuments
       summary: List the current user's REASON editor documents
-      description: Anonymous/signed-out callers get documents with no owning userId.
+      description: >
+        Metadata only, newest-updated first. `content` is empty and each row
+        has `indexOnly: true`; file bodies are loaded with GET /doc/documents/{id}.
+        Anonymous/signed-out callers get documents with no owning userId.
       tags: [Documents]
       responses:
         "200":

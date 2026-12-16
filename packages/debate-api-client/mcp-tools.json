@@ -2887,7 +2887,7 @@
     {
       "name": "listDocuments",
       "title": "List the current user's REASON editor documents",
-      "description": "List the current user's REASON editor documents\n\nAnonymous/signed-out callers get documents with no owning userId.\n\nGET /api/doc/documents",
+      "description": "List the current user's REASON editor documents\n\nMetadata only, newest-updated first. `content` is empty and each row has `indexOnly: true`; file bodies are loaded with GET /doc/documents/{id}. Anonymous/signed-out callers get documents with no owning userId.\n\nGET /api/doc/documents",
       "method": "get",
       "pathTemplate": "/doc/documents",
       "executionParameters": [],
