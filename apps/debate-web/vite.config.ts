@@ -188,6 +188,72 @@ function serverDropsOrtWasm(): Plugin {
 }
 
 /**
+ * Shiki ships a TextMate grammar per language as its own chunk. Fumadocs'
+ * rehype-code pulls the full registry into the SSR graph (~7 MiB, 200+
+ * modules: emacs-lisp, cpp, wolfram, …) even though docs highlighting runs
+ * at Vite build time and Synergy Slayer SQL MDX disables rehype-code on the
+ * Worker. With `no_bundle`, every unused grammar still counts toward
+ * Cloudflare's 63.9 MiB upload cap (code 10027).
+ *
+ * Detect grammars by their frozen `displayName` JSON payload and delete them
+ * from the server environments only — the client build keeps them for any
+ * browser highlighter.
+ */
+function isShikiGrammarChunkCode(code: string): boolean {
+  const head = code.slice(0, 500);
+  return head.includes("displayName") && head.includes("JSON.parse") && head.includes("Object.freeze");
+}
+
+function serverDropsShikiLangChunks(): Plugin {
+  const isServer = (name?: string) => name === "ssr" || name === "rsc";
+  const dropFromBundle = (outDir: string | undefined, bundle: Rolldown.OutputBundle) => {
+    for (const [fileName, item] of Object.entries(bundle)) {
+      if (item.type !== "chunk" || !fileName.endsWith(".js")) continue;
+      if (!isShikiGrammarChunkCode(item.code)) continue;
+      delete bundle[fileName];
+      if (outDir) fs.rmSync(path.join(outDir, fileName), { force: true });
+    }
+  };
+  const sweepDir = (dir: string) => {
+    const walk = (current: string) => {
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith(".js")) continue;
+        let head = "";
+        try {
+          const fd = fs.openSync(full, "r");
+          const buf = Buffer.alloc(500);
+          const n = fs.readSync(fd, buf, 0, 500, 0);
+          fs.closeSync(fd);
+          head = buf.subarray(0, n).toString("utf8");
+        } catch {
+          continue;
+        }
+        if (!isShikiGrammarChunkCode(head)) continue;
+        fs.rmSync(full, { force: true });
+      }
+    };
+    walk(dir);
+  };
+  return {
+    name: "debate:server-drops-shiki-lang-chunks",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      if (isServer(this.environment?.name)) dropFromBundle(undefined, bundle);
+    },
+    writeBundle(options, bundle) {
+      if (!isServer(this.environment?.name)) return;
+      dropFromBundle(options.dir, bundle);
+      if (options.dir) sweepDir(options.dir);
+    },
+  };
+}
+
+/**
  * Packages that only ever run in the browser, but that the server bundle still
  * reaches through a client component's lazy `import()`: Moonshine (speech to
  * text, 2.1 MiB with its own ONNX Runtime), kokoro-js (read aloud, 2.1 MiB with
@@ -204,6 +270,13 @@ function serverDropsOrtWasm(): Plugin {
 // mermaid (and its elkjs / cytoscape diagram engines) only run in the browser
 // on /docs/dev code graphs. The SSR build still emitted those chunks into
 // dist/server, and with no_bundle every `.js` counts against the Worker cap.
+//
+// react-reason-editor (+ html-to-docx, react-reason-editor-sidebar) only runs
+// after a click: docs suggest-edit mode and the /doc research workspace. Both
+// call sites already SSR-stub their lazy loaders, but any leftover static edge
+// into these packages used to leave ~4.5 MiB of Worker modules
+// (suggest-edits-editor ~2.7 MiB, html-to-docx.esm ~1.8 MiB) and push Total
+// Upload over Cloudflare's 63.9 MiB cap (code 10027).
 const BROWSER_ONLY_PACKAGES = [
   "@moonshine-ai/moonshine-js",
   "kokoro-js",
@@ -212,6 +285,9 @@ const BROWSER_ONLY_PACKAGES = [
   "mermaid",
   "elkjs",
   "cytoscape",
+  "react-reason-editor",
+  "react-reason-editor-sidebar",
+  "html-to-docx",
 ];
 
 function exportNamesOf(file: string, seen = new Set<string>()): Set<string> {
@@ -247,7 +323,11 @@ function exportNamesOf(file: string, seen = new Set<string>()): Set<string> {
 function serverStubsBrowserOnlyPackages(): Plugin {
   const prefix = "\0browser-only:";
   const isServer = (name?: string) => name === "ssr" || name === "rsc";
-  const matches = (source: string) => BROWSER_ONLY_PACKAGES.find((pkg) => source === pkg || source.startsWith(`${pkg}/`));
+  // Stylesheet side-effects stay real (or empty) CSS — parseAst cannot read
+  // them, and CSS under dist/server is not uploaded as a Worker module anyway.
+  const isStyle = (source: string) => /\.(?:css|scss|sass|less)(?:$|\?)/.test(source);
+  const matches = (source: string) =>
+    isStyle(source) ? undefined : BROWSER_ONLY_PACKAGES.find((pkg) => source === pkg || source.startsWith(`${pkg}/`));
   return {
     name: "debate:server-stubs-browser-only-packages",
     enforce: "pre",
@@ -262,7 +342,13 @@ function serverStubsBrowserOnlyPackages(): Plugin {
     load(id) {
       if (!id.startsWith(prefix)) return null;
       const [pkg, file] = id.slice(prefix.length).split("\0");
-      const names = [...exportNamesOf(file)];
+      let names: string[] = [];
+      try {
+        names = [...exportNamesOf(file)];
+      } catch {
+        // Non-JS or unreadable entry: a default stub is enough for linking.
+        names = ["default"];
+      }
       const message = JSON.stringify(`${pkg} runs only in the browser and is not part of the Worker bundle`);
       const valid = /^[A-Za-z_$][\w$]*$/;
       return [
@@ -372,18 +458,24 @@ const ROOT_ASSETS: Record<string, string> = {
   // Read by the Worker through the ASSETS binding (lib/authors/author-repository.ts)
   // instead of being compiled into a 2.2 MiB Worker module.
   "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
-  // Same pattern for the Synergy Slayer journal seed (~1.5 MiB). A dynamic
-  // `import()` still emitted a Worker module under no_bundle and pushed the
-  // upload over Cloudflare's 63.9 MiB cap (lib/synergy-slayer-mdx/seed.ts).
+  // Synergy Slayer journal seed (~1.5 MiB). Source lives under
+  // packages/debate-help-docs/journal-mdx/ (outside the Vite/RSC graph); the
+  // Worker reads it through ASSETS when D1 is empty — never as a module.
   "_data/synergy-slayer-mdx-seed.json": path.resolve(
     appDir,
-    "lib/synergy-slayer-mdx/seed-data.json",
+    "../../packages/debate-help-docs/journal-mdx/seed.json",
   ),
   // NDT school history (~360 KB). Empty D1 auto-seeds via ASSETS on first
   // `/api/rankings/ndt-history` (lib/rankings/ndt-school-history-seed.ts).
   "_data/ndt-school-history.json": path.resolve(
     appDir,
     "../../packages/debate-rankings/data/ndt-school-history.json",
+  ),
+  // Tournament heatmap gazetteer (~532 KiB). Fetched by the client
+  // (city-coordinates.ts); never compiled into a Worker module.
+  "_data/us-cities-by-state.json": path.resolve(
+    appDir,
+    "../../packages/debate-tournaments/src/ui/heatmap/us-cities-by-state.json",
   ),
 };
 
@@ -677,6 +769,7 @@ export default defineConfig({
     moonshineOrtWasmBase(),
     onnxruntimeKeepDynamicImport(),
     serverDropsOrtWasm(),
+    serverDropsShikiLangChunks(),
     serverStubsBrowserOnlyPackages(),
     brandAssetsToR2(),
     // Compiles packages/debate-help-docs/content into the modules the /docs

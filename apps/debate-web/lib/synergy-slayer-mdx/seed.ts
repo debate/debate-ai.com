@@ -1,15 +1,13 @@
 /**
  * @fileoverview Synergy Slayer MDX snapshot used to populate D1 when the table
- * is empty (first deploy / admin "Seed" button). Generated from the journal
- * MDX under packages/debate-help-docs/content/docs/journal/ (folders critiques,
- * critical-theory, intrinsicness, activism, collective-consciousness).
+ * is empty (first deploy / admin "Seed" button). Generated from
+ * `packages/debate-help-docs/journal-mdx/` (not from `content/docs` — those
+ * stubs stay out of the Worker bundle).
  *
  * Production reads the ~1.5 MB JSON through the ASSETS binding
  * (`/_data/synergy-slayer-mdx-seed.json`) so it is not compiled into a Worker
- * module. Cloudflare counts every `.js` under dist/server against the
- * 63.9 MiB upload cap (`no_bundle`), and a dynamic `import()` of the JSON
- * still emitted a 1.5 MiB chunk that pushed Total Upload over the limit.
- * Dev and tests keep importing the file from disk.
+ * module. The snapshot file lives under `journal-mdx/seed.json` (outside the
+ * app tree); Vite publishes it as a static asset via `ROOT_ASSETS`.
  *
  * @module lib/synergy-slayer-mdx/seed
  */
@@ -52,11 +50,17 @@ function normalizeSeedPages(rows: SynergySlayerMdxInput[]): SynergySlayerMdxInpu
   }));
 }
 
+/**
+ * Load the seed snapshot. Production always uses ASSETS (no JSON import in the
+ * Worker graph). Dev/tests read `journal-mdx/seed.json` from the help-docs
+ * package via a dynamic import that Vite leaves out of production builds
+ * (`import.meta.env.PROD`).
+ */
 async function loadSeedPages(): Promise<SynergySlayerMdxInput[]> {
   const rows = await (
     import.meta.env.PROD
       ? fetchSeedAsset()
-      : import("./seed-data.json").then(
+      : import("../../../../packages/debate-help-docs/journal-mdx/seed.json").then(
           (module) => (module.default ?? module) as SynergySlayerMdxInput[],
         )
   );

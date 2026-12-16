@@ -22,24 +22,24 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const SLAYER_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/critiques",
+  "packages/debate-help-docs/journal-mdx/critiques",
 )
 const CRITICAL_THEORY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/critical-theory",
+  "packages/debate-help-docs/journal-mdx/critical-theory",
 )
 const INTRINSICNESS_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/intrinsicness",
+  "packages/debate-help-docs/journal-mdx/intrinsicness",
 )
 const DIVERSITY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/activism",
+  "packages/debate-help-docs/journal-mdx/activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/collective-consciousness",
+  "packages/debate-help-docs/journal-mdx/collective-consciousness",
 )
 
 const SAMPLE = `---

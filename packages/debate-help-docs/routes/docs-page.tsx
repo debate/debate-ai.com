@@ -41,10 +41,10 @@ import {
   SuggestEditsToolbarItem,
 } from '../components/guides/suggest-edits';
 import { JOURNAL_BASE_PATH } from '../lib/fumadocs/base-path';
+import { SynergySlayerRemoteBody } from '../components/guides/synergy-slayer-remote-body';
 import { getSynergySlayerMdxAccess } from '../lib/synergy-slayer/access';
 import {
-  compileSynergySlayerMdx,
-  mdxRemoteRuntimeEvalSupported,
+  compileSynergySlayerMdxFile,
   synergySlayerPlainMarkdown,
 } from '../lib/synergy-slayer/compile';
 import { isSynergySlayerSqlSlug, synergySlayerSqlLookupSlugs } from '../lib/synergy-slayer/sql-source';
@@ -130,18 +130,16 @@ export default async function Page(props: {
 }
 
 /**
- * Load a Synergy Slayer page body from SQL via `@fumadocs/mdx-remote`, when
- * bound. Returns null to use build-time filesystem MDX when:
- * - D1 access is unbound,
- * - the slug is not a Synergy paper,
- * - Workers (no `AsyncFunction` — mdx-remote would throw EvalError → React #441),
- * - or the row is missing.
+ * Load a Synergy Slayer page body from SQL. Compiles with `compileFile` (safe
+ * on Workers) and leaves `executeMdxSync` to the client
+ * ({@link SynergySlayerRemoteBody}). Full MDX is not in the Vite/RSC graph —
+ * `content/docs/journal/{paper}` holds frontmatter stubs only.
+ *
+ * Returns null when D1 access is unbound, the slug is not a Synergy paper, or
+ * the row is missing (empty D1 before seed).
  */
 async function loadSynergySlayerRemote(slug: string[] | undefined) {
   if (!isSynergySlayerSqlSlug(slug)) return null;
-  // Workers cannot eval mdx-remote's compiled function-body; fall back so the
-  // journal page still renders from content/docs (same source as the seed).
-  if (!mdxRemoteRuntimeEvalSupported()) return null;
   const access = getSynergySlayerMdxAccess();
   if (!access) return null;
   const lookupSlugs = synergySlayerSqlLookupSlugs(slug);
@@ -155,20 +153,11 @@ async function loadSynergySlayerRemote(slug: string[] | undefined) {
   const paperPages = (await access.list()).filter(
     (row) => row.slug === slug![1] || row.slug.startsWith(paperPrefix),
   );
-  let compiled;
-  try {
-    compiled = await compileSynergySlayerMdx({ page, paperPages });
-  } catch (error) {
-    // Belt-and-suspenders for isolates that pass the probe but still reject eval.
-    if (error instanceof EvalError) return null;
-    throw error;
-  }
+  const { compiled } = await compileSynergySlayerMdxFile({ page, paperPages });
   return {
-    title: page.title || (compiled.frontmatter as { title?: string }).title || page.slug,
-    description:
-      page.description || (compiled.frontmatter as { description?: string }).description || '',
-    body: compiled.body,
-    toc: compiled.toc,
+    title: page.title || page.slug,
+    description: page.description || '',
+    compiled,
     markdown: synergySlayerPlainMarkdown(page.content),
   };
 }
@@ -184,14 +173,14 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
     notFound();
   }
 
-  // Prefer SQL + `@fumadocs/mdx-remote` for Synergy Slayer papers when D1 is bound.
+  // Synergy papers: body from D1 + compileFile (stubs in content/docs are frontmatter only).
   const remote = await loadSynergySlayerRemote(params.slug);
   const data = remote
     ? { title: remote.title, description: remote.description, full: (page.data as { full?: boolean }).full }
     : (page.data as { title: string; description?: string; full?: boolean });
   const loaded = remote ? null : await page.data.load();
-  const MDX = remote ? remote.body : loaded!.body;
-  const toc = remote ? remote.toc : loaded!.toc;
+  const FilesystemBody = loaded?.body;
+  const toc = remote ? [] : loaded!.toc;
   const markdownUrl = pageMarkdownUrl(page);
   // Card underlining and highlights, and their toggle, are Synergy Slayer only.
   const synergySlayer = isSynergySlayerPage(page.path);
@@ -314,13 +303,17 @@ export async function DocsPageView({ slug }: { slug: string[] | undefined }) {
             <SuggestEditsSurface>
               {/* Double-clicking a word selects its sentence (the build wraps each one: lib/mdx/rehype-sentences.ts). */}
               <SentenceSelect />
-              {synergySlayer ? (
+              {remote ? (
                 <div className={SYNERGY_SLAYER_CLASS}>
-                  <MDX components={getMDXComponents()} />
+                  <SynergySlayerRemoteBody compiled={remote.compiled} />
                 </div>
-              ) : (
-                <MDX components={getMDXComponents()} />
-              )}
+              ) : FilesystemBody && synergySlayer ? (
+                <div className={SYNERGY_SLAYER_CLASS}>
+                  <FilesystemBody components={getMDXComponents()} />
+                </div>
+              ) : FilesystemBody ? (
+                <FilesystemBody components={getMDXComponents()} />
+              ) : null}
             </SuggestEditsSurface>
             {/* Features Help Guide index: full examples catalog. */}
             {isFeaturesDocsSlug(params.slug) && featuresSlug === 'index' ? (
