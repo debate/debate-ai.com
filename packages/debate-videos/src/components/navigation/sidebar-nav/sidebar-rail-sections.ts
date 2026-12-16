@@ -56,8 +56,19 @@ import type { SidebarIcon } from "./icon-kind";
 /** Id of the Learning section — the docs tree is not one of the tool sections. */
 export const LEARNING_SECTION_ID = "learning";
 
-/** The help docs' landing page; `/docs` renders outside the app layout. */
-export const RAIL_DOCS_HOME_HREF = "/docs";
+/**
+ * Where the Docs / Learn to Debate rail item opens. The help docs root stays
+ * `/docs`; this deep-links into Learn to Debate instead of the Introduction
+ * landing page. `/docs` still renders outside the app layout.
+ */
+export const RAIL_DOCS_HOME_HREF = "/docs/debate-basics";
+
+/**
+ * Help-docs path prefix used for active state and Learning section matching.
+ * Broader than {@link RAIL_DOCS_HOME_HREF} so any `/docs/…` help page (not
+ * topic-starter editor URLs) still lights Docs / Learning.
+ */
+export const RAIL_DOCS_ROUTE_PREFIX = "/docs";
 
 /** AI Journal home — same URL as `JOURNAL_HOME_URL` in `DocsNavTree`. */
 export const RAIL_JOURNAL_HOME_HREF = "/journal";
@@ -180,7 +191,7 @@ const RAIL_APP_META: Readonly<
 /**
  * Learn destinations on the half-collapsed rail: Forums and Lectures from the
  * pinned Learning rows, AI Journal at `/journal` (footer / homepage label for
- * the journal surface), and Docs at `/docs` (Learn to Debate / help hub).
+ * the journal surface), and Docs at `/docs/debate-basics` (Learn to Debate).
  */
 function learnRailLinks(): SidebarRailLink[] {
   const forums = LEARNING_LINKS.find((link) => link.href === "/news")!;
@@ -329,8 +340,8 @@ export function isSidebarRailAppActive(
   if (app.href === RAIL_DOCS_HOME_HREF) {
     if (isTopicStarterDocsPath(pathname)) return false;
     return (
-      pathname === RAIL_DOCS_HOME_HREF ||
-      pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`)
+      pathname === RAIL_DOCS_ROUTE_PREFIX ||
+      pathname.startsWith(`${RAIL_DOCS_ROUTE_PREFIX}/`)
     );
   }
   // Forums and any other Learn link: match href + aliases under the path.
@@ -350,8 +361,8 @@ export function railSectionForPath(pathname: string | null | undefined): string 
   // though Lectures — also under `/lectures` — is a Learning row.
   if (isLectureFormatsPath(pathname)) return VIDEOS_SECTION_ID;
   const learning =
-    pathname === RAIL_DOCS_HOME_HREF ||
-    pathname.startsWith(`${RAIL_DOCS_HOME_HREF}/`) ||
+    pathname === RAIL_DOCS_ROUTE_PREFIX ||
+    pathname.startsWith(`${RAIL_DOCS_ROUTE_PREFIX}/`) ||
     pathname === RAIL_JOURNAL_HOME_HREF ||
     pathname.startsWith(`${RAIL_JOURNAL_HOME_HREF}/`) ||
     ALL_LEARNING_LINKS.some((link) => matchesLearningLink(pathname, link));
