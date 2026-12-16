@@ -124,6 +124,23 @@ const aiVersusFormatAndSide = (styleKey: unknown, userSide: unknown): [string, s
 };
 
 /**
+ * A Practice Round Simulator round's outcome as its past-attempts comparison
+ * reads it (`buildPracticeRoundAttemptsComparison` in `debate-round`'s
+ * `state/practiceRounds.ts`): "Won" / "Lost" when the AI judge's `winner` is
+ * or isn't the side the user's slot in `speechOrder` speaks for, "Pending"
+ * before any judge decision. `""` when `speechOrder` has no user slot or the
+ * stored winner is neither side, rather than guessing.
+ */
+const practiceRoundOutcome = (speechOrder: unknown, judgeDecision: unknown): string => {
+  const userSlot = (Array.isArray(speechOrder) ? speechOrder.map(child) : []).find((slot) => slot.speaker === "user");
+  if (!userSlot) return "";
+  if (judgeDecision === undefined || judgeDecision === null) return "Pending";
+  const winner = child(judgeDecision).winner;
+  if (winner !== "primary" && winner !== "secondary") return "";
+  return winner === (userSlot.secondary === true ? "secondary" : "primary") ? "Won" : "Lost";
+};
+
+/**
  * A card review's status as the Review Queue badge reads it (`STATUS_LABEL`
  * in `@debate-ai/research-evidence`'s `ReviewQueuePanel`; `ReviewStatus` in
  * its `lib/peer-review.ts`). Copied, not imported: the panel is a client
@@ -242,6 +259,12 @@ export function videoFlowChartTitle(chart: unknown): string {
  *   2026-12-15 · 14/20 covered · 3 thin · 3 missing": the topic, the UTC day it was recorded and the counts the
  *   Topic Coverage Dashboard's snapshot rows show, so a topic's snapshots no longer all read as the topic
  *   (needs the topic and a valid `createdAt`; the counts are left out unless all four are whole numbers ≥ 0).
+ * - **Practice Round Simulator** rounds `{ roundId, createdAt, setup: { judgeParadigm, opponentPersona, speechOrder },
+ *   judgeDecision }` → "Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker · Won": the round, the UTC day it was
+ *   first saved, the AI opponent persona, the judge paradigm and the outcome, as the simulator's past-attempts
+ *   comparison lists each attempt, so rounds read by what they were instead of "Practice Round Simulator · r-12"
+ *   (needs the round id; a missing day, persona or paradigm is left out, and the outcome is left out unless
+ *   `setup.speechOrder` has the user's slot — "Pending" until an AI judge has decided).
  */
 export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string, unknown>) => string>> = {
   aiOutcomeResponses: (data) => (plain(data.speechName) ? joinParts(data.speechName, sideLabel(data.side), data.judgeLabel) : ""),
@@ -351,6 +374,14 @@ export const RECORD_TITLE_BUILDERS: Readonly<Record<string, (data: Record<string
     const speeches = Array.isArray(data.submittedSpeeches) ? data.submittedSpeeches.length : null;
     return joinParts(`Round ${round}`, format, side, speeches === null ? "" : `${speeches} speech${speeches === 1 ? "" : "es"}`);
   },
+  // `{ roundId, createdAt, setup, judgeDecision }` (`debate-round`'s `state/practiceRounds.ts`).
+  practiceRounds: (data) => {
+    const round = plain(data.roundId);
+    if (!round) return "";
+    const setup = child(data.setup);
+    const opponent = plain(child(setup.opponentPersona).name);
+    return joinParts(`Round ${round}`, utcDay(data.createdAt), opponent ? `vs ${opponent}` : "", child(setup.judgeParadigm).name, practiceRoundOutcome(setup.speechOrder, data.judgeDecision));
+  },
   topicCoverageSnapshots: (data) => {
     const day = utcDay(data.createdAt);
     if (!plain(data.topic) || !day) return "";
@@ -425,9 +456,10 @@ export function toolRecordItemTitle(label: string, rawData: string, clientId: st
  * Challenge Win Events by contributor and day (their builders were first added
  * as a second "version 7" and lost in a merge, so rows stored at 7 still hold
  * the old `<label> · <id>` titles); version 9 titles Debate Versus AI rounds by
- * their round, format, side and speech count.
+ * their round, format, side and speech count; version 10 titles Practice Round
+ * Simulator rounds by their round, day, opponent persona, judge paradigm and outcome.
  */
-export const TOOL_RECORD_TITLE_VERSION = 9;
+export const TOOL_RECORD_TITLE_VERSION = 10;
 
 /**
  * The title a sync or restore stores in `saved_tool_records.title`: the
