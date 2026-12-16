@@ -6,7 +6,7 @@ PRs #3034–#3042 merged. This run takes the "Open a Debate Versus AI round from
 
 ## In Progress
 
-- [ ] **Open a Debate Versus AI round from Manage on its panel** (branch `claude/gifted-babbage-qnhnk2`, started 2026-12-16)
+- [ ] **Open a Debate Versus AI round from Manage on its panel** (PR #3045, branch `claude/gifted-babbage-qnhnk2`, started 2026-12-16)
   - Goal: Settings → Saved data → **Debate Versus AI** → **Manage** opens the round itself, not the bare
     `/practice/versus-ai` page (which doesn't mount `AiVersusRoundPanel` — the Coach Workspace's Practice stage does).
   - Scope: `buildAiVersusRoundOpenHref(roundId)` →
@@ -16,8 +16,10 @@ PRs #3034–#3042 merged. This run takes the "Open a Debate Versus AI round from
     the shared tool-record pull (`useToolRecordPullStatus("aiVersusRounds")`); `toolRecordItemHref` links
     `aiVersusRounds` rows there (`roundId`, else client id; blank / >200 chars / control chars → tool page).
   - Non-goals: moving the panel onto `/practice/versus-ai`; changing titles.
-  - Acceptance: [ ] link builder + Manage href tests; [ ] panel deep-link tests (active, outline, pending, missing,
-    arrives via merge); [ ] features + dev-docs updated; [ ] typecheck, coverage, build.
+  - Acceptance: [x] link builder + Manage href tests; [x] panel deep-link tests (active, outline, pending, missing,
+    arrives via merge); [x] features + dev-docs updated; [x] `bun run typecheck`; [ ] coverage + build — red only on
+    master's `@ai-sdk/google` lockfile break (12 suites / `MISSING_EXPORT`, follow-up below); everything else passed
+    (32,511 tests). Remaining: review + merge PR #3045, then move to Completed.
 
 ## Completed
 
