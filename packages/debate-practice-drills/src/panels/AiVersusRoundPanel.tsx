@@ -74,12 +74,24 @@
  * selections are left untouched, matching every other closed panel's
  * "refresh the derived view, not the draft" convention.
  *
+ * A `?versusRound=<roundId>` deep link (`buildAiVersusRoundOpenHref` in
+ * `state/aiVersusRoundLinks.ts`, the link Settings → Saved data → **Debate
+ * Versus AI** → **Manage** puts on each round) makes that round the active
+ * one once, and outlines its card in the round list, marks it `aria-current`
+ * and scrolls it into view — also when the round only arrives with the
+ * account merge (the shared tool-record sync's same-tab `storage` event). The
+ * param isn't `round`, which `WordCountRoundsPanel` on the same Coach
+ * Workspace stage reads. While no round on this device has that id, a short
+ * `role="status"` note says so; it waits for the sync to pull
+ * `aiVersusRounds` (`useToolRecordPullStatus`) before saying the round is
+ * missing, and then says whether the account was checked.
+ *
  * @module panels/AiVersusRoundPanel
  */
 
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
 import { Input } from "@debate-ai/round/src/ui/primitives/input"
@@ -138,6 +150,9 @@ import {
   type AiVersusRoundRecord,
 } from "@debate-ai/round/src/state/aiVersusRounds"
 import { isAiVersusRoundPanelLiveUpdateStorageEvent } from "../state/live-update"
+import { AI_VERSUS_ROUND_LINK_PARAM } from "../state/aiVersusRoundLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 
 const STYLE_LABELS: Record<DebateStyleKey, string> = debateStyleMap.reduce(
   (labels, key, index) => ({ ...labels, [key]: debateStyleNames[index] }),
@@ -198,6 +213,13 @@ export function AiVersusRoundPanel() {
   const [regeneratingIndex, setRegeneratingIndex] = useState<number | null>(null)
   const [compareRoundIdA, setCompareRoundIdA] = useState("")
   const [compareRoundIdB, setCompareRoundIdB] = useState("")
+  const pull = useToolRecordPullStatus("aiVersusRounds")
+  const linked = useLinkedItem<HTMLDivElement>(
+    AI_VERSUS_ROUND_LINK_PARAM,
+    rounds === null ? null : rounds.map((round) => round.roundId),
+    pull !== "pending",
+  )
+  const openedForLink = useRef<string | null>(null)
 
   const dictation = useMicrophoneTranscription({
     onSegment: (segment) => setSpeechText((prev) => appendDictatedSegment(prev, segment)),
@@ -237,6 +259,19 @@ export function AiVersusRoundPanel() {
     setSpeechText("")
     setError(null)
   }
+
+  /**
+   * A deep-linked round becomes the active round once per linked id — as
+   * soon as it is on this device, which can be after the account merge —
+   * leaving the user free to close it or switch rounds afterwards.
+   */
+  const linkedRoundOnDevice = linked.linkedId !== null && rounds?.some((round) => round.roundId === linked.linkedId)
+  useEffect(() => {
+    const id = linked.linkedId
+    if (!id || !linkedRoundOnDevice || openedForLink.current === id) return
+    openedForLink.current = id
+    openRound(id)
+  }, [linked.linkedId, linkedRoundOnDevice])
 
   const handleStart = () => {
     const trimmedRoundId = roundId.trim()
@@ -566,14 +601,34 @@ export function AiVersusRoundPanel() {
         </div>
       )}
 
+      {(linked.pending || linked.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linked.pending
+            ? "Looking for the linked AI-versus round in your account…"
+            : pull === "checked"
+              ? "The linked AI-versus round isn't on this device or in your account. It may have been cleared."
+              : "The linked AI-versus round isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      )}
+
       {rounds.length === 0 ? (
         <EmptyState title="No AI-versus rounds yet." message="Start one above to see it here." />
       ) : (
         <div className="space-y-4">
           {rounds.map((round) => {
             const status = getAiVersusRoundStatus(round.roundId)
+            const isLinked = round.roundId === linked.linkedId
             return (
-              <div key={round.roundId} className="rounded-lg border border-border p-4">
+              <div
+                key={round.roundId}
+                ref={isLinked ? linked.ref : undefined}
+                data-linked={isLinked || undefined}
+                aria-current={isLinked ? "true" : undefined}
+                className={cn("rounded-lg border p-4", isLinked ? "border-primary ring-2 ring-primary/30" : "border-border")}
+              >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-foreground">
                     Round {round.roundId}{" "}

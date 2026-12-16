@@ -18,6 +18,7 @@ export {
   type JudgeParadigmSelection,
 } from "./state/judgeParadigmSelections";
 export * from "./state/savedWordCountRounds";
+export * from "./state/aiVersusRoundLinks";
 export {
   buildFlowSummaryOpenHref,
   FLOW_SUMMARIES_PAGE_PATH,
