@@ -18,7 +18,7 @@ import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/f
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
-import { isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
+import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
 import { debateStyleMap, debateStyleNames, debateStyles } from "@debate-ai/timer/src/formats/debate-format-times";
 import type { getDBFromContext } from "@/lib/database/context";
@@ -623,10 +623,15 @@ function summaryRoundId(value: unknown): string | null {
  *   (`buildPreRoundBriefingOpenHref`). Its round id is free text, so it gets
  *   the same checks as a flow summary's.
  * - A judge award (`judgeAwards`, `{ debaterId, judgeName, kind, … }`) opens
- *   the debater's leaderboard page, `/coaching/leaderboard/<debaterId>`, where
- *   `JudgeAwardsSection` lists it. The debater id is a typed-in name, so it
- *   gets the playlist id checks (blank, over {@link PLAYLIST_ID_MAX} or with
- *   control characters → the tool page) and is encoded into the path.
+ *   the debater's leaderboard page at that award,
+ *   `/coaching/leaderboard/<debaterId>?award=<id>`
+ *   (`buildJudgeAwardOpenHref`), where `JudgeAwardsSection` outlines and
+ *   scrolls to it. The debater id is a typed-in name, so it gets the
+ *   playlist id checks (blank, over {@link PLAYLIST_ID_MAX} or with control
+ *   characters → the tool page) and is encoded into the path. The award id
+ *   is the record's `id`, else the row's client id (the store keys rows by
+ *   award id); when neither passes the same checks the link opens the
+ *   debater's page alone.
  * - A Debate Versus AI round (`aiVersusRounds`, `{ roundId, styleKey, … }`)
  *   opens on the Coach Workspace's Practice stage, where
  *   `AiVersusRoundPanel` makes it the active round
@@ -666,20 +671,12 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const docId = positiveId(data.docId);
     return docId === null ? null : `/reason-editor?doc=${docId}`;
   },
-  judgeAwards: (data) => {
+  judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
-    return debaterId === null ? null : contributorProfilePath(debaterId);
+    if (debaterId === null) return null;
+    return buildJudgeAwardOpenHref(debaterId, playlistId(data.id) ?? playlistId(clientId));
   },
 };
-
-/**
- * A contributor's leaderboard page, `/coaching/leaderboard/<id>`, the way the
- * leaderboard links its rows (`ContributionLeaderboardPanel`). The id is
- * encoded, so a `/`, `?` or `#` in a typed-in name stays in the path segment.
- */
-function contributorProfilePath(contributorId: string): string {
-  return `/coaching/leaderboard/${encodeURIComponent(contributorId)}`;
-}
 
 /**
  * Where a saved coaching style (`coachPersonaPreferences`, one record per AI

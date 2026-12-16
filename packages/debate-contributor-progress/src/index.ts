@@ -100,8 +100,10 @@ export {
   setDebaterXpToast,
 } from "./state/debaterXpToast";
 export {
+  buildJudgeAwardOpenHref,
   isJudgeAwardKind,
   JUDGE_AWARD_BY_KIND,
+  JUDGE_AWARD_LINK_PARAM,
   JUDGE_AWARD_KINDS,
   JUDGE_AWARDS,
   validateJudgeAward,

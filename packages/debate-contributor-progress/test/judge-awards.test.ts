@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { JUDGE_AWARD_KINDS, JUDGE_AWARDS, validateJudgeAward, type JudgeAward } from "../src/lib/judge-awards";
+import {
+  buildJudgeAwardOpenHref,
+  JUDGE_AWARD_KINDS,
+  JUDGE_AWARD_LINK_PARAM,
+  JUDGE_AWARDS,
+  validateJudgeAward,
+  type JudgeAward,
+} from "../src/lib/judge-awards";
 import {
   deleteJudgeAward,
   giveJudgeAward,
@@ -96,5 +103,22 @@ describe("judge award store", () => {
   it("drops malformed stored records", () => {
     localStorage.setItem(JUDGE_AWARDS_STORAGE_KEY, JSON.stringify([award(), { id: "bad", kind: "nope" }, null]));
     expect(listAllJudgeAwards()).toEqual([award()]);
+  });
+});
+
+describe("buildJudgeAwardOpenHref", () => {
+  it("links the debater's page at one award", () => {
+    expect(JUDGE_AWARD_LINK_PARAM).toBe("award");
+    expect(buildJudgeAwardOpenHref("alice", "a1")).toBe("/coaching/leaderboard/alice?award=a1");
+  });
+
+  it("encodes the debater into one path segment and the award id into the query", () => {
+    expect(buildJudgeAwardOpenHref("Sam / Jr?#", " a 1&b=2 ")).toBe("/coaching/leaderboard/Sam%20%2F%20Jr%3F%23?award=a%201%26b%3D2");
+  });
+
+  it("links the debater's page alone without a usable award id", () => {
+    expect(buildJudgeAwardOpenHref("alice")).toBe("/coaching/leaderboard/alice");
+    expect(buildJudgeAwardOpenHref("alice", null)).toBe("/coaching/leaderboard/alice");
+    expect(buildJudgeAwardOpenHref("alice", "   ")).toBe("/coaching/leaderboard/alice");
   });
 });

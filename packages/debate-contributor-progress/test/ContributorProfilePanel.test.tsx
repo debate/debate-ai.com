@@ -83,4 +83,18 @@ describe("ContributorProfilePanel judge awards", () => {
     });
     expect(view.container.textContent).toContain("Awarded by Sam Lee");
   });
+
+  it("outlines the ?award= linked award on an unranked and a ranked debater's page", async () => {
+    Element.prototype.scrollIntoView = () => {};
+    const unranked = giveJudgeAward({ kind: "best_speaker", debaterId: "nobody", judgeName: "Jane Doe", tournament: "Glenbrooks" });
+    view = await mount(createElement(ContributorProfilePanel, { contributorId: "nobody", linkedAwardId: unranked.id }));
+    expect(view.container.querySelector("[aria-current='true']")?.textContent).toContain("Awarded by Jane Doe");
+    await view.unmount();
+
+    saveContribution(contribution("c1", "alice"));
+    const ranked = giveJudgeAward({ kind: "most_improved", debaterId: "alice", judgeName: "Sam Lee", tournament: "TOC" });
+    view = await mount(createElement(ContributorProfilePanel, { contributorId: "alice", linkedAwardId: ranked.id }));
+    expect(view.container.textContent).not.toContain("Not yet ranked");
+    expect(view.container.querySelector("[aria-current='true']")?.textContent).toContain("Awarded by Sam Lee");
+  });
 });

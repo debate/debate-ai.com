@@ -150,3 +150,22 @@ export function isJudgeAward(value: unknown): value is JudgeAward {
     typeof award.awardedAt === "number"
   );
 }
+
+/**
+ * Query param naming one award by its `id` on a debater's page — the
+ * `/coaching/leaderboard/{debaterId}` route passes it to
+ * `JudgeAwardsSection` as `linkedAwardId`, which outlines and scrolls to it.
+ */
+export const JUDGE_AWARD_LINK_PARAM = "award";
+
+/**
+ * Deep link to one award: `/coaching/leaderboard/<debaterId>?award=<awardId>`.
+ * Both parts are encoded, so a `/`, `?` or `#` in a typed-in debater name stays
+ * in its path segment. A blank `awardId` links to the debater's page alone.
+ * Free of browser access, so the app's server-side saved-data list can use it.
+ */
+export function buildJudgeAwardOpenHref(debaterId: string, awardId?: string | null): string {
+  const page = `/coaching/leaderboard/${encodeURIComponent(debaterId)}`;
+  const id = awardId?.trim();
+  return id ? `${page}?${JUDGE_AWARD_LINK_PARAM}=${encodeURIComponent(id)}` : page;
+}

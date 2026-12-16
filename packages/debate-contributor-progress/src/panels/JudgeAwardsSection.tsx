@@ -11,13 +11,19 @@
  * once-per-judge-per-tournament rule and shows the store's error when a
  * judge tries to give the same award twice at one tournament.
  *
+ * A `?award=<id>` query on that page (`JUDGE_AWARD_LINK_PARAM`,
+ * `buildJudgeAwardOpenHref` — the link Settings → Saved data → **Manage**
+ * puts on each judge award) arrives as `linkedAwardId`: that award is
+ * outlined, marked `aria-current` and scrolled into view once, and an id
+ * that isn't among this debater's awards on this device gets a note instead.
+ *
  * `JudgeAwardShowcase` lists all five awards with their descriptions for the
  * Debater Level page, which has no debater identity to look awards up by.
  *
  * @module panels/JudgeAwardsSection
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import { Button } from "@debate-ai/research-evidence/src/ui/primitives/button"
 import { Input } from "@debate-ai/research-evidence/src/ui/primitives/input"
 import { Label } from "@debate-ai/research-evidence/src/ui/primitives/label"
@@ -39,10 +45,27 @@ import {
 } from "../state/judgeAwards"
 import { TiltBadge } from "./TiltBadge"
 
-function EarnedJudgeAward({ award, onRemove }: { award: JudgeAward; onRemove: () => void }) {
+function EarnedJudgeAward({
+  award,
+  onRemove,
+  linkedRef,
+}: {
+  award: JudgeAward
+  onRemove: () => void
+  /** Set on the award a `?award=` link names. */
+  linkedRef?: RefObject<HTMLLIElement | null>
+}) {
   const definition = JUDGE_AWARD_BY_KIND[award.kind]
+  const isLinked = linkedRef !== undefined
   return (
-    <li className="flex flex-col items-center gap-1 rounded-lg border p-3 text-center">
+    <li
+      ref={linkedRef}
+      data-linked={isLinked || undefined}
+      aria-current={isLinked ? "true" : undefined}
+      className={`flex flex-col items-center gap-1 rounded-lg border p-3 text-center${
+        isLinked ? " border-primary ring-2 ring-primary/30" : ""
+      }`}
+    >
       <TiltBadge src={definition.badgeUrl} alt={definition.title} />
       <span className="font-medium">{definition.title}</span>
       <span className="text-sm">Awarded by {award.judgeName}</span>
@@ -123,9 +146,32 @@ function GiveJudgeAwardForm({ debaterId }: { debaterId: string }) {
   )
 }
 
+export interface JudgeAwardsSectionProps {
+  debaterId: string
+  /**
+   * One award's `id` to outline and scroll to — the page's `?award=` param
+   * (`JUDGE_AWARD_LINK_PARAM`). Blank or absent changes nothing.
+   */
+  linkedAwardId?: string | null
+}
+
 /** A debater's judge awards, plus the form judges give them with. */
-export function JudgeAwardsSection({ debaterId }: { debaterId: string }) {
-  const [awards, setAwards] = useState<JudgeAward[]>([])
+export function JudgeAwardsSection({ debaterId, linkedAwardId }: JudgeAwardsSectionProps) {
+  /** `null` until the store has been read on mount (client-side only). */
+  const [awards, setAwards] = useState<JudgeAward[] | null>(null)
+  const linkedId = linkedAwardId?.trim() || null
+  const linkedShown = linkedId !== null && awards !== null && awards.some((award) => award.id === linkedId)
+  const linkedMissing = linkedId !== null && awards !== null && !linkedShown
+  const linkedRef = useRef<HTMLLIElement | null>(null)
+  const scrolledTo = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!linkedShown || !linkedId || scrolledTo.current === linkedId) return
+    const node = linkedRef.current
+    if (!node) return
+    scrolledTo.current = linkedId
+    node.scrollIntoView?.({ block: "center" })
+  }, [linkedShown, linkedId])
 
   useEffect(() => {
     const refresh = () => setAwards(listJudgeAwardsForDebater(debaterId))
@@ -143,12 +189,19 @@ export function JudgeAwardsSection({ debaterId }: { debaterId: string }) {
 
   return (
     <PanelSection title="Judge awards" description="Given by judges at tournaments — they can't be earned with XP.">
-      {awards.length > 0 ? (
+      {linkedMissing && (
+        <p role="status" className="text-sm text-muted-foreground">
+          The linked award isn't among {debaterId}'s judge awards on this device. It may have been removed, or not
+          synced to this device yet.
+        </p>
+      )}
+      {awards && awards.length > 0 ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {awards.map((award) => (
             <EarnedJudgeAward
               key={award.id}
               award={award}
+              linkedRef={award.id === linkedId ? linkedRef : undefined}
               onRemove={() => {
                 if (window.confirm(`Remove ${award.judgeName}'s ${JUDGE_AWARD_BY_KIND[award.kind].title} award?`)) {
                   deleteJudgeAward(award.id)
