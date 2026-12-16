@@ -6,7 +6,7 @@ PRs #3034–#3059 merged. This run: give synced Favorite References a screen of 
 ## In Progress
 
 - [ ] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage** —
-      branch `claude/gifted-babbage-hkbrge` (started 2026-12-16). Sources starred from a docs page's References panel
+      branch `claude/gifted-babbage-hkbrge`, PR #3061 (started 2026-12-16). Sources starred from a docs page's References panel
       are saved to `localStorage` and synced to the account (`docsFavoriteReferences`), but no screen lists them:
       Manage and Ctrl/Cmd-K opened the bare `/research` hub (the "whose panel no tab mounts" Known gap).
   - Goal: a reader can see, filter, open, copy and remove their favorite references, and a Manage row opens its
@@ -32,7 +32,7 @@ PRs #3034–#3059 merged. This run: give synced Favorite References a screen of 
   - [x] Teamwork sidebar row (`teamwork-sidebar-sections.ts`, pinned to the hub tabs by its test)
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 32,917 passed, 1 failure (the sidebar mirror,
         fixed above; webview suite re-run: 321 files, 3,206 tests pass); `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3061 opened; move to Completed once merged.
 
 ## Completed
 
