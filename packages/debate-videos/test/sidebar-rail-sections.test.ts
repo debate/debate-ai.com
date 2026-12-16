@@ -60,6 +60,13 @@ describe("getSidebarRailApps", () => {
     }
   });
 
+  it("labels the /debate rail app Round and keeps its href", () => {
+    const debate = apps.find((app) => app.href === "/debate")!;
+    expect(debate.href).toBe("/debate");
+    expect(debate.shortTitle).toBe("Round");
+    expect(debate.title).toBe("Live Debate");
+  });
+
   it("prefers colored Debate app icons where a dock/tile asset maps", () => {
     const byHref = (href: string) => apps.find((app) => app.href === href)!;
     expect(byHref("/videos/rounds").icon).toBe(IconRoundsYoutube);
