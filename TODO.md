@@ -2,12 +2,12 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3054 merged. This run: "Title Favorite References" (title version 14).
+PRs #3034–#3054 merged. This run: "Title Favorite References" (PR #3055, title version 14).
 
 ## In Progress
 
 - [ ] **Title Favorite References by title, authors and year, else their citation** — branch
-      `claude/gifted-babbage-3adj1z` (started 2026-12-16). Move to Completed once merged.
+      `claude/gifted-babbage-3adj1z` (started 2026-12-16), PR #3055. Move to Completed once merged.
   - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a starred `docsFavoriteReferences` source by
     what it is, not `Favorite References · ref-…` when it has no parsed `title` (its `citation` was never read).
   - Acceptance: `RECORD_TITLE_BUILDERS.docsFavoriteReferences` → "Nuclear deterrence · Smith, J. · 2024"; blank
@@ -82,7 +82,7 @@ PRs #3034–#3054 merged. This run: "Title Favorite References" (title version 1
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability
-  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References (this run).) Re-audit
+  Reports #3049, Contributor Flows #3050, Coach Workspace History #3054, Favorite References #3055.) Re-audit
   for the next collection still falling back.
 
 # Ideas for New Contributors
