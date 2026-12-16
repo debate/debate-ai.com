@@ -26,7 +26,7 @@ describe('docs page route', () => {
     expect(route.slice(header, header + 200)).toContain('breadcrumbs={breadcrumbs}');
     // The header comes before the Ask AI toolbar and the MDX body.
     expect(header).toBeLessThan(route.indexOf('<PageAskAI'));
-    expect(header).toBeLessThan(route.indexOf('<MDX '));
+    expect(header).toBeLessThan(route.indexOf('<FilesystemBody'));
   });
 
   it('shows the Navigation button in the page toolbar', () => {
