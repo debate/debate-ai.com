@@ -198,7 +198,10 @@ alone), a Quest Streak History day `<contributor> · <day> · Quests
 complete|incomplete` and a Group Challenge Win Event `<contributor> · Challenge
 win · <UTC day>` (title version 8; before it, each was `<tool label> · <id>`), a Debate
 Versus AI round `Round <round> · <format> · as <side> · <n> speeches` (title version 9;
-before it, every round was `Debate Versus AI · <round>`), a contributor award
+before it, every round was `Debate Versus AI · <round>`), a Practice Round
+Simulator round `Round <round> · <UTC day> · vs <persona> · <paradigm> ·
+Won|Lost|Pending` (title version 10; before it, every round was `Practice Round
+Simulator · <round>`), a contributor award
 announcement `<day> · <category>: <winner> · +<n> more`, a speech outcome
 run `<speech> · <lens>`, and Argument Library, sprint and prep-room records
 their own argument or note before the topic. Video Favorites and Hidden

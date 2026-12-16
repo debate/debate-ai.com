@@ -278,6 +278,41 @@ describe("toolRecordItemTitle per-collection builders", () => {
     expect(title("aiVersusRounds", { ...round, roundId: " " }, "r-12")).toBe("Tool · r-12");
   });
 
+  it("titles a Practice Round Simulator round by its round, day, opponent, paradigm and outcome", () => {
+    const speechOrder = [
+      { index: 0, name: "1AC", secondary: false, time: 8, speaker: "user" },
+      { index: 1, name: "1NC", secondary: true, time: 8, speaker: "ai" },
+    ];
+    const setup = { speechOrder, judgeParadigm: { id: "policymaker", name: "Policymaker" }, opponentPersona: { id: "k", name: "Kritikal Kate" } };
+    const round = { roundId: "r-12", createdAt: Date.UTC(2026, 11, 15, 23, 30), setup, judgeDecision: { winner: "primary", keyVotingIssues: [], rationale: "" } };
+    expect(title("practiceRounds", round, "r-12")).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker · Won");
+    expect(title("practiceRounds", { ...round, judgeDecision: { winner: "secondary" } })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker · Lost");
+    // The user's side comes from their slot: speaking second turns the same winner into a loss.
+    const asNeg = { ...setup, speechOrder: speechOrder.map((slot) => ({ ...slot, speaker: slot.secondary ? "user" : "ai" })) };
+    expect(title("practiceRounds", { ...round, setup: asNeg })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker · Lost");
+    // Before an AI judge decides, the round is pending.
+    for (const judgeDecision of [undefined, null]) {
+      expect(title("practiceRounds", { ...round, judgeDecision })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker · Pending");
+    }
+    // An unknown winner, or no user slot to compare it with, leaves the outcome out rather than guessing.
+    expect(title("practiceRounds", { ...round, judgeDecision: { winner: "aff" } })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker");
+    for (const order of [[], "1AC", undefined, [{ speaker: "ai" }]]) {
+      expect(title("practiceRounds", { ...round, setup: { ...setup, speechOrder: order } })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker");
+    }
+    // No AI opponent, no paradigm and an unreadable day are each left out.
+    expect(title("practiceRounds", { ...round, setup: { ...setup, opponentPersona: null } })).toBe("Round r-12 · 2026-12-15 · Policymaker · Won");
+    expect(title("practiceRounds", { ...round, setup: { ...setup, judgeParadigm: "policymaker" } })).toBe("Round r-12 · 2026-12-15 · vs Kritikal Kate · Won");
+    for (const createdAt of [undefined, "2026-12-15", Number.NaN, 9e15]) {
+      expect(title("practiceRounds", { ...round, createdAt })).toBe("Round r-12 · vs Kritikal Kate · Policymaker · Won");
+    }
+    // A malformed setup still names the round.
+    expect(title("practiceRounds", { roundId: "r-12", setup: "x" })).toBe("Round r-12");
+    // Two attempts no longer read alike.
+    expect(title("practiceRounds", { ...round, roundId: "r-13" })).not.toBe(title("practiceRounds", round));
+    // Without a round id the generic fallback (label and id) takes over.
+    expect(title("practiceRounds", { ...round, roundId: "" }, "r-12")).toBe("Tool · r-12");
+  });
+
   it("titles a Topic Coverage snapshot by its topic, day and coverage counts", () => {
     const snapshot = { id: "cs-1", topic: "Nuclear deterrence", createdAt: Date.UTC(2026, 11, 15, 23, 30), covered: 14, thin: 3, missing: 3, total: 20 };
     expect(title("topicCoverageSnapshots", snapshot, "cs-1")).toBe("Nuclear deterrence · 2026-12-15 · 14/20 covered · 3 thin · 3 missing");

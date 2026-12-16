@@ -2,24 +2,28 @@
 # Account data & tool integration (scheduled run, 2026-12-15)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3045 merged. This run: "Outline the linked judge award on the debater's page" (PR #3047).
+PRs #3034–#3047 merged. This run: "Title Practice Round Simulator rounds" (title version 10).
 
 ## In Progress
 
-- [ ] **Outline the linked judge award on the debater's page** — PR #3047 (branch `claude/gifted-babbage-uk5zcn`,
-      started 2026-12-16). Awaiting review/merge; move to Completed once merged.
-  - Goal: Settings → Saved data → Manage opens a judge award on its debater's page *at that award*, not just the page.
-  - Acceptance: Manage links `judgeAwards` rows to `/coaching/leaderboard/<debaterId>?award=<awardId>`
-    (`buildJudgeAwardOpenHref`); `JudgeAwardsSection` outlines the named award, marks it `aria-current` and scrolls
-    to it once; an award id not on this device shows a note; a blank/unusable award id falls back to the plain page.
-  - [x] `buildJudgeAwardOpenHref` + `JUDGE_AWARD_LINK_PARAM` in `debate-contributor-progress` `lib/judge-awards.ts`
-  - [x] `JudgeAwardsSection` / `ContributorProfilePanel` take `linkedAwardId`; the app wrapper reads `?award=`
-  - [x] Manage's `judgeAwards` link carries the award id
-  - [x] Tests (+8) and both docs. `bun run typecheck` passed; coverage passed 32,519 tests; the 12 failing suites and
-        the red `bun run build` are only master's `@ai-sdk/google` lockfile break (follow-up below)
+- [ ] **Title Practice Round Simulator rounds by round, day, opponent, paradigm and outcome** — PR pending (branch
+      `claude/gifted-babbage-dz1bz6`, started 2026-12-16). Move to Completed once merged.
+  - Goal: Settings → Saved data → Manage and Ctrl/Cmd-K Tool data name a `practiceRounds` record by what the round
+    was, not `Practice Round Simulator · <roundId>`.
+  - Acceptance: `RECORD_TITLE_BUILDERS.practiceRounds` → "Round r-12 · 2026-12-15 · vs Kritikal Kate · Policymaker ·
+    Won", mirroring `buildPracticeRoundAttemptsComparison`'s outcome (Won/Lost from the user's `speechOrder` slot vs
+    the AI judge's `winner`, Pending before a decision); missing parts are left out, no round id falls back;
+    `TOOL_RECORD_TITLE_VERSION` 9 → 10 so the backfill rewrites stored titles.
+  - [x] Builder + `practiceRoundOutcome` helper in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`
+  - [x] Vitest case in `saved-tool-record-items.test.ts` (63 tests pass)
+  - [x] Docs: `dev-docs/database/app-schema.md`, `content/docs/features/app-ui.mdx`
+  - [ ] Full typecheck / coverage / build results recorded in the PR
 
 ## Completed
 
+- [x] **Outline the linked judge award on the debater's page** (PR #3047, merged 2026-12-16) — Manage links
+      `judgeAwards` rows to `/coaching/leaderboard/<debaterId>?award=<awardId>`; `JudgeAwardsSection` outlines,
+      marks `aria-current` and scrolls to the award.
 - [x] **Open a Debate Versus AI round from Manage on its panel** (PR #3045, merged 2026-12-16) — Manage links
       `aiVersusRounds` rows to `/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`;
       `AiVersusRoundPanel` opens, outlines and scrolls to the round. `bun run typecheck` passed; coverage (32,511 tests
@@ -69,8 +73,8 @@ PRs #3034–#3045 merged. This run: "Outline the linked judge award on the debat
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
-  title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI this run.) Audited 2026-12-15,
-  still falling back: Practice Round Simulator (`setup.judgeParadigm`/`opponentPersona`/`createdAt`), Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
+  title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator this run.) Audited 2026-12-15,
+  still falling back: Contributor Flows (`roundId`, `sideKey`), Coach Workspace History
   (`roundId`, `sideKey`, `createdAt`), Vulnerability Reports (`roundId` only + argument count), and Docs Favorite
   References without a `title` (their `citation` is never read).
 
