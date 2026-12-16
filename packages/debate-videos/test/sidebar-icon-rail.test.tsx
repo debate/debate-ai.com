@@ -164,12 +164,13 @@ describe("SidebarIconRail", () => {
     ).toBeNull();
   });
 
-  it("separates Debate, Research, and Learn stacks", async () => {
+  it("stacks Debate, Research, and Learn without bar separators", async () => {
     const container = await render();
     expect(container.querySelector('[data-rail-group="debate"]')).not.toBeNull();
     expect(container.querySelector('[data-rail-group="research"]')).not.toBeNull();
     expect(container.querySelector('[data-rail-group="learn"]')).not.toBeNull();
-    expect(container.querySelectorAll("[data-rail-separator]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-rail-separator]")).toHaveLength(0);
+    expect(container.querySelectorAll('[role="separator"]')).toHaveLength(0);
   });
 
   it("lists Forums, Lectures, AI Journal and Learn to Debate in the Learn stack", async () => {
