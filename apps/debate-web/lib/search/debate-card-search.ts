@@ -254,6 +254,32 @@ function sourceOutletCondition(slug: string): SQL | undefined {
 }
 
 /**
+ * OR-combines conditions as a balanced tree.
+ *
+ * D1 compiles SQLite with `SQLITE_MAX_EXPR_DEPTH` 100, and a comparison
+ * fails when the tree is deeper than that (`Expression tree is too large
+ * (maximum depth 100)`). drizzle's `or(...)` emits a left-associative
+ * `a OR b OR c OR …` chain, one level per term. The news and journal
+ * source-type filters are ~108–120 `LIKE`s (`GET /source/news` and
+ * `/source/journals`), which is over that limit. A balanced tree matches
+ * the same rows at logarithmic depth.
+ */
+function balancedOr(parts: SQL[]): SQL | undefined {
+  if (parts.length === 0) return undefined;
+  let level = parts;
+  while (level.length > 1) {
+    const next: SQL[] = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const left = level[i]!;
+      const right = level[i + 1];
+      next.push(right ? sql`(${left} or ${right})` : left);
+    }
+    level = next;
+  }
+  return level[0];
+}
+
+/**
  * Matches cards that classify into a source-type aggregation page.
  *
  * @param type - `books` | `journals` | `news`.
@@ -269,7 +295,7 @@ function sourceTypeCondition(type: CardSourceType): SQL | undefined {
     parts.push(contains(debateCards.cite, fragment));
     parts.push(contains(debateCards.fullcite, fragment));
   }
-  return or(...parts) as SQL;
+  return balancedOr(parts);
 }
 
 /** Search-scope flags, read off a request's query string. */
