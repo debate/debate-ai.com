@@ -1,14 +1,16 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview HomepageHeader: renders only on `/`, opens Research / Learn /
- * Debate mega panels with Apps column, opens LoginDialog from Log in, and
- * stays hidden on `/practice/features`.
+ * Debate mega panels with Apps column, opens LoginDialog from Log in when
+ * logged out, hides Log in when signed in, and stays hidden on
+ * `/practice/features`.
  */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { click, cleanup, installDomShims, mount } from "../../../helpers/dom"
 
 const nav = vi.hoisted(() => ({ pathname: "/" as string }))
+const session = vi.hoisted(() => ({ isAuthenticated: false }))
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
@@ -31,6 +33,15 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+vi.mock("../../../../src/lib/hooks/useSession", () => ({
+  useSession: () => ({
+    isAuthenticated: session.isAuthenticated,
+    isLoading: false,
+    user: session.isAuthenticated ? { id: "u1" } : null,
+    session: null,
+  }),
+}))
+
 vi.mock("../../../../src/components/layout/auth/LoginDialog", () => ({
   LoginDialog: ({ open }: { open: boolean }) => (
     <div data-testid="login-dialog" data-open={String(open)} />
@@ -45,6 +56,7 @@ describe("HomepageHeader", () => {
   afterEach(() => {
     cleanup()
     nav.pathname = "/"
+    session.isAuthenticated = false
   })
 
   it("renders the marketing topbar on the homepage", () => {
@@ -125,6 +137,7 @@ describe("HomepageHeader", () => {
 
   it("opens the login dialog from Log in without navigating to /login", () => {
     nav.pathname = "/"
+    session.isAuthenticated = false
     mount(<HomepageHeader />)
     const login = document.querySelector("[data-testid=homepage-header-login]")!
     expect(login.closest("a")).toBeNull()
@@ -138,8 +151,21 @@ describe("HomepageHeader", () => {
     )
   })
 
+  it("hides desktop and mobile Log in when the user is signed in", () => {
+    nav.pathname = "/"
+    session.isAuthenticated = true
+    mount(<HomepageHeader />)
+    expect(document.querySelector("[data-testid=homepage-header]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-header-login]")).toBeNull()
+    expect(document.querySelector("[data-testid=login-dialog]")).toBeNull()
+    click(document.querySelector("[data-testid=homepage-header-menu]")!)
+    expect(document.querySelector("[data-testid=homepage-mobile-drawer]")).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mobile-login]")).toBeNull()
+  })
+
   it("opens mobile drawer with Research / Learn / Debate drill-in and Log in", () => {
     nav.pathname = "/"
+    session.isAuthenticated = false
     mount(<HomepageHeader />)
     click(document.querySelector("[data-testid=homepage-header-menu]")!)
     expect(document.querySelector("[data-testid=homepage-mobile-drawer]")).toBeTruthy()
