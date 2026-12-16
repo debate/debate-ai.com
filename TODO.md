@@ -7,27 +7,13 @@ Debate Versus AI rounds.
 
 ## In Progress
 
-- [ ] **Title Debate Versus AI rounds by round, format, side and speech count** (branch
-      `claude/gifted-babbage-xobq8v`, PR #3042, started 2026-12-15)
-      - Goal: Settings → Tool data → Manage and Ctrl/Cmd-K tell practice rounds apart and find them by format; today
-        every round is titled "Debate Versus AI · <roundId>".
-      - Scope: an `aiVersusRounds` builder in `RECORD_TITLE_BUILDERS` → "Round r-12 · Public Forum · as Aff ·
-        3 speeches" (the Online Debate Versus AI panel's round heading); `TOOL_RECORD_TITLE_VERSION` 8 → 9 so the
-        backfill rewrites stored titles; app-ui + app-schema docs.
-      - Non-goals: opening a round from Manage on the panel (no `?round=` deep link exists yet); other collections.
-      - [x] Acceptance: needs the round id (else `<label> · <id>`); an unknown format leaves format and side out, a
-            side the format has no flow for (Congress secondary, or not `primary`/`secondary`) leaves the side out,
-            and the count is left out when `submittedSpeeches` isn't a list.
-      - [x] Tests: `saved-tool-record-items.test.ts` "titles a Debate Versus AI round by its round, format, side and
-            speech count".
-      - [x] Verification: `bun run typecheck` exit 0 (36/36); `saved-data` suites 22/22 files, 472 tests passed.
-      - [ ] Full `bun run coverage` / `bun run build` green — **blocked by master**: master's own CI (run
-            49677918068 on `cfd4c9d`) and Build fail on `@ai-sdk/google/internal` not exporting `DecisionGoogleModel`
-            (see follow-up); the same 12 suites fail here, none touch saved-data.
-      - [ ] PR review (PR #3042).
+_Nothing in progress — the Debate Versus AI titles slice merged as PR #3042._
 
 ## Completed
 
+- [x] **Title Debate Versus AI rounds by round, format, side and speech count** (PR #3042, merged 2026-12-16)
+      — `bun run typecheck` and the `lib/saved-data` suites (472 tests) passed; full coverage/build were red only
+      on master's `@ai-sdk/google` lockfile break (follow-up below).
 - [x] **Open a judge award on its debater's page from Settings → Saved data → Manage** (PR #3034, merged 2026-12-15)
 - [x] **Title Topic Coverage snapshots by topic, day and coverage counts** (PR #3039, merged 2026-12-15)
 - [x] **Title Card Revision History; open coaching styles and Flow Edit Log entries; title Quest Streak History and
