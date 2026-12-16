@@ -371,7 +371,15 @@ export function LectureCategoryGridGallery({
       )}
       <div className="flex flex-col gap-3">
         {sections.map((section) => (
-          <section key={section.title} aria-label={section.title} className="min-w-0">
+          <section
+            key={section.title}
+            aria-label={section.title}
+            className={cn(
+              "min-w-0",
+              // Match the Formats pill grid so the heading does not outrun the cards.
+              section.title === FORMATS_SECTION_TITLE && layout !== "list" && "max-w-xl",
+            )}
+          >
             <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {section.title}
             </h2>
@@ -398,9 +406,10 @@ export function LectureCategoryGridGallery({
 
 /**
  * Formats pills sit four to a row so long labels (Demo Debates, Open Public,
- * Mock Trial …) share narrower columns; `min-w-0` pills truncate.
+ * Mock Trial …) share narrower columns; `max-w-xl` keeps the grid from
+ * stretching across the page, and `min-w-0` pills truncate.
  */
-const FORMATS_PILL_LIST_CLASS = "grid-cols-4 gap-0.5";
+const FORMATS_PILL_LIST_CLASS = "max-w-xl grid-cols-4 gap-0.5";
 
 /** A compact pill linking to one category or collection in the bottom lists. */
 function GalleryPill({
