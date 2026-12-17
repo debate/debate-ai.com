@@ -53,7 +53,10 @@ async function pickSeason(root: HTMLElement, value: string) {
 
 let view: Mounted | undefined;
 
+const { clearLeaderboardDatasetMemory } = await import("../src/leaderboard/hooks/useLeaderboardData");
+
 beforeEach(() => {
+  clearLeaderboardDatasetMemory();
   m.search = "";
   m.replace.mockReset();
   m.loadRankingDataset.mockReset();

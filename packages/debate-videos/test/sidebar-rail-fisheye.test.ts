@@ -28,10 +28,10 @@ describe("scaleAt", () => {
 })
 
 describe("railPeakScale", () => {
-  it("matches the dock's 1.5× default and 1.6× cap", () => {
-    expect(railPeakScale(RAIL_ICON_SIZE, RAIL_MAGNIFICATION)).toBeCloseTo(1.5, 5)
-    expect(RAIL_ICON_SIZE).toBe(56)
-    expect(RAIL_MAGNIFICATION).toBe(84)
+  it("uses a milder ~1.36× peak than the dock and keeps the 1.6× cap", () => {
+    expect(railPeakScale(RAIL_ICON_SIZE, RAIL_MAGNIFICATION)).toBeCloseTo(1.36, 5)
+    expect(RAIL_ICON_SIZE).toBe(50)
+    expect(RAIL_MAGNIFICATION).toBe(68)
     expect(RAIL_DISTANCE).toBe(140)
     expect(railPeakScale(40, 400)).toBeCloseTo(1.6, 5)
     expect(railPeakScale(40, 10)).toBe(1)

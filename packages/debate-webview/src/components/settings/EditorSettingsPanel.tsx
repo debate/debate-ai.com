@@ -519,7 +519,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 <SettingsGroup id="settings-referral" title="Refer friends">
                   <div id="settings-referral-link" style={{ scrollMarginTop: 12 }}>
                     <HighlightedSettingText
-                      text="Give $50, get $50 — share your link; after a friend's first Pro payment (past any trial), you both get wallet credits (max 5 rewards)."
+                      text="Give $5, get $5 — share your link; when a friend signs up, you both get wallet credits (max 10 rewards)."
                       as="p"
                       style={{ margin: "0 0 10px", fontSize: 13, opacity: 0.75 }}
                     />

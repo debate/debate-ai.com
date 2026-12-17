@@ -45,10 +45,10 @@ const PLAN_CARDS: readonly PlanCard[] = [
     blurb: "Coach a squad with higher AI limits.",
     icon: Users,
     // AI headroom plus the coaching lines from `describeLimits` (team lines
-    // start after the five shared usage rows).
+    // start after the four shared usage rows).
     highlights: (() => {
       const lines = describeLimits(TIER_LIMITS["research-team"])
-      return [lines[0], lines[3], ...lines.slice(5)]
+      return [lines[0], lines[2], ...lines.slice(4)]
     })(),
   },
 ]

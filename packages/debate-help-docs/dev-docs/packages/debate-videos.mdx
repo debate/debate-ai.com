@@ -265,11 +265,11 @@ right-side name+description tooltips. Destinations map to colored
 `@debate-ai/icons/app-icons` assets when one exists (same Videos /
 `IconRoundsYoutube`, QwkSearch / `IconDoc`, Shared / `IconCollectiveMind`,
 Debate / `IconFlowFlower` pattern as the dock); Forums and Topics keep Lucide.
-Vertical gaps stay tight (`gap-1`) while squircles sit at `size-14` with
-`text-base` short labels (count badge `text-sm`); the rail is `96px` wide.
-Tooltips use `text-base` / `text-sm`. Hover applies the same continuous
-fisheye as the app dock (`ui/layout/sidebar-rail-fisheye.ts`: pointer-Y
-distance falloff, 1.5× peak / 1.6× cap, fixed hit box + visual `scale`)
+Vertical gaps stay tight (`gap-1`) while squircles sit at `size-[50px]` with
+`text-sm` short labels (count badge `text-xs`); the rail is `96px` wide.
+Tooltips use `text-sm` / `text-xs`. Hover applies the same continuous
+fisheye curve as the app dock (`ui/layout/sidebar-rail-fisheye.ts`: pointer-Y
+distance falloff, ~1.36× peak / 1.6× cap, fixed hit box + visual `scale`)
 on the squircle; the active left-edge pill stays outside the scale. The
 expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
 On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
