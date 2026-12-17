@@ -5,7 +5,7 @@
  * the files they bought (`file_purchases`), plus the research publishers they
  * run (`research_publishers`) and the publishers they subscribe to
  * (`research_publisher_subscriptions`), and their referral program
- * (`referral_codes`, `referrals`: Give $50, Get $50 credits land in this
+ * (`referral_codes`, `referrals`: Give $5, Get $5 credits land in this
  * wallet).
  *
  * Every one of those rows is linked to the account, yet none was in any
@@ -27,7 +27,7 @@
  * the publisher's name and page, the price paid, when the month started and
  * ends, and whether it is still live. The referral part holds what the
  * referral dialog shows: the caller's code and link, credits earned, how many
- * friends were rewarded or still wait on payment, and the code the caller
+ * friends were rewarded or are still pending, and the code the caller
  * signed up with (and its status) — never which friends, and reading it never
  * mints a code. Ids, emails, pictures and the
  * file contents are never written: a listing's contents are a snapshot of the
@@ -152,9 +152,9 @@ export interface ReferralExport {
   link: string | null;
   /** Total `referral_reward` credits on their ledger. */
   earnedCents: number;
-  /** Friends whose first Pro charge earned the caller a reward (a count, never who). */
+  /** Friends whose signup earned the caller a reward (a count, never who). */
   rewardedFriends: number;
-  /** Friends who used the code and still wait on their first Pro charge (a count, never who). */
+  /** Friends who used the code and are still pending a reward (a count, never who). */
   pendingFriends: number;
   /** The code the caller signed up with, and whether it paid out yet. */
   referredWith: { code: string; status: string } | null;

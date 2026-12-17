@@ -188,7 +188,7 @@ describe("subscription events", () => {
     expect((await deliver(subscriptionEvent())).status).toBe(500);
   });
 
-  it("rewards a referral only after the friend is past trial (active), not while trialing", async () => {
+  it("settles a legacy pending referral after the friend is past trial (active), not while trialing", async () => {
     const now = new Date();
     await db.insert(schema.user).values([
       { id: "referrer", name: "Referrer", email: "referrer@example.com", createdAt: now, updatedAt: now },

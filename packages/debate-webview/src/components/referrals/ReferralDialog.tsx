@@ -31,7 +31,7 @@ function formatDollars(cents: number): string {
 }
 
 /**
- * Give $50, Get $50 — shareable referral link, copy/share, and credits earned.
+ * Give $5, Get $5 — shareable referral link, copy/share, and credits earned.
  * Opened from Settings → Debate Account and the sidebar account menu via
  * `openReferralDialog`. Mounted once by `AppShell`.
  */
@@ -93,7 +93,7 @@ export function ReferralDialog() {
   const shareLink = async () => {
     if (!shareUrl || !info) return
     const title = `Debate AI — Give $${REFERRAL_REWARD_DOLLARS}, Get $${REFERRAL_WELCOME_DOLLARS}`
-    const text = `Join Debate AI with my link — you get ${formatDollars(info.welcomeCents)} in credits after your first Pro payment (past any trial), and I get ${formatDollars(info.rewardCents)} too.`
+    const text = `Join Debate AI with my link — you get ${formatDollars(info.welcomeCents)} in credits when you sign up, and I get ${formatDollars(info.rewardCents)} too.`
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text, url: shareUrl })
@@ -114,8 +114,8 @@ export function ReferralDialog() {
             {`Give $${REFERRAL_REWARD_DOLLARS}, Get $${REFERRAL_WELCOME_DOLLARS}`}
           </DialogTitle>
           <DialogDescription>
-            Share Debate AI with a friend. After their first Pro payment (past any free trial), you both get $
-            {REFERRAL_REWARD_DOLLARS} in wallet credits — up to {info?.maxRewardsPerReferrer ?? 5} successful
+            Share Debate AI with a friend. When they sign up with your link, you both get $
+            {REFERRAL_REWARD_DOLLARS} in wallet credits — up to {info?.maxRewardsPerReferrer ?? 10} successful
             referrals per account.
           </DialogDescription>
         </DialogHeader>
@@ -164,15 +164,14 @@ export function ReferralDialog() {
               </div>
               <div>
                 <p className="text-lg font-semibold tabular-nums text-foreground">{info.pendingCount}</p>
-                <p className="text-xs text-muted-foreground">Waiting on payment</p>
+                <p className="text-xs text-muted-foreground">Pending</p>
               </div>
             </section>
 
             <section className="space-y-1 text-sm text-muted-foreground">
               <p>
-                You earn {formatDollars(info.rewardCents)} when a friend&apos;s card is charged for Pro after any trial.
-                They get {formatDollars(info.welcomeCents)} as a welcome bonus on that same first payment. Trial
-                periods do not count.
+                You earn {formatDollars(info.rewardCents)} when a friend signs up with your link. They get{" "}
+                {formatDollars(info.welcomeCents)} as a welcome bonus on that same signup.
               </p>
               <p>
                 Cap: {info.maxRewardsPerReferrer} successful rewards per referrer. Credits land in your File Market

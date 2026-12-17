@@ -1,7 +1,6 @@
 /**
- * @fileoverview Referral code minting, claim guards, and the subscribe redeem
- * that credits both wallets once — only after a past-trial charge, and under
- * the per-referrer / monthly caps.
+ * @fileoverview Referral code minting, claim guards, and the signup redeem
+ * that credits both wallets once — under the per-referrer / monthly caps.
  */
 
 import { createClient } from "@libsql/client";
@@ -10,7 +9,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 import * as schema from "@/lib/database/schema";
-import { PLANS } from "@debate-ai/webview/lib/stripe/plans";
 import {
   REFERRAL_DISTRIBUTION_PER_SUCCESS_CENTS,
   REFERRAL_MAX_REWARDS_PER_REFERRER,
@@ -23,15 +21,13 @@ import {
   claimReferralCode,
   getOrCreateReferralCode,
   getReferralSummary,
-  redeemReferralOnSubscribe,
+  redeemReferralOnSignup,
   ReferralActionError,
 } from "../queries";
 
 type Db = Awaited<ReturnType<typeof freshSchemaDb>>;
 
 let db: Db;
-
-const PRO = PLANS.find((plan) => plan.id === "pro-vip")!;
 
 async function seedUser(id: string, email = `${id}@example.com`, isAnonymous = false) {
   const now = new Date();
@@ -40,22 +36,6 @@ async function seedUser(id: string, email = `${id}@example.com`, isAnonymous = f
     name: id,
     email,
     isAnonymous,
-    createdAt: now,
-    updatedAt: now,
-  });
-}
-
-async function seedSubscription(userId: string, status: string, subscriptionId = `sub_${userId}`) {
-  const now = new Date();
-  await db.insert(schema.stripeSubscriptions).values({
-    subscriptionId,
-    userId,
-    customerId: `cus_${userId}`,
-    priceId: PRO.priceId,
-    plan: PRO.id,
-    status,
-    currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-    cancelAtPeriodEnd: false,
     createdAt: now,
     updatedAt: now,
   });
@@ -99,13 +79,18 @@ describe("getOrCreateReferralCode", () => {
 });
 
 describe("claimReferralCode", () => {
-  it("links the friend to the referrer and refuses self-referral", async () => {
+  it("links the friend to the referrer, credits both wallets on signup, and refuses self-referral", async () => {
     const code = await getOrCreateReferralCode(db, "alice");
     await expect(claimReferralCode(db, "alice", code)).rejects.toMatchObject({ status: 400 });
 
     const claimed = await claimReferralCode(db, "bob", code.toLowerCase());
-    expect(claimed).toEqual({ code, status: "pending" });
-    expect(await claimReferralCode(db, "bob", code)).toEqual({ code, status: "pending" });
+    expect(claimed).toEqual({ code, status: "rewarded" });
+    expect(await claimReferralCode(db, "bob", code)).toEqual({ code, status: "rewarded" });
+
+    const aliceWallet = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, "alice"));
+    const bobWallet = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, "bob"));
+    expect(aliceWallet[0]?.balanceCents).toBe(REFERRAL_REWARD_CENTS);
+    expect(bobWallet[0]?.balanceCents).toBe(REFERRAL_WELCOME_CENTS);
   });
 
   it("refuses a second referrer for the same friend", async () => {
@@ -114,24 +99,24 @@ describe("claimReferralCode", () => {
     await claimReferralCode(db, "bob", alice);
     await expect(claimReferralCode(db, "bob", carol)).rejects.toMatchObject({ status: 409 });
   });
-
-  it("does not award while the friend is still trialing", async () => {
-    const code = await getOrCreateReferralCode(db, "alice");
-    await seedSubscription("bob", "trialing");
-    const claimed = await claimReferralCode(db, "bob", code);
-    expect(claimed).toEqual({ code, status: "pending" });
-    expect(await db.select().from(schema.wallets)).toEqual([]);
-  });
 });
 
-describe("redeemReferralOnSubscribe", () => {
-  it("credits both wallets once when the friend is past trial and charged", async () => {
+describe("redeemReferralOnSignup", () => {
+  it("credits both wallets once when a friend claims a code", async () => {
     const code = await getOrCreateReferralCode(db, "alice");
-    await claimReferralCode(db, "bob", code);
-    await seedSubscription("bob", "active");
+    // Insert a pending row without going through claim's auto-redeem so we can
+    // exercise redeem in isolation.
+    await db.insert(schema.referrals).values({
+      id: "ref_bob",
+      referrerUserId: "alice",
+      refereeUserId: "bob",
+      code,
+      status: "pending",
+      createdAt: new Date(),
+    });
 
-    expect(await redeemReferralOnSubscribe(db, "bob")).toBe(true);
-    expect(await redeemReferralOnSubscribe(db, "bob")).toBe(false);
+    expect(await redeemReferralOnSignup(db, "bob")).toBe(true);
+    expect(await redeemReferralOnSignup(db, "bob")).toBe(false);
 
     const aliceWallet = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, "alice"));
     const bobWallet = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, "bob"));
@@ -148,38 +133,25 @@ describe("redeemReferralOnSubscribe", () => {
       rewardedCount: 1,
       maxRewardsPerReferrer: REFERRAL_MAX_REWARDS_PER_REFERRER,
     });
+    expect(REFERRAL_MAX_REWARDS_PER_REFERRER).toBe(10);
+    expect(REFERRAL_REWARD_CENTS).toBe(500);
+    expect(REFERRAL_WELCOME_CENTS).toBe(500);
   });
 
-  it("does not credit during trial or when payment is past due", async () => {
-    const code = await getOrCreateReferralCode(db, "alice");
-    await claimReferralCode(db, "bob", code);
-
-    await seedSubscription("bob", "trialing");
-    expect(await redeemReferralOnSubscribe(db, "bob")).toBe(false);
-
-    await db
-      .update(schema.stripeSubscriptions)
-      .set({ status: "past_due", updatedAt: new Date() })
-      .where(eq(schema.stripeSubscriptions.userId, "bob"));
-    expect(await redeemReferralOnSubscribe(db, "bob")).toBe(false);
-    expect(await db.select().from(schema.walletTransactions)).toEqual([]);
-  });
-
-  it("caps successful rewards at five per referrer", async () => {
+  it("caps successful rewards at ten per referrer", async () => {
     const code = await getOrCreateReferralCode(db, "alice");
 
     for (let i = 0; i < REFERRAL_MAX_REWARDS_PER_REFERRER; i++) {
       const friendId = `friend${i}`;
       await seedUser(friendId);
-      await claimReferralCode(db, friendId, code);
-      await seedSubscription(friendId, "active");
-      expect(await redeemReferralOnSubscribe(db, friendId)).toBe(true);
+      const claimed = await claimReferralCode(db, friendId, code);
+      expect(claimed.status).toBe("rewarded");
     }
 
     await seedUser("friend_extra");
-    await claimReferralCode(db, "friend_extra", code);
-    await seedSubscription("friend_extra", "active");
-    expect(await redeemReferralOnSubscribe(db, "friend_extra")).toBe(false);
+    const blocked = await claimReferralCode(db, "friend_extra", code);
+    expect(blocked.status).toBe("pending");
+    expect(await redeemReferralOnSignup(db, "friend_extra")).toBe(false);
 
     const summary = await getReferralSummary(db, "alice");
     expect(summary.rewardedCount).toBe(REFERRAL_MAX_REWARDS_PER_REFERRER);
@@ -201,13 +173,12 @@ describe("redeemReferralOnSubscribe", () => {
       createdAt: new Date(),
     });
 
-    await claimReferralCode(db, "bob", code);
-    await seedSubscription("bob", "active");
-    expect(await redeemReferralOnSubscribe(db, "bob")).toBe(true);
+    const bobClaim = await claimReferralCode(db, "bob", code);
+    expect(bobClaim.status).toBe("rewarded");
 
-    await claimReferralCode(db, "carol", code);
-    await seedSubscription("carol", "active");
-    expect(await redeemReferralOnSubscribe(db, "carol")).toBe(false);
+    const carolClaim = await claimReferralCode(db, "carol", code);
+    expect(carolClaim.status).toBe("pending");
+    expect(await redeemReferralOnSignup(db, "carol")).toBe(false);
 
     const carolReferral = await db
       .select()
