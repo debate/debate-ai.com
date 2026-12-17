@@ -82,7 +82,8 @@ pristine request snapshot so App Router reconstruction cannot hash a Cloudflare
 edge hop and label every guest **New York City**. CF-range connecting IPs from
 ALS still get a salted hash (WARP) but city/region/country are omitted. Admin →
 Users → `GuestWatchesCard` reads `GET /api/admin/videos/guest-watches` for
-distinct opens, unique guests, unique videos, hours watched, and a leaderboard.
+distinct opens, unique guests, unique videos, hours watched, and a daily
+series of guest video opens (SVG line chart matching Overview's Daily users).
 
 Known gaps:
 

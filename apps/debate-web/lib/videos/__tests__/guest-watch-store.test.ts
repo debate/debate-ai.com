@@ -1,7 +1,7 @@
 /**
  * @fileoverview Guest video watch store + beacon/admin routes against an
  * in-memory SQLite database: distinct (ip, video) rows, salted IP hashes,
- * watch-time accumulation, and an admin-only leaderboard.
+ * watch-time accumulation, a per-IP ranking helper, and an admin daily series.
  */
 
 import { createClient } from "@libsql/client";
@@ -42,7 +42,9 @@ const {
   ensureGuestWatchTable,
   hashGuestWatchAddress,
   loadGuestWatchTotals,
+  loadGuestWatchesPerDay,
   loadTopGuestsByIp,
+  recordGuestVideoWatch,
   resetEnsuredGuestWatchTable,
 } = await import("@/lib/videos/guest-watch-store");
 
@@ -319,7 +321,26 @@ describe("guest video watch analytics", () => {
     expect(rows[0]).toMatchObject({ city: null, region: null, country: null });
   });
 
-  it("serves totals and the leaderboard only to admins", async () => {
+  it("groups distinct opens into a continuous UTC daily series", async () => {
+    const dayA = Date.UTC(2026, 2, 15, 12) / 1000;
+    const dayB = Date.UTC(2026, 2, 17, 8) / 1000;
+    const ip = await hashGuestWatchAddress("203.0.113.9");
+    expect(ip).toBeTruthy();
+    await recordGuestVideoWatch(db as never, ip!, YT, undefined, dayA);
+    await recordGuestVideoWatch(db as never, ip!, YT2, undefined, dayA);
+    await recordGuestVideoWatch(db as never, ip!, YT3, undefined, dayB);
+
+    const series = await loadGuestWatchesPerDay(db as never, 5, dayB);
+    expect(series).toEqual([
+      { label: "2026-03-13", watches: 0 },
+      { label: "2026-03-14", watches: 0 },
+      { label: "2026-03-15", watches: 2 },
+      { label: "2026-03-16", watches: 0 },
+      { label: "2026-03-17", watches: 1 },
+    ]);
+  });
+
+  it("serves totals and the daily series only to admins", async () => {
     await postBeacon({ videoId: YT }, "203.0.113.50");
     expect((await admin.GET(new Request("https://debate-ai.com/api/admin/videos/guest-watches"))).status).toBe(
       403,
@@ -331,19 +352,19 @@ describe("guest video watch analytics", () => {
       "203.0.113.50",
       { city: "Seattle", region: "Washington", country: "US" },
     );
-    const res = await admin.GET(new Request("https://debate-ai.com/api/admin/videos/guest-watches"));
+    const res = await admin.GET(
+      new Request("https://debate-ai.com/api/admin/videos/guest-watches?days=7"),
+    );
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.totals.totalWatches).toBe(2);
     expect(body.totals.totalWatchSeconds).toBe(20);
-    expect(body.topGuests).toHaveLength(1);
-    expect(body.topGuests[0].watches).toBe(2);
-    expect(body.topGuests[0].watchedSeconds).toBe(20);
-    expect(body.topGuests[0].ipHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(body.topGuests[0]).toMatchObject({
-      city: "Seattle",
-      region: "Washington",
-      country: "US",
-    });
+    expect(body.days).toBe(7);
+    expect(body.daily).toHaveLength(7);
+    expect(body.daily.every((point: { label: string; watches: number }) => typeof point.label === "string")).toBe(
+      true,
+    );
+    expect(body.daily.reduce((sum: number, point: { watches: number }) => sum + point.watches, 0)).toBe(2);
+    expect(body.topGuests).toBeUndefined();
   });
 });

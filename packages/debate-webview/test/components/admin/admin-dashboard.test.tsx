@@ -505,7 +505,8 @@ describe("AdminDashboard", () => {
         match: "/api/admin/videos/guest-watches",
         respond: {
           totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0, totalWatchSeconds: 0 },
-          topGuests: [],
+          daily: [],
+          days: 30,
         },
       },
       {

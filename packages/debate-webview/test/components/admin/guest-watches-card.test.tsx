@@ -2,7 +2,16 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GuestWatchesCard } from "../../../src/components/admin/users/GuestWatchesCard";
-import { bodyText, cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";
+import {
+  bodyText,
+  button,
+  cleanup,
+  flush,
+  installDomShims,
+  mockFetch,
+  mount,
+  selectOption,
+} from "../../helpers/dom";
 
 beforeAll(() => installDomShims());
 beforeEach(() => {
@@ -13,8 +22,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const daily = [
+  { label: "2026-03-15", watches: 2 },
+  { label: "2026-03-16", watches: 5 },
+  { label: "2026-03-17", watches: 1 },
+];
+
 describe("GuestWatchesCard", () => {
-  it("shows guest totals and cities on the compact leaderboard", async () => {
+  it("shows guest totals and a daily watches line chart", async () => {
     mockFetch([
       {
         method: "GET",
@@ -26,26 +41,8 @@ describe("GuestWatchesCard", () => {
             uniqueVideos: 8,
             totalWatchSeconds: 7200,
           },
-          topGuests: [
-            {
-              ipHash: "abcdef0123456789ffff",
-              watches: 5,
-              watchedSeconds: 5400,
-              lastWatchedAt: 1_700_000_000,
-              city: "Austin",
-              region: "Texas",
-              country: "US",
-            },
-            {
-              ipHash: "fedcba9876543210aaaa",
-              watches: 2,
-              watchedSeconds: 0,
-              lastWatchedAt: 1_700_000_100,
-              city: null,
-              region: null,
-              country: null,
-            },
-          ],
+          daily,
+          days: 30,
         },
       },
     ]);
@@ -59,10 +56,64 @@ describe("GuestWatchesCard", () => {
     expect(bodyText()).toContain("8");
     expect(bodyText()).toContain("Hours");
     expect(bodyText()).toContain("2.0");
-    expect(bodyText()).toContain("Austin, Texas");
-    expect(bodyText()).toContain("fedcba98");
-    expect(bodyText()).toContain("5");
-    expect(bodyText()).toContain("1.5");
+    expect(document.querySelector("[data-testid='guest-watches-summary']")).not.toBeNull();
+    expect(bodyText()).toContain("Latest");
+    expect(bodyText()).toContain("Peak");
+    expect(bodyText()).toContain("Average");
+    expect(bodyText()).toContain("Active days");
+    const svg = document.querySelector("svg[role=img]")!;
+    expect(svg.getAttribute("aria-label")).toBe("Guest video watches per day");
+    // One visible marker + one hit-target circle per point.
+    expect(svg.querySelectorAll("circle")).toHaveLength(6);
+    expect(svg.querySelector("polyline")!.getAttribute("points")!.split(" ")).toHaveLength(3);
+    expect(svg.querySelector("path")).not.toBeNull();
+    expect([...svg.querySelectorAll("title")].map((title) => title.textContent)).toEqual([
+      "Mar 15, 2026: 2 watches",
+      "Mar 16, 2026: 5 watches",
+      "Mar 17, 2026: 1 watches",
+    ]);
+  });
+
+  it("re-queries when the lookback window changes", async () => {
+    const { calls } = mockFetch([
+      {
+        method: "GET",
+        match: /\/api\/admin\/videos\/guest-watches/,
+        respond: ({ url }: { url: string }) => ({
+          totals: { totalWatches: 1, uniqueGuests: 1, uniqueVideos: 1, totalWatchSeconds: 0 },
+          daily: [{ label: "2026-03-17", watches: 1 }],
+          days: Number(new URL(url, "http://x").searchParams.get("days")),
+        }),
+      },
+    ]);
+    mount(<GuestWatchesCard />);
+    await flush();
+    expect(calls[0].url).toContain("days=30");
+
+    selectOption(document.querySelector("[aria-label=Days]")!, "7 days");
+    await flush();
+    expect(calls[1].url).toContain("days=7");
+  });
+
+  it("says so when there are no guest watches yet", async () => {
+    mockFetch([
+      {
+        method: "GET",
+        match: "/api/admin/videos/guest-watches",
+        respond: {
+          totals: { totalWatches: 0, uniqueGuests: 0, uniqueVideos: 0, totalWatchSeconds: 0 },
+          daily: [
+            { label: "2026-03-16", watches: 0 },
+            { label: "2026-03-17", watches: 0 },
+          ],
+          days: 30,
+        },
+      },
+    ]);
+    mount(<GuestWatchesCard />);
+    await flush();
+    expect(bodyText()).toContain("No guest watches recorded yet.");
+    expect(document.querySelector("svg[role=img]")).toBeNull();
   });
 
   it("surfaces a load error", async () => {
@@ -72,5 +123,25 @@ describe("GuestWatchesCard", () => {
     mount(<GuestWatchesCard />);
     await flush();
     expect(bodyText()).toContain("Forbidden");
+  });
+
+  it("reloads on Refresh", async () => {
+    const { calls } = mockFetch([
+      {
+        method: "GET",
+        match: /\/api\/admin\/videos\/guest-watches/,
+        respond: {
+          totals: { totalWatches: 1, uniqueGuests: 1, uniqueVideos: 1, totalWatchSeconds: 0 },
+          daily: [{ label: "2026-03-17", watches: 1 }],
+          days: 30,
+        },
+      },
+    ]);
+    mount(<GuestWatchesCard />);
+    await flush();
+    expect(calls).toHaveLength(1);
+    button("Refresh").click();
+    await flush();
+    expect(calls).toHaveLength(2);
   });
 });
