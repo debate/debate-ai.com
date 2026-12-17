@@ -26,13 +26,8 @@
  * hover actions' reader (same voice and speed as a card's Read aloud), and
  * turns into "Stop reading document" while it runs.
  *
-* The bar's right end also hosts the engine's Send / Receive card-sharing
-*  pills (`usePairingPillDock`). The engine mounts
- * them in its body-level `.pmd-pill-tray` at the editor's bottom-left, where
- * they floated over the last lines of the doc; this moves the live nodes
- * (listeners ride along) into the bar while it is mounted, and hands them
- * back to the tray when it unmounts. embed-containment.css drops their
- * popups downward from the bar.
+ * Send / Receive card-sharing pills live on the ribbon strip (`#ribbon-pairing-dock`,
+ * wired by `installRibbonPairingDock` in `singleton.ts`), not in this bar.
  *
  * The strip is a Radix/shadcn Menubar rather than a row of independent
  * dropdowns: with one menu open, pointing at another trigger switches to it,
@@ -41,7 +36,7 @@
  * (`menuItemIntro`); both are skipped under `prefers-reduced-motion`.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Menubar,
   MenubarContent,
@@ -105,11 +100,6 @@ export function MenuBar({ className }: MenuBarProps): React.JSX.Element {
     });
   }, []);
 
-  const pillDockRef = useRef<HTMLDivElement>(null);
-  usePairingPillDock(pillDockRef);
-
-  // The menus scroll sideways in a narrow embed; the pill dock and Settings
-  // sit outside that scroller so the pills' popups aren't clipped by it.
   return (
     <div
       className={
@@ -134,60 +124,8 @@ export function MenuBar({ className }: MenuBarProps): React.JSX.Element {
           />
         ))}
       </Menubar>
-      <div ref={pillDockRef} className="dec-menubar-pills flex shrink-0 items-center gap-1" />
     </div>
   );
-}
-
-/** The engine's Send / Receive pills, in the order they sit in the dock. */
-const PAIRING_PILL_SELECTORS = [".pmd-send-pill", ".pmd-receive-pill"] as const;
-
-/** Keeps the engine's Send / Receive pills in `dockRef` while the bar is
- *  mounted. The engine creates its tray (a direct child of <body>) during
- *  boot, after this bar first renders, and re-parents the Receive pill into
- *  the tray again whenever its home screen closes — so this watches <body>'s
- *  own children until the tray exists, then the tray's children, re-claiming
- *  the pills on every change instead of moving them once. Neither observer
- *  looks into the editor's subtree, so typing never triggers one. On unmount
- *  the pills go back to the tray, which is where the engine expects them. */
-function usePairingPillDock(dockRef: React.RefObject<HTMLDivElement | null>): void {
-  useEffect(() => {
-    const dock = dockRef.current;
-    if (!dock || typeof MutationObserver === "undefined") return;
-    let tray: HTMLElement | null = null;
-    const claim = (): void => {
-      if (!tray) return;
-      for (const [i, selector] of PAIRING_PILL_SELECTORS.entries()) {
-        const pill = tray.querySelector<HTMLElement>(`:scope > ${selector}`);
-        if (!pill) continue;
-        const next = PAIRING_PILL_SELECTORS.slice(i + 1)
-          .map((s) => dock.querySelector(`:scope > ${s}`))
-          .find((el) => el !== null);
-        dock.insertBefore(pill, next ?? null);
-      }
-    };
-    const trayObserver = new MutationObserver(claim);
-    const findTray = (): boolean => {
-      tray = document.querySelector<HTMLElement>("body > .pmd-pill-tray");
-      if (!tray) return false;
-      trayObserver.observe(tray, { childList: true });
-      claim();
-      return true;
-    };
-    const bodyObserver = new MutationObserver(() => {
-      if (findTray()) bodyObserver.disconnect();
-    });
-    if (!findTray()) bodyObserver.observe(document.body, { childList: true });
-    return () => {
-      bodyObserver.disconnect();
-      trayObserver.disconnect();
-      if (!tray) return;
-      for (const selector of PAIRING_PILL_SELECTORS) {
-        const pill = dock.querySelector<HTMLElement>(`:scope > ${selector}`);
-        if (pill) tray.appendChild(pill);
-      }
-    };
-  }, [dockRef]);
 }
 
 function MenuBarCategoryMenu({

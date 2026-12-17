@@ -82,6 +82,10 @@ export interface RibbonTooltipTarget {
    *  `RIBBON_COMMAND_LABELS[commandId]` (e.g., the state-aware autosave toggle,
    *  the Paste Text button). Falls back to the command-id-derived label. */
   label?: string;
+  /** One-sentence description override. Prefer `RIBBON_BUTTON_INFO` for strip
+   *  buttons with stable ids; use this for dynamically docked chrome (Send /
+   *  Receive pill bars) that have no entry in that table. */
+  description?: string;
   /** A dropdown menu item rather than a top-level button. Affects `tooltip` and
    *  `both` modes: menu items never show their label (the menu already does),
    *  only the shortcut-or-nothing. */
@@ -135,7 +139,13 @@ function applyOne(t: RibbonTooltipTarget): void {
     if (key) shortcut = formatKeyForDisplay(key);
   }
   const text = composeTitle(mode, kind, label, shortcut);
-  const content = composeContent(mode, kind, label, shortcut, meta?.description);
+  const content = composeContent(
+    mode,
+    kind,
+    label,
+    shortcut,
+    t.description ?? meta?.description,
+  );
 
   // Never set the native `title` — that's the flaky path the custom
   // renderer exists to avoid.
