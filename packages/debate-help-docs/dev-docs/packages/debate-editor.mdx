@@ -135,6 +135,19 @@ The Flashcards filter starts empty and suspended cards are shown, so the
 linked card is always in the list when the overlay opens; typing a filter that
 hides it is the user's choice.
 
+## Command chrome (Word-style ribbon)
+
+The product embed stacks two surfaces when `showToolbar` is on:
+
+1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
+   `RIBBON_GROUPS` command (including ones with no strip button).
+2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Speech /
+   View / Tools) above labeled Lucide icon groups in `#ribbon-strip`. Tab
+   panels stay in the DOM (`hidden` only) so engine `getElementById` wiring
+   is unchanged. Source: `overlay/react/ribbon-template.ts`,
+   `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
+   `overlay/editor/ribbon-shadcn.css`.
+
 ## Tests
 
 ```bash

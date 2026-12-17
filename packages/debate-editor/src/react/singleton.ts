@@ -157,6 +157,8 @@ async function boot(): Promise<void> {
   el.style.contain = 'layout paint';
   document.body.appendChild(el);
   container = el;
+  const { initRibbonTabs } = await import('../editor/ribbon-tabs.js');
+  initRibbonTabs(el);
 
   engineModule = await import('../editor/index.js');
   const { installRibbonTooltips } = await import('./RibbonTooltips.js');
