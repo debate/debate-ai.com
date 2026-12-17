@@ -1,5 +1,5 @@
 /**
- * @fileoverview Loads `packages/debate-rankings/data` rankings JSON into D1
+ * @fileoverview Loads `packages/rankings/debate-rankings/data` rankings JSON into D1
  * tables (NPDL, NDT, and the rest of the catalog).
  *
  * The JSON files stay the offline/sync source of truth (`bun run sync-npdl`,
@@ -21,17 +21,17 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { SideBiasDataset } from "../../packages/debate-rankings/src/side-bias";
-import type { CollegeParticipant } from "../../packages/debate-rankings/src/sync/college-participants";
-import type { CollegeResultsRecordsFile } from "../../packages/debate-rankings/src/sync/college-results-records";
-import { slimCollegeResultsRecords } from "../../packages/debate-rankings/src/sync/college-results-records";
-import type { NdtSchoolHistory } from "../../packages/debate-rankings/src/sync/ndt-school-history";
-import type { ParliRoundsSeason } from "../../packages/debate-rankings/src/sync/parli-tabroom-rounds";
+import type { SideBiasDataset } from "../../packages/rankings/debate-rankings/src/side-bias";
+import type { CollegeParticipant } from "../../packages/rankings/debate-rankings/src/sync/college-participants";
+import type { CollegeResultsRecordsFile } from "../../packages/rankings/debate-rankings/src/sync/college-results-records";
+import { slimCollegeResultsRecords } from "../../packages/rankings/debate-rankings/src/sync/college-results-records";
+import type { NdtSchoolHistory } from "../../packages/rankings/debate-rankings/src/sync/ndt-school-history";
+import type { ParliRoundsSeason } from "../../packages/rankings/debate-rankings/src/sync/parli-tabroom-rounds";
 import {
   slimSeasonSideWinRatesForSeed,
   type SeasonSideWinRatesFile,
-} from "../../packages/debate-rankings/src/sync/season-side-win-rates";
-import type { NpdlSeasonRankings } from "../../packages/debate-rankings/src/sync/sync-npdl-rankings";
+} from "../../packages/rankings/debate-rankings/src/sync/season-side-win-rates";
+import type { NpdlSeasonRankings } from "../../packages/rankings/debate-rankings/src/sync/sync-npdl-rankings";
 import {
   buildRankingsCatalogSeedStatements,
   RANKINGS_CATALOG_DDL,

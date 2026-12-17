@@ -22,7 +22,7 @@ test("rewrites architecture sibling links to .claude paths", () => {
 test("emits Cursor .mdc frontmatter with description and alwaysApply", () => {
   const text = frontmatter({
     description: "Example rule",
-    globs: "packages/debate-round/**",
+    globs: "packages/round/debate-round/**",
     alwaysApply: false,
   });
   assert.match(text, /description: Example rule/);
@@ -30,7 +30,7 @@ test("emits Cursor .mdc frontmatter with description and alwaysApply", () => {
   assert.match(text, /alwaysApply: false/);
   assert.deepEqual(parseMdcFrontmatter(text), {
     description: "Example rule",
-    globs: "packages/debate-round/**",
+    globs: "packages/round/debate-round/**",
     alwaysApply: "false",
   });
 });

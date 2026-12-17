@@ -1,0 +1,88 @@
+{
+  "name": "@debate-ai/research-evidence",
+  "version": "0.1.0",
+  "description": "Evidence card search UI and the community research-and-evidence layer — search interface, evidence/argument libraries, LLM card scoring, revision incentives, review queue and topic coverage",
+  "type": "module",
+  "author": "vtempest",
+  "license": "rights.institute/prosper",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/research/debate-search-evidence#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/research/debate-search-evidence"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "main": "./src/index.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "types": "./src/index.ts",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "upload:cards": "bun run src/cli/upload-parquet.ts",
+    "download-caselist": "bun run src/caselist/caselist-download-cli.ts",
+    "grab-caselist": "bun run src/caselist/caselist-grab-cli.ts",
+    "sync-caselist": "bun run src/caselist/caselist-sync-cli.ts",
+    "scrape-caselist-teams": "bun run src/caselist/caselist-teams-cli.ts",
+    "scrape-patreon": "bun run src/patreon/patreon-docx-cli.ts"
+  },
+  "dependencies": {
+    "@debate-ai/card-parser": "workspace:*",
+    "@debate-ai/comments": "workspace:*",
+    "@debate-ai/timer": "workspace:*",
+    "@libsql/client": "^0.18.0",
+    "@radix-ui/react-dropdown-menu": "2.2.4",
+    "@radix-ui/react-label": "2.1.20",
+    "@radix-ui/react-radio-group": "1.5.4",
+    "@radix-ui/react-select": "^2.4.4",
+    "@radix-ui/react-slot": "1.5.3",
+    "@radix-ui/react-tooltip": "^1.4.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "dompurify": "^3.5.1",
+    "fuse.js": "^7.5.0",
+    "grab-url": "^3.0.11",
+    "hyparquet": "^1.35.1",
+    "hyparquet-compressors": "^1.1.5",
+    "jszip": "^3.10.2",
+    "linkedom": "^0.18.15",
+    "lucide-react": "^1.92.0",
+    "marked": "^18.4.2",
+    "qwksearch-api-client": "^1.0.326",
+    "react-app-store-buttons": "^0.1.187",
+    "react-resizable-panels": "^4.27.3",
+    "research-agent-ui": "^0.1.382",
+    "tailwind-merge": "^3.7.3"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "next": ">=15"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "hyparquet-writer": "^0.18.9",
+    "next": "16.5.1",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "debate-cards-upload": "./src/cli/upload-parquet.ts"
+  }
+}

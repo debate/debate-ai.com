@@ -51,7 +51,7 @@ It has its **own CI**: `.github/workflows/native-wrapper-ci.yml` and
 - **A loopback server exists.** `src-tauri/src/desktop_bridge.rs` listens on
   `127.0.0.1:<desktopBridgePort>` so the site in a browser can open the mini
   window. It answers only the profile's own sites. The port is mirrored in
-  `packages/debate-videos/src/lib/mini-player-window.ts`; change both.
+  `packages/videos/debate-videos/src/lib/mini-player-window.ts`; change both.
 - **Find in page is an injected script plus a menu accelerator.** WebViews
   have no find bar, so `src-tauri/src/find_bar.rs` injects `find_bar.js` into
   every page of every window (splash, settings, any source, the mini player).
@@ -73,3 +73,7 @@ It has its **own CI**: `.github/workflows/native-wrapper-ci.yml` and
   `TAURI_SIGNING_PRIVATE_KEY`. Installs wait until no window is visible. The feed
   is the fixed `native-wrapper-updates` release, moved by
   `native-wrapper-updates.yml` on publish. See `docs/UPDATES.md`.
+- **Optional chrome-engine (Ardia).** Profile `chromeEngine.enabled` turns on a
+  macOS-only companion browser (`src/chrome_engine.rs`): separate process/window,
+  tiled beside Debate AI, controlled via Ardia's CLI/socket. Prefer a
+  user-installed Ardia; bundling is GPL-3.0. See `docs/CHROME_ENGINE.md`.

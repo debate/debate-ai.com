@@ -26,14 +26,14 @@ const SKIPPED_DIRS = new Set([
   "vendor",
 ]);
 // Optional local clones / submodules, the assembled editor src/, and vendored
-// CardMirror under packages/debate-editor/vendor are not ours to lint as
+// CardMirror under packages/research/debate-editor/vendor are not ours to lint as
 // workspace sources.
 const SKIPPED_PATHS = new Set([
-  "packages/debate-editor/src",
-  "packages/debate-editor/vendor",
-  "packages/debate-editor-cardmirror",
-  "packages/debate-tournaments-tabroom",
-  "packages/debate-rankings-sync-data",
+  "packages/research/debate-editor/src",
+  "packages/research/debate-editor/vendor",
+  "packages/research/debate-editor-cardmirror",
+  "packages/tournaments/debate-tournaments-tabroom",
+  "packages/rankings/debate-rankings-sync-data",
 ]);
 
 const FILE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"];
@@ -45,20 +45,40 @@ const ALIASED_IMPORTS = new Set(["apps/debate-native-wrapper|@debate-ai/webview"
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
-/** Every workspace under `packages/*` and `apps/*` that has a package.json (submodules without one are skipped). */
+/** Every workspace under `packages/<domain>/*` and `apps/*` that has a package.json (submodules without one are skipped). */
 export function listWorkspaces(repoRoot) {
   const workspaces = [];
-  for (const group of ["packages", "apps"]) {
-    const groupDir = join(repoRoot, group);
-    if (!existsSync(groupDir)) continue;
-    for (const entry of readdirSync(groupDir, { withFileTypes: true })) {
-      const dir = join(groupDir, entry.name);
+
+  const appsDir = join(repoRoot, "apps");
+  if (existsSync(appsDir)) {
+    for (const entry of readdirSync(appsDir, { withFileTypes: true })) {
+      const dir = join(appsDir, entry.name);
       const manifestPath = join(dir, "package.json");
       if (!entry.isDirectory() || !existsSync(manifestPath)) continue;
-      if (SKIPPED_PATHS.has(`${group}/${entry.name}`)) continue;
-      workspaces.push({ dir, rel: `${group}/${entry.name}`, manifest: readJson(manifestPath) });
+      const rel = `apps/${entry.name}`;
+      if (SKIPPED_PATHS.has(rel)) continue;
+      workspaces.push({ dir, rel, manifest: readJson(manifestPath) });
     }
   }
+
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    for (const domain of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (!domain.isDirectory()) continue;
+      const domainPath = join(packagesDir, domain.name);
+      // Domain folders are not packages themselves.
+      if (existsSync(join(domainPath, "package.json"))) continue;
+      for (const entry of readdirSync(domainPath, { withFileTypes: true })) {
+        const dir = join(domainPath, entry.name);
+        const manifestPath = join(dir, "package.json");
+        if (!entry.isDirectory() || !existsSync(manifestPath)) continue;
+        const rel = `packages/${domain.name}/${entry.name}`;
+        if (SKIPPED_PATHS.has(rel)) continue;
+        workspaces.push({ dir, rel, manifest: readJson(manifestPath) });
+      }
+    }
+  }
+
   return workspaces;
 }
 

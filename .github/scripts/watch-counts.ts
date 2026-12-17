@@ -3,7 +3,7 @@
  * @fileoverview Logs how many videos each user has watched.
  *
  * The watch history (`debateVideoWatchHistory`, kept per browser by
- * `packages/debate-videos`' `state/videoWatchHistory.ts`) syncs to the
+ * `packages/videos/debate-videos`' `state/videoWatchHistory.ts`) syncs to the
  * account as one `saved_tool_records` row per video — so the row count
  * per user *is* that user's watched-video count, and the record's own
  * `completed` flag says whether it was watched to the end.

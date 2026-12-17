@@ -261,7 +261,7 @@ let tableReady: Promise<void> | null = null
 
 /**
  * Creates `judge_ballot` once per isolate. A generated package migration
- * (`packages/debate-tournaments/migrations/0002_judge_ballots.sql`) may have
+ * (`packages/tournaments/debate-tournaments/migrations/0002_judge_ballots.sql`) may have
  * already, but a local libSQL database — or a checkout without that gitignored
  * folder — may never have run it.
  */

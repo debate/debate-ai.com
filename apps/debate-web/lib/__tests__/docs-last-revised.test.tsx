@@ -11,28 +11,28 @@ import { describe, expect, it } from 'vitest';
 import {
   gitLastModified,
   parseGitLog,
-} from '../../../../packages/debate-help-docs/lib/mdx/git-last-modified';
+} from '../../../../packages/platform/debate-help-docs/lib/mdx/git-last-modified';
 
-const docsPkg = resolve(__dirname, '../../../../packages/debate-help-docs');
+const docsPkg = resolve(__dirname, '../../../../packages/platform/debate-help-docs');
 
 describe('parseGitLog', () => {
   it('keeps the newest commit per file and resolves paths from the repo root', () => {
     const log = [
       'commit:2026-11-10T12:00:00+00:00',
       '',
-      'packages/debate-help-docs/content/docs/a.mdx',
+      'packages/platform/debate-help-docs/content/docs/a.mdx',
       '',
       'commit:2026-10-01T08:30:00-04:00',
       '',
-      'packages/debate-help-docs/content/docs/a.mdx',
-      'packages/debate-help-docs/content/docs/b.mdx',
+      'packages/platform/debate-help-docs/content/docs/a.mdx',
+      'packages/platform/debate-help-docs/content/docs/b.mdx',
       '',
     ].join('\n');
     const dates = parseGitLog(log, '/repo');
-    expect(dates.get('/repo/packages/debate-help-docs/content/docs/a.mdx')?.toISOString()).toBe(
+    expect(dates.get('/repo/packages/platform/debate-help-docs/content/docs/a.mdx')?.toISOString()).toBe(
       '2026-11-10T12:00:00.000Z',
     );
-    expect(dates.get('/repo/packages/debate-help-docs/content/docs/b.mdx')?.toISOString()).toBe(
+    expect(dates.get('/repo/packages/platform/debate-help-docs/content/docs/b.mdx')?.toISOString()).toBe(
       '2026-10-01T12:30:00.000Z',
     );
   });
@@ -108,7 +108,7 @@ describe('docs routes', () => {
   });
 
   it('blog posts show no "Last revised" line after the post', () => {
-    const route = readFileSync(resolve(docsPkg, '../../apps/debate-web/app/blog/[slug]/page.tsx'), 'utf8');
+    const route = readFileSync(resolve(docsPkg, '../../../apps/debate-web/app/blog/[slug]/page.tsx'), 'utf8');
     expect(route).not.toMatch(/LastRevised|Last revised/);
   });
 

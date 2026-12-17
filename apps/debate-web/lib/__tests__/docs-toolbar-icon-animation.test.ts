@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The docs toolbar's random icon animation
- * (`packages/debate-help-docs/lib/toolbar-icon-animation.ts`): hovering or
+ * (`packages/platform/debate-help-docs/lib/toolbar-icon-animation.ts`): hovering or
  * focusing a button plays the sidebar's animation on its icon, clicking it
  * plays one every time, and an open menu inside the item never does.
  *
@@ -17,7 +17,7 @@ vi.mock("@debate-ai/videos/sidebar-icon-hover", () => ({
 import {
   attachToolbarIconAnimation,
   toolbarIconFor,
-} from "../../../../packages/debate-help-docs/lib/toolbar-icon-animation"
+} from "../../../../packages/platform/debate-help-docs/lib/toolbar-icon-animation"
 
 let root: HTMLElement
 let detach: () => void

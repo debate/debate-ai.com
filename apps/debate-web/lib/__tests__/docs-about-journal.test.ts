@@ -33,13 +33,13 @@ import {
   referencesLabel,
   volumeLabel,
   wordsLabel,
-} from "../../../../packages/debate-help-docs/lib/journal/paper-counts"
-import { NAV } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
+} from "../../../../packages/platform/debate-help-docs/lib/journal/paper-counts"
+import { NAV } from "../../../../packages/platform/debate-help-docs/components/guides/journal-masthead"
 import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/platform/debate-help-docs/content/docs/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 const CFP_URL = "/journal/call-for-papers"
 const MOVED_IDS = [
@@ -389,7 +389,7 @@ describe("Volume 1 paper card badges", () => {
     }
     // Bodies live in journal-mdx. content/docs/journal holds frontmatter stubs so
     // the full MDX stays out of the Worker bundle.
-    const paper = join(REPO_ROOT, "packages/debate-help-docs/journal-mdx/collective-consciousness")
+    const paper = join(REPO_ROOT, "packages/platform/debate-help-docs/journal-mdx/collective-consciousness")
     expect(readFileSync(join(paper, "index.mdx"), "utf8")).toMatch(/^\*\*Debate AI Institute, /m)
     expect(readFileSync(join(paper, "conclusion.mdx"), "utf8")).not.toContain("Gulakov")
   })
@@ -410,7 +410,7 @@ describe("Volume 1 paper card badges", () => {
   })
 
   it("styles the pills with theme tokens, so they show in light and dark mode", () => {
-    const css = readFileSync(join(REPO_ROOT, "packages/debate-help-docs/styles/docs.css"), "utf8")
+    const css = readFileSync(join(REPO_ROOT, "packages/platform/debate-help-docs/styles/docs.css"), "utf8")
     const pill = css.slice(css.indexOf(".journal-badge {"), css.indexOf("}", css.indexOf(".journal-badge {")))
     expect(pill).toContain("border-radius: 9999px")
     expect(pill).toContain("var(--color-fd-secondary)")

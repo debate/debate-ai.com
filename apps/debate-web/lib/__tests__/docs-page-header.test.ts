@@ -8,13 +8,13 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DocsPageHeader } from '../../../../packages/debate-help-docs/components/fumadocs/layout/docs-page-header';
+import { DocsPageHeader } from '../../../../packages/platform/debate-help-docs/components/fumadocs/layout/docs-page-header';
 
 /** `<PageNavigationMenu breadcrumbs={breadcrumbs} outline={toc} …/>`, on one line or several. */
 const NAVIGATION_MENU = /<PageNavigationMenu\s+breadcrumbs=\{breadcrumbs\}\s+outline=\{toc\}[\s\S]*?\/>/;
 
 const route = readFileSync(
-  resolve(__dirname, '../../../../packages/debate-help-docs/routes/docs-page.tsx'),
+  resolve(__dirname, '../../../../packages/platform/debate-help-docs/routes/docs-page.tsx'),
   'utf8',
 );
 
@@ -37,7 +37,7 @@ describe('docs page route', () => {
 describe('dev docs page route', () => {
   it('shows the Navigation button too', () => {
     const dev = readFileSync(
-      resolve(__dirname, '../../../../packages/debate-help-docs/routes/dev-docs-page.tsx'),
+      resolve(__dirname, '../../../../packages/platform/debate-help-docs/routes/dev-docs-page.tsx'),
       'utf8',
     );
     expect(dev).toMatch(NAVIGATION_MENU);

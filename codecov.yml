@@ -46,10 +46,10 @@ component_management:
   individual_components:
     - component_id: debate-api-client
       paths:
-        - packages/debate-api-client/src/**
+        - packages/platform/debate-api-client/src/**
     - component_id: debate-card-parser
       paths:
-        - packages/debate-card-parser/src/**
+        - packages/research/debate-card-parser/src/**
       statuses:
         - type: project
           target: 90%
@@ -57,24 +57,24 @@ component_management:
           informational: true
     - component_id: debate-comments
       paths:
-        - packages/debate-comments/src/**
+        - packages/research/debate-comments/src/**
     - component_id: debate-contributor-progress
       paths:
-        - packages/debate-contributor-progress/src/**
+        - packages/community/debate-contributor-progress/src/**
     # Full assembled `src/` still uploads into project totals (vitest include).
     # The 80% informational target is scoped to the high-value engine Debate AI
     # actually exercises — upstream UI chrome (~48k lines of settings/ribbon
     # shells) stays in the upload but is not the 80% gate.
     - component_id: debate-editor
       paths:
-        - packages/debate-editor/src/schema/**
-        - packages/debate-editor/src/import/**
-        - packages/debate-editor/src/export/**
-        - packages/debate-editor/src/ooxml/**
-        - packages/debate-editor/src/native/**
-        - packages/debate-editor/src/react/**
-        - packages/debate-editor/src/ui/**
-        - packages/debate-editor/src/*.ts
+        - packages/research/debate-editor/src/schema/**
+        - packages/research/debate-editor/src/import/**
+        - packages/research/debate-editor/src/export/**
+        - packages/research/debate-editor/src/ooxml/**
+        - packages/research/debate-editor/src/native/**
+        - packages/research/debate-editor/src/react/**
+        - packages/research/debate-editor/src/ui/**
+        - packages/research/debate-editor/src/*.ts
       statuses:
         - type: project
           target: 80%
@@ -82,7 +82,7 @@ component_management:
           informational: true
     - component_id: debate-file-market
       paths:
-        - packages/debate-file-market/src/**
+        - packages/community/debate-file-market/src/**
       statuses:
         - type: project
           target: 90%
@@ -90,13 +90,13 @@ component_management:
           informational: true
     - component_id: debate-flow
       paths:
-        - packages/debate-flow/src/**
+        - packages/round/debate-flow/src/**
     - component_id: debate-practice-drills
       paths:
-        - packages/debate-practice-drills/src/**
+        - packages/practice/debate-practice-drills/src/**
     - component_id: debate-predictions
       paths:
-        - packages/debate-predictions/src/**
+        - packages/tournaments/debate-predictions/src/**
       statuses:
         - type: project
           target: 90%
@@ -104,7 +104,7 @@ component_management:
           informational: true
     - component_id: debate-qwksearch
       paths:
-        - packages/debate-qwksearch/src/**
+        - packages/research/debate-qwksearch/src/**
       statuses:
         - type: project
           target: 90%
@@ -112,13 +112,13 @@ component_management:
           informational: true
     - component_id: debate-rankings
       paths:
-        - packages/debate-rankings/src/**
+        - packages/rankings/debate-rankings/src/**
     - component_id: debate-round-practice-ai
       paths:
-        - packages/debate-round-practice-ai/src/**
+        - packages/practice/debate-round-practice-ai/src/**
     - component_id: debate-reading-mode
       paths:
-        - packages/debate-reading-mode/src/**
+        - packages/research/debate-reading-mode/src/**
       statuses:
         - type: project
           target: 90%
@@ -126,25 +126,25 @@ component_management:
           informational: true
     - component_id: debate-reason-docs
       paths:
-        - packages/debate-reason-docs/src/**
+        - packages/research/debate-reason-docs/src/**
     - component_id: debate-round
       paths:
-        - packages/debate-round/src/**
+        - packages/round/debate-round/src/**
     - component_id: debate-search-evidence
       paths:
-        - packages/debate-search-evidence/src/**
+        - packages/research/debate-search-evidence/src/**
     - component_id: debate-speech-writer
       paths:
-        - packages/debate-speech-writer/src/**
+        - packages/research/debate-speech-writer/src/**
     - component_id: debate-team-collaboration
       paths:
-        - packages/debate-team-collaboration/src/**
+        - packages/community/debate-team-collaboration/src/**
     - component_id: debate-timer
       paths:
-        - packages/debate-timer/src/**
+        - packages/round/debate-timer/src/**
     - component_id: debate-tabroom
       paths:
-        - packages/debate-tabroom/src/**
+        - packages/tournaments/debate-tabroom/src/**
       statuses:
         - type: project
           target: 80%
@@ -152,7 +152,7 @@ component_management:
           informational: true
     - component_id: debate-tournaments
       paths:
-        - packages/debate-tournaments/src/**
+        - packages/tournaments/debate-tournaments/src/**
       statuses:
         - type: project
           target: 80%
@@ -160,13 +160,13 @@ component_management:
           informational: true
     - component_id: debate-videos
       paths:
-        - packages/debate-videos/src/**
+        - packages/videos/debate-videos/src/**
     - component_id: debate-webview-admin
       paths:
-        - packages/debate-webview-admin/src/**
+        - packages/platform/debate-webview-admin/src/**
     - component_id: debate-webview
       paths:
-        - packages/debate-webview/src/**
+        - packages/platform/debate-webview/src/**
     # The apps. The native wrapper reports twice: its JavaScript (the profile
     # mapping and the offline host page) with everything else from Tests, and
     # its Rust from native-wrapper-ci.yml under the carried-forward
@@ -200,7 +200,7 @@ flag_management:
 
 # debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom `src/`
 # are committed and measured directly (see apps/debate-web/vitest.config.ts).
-# CardMirror upstream lives under packages/debate-editor/vendor/cardmirror and
+# CardMirror upstream lives under packages/research/debate-editor/vendor/cardmirror and
 # is assemble input only — not a separate Codecov component.
 
 comment:
@@ -215,13 +215,13 @@ ignore:
   - "apps/debate-web/lib/stubs/**"
   # Written by scripts/configure.mjs from the profile; its source is covered.
   - "apps/debate-native-wrapper/src-tauri/src/generated_scheme.rs"
-  - "packages/debate-rankings/data/**"
+  - "packages/rankings/debate-rankings/data/**"
   # Image assets plus one generated re-export index each; nothing to test. Its
   # editor/ folder was also where Codecov suffix-matched the vendored
   # debate-editor/src/editor/** paths (~6k lines at 15%), so ignoring it keeps
   # a stray mapping from ever showing up as an untested component again.
-  - "packages/debate-icons/**"
+  - "packages/rankings/debate-icons/**"
   # Vendored CardMirror upstream (assemble input); coverage is on assembled
-  # packages/debate-editor/src/** only.
-  - "packages/debate-editor/vendor/**"
+  # packages/research/debate-editor/src/** only.
+  - "packages/research/debate-editor/vendor/**"
   - "**/node_modules/**"

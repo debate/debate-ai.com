@@ -27,7 +27,7 @@
 use serde::Serialize;
 
 /// What the site's "About system" panel renders. Field names are camelCase on
-/// the wire; see `packages/debate-flow/src/lib/system/types.ts` for the
+/// the wire; see `packages/round/debate-flow/src/lib/system/types.ts` for the
 /// TypeScript mirror of this struct.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

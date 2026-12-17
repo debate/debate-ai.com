@@ -8,7 +8,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 import { TABROOM_API } from "@debate-ai/videos-admin/src/lib/hs-results";
-import shirley from "../../../../../packages/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
+import shirley from "../../../../../packages/videos/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import { videos } from "@/lib/database/schema";

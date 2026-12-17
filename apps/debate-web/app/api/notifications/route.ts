@@ -12,7 +12,7 @@ import { hiddenNoticeTypes } from "@/lib/emails/notification-settings"
  * round-invite-specific shape so a future notification source can reuse it.
  * Powers the dock Settings menu's "Notifications" entry/unread badge and
  * `AccountNotificationsPanel` at `/notifications`
- * (`packages/debate-round/src/state/useAccountNotifications.ts` polls this
+ * (`packages/round/debate-round/src/state/useAccountNotifications.ts` polls this
  * route and the app layer toasts newly-arrived ones). Account data, so both
  * handlers require a session and return 401 without one — same shape as
  * `/api/settings`.

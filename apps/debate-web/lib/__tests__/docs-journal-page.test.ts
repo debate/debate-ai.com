@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the Journal of Argument Intelligence landing page
- * (`packages/debate-help-docs/content/docs/journal/index.mdx`): the journal's
+ * (`packages/platform/debate-help-docs/content/docs/journal/index.mdx`): the journal's
  * masthead name and "Research Journal" subtitle, the Learning sidebar/nav
  * folder title (`AI Journal`), retired names staying out of the landing
  * page and masthead, and the Site format section with its citation rules (on
@@ -12,10 +12,10 @@ import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { JOURNAL } from "../../../../packages/debate-help-docs/components/guides/journal-masthead"
+import { JOURNAL } from "../../../../packages/platform/debate-help-docs/components/guides/journal-masthead"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const JOURNAL_DIR = join(REPO_ROOT, "packages/debate-help-docs/content/docs/journal")
+const JOURNAL_DIR = join(REPO_ROOT, "packages/platform/debate-help-docs/content/docs/journal")
 const read = (name: string) => readFileSync(join(JOURNAL_DIR, name), "utf8")
 
 const MASTHEAD_NAME = "Journal of Argument Intelligence"
@@ -34,7 +34,7 @@ describe("journal name", () => {
 
   it("no longer uses the nav/old short names on the landing page or masthead", () => {
     const mastheadSource = readFileSync(
-      join(REPO_ROOT, "packages/debate-help-docs/components/guides/journal-masthead.tsx"),
+      join(REPO_ROOT, "packages/platform/debate-help-docs/components/guides/journal-masthead.tsx"),
       "utf8",
     )
     for (const text of [read("index.mdx"), mastheadSource]) {
@@ -55,7 +55,7 @@ describe("Site format section", () => {
   it("exists, and the masthead links to it", () => {
     expect(start).toBeGreaterThan(-1)
     const masthead = readFileSync(
-      join(REPO_ROOT, "packages/debate-help-docs/components/guides/journal-masthead.tsx"),
+      join(REPO_ROOT, "packages/platform/debate-help-docs/components/guides/journal-masthead.tsx"),
       "utf8",
     )
     expect(masthead).toContain('href: "/journal/call-for-papers#site-format"')

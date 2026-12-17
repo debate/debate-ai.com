@@ -1,5 +1,5 @@
 /**
- * @fileoverview Covers `packages/debate-videos-admin/migrations/`, the migrations
+ * @fileoverview Covers `packages/videos/debate-videos-admin/migrations/`, the migrations
  * that keep the tracked channel list in the `youtube_channels` SQL table:
  *
  * 1. Its `CREATE` statements match what `schema.ts` declares for the table.
@@ -18,7 +18,7 @@ import { freshSchemaClient, schemaStatements } from "@/lib/database/__tests__/sc
 import { makeIdempotent, splitStatements } from "@/lib/database/migration-sql";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
-const MIGRATIONS_DIR = join(REPO_ROOT, "packages/debate-videos-admin/migrations");
+const MIGRATIONS_DIR = join(REPO_ROOT, "packages/videos/debate-videos-admin/migrations");
 // Every file, in the order `.github/scripts/migrate-d1.ts` applies them.
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
 const hasMigrations = existsSync(MIGRATIONS_DIR);

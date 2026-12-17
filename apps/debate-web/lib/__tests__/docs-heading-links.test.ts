@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const CONTENT = join(REPO_ROOT, "packages/debate-help-docs/content")
+const CONTENT = join(REPO_ROOT, "packages/platform/debate-help-docs/content")
 
 const mdxFiles = readdirSync(CONTENT, { recursive: true, encoding: "utf8" })
   .filter((file) => /\.mdx?$/.test(file))

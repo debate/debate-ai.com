@@ -1,5 +1,5 @@
 /**
- * The Tabroom tables (`packages/debate-tournaments/migrations`, generated and
+ * The Tabroom tables (`packages/tournaments/debate-tournaments/migrations`, generated and
  * gitignored) and the prediction-market tables live in the same D1 database as
  * the app's own schema (`debate_db`). Every migration statement is
  * `CREATE … IF NOT EXISTS`, so a name clash would not fail the deploy: the
@@ -20,14 +20,14 @@ import { applySchema, schemaStatements } from "../../database/__tests__/schema-s
 const REPO_ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../..");
 // Tabroom and prediction-market package migrations are gitignored, so these
 // assertions stay conditional on a local generate / leftover checkout.
-const migrationPath = (pkg: string, file: string) => join(REPO_ROOT, "packages", pkg, "migrations", file);
-const hasTabroomMigration = existsSync(migrationPath("debate-tournaments", "0001_tabroom_schema.sql"));
-const hasPredictionsMigration = existsSync(migrationPath("debate-predictions", "0001_prediction_markets.sql"));
-const packageMigration = (pkg: string, file: string) =>
-  splitStatements(readFileSync(migrationPath(pkg, file), "utf8"));
+const migrationPath = (rel: string, file: string) => join(REPO_ROOT, "packages", rel, "migrations", file);
+const hasTabroomMigration = existsSync(migrationPath("tournaments/debate-tournaments", "0001_tabroom_schema.sql"));
+const hasPredictionsMigration = existsSync(migrationPath("tournaments/debate-predictions", "0001_prediction_markets.sql"));
+const packageMigration = (rel: string, file: string) =>
+  splitStatements(readFileSync(migrationPath(rel, file), "utf8"));
 
-const tabroom = () => packageMigration("debate-tournaments", "0001_tabroom_schema.sql");
-const predictions = () => packageMigration("debate-predictions", "0001_prediction_markets.sql");
+const tabroom = () => packageMigration("tournaments/debate-tournaments", "0001_tabroom_schema.sql");
+const predictions = () => packageMigration("tournaments/debate-predictions", "0001_prediction_markets.sql");
 
 /** The table and index names a list of statements creates. */
 function createdNames(statements: string[]): { tables: Set<string>; indexes: Set<string> } {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Docs zoom helpers and the legacy Zoom level button
- * (`packages/debate-help-docs/components/guides/zoom-button.tsx` and
+ * (`packages/platform/debate-help-docs/components/guides/zoom-button.tsx` and
  * `lib/docs-zoom.ts`): click / Ctrl-click / Shift-click, the Ctrl/Cmd +, -, 0
  * shortcuts, limits, persistence and the tooltip. The live UI lives in the
  * Appearance menu; this button remains for the same behaviour under test.
@@ -9,7 +9,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { DocsZoomButton } from "../../../../packages/debate-help-docs/components/guides/zoom-button"
+import { DocsZoomButton } from "../../../../packages/platform/debate-help-docs/components/guides/zoom-button"
 import {
   DOCS_ZOOM_INIT_SCRIPT,
   ZOOM_STORAGE_KEY,
@@ -18,7 +18,7 @@ import {
   normalizeZoom,
   zoomIn,
   zoomOut,
-} from "../../../../packages/debate-help-docs/lib/docs-zoom"
+} from "../../../../packages/platform/debate-help-docs/lib/docs-zoom"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

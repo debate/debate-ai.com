@@ -1,7 +1,7 @@
 /**
  * @fileoverview Synergy Slayer MDX snapshot used to populate D1 when the table
  * is empty (first deploy / admin "Seed" button). Generated from
- * `packages/debate-help-docs/journal-mdx/` (not from `content/docs` — those
+ * `packages/platform/debate-help-docs/journal-mdx/` (not from `content/docs` — those
  * stubs stay out of the Worker bundle).
  *
  * Production reads the ~1.5 MB JSON through the ASSETS binding
@@ -60,7 +60,7 @@ async function loadSeedPages(): Promise<SynergySlayerMdxInput[]> {
   const rows = await (
     import.meta.env.PROD
       ? fetchSeedAsset()
-      : import("../../../../packages/debate-help-docs/journal-mdx/seed.json").then(
+      : import("../../../../packages/platform/debate-help-docs/journal-mdx/seed.json").then(
           (module) => (module.default ?? module) as SynergySlayerMdxInput[],
         )
   );

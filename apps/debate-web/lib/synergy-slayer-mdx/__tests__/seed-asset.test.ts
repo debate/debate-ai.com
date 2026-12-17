@@ -2,7 +2,7 @@
  * @fileoverview Production builds load the Synergy Slayer seed JSON from
  * ASSETS (`/_data/synergy-slayer-mdx-seed.json`) so the ~1.5 MiB file is not a
  * Worker module under Cloudflare's upload cap. The snapshot lives under
- * `packages/debate-help-docs/journal-mdx/seed.json`, not in the app tree.
+ * `packages/platform/debate-help-docs/journal-mdx/seed.json`, not in the app tree.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,7 +13,7 @@ const seedData = JSON.parse(
   readFileSync(
     join(
       dirname(fileURLToPath(import.meta.url)),
-      "../../../../../packages/debate-help-docs/journal-mdx/seed.json",
+      "../../../../../packages/platform/debate-help-docs/journal-mdx/seed.json",
     ),
     "utf8",
   ),

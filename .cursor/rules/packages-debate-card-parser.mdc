@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-card-parser (boundaries, rules, dependents)
-globs: packages/debate-card-parser/**
+globs: packages/research/debate-card-parser/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-card-parser/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

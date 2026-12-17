@@ -1,4 +1,4 @@
-# CLAUDE.md — `debate-research-evidence` (`packages/debate-search-evidence`)
+# CLAUDE.md — `debate-research-evidence` (`packages/research/debate-search-evidence`)
 
 **Package name:** `debate-research-evidence` — filter on that, not the
 directory. Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`. One of the two
@@ -39,7 +39,7 @@ shared library's shape reaches both. Check them before renaming anything.
   `baseUrl` — the api-client otherwise resolves against debate-ai.com) and
   renders it with research-agent-ui's `ArticleContent`. That import is lazy
   and must keep setting the `NEXT_PUBLIC_BASE_URL` global first (see
-  `packages/debate-qwksearch/src/components/base-url.ts`); dropping it breaks
+  `packages/research/debate-qwksearch/src/components/base-url.ts`); dropping it breaks
   /doc, not this screen. `ArticleContent` does not
   sanitize the extracted `cite`, so the panel does.
 

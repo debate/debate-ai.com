@@ -1,21 +1,21 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 // Note: debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom
 // `src/` are included via measuredPackageSources (coverage.include). CardMirror
-// upstream under packages/debate-editor/vendor/cardmirror is assemble input only.
+// upstream under packages/research/debate-editor/vendor/cardmirror is assemble input only.
 
 /**
  * Monorepo-wide Vitest config, kept here alongside the web app rather than at
  * the repo root so the root stays free of tool configs.
  *
- * Every workspace package under `packages/*` is registered as a project, and
- * so are the three apps with tests (this web app, the browser extension and
- * the native wrapper), so
- * a single `bun run test` (at the root or in this folder) runs every suite,
- * and a single `bun run coverage` produces one merged `coverage/lcov.info`
- * covering both `packages/` and `apps/` for Codecov to ingest.
+ * Every workspace package under `packages/<domain>/*` is registered as a
+ * project, and so are the three apps with tests (this web app, the browser
+ * extension and the native wrapper), so a single `bun run test` (at the root
+ * or in this folder) runs every suite, and a single `bun run coverage`
+ * produces one merged `coverage/lcov.info` covering both `packages/` and
+ * `apps/` for Codecov to ingest.
  *
  * `root` is pinned to the repo root so the globs below resolve the same way no
  * matter which directory Vitest is invoked from.
@@ -26,31 +26,47 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
  * Every package's `src/`, except git submodules / optional local clones of full
  * upstream apps (their own toolchains). debate-editor commits its assembled
  * `src/` (vendored CardMirror + patch + overlay); Tabroom lives in
- * `packages/debate-tabroom/src/`.
+ * `packages/tournaments/debate-tabroom/src/`.
  */
 const EXCLUDED_PACKAGE_DIRS = new Set([
   "debate-rankings-sync-data",
   "debate-editor-cardmirror",
   "debate-tournaments-tabroom",
 ]);
-const measuredPackageSources = readdirSync(path.join(repoRoot, "packages"), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && !EXCLUDED_PACKAGE_DIRS.has(entry.name))
-  .map((entry) => `packages/${entry.name}/src/**/*.{ts,tsx}`);
+
+/** `domain/pkg` paths under `packages/` that are real workspace packages. */
+function listNestedPackageRels() {
+  const packagesRoot = path.join(repoRoot, "packages");
+  const rels = [];
+  for (const domain of readdirSync(packagesRoot, { withFileTypes: true })) {
+    if (!domain.isDirectory()) continue;
+    const domainPath = path.join(packagesRoot, domain.name);
+    // Domain folders have no package.json; leftover flat packages would.
+    if (existsSync(path.join(domainPath, "package.json"))) continue;
+    for (const pkg of readdirSync(domainPath, { withFileTypes: true })) {
+      if (!pkg.isDirectory() || EXCLUDED_PACKAGE_DIRS.has(pkg.name)) continue;
+      rels.push(`${domain.name}/${pkg.name}`);
+    }
+  }
+  return rels;
+}
+
+const measuredPackageSources = listNestedPackageRels().map(
+  (rel) => `packages/${rel}/src/**/*.{ts,tsx}`,
+);
 
 export default defineConfig({
   root: repoRoot,
   test: {
-    // Exclude packages/README.md, which "packages/*" would otherwise match
-    // as a (non-directory, non-config) project entry. debate-help-docs is a
+    // Nested domain layout: packages/<domain>/<pkg>. debate-help-docs is a
     // Fumadocs/Next.js site, but its few component tests (test/) run as a
     // project like any package's.
     projects: [
-      "packages/*",
-      "!packages/README.md",
+      "packages/*/*",
       // Git submodules / optional upstream sync clones (own toolchains; not ours to test).
-      "!packages/debate-rankings-sync-data",
-      "!packages/debate-editor-cardmirror",
-      "!packages/debate-tournaments-tabroom",
+      "!packages/rankings/debate-rankings-sync-data",
+      "!packages/research/debate-editor-cardmirror",
+      "!packages/tournaments/debate-tournaments-tabroom",
       // The browser extension carries its own config (jsdom, its own `@`
       // alias), so it's registered by path and runs under that config.
       "apps/debate-browser-ext",
@@ -88,7 +104,7 @@ export default defineConfig({
       include: [
         ...measuredPackageSources,
         // debate-tabroom ships .js helpers alongside .ts; include them too.
-        "packages/debate-tabroom/src/**/*.js",
+        "packages/tournaments/debate-tabroom/src/**/*.js",
         // The web app's routes, server libraries and Worker entry.
         "apps/debate-web/{app,lib,worker}/**/*.{ts,tsx}",
         // The browser extension's source, entrypoints and UI.
@@ -106,13 +122,13 @@ export default defineConfig({
         // Build-time stand-ins for modules the Worker can't load.
         "apps/debate-web/lib/stubs/**",
         // Data assets and generated JSON carry no logic to cover.
-        "packages/debate-rankings/data/**",
+        "packages/rankings/debate-rankings/data/**",
         // Editor font binaries / license text under src (not executable).
-        "packages/debate-editor/src/editor/fonts/**",
+        "packages/research/debate-editor/src/editor/fonts/**",
         // Editor CLI/MCP entrypoints — not imported by the Debate AI embed.
-        "packages/debate-editor/src/tools/**",
+        "packages/research/debate-editor/src/tools/**",
         // Vendored CardMirror upstream (assemble input only).
-        "packages/debate-editor/vendor/**",
+        "packages/research/debate-editor/vendor/**",
       ],
     },
   },

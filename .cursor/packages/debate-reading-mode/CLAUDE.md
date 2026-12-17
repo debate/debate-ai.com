@@ -2,7 +2,7 @@
 
 The parts of the browser extension's reading mode that don't depend on where
 they run, shared by `apps/debate-browser-ext` (the article panel) and
-`packages/debate-help-docs` (Synergy Slayer "Questions" and Reading
+`packages/platform/debate-help-docs` (Synergy Slayer "Questions" and Reading
 mode). Plain TypeScript and DOM; no React, no styling, no dependencies.
 
 - `src/highlights.ts` — `<mark class="reader-highlight">` passages: wrap a

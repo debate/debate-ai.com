@@ -25,7 +25,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildAuthorsDataset } from "../../packages/debate-help-docs/lib/authors/collect-authors";
+import { buildAuthorsDataset } from "../../packages/platform/debate-help-docs/lib/authors/collect-authors";
 import { AUTHORS_DDL } from "../../apps/debate-web/lib/authors/authors-ddl";
 import { buildAuthorSeedStatements } from "../../apps/debate-web/lib/authors/seed-sql";
 

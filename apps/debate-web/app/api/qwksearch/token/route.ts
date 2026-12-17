@@ -13,7 +13,7 @@ const noStore = { "Cache-Control": "no-store" }
 
 /**
  * POST — finishes "Sign in with QwkSearch" for the browser extension
- * (packages/debate-qwksearch/src/lib/connect.ts, EXTENSION_CALLBACK_PATH).
+ * (packages/research/debate-qwksearch/src/lib/connect.ts, EXTENSION_CALLBACK_PATH).
  *
  * The extension can't take part in the cookie-based flow behind
  * /api/qwksearch/connect: its requests here carry a bearer token rather than

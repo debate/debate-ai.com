@@ -450,32 +450,32 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const ROOT_ASSETS: Record<string, string> = {
-  "logo.png": path.resolve(appDir, "../../packages/debate-icons/brand/logo.png"),
+  "logo.png": path.resolve(appDir, "../../packages/rankings/debate-icons/brand/logo.png"),
   "debate-openapi.yml": path.resolve(
     appDir,
-    "../../packages/debate-api-client/debate-openapi.yml",
+    "../../packages/platform/debate-api-client/debate-openapi.yml",
   ),
   // Read by the Worker through the ASSETS binding (lib/authors/author-repository.ts)
   // instead of being compiled into a 2.2 MiB Worker module.
   "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
   // Synergy Slayer journal seed (~1.5 MiB). Source lives under
-  // packages/debate-help-docs/journal-mdx/ (outside the Vite/RSC graph); the
+  // packages/platform/debate-help-docs/journal-mdx/ (outside the Vite/RSC graph); the
   // Worker reads it through ASSETS when D1 is empty — never as a module.
   "_data/synergy-slayer-mdx-seed.json": path.resolve(
     appDir,
-    "../../packages/debate-help-docs/journal-mdx/seed.json",
+    "../../packages/platform/debate-help-docs/journal-mdx/seed.json",
   ),
   // NDT school history (~360 KB). Empty D1 auto-seeds via ASSETS on first
   // `/api/rankings/ndt-history` (lib/rankings/ndt-school-history-seed.ts).
   "_data/ndt-school-history.json": path.resolve(
     appDir,
-    "../../packages/debate-rankings/data/ndt-school-history.json",
+    "../../packages/rankings/debate-rankings/data/ndt-school-history.json",
   ),
   // Tournament heatmap gazetteer (~532 KiB). Fetched by the client
   // (city-coordinates.ts); never compiled into a Worker module.
   "_data/us-cities-by-state.json": path.resolve(
     appDir,
-    "../../packages/debate-tournaments/src/ui/heatmap/us-cities-by-state.json",
+    "../../packages/tournaments/debate-tournaments/src/ui/heatmap/us-cities-by-state.json",
   ),
 };
 
@@ -772,7 +772,7 @@ export default defineConfig({
     serverDropsShikiLangChunks(),
     serverStubsBrowserOnlyPackages(),
     brandAssetsToR2(),
-    // Compiles packages/debate-help-docs/content into the modules the /docs
+    // Compiles packages/platform/debate-help-docs/content into the modules the /docs
     // routes (app/docs) render.
     helpDocsMdx(),
     // Scans packages/* at build time into the /docs/dev/packages code graphs.
@@ -805,7 +805,7 @@ export default defineConfig({
       // resolution error.
       "@cardcutter/browser": path.resolve(
         appDir,
-        "../../packages/debate-editor/src/editor/card-cutter-stub.ts",
+        "../../packages/research/debate-editor/src/editor/card-cutter-stub.ts",
       ),
     },
     dedupe: [

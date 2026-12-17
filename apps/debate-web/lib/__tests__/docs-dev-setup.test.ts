@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const SETUP = join(REPO_ROOT, "packages/debate-help-docs/dev-docs/setup")
-const DATABASE = join(REPO_ROOT, "packages/debate-help-docs/dev-docs/database")
+const SETUP = join(REPO_ROOT, "packages/platform/debate-help-docs/dev-docs/setup")
+const DATABASE = join(REPO_ROOT, "packages/platform/debate-help-docs/dev-docs/database")
 
 describe("dev-docs setup (minimized)", () => {
   it("keeps only Deploy and Environment variables as setup pages", () => {

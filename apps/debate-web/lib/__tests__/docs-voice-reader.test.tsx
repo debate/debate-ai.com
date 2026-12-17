@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Synergy Slayer Voice reader's follow-along features
- * (`packages/debate-help-docs/components/guides/voice-read-button.tsx`): the
+ * (`packages/platform/debate-help-docs/components/guides/voice-read-button.tsx`): the
  * ball under the active word, click-to-restart at a sentence, play/pause and
  * the menu with every part's voice and speed.
  *
@@ -16,10 +16,10 @@ import {
   locateWord,
   sentenceStart,
   wordAtCharacter,
-} from "../../../../packages/debate-help-docs/components/guides/voice-read-words"
-import { PauseControl } from "../../../../packages/debate-help-docs/components/guides/voice-read-pause"
-import { blockFromWord, collectVoiceBlocks } from "../../../../packages/debate-help-docs/components/guides/voice-read-text"
-import { voicePieces } from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
+} from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-words"
+import { PauseControl } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-pause"
+import { blockFromWord, collectVoiceBlocks } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-text"
+import { voicePieces } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-button"
 import { speechChunks } from "@debate-ai/editor/kokoro"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -192,7 +192,7 @@ describe("the Voice menu and reading", () => {
     page.innerHTML = '<p id="a">First one here. Second one there.</p><p id="b">Another paragraph.</p>'
     toolbar = document.createElement("div")
     document.body.append(toolbar, page)
-    const mod = await import("../../../../packages/debate-help-docs/components/guides/voice-read-button")
+    const mod = await import("../../../../packages/platform/debate-help-docs/components/guides/voice-read-button")
     app = createRoot(toolbar)
     await act(async () => app.render(<mod.VoiceReadButton />))
   })
@@ -283,7 +283,7 @@ describe("the Voice menu and reading", () => {
   })
 
   it("shows the injected grab.js spinner on the active word and removes it on stop", async () => {
-    const mod = await import("../../../../packages/debate-help-docs/components/guides/voice-read-button")
+    const mod = await import("../../../../packages/platform/debate-help-docs/components/guides/voice-read-button")
     const pick = vi.fn(() => "bars" as const)
     await act(async () => app.render(<mod.VoiceReadButton pickSpinner={pick} />))
     await press(trigger())
@@ -303,7 +303,7 @@ describe("the Voice menu and reading", () => {
   })
 
   it("picks a spinner again for each new reading but keeps it when a click restarts one", async () => {
-    const mod = await import("../../../../packages/debate-help-docs/components/guides/voice-read-button")
+    const mod = await import("../../../../packages/platform/debate-help-docs/components/guides/voice-read-button")
     const variants = ["ring", "infinite"] as const
     const pick = vi.fn(() => variants[pick.mock.calls.length - 1]!)
     await act(async () => app.render(<mod.VoiceReadButton pickSpinner={pick} />))

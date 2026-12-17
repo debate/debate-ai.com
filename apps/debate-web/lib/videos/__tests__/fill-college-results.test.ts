@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 // The package's own fixture: real responses for the 2026 Shirley.
-import shirley from "../../../../../packages/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
+import shirley from "../../../../../packages/videos/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { videos } from "../../database/schema";

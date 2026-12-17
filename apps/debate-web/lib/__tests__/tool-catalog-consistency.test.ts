@@ -45,7 +45,7 @@ import { describe, expect, it } from "vitest"
 
 import { ALL_TOOLS } from "@debate-ai/webview/routes/tools/tool-groups"
 import { APP_FEATURES } from "@debate-ai/webview/lib/feature-catalog"
-import { WORKSPACE_LINKS } from "../../../../packages/debate-editor/src/editor/workspace-links"
+import { WORKSPACE_LINKS } from "../../../../packages/research/debate-editor/src/editor/workspace-links"
 
 /**
  * `/tools` entries that intentionally have no `/practice/features` counterpart —

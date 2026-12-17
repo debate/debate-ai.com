@@ -34,7 +34,7 @@ import {
 } from "@debate-ai/rankings/src/sync/season-side-win-rates";
 import { D1_STATEMENT_LIMIT_BYTES } from "../rankings-seed-sql";
 
-const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../../../packages/debate-rankings/data");
+const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../../../packages/rankings/debate-rankings/data");
 
 function loadCatalogSample(): RankingsCatalogSeedInput {
   const topics = JSON.parse(readFileSync(join(DATA, "debate-topics.json"), "utf8")) as { data: Record<string, unknown>[] };

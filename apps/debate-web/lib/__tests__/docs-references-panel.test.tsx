@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Synergy Slayer References side panel
- * (`packages/debate-help-docs/components/guides/references-panel.tsx` and
+ * (`packages/platform/debate-help-docs/components/guides/references-panel.tsx` and
  * `references-panel-items.ts`): every cited source in first-citation order,
  * jumping to each place it is cited, Collapse all, and what Read all reads.
  *
@@ -11,12 +11,12 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { CitationCard } from "../../../../packages/debate-help-docs/components/guides/citation-card"
+import { CitationCard } from "../../../../packages/platform/debate-help-docs/components/guides/citation-card"
 import {
   collectReferenceItems,
   readAllCards,
-} from "../../../../packages/debate-help-docs/components/guides/references-panel-items"
-import { ReferencesPanelButton } from "../../../../packages/debate-help-docs/components/guides/references-panel"
+} from "../../../../packages/platform/debate-help-docs/components/guides/references-panel-items"
+import { ReferencesPanelButton } from "../../../../packages/platform/debate-help-docs/components/guides/references-panel"
 import {
   DEFAULT_PANEL_WIDTH,
   DOCKED_ATTRIBUTE,
@@ -31,7 +31,7 @@ import {
   maxPanelWidth,
   readStoredWidth,
   widthForKey,
-} from "../../../../packages/debate-help-docs/components/guides/references-panel-dock"
+} from "../../../../packages/platform/debate-help-docs/components/guides/references-panel-dock"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

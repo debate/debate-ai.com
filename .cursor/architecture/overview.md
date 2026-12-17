@@ -1,9 +1,11 @@
 # Architecture Overview
 
 One product, three shells, sixteen libraries. Almost every behaviour a debater
-can see is implemented in a `packages/debate-*` library and merely *mounted* by
-a route in `apps/debate-ai.com`. Finding the owning package is the first step of
-nearly every task here.
+can see is implemented in a `packages/<domain>/debate-*` library and merely
+*mounted* by a route in `apps/debate-web`. Packages are grouped under domain
+folders (`research`, `round`, `practice`, `videos`, `rankings`, `tournaments`,
+`community`, `platform`) — see [`packages/README.md`](../../packages/README.md).
+Finding the owning package is the first step of nearly every task here.
 
 ## The product
 
@@ -38,7 +40,7 @@ Every package here is public and publishable to npm under the `@debate-ai/` scop
 | Directory | Package name | Owns |
 | --- | --- | --- |
 | `debate-webview` | *(same)* | The debate-ai.com frontend UI as a mountable React component — videos, card search, reuse check, standings, tool catalog — with no Next.js, router or session of its own. Reaches the server **only** through `debate-api-client`, and ships one scoped stylesheet so it renders inside a host with a different design system. Hosted by `apps/debate-web-ext`'s Options page. |
-| `debate-api-client` | *(same)* | **Published.** Typed SDK generated from `packages/debate-api-client/debate-openapi.yml` with Hey API. Calls run through **`grab-url`**, not fetch/axios, so every operation gets caching, retries, rate limiting and dedupe. Resolves to `{ data?, error? }` — **never throws on an HTTP error.** |
+| `debate-api-client` | *(same)* | **Published.** Typed SDK generated from `packages/platform/debate-api-client/debate-openapi.yml` with Hey API. Calls run through **`grab-url`**, not fetch/axios, so every operation gets caching, retries, rate limiting and dedupe. Resolves to `{ data?, error? }` — **never throws on an HTTP error.** |
 | `debate-card-parser` | *(same)* | Verbatim `.docx` and HTML → structured cards with citations and highlighting |
 | `debate-contributor-progress` | `debate-community` | Leaderboard, news stream, awards, daily best card, progress unlocks, quest streaks, daily quests |
 | `debate-editor` | *(same)* | Debate Editor: the ProseMirror engine, Verbatim `.docx` interop (lossless round-trip, encrypted-file decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP server), and the React editor shell |

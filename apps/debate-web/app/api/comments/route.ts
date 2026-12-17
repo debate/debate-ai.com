@@ -20,7 +20,7 @@ import {
  * A thread is addressed by `resourceType` + `resourceId` rather than by a
  * dedicated route per kind, so `/videos/watch/x`, a lecture page and a card
  * contribution all read and write the same rows through the same three
- * handlers — see `lib/comments/queries.ts` and `packages/debate-comments`.
+ * handlers — see `lib/comments/queries.ts` and `packages/research/debate-comments`.
  *
  * GET  ?resourceType=&resourceId= — the whole thread, nested, plus the
  *   viewer. Public: a signed-out reader gets every comment and no composer,

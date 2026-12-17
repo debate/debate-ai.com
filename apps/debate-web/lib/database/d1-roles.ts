@@ -10,7 +10,7 @@
  * truthy, every `getCorpusDB*()` call still resolves to `debate_db`, so shipping
  * the binding and schema is safe before the data copy finishes. After the copy,
  * set the flag, verify content routes, then DROP the moved tables from the app
- * DB to free space (see packages/debate-help-docs/dev-docs/setup/deploy.md).
+ * DB to free space (see packages/platform/debate-help-docs/dev-docs/setup/deploy.md).
  *
  * @module lib/database/d1-roles
  */

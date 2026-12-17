@@ -1,4 +1,4 @@
-# CLAUDE.md — `debate-practice-rounds` (`packages/debate-practice-drills`)
+# CLAUDE.md — `debate-practice-rounds` (`packages/practice/debate-practice-drills`)
 
 **Package name:** `debate-practice-rounds` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`.

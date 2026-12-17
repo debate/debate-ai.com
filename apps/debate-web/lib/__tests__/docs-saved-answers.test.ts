@@ -1,17 +1,17 @@
 /**
  * The docs' saved suggested-question answers
- * (`packages/debate-help-docs/components/guides/saved-answers.ts`) and how an
+ * (`packages/platform/debate-help-docs/components/guides/saved-answers.ts`) and how an
  * answer's Markdown is rendered (`answer-markdown.ts`). Lives here because
  * debate-help-docs is not a Vitest project of its own.
  */
 import { describe, expect, it } from "vitest"
-import { renderAnswerMarkdown } from "../../../../packages/debate-help-docs/components/guides/answer-markdown"
+import { renderAnswerMarkdown } from "../../../../packages/platform/debate-help-docs/components/guides/answer-markdown"
 import {
   isSavedAnswersPage,
   normalizeQuestion,
   parseSavedAnswerWrite,
   savedAnswersPageKey,
-} from "../../../../packages/debate-help-docs/components/guides/saved-answers"
+} from "../../../../packages/platform/debate-help-docs/components/guides/saved-answers"
 
 describe("normalizeQuestion", () => {
   it("ignores case, spacing and closing punctuation", () => {

@@ -44,8 +44,8 @@ import { applySchema, schemaStatements } from "@/lib/database/__tests__/schema-s
 import { splitStatements } from "@/lib/database/migration-sql";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
-const TABROOM = join(REPO_ROOT, "packages/debate-tournaments");
-const PREDICTIONS_MIGRATION = join(REPO_ROOT, "packages/debate-predictions/migrations/0001_prediction_markets.sql");
+const TABROOM = join(REPO_ROOT, "packages/tournaments/debate-tournaments");
+const PREDICTIONS_MIGRATION = join(REPO_ROOT, "packages/tournaments/debate-predictions/migrations/0001_prediction_markets.sql");
 const TABROOM_MIGRATION = join(TABROOM, "migrations/0001_tabroom_schema.sql");
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and the suites that read them skip.
 const hasPredictionsMigration = existsSync(PREDICTIONS_MIGRATION);

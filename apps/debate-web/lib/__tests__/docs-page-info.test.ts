@@ -6,11 +6,11 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import { pageStats } from "../../../../packages/debate-help-docs/lib/fumadocs/page-stats"
-import { pageInfoRows } from "../../../../packages/debate-help-docs/components/guides/page-info"
+import { pageStats } from "../../../../packages/platform/debate-help-docs/lib/fumadocs/page-stats"
+import { pageInfoRows } from "../../../../packages/platform/debate-help-docs/components/guides/page-info"
 
 const helpDocs = (path: string) =>
-  readFileSync(resolve(__dirname, "../../../../packages/debate-help-docs", path), "utf8")
+  readFileSync(resolve(__dirname, "../../../../packages/platform/debate-help-docs", path), "utf8")
 
 const SAMPLE = `---
 title: Sample
