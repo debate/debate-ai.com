@@ -249,7 +249,7 @@ const ACCOUNT_ITEM_SEARCH = joinSearchParts([
   "card AI analyses",
   "card searches",
   "Refer friends",
-  "Give $50, get $50",
+  "Give $5, get $5",
   "referral",
   "My team",
   "My school",

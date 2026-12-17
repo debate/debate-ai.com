@@ -6,9 +6,9 @@
  * pill that grows for the active app, compact vertical stacking of Debate,
  * Research, and Learn apps (no bar separators), and a rounded tooltip to
  * the right with the full app name plus a short description. Hovering the
- * rail applies the same continuous fisheye magnification as the app dock
- * (scale from pointer distance, neighbour falloff, 1.6× cap); the active
- * pill stays outside the transform. Brand colours stay the app's
+ * rail applies the same continuous fisheye curve as the app dock (scale from
+ * pointer distance, neighbour falloff, 1.6× cap) at a milder ~1.36× peak; the
+ * active pill stays outside the transform. Brand colours stay the app's
  * (`primary` / `muted` / `foreground`). Most squircles draw colored
  * `@debate-ai/icons/app-icons` assets (Videos / QwkSearch style); Lucide
  * glyphs fill gaps. Lectures keeps its library count badge (e.g. `3.0k`) on
@@ -259,9 +259,9 @@ function SidebarIconRailInner({
                 onClick={onExpand}
                 aria-label="Expand sidebar"
                 title="Expand sidebar"
-                className="mt-1 inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-1 inline-flex size-[50px] shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <PanelLeftOpen className="size-6" aria-hidden="true" />
+                <PanelLeftOpen className="size-[22px]" aria-hidden="true" />
               </button>
             ) : null}
 
@@ -345,7 +345,7 @@ function RailAppLink({
         data-rail-count
         className={cn(
           "pointer-events-none absolute -right-0.5 -top-0.5 z-10 rounded-full px-1 py-px",
-          "text-sm font-semibold leading-none tabular-nums",
+          "text-xs font-semibold leading-none tabular-nums",
           active
             ? "bg-primary-foreground text-primary"
             : "bg-background text-muted-foreground ring-1 ring-border",
@@ -361,7 +361,7 @@ function RailAppLink({
   // Fisheye scale is a transform on this visual layer only — the hit slot
   // stays a fixed size so neighbours never shove the click target.
   const squircleClass = cn(
-    "pointer-events-none relative mx-auto flex size-14 flex-col items-center justify-center gap-0.5",
+    "pointer-events-none relative mx-auto flex size-[50px] flex-col items-center justify-center gap-0.5",
     "rounded-2xl will-change-transform transition-[border-radius,background-color,color,box-shadow,transform] duration-150 ease-out",
     "origin-center motion-reduce:transition-[border-radius,background-color,color,box-shadow]",
     active
@@ -376,17 +376,17 @@ function RailAppLink({
         <Image
           src={imageSrc}
           alt=""
-          width={28}
-          height={28}
-          className="size-7 shrink-0 object-contain"
+          width={25}
+          height={25}
+          className="size-[25px] shrink-0 object-contain"
           unoptimized
           data-rail-colored-icon
           aria-hidden="true"
         />
       ) : Glyph ? (
-        <Glyph className="size-6 shrink-0" aria-hidden="true" />
+        <Glyph className="size-[22px] shrink-0" aria-hidden="true" />
       ) : null}
-      <span className="max-w-[4.5rem] truncate px-0.5 text-base font-medium leading-none tracking-tight opacity-90">
+      <span className="max-w-[4.5rem] truncate px-0.5 text-sm font-medium leading-none tracking-tight opacity-90">
         {app.shortTitle}
       </span>
     </>
@@ -396,7 +396,7 @@ function RailAppLink({
   // squircle inside is visual-only (`pointer-events-none`) so a magnified
   // neighbour cannot swallow this slot's click — same contract as DockIcon.
   const hitClass =
-    "relative mx-auto flex size-14 shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "relative mx-auto flex size-[50px] shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   const trigger = app.reloadDocument ? (
     <a
@@ -457,8 +457,8 @@ function RailAppLink({
           className="max-w-56 rounded-lg border border-border/40 px-3 py-2 text-left shadow-md"
           data-rail-tooltip={app.href}
         >
-          <p className="text-base font-semibold leading-snug">{app.title}</p>
-          <p className="mt-0.5 text-sm font-normal leading-snug text-background/80">
+          <p className="text-sm font-semibold leading-snug">{app.title}</p>
+          <p className="mt-0.5 text-xs font-normal leading-snug text-background/80">
             {app.description}
           </p>
         </TooltipContent>

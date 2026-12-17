@@ -1,12 +1,12 @@
 "use client"
 
 /**
- * @fileoverview Soft invite modal for subscription referral links.
+ * @fileoverview Soft invite modal for referral signup links.
  *
  * When someone opens `/?ref=CODE` (or `/invite/CODE`), show that they
- * received an invite and can upgrade to Pro anytime — without forcing
- * checkout. The pending code + invite awareness stay in localStorage so
- * they can claim and upgrade later. Mounted once by `AppShell`.
+ * received an invite and can sign in to claim the welcome bonus — without
+ * forcing checkout. The pending code + invite awareness stay in localStorage
+ * so they can claim later. Mounted once by `AppShell`.
  */
 
 import { useEffect, useState } from "react"
@@ -65,14 +65,15 @@ export function ReferralInviteDialog() {
             You&apos;ve been invited
           </DialogTitle>
           <DialogDescription>
-            A friend shared Debate AI with you. Upgrade to Pro anytime to unlock higher AI limits and get $
-            {REFERRAL_WELCOME_DOLLARS} in wallet credits as a welcome bonus — no need to subscribe right now.
+            A friend shared Debate AI with you. Sign in to claim $
+            {REFERRAL_WELCOME_DOLLARS} in wallet credits as a welcome bonus — you can upgrade to Pro
+            anytime for higher AI limits.
           </DialogDescription>
         </DialogHeader>
         {code ? (
           <p className="text-xs text-muted-foreground">
             Invite code <span className="font-mono font-medium text-foreground">{code}</span> is saved
-            on this device until you sign in and upgrade.
+            on this device until you sign in.
           </p>
         ) : null}
         <DialogFooter className="gap-2 sm:justify-between">

@@ -53,7 +53,7 @@ describe("FirstLoginWelcomeDialog onboarding", () => {
   })
 
   it("states the referral and teammate XP rewards in shared copy", () => {
-    expect(onboardingRewardCopy()).toMatch(/earn \$50 for referrals/)
+    expect(onboardingRewardCopy()).toMatch(/earn \$5 for referrals/)
     expect(onboardingRewardCopy()).toMatch(/\+100 XP/)
     expect(onboardingRewardCopy()).toMatch(/up to 10/)
   })

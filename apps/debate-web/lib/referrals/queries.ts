@@ -1,7 +1,7 @@
 /**
  * @fileoverview Referral-program reads and writes: mint a shareable code,
  * attach a friend who signed up with it, and credit both wallets once that
- * friend's card is charged past any trial (Stripe status `active`).
+ * friend claims the code at signup.
  *
  * Credits go through the file-market wallet helpers so the ledger stays one
  * place (`wallet_transactions`). Each award is idempotent on `ref`. Caps:
@@ -21,7 +21,6 @@ import {
   walletTransactions,
 } from "@/lib/database/schema";
 import { credit } from "@/lib/market/queries";
-import { getActiveSubscription } from "@/lib/stripe/store";
 import {
   REFERRAL_CODE_LENGTH,
   REFERRAL_DISTRIBUTION_PER_SUCCESS_CENTS,
@@ -35,8 +34,9 @@ import { ensureReferralTables } from "./ensure-tables";
 type Db = Awaited<ReturnType<typeof getDBFromContext>>;
 
 /**
- * Stripe subscription statuses that mean the friend's card was charged past
- * any trial. `trialing` never qualifies; `past_due` is a failed charge.
+ * Stripe subscription statuses that still unlock **legacy** pending referral
+ * rows (claimed under the old past-trial rule) via the Stripe webhook. New
+ * claims award on signup and do not wait on these statuses.
  */
 export const REFERRAL_REWARD_STATUSES: ReadonlySet<string> = new Set(["active"]);
 
@@ -138,7 +138,8 @@ export async function getOrCreateReferralCode(db: Db, userId: string): Promise<s
 /**
  * Attaches the signed-in user as the friend of whoever owns `code`. Idempotent
  * when they already claimed that same code; refuses self-referral and a second
- * referrer.
+ * referrer. Credits both wallets immediately on a successful new claim (subject
+ * to per-referrer and monthly caps).
  */
 export async function claimReferralCode(db: Db, refereeUserId: string, rawCode: string): Promise<{ code: string; status: string }> {
   await ensureReferralTables(db);
@@ -180,20 +181,14 @@ export async function claimReferralCode(db: Db, refereeUserId: string, rawCode: 
     createdAt: new Date(),
   });
 
-  // Award immediately only when the friend is already past trial with an
-  // active (charged) subscription — never while trialing.
-  const sub = await getActiveSubscription(db, refereeUserId);
-  if (sub?.status && REFERRAL_REWARD_STATUSES.has(sub.status)) {
-    await redeemReferralOnSubscribe(db, refereeUserId);
-    const [after] = await db
-      .select({ status: referrals.status })
-      .from(referrals)
-      .where(eq(referrals.refereeUserId, refereeUserId))
-      .limit(1);
-    return { code: owner.code, status: after?.status ?? "pending" };
-  }
-
-  return { code: owner.code, status: "pending" };
+  // Award on signup claim — no Pro charge required.
+  await redeemReferralOnSignup(db, refereeUserId);
+  const [after] = await db
+    .select({ status: referrals.status })
+    .from(referrals)
+    .where(eq(referrals.refereeUserId, refereeUserId))
+    .limit(1);
+  return { code: owner.code, status: after?.status ?? "pending" };
 }
 
 async function creditOnce(
@@ -226,14 +221,13 @@ async function creditOnce(
 }
 
 /**
- * When a referred friend's subscription is past trial and charged (`active`),
- * credit both wallets once: $50 to the referrer (`referral_reward`) and $50
- * welcome to the friend (`referral_welcome`). No-ops while trialing, when the
- * referrer already hit the 5-reward cap, or when the global monthly
- * distribution cap would be exceeded. Safe to call on every subscription
- * webhook; pending rows stay pending until a later call succeeds.
+ * Credit both wallets once when a referred friend has claimed a code: $5 to
+ * the referrer (`referral_reward`) and $5 welcome to the friend
+ * (`referral_welcome`). No-ops when the referrer already hit the 10-reward
+ * cap, or when the global monthly distribution cap would be exceeded. Safe to
+ * call on every claim and on Stripe webhooks for legacy pending rows.
  */
-export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): Promise<boolean> {
+export async function redeemReferralOnSignup(db: Db, refereeUserId: string): Promise<boolean> {
   await ensureReferralTables(db);
 
   const [row] = await db
@@ -242,11 +236,6 @@ export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): 
     .where(and(eq(referrals.refereeUserId, refereeUserId), eq(referrals.status, "pending")))
     .limit(1);
   if (!row) return false;
-
-  const sub = await getActiveSubscription(db, refereeUserId);
-  if (!sub?.status || !REFERRAL_REWARD_STATUSES.has(sub.status)) {
-    return false;
-  }
 
   const rewardedCount = await countRewardedForReferrer(db, row.referrerUserId);
   if (rewardedCount >= REFERRAL_MAX_REWARDS_PER_REFERRER) {
@@ -258,8 +247,8 @@ export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): 
     return false;
   }
 
-  // Mark rewarded first so a concurrent webhook doesn't double-award; credit
-  // refs are still unique if the mark races.
+  // Mark rewarded first so a concurrent claim/webhook doesn't double-award;
+  // credit refs are still unique if the mark races.
   const marked = await db
     .update(referrals)
     .set({ status: "rewarded", rewardedAt: new Date() })
@@ -270,6 +259,14 @@ export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): 
   await creditOnce(db, row.referrerUserId, REFERRAL_REWARD_CENTS, "referral_reward", `referral-reward:${row.id}`);
   await creditOnce(db, row.refereeUserId, REFERRAL_WELCOME_CENTS, "referral_welcome", `referral-welcome:${row.id}`);
   return true;
+}
+
+/**
+ * @deprecated Prefer {@link redeemReferralOnSignup}. Alias so the Stripe
+ * webhook can still settle legacy pending referrals after a past-trial charge.
+ */
+export async function redeemReferralOnSubscribe(db: Db, refereeUserId: string): Promise<boolean> {
+  return redeemReferralOnSignup(db, refereeUserId);
 }
 
 export interface ReferralSummary {

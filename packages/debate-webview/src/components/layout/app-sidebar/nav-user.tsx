@@ -33,6 +33,7 @@ import {
 } from "../../theme/CustomThemeMenuSection"
 import { useAccountNotifications, type UseAccountNotificationsResult } from "@debate-ai/team-collaboration"
 import { AccountSwitcherSubmenu, useDeviceAccounts } from "./account-switcher"
+import { REFERRAL_REWARD_DOLLARS } from "../../../lib/referrals/constants"
 import { openReferralDialog } from "../../../lib/referrals/referral-dialog"
 import { NavigationSubmenu, SiteLinkItems } from "../navigation-submenu"
 
@@ -396,7 +397,7 @@ export function NavUser({ compact = false }: { compact?: boolean } = {}) {
             }}
           >
             <Gift />
-            Referral Earn $50
+            Referral Earn ${REFERRAL_REWARD_DOLLARS}
           </DropdownMenuItem>
           <NotificationsSubmenu feed={notifications} />
           <AccountSwitcherSubmenu
