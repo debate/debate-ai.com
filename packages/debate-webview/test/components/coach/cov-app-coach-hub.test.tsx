@@ -205,6 +205,9 @@ describe("CoachHub coach material deep link", () => {
     await flush();
     expect(materialProps()).toEqual({ linkedMaterialId: null });
     cleanup();
+    // URL-driven stages persist to storage (same path as clicking a tab); clear
+    // so a blank `?material=` does not reopen Coaching via the remembered stage.
+    localStorage.removeItem("coachHubSection");
 
     mocks.search = new URLSearchParams({ material: "  " });
     mount(<CoachHub />);

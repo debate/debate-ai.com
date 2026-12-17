@@ -307,13 +307,16 @@ elsewhere: `ResearchHub` looks the active tab up with `researchSectionTool`
 href is `/research?section=<id>`) and passes a `FavoriteToolButton` as the
 `actions` of that tab's `HubSectionIntro`. Tabs that are no catalog tool get no
 star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
-section tool opened from the tab strip, a link or `?section=` is recorded under
-Recent too (and again whenever its tab is reopened); `/research` itself is
-recorded first by the page's earlier-sibling `RecordToolVisit`, leaving the
-tab's tool at the front. Tests: `test/components/research/research-section-tool.test.ts` (every
-catalog section href maps to a real, starrable tab) and
-`cov-app-research-hub.test.tsx` (star follows the active tab; catalog tabs are
-recorded, other tabs are not).
+section tool opened from the Teamwork sidebar, a link or `?section=` is recorded
+under Recent too (and again whenever its section is reopened); `/research`
+itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
+leaving the section's tool at the front. Section navigation is
+`TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
+phones), not an in-page `HubSectionNav` strip. Tests:
+`test/components/research/research-section-tool.test.ts` (every catalog section
+href maps to a real, starrable section) and `cov-app-research-hub.test.tsx`
+(star follows the active section; catalog sections are recorded, others are
+not).
 
 Known gaps:
 

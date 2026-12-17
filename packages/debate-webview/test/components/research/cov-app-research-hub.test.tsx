@@ -117,12 +117,19 @@ vi.mock("@debate-ai/team-collaboration", async (importOriginal) => {
 
 import { RESEARCH_WORKSPACE_SECTIONS, ResearchHub } from "../../../src/components/research/ResearchHub";
 import { RESEARCH_SECTIONS } from "../../../src/components/research/ResearchPanels";
-import { PREP_SECTIONS } from "../../../src/components/research/PrepPanels";
-import { allByText, change, click, cleanup, installDomShims, mount } from "../../helpers/dom";
+import { TEAMWORK_SIDEBAR_GROUPS, TEAMWORK_SIDEBAR_SECTIONS } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections";
+import { change, click, cleanup, installDomShims, mount, type Mounted } from "../../helpers/dom";
 
 const stubs = () => [...document.querySelectorAll("[data-stub]")].map((el) => el.getAttribute("data-stub"));
-const tab = (label: string) => allByText(label, "[role=tab]")[0];
 const identityInputs = () => [...document.querySelectorAll<HTMLInputElement>("section[aria-label='Workspace identity'] input")];
+
+/** Opens a Teamwork section the way the sidebar does: `?section=` + remount. */
+function openSection(id: string, view?: Mounted) {
+  mocks.search = new URLSearchParams({ section: id });
+  window.history.replaceState({}, "", `/research?section=${id}`);
+  if (view) view.rerender(<ResearchHub />);
+  else mount(<ResearchHub />);
+}
 
 beforeAll(() => installDomShims());
 beforeEach(() => {
@@ -137,7 +144,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("ResearchHub", () => {
-  it("opens on the first tab with its panels and the sample bar", () => {
+  it("opens on the first section with its panels and the sample bar", () => {
     mount(<ResearchHub />);
     expect(stubs()).toEqual([
       "PrepRoomWithIdentity",
@@ -146,61 +153,26 @@ describe("ResearchHub", () => {
       "BrainstormBoardWithIdentity",
     ]);
     expect(document.querySelector("[data-testid=sample-bar]")).toBeTruthy();
-    expect(document.querySelectorAll("[role=tab]")).toHaveLength(RESEARCH_WORKSPACE_SECTIONS.length);
+    // In-page tab strip is gone; mobile sidebar list is the section nav here.
+    expect(document.querySelectorAll("[role=tab]")).toHaveLength(0);
+    expect(document.querySelector("[data-teamwork-sidebar]")).toBeTruthy();
   });
 
-  it("lists the team & research, round-prep, and coaching tabs in SiteFooter-style category columns", () => {
+  it("lists Teamwork sections in the mobile sidebar nav (desktop uses AppSidebarShell)", () => {
     mount(<ResearchHub />);
-    const tablist = document.querySelector('[role="tablist"]')!;
-    expect(tablist.className).toContain("grid");
-    expect(tablist.className).toContain("lg:grid-flow-col");
-    const groups = [...document.querySelectorAll("[data-tab-group]")].map((el) => el.getAttribute("data-tab-group"));
-    expect(groups).toEqual([
-      "Team & Research",
-      "Round Prep",
-      "Coaching",
-      "Progress & Rewards",
-    ]);
-    for (const name of groups) {
-      const column = document.querySelector(`[data-tab-group="${name}"]`)!;
-      expect(column.querySelector("h2")?.textContent).toBe(name);
-      expect(column.querySelector("h2")?.className).toContain("uppercase");
-      expect(column.querySelector("ul")).toBeTruthy();
-    }
-    const teamResearchGroup = document.querySelector('[data-tab-group="Team & Research"]')!;
-    expect([...teamResearchGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
-      "Sprint",
-      "Routing",
-      "Quests",
-      "Research Coverage",
-      "Review",
-      "Scoring",
-      "References",
-    ]);
-    const prepGroup = document.querySelector('[data-tab-group="Round Prep"]')!;
-    expect([...prepGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual(PREP_SECTIONS.map((s) => s.label));
-    const coachingGroup = document.querySelector('[data-tab-group="Coaching"]')!;
-    expect([...coachingGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
-      "Coach Workspace",
-      "AI Coach Mode",
-      "Coaching Programs",
-      "Team Calendar",
-      "Coach Materials",
-      "Prediction Markets",
-      "Laptop-less Debating",
-      "Debate Institute",
-    ]);
-    const rewardsGroup = document.querySelector('[data-tab-group="Progress & Rewards"]')!;
-    expect([...rewardsGroup.querySelectorAll("[role=tab]")].map((t) => t.textContent)).toEqual([
-      "Progress",
-      "Research Progress",
-      "Rewards",
-      "Leaderboard",
-      "Debater Level",
-    ]);
+    const groups = [...document.querySelectorAll("[data-teamwork-group]")].map((el) =>
+      el.getAttribute("data-teamwork-group"),
+    );
+    expect(groups).toEqual([...TEAMWORK_SIDEBAR_GROUPS]);
+    expect(
+      [...document.querySelectorAll("[data-teamwork-section]")].map((el) => el.getAttribute("data-teamwork-section")),
+    ).toEqual(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id));
+    expect(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id)).toEqual(
+      RESEARCH_WORKSPACE_SECTIONS.map((section) => section.id),
+    );
   });
 
-  it("opens a round-prep tab from the URL and hides the research sample bar there", () => {
+  it("opens a round-prep section from the URL and hides the research sample bar there", () => {
     window.history.replaceState({}, "", "/research?section=briefings");
     mocks.search = new URLSearchParams({ section: "briefings" });
     mount(<ResearchHub />);
@@ -208,9 +180,9 @@ describe("ResearchHub", () => {
     expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
   });
 
-  it("switches to a round-prep tab and remembers it", () => {
-    mount(<ResearchHub />);
-    click(tab("Judge Profiles"));
+  it("follows a sidebar ?section= change and remembers it", () => {
+    const view = mount(<ResearchHub />);
+    openSection("judges", view);
     expect(stubs()).toEqual(["Prep:judges"]);
     expect(localStorage.getItem("researchHubSection")).toBe("judges");
     expect(window.location.search).toBe("?section=judges");
@@ -224,7 +196,7 @@ describe("ResearchHub", () => {
     expect(stubs()).toEqual(["DebaterLevelPanel"]);
   });
 
-  it("stars a tab that is a /tools catalog tool from its intro card", () => {
+  it("stars a section that is a /tools catalog tool from its intro card", () => {
     mocks.search = new URLSearchParams({ section: "programs" });
     mount(<ResearchHub />);
     const star = document.querySelector<HTMLButtonElement>('button[aria-label="Add Coaching Programs to favorites"]');
@@ -242,48 +214,48 @@ describe("ResearchHub", () => {
     expect(star?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("follows the active tab: the star names the new tab's tool, and other tabs get none", () => {
+  it("follows the active section: the star names the new section's tool, and other sections get none", () => {
     mocks.search = new URLSearchParams({ section: "calendar" });
-    mount(<ResearchHub />);
+    const view = mount(<ResearchHub />);
     expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeTruthy();
-    click(tab("Coach Materials"));
+    openSection("materials", view);
     expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeNull();
     expect(document.querySelector('button[aria-label="Add Coach Materials to favorites"]')).toBeTruthy();
-    click(tab("Judge Profiles"));
+    openSection("judges", view);
     expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
 
-  it("records a section tool under Recent when its tab opens from the URL", () => {
+  it("records a section tool under Recent when its section opens from the URL", () => {
     mocks.search = new URLSearchParams({ section: "programs" });
     mount(<ResearchHub />);
     expect(mocks.recorded).toEqual(["/research?section=programs"]);
   });
 
-  it("records each catalog tab opened from the tab strip, and nothing for other tabs", () => {
-    mount(<ResearchHub />);
+  it("records each catalog section opened from ?section=, and nothing for other sections", () => {
+    const view = mount(<ResearchHub />);
     expect(mocks.recorded).toEqual([]);
-    click(tab("Team Calendar"));
-    click(tab("Judge Profiles"));
-    click(tab("Coach Materials"));
+    openSection("calendar", view);
+    openSection("judges", view);
+    openSection("materials", view);
     expect(mocks.recorded).toEqual(["/research?section=calendar", "/research?section=materials"]);
   });
 
-  it("records a reopened catalog tab again so it moves back to the front of Recent", () => {
+  it("records a reopened catalog section again so it moves back to the front of Recent", () => {
     mocks.search = new URLSearchParams({ section: "level" });
-    mount(<ResearchHub />);
-    click(tab("Judge Profiles"));
-    click(tab("Debater Level"));
+    const view = mount(<ResearchHub />);
+    openSection("judges", view);
+    openSection("level", view);
     expect(mocks.recorded).toEqual(["/research?section=level", "/research?section=level"]);
   });
 
-  it("puts no star on a tab that is not a catalog tool", () => {
+  it("puts no star on a section that is not a catalog tool", () => {
     mount(<ResearchHub />);
     expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
 
-  it("has no Library or Evidence tab", () => {
+  it("has no Library or Evidence section", () => {
     mount(<ResearchHub />);
-    const labels = [...document.querySelectorAll("[role=tab]")].map((t) => t.textContent);
+    const labels = TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.label);
     expect(labels).not.toContain("Library");
     expect(labels).not.toContain("Evidence");
     const ids = RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id) as string[];
@@ -291,7 +263,7 @@ describe("ResearchHub", () => {
     expect(ids).not.toContain("evidence");
   });
 
-  it.each(["library", "evidence"])("opens the first tab and clears the stale '%s' id from the URL and storage", (id) => {
+  it.each(["library", "evidence"])("opens the first section and clears the stale '%s' id from the URL and storage", (id) => {
     mocks.search = new URLSearchParams({ section: id });
     window.history.replaceState({}, "", `/research?section=${id}`);
     localStorage.setItem("researchHubSection", id);
@@ -306,7 +278,7 @@ describe("ResearchHub", () => {
     expect(window.location.search).toBe("?section=sprint");
   });
 
-  it("sends a removed tab id in the URL to the first tab even when storage remembers another", () => {
+  it("sends a removed section id in the URL to the first section even when storage remembers another", () => {
     mocks.search = new URLSearchParams({ section: "library" });
     localStorage.setItem("researchHubSection", "routing");
     mount(<ResearchHub />);
@@ -318,16 +290,16 @@ describe("ResearchHub", () => {
     ]);
   });
 
-  it("has no Prep Notes or Debater Stats tab", () => {
+  it("has no Prep Notes or Debater Stats section", () => {
     mount(<ResearchHub />);
-    const labels = [...document.querySelectorAll("[role=tab]")].map((t) => t.textContent);
+    const labels = TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.label);
     expect(labels).not.toContain("Prep Notes");
     expect(labels).not.toContain("Debater Stats");
     expect(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id)).not.toEqual(expect.arrayContaining(["notes"]));
     expect(RESEARCH_WORKSPACE_SECTIONS.map((s) => s.id)).not.toEqual(expect.arrayContaining(["stats"]));
   });
 
-  it.each(["notes", "stats"])("falls back to the first tab for the removed '%s' id in the URL or storage", (id) => {
+  it.each(["notes", "stats"])("falls back to the first section for the removed '%s' id in the URL or storage", (id) => {
     mocks.search = new URLSearchParams({ section: id });
     const view = mount(<ResearchHub />);
     expect(stubs()).toEqual([
@@ -348,32 +320,33 @@ describe("ResearchHub", () => {
     ]);
   });
 
-  it("restores the last open tab from storage when the URL names none", () => {
+  it("restores the last open section from storage when the URL names none", () => {
     localStorage.setItem("researchHubSection", "routing");
     mount(<ResearchHub />);
     expect(stubs()).toEqual(["TaskInboxWithIdentity"]);
   });
 
-  it("switching tabs swaps the panels and remembers the choice in storage and the URL", () => {
-    mount(<ResearchHub />);
-    click(tab("Sprint"));
+  it("switching sections via ?section= swaps the panels and remembers the choice", () => {
+    const view = mount(<ResearchHub />);
+    openSection("sprint", view);
     expect(stubs()).toEqual(["PrepRoomWithIdentity", "TopicSprintPanel", "SprintNotesWithIdentity", "BrainstormBoardWithIdentity"]);
     expect(localStorage.getItem("researchHubSection")).toBe("sprint");
     expect(window.location.search).toBe("?section=sprint");
-    click(tab("Rewards"));
+    openSection("rewards", view);
     expect(stubs()).toEqual(["ContributorAwardsPanel", "ContributionsFeedWithIdentity", "DailyBestCardWithIdentity", "RevisionIncentivesPanel"]);
+    expect(localStorage.getItem("researchHubSection")).toBe("rewards");
   });
 
-  it("mounts every research tab's panels in its own anchors", () => {
-    mount(<ResearchHub />);
+  it("mounts every research section's panels in its own anchors", () => {
+    const view = mount(<ResearchHub />);
     for (const section of RESEARCH_SECTIONS) {
-      click(tab(section.label));
+      openSection(section.id, view);
       const anchors = [...document.querySelectorAll("[data-stub]")].map((el) => el.parentElement!.id);
       expect(anchors).toEqual(section.panels.map((p) => p.anchor));
     }
   });
 
-  it("opens a coaching tab from the URL and hides the research sample bar there", () => {
+  it("opens a coaching section from the URL and hides the research sample bar there", () => {
     window.history.replaceState({}, "", "/research?section=ai-coach");
     mocks.search = new URLSearchParams({ section: "ai-coach" });
     mount(<ResearchHub />);
@@ -381,18 +354,17 @@ describe("ResearchHub", () => {
     expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
   });
 
-  it("shows the References tab without the sample bar or contributor card", () => {
-    mount(<ResearchHub />);
-    click(tab("References"));
+  it("shows the References section without the sample bar or contributor card", () => {
+    openSection("references");
     expect(document.querySelector("#panel-favorite-references [data-stub]")).toBeTruthy();
     expect(document.querySelector("[data-testid=sample-bar]")).toBeNull();
     expect(document.querySelector('[aria-label="Workspace identity"]')).toBeNull();
   });
 
-  it("describes the active tab in its intro", () => {
-    mount(<ResearchHub />);
+  it("describes the active section in its intro", () => {
+    const view = mount(<ResearchHub />);
     expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
-    click(tab("Review"));
+    openSection("review", view);
     expect(document.body.textContent).toContain(RESEARCH_SECTIONS.find((s) => s.id === "review")!.description);
   });
 
