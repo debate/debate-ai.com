@@ -1,6 +1,10 @@
 /**
  * @fileoverview Hook that loads a rankings dataset (live Elo ratings, see `extinction.ts`) and historical
  * champion data for the rankings panel. Separates data loading from presentation.
+ *
+ * Paints from the browser's IndexedDB copy of the processed dataset when one
+ * exists, then revalidates via {@link loadRankingDataset} (which itself shares
+ * an in-memory promise per dataset/season for the rest of the visit).
  * @module leaderboard/hooks/useLeaderboardData
  */
 
@@ -8,8 +12,18 @@
 
 import { useState, useEffect } from "react"
 import grab from "grab-url"
-import { loadRankingDataset, type RankingDataset, type RankingDatasetId } from "../../index"
+import {
+  currentRankingSeasonYear,
+  loadRankingDataset,
+  type RankingDataset,
+  type RankingDatasetId,
+} from "../../index"
 import type { DebateHistory } from "../leaderboardTypes"
+import {
+  isRankingDatasetStale,
+  readStoredRankingDataset,
+  writeStoredRankingDataset,
+} from "../rankingDatasetCache"
 
 /**
  * Return value from {@link useLeaderboardData}.
@@ -27,6 +41,14 @@ export interface LeaderboardDataResult {
   championsLoading: boolean
 }
 
+/** Datasets already shown this visit, so switching tabs never blanks the table. */
+const memory = new Map<string, RankingDataset>()
+
+/** Clears the in-memory copies (for tests). */
+export function clearLeaderboardDatasetMemory(): void {
+  memory.clear()
+}
+
 /**
  * Loads the `debate-rankings-sync-data` dataset `datasetId` and optionally fetches
  * historical champion data when the `history` prop is not provided.
@@ -34,6 +56,8 @@ export interface LeaderboardDataResult {
  * - Pass `null` for `datasetId` to skip loading rows (e.g. a season before
  *   2015-16, which the Elo source does not cover).
  * - A stale load is discarded when `datasetId` or `seasonYear` changes before it settles.
+ * - A stored IndexedDB copy paints immediately; a fresh network/parse result
+ *   replaces it and is written back for the next visit.
  *
  * @param datasetId - Dataset to load, or `null` for none.
  * @param history - Pre-loaded history data; skips the `/history` fetch when provided.
@@ -44,8 +68,12 @@ export function useLeaderboardData(
   history?: DebateHistory | null,
   seasonYear?: number,
 ): LeaderboardDataResult {
-  const [dataset, setDataset] = useState<RankingDataset | null>(null)
-  const [loading, setLoading] = useState(datasetId !== null)
+  const year = seasonYear ?? currentRankingSeasonYear()
+  const cacheKey = datasetId ? `${datasetId}|${year}` : null
+  const [dataset, setDataset] = useState<RankingDataset | null>(() =>
+    cacheKey ? (memory.get(cacheKey) ?? null) : null,
+  )
+  const [loading, setLoading] = useState(datasetId !== null && !(cacheKey && memory.has(cacheKey)))
   const [error, setError] = useState<string | null>(null)
 
   const [internalDebateHistory, setInternalDebateHistory] =
@@ -69,9 +97,9 @@ export function useLeaderboardData(
     fetchHistory()
   }, [history])
 
-  /** Loads the rankings CSVs for the selected dataset. */
+  /** Loads the rankings for the selected dataset, preferring IndexedDB then the shared loader. */
   useEffect(() => {
-    if (datasetId === null) {
+    if (datasetId === null || !cacheKey) {
       setDataset(null)
       setError(null)
       setLoading(false)
@@ -79,24 +107,49 @@ export function useLeaderboardData(
     }
 
     let cancelled = false
+    const show = (loaded: RankingDataset) => {
+      memory.set(cacheKey, loaded)
+      if (!cancelled) {
+        setDataset(loaded)
+        setError(null)
+        setLoading(false)
+      }
+    }
+
+    const inMemory = memory.get(cacheKey)
+    if (inMemory) {
+      setDataset(inMemory)
+      setError(null)
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     setError(null)
-    ;(seasonYear === undefined ? loadRankingDataset(datasetId) : loadRankingDataset(datasetId, seasonYear))
-      .then((loaded) => {
-        if (!cancelled) setDataset(loaded)
-      })
-      .catch((err: unknown) => {
+    ;(async () => {
+      const stored = await readStoredRankingDataset(datasetId, year)
+      if (cancelled) return
+      if (stored) {
+        show(stored.dataset)
+        if (!isRankingDatasetStale(year, stored.checkedAt)) return
+      }
+      try {
+        const loaded =
+          seasonYear === undefined ? await loadRankingDataset(datasetId) : await loadRankingDataset(datasetId, seasonYear)
         if (cancelled) return
+        show(loaded)
+        void writeStoredRankingDataset({ dataset: loaded, checkedAt: Date.now() })
+      } catch (err: unknown) {
+        if (cancelled || stored) return
         setDataset(null)
         setError(err instanceof Error ? err.message : "Failed to load rankings")
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+        setLoading(false)
+      }
+    })()
     return () => {
       cancelled = true
     }
-  }, [datasetId, seasonYear])
+  }, [datasetId, seasonYear, year, cacheKey])
 
   return { dataset, loading, error, debateHistory, championsLoading }
 }

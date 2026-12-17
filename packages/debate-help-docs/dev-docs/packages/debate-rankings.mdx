@@ -154,6 +154,15 @@ writes it with `history.replaceState` so switching tabs does not remount the pag
 (`apps/debate-web/lib/redirects/rankings.ts`) 308s the old `/coaching/rankings?format=…`,
 `/practice/rankings` and `/videos/rankings` addresses to it with the format moved into the path.
 
+Processed team rankings are cached three ways so `/rank` does not re-parse Extinction.GG JSON or
+recompute partner / side-rate merges on every tab switch: `loadRankingDataset` shares an in-memory
+promise per dataset/season for the visit; `rankingDatasetCache.ts` keeps each processed
+`RankingDataset` in IndexedDB (day for the current season, week for past ones) and
+`useLeaderboardData` paints from that copy before revalidating; `team-metadata-cache.ts` memoizes
+`normalizeSchool`, `getSchoolLogo`, and `teamDisplayParts` for per-row lookups. Schools already use
+D1 + IndexedDB via `schoolRankingsCache.ts`. Hover cards and tooltips share one provider per table
+(`TeamHoverProvider`) so thousands of rows do not each mount a Radix provider.
+
 Also holds the school-claim rules and owner UI (`src/schools/`) that used to sit in `debate-webview`: claim
 codes, member and logo validation, "My school" settings and the owner panel. The school profile page that
 embeds videos stays in `debate-webview`.

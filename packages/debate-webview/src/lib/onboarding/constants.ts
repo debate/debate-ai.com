@@ -1,7 +1,7 @@
 /**
  * @fileoverview Client-side copy constants for signup onboarding rewards.
  *
- * Referral dollars come from the live Give $50 / Get $50 wallet program
+ * Referral dollars come from the live Give $5 / Get $5 wallet program
  * (`lib/referrals/constants`). Teammate-signup XP (+100, up to 10) is awarded
  * server-side via `debater_xp_grants`.
  *

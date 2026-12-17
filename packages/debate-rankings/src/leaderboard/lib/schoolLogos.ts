@@ -8,6 +8,7 @@
 
 import type { FC, SVGProps } from "react";
 import type { StaticImageData } from "next/image";
+import { readCachedSchoolLogo, writeCachedSchoolLogo } from "../../team-metadata-cache";
 
 import {
   IconSchoolBellarmine,
@@ -463,14 +464,28 @@ export const getSchoolLogo = (school: string | undefined | null): SchoolLogo | n
  */
 export function findSchoolAsset<T>(map: Readonly<Record<string, T>>, school: string | undefined | null): T | null {
   if (!school) return null;
+  // Only the primary logo map is cached: other callers (mascots, high-school
+  // wordmarks) pass different maps and must not share hits.
+  const cacheLogos = map === (SCHOOL_LOGO_MAP as Readonly<Record<string, T>>);
+  if (cacheLogos) {
+    const hit = readCachedSchoolLogo<T>(school);
+    if (hit !== undefined) return hit;
+  }
   const slug = slugify(school);
-  if (NOT_THE_SHORT_NAME.test(slug)) return null;
+  if (NOT_THE_SHORT_NAME.test(slug)) {
+    if (cacheLogos) writeCachedSchoolLogo(school, null);
+    return null;
+  }
   for (const key of schoolLogoKeys(school)) {
     // Berkeley Prep must use its own png, never Cal's `berkeley` → uc-berkeley alias.
     if (key === "berkeley" && BERKELEY_PREP_SLUG.test(slug)) continue;
     const found = map[key] ?? map[SCHOOL_LOGO_ALIASES[key] ?? ""];
-    if (found) return found;
+    if (found) {
+      if (cacheLogos) writeCachedSchoolLogo(school, found);
+      return found;
+    }
   }
+  if (cacheLogos) writeCachedSchoolLogo(school, null);
   return null;
 }
 

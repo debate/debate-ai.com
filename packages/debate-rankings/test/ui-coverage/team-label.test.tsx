@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { click, flush, mount, type Mounted } from "../helpers/mount";
 
@@ -13,12 +14,16 @@ vi.mock("../../src/leaderboard/team-label/TeamStatsCardBody", () => ({
 
 import {
   TeamCodeLabel,
+  TeamHoverProvider,
   TeamLabel,
   TeamRankBadge,
   rankBadgeScale,
   rankBadgeStyle,
   teamRankStats,
 } from "../../src/leaderboard/team-label/TeamLabel";
+
+/** Hover cards share one provider in production; tests wrap the same way. */
+const withHover = (node: ReactNode) => <TeamHoverProvider>{node}</TeamHoverProvider>;
 
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class {
   observe() {}
@@ -103,9 +108,11 @@ describe("TeamHoverCard", () => {
   it("stays closed with no stats and opens on click with the label's own school and debaters", async () => {
     const parentClick = vi.fn();
     view = await mount(
-      <div onClick={parentClick}>
-        <TeamLabel school="Harker" debaters="Le & Luo" href="/@h" stats={{ year: 2024 }} side="neg" />
-      </div>,
+      withHover(
+        <div onClick={parentClick}>
+          <TeamLabel school="Harker" debaters="Le & Luo" href="/@h" stats={{ year: 2024 }} side="neg" />
+        </div>,
+      ),
     );
     expect(openCard()).toBeNull();
     await click(pill(view.container));
@@ -120,7 +127,7 @@ describe("TeamHoverCard", () => {
   });
 
   it("opens with Enter and Space but ignores other keys", async () => {
-    view = await mount(<TeamLabel school="Harker" debaters="LL" stats={{}} />);
+    view = await mount(withHover(<TeamLabel school="Harker" debaters="LL" stats={{}} />));
     const key = (key: string) =>
       flush(() => {
         pill(view!.container).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
@@ -133,7 +140,7 @@ describe("TeamHoverCard", () => {
   });
 
   it("opens on Space and prevents the page from scrolling", async () => {
-    view = await mount(<TeamLabel school="Harker" debaters="LL" stats={{}} />);
+    view = await mount(withHover(<TeamLabel school="Harker" debaters="LL" stats={{}} />));
     const event = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
     await flush(() => {
       pill(view!.container).dispatchEvent(event);
@@ -143,7 +150,7 @@ describe("TeamHoverCard", () => {
   });
 
   it("opens on focus and loads the card body once opened", async () => {
-    view = await mount(<TeamLabel school="Harker" debaters="LL" stats={{}} />);
+    view = await mount(withHover(<TeamLabel school="Harker" debaters="LL" stats={{}} />));
     await flush(() => {
       pill(view!.container).dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     });
@@ -155,7 +162,7 @@ describe("TeamCodeLabel", () => {
   const ranking = { school: "Harker", name: "Le & Luo", rank: 4, adjustedRating: 90, matches: 30 };
 
   it("uses the ranking row's school and names and shows the rank badge without its own tooltip", async () => {
-    view = await mount(<TeamCodeLabel label="Harker LL" ranking={ranking} showRank side="aff" />);
+    view = await mount(withHover(<TeamCodeLabel label="Harker LL" ranking={ranking} showRank side="aff" />));
     const text = pill(view.container).textContent ?? "";
     expect(text).toContain("Harker");
     expect(text).toContain("Le & Luo");

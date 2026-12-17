@@ -1,11 +1,11 @@
 "use client"
 
 /**
- * @fileoverview Teamwork — one tabbed app surface over every crowdsourcing
+ * @fileoverview Teamwork — one sectioned app surface over every crowdsourcing
  * panel, every pre-round prep panel, and every coaching panel, at `/research`.
  *
- * Tabs are split into SiteFooter-style columns (uppercase category headings
- * with stacked links) so a long strip reads as a few sets, not a flat dump:
+ * Section navigation lives in the left chrome like the Videos library tree
+ * (`TeamworkSidebarNav` in `AppSidebarShell`), not an in-page tab strip:
  *
  * - **Team & Research** — squad research work (`ResearchPanels.tsx`): Sprint,
  *   Routing, Quests, Research Coverage, Review, Scoring, References (the
@@ -14,7 +14,7 @@
  * - **Round Prep** — getting ready for a round (`PrepPanels.tsx`): Pre-Round
  *   Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles.
  *   These were the Prep Workspace (`/practice/prep`); it and its old
- *   standalone routes redirect to the matching tab.
+ *   standalone routes redirect to the matching section.
  * - **Coaching** — coach tools that used to be the Coaching page
  *   (`/coaching`): Coach Workspace, AI Coach Mode, Coaching Programs, Team
  *   Calendar, Coach Materials, Prediction Markets, Laptop-less Debating,
@@ -22,19 +22,23 @@
  * - **Progress & Rewards** — Progress, Research Progress, Rewards,
  *   Leaderboard, Debater Level.
  *
- * A tab that is itself a `/tools` catalog entry (Debater Level, AI Coach Mode,
- * Laptop-less Debating, Coaching Programs, Team Calendar, Coach Materials)
- * shows a favorite star in its intro card (`research-section-tool.ts`), and
- * opening that tab — from the tab strip, a link or the URL — records the tool
- * under the command palette's Recent, like a tool page's header does.
+ * Below `md` the shell column is gone (drawer only), so this page also mounts
+ * `TeamworkSidebarNav` in a `md:hidden` block — same idea as the Videos
+ * pages' in-content mobile quick links.
+ *
+ * A section that is itself a `/tools` catalog entry (Debater Level, AI Coach
+ * Mode, Laptop-less Debating, Coaching Programs, Team Calendar, Coach
+ * Materials) is recorded under the command palette's Recent when opened —
+ * from the sidebar, a link, or the URL (`research-section-tool.ts`). Stars and
+ * section intro chrome stay out of the page: the sidebar already names each
+ * section, and the palette is where those catalog tools are favorited.
  *
  * Each panel already reads (and writes) its own localStorage store, so this is
- * purely navigation: the tab strip, the sample-data bar and identity card that
- * wrap the research tabs, and `?section=` URL sync
- * (`components/hubs/HubSectionNav.tsx`).
+ * content chrome: the sample-data bar and identity card that wrap the research
+ * sections, plus `?section=` URL sync (`components/hubs/HubSectionNav.tsx`).
  *
  * Team Research (`/research/team`), the old `/research/cards/*` routes, and
- * `/coaching` also redirect to a tab here.
+ * `/coaching` also redirect to a section here.
  */
 
 import { useEffect } from "react"
@@ -56,8 +60,8 @@ import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
 import type { CoachingSectionId } from "./coaching-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
-import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
-import { FavoriteToolButton } from "../tools/favorites/FavoriteToolButton"
+import { HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { TeamworkSidebarNav } from "../layout/app-sidebar/TeamworkSidebarNav"
 import { researchSectionTool } from "./research-section-tool"
 import { useRecordToolVisit } from "../../lib/hooks/useRecentTools"
 
@@ -74,8 +78,8 @@ const REMOVED_SECTION_IDS: readonly string[] = ["library", "evidence"]
 export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId | CoachingSectionId
 
 /**
- * The workspace's tabs, in strip order. Round Prep sits right after the
- * Team & Research tabs it draws on; Coaching follows Round Prep; rewards close.
+ * The workspace's sections, in sidebar order. Round Prep sits right after the
+ * Team & Research rows it draws on; Coaching follows Round Prep; rewards close.
  */
 export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceSectionId>[] = [
   ...RESEARCH_SECTIONS.filter((section) => section.group === RESEARCH_SECTIONS[0].group),
@@ -86,12 +90,12 @@ export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceS
 
 /** Props for {@link ResearchHub}. */
 export interface ResearchHubProps {
-  /** Tab to open when the URL names none (an old route's tab, outside Next). */
+  /** Section to open when the URL names none (an old route's section, outside Next). */
   initialSection?: ResearchWorkspaceSectionId
 }
 
 /**
- * Tabbed hub over the research, round-prep, and coaching panels.
+ * Sectioned hub over the research, round-prep, and coaching panels.
  *
  * @param props - See {@link ResearchHubProps}.
  * @returns The research hub element.
@@ -141,38 +145,21 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
   const coachingSection = isCoachingSectionId(active.id) ? active.id : null
-  // A tab that is a `/tools` catalog entry (`/research?section=programs`) gets
-  // the same star a tool page's header has (this page skips that header).
+  // Catalog sections (`/research?section=programs`, …) still record under Recent
+  // when they become the open section. No intro card / star here — that
+  // duplicated the sidebar labels and the command-palette favorites.
   const sectionTool = researchSectionTool(active.id)
-  // …and is recorded under Recent whenever it becomes the open tab, not only
-  // when launched from the palette. The page's own `/research` visit is
-  // recorded first (an earlier sibling's effect), so the tab's tool ends up
-  // at the front of the list.
   useRecordToolVisit(sectionTool?.href)
 
   return (
     <div className="flex flex-col gap-4">
-      <HubSectionNav
-        sections={RESEARCH_WORKSPACE_SECTIONS}
-        active={active.id}
-        onChange={setSection}
-        label="Research sections"
-        showPanelCounts={false}
-        sticky={false}
-        grouped
-      />
+      {/* Desktop nav is `TeamworkSidebarNav` in `AppSidebarShell`; below md that
+          column is not drawn, so mirror Videos and keep the section list here. */}
+      <div className="md:hidden">
+        <TeamworkSidebarNav />
+      </div>
       {researchSection && researchSection !== "references" ? <ResearchSampleBar state={research} /> : null}
       {researchSection && researchSection !== "references" ? <ResearchIdentityCard state={research} /> : null}
-      {coachingSection === "workspace" ? null : (
-        <HubSectionIntro
-          section={active}
-          actions={
-            sectionTool ? (
-              <FavoriteToolButton key={sectionTool.href} href={sectionTool.href} label={sectionTool.label} />
-            ) : null
-          }
-        />
-      )}
 
       <HubSectionPanel key={researchSection ? research.sampleVersion : active.id} id={active.id}>
         {researchSection ? (

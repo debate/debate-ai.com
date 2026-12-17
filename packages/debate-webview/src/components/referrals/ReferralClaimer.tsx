@@ -53,7 +53,7 @@ export function ReferralClaimer() {
             )
           } else {
             toast.success(
-              `Referral saved. Your $${REFERRAL_WELCOME_DOLLARS} welcome bonus unlocks after your first Pro payment (past any trial).`,
+              `Referral saved. Your $${REFERRAL_WELCOME_DOLLARS} welcome bonus will apply once reward caps allow.`,
             )
           }
           return

@@ -10,11 +10,11 @@ import { RecordToolVisit } from "../../components/tools/favorites/RecordToolVisi
  * `/practice/briefings`, …) mount this too, each opening on its matching tab
  * (the Next app redirects them to `?section=` instead).
  *
- * Intentionally omits the shared tool chrome (back link, Chrome extension
- * install button, Docs, favorite star) so the Teamwork section tabs are
- * the first content on the page — same pattern as `/news` and `/rank`. A tab
- * that is a `/tools` catalog entry (`?section=programs`) carries its own star
- * in its intro card instead (`ResearchHub`).
+ * Intentionally omits the shared tool chrome (back link, Docs, favorite star)
+ * and the per-section intro card so Teamwork content starts immediately —
+ * same pattern as `/news` and `/rank`. Catalog sections (`?section=programs`)
+ * are still recorded under Recent; starring them is done from the command
+ * palette.
  */
 export function ResearchWorkspacePage({ initialSection }: { initialSection?: ResearchWorkspaceSectionId }) {
   return (

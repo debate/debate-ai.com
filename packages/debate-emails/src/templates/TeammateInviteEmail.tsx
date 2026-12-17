@@ -6,7 +6,7 @@ export interface TeammateInviteEmailProps {
   inviterName: string;
   /** School or team name from signup onboarding. */
   schoolOrTeamName?: string | null;
-  /** Dollar amount for referral copy ("earn $50 for referrals"). */
+  /** Dollar amount for referral copy ("earn $5 for referrals"). */
   referralRewardDisplay?: number;
   /** XP the inviter earns when this invitee signs up. */
   teammateSignupXp?: number;
@@ -32,7 +32,7 @@ export function TeammateInviteEmail(props: TeammateInviteEmailProps) {
   const {
     inviterName,
     schoolOrTeamName,
-    referralRewardDisplay = 50,
+    referralRewardDisplay = 5,
     teammateSignupXp = 100,
     teammateSignupXpMax = 10,
     link,
@@ -71,7 +71,7 @@ export function TeammateInviteEmail(props: TeammateInviteEmailProps) {
 TeammateInviteEmail.PreviewProps = {
   inviterName: "Alex Chen",
   schoolOrTeamName: "Lincoln High Debate",
-  referralRewardDisplay: 50,
+  referralRewardDisplay: 5,
   teammateSignupXp: 100,
   teammateSignupXpMax: 10,
   link: "/login",

@@ -36,7 +36,7 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   original sidebar stays mounted while the document panels show. The dock
  *   above stays as the way back to every other destination.
  * - **The Teamwork section list** on `/research` while the icon rail is up
- *   (`teamworkNav`): Discord-style groups for Team & Research, Round Prep,
+ *   (`teamworkNav`): Videos-style section nav for Team & Research, Round Prep,
  *   Coaching, and Progress & Rewards, replacing the library tree. Expanding
  *   the rail swaps this back for the full tree.
  * - **The library tree** — Videos (Lectures is one of its rows) and the tool
