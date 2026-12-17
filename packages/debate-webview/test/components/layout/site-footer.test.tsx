@@ -14,8 +14,20 @@ import {
 } from "@debate-ai/videos";
 
 import { APP_EMAIL } from "../../../src/lib/config/site";
+import {
+  STATUS_BADGE_ALT,
+  STATUS_BADGE_SRC_DARK,
+  STATUS_BADGE_SRC_LIGHT,
+  STATUS_PAGE_URL,
+} from "../../../src/lib/ui/features/status-badge";
 
-const STATUS_URL = "https://status.debate-ai.com/";
+/** Static markup escapes `&` in URLs the same way as title text. */
+const htmlAttr = (value: string) => value.replaceAll("&", "&amp;");
+
+const STATUS_HREF_ATTR = htmlAttr(STATUS_PAGE_URL);
+const STATUS_BADGE_LIGHT_ATTR = htmlAttr(STATUS_BADGE_SRC_LIGHT);
+const STATUS_BADGE_DARK_ATTR = htmlAttr(STATUS_BADGE_SRC_DARK);
+
 const DEBATE_FOOTER_LINKS = VIDEOS_SECTION_DEBATE_LINKS.filter(
   (tool) => tool.title !== "Live Debate",
 );
@@ -176,7 +188,10 @@ describe("SiteFooter", () => {
 
     expect(legal).toContain('href="/legal/terms"');
     expect(legal).toContain('href="/legal/privacy"');
-    expect(legal).toContain(`href="${STATUS_URL}"`);
+    expect(legal).toContain(`href="${STATUS_HREF_ATTR}"`);
+    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+    expect(legal).toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
+    expect(legal).toContain(`alt="${STATUS_BADGE_ALT}"`);
     expect(legal).toContain('href="/docs/features"');
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
@@ -243,11 +258,15 @@ describe("SiteFooter", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*Privacy<\/a>/);
-    expect(legal).toContain(`href="${STATUS_URL}"`);
-    expect(legal).toContain(`href="${STATUS_URL}" target="_blank" rel="noopener noreferrer"`);
+    expect(legal).toContain(
+      `href="${STATUS_HREF_ATTR}" target="_blank" rel="noopener noreferrer"`,
+    );
+    expect(legal).toContain('aria-label="Status"');
+    expect(legal).toContain('title="Status"');
+    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
     expect(legal).toContain('href="/docs/features" target="_self"');
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
-    expect(html).not.toMatch(/aria-label="(Terms|Privacy|Status)"/);
+    expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
   });
 
   it("has no bottom bar: the icons, copyright and legal links all live in the brand column", () => {
@@ -264,20 +283,25 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("sm:justify-between");
   });
 
-  it("prints Terms, Privacy, Status, Docs, then Feedback after the copyright", () => {
+  it("prints Terms, Privacy, Status badge, Docs, then Feedback after the copyright", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const at = (needle: string) => legal.indexOf(needle);
     const order = [
       at(">Terms</a>"),
       at(">Privacy</a>"),
-      at(`href="${STATUS_URL}"`),
+      at(`href="${STATUS_HREF_ATTR}"`),
       at('href="/docs/features"'),
       at(">Feedback</button>"),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
-    expect(legal).toMatch(/Status<\/a>/);
-    expect(legal).toContain(`href="${STATUS_URL}"`);
+    expect(legal).toContain('aria-label="Status"');
+    expect(legal).toContain(`href="${STATUS_HREF_ATTR}"`);
+    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+    expect(legal).toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
+    expect(legal).toContain(`alt="${STATUS_BADGE_ALT}"`);
+    expect(legal).toContain("<picture>");
+    expect(legal).not.toMatch(/>Status<\/a>/);
     expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     // Feedback opens FeedbackDialog (same form as Settings), not a mailto/Discord href.
@@ -289,8 +313,9 @@ describe("SiteFooter", () => {
   });
 
   it("puts a Lucide icon before every labelled footer link, including the legal row", () => {
+    const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const labelledNavs = [
-      html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "",
+      legal,
       ...["Debate", "Research", "Learn"].map(
         (name) => html.match(new RegExp(`<nav aria-label="${name}">[\\s\\S]*?<\\/nav>`))?.[0] ?? "",
       ),
@@ -299,11 +324,16 @@ describe("SiteFooter", () => {
       const rows = [...nav.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? "");
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
+        // Status is the UptimeRobot badge (`<picture>`), not a Lucide row.
+        if (row.includes(`href="${STATUS_HREF_ATTR}"`)) {
+          expect(row).toContain("<picture>");
+          expect(row).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+          continue;
+        }
         expect(row).toContain("<svg");
         expect(row).toMatch(/aria-hidden="true"/);
       }
     }
-    const legal = labelledNavs[0] ?? "";
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*<svg[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*<svg[\s\S]*Privacy<\/a>/);
   });

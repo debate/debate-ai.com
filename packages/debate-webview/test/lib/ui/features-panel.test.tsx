@@ -581,7 +581,7 @@ describe("FeaturesPanel hero layout", () => {
       [
         "CI status",
         "CI status",
-        "Production uptime",
+        "Debate AI",
         "Contributors",
         "Open Pull Requests",
         "Join Discord",

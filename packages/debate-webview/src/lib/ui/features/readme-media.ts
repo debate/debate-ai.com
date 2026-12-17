@@ -11,6 +11,13 @@
  * @module features/readme-media
  */
 
+import {
+  STATUS_BADGE_ALT,
+  STATUS_BADGE_SRC_DARK,
+  STATUS_BADGE_SRC_LIGHT,
+  STATUS_PAGE_URL,
+} from "./status-badge";
+
 /** One badge from the README's centered badge block. */
 export interface ReadmeBadge {
   /** Badge image URL, exactly as the README has it. */
@@ -21,6 +28,11 @@ export interface ReadmeBadge {
   href?: string;
   /** Pixel height the README pins the badge to, when it pins one. */
   height?: number;
+  /**
+   * Dark-theme image for a `<picture>` / `prefers-color-scheme: dark`
+   * source (UptimeRobot status badge). Absent for ordinary single-src badges.
+   */
+  darkSrc?: string;
 }
 
 /** One workspace screenshot and the heading it sits above in the README. */
@@ -169,9 +181,10 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: "CI status",
     },
     {
-      href: "https://status.debate-ai.com",
-      src: "https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg",
-      alt: "Production uptime",
+      href: STATUS_PAGE_URL,
+      src: STATUS_BADGE_SRC_LIGHT,
+      darkSrc: STATUS_BADGE_SRC_DARK,
+      alt: STATUS_BADGE_ALT,
     },
     {
       href: "https://github.com/debate/debate-ai.com/graphs/contributors",
