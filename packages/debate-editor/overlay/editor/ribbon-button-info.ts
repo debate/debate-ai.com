@@ -28,6 +28,21 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "open-btn": { label: "Open", description: "Open a Word or Debate Editor document from your computer.", command: "openFile" },
   "new-btn": { label: "New document", description: "Start a blank document.", command: "newDocument" },
   "export-btn": { label: "Save", description: "Save the document to its file.", command: "save" },
+  "save-as-btn": {
+    label: "Save as",
+    description: "Save the document under a new name or export format.",
+    command: "saveAs",
+  },
+  "find-btn": {
+    label: "Find",
+    description: "Search the document for words and phrases.",
+    command: "openFind",
+  },
+  "condense-btn": {
+    label: "Condense",
+    description: "Merge the selected paragraphs using your default condense settings.",
+    command: "condenseDefault",
+  },
   "autosave-btn": {
     label: "Autosave",
     description: "Save automatically after every edit once the document has a file.",
@@ -53,6 +68,11 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     label: "Send to speech at end",
     description: "Append the selection to the end of the speech document.",
     command: "sendToSpeechAtEnd",
+  },
+  "send-dropzone-btn": {
+    label: "Dropzone",
+    description: "Send the selection to your team's shared dropzone.",
+    command: "sendToDropzone",
   },
 
   "qc-search-btn": {
@@ -83,6 +103,8 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   },
   "style-undertag-btn": { label: "Undertag", description: "Add a note line directly under a tag.", command: "setUndertag" },
 
+  "bold-btn": { label: "Bold", description: "Make the selected text bold.", command: "toggleBold" },
+  "italic-btn": { label: "Italic", description: "Make the selected text italic.", command: "toggleItalic" },
   "cite-btn": { label: "Cite", description: "Style the selection as the card's citation.", command: "applyCite" },
   "underline-btn": { label: "Underline", description: "Underline the parts of the card you plan to read.", command: "applyUnderline" },
   "emphasis-btn": { label: "Emphasis", description: "Bold and box the words you stress when reading.", command: "applyEmphasis" },

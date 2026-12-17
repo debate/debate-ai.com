@@ -94,24 +94,22 @@ html:not(:has(.dec-cardmirror-embed)) body > [class*=" pmd-"] {
   display: none !important;
 }
 
-/* Send / Receive pills docked in the React menu bar beside Settings (moved
- * there from the bottom-left `.pmd-pill-tray` by MenuBar's
- * `usePairingPillDock`). The bar is h-8, so the pills shrink to fit it, and
- * their popups drop DOWN from the bar, right-aligned to the pill, instead of
- * rising from the tray's left edge. */
-.dec-menubar-pills > .pmd-pill {
+/* Send / Receive pills docked in `#ribbon-pairing-dock` on the ribbon strip
+ * (moved from the bottom-left `.pmd-pill-tray` by `installRibbonPairingDock`).
+ * Sized to match the denser ribbon row; popups drop down from the pill. */
+#ribbon .ribbon-pairing-dock > .pmd-pill {
   position: relative;
 }
-.dec-menubar-pills > .pmd-pill > .pmd-pill-bar {
-  height: 24px;
+#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-bar {
+  height: 26px;
   padding: 0 0.45rem;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   box-shadow: none;
 }
-.dec-menubar-pills > .pmd-pill > .pmd-pill-bar .pmd-pill-icon > .pmd-icon {
-  font-size: 14px;
+#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-bar .pmd-pill-icon > .pmd-icon {
+  font-size: 13px;
 }
-.dec-menubar-pills > .pmd-pill > .pmd-pill-popup {
+#ribbon .ribbon-pairing-dock > .pmd-pill > .pmd-pill-popup {
   top: calc(100% + var(--pmd-pill-popup-gap, 8px));
   bottom: auto;
   left: auto;
