@@ -155,10 +155,16 @@ describe("Mock Trial shelf", () => {
 });
 
 describe("NSDA Speech shelf", () => {
-  it("files every NSDA channel lecture under NSDA Speech, whatever the title", () => {
-    expect(classifyLecture("Intro to Policy Debate", "", "National Speech & Debate Association")).toBe("NSDA Speech");
-    expect(classifyLecture("WSD Rebuttals", "", "National Speech and Debate Association")).toBe("NSDA Speech");
-    expect(classifyLecture("Judge training", "", "nsdaspeechanddebate")).toBe("NSDA Speech");
+  it("classifies NSDA channel lectures by title, with NSDA Speech as residual", () => {
+    expect(classifyLecture("Intro to Policy Debate", "", "National Speech & Debate Association")).toBe(
+      "Novice & Introductory",
+    );
+    expect(classifyLecture("WSD Rebuttals", "", "National Speech and Debate Association")).toBe("WSD");
+    expect(classifyLecture("Original Oratory Crash Course", "", "National Speech & Debate Association")).toBe(
+      "Original Oratory",
+    );
+    // Unmatched org content (and judge training that does not hit another shelf first).
+    expect(classifyLecture("Will It Be You?", "", "nsdaspeechanddebate")).toBe("NSDA Speech");
   });
 
   it("leaves other channels to the title", () => {
@@ -166,11 +172,12 @@ describe("NSDA Speech shelf", () => {
     expect(classifyLecture("Intro to Policy Debate", "")).toBe("Novice & Introductory");
   });
 
-  it("recognises the NSDA channel only", () => {
+  it("recognises the NSDA channel only and does not force its shelf from the channel alone", () => {
     expect(isNsdaChannel("National Speech & Debate Association")).toBe(true);
     expect(isNsdaChannel("@nsdaspeechanddebate")).toBe(true);
     expect(isNsdaChannel("Indiana Speech and Debate")).toBe(false);
     expect(isNsdaChannel("")).toBe(false);
+    expect(lectureCategoryForChannel("nsdaspeechanddebate")).toBeNull();
     expect(lectureCategoryForChannel(null)).toBeNull();
   });
 });
@@ -260,10 +267,10 @@ describe("Congress shelf", () => {
     expect(classifyLecture("Should Congress ban TikTok? Topic analysis", "", "Victory Briefs")).toBe("Topic Lectures");
   });
 
-  it("keeps Super Debates and the NSDA channel on their own shelves", () => {
+  it("keeps Super Debates on their shelf and files NSDA Congress lectures under Congress", () => {
     expect(ruleLectureCategory("Super Debate: Congress edition", "", "SuperDebate")).toBe("Open Super Debates");
     expect(ruleLectureCategory("Congressional Debate Basics", "", "National Speech & Debate Association")).toBe(
-      "NSDA Speech",
+      "Congress",
     );
   });
 });
