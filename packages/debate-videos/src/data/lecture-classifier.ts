@@ -15,6 +15,9 @@
 export const LECTURE_CATEGORIES = [
   "Novice & Introductory",
   "Topic Lectures",
+  "PF Topic Lectures",
+  "LD Topic Lectures",
+  "Policy Topic Lectures",
   "Affirmative Strategy",
   "Negative Strategy",
   "Critique / Critical Theory",
@@ -27,6 +30,7 @@ export const LECTURE_CATEGORIES = [
   "Research & Flowing",
   "Public Forum",
   "LD Lectures",
+  "Big Questions",
   "Demo Debates",
   "Judge & Tournament Skills",
   "Philosophy & IR Theory",
@@ -37,6 +41,10 @@ export const LECTURE_CATEGORIES = [
   "Parli",
   "Congress",
   "Speech",
+  "Original Oratory",
+  "Extemporaneous",
+  "Interpretation",
+  "Informative Speaking",
   "NSDA Speech",
   "Mock Trial",
   "Open Super Debates",
@@ -65,7 +73,6 @@ export const LEGACY_LECTURE_CATEGORIES = [
   "Camp & Coaching",
   "Topic Analysis",
   "PF & LD Topic Analysis",
-  "Policy Topic Lectures",
   "Round Analysis",
   "Awards",
   "Lincoln-Douglas",
@@ -75,7 +82,7 @@ export const LEGACY_LECTURE_CATEGORIES = [
  * How the model should file a lecture, shared by the queue's auto-detect and
  * the library autofill prompts so the two never drift apart.
  */
-export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Speech" is for individual events (original oratory, extemp, interp, OA/expos) — not debate rounds. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a shared topic analysis — those are Topic Lectures). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Novice & Introductory" is only for true beginner debate overviews (what is debate, ABCs of debate, structure of a round) — not "intro to [disads/theory/K]". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
+export const LECTURE_CATEGORY_GUIDANCE = `Category notes: "Congress" is for lectures about Congressional Debate (student congress): legislation and bill writing, presiding officer, precedence and recency, chamber speeches — not for a lecture about the US Congress as a policy topic. "Original Oratory", "Extemporaneous", "Interpretation" and "Informative Speaking" are the speech-event shelves; "Speech" is the residual for individual events that name no specific event. "NSDA Speech" is residual National Speech & Debate Association org content (tips, judge training, promo) — not every NSDA upload. "PF Topic Lectures", "LD Topic Lectures" and "Policy Topic Lectures" are format-specific topic analyses; "Topic Lectures" is shared/camp topic literature with no format tag. "Big Questions" is Big Questions debate. "Open Super Debates" is for anything from the Super Debate channel or titled "Super Debate". "LD Lectures" is for Lincoln-Douglas event structure, values and criteria, and LD-specific strategy (not a topic analysis). "Theory" is for procedural theory (disclosure, conditionality, specs, international fiat) when the lecture is not mainly about a counterplan. "Counterplans & Theory" is for counterplans, permutations and CP competition. "Novice & Introductory" is only for true beginner debate overviews (what is debate, ABCs of debate, structure of a round) — not "intro to [disads/theory/K]". "Miscellaneous" is the fallback: use it when no other category clearly fits, rather than guessing.`;
 
 /** Whether a label is one of the classifier's own categories. */
 export function isLectureCategory(value: unknown): value is LectureCategory {
@@ -118,11 +125,25 @@ export function classifyRoundCollection(title: string, channel?: string | null):
 }
 
 /**
- * The lecture category every video from the National Speech & Debate
- * Association's own YouTube channel is filed under, whatever its title says,
- * so the NSDA's lectures sit together as one shelf (`/lectures/nsda_speech`).
+ * Residual shelf for National Speech & Debate Association org content that
+ * does not match a more specific speech-event, format or skill shelf
+ * (`/lectures/nsda_speech`). NSDA uploads are classified by title first;
+ * only unmatched ones land here.
  */
 export const NSDA_LECTURE_CATEGORY = "NSDA Speech" satisfies LectureCategory;
+
+/** Format-specific topic-analysis shelves under Topics & ideas. */
+export const PF_TOPIC_LECTURE_CATEGORY = "PF Topic Lectures" satisfies LectureCategory;
+export const LD_TOPIC_LECTURE_CATEGORY = "LD Topic Lectures" satisfies LectureCategory;
+export const POLICY_TOPIC_LECTURE_CATEGORY = "Policy Topic Lectures" satisfies LectureCategory;
+export const TOPIC_LECTURE_CATEGORY = "Topic Lectures" satisfies LectureCategory;
+
+/** Speech-event shelves under Speech events. */
+export const ORIGINAL_ORATORY_CATEGORY = "Original Oratory" satisfies LectureCategory;
+export const EXTEMPORANEOUS_CATEGORY = "Extemporaneous" satisfies LectureCategory;
+export const INTERPRETATION_CATEGORY = "Interpretation" satisfies LectureCategory;
+export const INFORMATIVE_SPEAKING_CATEGORY = "Informative Speaking" satisfies LectureCategory;
+export const BIG_QUESTIONS_CATEGORY = "Big Questions" satisfies LectureCategory;
 
 /**
  * Whether a YouTube channel is the NSDA's: its display name ("National Speech
@@ -246,23 +267,24 @@ export function isSuperDebateVideo(title: string | null | undefined, channel?: s
 
 /**
  * The lecture category a channel forces on its lectures, or `null` when the
- * title decides: the NSDA channel ({@link isNsdaChannel}), Mock Trial
- * Masterclass ({@link isMockTrialChannel}), and the Super Debate channel
- * ({@link isSuperDebateChannel}).
+ * title decides: Mock Trial Masterclass ({@link isMockTrialChannel}) and the
+ * Super Debate channel ({@link isSuperDebateChannel}). The NSDA channel no
+ * longer forces a shelf — its uploads are classified by title, with
+ * {@link NSDA_LECTURE_CATEGORY} as the residual when nothing else fits.
  */
 export function lectureCategoryForChannel(channel: string | null | undefined): LectureCategory | null {
   if (isSuperDebateChannel(channel)) return OPEN_SUPER_DEBATES_CATEGORY;
-  if (isNsdaChannel(channel)) return NSDA_LECTURE_CATEGORY;
   return isMockTrialChannel(channel) ? MOCK_TRIAL_LECTURE_CATEGORY : null;
 }
 
 /**
  * The lecture category a video's channel or title forces on it, or `null`
  * when the keyword classifier decides. Super Debate videos (see
- * {@link isSuperDebateVideo}), NSDA channel lectures, Mock Trial Masterclass
- * lectures, and titles that name mock trial are filed on their own shelves
- * whatever else the title or description says. Competitive mock-trial rounds
- * ({@link isMockTrialRound}) are never forced into lectures.
+ * {@link isSuperDebateVideo}), Mock Trial Masterclass lectures, and titles
+ * that name mock trial are filed on their own shelves whatever else the
+ * title or description says. Competitive mock-trial rounds
+ * ({@link isMockTrialRound}) are never forced into lectures. NSDA channel
+ * videos are not forced — see {@link classifyLecture}.
  */
 export function forcedLectureCategory(title: string | null | undefined, channel?: string | null): LectureCategory | null {
   if (isSuperDebateTitle(title)) return OPEN_SUPER_DEBATES_CATEGORY;
@@ -339,10 +361,11 @@ export function isCongressDebateLecture(
 
 /**
  * The shelf a lecture's title, description and channel decide by rule alone:
- * {@link forcedLectureCategory} (Super Debate, NSDA, Mock Trial), else
- * "Congress" for a Congressional Debate lecture
- * ({@link isCongressDebateLecture}), else `null` when the keyword classifier
- * or the model decides.
+ * {@link forcedLectureCategory} (Super Debate, Mock Trial), else "Congress"
+ * for a Congressional Debate lecture ({@link isCongressDebateLecture}), else
+ * for the NSDA channel a full {@link classifyLecture} pass (speech-event /
+ * format / residual NSDA Speech), else `null` when the model or a queued
+ * category decides.
  */
 export function ruleLectureCategory(
   title: string | null | undefined,
@@ -351,24 +374,47 @@ export function ruleLectureCategory(
 ): LectureCategory | null {
   const forced = forcedLectureCategory(title, channel);
   if (forced) return forced;
-  return isCongressDebateLecture(title, description, channel) ? CONGRESS_LECTURE_CATEGORY : null;
+  if (isCongressDebateLecture(title, description, channel)) return CONGRESS_LECTURE_CATEGORY;
+  if (isNsdaChannel(channel)) {
+    const classified = classifyLecture(title ?? "", description ?? "", channel);
+    return isLectureCategory(classified) ? classified : NSDA_LECTURE_CATEGORY;
+  }
+  return null;
 }
 
 /**
  * Policy / camp topic-literature titles that rarely say "topic analysis" but
- * are still topic lectures (space militarization series, hegemony, federalism
- * overviews, and similar). Matched on the title alone so a random mention in a
- * long description does not steal a strategy lecture.
+ * are still Policy Topic Lectures (space militarization series, hegemony,
+ * federalism overviews, Arctic / IP / health insurance series, and similar).
+ * Matched on the title alone so a random mention in a long description does
+ * not steal a strategy lecture.
  */
 const TOPIC_LITERATURE_TITLE =
-  /\b(?:space(?:\s+and)?\s+(?:militarization|politics|energy)|moon\s+and\s+mars|international\s+law(?:\s+and\s+space)?|federalism(?:\s+and\s+transportation)?|transportation\s+infrastructure|global\s+warming(?:\s+and\s+transportation)?|hegemony|economic\s+engagement|arms\s+sales|water\s+resources|immigration|inequality|nato\s+topic|healthcare\s+topic|single\s+payer|de[\s-]?extinction|cuba\s+lecture|venezuela|mexico\s+lecture|aliens\s+pt|topic\s+criticisms|topic\s+meeting|fracking|oil\s+mini|marijuana\s+debate|wiretapping|college\s+education\s+debate|settler\s+colonial)\b/i;
+  /\b(?:space(?:\s+and)?\s+(?:militarization|politics|energy)|moon\s+and\s+mars|international\s+law(?:\s+and\s+space)?|federalism(?:\s+and\s+transportation)?|transportation\s+infrastructure|global\s+warming(?:\s+and\s+transportation)?|hegemony|economic\s+engagement|arms\s+sales|water\s+resources|immigration|inequality|nato\s+topic|healthcare\s+topic|single\s+payer|de[\s-]?extinction|cuba\s+lecture|venezuela|mexico\s+lecture|aliens\s+pt|topic\s+criticisms|topic\s+meeting|fracking|oil\s+mini|marijuana\s+debate|wiretapping|college\s+education\s+debate|settler\s+colonial|arctic\s+topic|intellectual\s+property|national\s+health\s+insurance|economic\s+inequality|protection\s+of\s+water|china\s+topic|introduction to nato)\b/i;
+
+/** Explicit topic-analysis phrasing in a title. */
+const TOPIC_ANALYSIS_TITLE =
+  /topic\s*(analysis|analyses|lecture|breakdown|overview|discussion|webinar|criticisms?|meeting)|\bresolved:\b|\btopic\b.*\b(prep|strategy|file|guide)\b|\b(prep|strategy|file|guide)\b.*\btopic\b/i;
+
+/** Format tags that split a topic analysis onto a format-specific shelf. */
+const PF_FORMAT_TITLE = /\b(?:public\s+forum|\bpf\b)\b/i;
+const LD_FORMAT_TITLE = /\b(?:lincoln[-\s]?douglas|\bld\b)\b/i;
+const POLICY_FORMAT_TITLE = /\b(?:policy\s+debate|\bpolicy\b|\bcx\b)\b/i;
 
 /**
- * Individual-event / speech titles (oratory, extemp, interp, OA), filed on the
- * Speech shelf rather than Novice when a title says "intro to OO".
+ * Speech-event title patterns. Matched before the residual "Speech" shelf so
+ * "Intro to OO" lands on Original Oratory rather than Novice.
  */
+const ORIGINAL_ORATORY_TITLE =
+  /\b(?:original\s+oratory|\boratory\b|\bwhat is oo\b)\b/i;
+const EXTEMPORANEOUS_TITLE = /\bextemp(?:oraneous)?\b/i;
+const INFORMATIVE_SPEAKING_TITLE =
+  /\b(?:informative(?:\s+speaking)?|original\s+advocacy|\bexpos\b|expository(?:\s+speaking)?|\bwhat is oa\b|\bwhat is expos\b)\b/i;
+const INTERPRETATION_TITLE =
+  /\b(?:humorous\s+interp|dramatic\s+interp|duo\s+interp|program\s+oral|\bpoi\b|poetry(?:\s+interp)?|prose(?:\s+(?:interp|reading))?|storytelling|spoken[-\s]?word|interpretation|\binterp\b)\b/i;
 const SPEECH_EVENT_TITLE =
-  /\b(?:original\s+oratory|\boratory\b|extemp(?:oraneous)?|humorous\s+interp|dramatic\s+interp|duo\s+interp|program\s+oral|informative\s+speaking|impromptu|declamation|poetry\s+interp|prose\s+interp|individual\s+events?|original\s+advocacy|\bexpos\b|\bwhat is oo\b|\bwhat is oa\b|\bwhat is expos\b)\b/i;
+  /\b(?:impromptu|declamation|individual\s+events?)\b/i;
+const BIG_QUESTIONS_TITLE = /\bbig\s+questions\b/i;
 
 /**
  * True beginner debate overviews only. Deliberately narrower than a bare
@@ -431,9 +477,56 @@ const CRITICAL_LIT =
   /\b(?:wilderson|afropessim(?:ism)?|baudrillard|foucault|deleuze|spanos|said(?:'s)?\s+orientalism|orientalism|settler\s+colonial|queer\s+theory|disidentification|fem(?:inist)?\s*ir|d\s*&\s*g|critical\s+debate|anti-?blackness|cap\s*k|security\s*k)\b/i;
 
 /**
+ * Which Topics & ideas shelf a topic-analysis title belongs on, or `null`
+ * when the title is not a topic lecture.
+ *
+ * PF / LD / Policy format tags win; known Policy camp literature series
+ * ({@link TOPIC_LITERATURE_TITLE}) file as Policy Topic Lectures; other
+ * explicit topic analyses stay on Topic Lectures.
+ */
+export function classifyTopicLectureShelf(title: string): LectureCategory | null {
+  const isLit = TOPIC_LITERATURE_TITLE.test(title);
+  const isExplicit = TOPIC_ANALYSIS_TITLE.test(title);
+  const isTopicLecture =
+    isExplicit ||
+    isLit ||
+    /\btopic\s+lecture\b/i.test(title) ||
+    /\bintroduction to the\b.*\btopic\b/i.test(title) ||
+    (/\btopic\b/i.test(title) && /\b(prep|strategy|file|guide|lecture|analysis|introduction|intro)\b/i.test(title));
+  if (!isTopicLecture) return null;
+  if (PF_FORMAT_TITLE.test(title)) return PF_TOPIC_LECTURE_CATEGORY;
+  if (LD_FORMAT_TITLE.test(title)) return LD_TOPIC_LECTURE_CATEGORY;
+  if (POLICY_FORMAT_TITLE.test(title) || isLit) return POLICY_TOPIC_LECTURE_CATEGORY;
+  return TOPIC_LECTURE_CATEGORY;
+}
+
+/**
+ * Which speech-event shelf a title belongs on, or `null` when it is not an
+ * individual-event lecture. Specific events beat the residual "Speech" shelf.
+ */
+export function classifySpeechEventShelf(title: string, description = ""): LectureCategory | null {
+  const both = `${title}\n${description}`;
+  if (ORIGINAL_ORATORY_TITLE.test(title) || ORIGINAL_ORATORY_TITLE.test(both)) {
+    return ORIGINAL_ORATORY_CATEGORY;
+  }
+  if (EXTEMPORANEOUS_TITLE.test(title) || EXTEMPORANEOUS_TITLE.test(both)) {
+    return EXTEMPORANEOUS_CATEGORY;
+  }
+  if (INFORMATIVE_SPEAKING_TITLE.test(title) || INFORMATIVE_SPEAKING_TITLE.test(both)) {
+    return INFORMATIVE_SPEAKING_CATEGORY;
+  }
+  if (INTERPRETATION_TITLE.test(title) || INTERPRETATION_TITLE.test(both)) {
+    return INTERPRETATION_CATEGORY;
+  }
+  if (SPEECH_EVENT_TITLE.test(title) || SPEECH_EVENT_TITLE.test(both)) return "Speech";
+  return null;
+}
+
+/**
  * Files a lecture on a shelf from its title and description. When the title
  * or channel forces a shelf ({@link forcedLectureCategory}), that wins over
- * the keywords.
+ * the keywords. NSDA-channel uploads are classified by title like any other
+ * lecture; only unmatched ones fall through to {@link NSDA_LECTURE_CATEGORY}.
  */
 export function classifyLecture(title: string, description: string, channel?: string | null): string {
   const forced = forcedLectureCategory(title, channel);
@@ -451,19 +544,14 @@ export function classifyLecture(title: string, description: string, channel?: st
   if (isCongressDebateLecture(title, description, channel)) return "Congress";
   if (PARLI_TITLE.test(title)) return "Parli";
   if (isMockTrialTitle(title)) return MOCK_TRIAL_LECTURE_CATEGORY;
-  if (SPEECH_EVENT_TITLE.test(title) || SPEECH_EVENT_TITLE.test(both)) return "Speech";
+  if (BIG_QUESTIONS_TITLE.test(title) || BIG_QUESTIONS_TITLE.test(both)) return BIG_QUESTIONS_CATEGORY;
 
-  // Topic Lectures — explicit topic analysis, plus camp topic-literature series.
-  if (
-    /topic\s*(analysis|analyses|lecture|breakdown|overview|discussion|webinar|criticisms?|meeting)/i.test(
-      title,
-    )
-  )
-    return "Topic Lectures";
-  if (/\btopic\b/i.test(title) && /\b(prep|strategy|file|guide)\b/i.test(title))
-    return "Topic Lectures";
-  if (/\bresolved:\b/i.test(title) || TOPIC_LITERATURE_TITLE.test(title))
-    return "Topic Lectures";
+  const speechEvent = classifySpeechEventShelf(title, description);
+  if (speechEvent) return speechEvent;
+
+  // Topic lectures — format-specific shelves, then shared Topic Lectures.
+  const topicShelf = classifyTopicLectureShelf(title);
+  if (topicShelf) return topicShelf;
 
   // Affirmative Strategy
   if (
@@ -553,7 +641,7 @@ export function classifyLecture(title: string, description: string, channel?: st
     return "Public Forum";
 
   // LD Lectures — event-specific, after topic analysis and PF so shared
-  // "LD topic analysis" stays under Topic Lectures / Public Forum rules above.
+  // "LD topic analysis" stays under LD Topic Lectures / Public Forum rules above.
   if (/\b(lincoln[-\s]?douglas|\bld\b|values?\s+as\s+support|value premise|criterion|metaethics|phil(?:osophy)? in ld)\b/i.test(both))
     return "LD Lectures";
 
@@ -608,6 +696,9 @@ export function classifyLecture(title: string, description: string, channel?: st
     )
   )
     return "Affirmative Strategy";
+
+  // NSDA channel residual: org tips, promo, awards and other unmatched uploads.
+  if (isNsdaChannel(channel)) return NSDA_LECTURE_CATEGORY;
 
   return MISCELLANEOUS_CATEGORY;
 }

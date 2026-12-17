@@ -11,9 +11,9 @@
  * under Formats instead.
  *
  * Below it the cards are laid out as columns: a heading (General,
- * Strategy, Topics & ideas, Formats) with its categories listed underneath.
- * A category not named in {@link LECTURE_CATEGORY_SECTIONS} lands in a
- * trailing "More" column, so a new category never goes missing.
+ * Strategy, Topics & ideas, Speech events, Formats) with its categories
+ * listed underneath. A category not named in {@link LECTURE_CATEGORY_SECTIONS}
+ * lands in a trailing "More" column, so a new category never goes missing.
  */
 
 "use client";
@@ -72,7 +72,7 @@ interface LectureCategoryGridGalleryProps {
   layout?: "grid" | "list";
   /**
    * Round collections linked from the bar but not lecture categories
-   * (Atlantic, Congress, Speech on All Videos). They are listed at the end of
+   * (Atlantic, Congress on All Videos). They are listed at the end of
    * the Formats section, after Parli.
    */
   extraLinks?: LectureGalleryExtraLink[];
@@ -150,20 +150,33 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
   {
     title: "Topics & ideas",
     labels: [
-      "Topic Lectures",
+      "PF Topic Lectures",
+      "LD Topic Lectures",
       "Policy Topic Lectures",
+      "Topic Lectures",
       "PF & LD Topic Analysis",
       "Public Forum",
       "LD Lectures",
+      "Big Questions",
       "Round Analysis",
       "Philosophy & IR Theory",
       "Documentaries & Culture",
+    ],
+  },
+  {
+    title: "Speech events",
+    labels: [
+      "Original Oratory",
+      "Extemporaneous",
+      "Interpretation",
+      "Informative Speaking",
+      "Speech",
       "NSDA Speech",
     ],
   },
   {
     title: "Formats",
-    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Speech", "Mock Trial"],
+    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Mock Trial"],
   },
 ];
 
@@ -210,21 +223,28 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   "Speaking & Delivery": <Mic className="h-4 w-4" />,
   "Research & Flowing": <BookOpen className="h-4 w-4" />,
   "Topic Lectures": <Presentation className="h-4 w-4" />,
+  "PF Topic Lectures": <MessageSquare className="h-4 w-4" />,
+  "LD Topic Lectures": <Target className="h-4 w-4" />,
   "PF & LD Topic Analysis": <Target className="h-4 w-4" />,
-  "Policy Topic Lectures": <MessageSquare className="h-4 w-4" />,
+  "Policy Topic Lectures": <Landmark className="h-4 w-4" />,
   "Demo Debates": <Trophy className="h-4 w-4" />,
   "Judge & Tournament Skills": <Trophy className="h-4 w-4" />,
   "Impact Calculus & Evidence": <Zap className="h-4 w-4" />,
   "Philosophy & IR Theory": <Globe className="h-4 w-4" />,
   "Public Forum": <MessageSquare className="h-4 w-4" />,
   "LD Lectures": <Target className="h-4 w-4" />,
+  "Big Questions": <Brain className="h-4 w-4" />,
   "Documentaries & Culture": <Film className="h-4 w-4" />,
   "Camp & Coaching Advice": <Users className="h-4 w-4" />,
   "Novice & Introductory": <GraduationCap className="h-4 w-4" />,
-  "WSD": <Globe className="h-4 w-4" />, // Example icon, adjust as needed
-  "ACC": <Users className="h-4 w-4" />, // Example icon, adjust as needed
+  "WSD": <Globe className="h-4 w-4" />,
+  "ACC": <Users className="h-4 w-4" />,
   "Congress": <Vote className="h-4 w-4" />,
-  "Speech": <Mic className="h-4 w-4" />, // Example icon, adjust as needed
+  "Speech": <Mic className="h-4 w-4" />,
+  "Original Oratory": <Mic className="h-4 w-4" />,
+  "Extemporaneous": <Zap className="h-4 w-4" />,
+  "Interpretation": <Film className="h-4 w-4" />,
+  "Informative Speaking": <BookOpen className="h-4 w-4" />,
   "NSDA Speech": <Mic className="h-4 w-4" />,
   "Mock Trial": <Scale className="h-4 w-4" />,
   "Open Public": (
