@@ -96,6 +96,13 @@ const SETTLED_LIMIT = 30;
 const LEADER_LIMIT = 10;
 /** The most markets one board read tries to settle. */
 const RESOLVE_BATCH = 20;
+/**
+ * D1's `SQLITE_LIMIT_LIKE_PATTERN_LENGTH`. A longer `LIKE` or `GLOB` pattern
+ * fails the statement with `LIKE or GLOB pattern too complex` as soon as a
+ * row is compared. Stock SQLite's default is 50,000 bytes, so the same
+ * statement passes in unit tests.
+ */
+export const D1_LIKE_PATTERN_MAX_BYTES = 50;
 /** Hosted tournaments that ended longer ago than this are not offered as sources. */
 const SOURCE_EVENT_GRACE_DAYS = 14;
 /**
@@ -733,6 +740,35 @@ export async function decideMarket(
 }
 
 /**
+ * Open markets this pass may settle. Hosted Tabroom markets are always due.
+ * Rating markets and "will it win a major" markets are due only after betting
+ * has closed, and a major only once that tournament's champion is published —
+ * otherwise those rows fill {@link RESOLVE_BATCH} ahead of markets that can
+ * settle.
+ *
+ * A major is matched with `instr`, not `LIKE`. {@link majorSourcePrefix} is
+ * about 65 bytes, past {@link D1_LIKE_PATTERN_MAX_BYTES}, and D1 then rejects
+ * the whole statement.
+ */
+export function dueMarketWhere(now: number, champions: readonly Pick<ChampionResult, "dataset" | "tournament" | "year">[]) {
+  const settleable = champions.filter((c) => c.year >= new Date(now * 1000).getUTCFullYear() - 1);
+  const closedAt = new Date(now * 1000);
+  return and(
+    eq(predictionMarkets.status, "open"),
+    or(
+      like(predictionMarkets.source, `{"type":"tabroom-%`),
+      and(eq(predictionMarkets.kind, "rating"), lte(predictionMarkets.closesAt, closedAt)),
+      ...settleable.map((c) => {
+        const pattern = majorSourcePrefix(c);
+        // The trailing `%` is the LIKE wildcard. The stem is a literal prefix.
+        const stem = pattern.endsWith("%") ? pattern.slice(0, -1) : pattern;
+        return and(sql`instr(${predictionMarkets.source}, ${stem}) = 1`, lte(predictionMarkets.closesAt, closedAt));
+      }),
+    ),
+  );
+}
+
+/**
  * Settles every open market whose result is in, a batch at a time. A result
  * naming an entry the market does not list (an entry added after it opened)
  * voids it. Returns how many markets settled.
@@ -743,28 +779,10 @@ export async function resolveDueMarkets(
   lookupRating: RatingLookup,
   champions: readonly ChampionResult[] = [],
 ): Promise<number> {
-  // A "will it win" market is only worth a look once its champion is
-  // published; the others would otherwise fill the batch while they wait on a
-  // moderator, ahead of markets that can settle.
-  const settleable = champions.filter((c) => c.year >= new Date(now * 1000).getUTCFullYear() - 1);
   const due = await db
     .select()
     .from(predictionMarkets)
-    .where(
-      and(
-        eq(predictionMarkets.status, "open"),
-        or(
-          like(predictionMarkets.source, `{"type":"tabroom-%`),
-          and(eq(predictionMarkets.kind, "rating"), lte(predictionMarkets.closesAt, new Date(now * 1000))),
-          ...settleable.map((c) =>
-            and(
-              like(predictionMarkets.source, majorSourcePrefix(c)),
-              lte(predictionMarkets.closesAt, new Date(now * 1000)),
-            ),
-          ),
-        ),
-      ),
-    )
+    .where(dueMarketWhere(now, champions))
     .orderBy(asc(predictionMarkets.closesAt))
     .limit(RESOLVE_BATCH);
 

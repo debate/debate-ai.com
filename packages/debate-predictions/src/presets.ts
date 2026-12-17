@@ -165,9 +165,15 @@ export function tournamentYear(tournament: Pick<MajorTournament, "end">): number
 }
 
 /**
- * A SQL `LIKE` pattern matching the stored `source` of every "win a major"
- * market of one tournament, division and year. Relies on the key order the
- * plan writes: `type`, `dataset`, `tournament`, `year`, then the team.
+ * Prefix of the stored `source` of every "win a major" market of one
+ * tournament, division and year, with a trailing `%`. Relies on the key
+ * order the plan writes: `type`, `dataset`, `tournament`, `year`, then the
+ * team.
+ *
+ * The string is also a SQL `LIKE` pattern, but it is longer than D1's
+ * 50-byte `LIKE`/`GLOB` cap (`LIKE or GLOB pattern too complex`). Match it
+ * with `instr(source, pattern.slice(0, -1)) = 1`. The stem has no `%` or
+ * `_`, so that is the same test as `LIKE`.
  */
 export function majorSourcePrefix(major: { dataset: string; tournament: string; year: number }): string {
   return `{"type":"major","dataset":${JSON.stringify(major.dataset)},"tournament":${JSON.stringify(major.tournament)},"year":${major.year},%`;
