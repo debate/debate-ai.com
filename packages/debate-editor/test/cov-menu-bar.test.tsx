@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Render tests for `MenuBar`: the category triggers, a menu's lazily loaded
- * sections, running a command, the Read-aloud toggle that follows the
- * reader's state, and the Send / Receive pill dock.
+ * sections, running a command, and the Read-aloud toggle that follows the
+ * reader's state. Send / Receive pills dock in the ribbon strip instead.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MenuBar } from "../src/react/MenuBar";
@@ -123,50 +123,11 @@ describe("MenuBar", () => {
   });
 });
 
-describe("MenuBar pairing pill dock", () => {
-  const pill = (cls: string) => {
-    const el = document.createElement("button");
-    el.className = cls;
-    return el;
-  };
-  const dock = () => document.querySelector(".dec-menubar-pills")!;
-
-  it("claims the Send and Receive pills from an existing tray, Send first", async () => {
-    const tray = document.createElement("div");
-    tray.className = "pmd-pill-tray";
-    tray.append(pill("pmd-receive-pill"), pill("pmd-send-pill"));
-    document.body.appendChild(tray);
+describe("MenuBar no longer hosts the pairing pill dock", () => {
+  it("renders the command menus without a pill dock slot", async () => {
     mount(<MenuBar />);
     await flush();
-    expect([...dock().children].map((c) => c.className)).toEqual(["pmd-send-pill", "pmd-receive-pill"]);
-    expect(tray.children).toHaveLength(0);
-  });
-
-  it("waits for a tray created after mount and re-claims a pill the engine hands back", async () => {
-    mount(<MenuBar />);
-    await flush();
-    expect(dock().children).toHaveLength(0);
-
-    const tray = document.createElement("div");
-    tray.className = "pmd-pill-tray";
-    tray.append(pill("pmd-send-pill"));
-    document.body.appendChild(tray);
-    await flush();
-    expect([...dock().children].map((c) => c.className)).toEqual(["pmd-send-pill"]);
-
-    tray.appendChild(pill("pmd-receive-pill"));
-    await flush();
-    expect([...dock().children].map((c) => c.className)).toEqual(["pmd-send-pill", "pmd-receive-pill"]);
-  });
-
-  it("hands the pills back to the tray on unmount", async () => {
-    const tray = document.createElement("div");
-    tray.className = "pmd-pill-tray";
-    tray.append(pill("pmd-send-pill"), pill("pmd-receive-pill"));
-    document.body.appendChild(tray);
-    const view = mount(<MenuBar />);
-    await flush();
-    view.unmount();
-    expect([...tray.children].map((c) => c.className).sort()).toEqual(["pmd-receive-pill", "pmd-send-pill"]);
+    expect(document.querySelector(".dec-menubar")).not.toBeNull();
+    expect(document.querySelector(".dec-menubar-pills")).toBeNull();
   });
 });

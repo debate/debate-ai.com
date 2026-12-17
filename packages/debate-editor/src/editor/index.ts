@@ -2859,6 +2859,38 @@ if (strikethroughBtn) {
   strikethroughBtn.addEventListener('mousedown', (e) => e.preventDefault());
   strikethroughBtn.addEventListener('click', () => runRibbon('toggleStrikethrough'));
 }
+// Promoted menu actions on the denser ribbon (optional — null when an
+// older markup template lacks the button).
+const boldBtn = document.getElementById('bold-btn') as HTMLButtonElement | null;
+if (boldBtn) {
+  boldBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  boldBtn.addEventListener('click', () => runRibbon('toggleBold'));
+}
+const italicBtn = document.getElementById('italic-btn') as HTMLButtonElement | null;
+if (italicBtn) {
+  italicBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  italicBtn.addEventListener('click', () => runRibbon('toggleItalic'));
+}
+const findBtn = document.getElementById('find-btn') as HTMLButtonElement | null;
+if (findBtn) {
+  findBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  findBtn.addEventListener('click', () => runRibbon('openFind'));
+}
+const condenseBtn = document.getElementById('condense-btn') as HTMLButtonElement | null;
+if (condenseBtn) {
+  condenseBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  condenseBtn.addEventListener('click', () => runRibbon('condenseDefault'));
+}
+const saveAsBtn = document.getElementById('save-as-btn') as HTMLButtonElement | null;
+if (saveAsBtn) {
+  saveAsBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  saveAsBtn.addEventListener('click', () => runRibbon('saveAs'));
+}
+const sendDropzoneBtn = document.getElementById('send-dropzone-btn') as HTMLButtonElement | null;
+if (sendDropzoneBtn) {
+  sendDropzoneBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  sendDropzoneBtn.addEventListener('click', () => runRibbon('sendToDropzone'));
+}
 
 const cardMenuBtn = document.getElementById('card-menu-btn') as HTMLButtonElement | null;
 if (cardMenuBtn) {
@@ -4426,6 +4458,7 @@ if (timerToggleBtn) {
   button('open-btn', 'openFile');
   button('new-btn', 'newDocument');
   button('export-btn', 'save');
+  button('save-as-btn', 'saveAs');
   button('settings-btn', 'openSettings');
   button('reference-btn', 'openShortcutsReference');
   button('read-mode-btn', 'toggleReadMode');
@@ -4451,6 +4484,11 @@ if (timerToggleBtn) {
   button('superscript-btn', 'toggleSuperscript');
   button('subscript-btn', 'toggleSubscript');
   button('strikethrough-btn', 'toggleStrikethrough');
+  button('bold-btn', 'toggleBold');
+  button('italic-btn', 'toggleItalic');
+  button('find-btn', 'openFind');
+  button('condense-btn', 'condenseDefault');
+  button('send-dropzone-btn', 'sendToDropzone');
   button('paragraph-integrity-btn', 'toggleParagraphIntegrity');
   button('num-role-btn', 'toggleNumberRole');
   button('num-sub-role-btn', 'toggleSubRole');
