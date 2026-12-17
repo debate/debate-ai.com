@@ -1,12 +1,15 @@
 # Past-season Aff / Neg / Elim win rates
 
-Filled by `bun run sync-side-win-rates` in this package, or by the admin Imports
-card **Sync Aff / Neg / Elim win rates** (`/admin#cards/imports` →
-`/api/admin/side-win-rates-sync`), which reuses the same Tabroom client,
+Filled by `bun run sync-side-win-rates` in this package (Tabroom ballots), by
+`bun run sync-college-results-seasons` for college policy (College Debate
+Results API — top 500, last 15 prior seasons, no Tabroom login), or by the
+admin Imports card **Sync Aff / Neg / Elim win rates** (`/admin#cards/imports`
+→ `/api/admin/side-win-rates-sync`), which reuses the Tabroom client,
 Extinction.GG / NPDL rankings, and `computeSeasonSideWinRates` aggregation and
 stores progress + result JSON in D1. Each bundled
 `<format>/<seasonYear>.json` holds ballot-backed Aff Win / Neg Win / Aff Elim /
-Neg Elim percentages for the season's top 100 teams.
+Neg Elim percentages for the season's top teams (100 for the Tabroom job;
+500 for the college-results sync).
 `loadRankingDataset` merges the bundled files into prior-season leaderboard
 rows; missing teams stay `null` ("—"). Rates are never invented. Admin D1
 results are for operator preview until exported/committed here.
