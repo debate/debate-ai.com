@@ -10,16 +10,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-interface DocumentPictureInPicture {
-  window: Window | null
-  requestWindow: (options?: { width?: number; height?: number }) => Promise<Window>
-}
-
-declare global {
-  interface Window {
-    documentPictureInPicture?: DocumentPictureInPicture
-  }
-}
+// lib.dom already declares Window.documentPictureInPicture as a required
+// DocumentPictureInPicture. A second declaration — optional, or with a
+// narrower window type — fails TS2687/TS2717. The property is still missing
+// in browsers without the API, and its window is null while no pop-out is
+// open (the DOM lib types that field as Window), so the checks below stay.
 
 /** Copy the host page's stylesheets into the PiP window so Tailwind classes still render */
 function copyStyles(pipWindow: Window) {

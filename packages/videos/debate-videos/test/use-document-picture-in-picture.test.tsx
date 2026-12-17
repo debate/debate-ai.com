@@ -39,7 +39,8 @@ afterEach(async () => {
   host?.remove();
   root = null;
   host = null;
-  delete window.documentPictureInPicture;
+  // The DOM lib types this property as required, so `delete` is a type error.
+  Reflect.deleteProperty(window, "documentPictureInPicture");
 });
 
 describe("useDocumentPictureInPicture", () => {
@@ -63,7 +64,12 @@ describe("useDocumentPictureInPicture", () => {
         return pipWindow;
       }),
     };
-    window.documentPictureInPicture = docPip;
+    // lib.dom types `window` as Window and requires EventTarget methods.
+    // A closed pop-out is null at runtime, so install the double this way.
+    Object.defineProperty(window, "documentPictureInPicture", {
+      configurable: true,
+      value: docPip,
+    });
 
     const api = await renderHook();
     expect(api().isSupported).toBe(true);
@@ -79,12 +85,15 @@ describe("useDocumentPictureInPicture", () => {
   });
 
   it("leaves the player in place when the window request is refused", async () => {
-    window.documentPictureInPicture = {
-      window: null,
-      requestWindow: vi.fn(async () => {
-        throw new DOMException("needs user activation", "NotAllowedError");
-      }),
-    };
+    Object.defineProperty(window, "documentPictureInPicture", {
+      configurable: true,
+      value: {
+        window: null,
+        requestWindow: vi.fn(async () => {
+          throw new DOMException("needs user activation", "NotAllowedError");
+        }),
+      },
+    });
 
     const api = await renderHook();
     await act(async () => api().toggle());
