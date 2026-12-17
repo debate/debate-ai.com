@@ -35,6 +35,9 @@ describe("parseJsonc / readWranglerInfo", () => {
       "../../../../../apps/debate-web/wrangler.jsonc",
     );
     const text = readFileSync(wranglerPath, "utf8");
+    // Follows apps/debate-web/wrangler.jsonc. That file's script name is
+    // debate-ai-com (6ea976ef6). cloudflare.config.ts still names the
+    // Workers Builds project d-ebate-app; this assertion only checks the file.
     expect(readWranglerInfo("wrangler.jsonc", text)).toMatchObject({ name: "debate-ai-com", keepVars: true });
   });
 });

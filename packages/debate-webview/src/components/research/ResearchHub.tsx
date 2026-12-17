@@ -28,10 +28,10 @@
  *
  * A section that is itself a `/tools` catalog entry (Debater Level, AI Coach
  * Mode, Laptop-less Debating, Coaching Programs, Team Calendar, Coach
- * Materials) shows a favorite star in its intro card
- * (`research-section-tool.ts`), and opening that section — from the sidebar,
- * a link or the URL — records the tool under the command palette's Recent,
- * like a tool page's header does.
+ * Materials) is recorded under the command palette's Recent when opened —
+ * from the sidebar, a link, or the URL (`research-section-tool.ts`). Stars and
+ * section intro chrome stay out of the page: the sidebar already names each
+ * section, and the palette is where those catalog tools are favorited.
  *
  * Each panel already reads (and writes) its own localStorage store, so this is
  * content chrome: the sample-data bar and identity card that wrap the research
@@ -60,9 +60,8 @@ import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
 import type { CoachingSectionId } from "./coaching-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
-import { HubSectionIntro, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
+import { HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { TeamworkSidebarNav } from "../layout/app-sidebar/TeamworkSidebarNav"
-import { FavoriteToolButton } from "../tools/favorites/FavoriteToolButton"
 import { researchSectionTool } from "./research-section-tool"
 import { useRecordToolVisit } from "../../lib/hooks/useRecentTools"
 
@@ -146,13 +145,10 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
   const coachingSection = isCoachingSectionId(active.id) ? active.id : null
-  // A tab that is a `/tools` catalog entry (`/research?section=programs`) gets
-  // the same star a tool page's header has (this page skips that header).
+  // Catalog sections (`/research?section=programs`, …) still record under Recent
+  // when they become the open section. No intro card / star here — that
+  // duplicated the sidebar labels and the command-palette favorites.
   const sectionTool = researchSectionTool(active.id)
-  // …and is recorded under Recent whenever it becomes the open tab, not only
-  // when launched from the palette. The page's own `/research` visit is
-  // recorded first (an earlier sibling's effect), so the tab's tool ends up
-  // at the front of the list.
   useRecordToolVisit(sectionTool?.href)
 
   return (
@@ -164,16 +160,6 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
       </div>
       {researchSection && researchSection !== "references" ? <ResearchSampleBar state={research} /> : null}
       {researchSection && researchSection !== "references" ? <ResearchIdentityCard state={research} /> : null}
-      {coachingSection === "workspace" ? null : (
-        <HubSectionIntro
-          section={active}
-          actions={
-            sectionTool ? (
-              <FavoriteToolButton key={sectionTool.href} href={sectionTool.href} label={sectionTool.label} />
-            ) : null
-          }
-        />
-      )}
 
       <HubSectionPanel key={researchSection ? research.sampleVersion : active.id} id={active.id}>
         {researchSection ? (

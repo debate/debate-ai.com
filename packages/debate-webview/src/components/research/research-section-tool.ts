@@ -3,15 +3,15 @@
  *
  * Six catalog tools (Debater Level, AI Coach Mode, Laptop-less Debating,
  * Coaching Programs, Team Calendar, Coach Materials) are not pages of their
- * own: their href opens a tab of `/research` (`/research?section=programs`).
- * `/research` skips `ToolPageHeader` on purpose, so those tools had no header
- * star — the command palette was the only place to star them. `ResearchHub`
- * now looks the active tab up here and puts a `FavoriteToolButton` in that
- * tab's intro card, starring the same href the palette and `/tools` use.
+ * own: their href opens a section of `/research` (`/research?section=programs`).
+ * `/research` skips `ToolPageHeader` and the section intro card on purpose
+ * (sidebar already names each section), so those tools are starred from the
+ * command palette. `ResearchHub` still looks the active section up here so
+ * opening it records the same href under Recent that the palette and `/tools`
+ * use.
  *
- * Only tabs that are catalog tools get a star: a tab with no catalog entry
- * (Briefings, Review, …) would be a favorite the palette and `/tools` can't
- * show.
+ * Only catalog sections map this way: a section with no catalog entry
+ * (Briefings, Review, …) is not a palette/tools favorite.
  *
  * @module components/research/research-section-tool
  */

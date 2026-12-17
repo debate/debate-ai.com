@@ -196,31 +196,13 @@ describe("ResearchHub", () => {
     expect(stubs()).toEqual(["DebaterLevelPanel"]);
   });
 
-  it("stars a section that is a /tools catalog tool from its intro card", () => {
+  it("puts no favorite star on catalog or non-catalog sections (palette owns starring)", () => {
     mocks.search = new URLSearchParams({ section: "programs" });
-    mount(<ResearchHub />);
-    const star = document.querySelector<HTMLButtonElement>('button[aria-label="Add Coaching Programs to favorites"]');
-    expect(star).toBeTruthy();
-    expect(star!.getAttribute("aria-pressed")).toBe("false");
-    click(star!);
-    expect(mocks.toggled).toEqual(["/research?section=programs"]);
-  });
-
-  it("shows the star as pressed when the section tool is already a favorite", () => {
-    mocks.favorites = ["/research?section=level"];
-    mocks.search = new URLSearchParams({ section: "level" });
-    mount(<ResearchHub />);
-    const star = document.querySelector<HTMLButtonElement>('button[aria-label="Remove Debater Level from favorites"]');
-    expect(star?.getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("follows the active section: the star names the new section's tool, and other sections get none", () => {
-    mocks.search = new URLSearchParams({ section: "calendar" });
     const view = mount(<ResearchHub />);
-    expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeTruthy();
-    openSection("materials", view);
-    expect(document.querySelector('button[aria-label="Add Team Calendar to favorites"]')).toBeNull();
-    expect(document.querySelector('button[aria-label="Add Coach Materials to favorites"]')).toBeTruthy();
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
+    expect(document.querySelector('button[aria-label$="from favorites"]')).toBeNull();
+    openSection("calendar", view);
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
     openSection("judges", view);
     expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
@@ -246,11 +228,6 @@ describe("ResearchHub", () => {
     openSection("judges", view);
     openSection("level", view);
     expect(mocks.recorded).toEqual(["/research?section=level", "/research?section=level"]);
-  });
-
-  it("puts no star on a section that is not a catalog tool", () => {
-    mount(<ResearchHub />);
-    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
 
   it("has no Library or Evidence section", () => {
@@ -361,11 +338,13 @@ describe("ResearchHub", () => {
     expect(document.querySelector('[aria-label="Workspace identity"]')).toBeNull();
   });
 
-  it("describes the active section in its intro", () => {
+  it("omits the per-section intro card (title, description, docs/star) so the sidebar is the only label", () => {
     const view = mount(<ResearchHub />);
-    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
+    expect(document.body.textContent).not.toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
     openSection("review", view);
-    expect(document.body.textContent).toContain(RESEARCH_SECTIONS.find((s) => s.id === "review")!.description);
+    expect(document.body.textContent).not.toContain(RESEARCH_SECTIONS.find((s) => s.id === "review")!.description);
+    expect(document.querySelector('button[aria-label$="to favorites"]')).toBeNull();
   });
 
   it("passes the typed topic and the contributor id to the sprint panel", () => {
