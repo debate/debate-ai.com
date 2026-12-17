@@ -21,7 +21,11 @@ import {
 
 export type TopicSource = "modern" | "legacy-ld" | "legacy-ndt" | "legacy-policy";
 
-export const RANKINGS_DATA_FILE_KINDS = ["head-to-head", "season-side-win-rates"] as const;
+export const RANKINGS_DATA_FILE_KINDS = [
+  "head-to-head",
+  "season-side-win-rates",
+  "college-results-records",
+] as const;
 export type RankingsDataFileKind = (typeof RANKINGS_DATA_FILE_KINDS)[number];
 
 export interface RankingsCatalogSeedInput {

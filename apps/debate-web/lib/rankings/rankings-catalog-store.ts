@@ -16,6 +16,7 @@ import type { CollegeParticipant } from "@debate-ai/rankings/src/sync/college-pa
 import type { ParliRoundsSeason } from "@debate-ai/rankings/src/sync/parli-tabroom-rounds";
 import type { HeadToHeadSeasonFile, HeadToHeadSeasonIndex } from "@debate-ai/rankings/src/leaderboard/network/headToHeadSeasons";
 import type { SeasonSideWinRatesFile } from "@debate-ai/rankings/src/sync/season-side-win-rates";
+import type { CollegeResultsRecordsFile } from "@debate-ai/rankings";
 import type { getDBFromContext } from "@/lib/database/context";
 import { createMissingSchemaObjects, ensureSchemaOnce, forgetSchemaGuard } from "@/lib/database/schema-guard";
 import { RANKINGS_CATALOG_DDL, type TopicSource } from "./rankings-catalog-seed-sql";
@@ -212,6 +213,15 @@ export async function readSeasonSideWinRates(
 ): Promise<SeasonSideWinRatesFile | null> {
   const body = await readDataFile(db, "season-side-win-rates", `${format}/${season}`);
   return body ? parseJson<SeasonSideWinRatesFile>(body, `season-side-win-rates/${format}/${season}`) : null;
+}
+
+/** College Debate Results top-N records for a season end-year. */
+export async function readCollegeResultsRecords(
+  db: Database,
+  season: number,
+): Promise<CollegeResultsRecordsFile | null> {
+  const body = await readDataFile(db, "college-results-records", String(season));
+  return body ? parseJson<CollegeResultsRecordsFile>(body, `college-results-records/${season}`) : null;
 }
 
 /** One Parli Tabroom rounds season. */

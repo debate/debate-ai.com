@@ -10,6 +10,7 @@ import {
   computeSeasonSideWinRates,
   mergeSeasonSideWinRates,
   ratesFromCounts,
+  slimSeasonSideWinRatesForSeed,
   winRatePercent,
   type SeasonSideWinRateTeam,
 } from "../../src/sync/season-side-win-rates"
@@ -174,5 +175,50 @@ describe("mergeSeasonSideWinRates", () => {
     )
     expect(matched).toMatchObject({ affWinRate: 80, negWinRate: 70, affElimWinRate: 50, negElimWinRate: null, matches: 10 })
     expect(other.affWinRate).toBeNull()
+  })
+})
+
+describe("slimSeasonSideWinRatesForSeed", () => {
+  it("zeros counts while keeping rate fields for D1 seeding", () => {
+    const slim = slimSeasonSideWinRatesForSeed({
+      v: 1,
+      format: "college",
+      season: 2026,
+      fetchedAt: "2026-01-01T00:00:00.000Z",
+      sources: ["test"],
+      coverage: {
+        tournaments: 1,
+        synced: 1,
+        loginRequired: 0,
+        empty: 0,
+        pairingsRead: 1,
+        teamsWithRates: 1,
+        unmatchedCodes: 0,
+      },
+      teams: [
+        {
+          school: "Emory",
+          name: "Gallagher & Song",
+          rank: 1,
+          matches: 4,
+          affWinRate: 66.67,
+          negWinRate: 100,
+          affElimWinRate: 100,
+          negElimWinRate: null,
+          counts: {
+            affWins: 2,
+            affRounds: 3,
+            negWins: 1,
+            negRounds: 1,
+            affElimWins: 1,
+            affElimRounds: 1,
+            negElimWins: 0,
+            negElimRounds: 0,
+          },
+        },
+      ],
+    })
+    expect(slim.teams[0].affWinRate).toBe(66.67)
+    expect(slim.teams[0].counts.affRounds).toBe(0)
   })
 })

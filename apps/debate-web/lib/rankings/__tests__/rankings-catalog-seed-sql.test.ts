@@ -2,7 +2,7 @@
  * Catalog JSON → D1 seed SQL: round-trip through libsql.
  */
 import { createClient } from "@libsql/client";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -28,6 +28,11 @@ import {
 import type { SideBiasDataset } from "@debate-ai/rankings/src/side-bias";
 import type { CollegeParticipant } from "@debate-ai/rankings/src/sync/college-participants";
 import type { ParliRoundsSeason } from "@debate-ai/rankings/src/sync/parli-tabroom-rounds";
+import {
+  slimSeasonSideWinRatesForSeed,
+  type SeasonSideWinRatesFile,
+} from "@debate-ai/rankings/src/sync/season-side-win-rates";
+import { D1_STATEMENT_LIMIT_BYTES } from "../rankings-seed-sql";
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../../../packages/debate-rankings/data");
 
@@ -50,13 +55,12 @@ function loadCatalogSample(): RankingsCatalogSeedInput {
     index: readFileSync(join(DATA, "head-to-head/index.json"), "utf8").trimEnd(),
     "pf/2026": readFileSync(join(DATA, "head-to-head/pf/2026.json"), "utf8").trimEnd(),
   };
-  const sideRates: Record<string, string> = {};
-  const collegeDir = join(DATA, "season-side-win-rates/college");
-  for (const file of readdirSync(collegeDir)) {
-    if (file.endsWith(".json")) {
-      sideRates[`college/${file.replace(/\.json$/, "")}`] = readFileSync(join(collegeDir, file), "utf8").trimEnd();
-    }
+  // One college season is enough for the round-trip; the sync seeds all 15.
+  let sideBody = readFileSync(join(DATA, "season-side-win-rates/college/2026.json"), "utf8").trimEnd();
+  if (new TextEncoder().encode(sideBody).length > D1_STATEMENT_LIMIT_BYTES - 200) {
+    sideBody = JSON.stringify(slimSeasonSideWinRatesForSeed(JSON.parse(sideBody) as SeasonSideWinRatesFile));
   }
+  const sideRates: Record<string, string> = { "college/2026": sideBody };
   return {
     sideBias: JSON.parse(readFileSync(join(DATA, "championship-side-bias.json"), "utf8")) as SideBiasDataset,
     collegeParticipants: JSON.parse(
@@ -68,7 +72,11 @@ function loadCatalogSample(): RankingsCatalogSeedInput {
     legacyPolicyTopics: legacyPolicy.data.slice(0, 2),
     debateChampions: champions.data.slice(0, 3),
     debateTournaments: tournaments.data.slice(0, 5),
-    dataFiles: { "head-to-head": h2h, "season-side-win-rates": sideRates },
+    dataFiles: {
+      "head-to-head": h2h,
+      "season-side-win-rates": sideRates,
+      "college-results-records": {},
+    },
     parliRounds: JSON.parse(readFileSync(join(DATA, "npdl-tabroom-rounds.json"), "utf8")) as Record<
       string,
       ParliRoundsSeason

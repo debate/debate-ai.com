@@ -121,6 +121,12 @@ submodule. Two entry points with different rules:
   when Tabroom results do not support a fill. `TABROOM_API_KEY` is required for
   seasons without submodule history; College Policy 2025-26 can use
   `--upstream-only`.
+- College Policy top 500 × last 15 prior seasons from College Debate Results
+  (no Tabroom login): `bun run sync-college-results-seasons` writes
+  `data/college-results-records/<season>.json` (every decided round + opponent)
+  and refreshes `data/season-side-win-rates/college/<season>.json`. Query via
+  `/api/rankings/college-results-records` and `/api/rankings/season-side-win-rates`.
+  Ranking is Extinction.GG Elo (2015-16 on) or win totals for older seasons.
 - Keep this package below the account sync: nothing here imports
   `debate-search-evidence`'s `account-sync/`; stores that mirror to the account
   (opponent profiles and scouted rounds) live in `debate-round`.

@@ -120,6 +120,14 @@ export {
 } from "./sync/season-side-win-rates";
 export { loadSeasonSideWinRatesFile, loadSeasonSideWinRatesForDataset } from "./season-side-win-rates-data";
 export {
+  COLLEGE_RESULTS_PRIOR_SEASONS,
+  COLLEGE_RESULTS_TEAM_LIMIT,
+  collegeResultsPriorSeasons,
+  collegeResultsSeasonLabel,
+} from "./sync/college-results-rounds";
+export type { CollegeResultsRecordsFile, CollegeResultsTeamStats } from "./sync/college-results-records";
+export { slimCollegeResultsRecords, sideWinRatesFromRecords } from "./sync/college-results-records";
+export {
   HS_CLASS_ABBREV,
   HS_CLASS_YEAR_FROM_ABBREV,
   careerYearsFromFirst,

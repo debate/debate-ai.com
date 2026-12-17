@@ -271,3 +271,26 @@ export function mergeSeasonSideWinRates(
 export function sideWinRateFormatForDataset(id: RankingDatasetId): HeadToHeadFormat | null {
   return SIDE_WIN_RATE_FORMAT_BY_DATASET[id] ?? HEAD_TO_HEAD_FORMAT_BY_DATASET[id] ?? null
 }
+
+/**
+ * Drops per-team `counts` so a large top-500 file fits D1's statement limit.
+ * Leaderboard merge only needs the rate fields; full counts stay in package JSON.
+ */
+export function slimSeasonSideWinRatesForSeed(file: SeasonSideWinRatesFile): SeasonSideWinRatesFile {
+  return {
+    ...file,
+    teams: file.teams.map(({ counts: _counts, ...team }) => ({
+      ...team,
+      counts: {
+        affWins: 0,
+        affRounds: 0,
+        negWins: 0,
+        negRounds: 0,
+        affElimWins: 0,
+        affElimRounds: 0,
+        negElimWins: 0,
+        negElimRounds: 0,
+      },
+    })),
+  }
+}

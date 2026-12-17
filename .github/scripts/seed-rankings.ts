@@ -23,8 +23,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { SideBiasDataset } from "../../packages/debate-rankings/src/side-bias";
 import type { CollegeParticipant } from "../../packages/debate-rankings/src/sync/college-participants";
+import type { CollegeResultsRecordsFile } from "../../packages/debate-rankings/src/sync/college-results-records";
+import { slimCollegeResultsRecords } from "../../packages/debate-rankings/src/sync/college-results-records";
 import type { NdtSchoolHistory } from "../../packages/debate-rankings/src/sync/ndt-school-history";
 import type { ParliRoundsSeason } from "../../packages/debate-rankings/src/sync/parli-tabroom-rounds";
+import {
+  slimSeasonSideWinRatesForSeed,
+  type SeasonSideWinRatesFile,
+} from "../../packages/debate-rankings/src/sync/season-side-win-rates";
 import type { NpdlSeasonRankings } from "../../packages/debate-rankings/src/sync/sync-npdl-rankings";
 import {
   buildRankingsCatalogSeedStatements,
@@ -34,6 +40,7 @@ import {
 } from "../../apps/debate-web/lib/rankings/rankings-catalog-seed-sql";
 import {
   buildRankingsSeedStatements,
+  D1_STATEMENT_LIMIT_BYTES,
   RANKINGS_DDL,
 } from "../../apps/debate-web/lib/rankings/rankings-seed-sql";
 
@@ -59,6 +66,21 @@ function loadDataFiles(kind: RankingsDataFileKind, dirName: string): Record<stri
   const root = join(DATA_DIR, dirName);
   const out: Record<string, string> = {};
   if (!existsSync(root)) return out;
+  if (kind === "college-results-records") {
+    for (const file of readdirSync(root)) {
+      if (!file.endsWith(".json")) continue;
+      const season = file.replace(/\.json$/, "");
+      let body = readFileSync(join(root, file), "utf8").trimEnd();
+      // Full who-debated-whom pairings can exceed D1's statement limit; seed the
+      // Aff/Neg/Elim stats (+ team list) and keep the full file in package data.
+      if (new TextEncoder().encode(body).length > D1_STATEMENT_LIMIT_BYTES - 200) {
+        const full = JSON.parse(body) as CollegeResultsRecordsFile;
+        body = JSON.stringify(slimCollegeResultsRecords(full));
+      }
+      out[season] = body;
+    }
+    return out;
+  }
   if (kind === "head-to-head") {
     const indexPath = join(root, "index.json");
     if (existsSync(indexPath)) out["index"] = readFileSync(indexPath, "utf8").trimEnd();
@@ -77,7 +99,14 @@ function loadDataFiles(kind: RankingsDataFileKind, dirName: string): Record<stri
     for (const file of readdirSync(join(root, format.name))) {
       if (!file.endsWith(".json")) continue;
       const season = file.replace(/\.json$/, "");
-      out[`${format.name}/${season}`] = readFileSync(join(root, format.name, file), "utf8").trimEnd();
+      let body = readFileSync(join(root, format.name, file), "utf8").trimEnd();
+      if (
+        kind === "season-side-win-rates" &&
+        new TextEncoder().encode(body).length > D1_STATEMENT_LIMIT_BYTES - 200
+      ) {
+        body = JSON.stringify(slimSeasonSideWinRatesForSeed(JSON.parse(body) as SeasonSideWinRatesFile));
+      }
+      out[`${format.name}/${season}`] = body;
     }
   }
   return out;
@@ -102,6 +131,7 @@ function loadCatalog(): RankingsCatalogSeedInput {
     dataFiles: {
       "head-to-head": loadDataFiles("head-to-head", "head-to-head"),
       "season-side-win-rates": loadDataFiles("season-side-win-rates", "season-side-win-rates"),
+      "college-results-records": loadDataFiles("college-results-records", "college-results-records"),
     },
     parliRounds: readJson<Record<string, ParliRoundsSeason>>(join(DATA_DIR, "npdl-tabroom-rounds.json")),
   };
@@ -140,12 +170,14 @@ async function main() {
   const npdlRows = Object.values(npdl).reduce((n, s) => n + s.teams.length + s.schools.length, 0);
   const h2hFiles = Object.keys(catalog.dataFiles["head-to-head"]).length;
   const sideFiles = Object.keys(catalog.dataFiles["season-side-win-rates"]).length;
+  const collegeRecords = Object.keys(catalog.dataFiles["college-results-records"]).length;
   const parliSeasons = Object.keys(catalog.parliRounds).length;
   console.log(
     `rankings: npdl ${npdlSeasons} seasons / ${npdlRows} rows; ndt ${ndt.length} schools; ` +
       `topics ${catalog.debateTopics.length}+legacy; champions ${catalog.debateChampions.length}; ` +
       `tournaments ${catalog.debateTournaments.length}; side-bias ${catalog.sideBias.records.length}; ` +
-      `college ${catalog.collegeParticipants.length}; h2h ${h2hFiles}; side-rates ${sideFiles}; parli ${parliSeasons}`,
+      `college ${catalog.collegeParticipants.length}; h2h ${h2hFiles}; side-rates ${sideFiles}; ` +
+      `college-records ${collegeRecords}; parli ${parliSeasons}`,
   );
 
   // Core (NPDL/NDT) + catalog; dedupe identical DDL (both create rankings_json_seeds).
