@@ -35,6 +35,6 @@ describe("parseJsonc / readWranglerInfo", () => {
       "../../../../../apps/debate-web/wrangler.jsonc",
     );
     const text = readFileSync(wranglerPath, "utf8");
-    expect(readWranglerInfo("wrangler.jsonc", text)).toMatchObject({ name: "d-ebate-app", keepVars: true });
+    expect(readWranglerInfo("wrangler.jsonc", text)).toMatchObject({ name: "debate-ai-com", keepVars: true });
   });
 });
