@@ -202,9 +202,9 @@ const STEPS: { icon: typeof Smartphone; title: string; body: ReactNode }[] = [
 /** Props for {@link MobileSetupPage}. */
 export interface MobileSetupPageProps {
   /**
-   * Rendered as the Laptop-less Debating tab of `/coaching`: drops the
-   * full-screen padding and the Back link, since the tab strip is the page's
-   * navigation there.
+   * Rendered as the Laptop-less Debating section of `/research`: drops the
+   * full-screen padding, Back link, and page title/description — the Team
+   * sidebar already names this section.
    */
   embedded?: boolean
 }
@@ -225,17 +225,19 @@ export default function MobileSetupPage({ embedded = false }: MobileSetupPagePro
           </div>
         )}
 
-        <div className="mb-8">
-          <div className="flex items-center gap-2">
-            <Smartphone className="h-6 w-6 text-foreground" />
-            <h1 className="text-2xl font-semibold text-foreground">Mobile Tools Setup</h1>
+        {embedded ? null : (
+          <div className="mb-8">
+            <div className="flex items-center gap-2">
+              <Smartphone className="h-6 w-6 text-foreground" />
+              <h1 className="text-2xl font-semibold text-foreground">Mobile Tools Setup</h1>
+            </div>
+            <p className="mt-2 text-base text-muted-foreground">
+              Go laptop-less: everything you need to prep, flow, and speak in a debate round with nothing but a
+              phone. Lighter bag, longer battery, nothing to boot up — and with a keyboard and a mount, you give up
+              almost nothing over a laptop.
+            </p>
           </div>
-          <p className="mt-2 text-base text-muted-foreground">
-            Go laptop-less: everything you need to prep, flow, and speak in a debate round with nothing but a
-            phone. Lighter bag, longer battery, nothing to boot up — and with a keyboard and a mount, you give up
-            almost nothing over a laptop.
-          </p>
-        </div>
+        )}
 
         <section className="mb-10">
           <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-foreground">

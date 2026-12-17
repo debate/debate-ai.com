@@ -34,13 +34,16 @@ describe("Research Workspace renders without ReferenceErrors", () => {
     // Section nav is the sidebar list (mobile in-page + AppSidebarShell on desktop).
     expect(document.querySelectorAll("[role=tab]")).toHaveLength(0);
     expect(document.querySelector("[data-teamwork-sidebar]")).toBeTruthy();
-    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
+    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].label);
+    // Intro chrome is gone — description lived only on HubSectionIntro.
+    expect(document.body.textContent).not.toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
   });
 
   it.each(["notes", "stats"])("renders the first section when storage remembers the removed '%s' section", (id) => {
     localStorage.setItem("researchHubSection", id);
     expect(() => mount(<ResearchHub />)).not.toThrow();
-    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
+    expect(document.body.textContent).toContain(RESEARCH_WORKSPACE_SECTIONS[0].label);
+    expect(document.body.textContent).not.toContain(RESEARCH_WORKSPACE_SECTIONS[0].description);
   });
 
   it.each(RESEARCH_WORKSPACE_SECTIONS.map((s) => [s.id, s.label] as const))("renders the %s section (%s)", (id, label) => {

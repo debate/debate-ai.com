@@ -96,4 +96,19 @@ describe("MobileSetupPage", () => {
     expect(cables).toBeGreaterThan(baseus)
     expect(cables).toBeGreaterThan(anker)
   })
+
+  it("keeps the standalone title, description, and Back control when not embedded", () => {
+    const html = renderToStaticMarkup(<MobileSetupPage />)
+    expect(html).toContain("Mobile Tools Setup")
+    expect(html).toContain("Go laptop-less")
+    expect(html).toContain("Back")
+  })
+
+  it("drops title, description, and Back when embedded in the Team hub", () => {
+    const html = renderToStaticMarkup(<MobileSetupPage embedded />)
+    expect(html).not.toContain("Mobile Tools Setup")
+    expect(html).not.toContain("Go laptop-less")
+    expect(html).not.toContain(">Back<")
+    expect(html).toContain("Recommended gear")
+  })
 })
