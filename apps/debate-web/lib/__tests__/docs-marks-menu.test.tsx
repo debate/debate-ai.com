@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Synergy Slayer marking tools
- * (`packages/debate-help-docs/components/guides/highlight-toggle.tsx`): the
+ * (`packages/platform/debate-help-docs/components/guides/highlight-toggle.tsx`): the
  * Marks menu's single Show annotations switch (underlining, highlighting,
  * short highlighting, emphasized words and summary tags together, with the
  * old per-kind stored choices migrated), the auto modes inside it that toggle each selection, the Summary tag
@@ -16,20 +16,20 @@ import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const generate = vi.fn()
-vi.mock("../../../../packages/debate-help-docs/components/guides/docs-ai", () => ({
+vi.mock("../../../../packages/platform/debate-help-docs/components/guides/docs-ai", () => ({
   generateWithSite: (...args: unknown[]) => generate(...args),
   readableText: (root: Element | null) => root?.textContent ?? "",
 }))
 
 const swoosh = vi.fn()
-vi.mock("../../../../packages/debate-help-docs/components/guides/auto-highlight-swoosh", () => ({
+vi.mock("../../../../packages/platform/debate-help-docs/components/guides/auto-highlight-swoosh", () => ({
   playAutoHighlightSwoosh: () => swoosh(),
 }))
 
 const { HIGHLIGHT_INIT_SCRIPT, MarksMenu } = await import(
-  "../../../../packages/debate-help-docs/components/guides/highlight-toggle"
+  "../../../../packages/platform/debate-help-docs/components/guides/highlight-toggle"
 )
-const { clearMarkHistory } = await import("../../../../packages/debate-help-docs/components/guides/mark-history")
+const { clearMarkHistory } = await import("../../../../packages/platform/debate-help-docs/components/guides/mark-history")
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -256,7 +256,7 @@ describe("Remove all marks", () => {
 })
 
 describe("Minimize unread", () => {
-  const css = readFileSync("packages/debate-help-docs/styles/docs.css", "utf8")
+  const css = readFileSync("packages/platform/debate-help-docs/styles/docs.css", "utf8")
   const block = css.slice(css.indexOf(" * Minimize unread"))
   const rules = Array.from(block.matchAll(/\n(html\[data-debate-minimize-unread="on"\][^{]*)\{([^}]*)\}/g)).map((m) => ({
     selector: m[1].replace(/\s+/g, " ").trim(),
@@ -699,7 +699,7 @@ describe("Summary tag", () => {
   })
 
   it("shows the tag styling in the stylesheet, keyed to the Show switch", () => {
-    const css = readFileSync("packages/debate-help-docs/styles/docs.css", "utf8")
+    const css = readFileSync("packages/platform/debate-help-docs/styles/docs.css", "utf8")
     expect(css).toContain('html:not([data-debate-summary-tags="off"]) .synergy-slayer-doc [data-summary-block]::before')
     expect(css).not.toContain('content: "Tag"')
     expect(css).toContain('html[data-debate-auto-summary-tag="on"] .synergy-slayer-doc ::selection')
@@ -747,8 +747,8 @@ describe("playAutoHighlightSwoosh", () => {
 
   it("rewinds and plays one shared, quieter-than-full-volume clip, and survives a blocked play", async () => {
     const { playAutoHighlightSwoosh } = await vi.importActual<
-      typeof import("../../../../packages/debate-help-docs/components/guides/auto-highlight-swoosh")
-    >("../../../../packages/debate-help-docs/components/guides/auto-highlight-swoosh")
+      typeof import("../../../../packages/platform/debate-help-docs/components/guides/auto-highlight-swoosh")
+    >("../../../../packages/platform/debate-help-docs/components/guides/auto-highlight-swoosh")
     const play = vi.fn().mockReturnValueOnce(Promise.reject(new Error("blocked"))).mockReturnValue(Promise.resolve())
     const made: { src: string; currentTime: number; volume: number }[] = []
     globalThis.Audio = vi.fn(function (this: object, src: string) {
@@ -767,8 +767,8 @@ describe("playAutoHighlightSwoosh", () => {
 
   it("does nothing without audio support", async () => {
     const { playAutoHighlightSwoosh } = await vi.importActual<
-      typeof import("../../../../packages/debate-help-docs/components/guides/auto-highlight-swoosh")
-    >("../../../../packages/debate-help-docs/components/guides/auto-highlight-swoosh")
+      typeof import("../../../../packages/platform/debate-help-docs/components/guides/auto-highlight-swoosh")
+    >("../../../../packages/platform/debate-help-docs/components/guides/auto-highlight-swoosh")
     // @ts-expect-error simulating a runtime without Audio
     delete globalThis.Audio
     expect(() => playAutoHighlightSwoosh()).not.toThrow()
@@ -829,7 +829,7 @@ describe("Auto mode cursors", () => {
   })
 
   it("has every frame of both .ani files inlined, as 32x32 cursors with the tip as hotspot", () => {
-    const css = readFileSync("packages/debate-help-docs/styles/docs.css", "utf8")
+    const css = readFileSync("packages/platform/debate-help-docs/styles/docs.css", "utf8")
     const frames = new Map<string, Buffer>()
     for (const m of css.matchAll(/((?:html\[data-debate-auto-cursor="(\w+)"\]\[data-debate-auto-frame="(\d+)"\] \.synergy-slayer-doc,?\s*)+)\{\s*cursor: url\("data:image\/x-icon;base64,([^"]+)"\) 0 0, text;/g)) {
       for (const sel of m[1].matchAll(/cursor="(\w+)"\]\[data-debate-auto-frame="(\d+)"/g))

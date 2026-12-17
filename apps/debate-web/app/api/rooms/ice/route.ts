@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth/session"
 import { getEnv } from "@/lib/env"
 
 /**
- * ICE servers for the round webcam rooms (packages/debate-round/src/webcam).
+ * ICE servers for the round webcam rooms (packages/round/debate-round/src/webcam).
  *
  * Browsers connect peer-to-peer when their networks allow it (STUN); behind
  * restrictive NATs, corporate networks or some mobile carriers they need a

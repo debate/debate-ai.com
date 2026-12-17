@@ -11,7 +11,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * "Learn's flashcard library never leaves this device" gap TODO.md has
  * flagged across several runs. Mirrors `/api/quick-cards`'s shape exactly:
  * one `saved_learn_cards` row per (user, card) pair, keyed by the card's
- * own `id` (`packages/debate-editor/src/editor/learn-store.ts`'s
+ * own `id` (`packages/research/debate-editor/src/editor/learn-store.ts`'s
  * `CardDef`). Only card CONTENT syncs here — no schedule, anchor, AI
  * thread, note, review log, deck, or doc registry (see
  * `learn-cards-sync.ts`'s module doc for why). Account-only — no

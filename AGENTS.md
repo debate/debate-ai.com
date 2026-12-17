@@ -38,17 +38,20 @@ extension and a native wrapper.
  `bun.lock` when it changes. (Several package scripts still say `npm run …`
  internally — that is stale; use `bun`.)
 2. **Find the owning package before you edit.** Nearly every feature lives in a
-   `packages/debate-*` library and is merely *mounted* by a route in the app.
-   See [`architecture/overview.md`](.claude/architecture/overview.md).
+   `packages/<domain>/debate-*` library and is merely *mounted* by a route in
+   the app. Domains: `research`, `round`, `practice`, `videos`, `rankings`,
+   `tournaments`, `community`, `platform`. See
+   [`architecture/overview.md`](.claude/architecture/overview.md) and
+   [`packages/README.md`](packages/README.md).
 3. **The directory name is often not the package name.** `debate-flow` publishes
    as `debate-flow-ebb`, `debate-search-evidence` as `debate-research-evidence`,
    `debate-practice-drills` as `debate-practice-rounds`,
    `debate-round-practice-ai` as `debate-practice-vs-ai`, and
    `debate-contributor-progress` as `debate-community`. Turbo filters take the
    **package name**.
-4. **Only `apps/debate-ai.com` is a workspace.** `apps/debate-native-wrapper`
-   and `apps/debate-web-ext` are deliberately outside the workspace globs — a
-   root `bun install` does not install them. See
+4. **`apps/*` is in the workspace** (`debate-web`, `debate-browser-ext`).
+   `apps/debate-native-wrapper` is deliberately outside — a root `bun install`
+   does not install it. See
    [`architecture/monorepo.md`](.claude/architecture/monorepo.md).
 5. **Tests live in each package's `test/` folder**, and there is exactly one
    Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`.
@@ -61,7 +64,7 @@ extension and a native wrapper.
 7. **Respect package boundaries.** Import from a package's public entry point,
    never reach into its internals. The dependency edges between the
    `debate-*` packages are real and documented — read them before adding one.
-8. **Every feature has two docs**, both in `packages/debate-help-docs`: a
+8. **Every feature has two docs**, both in `packages/platform/debate-help-docs`: a
    user-facing page under `content/docs/features/` and an engineering note
    under `content/docs/internals/`. Behaviour changes update both, and the
    internals "Known gaps" lists are cited from ~150 places in the code. There
@@ -80,32 +83,32 @@ extension and a native wrapper.
 
 | You want to change… | Go to |
 | --- | --- |
-| Evidence search, card scoring, review queue | `packages/debate-search-evidence` |
-| The card editor (Debate Editor / ProseMirror, `.docx` interop) | `packages/debate-editor` |
-| Parsing Verbatim `.docx` / HTML into cards | `packages/debate-card-parser` |
-| The live round workspace (FIAT), flow grid, round setup | `packages/debate-round` |
-| The `ebb` flow editor embedded in a round | `packages/debate-flow` |
-| Practice drills, AI coach, AI judge | `packages/debate-practice-drills` |
-| Prediction markets: pricing, payouts, settlement rules | `packages/debate-predictions` |
-| Selling files: wallets, $10 / $20 Stripe top-ups, paid previews | `packages/debate-file-market` |
-| A full timed round vs. an AI opponent | `packages/debate-round-practice-ai` |
-| Transactional emails (React Email templates) | `packages/debate-emails` |
-| Speech/prep timers and the in-round recorder | `packages/debate-timer` |
-| The video library (LEARN) | `packages/debate-videos` |
-| Video admin: round queue, YouTube sync, the video data sync | `packages/debate-videos-admin` |
-| Rankings leaderboard, team/school profiles, team labels | `packages/debate-rankings` (`./leaderboard`) |
-| US News school ranks, school fuzzy search, wordmark logos | `packages/school-rank` |
-| Team prep, task inbox, prep room | `packages/debate-team-collaboration` |
-| Leaderboards, quests, contributor awards | `packages/debate-contributor-progress` |
-| AI prompts for speeches and flows | `packages/debate-speech-writer` |
-| Reading-mode logic shared by the extension and docs (marks, Ask/Suggest prompts) | `packages/debate-reading-mode` |
-| The REASON docs sidebar, file manager, editor screen, Topic Starters | `packages/debate-reason-docs` |
-| The QwkSearch research workspace (`/doc`), its settings, QwkSearch sign-in | `packages/debate-qwksearch` |
+| Evidence search, card scoring, review queue | `packages/research/debate-search-evidence` |
+| The card editor (Debate Editor / ProseMirror, `.docx` interop) | `packages/research/debate-editor` |
+| Parsing Verbatim `.docx` / HTML into cards | `packages/research/debate-card-parser` |
+| The live round workspace (FIAT), flow grid, round setup | `packages/round/debate-round` |
+| The `ebb` flow editor embedded in a round | `packages/round/debate-flow` |
+| Practice drills, AI coach, AI judge | `packages/practice/debate-practice-drills` |
+| Prediction markets: pricing, payouts, settlement rules | `packages/tournaments/debate-predictions` |
+| Selling files: wallets, $10 / $20 Stripe top-ups, paid previews | `packages/community/debate-file-market` |
+| A full timed round vs. an AI opponent | `packages/practice/debate-round-practice-ai` |
+| Transactional emails (React Email templates) | `packages/platform/debate-emails` |
+| Speech/prep timers and the in-round recorder | `packages/round/debate-timer` |
+| The video library (LEARN) | `packages/videos/debate-videos` |
+| Video admin: round queue, YouTube sync, the video data sync | `packages/videos/debate-videos-admin` |
+| Rankings leaderboard, team/school profiles, team labels | `packages/rankings/debate-rankings` (`./leaderboard`) |
+| US News school ranks, school fuzzy search, wordmark logos | `packages/rankings/school-rank` |
+| Team prep, task inbox, prep room | `packages/community/debate-team-collaboration` |
+| Leaderboards, quests, contributor awards | `packages/community/debate-contributor-progress` |
+| AI prompts for speeches and flows | `packages/research/debate-speech-writer` |
+| Reading-mode logic shared by the extension and docs (marks, Ask/Suggest prompts) | `packages/research/debate-reading-mode` |
+| The REASON docs sidebar, file manager, editor screen, Topic Starters | `packages/research/debate-reason-docs` |
+| The QwkSearch research workspace (`/doc`), its settings, QwkSearch sign-in | `packages/research/debate-qwksearch` |
 | A shared data type and its field docs | the package that owns that domain (e.g. cards in `debate-card-parser`, timers and flow records in `debate-timer`, video feed in `debate-videos`, topics in `debate-rankings`) |
 | UI primitives (`button`, `card`, `dialog`, `cn`, loaders) | the package's own `src/ui/` — there is no shared UI package; copy what you need |
 | Routes, `/api`, auth, D1 schema, the Worker | `apps/debate-ai.com` |
-| User-facing documentation | `packages/debate-help-docs` |
-| Developer docs: setup, table reference, package READMEs, feature internals (site at `/docs/dev`) | `packages/debate-help-docs/dev-docs` |
+| User-facing documentation | `packages/platform/debate-help-docs` |
+| Developer docs: setup, table reference, package READMEs, feature internals (site at `/docs/dev`) | `packages/platform/debate-help-docs/dev-docs` |
 | Paper to Web AI: PDF / paper / link → Synergy Slayer-style MDX, AI outlines (standalone CLI + widget) | `packages/paper-to-web` |
 | The generic, publishable app sidebar (no debate code) | `packages/shadcn-sidebar` |
 
@@ -163,8 +166,8 @@ bun run coverage               # merged coverage/lcov.info
 ## Per-workspace notes
 
 Every app and package keeps its own note. They live under `.claude/`
-mirroring the workspace path — `packages/debate-round` is documented in
-`.claude/packages/debate-round/CLAUDE.md` — so detailed workspace notes sit in
+mirroring the workspace path — `packages/round/debate-round` is documented in
+`.claude/packages/round/debate-round/CLAUDE.md` — so detailed workspace notes sit in
 one tree rather than beside the source. Root instructions stay in this file.
 
 | Workspace | Note |
@@ -172,29 +175,29 @@ one tree rather than beside the source. Root instructions stay in this file.
 | `apps/debate-ai.com` | [.claude/apps/debate-ai.com/CLAUDE.md](.claude/apps/debate-ai.com/CLAUDE.md) |
 | `apps/debate-native-wrapper` | [.claude/apps/debate-native-wrapper/CLAUDE.md](.claude/apps/debate-native-wrapper/CLAUDE.md) |
 | `apps/debate-web-ext` | [.claude/apps/debate-web-ext/CLAUDE.md](.claude/apps/debate-web-ext/CLAUDE.md) |
-| `packages/debate-api-client` | [.claude/packages/debate-api-client/CLAUDE.md](.claude/packages/debate-api-client/CLAUDE.md) |
-| `packages/debate-card-parser` | [.claude/packages/debate-card-parser/CLAUDE.md](.claude/packages/debate-card-parser/CLAUDE.md) |
-| `packages/debate-contributor-progress` | [.claude/packages/debate-contributor-progress/CLAUDE.md](.claude/packages/debate-contributor-progress/CLAUDE.md) |
-| `packages/debate-editor` | [.claude/packages/debate-editor/CLAUDE.md](.claude/packages/debate-editor/CLAUDE.md) |
-| `packages/debate-emails` | [.claude/packages/debate-emails/CLAUDE.md](.claude/packages/debate-emails/CLAUDE.md) |
-| `packages/debate-file-market` | [.claude/packages/debate-file-market/CLAUDE.md](.claude/packages/debate-file-market/CLAUDE.md) |
-| `packages/debate-flow` | [.claude/packages/debate-flow/CLAUDE.md](.claude/packages/debate-flow/CLAUDE.md) |
-| `packages/debate-help-docs` | [.claude/packages/debate-help-docs/CLAUDE.md](.claude/packages/debate-help-docs/CLAUDE.md) |
-| `packages/debate-help-docs/dev-docs` | [.claude/packages/dev-docs/CLAUDE.md](.claude/packages/dev-docs/CLAUDE.md) |
-| `packages/debate-practice-drills` | [.claude/packages/debate-practice-drills/CLAUDE.md](.claude/packages/debate-practice-drills/CLAUDE.md) |
-| `packages/debate-predictions` | [.claude/packages/debate-predictions/CLAUDE.md](.claude/packages/debate-predictions/CLAUDE.md) |
-| `packages/debate-round-practice-ai` | [.claude/packages/debate-round-practice-ai/CLAUDE.md](.claude/packages/debate-round-practice-ai/CLAUDE.md) |
-| `packages/debate-qwksearch` | [.claude/packages/debate-qwksearch/CLAUDE.md](.claude/packages/debate-qwksearch/CLAUDE.md) |
-| `packages/debate-reading-mode` | [.claude/packages/debate-reading-mode/CLAUDE.md](.claude/packages/debate-reading-mode/CLAUDE.md) |
-| `packages/debate-reason-docs` | [.claude/packages/debate-reason-docs/CLAUDE.md](.claude/packages/debate-reason-docs/CLAUDE.md) |
-| `packages/debate-round` | [.claude/packages/debate-round/CLAUDE.md](.claude/packages/debate-round/CLAUDE.md) |
-| `packages/debate-search-evidence` | [.claude/packages/debate-search-evidence/CLAUDE.md](.claude/packages/debate-search-evidence/CLAUDE.md) |
-| `packages/debate-speech-writer` | [.claude/packages/debate-speech-writer/CLAUDE.md](.claude/packages/debate-speech-writer/CLAUDE.md) |
-| `packages/debate-team-collaboration` | [.claude/packages/debate-team-collaboration/CLAUDE.md](.claude/packages/debate-team-collaboration/CLAUDE.md) |
-| `packages/debate-timer` | [.claude/packages/debate-timer/CLAUDE.md](.claude/packages/debate-timer/CLAUDE.md) |
-| `packages/debate-videos` | [.claude/packages/debate-videos/CLAUDE.md](.claude/packages/debate-videos/CLAUDE.md) |
-| `packages/debate-videos-admin` | [.claude/packages/debate-videos-admin/CLAUDE.md](.claude/packages/debate-videos-admin/CLAUDE.md) |
-| `packages/debate-rankings` | [.claude/packages/debate-rankings/CLAUDE.md](.claude/packages/debate-rankings/CLAUDE.md) |
+| `packages/platform/debate-api-client` | [.claude/packages/platform/debate-api-client/CLAUDE.md](.claude/packages/platform/debate-api-client/CLAUDE.md) |
+| `packages/research/debate-card-parser` | [.claude/packages/research/debate-card-parser/CLAUDE.md](.claude/packages/research/debate-card-parser/CLAUDE.md) |
+| `packages/community/debate-contributor-progress` | [.claude/packages/community/debate-contributor-progress/CLAUDE.md](.claude/packages/community/debate-contributor-progress/CLAUDE.md) |
+| `packages/research/debate-editor` | [.claude/packages/research/debate-editor/CLAUDE.md](.claude/packages/research/debate-editor/CLAUDE.md) |
+| `packages/platform/debate-emails` | [.claude/packages/platform/debate-emails/CLAUDE.md](.claude/packages/platform/debate-emails/CLAUDE.md) |
+| `packages/community/debate-file-market` | [.claude/packages/community/debate-file-market/CLAUDE.md](.claude/packages/community/debate-file-market/CLAUDE.md) |
+| `packages/round/debate-flow` | [.claude/packages/round/debate-flow/CLAUDE.md](.claude/packages/round/debate-flow/CLAUDE.md) |
+| `packages/platform/debate-help-docs` | [.claude/packages/platform/debate-help-docs/CLAUDE.md](.claude/packages/platform/debate-help-docs/CLAUDE.md) |
+| `packages/platform/debate-help-docs/dev-docs` | [.claude/packages/dev-docs/CLAUDE.md](.claude/packages/dev-docs/CLAUDE.md) |
+| `packages/practice/debate-practice-drills` | [.claude/packages/practice/debate-practice-drills/CLAUDE.md](.claude/packages/practice/debate-practice-drills/CLAUDE.md) |
+| `packages/tournaments/debate-predictions` | [.claude/packages/tournaments/debate-predictions/CLAUDE.md](.claude/packages/tournaments/debate-predictions/CLAUDE.md) |
+| `packages/practice/debate-round-practice-ai` | [.claude/packages/practice/debate-round-practice-ai/CLAUDE.md](.claude/packages/practice/debate-round-practice-ai/CLAUDE.md) |
+| `packages/research/debate-qwksearch` | [.claude/packages/research/debate-qwksearch/CLAUDE.md](.claude/packages/research/debate-qwksearch/CLAUDE.md) |
+| `packages/research/debate-reading-mode` | [.claude/packages/research/debate-reading-mode/CLAUDE.md](.claude/packages/research/debate-reading-mode/CLAUDE.md) |
+| `packages/research/debate-reason-docs` | [.claude/packages/research/debate-reason-docs/CLAUDE.md](.claude/packages/research/debate-reason-docs/CLAUDE.md) |
+| `packages/round/debate-round` | [.claude/packages/round/debate-round/CLAUDE.md](.claude/packages/round/debate-round/CLAUDE.md) |
+| `packages/research/debate-search-evidence` | [.claude/packages/research/debate-search-evidence/CLAUDE.md](.claude/packages/research/debate-search-evidence/CLAUDE.md) |
+| `packages/research/debate-speech-writer` | [.claude/packages/research/debate-speech-writer/CLAUDE.md](.claude/packages/research/debate-speech-writer/CLAUDE.md) |
+| `packages/community/debate-team-collaboration` | [.claude/packages/community/debate-team-collaboration/CLAUDE.md](.claude/packages/community/debate-team-collaboration/CLAUDE.md) |
+| `packages/round/debate-timer` | [.claude/packages/round/debate-timer/CLAUDE.md](.claude/packages/round/debate-timer/CLAUDE.md) |
+| `packages/videos/debate-videos` | [.claude/packages/videos/debate-videos/CLAUDE.md](.claude/packages/videos/debate-videos/CLAUDE.md) |
+| `packages/videos/debate-videos-admin` | [.claude/packages/videos/debate-videos-admin/CLAUDE.md](.claude/packages/videos/debate-videos-admin/CLAUDE.md) |
+| `packages/rankings/debate-rankings` | [.claude/packages/rankings/debate-rankings/CLAUDE.md](.claude/packages/rankings/debate-rankings/CLAUDE.md) |
 | `packages/paper-to-web` | [.claude/packages/paper-to-web/CLAUDE.md](.claude/packages/paper-to-web/CLAUDE.md) |
-| `packages/school-rank` | [.claude/packages/school-rank/CLAUDE.md](.claude/packages/school-rank/CLAUDE.md) |
+| `packages/rankings/school-rank` | [.claude/packages/rankings/school-rank/CLAUDE.md](.claude/packages/rankings/school-rank/CLAUDE.md) |
 | `packages/shadcn-sidebar` | [.claude/packages/shadcn-sidebar/CLAUDE.md](.claude/packages/shadcn-sidebar/CLAUDE.md) |

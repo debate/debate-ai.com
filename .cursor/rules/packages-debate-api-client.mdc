@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-api-client (boundaries, rules, dependents)
-globs: packages/debate-api-client/**
+globs: packages/platform/debate-api-client/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-api-client/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
@@ -9,7 +9,7 @@ alwaysApply: false
 
 **The only published package in this repo.** A typed SDK for the
 [Debate AI API](https://debate-ai.com/api), **generated** from
-`packages/debate-api-client/debate-openapi.yml` with Hey API.
+`packages/platform/debate-api-client/debate-openapi.yml` with Hey API.
 
 ## Two things that make this package unusual
 
@@ -27,7 +27,7 @@ alwaysApply: false
 One function per `operationId`, generated. To change the client:
 
 1. Change the route in `apps/debate-ai.com/app/api/…`.
-2. Update `packages/debate-api-client/debate-openapi.yml`.
+2. Update `packages/platform/debate-api-client/debate-openapi.yml`.
 3. Regenerate, and commit the result with the same change.
 
 Hand-written helpers go in a separate file, never inside the generated ones.

@@ -17,7 +17,7 @@ import { getVideoBySlug } from "@/lib/videos/video-repository"
  *
  * A slug naming a video the library no longer holds still 404s here. The
  * one query parameter carried across is `redo`, a drill's id (see
- * `packages/debate-videos/src/components/videos/watch/WatchRebuttalRedo.tsx`).
+ * `packages/videos/debate-videos/src/components/videos/watch/WatchRebuttalRedo.tsx`).
  */
 
 interface PageProps {

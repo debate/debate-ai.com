@@ -1,0 +1,61 @@
+---
+title: "debate-help-docs"
+description: "Debate AI documentation (Fumadocs), mounted by the web app at /docs"
+---
+
+`@debate-ai/help-docs` · [source on GitHub](https://github.com/debate/debate-ai.com/tree/master/packages/platform/debate-help-docs)
+
+Package name `debate-help-docs`. The Debate AI documentation site, built on the Fumadocs
+starter template. Publishes the product's feature pages (`content/docs/features/`) as a searchable
+docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate docs
+site at [`/docs/dev`](https://debate-ai.com/docs/dev). The web
+app mounts its route modules at `app/docs` and compiles its MDX in the app's own Vite build, so it is
+served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
+Synergy Slayer journal papers are also stored in D1 (`synergy_slayer_mdx`) and compiled at request
+time with `@fumadocs/mdx-remote` (`lib/synergy-slayer/`), managed from **Admin → Synergy MDX**.
+Extracted References authors (`lib/authors/`) feed `/authors` and the **Admin → Authors URL audit**
+tab (`lib/authors/short-url-audit.ts`: short links such as TinyURL / Bitly / shorturl.ly / linx.ly,
+books vs has-URL vs no-URL, plus find-query links); the web app validates and resolves missing URLs
+at `/api/admin/authors/short-url-audit`.
+Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),
+which the Synergy Slayer pages' Voice button uses, and the speaker button on each citation hover card
+(`components/guides/card-voice.ts`: says "Smith 19" once, then only the underlined card text).
+Docs **Edit** mode mounts qwksearch's `react-reason-editor` (`NovelEditor` + toolbar) instead of
+Debate Editor, with an outline modal that reuses `react-reason-editor-sidebar`'s DnD `FileTree`.
+`RichTextToolbar` / `BubbleMenus` mount only after NovelEditor's render-prop `editor` is non-null
+(`immediatelyRender={false}` leaves it null on the first paint; those menus call `editor.on` without a guard).
+
+
+Every docs page's toolbar (Copy, Ask AI, the Synergy Slayer tools, **Info**, then **Flow chart**)
+sits in the header right after the **Search** button: `routes/docs-layout.tsx` swaps the search
+slot for `SearchWithToolbarSlot`, which renders a Search button in the toolbar's own style (in
+place of fumadocs' search box, from `md` up; smaller screens keep the header's search icon) and
+then an empty `#docs-header-toolbar`, and the page portals its buttons into it (`components/fumadocs/layout/header-toolbar.tsx`). Below the `lg` breakpoint the
+toolbar stays in the page body under the title. Each button is wrapped in `ToolbarItem`, a shadcn
+tooltip that takes over the button's `title`; the large-icon, tiny-label look is CSS
+(`.docs-header-toolbar` in `styles/docs.css`). The Info panel ("Doc Metrics") gets its counts and reading difficulty from `lib/fumadocs/page-stats.ts`,
+run on the server over the page's processed Markdown. Difficulty is 100 minus the Flesch Reading Ease score (28% readability shows as 72% Very difficult; `lib/fumadocs/readability.ts`). Its Paragraphs count treats each list item as a paragraph (a References list is one block with no blank lines)
+and its Sentences count runs the prose through the `extract-webpage` sentence splitter (`lib/sentences.ts`). Words highlighted (shown only on the Synergy Slayer papers) counts the words inside `==highlighted==` text and `<mark>` elements, split by the same rule as Words, each word once however many marks overlap it; `debate-elided` marks and the `stats` line's mark in a reference card are not highlights.
+
+**Sentence selection.** The build wraps each sentence of a page's prose in `<span data-sentence="n">` (`lib/mdx/rehype-sentences.ts`, the last rehype plugin in
+`source.config.ts`, so citation cards are already in place). Where a boundary falls inside inline markup such as `<mark>` the element is split in two; elements with an
+`id`, MDX components, math and inline code are never split. `SentenceSelect` (`components/guides/sentence-select.tsx`) turns a double-click on a word into a selection
+of its whole sentence, and steps aside for modifier keys, links, fields, text with no wrapper, and while an auto mark mode or the Summary tag mode is on.
+
+**Flow chart** is `PageFlowChartButton` from `@debate-ai/videos/page-flow-chart` (the package's
+only dependency on `debate-videos`): the watch page's AI mind map, drawn from this page alone. Its
+modal loads lazily, fetches the page's Markdown URL (the Copy button's source) on submit, and is
+described under "Page flow chart" in the `debate-videos` notes.
+
+## Dependency graph
+
+Every file in the package, grouped by folder, with an arrow for each local import. Built from the
+source when the site is built.
+
+<DependencyGraph package="debate-help-docs" />
+
+## File tree
+
+Each file's imports, types and exports, with links to the source on GitHub.
+
+<FileTreeView package="debate-help-docs" />

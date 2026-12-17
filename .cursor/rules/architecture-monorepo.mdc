@@ -10,13 +10,25 @@ alwaysApply: false
 ## Workspaces
 
 ```json
-"workspaces": ["packages/*", "apps/debate-ai.com", "apps/debate-web-ext"]
+"workspaces": [
+  "packages/*/*",
+  "!packages/rankings/debate-rankings-sync-data",
+  "!packages/tournaments/debate-tournaments-tabroom",
+  "!packages/research/debate-editor-cardmirror",
+  "apps/*"
+]
 ```
 
-Read that again: **`apps/*` is not globbed.** The apps are listed one by one,
-and `apps/debate-native-wrapper` is not among them — a root `bun install` does
-not install it, turbo does not fan out into it, and the root test run never
-reaches it. It has its own CI (`native-wrapper-ci.yml`,
+Packages live under **domain folders** (`packages/<domain>/<pkg>`): `research`,
+`round`, `practice`, `videos`, `rankings`, `tournaments`, `community`,
+`platform`. The workspace glob is `packages/*/*` so those domain folders are
+not themselves packages. Three git submodules (rankings sync data, CardMirror
+upstream clone, Tabroom upstream clone) are excluded from the workspace.
+
+`apps/*` includes `debate-web` and `debate-browser-ext`. **`apps/debate-native-wrapper`
+is outside the workspace on purpose** — a root `bun install` does not install
+it, turbo does not fan out into it, and the root test run never reaches its
+Rust suite. It has its own CI (`native-wrapper-ci.yml`,
 `native-wrapper-release.yml`) and is installed and built from inside its own
 directory.
 
@@ -54,7 +66,7 @@ it belongs in the one package that uses it.
 Unlike the sibling repos, almost every package here points `main` straight at
 its TypeScript source (`./src/index.ts`, or a `.tsx` entry for
 `debate-editor` and `debate-flow`). There is **no build step to forget** — an
-edit to `packages/debate-round/src` is live in the app immediately.
+edit to `packages/round/debate-round/src` is live in the app immediately.
 
 The one exception is **`debate-api-client`**, which is built (`./dist/index.js`)
 because it publishes to npm. Rebuild that one after editing it.
@@ -115,14 +127,13 @@ How it works:
 
 - `root` is pinned to the repo root, so the globs resolve the same way no matter
   which directory Vitest runs from.
-- Every `packages/*` directory is registered as a **project**, so one
+- Every `packages/<domain>/*` directory is registered as a **project**, so one
   `bun run test` runs each package's **`test/` folder** and one
   `bun run coverage` produces a single merged `coverage/lcov.info`.
-- Two exclusions: `packages/README.md` (which the `packages/*` glob would
-  otherwise match as a project entry) and `packages/debate-help-docs` (a
-  Fumadocs site, not a tested library).
+- Upstream sync clones under `packages/<domain>/` are excluded from projects
+  (rankings sync data, CardMirror clone, Tabroom clone).
 - The web app is registered **inline** as an extra project — it has no `test/`
-  folder, but parts of `apps/debate-ai.com/lib` are plain Node libraries worth
+  folder, but parts of `apps/debate-web/lib` are plain Node libraries worth
   unit testing (the D1 read-replication session wrapper, for one). That project
   carries the app's own `@/` alias so a module under test resolves imports the
   way the app does, and includes `.tsx` as well as `.ts` because the shell's
@@ -130,14 +141,14 @@ How it works:
 
 Consequences for you:
 
-- **Put a package's tests in `packages/<dir>/test/`.** A test somewhere else is
-  not picked up by anything.
-- **App tests go in `apps/debate-ai.com/lib/**/__tests__/*.test.ts(x)`** — that
+- **Put a package's tests in `packages/<domain>/<dir>/test/`.** A test somewhere
+  else is not picked up by anything.
+- **App tests go in `apps/debate-web/lib/**/__tests__/*.test.ts(x)`** — that
   is the only include pattern for the app.
-- Coverage counts `packages/*/src/**/*.{ts,tsx}` only; `debate-rankings`'s
+- Coverage counts `packages/<domain>/*/src/**/*.{ts,tsx}` only; `debate-rankings`'s
   `data/` is excluded as pure assets. Debate Editor coverage is the assembled
-  `packages/debate-editor/src/**` only — CardMirror upstream under
-  `packages/debate-editor/vendor/cardmirror` is assemble input and ignored.
+  `packages/research/debate-editor/src/**` only — CardMirror upstream under
+  `packages/research/debate-editor/vendor/cardmirror` is assemble input and ignored.
 
 ## CI
 

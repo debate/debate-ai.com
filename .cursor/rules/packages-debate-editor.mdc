@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-editor (boundaries, rules, dependents)
-globs: packages/debate-editor/**
+globs: packages/research/debate-editor/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-editor/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

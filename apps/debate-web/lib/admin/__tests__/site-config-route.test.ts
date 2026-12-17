@@ -15,7 +15,7 @@ vi.mock("@/lib/admin/site-config-save", async () => {
   const actual = await vi.importActual<typeof import("../site-config-save")>("../site-config-save");
   return {
     ...actual,
-    saveSiteConfig: vi.fn(async () => ({ applied: 1, files: ["packages/debate-webview/src/lib/config/site.ts"], env: [] })),
+    saveSiteConfig: vi.fn(async () => ({ applied: 1, files: ["packages/platform/debate-webview/src/lib/config/site.ts"], env: [] })),
   };
 });
 vi.mock("@/lib/env-manager/http", async () => {

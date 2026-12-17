@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-qwksearch (boundaries, rules, dependents)
-globs: packages/debate-qwksearch/**
+globs: packages/research/debate-qwksearch/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-qwksearch/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

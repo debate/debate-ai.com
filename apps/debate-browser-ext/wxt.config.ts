@@ -5,20 +5,20 @@ import { stubNodeBuiltins } from './vite/stub-node-builtins';
 
 /** A file inside the `debate-webview` package. */
 const webui = (path: string) =>
-  fileURLToPath(new URL(`../../packages/debate-webview/${path}`, import.meta.url));
+  fileURLToPath(new URL(`../../packages/platform/debate-webview/${path}`, import.meta.url));
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const workspaceDirs = [
-  fileURLToPath(new URL('../../packages/debate-webview', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-editor', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-round', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-videos', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-speech-writer', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-timer', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-tournaments', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-flow', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-search-evidence', import.meta.url)),
-  fileURLToPath(new URL('../../packages/debate-rankings', import.meta.url)),
+  fileURLToPath(new URL('../../packages/platform/debate-webview', import.meta.url)),
+  fileURLToPath(new URL('../../packages/research/debate-editor', import.meta.url)),
+  fileURLToPath(new URL('../../packages/round/debate-round', import.meta.url)),
+  fileURLToPath(new URL('../../packages/videos/debate-videos', import.meta.url)),
+  fileURLToPath(new URL('../../packages/research/debate-speech-writer', import.meta.url)),
+  fileURLToPath(new URL('../../packages/round/debate-timer', import.meta.url)),
+  fileURLToPath(new URL('../../packages/tournaments/debate-tournaments', import.meta.url)),
+  fileURLToPath(new URL('../../packages/round/debate-flow', import.meta.url)),
+  fileURLToPath(new URL('../../packages/research/debate-search-evidence', import.meta.url)),
+  fileURLToPath(new URL('../../packages/rankings/debate-rankings', import.meta.url)),
 ];
 
 const resolveFile = createPackageFileResolver(repoRoot, workspaceDirs);
@@ -33,7 +33,7 @@ const resolveLocalPackageFile = createPackageFileResolver(
   [
     fileURLToPath(new URL('./', import.meta.url)),
     webui(''),
-    fileURLToPath(new URL('../../packages/debate-editor/', import.meta.url)),
+    fileURLToPath(new URL('../../packages/research/debate-editor/', import.meta.url)),
   ]
 );
 
@@ -99,14 +99,14 @@ export default defineConfig({
         // `debate-qwksearch`'s connect helpers, as source for the same reason.
         {
           find: /^@debate-ai\/qwksearch\/lib\/(.*)$/,
-          replacement: fileURLToPath(new URL('../../packages/debate-qwksearch/src/lib/$1', import.meta.url)),
+          replacement: fileURLToPath(new URL('../../packages/research/debate-qwksearch/src/lib/$1', import.meta.url)),
         },
         // The separately-versioned card-cutter engine is never shipped; the web
         // app resolves it to the same in-repo stub (apps/debate-ai.com/vite.config.ts).
         {
           find: '@cardcutter/browser',
           replacement: fileURLToPath(
-            new URL('../../packages/debate-editor/src/editor/card-cutter-stub.ts', import.meta.url)
+            new URL('../../packages/research/debate-editor/src/editor/card-cutter-stub.ts', import.meta.url)
           ),
         },
       ],

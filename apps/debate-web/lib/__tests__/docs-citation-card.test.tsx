@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
  * Citation hover cards in the Synergy Slayer pages
- * (`packages/debate-help-docs/components/guides/citation-card.tsx`): the link
+ * (`packages/platform/debate-help-docs/components/guides/citation-card.tsx`): the link
  * carries its entry as data attributes, which the References panel reads.
  */
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { CitationCard } from "../../../../packages/debate-help-docs/components/guides/citation-card"
+import { CitationCard } from "../../../../packages/platform/debate-help-docs/components/guides/citation-card"
 
 const PROPS = {
   href: "/journal/x/references#ref-smith-2019",

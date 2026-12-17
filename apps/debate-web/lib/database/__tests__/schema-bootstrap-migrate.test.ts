@@ -20,14 +20,14 @@ const REPO_ROOT = resolve(APP_ROOT, "../..");
 
 const PACKAGE_MIGRATION_DIRS: Record<string, string> = {
   "debate-web": join(APP_ROOT, "migrations"),
-  "debate-tournaments": join(REPO_ROOT, "packages/debate-tournaments/migrations"),
-  "debate-predictions": join(REPO_ROOT, "packages/debate-predictions/migrations"),
-  "debate-data-sync": join(REPO_ROOT, "packages/debate-videos-admin/migrations"),
-  "debate-videos": join(REPO_ROOT, "packages/debate-videos/migrations"),
-  "debate-file-market": join(REPO_ROOT, "packages/debate-file-market/migrations"),
-  "debate-webview": join(REPO_ROOT, "packages/debate-webview/migrations"),
-  "debate-help-docs": join(REPO_ROOT, "packages/debate-help-docs/migrations"),
-  "debate-rankings": join(REPO_ROOT, "packages/debate-rankings/migrations"),
+  "debate-tournaments": join(REPO_ROOT, "packages/tournaments/debate-tournaments/migrations"),
+  "debate-predictions": join(REPO_ROOT, "packages/tournaments/debate-predictions/migrations"),
+  "debate-data-sync": join(REPO_ROOT, "packages/videos/debate-videos-admin/migrations"),
+  "debate-videos": join(REPO_ROOT, "packages/videos/debate-videos/migrations"),
+  "debate-file-market": join(REPO_ROOT, "packages/community/debate-file-market/migrations"),
+  "debate-webview": join(REPO_ROOT, "packages/platform/debate-webview/migrations"),
+  "debate-help-docs": join(REPO_ROOT, "packages/platform/debate-help-docs/migrations"),
+  "debate-rankings": join(REPO_ROOT, "packages/rankings/debate-rankings/migrations"),
 };
 
 const sqlFiles = (dir: string) =>

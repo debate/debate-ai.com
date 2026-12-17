@@ -1,5 +1,5 @@
 /**
- * Signalling for the round webcam rooms (packages/debate-round/src/webcam).
+ * Signalling for the round webcam rooms (packages/round/debate-round/src/webcam).
  *
  * One Durable Object per room id. It authenticates nothing itself — the Worker
  * only forwards a WebSocket upgrade here after checking the app session, and

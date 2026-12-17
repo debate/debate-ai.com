@@ -7,10 +7,10 @@
     "bun": ">=1.4.5"
   },
   "workspaces": [
-    "packages/*",
-    "!packages/debate-rankings-sync-data",
-    "!packages/debate-tournaments-tabroom",
-    "!packages/debate-editor-cardmirror",
+    "packages/*/*",
+    "!packages/rankings/debate-rankings-sync-data",
+    "!packages/tournaments/debate-tournaments-tabroom",
+    "!packages/research/debate-editor-cardmirror",
     "apps/*"
   ],
   "scripts": {

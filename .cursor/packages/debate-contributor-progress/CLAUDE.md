@@ -1,4 +1,4 @@
-# CLAUDE.md — `debate-community` (`packages/debate-contributor-progress`)
+# CLAUDE.md — `debate-community` (`packages/community/debate-contributor-progress`)
 
 **Package name:** `debate-community` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`.

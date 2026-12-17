@@ -1,11 +1,11 @@
 /**
- * Reads the rankings catalog tables seeded from `packages/debate-rankings/data`
+ * Reads the rankings catalog tables seeded from `packages/rankings/debate-rankings/data`
  * (topics, champions, tournaments, side bias, college participants,
  * head-to-head, season-side-win-rates, Parli Tabroom rounds).
  *
  * Runtime readers use these tables only — there is no JSON response fallback.
  * Seed with `bun run db:seed:rankings` / `db:seed:rankings:d1`. Schema:
- * `packages/debate-rankings/migrations/0002_rankings_catalog.sql`.
+ * `packages/rankings/debate-rankings/migrations/0002_rankings_catalog.sql`.
  *
  * @module lib/rankings/rankings-catalog-store
  */
@@ -139,7 +139,7 @@ export async function readAllDebateTopics(db: Database): Promise<{
 /**
  * Writes one modern season row into `debate_topic_years` (the same table
  * `GET /api/rankings/topics` reads). Used when an admin approves discovered
- * topics — seed JSON under `packages/debate-rankings/data/` is not updated.
+ * topics — seed JSON under `packages/rankings/debate-rankings/data/` is not updated.
  */
 export async function upsertModernDebateTopicYear(
   db: Database,

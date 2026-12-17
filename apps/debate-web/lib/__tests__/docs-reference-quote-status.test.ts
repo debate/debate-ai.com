@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the card-text status icons on the journal References
- * pages (`packages/debate-help-docs/lib/reference-quote-status.ts`): how an
+ * pages (`packages/platform/debate-help-docs/lib/reference-quote-status.ts`): how an
  * entry's quote is classified, that the rehype plugin puts the icon on each
  * entry's summary line, and the checks on a suggested text
  * (`lib/reference-suggestions.ts`).
@@ -12,20 +12,20 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterAll, describe, expect, it } from "vitest"
-import { parseReferences } from "../../../../packages/debate-help-docs/lib/mdx/citation-cards"
+import { parseReferences } from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 import {
   QUOTE_STATUS_COMPONENT,
   rehypeCitationCards,
-} from "../../../../packages/debate-help-docs/lib/mdx/rehype-citation-cards"
+} from "../../../../packages/platform/debate-help-docs/lib/mdx/rehype-citation-cards"
 import {
   canSuggestText,
   referenceQuoteStatus,
-} from "../../../../packages/debate-help-docs/lib/reference-quote-status"
+} from "../../../../packages/platform/debate-help-docs/lib/reference-quote-status"
 import {
   MAX_SUGGESTION_TEXT_LENGTH,
   parseReferenceSuggestion,
   splitReferenceHref,
-} from "../../../../packages/debate-help-docs/lib/reference-suggestions"
+} from "../../../../packages/platform/debate-help-docs/lib/reference-suggestions"
 
 const card = (quote: string) =>
   `<div class="debate-card"><p>Description</p><p><em>Qualification</em></p><hr /><p>${quote}</p></div>`
@@ -70,7 +70,7 @@ describe("referenceQuoteStatus", () => {
   })
 
   it("classifies every entry of the shipped References pages", () => {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/debate-help-docs/journal-mdx")
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/platform/debate-help-docs/journal-mdx")
     const tally: Record<string, number> = {}
     for (const dir of readdirSync(root)) {
       let source: string

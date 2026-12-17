@@ -1,11 +1,11 @@
 /**
  * @fileoverview Pins how the Synergy Slayer "Voice" button gets its audio
- * (`packages/debate-help-docs/components/guides/voice-read-queue.ts`): Kokoro
+ * (`packages/platform/debate-help-docs/components/guides/voice-read-queue.ts`): Kokoro
  * and Cloudflare race per paragraph, every paragraph is read, and text no
  * engine could voice comes back for the browser's speech.
  */
 import { describe, expect, it } from "vitest"
-import { VoiceQueue, type VoiceClip } from "../../../../packages/debate-help-docs/components/guides/voice-read-queue"
+import { VoiceQueue, type VoiceClip } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-queue"
 
 const blob = (label: string) => new Blob([label], { type: "audio/wav" })
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

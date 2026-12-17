@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Voice reader's follow-along spinner
- * (`packages/debate-help-docs/components/guides/voice-read-spinner.tsx`): the
+ * (`packages/platform/debate-help-docs/components/guides/voice-read-spinner.tsx`): the
  * grab.js Spinner variants it picks from, the injectable random pick, and
  * the spinner's accessibility and reduced-motion behavior.
  */
@@ -13,8 +13,8 @@ import {
   VoiceSpinner,
   mountVoiceSpinner,
   pickVoiceSpinnerVariant,
-} from "../../../../packages/debate-help-docs/components/guides/voice-read-spinner"
-import { createVoiceBall } from "../../../../packages/debate-help-docs/components/guides/voice-read-ball"
+} from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-spinner"
+import { createVoiceBall } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-ball"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

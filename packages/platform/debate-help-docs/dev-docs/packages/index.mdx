@@ -1,0 +1,49 @@
+---
+title: Packages
+description: Every workspace package in the monorepo, with its dependency graph and file tree
+icon: Package
+---
+
+# Packages
+
+One page per workspace package under `packages/`: what it exports, how the app consumes it
+and how to work on it (from the package's README, or its entry in `packages/README.md`), then
+its **dependency graph** and **file tree**, scanned from the source at build time.
+
+The upstream trees (vendored CardMirror under `debate-editor/vendor/cardmirror`, the
+`debate-rankings-sync-data` git submodule, plus an optional local
+`debate-tournaments-tabroom` clone) are other projects' code and have no page
+here.
+
+<Cards>
+  <Card title="debate-api-client" href="/docs/dev/packages/platform/debate-api-client" />
+  <Card title="debate-card-parser" href="/docs/dev/packages/research/debate-card-parser" />
+  <Card title="debate-comments" href="/docs/dev/packages/research/debate-comments" />
+  <Card title="debate-contributor-progress" href="/docs/dev/packages/community/debate-contributor-progress" />
+  <Card title="debate-editor" href="/docs/dev/packages/research/debate-editor" />
+  <Card title="debate-emails" href="/docs/dev/packages/platform/debate-emails" />
+  <Card title="debate-file-market" href="/docs/dev/packages/community/debate-file-market" />
+  <Card title="debate-flow" href="/docs/dev/packages/round/debate-flow" />
+  <Card title="debate-help-docs" href="/docs/dev/packages/platform/debate-help-docs" />
+  <Card title="debate-icons" href="/docs/dev/packages/rankings/debate-icons" />
+  <Card title="debate-practice-drills" href="/docs/dev/packages/practice/debate-practice-drills" />
+  <Card title="debate-predictions" href="/docs/dev/packages/tournaments/debate-predictions" />
+  <Card title="debate-qwksearch" href="/docs/dev/packages/research/debate-qwksearch" />
+  <Card title="debate-rankings" href="/docs/dev/packages/rankings/debate-rankings" />
+  <Card title="debate-reading-mode" href="/docs/dev/packages/research/debate-reading-mode" />
+  <Card title="debate-reason-docs" href="/docs/dev/packages/research/debate-reason-docs" />
+  <Card title="debate-round" href="/docs/dev/packages/round/debate-round" />
+  <Card title="debate-round-practice-ai" href="/docs/dev/packages/practice/debate-round-practice-ai" />
+  <Card title="debate-search-evidence" href="/docs/dev/packages/research/debate-search-evidence" />
+  <Card title="debate-site-config" href="/docs/dev/packages/platform/debate-site-config" />
+  <Card title="debate-speech-writer" href="/docs/dev/packages/research/debate-speech-writer" />
+  <Card title="debate-team-collaboration" href="/docs/dev/packages/community/debate-team-collaboration" />
+  <Card title="debate-timer" href="/docs/dev/packages/round/debate-timer" />
+  <Card title="debate-tournaments" href="/docs/dev/packages/tournaments/debate-tournaments" />
+  <Card title="debate-videos" href="/docs/dev/packages/videos/debate-videos" />
+  <Card title="debate-videos-admin" href="/docs/dev/packages/videos/debate-videos-admin" />
+  <Card title="debate-webview" href="/docs/dev/packages/platform/debate-webview" />
+  <Card title="debate-webview-admin" href="/docs/dev/packages/platform/debate-webview-admin" />
+  <Card title="scholar-rank" href="/docs/dev/packages/rankings/scholar-rank" />
+  <Card title="school-rank" href="/docs/dev/packages/rankings/school-rank" />
+</Cards>

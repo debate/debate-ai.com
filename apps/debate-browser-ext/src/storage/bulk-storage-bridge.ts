@@ -1,6 +1,6 @@
 /**
  * The extension's half of debate-ai.com's on-device storage
- * (`packages/debate-search-evidence/src/account-sync/bulk-storage.ts`).
+ * (`packages/research/debate-search-evidence/src/account-sync/bulk-storage.ts`).
  *
  * The site keeps flows, rounds and flow history in IndexedDB, whose quota on a
  * web origin is a share of free disk the browser may evict under pressure.

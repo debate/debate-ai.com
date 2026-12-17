@@ -8,13 +8,13 @@ import type { CodeLocator, EnvLocator, SiteConfigLocator } from "@debate-ai/site
 import type { PlanId } from "@debate-ai/webview/lib/stripe/plans";
 import type { TierId, TierLimits } from "@debate-ai/webview/lib/stripe/limits";
 
-const SITE_FILE = "packages/debate-webview/src/lib/config/site.ts";
-const PLANS_FILE = "packages/debate-webview/src/lib/stripe/plans.ts";
-const TOPUPS_FILE = "packages/debate-file-market/src/topups.ts";
-const LIMITS_FILE = "packages/debate-webview/src/lib/stripe/limits.ts";
-const GUEST_FILE = "packages/debate-webview/src/lib/videos/guest-video-limit.ts";
-const FEEDBACK_FILE = "packages/debate-webview/src/lib/feedback/feedback.ts";
-const SUGGESTIONS_FILE = "packages/debate-help-docs/lib/reference-suggestions.ts";
+const SITE_FILE = "packages/platform/debate-webview/src/lib/config/site.ts";
+const PLANS_FILE = "packages/platform/debate-webview/src/lib/stripe/plans.ts";
+const TOPUPS_FILE = "packages/community/debate-file-market/src/topups.ts";
+const LIMITS_FILE = "packages/platform/debate-webview/src/lib/stripe/limits.ts";
+const GUEST_FILE = "packages/platform/debate-webview/src/lib/videos/guest-video-limit.ts";
+const FEEDBACK_FILE = "packages/platform/debate-webview/src/lib/feedback/feedback.ts";
+const SUGGESTIONS_FILE = "packages/platform/debate-help-docs/lib/reference-suggestions.ts";
 const API_KEYS_FILE = "apps/debate-web/lib/mcp/api-keys.ts";
 const ROUTE_ERRORS_FILE = "apps/debate-web/lib/api/route-errors.ts";
 

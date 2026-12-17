@@ -1,12 +1,12 @@
 [submodule "debate-rankings"]
-	path = packages/debate-rankings-sync-data
+	path = packages/rankings/debate-rankings-sync-data
 	url = https://github.com/shreerammodi/debate-rankings.git
 	branch = main
 [submodule "debate-editor"]
-	path = packages/debate-editor-cardmirror
+	path = packages/research/debate-editor-cardmirror
 	url = https://github.com/debate/debate-editor.git
 	branch = main
 [submodule "debate-tournaments"]
-	path = packages/debate-tournaments-tabroom
+	path = packages/tournaments/debate-tournaments-tabroom
 	url = https://github.com/debate/debate-tournaments.git
 	branch = main

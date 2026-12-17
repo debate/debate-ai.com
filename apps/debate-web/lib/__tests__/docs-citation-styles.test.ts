@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the citation style switcher's formatter
- * (`packages/debate-help-docs/lib/citation-styles.ts`): the Synergy Slayer
+ * (`packages/platform/debate-help-docs/lib/citation-styles.ts`): the Synergy Slayer
  * References pages are written in Chicago notes-bibliography (the year near
  * the end), and each entry is rewritten into APA, MLA or Harvard on demand.
  * Author-date entries still parse. Entries that are neither (court cases)
@@ -19,15 +19,15 @@ import {
   parseChicagoByline,
   parseChicagoEntry,
   toAuthorDate,
-} from "../../../../packages/debate-help-docs/lib/citation-styles"
+} from "../../../../packages/platform/debate-help-docs/lib/citation-styles"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const REFERENCE_PAGES = [
-  "packages/debate-help-docs/journal-mdx/critiques/references.mdx",
-  "packages/debate-help-docs/journal-mdx/critical-theory/references.mdx",
-  "packages/debate-help-docs/journal-mdx/intrinsicness/references.mdx",
-  "packages/debate-help-docs/journal-mdx/activism/references.mdx",
-  "packages/debate-help-docs/journal-mdx/collective-consciousness/references.mdx",
+  "packages/platform/debate-help-docs/journal-mdx/critiques/references.mdx",
+  "packages/platform/debate-help-docs/journal-mdx/critical-theory/references.mdx",
+  "packages/platform/debate-help-docs/journal-mdx/intrinsicness/references.mdx",
+  "packages/platform/debate-help-docs/journal-mdx/activism/references.mdx",
+  "packages/platform/debate-help-docs/journal-mdx/collective-consciousness/references.mdx",
 ]
 
 const ARTICLE =

@@ -40,7 +40,7 @@ jobs:
           submodules: false
 
       - name: Init rankings submodule
-        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
+        run: git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
 
       - name: Resolve package directory
         id: pkg
@@ -82,7 +82,7 @@ jobs:
       # debate-editor tracks only its patch and overlay; its src/ is assembled
       # from the submodule by its postinstall, which --ignore-scripts skips.
       - name: Assemble debate-editor's sources
-        run: node packages/debate-editor/scripts/sync-upstream.mjs
+        run: node packages/research/debate-editor/scripts/sync-upstream.mjs
 
       - name: Type-check
         run: bunx turbo typecheck --filter="${{ steps.pkg.outputs.name }}"

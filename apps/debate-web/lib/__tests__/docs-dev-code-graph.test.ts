@@ -1,20 +1,20 @@
 /**
  * The developer docs' package code graphs (/docs/dev/packages/<dir>): the
- * build-time scanner in packages/debate-help-docs/lib/code-graph, and one page
+ * build-time scanner in packages/platform/debate-help-docs/lib/code-graph, and one page
  * per package with both views on it.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { analyzeFile } from '../../../../packages/debate-help-docs/lib/code-graph/analyze';
+import { analyzeFile } from '../../../../packages/platform/debate-help-docs/lib/code-graph/analyze';
 import {
   listCodeGraphPackages,
   scanPackage,
   type FileTreeNode,
-} from '../../../../packages/debate-help-docs/lib/code-graph';
+} from '../../../../packages/platform/debate-help-docs/lib/code-graph';
 
 const packagesRoot = resolve(__dirname, '../../../../packages');
-const pagesDir = resolve(packagesRoot, 'debate-help-docs/dev-docs/packages');
+const pagesDir = resolve(packagesRoot, 'platform/debate-help-docs/dev-docs/packages');
 
 function files(nodes: FileTreeNode[]): FileTreeNode[] {
   return nodes.flatMap((n) => (n.type === 'file' ? [n] : files(n.children ?? [])));

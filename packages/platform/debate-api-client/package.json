@@ -1,0 +1,73 @@
+{
+  "name": "@debate-ai/api-client",
+  "version": "0.1.0",
+  "description": "Typed SDK for the Debate AI API, generated from debate-openapi.yml with Hey API and powered by grab-url (caching, retries, rate limiting, and dedupe on every call).",
+  "private": false,
+  "type": "module",
+  "author": "vtempest",
+  "license": "rights.institute/prosper",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/platform/debate-api-client#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/platform/debate-api-client"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "keywords": [
+    "debate-ai",
+    "openapi",
+    "sdk",
+    "api-client",
+    "hey-api",
+    "grab-url"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./debate-openapi.yml": "./debate-openapi.yml",
+    "./package.json": "./package.json",
+    "./mcp-tools.json": "./mcp-tools.json"
+  },
+  "files": [
+    "dist",
+    "debate-openapi.yml",
+    "mcp-tools.json",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "generate": "openapi-ts",
+    "generate:mcp": "bun scripts/generate-mcp-tools.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "grab-url": "^3.0.11"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "api2ai": "1.0.6",
+    "js-yaml": "^5.6.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "updatePins": {
+    "@hey-api/openapi-ts": "Stable 0.99.0 imports the TypeScript compiler API and crashes generate under TypeScript 7; keep this 0.0.0-next build (see README, test/generate.test.ts).",
+    "api2ai": "Releases after 1.0.6 ship no dist/, which breaks generate:mcp and test/mcp-tools.test.ts."
+  }
+}

@@ -4,10 +4,10 @@
 
 | If it is… | It goes in… |
 | --- | --- |
-| A guide a debater or contributor would read | `packages/debate-help-docs` |
-| A feature, for someone using it | `packages/debate-help-docs/content/docs/features/` |
-| A feature, for someone changing its code | `packages/debate-help-docs/dev-docs/internals/` |
-| Setup, deploy, env vars, database tables | `packages/debate-help-docs/dev-docs/` (site at `/docs/dev`) |
+| A guide a debater or contributor would read | `packages/platform/debate-help-docs` |
+| A feature, for someone using it | `packages/platform/debate-help-docs/content/docs/features/` |
+| A feature, for someone changing its code | `packages/platform/debate-help-docs/dev-docs/internals/` |
+| Setup, deploy, env vars, database tables | `packages/platform/debate-help-docs/dev-docs/` (site at `/docs/dev`) |
 | What a package is and what it depends on | `packages/README.md` — the index everyone reads first |
 | How to use one package | That package's own `README.md` |
 | How an agent should work in a package | `.claude/packages/<dir>/CLAUDE.md` (Cursor: matching `.cursor/rules/packages-*.mdc`) |
@@ -15,7 +15,7 @@
 
 ## `/docs` is part of the app, not deployed separately
 
-`packages/debate-help-docs` is a Fumadocs library that the web app **mounts**,
+`packages/platform/debate-help-docs` is a Fumadocs library that the web app **mounts**,
 like every other feature package: `apps/debate-ai.com/app/docs/` holds one-line
 route files that re-export the package's `routes/` modules, so the docs are
 ordinary app routes rendered by the app's Worker. There is no separate docs
@@ -88,8 +88,8 @@ compiles every page and is the check that catches them.
 
 ## The API spec
 
-`packages/debate-api-client/debate-openapi.yml` is the source of truth for the
-API, and `packages/debate-api-client` is **generated from it** with Hey API. To
+`packages/platform/debate-api-client/debate-openapi.yml` is the source of truth for the
+API, and `packages/platform/debate-api-client` is **generated from it** with Hey API. To
 change the client, change the route and the spec, then regenerate — never
 hand-edit the generated SDK.
 

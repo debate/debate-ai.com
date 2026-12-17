@@ -1,6 +1,6 @@
 /**
  * @fileoverview Passkeys and two-factor authentication for Settings → Debate
- * Account (packages/debate-webview's AccountSecuritySection).
+ * Account (packages/platform/debate-webview's AccountSecuritySection).
  *
  * - **Passkeys** (`@better-auth/passkey`). A WebAuthn relying party is one
  *   domain, but this Worker answers on several (debate-ai.com, ebate.app,
@@ -29,7 +29,7 @@ import { deleteSessionCookie, expireCookie } from "better-auth/cookies"
 import { generateRandomString } from "better-auth/crypto"
 import type { BetterAuthPlugin } from "better-auth"
 
-/** Where a sign-in that still needs its second factor is sent (packages/debate-webview routes/login/two-factor). */
+/** Where a sign-in that still needs its second factor is sent (packages/platform/debate-webview routes/login/two-factor). */
 export const TWO_FACTOR_PAGE = "/login/two-factor"
 
 /** better-auth's cookie names for the pending second factor and a remembered device (two-factor/constant). */

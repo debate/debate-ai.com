@@ -9,7 +9,7 @@
  * `/import/docx?handoff=<id>&url=<link>&name=<file name>`. That page takes the
  * bytes back over `externally_connectable` (Chromium only), imports them into
  * My Files › Imported and opens the editor
- * (`packages/debate-reason-docs/src/lib/my-files/docx-handoff.ts`).
+ * (`packages/research/debate-reason-docs/src/lib/my-files/docx-handoff.ts`).
  *
  * When the fetch fails, or in the Firefox build where a web page cannot
  * message the extension, the receiver is opened without a handoff and fetches

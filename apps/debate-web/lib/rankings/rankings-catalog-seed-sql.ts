@@ -1,5 +1,5 @@
 /**
- * SQL that loads the rest of `packages/debate-rankings/data` into D1
+ * SQL that loads the rest of `packages/rankings/debate-rankings/data` into D1
  * (topics, champions, tournaments, side bias, college participants,
  * head-to-head seasons, season-side-win-rates, Parli Tabroom rounds).
  *

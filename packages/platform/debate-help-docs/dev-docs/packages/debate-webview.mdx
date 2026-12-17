@@ -1,0 +1,550 @@
+---
+title: "debate-webview"
+description: "The whole debate-ai.com frontend as a React package \u2014 the app shell, every route, and the components and tools behind them \u2014 mountable in Next.js or, through its next/* shims, in any React host such as the browser extension"
+---
+
+`@debate-ai/webview` · [source on GitHub](https://github.com/debate/debate-ai.com/tree/master/packages/platform/debate-webview)
+
+The debate-ai.com frontend UI as a standalone React package — the video archive, card
+search, the card reuse check over any URL, season standings, and the catalog of every
+tool in the app — with no Next.js, no router and no session of its own, so it mounts
+anywhere React runs. It reaches the server only through `debate-api-client`, and ships
+one scoped stylesheet rather than depending on the host's design system.
+`apps/debate-web-ext`'s Options page is its first host.
+
+`useToolRecordSync` reports each collection's pull to `debate-search-evidence`'s
+`account-sync/tool-record-pull-state.ts` (pending while the session loads and the first merge
+runs, checked/unchecked per collection after, reset on sign-out), so a deep-linked panel can
+wait before saying its record isn't here — see the `debate-practice-drills` page's "Deep links
+that wait for the account merge". Settings' Coaching styles and Sound effects sections call
+`describeToolStorage` without `signedIn` for a line that holds either way.
+
+It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
+resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
+import, the video title-field reader, round-title fill orchestration
+(`lib/videos/round-title-fill.ts`, school-format inference in
+`lib/videos/school-format.ts`), digest schedule/drill mapping, D1 bound-param and
+query-budget chunking plus error/retry helpers, wrangler JSONC parsing, bulk-email
+batching, docs favicon proxy helpers, service-login crypto, onboarding school search, the
+Amplitude identity, track registry, unique-IP download-click helpers, and replay settings
+and the like) that the app calls; anything touching D1 bindings, auth or env, and the
+Worker's own request plumbing (Turnstile, redirects, SEO, the service worker), stays in
+`apps/debate-web/lib`.
+
+## Round title fill
+
+`fillRoundTitle` (`lib/videos/round-title-fill.ts`) turns a partial round title
+or pairing into filled fields. Order: parse (`readTitleFields`) → school →
+format (`inferStyleFromSchools`) → injectable site video search → Tabroom →
+College Debate Results. The app mounts it at `/api/videos/round-fill` and
+supplies `getVideoPage` plus `tabroomFetch`. Tests:
+`test/lib/videos/round-title-fill.test.ts`, `test/lib/videos/school-format.test.ts`,
+and the app's `lib/videos/__tests__/round-fill-route.test.ts`.
+
+Known gaps:
+
+- When style is unknown, Tabroom is tried before college; a college round
+  whose schools are not on the NDT list may miss until style is set.
+- Site search scores candidates heuristically; a weak title-only hit is
+  refused (score &lt; 5).
+
+## Homepage download counters
+
+The six Features / homepage store cells (`NativeDownloadsRow` in `FeaturesPanel`:
+Chrome extension, Windows, macOS, Linux, iOS, Android) call
+`recordDownloadClick` → `POST /api/downloads/click` with a `download_target`.
+The Worker (`lib/downloads/download-click-store.ts`) salts and hashes
+`CF-Connecting-IP`, then `INSERT OR IGNORE`s one `(ip_hash, download_target)`
+row in `app_download_clicks`, so the same visitor is counted once per button.
+When a row is newly inserted, the client fires Amplitude **"Download Clicked"**
+(`download_target`, `is_unique_ip: true`) through `trackAmplitudeEvent` (the
+SDK is registered from `apps/debate-web/app/amplitude.tsx`). `GET` of the same
+route feeds the per-button unique counters shown under each badge.
+`StoreBadgeFrame` keeps black store artwork (`chrome-extension`, not
+`chrome-extension-white`) and applies `hover:` / `focus-within:` `invert` so
+badges flip to white without swapping assets.
+
+Known gaps:
+
+- Counts are per hashed IP, not per signed-in account, so a shared school
+  network shares one count for that button.
+- Each desktop badge downloads only the recommended installer; alternate
+  formats (`.msi`, `.deb`, …) are not linked under the buttons. The iOS
+  sideload guide link (inside the dialog) does not count as a download.
+
+## Guest video watches (admin)
+
+Signed-out video opens and playback time land in `guest_video_watches` via
+`POST /api/videos/watch-beacon` (`reportGuestVideoWatch` from the guest limit
+gate for distinct opens; Amplitude watch-progress in `apps/debate-web/app/amplitude.tsx`
+for `watchedSeconds` deltas). The Worker answers that path in-process from the
+pristine request snapshot so App Router reconstruction cannot hash a Cloudflare
+edge hop and label every guest **New York City**. CF-range connecting IPs from
+ALS still get a salted hash (WARP) but city/region/country are omitted. Admin →
+Users → `GuestWatchesCard` reads `GET /api/admin/videos/guest-watches` for
+distinct opens, unique guests, unique videos, hours watched, and a daily
+series of guest video opens (SVG line chart matching Overview's Daily users).
+
+Known gaps:
+
+- Rows written before the geo fix may still show New York until a later beacon
+  refreshes the place from a residential IP.
+- Hours watched only accrue while the browser emits watch-progress events
+  (player must be on this origin).
+
+## Tool storage map
+
+`lib/tools/tool-storage.ts` answers, for every `/tools` entry, where it keeps
+what a person does: account-synced tool-record collections (`synced`), its own
+account SQL table (`sql`, declared in `TOOL_STORAGE_OVERRIDES`), or nothing of
+its own (`derived`). Settings no longer lists that map in the UI; the map still
+drives `describeToolStorage` notes, tool-page downloads, and consistency tests.
+
+Some tools use both: settings in synced collections and their main items in an
+account table. `TOOL_SQL_ALONGSIDE` names those items (`/reason-editor` →
+documents, `/practice/versus-ai` → practice debates vs AI,
+`/practice/judge-decision` → judge decisions), so `describeToolStorage` reads
+"Saved to your account: …" for the SQL items. `apps/debate-web`'s
+`saved-data-tool-storage.test.ts` fails when a saved-data kind
+(`SAVED_DATA_KINDS`) points at a catalog tool that is described as neither a
+`sql` tool nor a synced one with `sql`.
+
+`/debate` (flows and rounds) is not a `/tools` catalog entry, so it is covered
+through `STORAGE_PAGES_OUTSIDE_CATALOG` under a **Rounds** group for those
+checks.
+
+Settings no longer mounts **Saved to your account**, **Account sync**, or
+**Where each tool saves**. Manage / export / restore UI that lived under
+General is gone; tools still save and sync in the background.
+
+The two account-wide exports are reachable from **Privacy → Download
+your data** (`DataDownloadBox` in `PrivacySettingsSection`): plain `download`
+links to `GET /api/settings/saved-data?export=all` and `?export=settings`
+(`DATA_EXPORT_LINKS`). `EditorSettingsPanel` passes `signedIn`; signed out the
+box only links to sign in (the route answers 401 anyway). The settings search
+index (`settings-search.ts`) matches "download" / "export" / "restore" /
+"import" to the Privacy tab.
+
+Under the links, `RestoreFromDownload` (signed in only) posts a picked JSON
+file to `POST /api/settings/saved-data`, which only adds (items and settings
+already in the account are skipped). `lib/settings/restore-report.ts` keeps the
+well-formed parts of the answer (`normalizeRestoreReport`), words it
+(`describeRestored`, with a noun for every `RESTORABLE_SQL_TOOLS` key and a
+fallback for new ones) and adds notes on where restored work appears
+(`restoreFollowUpNotes`). When tool records come back it calls
+`getToolSyncSnapshot().resync()` so this device adopts them without a reload.
+
+Tool page chrome: `ToolPageHeader` is a controls row only (Back, optional
+Download, icon-only Docs, favorite star) — it no longer renders the old icon /
+guide eyebrow / title / description / “What this tool does” filler above the
+tool panel. Catalog `title` / `description` / `icon` / `highlights` props are
+still accepted for Docs/download labeling and call-site compatibility.
+
+Tool page downloads: `ToolPageHeader` mounts `ToolDataDownloadLink` when
+`toolDataExportHref(href, title)` (`lib/tools/tool-data-export.ts`) returns a
+link, and the link renders only while the published sync snapshot says signed
+in. A synced tool links `?export=tool` with one `collection` param per
+collection it owns plus `name` (the route now takes repeated `collection`
+params, via `exportOwnToolCollections`, and still 400s if any key is unknown);
+Standings links its `?export=sql&key=tournamentResults` table
+(`TOOL_SQL_EXPORT_KEYS`). Word Count and Speech Documents link their work kind,
+`?export=kind&kind=wordCountRounds` / `speeches` (`TOOL_KIND_EXPORT_KEYS`); the
+route's `exportOwnSavedKind` writes Export all's shape with only that list
+(`{ exportedAt, <kind>, truncated, limitPerKind }`), so Restore reads it back,
+and 400s for anything not in `ITEM_KINDS`. Prediction Markets links its own
+export mode, `?export=predictions` (`TOOL_EXPORT_MODES`): the app's
+`saved-predictions.ts` writes `{ exportedAt, predictions: { wallet, bets },
+truncated, limitPerKind }` — the play-money wallet and every bet, oldest first,
+each with its market's public fields and outcome label, never `user_id` — the
+same `predictions` part Export all now carries. Restore never writes it back
+(a restored bet would mint points); a file holding only predictions answers
+"can't be restored". Notifications links `?export=notifications` the same way:
+`saved-notifications.ts` writes `{ exportedAt, notifications: [...], truncated,
+limitPerKind }` — every `notifications` row of the caller, oldest first, even
+types a Notices switch hides from the feed, never `user_id` — the same list
+Export all carries; Restore never writes it back. Prep-note assignee notices
+are browser-only and stay out. Contacts links `?export=contacts`:
+`saved-contacts.ts` writes `{ exportedAt, contacts: { contacts, requests,
+blocked, groups }, truncated, limitPerKind }` — accepted `contacts` rows either
+way (`startedBy`, `requestedAt`, `since`), pending ones as `requests`
+(`direction`), the caller's own `user_blocks`, and the `contact_groups` they own
+with member names — each other account by `name` and `email` only (what
+`ContactsPanel` shows), never ids, pictures or presence; each part capped and
+oldest first, a cut-off part flags `contacts`. Export all carries the same
+`contacts` part; Restore never writes it back. The File Market links
+`?export=fileMarket`: `saved-file-market.ts` writes `{ exportedAt, fileMarket:
+{ wallet, transactions, listings, purchases, publishers, subscriptions,
+referral }, truncated, limitPerKind }` — the caller's `wallets` row (`null` if they never
+opened one), their `wallet_transactions` (`kind`, `amountCents`, the listing's
+title, the publisher's name for `subscription` / `subscription_sale` lines read
+from `ref`, never `ref` itself, which holds a Stripe session id or a buyer's
+id), the `file_listings` they sell (title, price, `onSale`, sales count, never
+buyers or `content`), their `file_purchases` (title, seller display name, price
+paid), the `research_publishers` they own (as the page shows them, `page` link,
+live `subscribers` count, never subscribers) and their
+`research_publisher_subscriptions` (publisher name, `page`, price, `startedAt`,
+`expiresAt`, `active`), and `referral` (`readOwnReferral`: the caller's
+`referral_codes` code and `/?ref=` link, `referral_reward` credits earned, how
+many `referrals` they made are `rewarded` / `pending` — counts, never which
+friends — and the code they signed up with; `null` when there is none, and
+reading it never mints a code, unlike `getReferralSummary`); each list capped and oldest first, a cut-off list flags
+`fileMarket`, and a publisher table not yet created (they are made on first
+use) reads as empty. Export all carries the same
+part; Restore never writes it back (it would mint money). Practice Debates links
+`?export=practiceDebates`: the app's `exportOwnPracticeDebates`
+(`saved-data-items.ts`) writes Export all's shape with only that page's lists
+(`PRACTICE_DEBATES_PARTS`) — `drills`, `onlineDebates`, `truncated`,
+`limitPerKind`, and `moreSavedWork.topicNotes` / `topicSignups` / `topicSquads` /
+`rebuttalDrills` / `practiceProfile` / `judgePoolListing` / `practiceChallenges` / `judgeHireRequests` / `rebuttalRedos` with `moreSavedWorkTruncated` — each
+list identical to Export all's. Restore brings the drill sets back and skips
+the rest, as it does in Export all. `saved-data-tool-storage.test.ts` fails if
+a SQL list of that page is left out of `PRACTICE_DEBATES_PARTS`. A synced tool that also keeps SQL
+rows (`TOOL_SQL_BUNDLE_KEYS`: the Reason Editor, `/debate`, Practice vs AI, AI
+Judge Decision, `/research`, `/coaching/outcomes`, the cards hub's best-card
+comments) adds one `kind` param per work kind and one `table` param per
+`SAVED_SQL_TOOLS` table to its `?export=tool` link; pages showing the same
+collections (`/research/agents`, `/research/cards/scoring`…) get the same
+bundle. The route's `exportOwnToolBundle` writes one file with Export all's
+`toolRecords`, kind lists and `moreSavedWork` parts for just those keys (each
+list identical to Export all's), so Restore reads it back, and 400s when any
+kind or table is unknown. The app's `saved-data-tool-storage.test.ts` fails
+when a tool owning a `SAVED_DATA_KINDS` or `SAVED_SQL_TOOLS` entry would get a
+download that leaves any SQL list of its page out, or when a bundle names a
+kind or table another page owns.
+
+Known gaps:
+
+- Restore doesn't write topic-board notes, topic sign-ups and squads, rebuttal drills, online debates or
+  the practice-board listings (Practice Partners profile, Judge Pool listing)
+  or Practice Partners challenges, Judge Pool hire requests or rebuttal redos back (shared/live records; the server skips them).
+- The File Market file holds the referral program as counts only; it never
+  names the friends a referrer brought in. The
+  publication details of the caller's own files (`document_metadata`) ride on
+  each exported document as `publication` (`saved-document-publications.ts`:
+  publisher name and page link, never its id; blank rows and missing tables
+  are left out). Restore writes them back onto the restored document
+  (`restoreDocumentPublication`, insert-only, checked by `parseFileMetadata`);
+  the publisher is linked only when its page link names one the restorer runs,
+  otherwise a `skipped` line says it was left out. The Contacts file
+  leaves out direct messages (`direct_messages`, two accounts' words) and the
+  organization teammates the page lists while an organization is active. The Practice Debates file holds the lists Export all holds for that
+  page, including Practice Partners challenges (`practice_challenges`, as the
+  board shows them to the caller), Judge Pool hire requests
+  (`judge_hire_requests`, as the Judge Pool shows them: names only), rebuttal
+  redos (`rebuttal_redos`, as the board shows them: a debater's file leaves out
+  unsent drafts and skipped redos; recordings are flagged, not included), topic
+  sign-ups and squads. The
+  Prediction Markets file holds the play-money wallet only; real-money (`usd`)
+  bets are in it, but the file-market `wallets` balance they debit is not.
+  Opponent personas ride in Practice vs AI's bundle
+  (`table=customOpponentPersonas`): they are built in its Practice Round
+  Simulator, and the old `/practice` address redirects there, so
+  `SAVED_SQL_TOOLS` files them under `/practice/versus-ai` and
+  `TOOLS_WITH_UNEXPORTED_SQL` is empty. The Coach Hub (`/coaching`) shows the
+  same simulator but has no synced collections, so no header Download.
+- Two bundled tools have no `ToolPageHeader`, so they show their Download
+  themselves. The Reason Editor's is in the docs sidebar's My Personal Documents
+  header: `ReasonDocsWithSession` passes
+  `toolDataExportHref("/reason-editor", "Reason Editor")` as
+  `ReasonSession.accountExportHref`, so `debate-reason-docs` never imports this
+  package. `/debate`'s is on its start screen: `ViewerDebateFlowPage` appends
+  `ToolDataDownloadLink` (`size="sm"`, `toolDataExportHref("/debate", "Debate
+  FIAT")`) to `DebateFlowPage`'s `startScreenActions` slot, after any the caller
+  passes. An open round or flow gets the same link (`size="xs"`, matching the
+  h-7 controls) in `DebateFlowPage`'s `roundActions` slot, which
+  `SpeechControlsTopBar` renders first. That bar is on every `/debate` screen,
+  so `debate-round`'s `roundWorkspaceActions` (`utils/round-workspace-actions.ts`)
+  shows the slot only while a flow is open and the ebb Flow tab isn't active:
+  the start screen never shows two, and ebb (its own store, not in this file)
+  shows none.
+- A bundle link names every collection, kind and table in the query string;
+  Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
+  more collections would want a server-side tool key instead.
+
+## Starred and recently opened tools
+
+Starred tools (`user_settings.favorite_tools`, `useFavoriteTools`) and recently opened
+tools (`user_settings.recent_tools`, `useRecentTools`) are local-first, so a guest sees
+this browser's lists. A tool is starred from its page's header (`ToolPageHeader` →
+`FavoriteToolButton`) or from its row in the command palette (below); both lists show in the Ctrl/Cmd-K command palette
+(`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
+`FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
+removed, so the page now opens with the Latest videos marquee. The strip's catalog
+pruning moved to the palette: `GlobalCommandPalette` (mounted on every page by
+`AppShell`) calls `useFavoriteTools().pruneUnknown` with the starrable catalog hrefs
+once the list loads and again on every change, so a star whose tool left the catalog
+is dropped locally and, signed in, with one batch `removeFavoriteTools` op (resolved
+server-side against the stored list). A clean list writes nothing. Before that,
+`readLocal` maps each stored href through `canonicalCategoryHref` (as
+`parseFavoriteTools` does for the account copy), so a guest's star saved at a
+pre-move path (`/versus-ai`) is read at its new one rather than pruned. Tests:
+`test/components/layout/global-command-palette-prune.test.tsx`.
+
+The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
+(`/rank`, `/news`, `/research`, `/reason-editor`, `/research/docs`,
+`/research/agents`, `/research/market`) can still become a favorite. Each catalog tool row — in the
+Favorites, Recent and catalog groups and in typed results — ends with a
+`PaletteFavoriteStar` (`components/layout/command-palette/PaletteFavoriteStar.tsx`)
+that toggles without opening the row: it swallows the press and stays out of the
+tab order, so focus never leaves the cmdk input. Ctrl/Cmd-D toggles the selected
+row, through the `Command` root's `onKeyDown`, and prevents the browser's
+bookmark chord only when that row is a starrable tool. The pure pieces live in
+`palette-favorites.ts`: `starrableToolHrefs` (catalog hrefs that pass
+`isValidToolHref` — every catalog entry, since that check, in `debate-round`'s
+`state/favoriteTools.ts`, takes a plain path plus at most one `?section=<slug>`
+query, the shape of the section tools such as `/research?section=programs`; the
+`/api/settings` `favoriteTools` and `recordRecentTool` fields enforce the same
+check), `toolHrefFromPaletteValue` (a cmdk value is the href for a
+typed result and `<group>-<href>` for a browse row), `isFavoriteShortcut`, and
+`favoriteToggleOutcome` / `favoriteToggleMessage`, which feed a polite
+`role="status"` region in the footer ("Added … to favorites", or "Favorites are
+full" at `MAX_FAVORITE_TOOLS`). The toggle is `useFavoriteTools().toggleFavorite`,
+so it syncs to `user_settings.favorite_tools` like the header star.
+
+`/research` skips `ToolPageHeader`, so a section tool gets its header star
+elsewhere: `ResearchHub` looks the active tab up with `researchSectionTool`
+(`components/research/research-section-tool.ts`, the `ALL_TOOLS` entry whose
+href is `/research?section=<id>`) and passes a `FavoriteToolButton` as the
+`actions` of that tab's `HubSectionIntro`. Tabs that are no catalog tool get no
+star. The same lookup feeds `useRecordToolVisit(sectionTool?.href)`, so a
+section tool opened from the Teamwork sidebar, a link or `?section=` is recorded
+under Recent too (and again whenever its section is reopened); `/research`
+itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
+leaving the section's tool at the front. Section navigation is
+`TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
+phones), not an in-page `HubSectionNav` strip. Tests:
+`test/components/research/research-section-tool.test.ts` (every catalog section
+href maps to a real, starrable section) and `cov-app-research-hub.test.tsx`
+(star follows the active section; catalog sections are recorded, others are
+not).
+
+Known gaps:
+
+- Any other query shape (a second param, a `tab=`) is still refused; a future
+  catalog entry linked that way gets no star until `isValidToolHref` learns it,
+  and `palette-favorites.test.ts` fails when a catalog href isn't starrable.
+- The prune trusts the catalog this tab's build shipped. During a deploy, a tab
+  still on the older build can prune a tool another tab on the newer build has
+  just starred (the account copy too, since the op is synced). A reload of the
+  new build lets it be starred again.
+
+## Continue where you left off
+
+`ContinueWork` (`src/lib/ui/features/ContinueWork.tsx`), mounted at the top of
+`FeaturesPanel`, reads `GET /api/settings/saved-data/recent?limit=8` and shows
+the signed-in user's newest docs, flows, rounds and practice debates vs AI as
+one compact row of tiles (kind label + title only — no relative age), each
+linking into its tool. The homepage's outlines / full-debates marquees stay
+short (title essentials, no channel/uploader or date). Latest videos tiles stay
+compact (`w-[148px] sm:w-[176px]`) with a full `aspect-video` thumb and a
+two-line title so more items fit while scrolling. Until
+`/api/homepage/latest-videos` settles, the marquee renders four shadcn
+`Skeleton` tiles (`LatestVideoSkeletons`) of that same size; on failure or an
+empty payload it falls back to `LATEST_VIDEOS`. Latest full debates tiles link to
+`/debate?affDoc=&negDoc=&style=…` (`buildFullDebateFiatHref`); FIAT loads both
+caselist HTML docs and maps pocket/block headings onto speech slots
+(`mapHtmlBlocksToSpeechSlots` in `@debate-ai/round`). `/debate` itself Suspense-
+falls back to `DebatePageLoading` (a centered random `LoadingAnimation`) and
+`ViewerDebateFlowPage` passes the same as `DebateFlowPage`'s `loadingFallback`
+until the bulk store hydrates. The route merges
+`listOwnSavedItems` for the four `RECENT_WORK_KINDS` by `updatedAt`
+(`listRecentSavedWork` in `apps/debate-web/lib/saved-data/saved-recent-work.ts`),
+reading at most `limit` rows per kind; `limit` is 1–25. A 401 (signed out), an
+empty list or any failed fetch renders nothing, so a guest's homepage still
+opens with the Latest videos marquee. This is saved work, not the removed
+"Your tools" strip above. The section has no visible heading; it is named by
+`aria-label` only.
+
+The strip reloads on `visibilitychange` when the tab is visible again, and on
+the window's `focus` (a window left open side by side never hides, so only
+focus says the user came back), when the page is visible and the last load
+started at least `RECENT_WORK_REFRESH_MIN_MS` (30 s) ago
+(`isRecentWorkRefreshDue`; a clock that went backwards counts as due). Both
+events share that gate, so showing a tab, which fires both, loads once. It reads
+through `loadRecentWork`, which tells the cases apart: parsed items on success,
+`[]` on a 401/403 (signed out in another tab — the strip hides), and `null` on
+a server error, bad JSON, a network failure or an abort — a refresh that gets
+`null` keeps the tiles already shown. Each load aborts the one before it and
+only the newest may set the tiles; unmounting aborts the request and removes
+the listener.
+
+The fetch, parsing, kind labels/icons and title matching live in
+`src/lib/ui/features/recent-work.ts` (`fetchRecentWork` never rejects: a 401,
+a server error, bad JSON, a network failure or an abort all resolve to `[]`).
+`GlobalCommandPalette` uses the same helpers for its **Saved work** group: it
+fetches `?limit=5` (`PALETTE_RECENT_WORK_LIMIT`) every time it opens, lists
+the items after Favorites/Recent in the browse view, and once a query is typed
+shows the items whose title or kind label contains every word
+(`matchRecentWork`) between the tool results and Files. Picking one pushes its
+deep link. When the opening read answered as an account (`loadRecentWorkFeed`
+returns `account: true` for any 2xx list, even an empty one), a query of two
+characters or more also asks `?limit=8&q=<query>` (`savedWorkSearchUrl`) once
+typing pauses for 200 ms, like the video search; the account's title matches
+follow the local ones, de-duplicated by kind and id (`mergeSavedWorkResults`),
+up to `PALETTE_SAVED_WORK_SEARCH_LIMIT` (8) rows. Results for an older query
+are dropped; signed out or after a failed opening read, no search request is
+made.
+
+The account-wide search needs every word too, in any order, like
+`matchRecentWork`: `listOwnSavedItems` (`apps/debate-web/lib/saved-data/saved-data-items.ts`)
+splits `q` with `titleQueryWords` (lowercased, de-duplicated) and `titleContains`
+ANDs one `LIKE` per word (a practice debate's word may be in its topic or its
+opponent's name); derived titles filter with `titleMatchesQuery`. The Manage
+list's `?q=` on `/api/settings/saved-data/<kind>` uses the same match.
+
+A title search reaches more kinds than the newest list: the route's
+`recentWorkKindsFor(q)` (`apps/debate-web/lib/saved-data/saved-recent-work.ts`)
+adds `SAVED_WORK_SEARCH_KINDS`' word-count rounds, drill sets, judge decisions
+and sent speeches to the four working-file kinds whenever `q` is non-blank, so
+the palette is where a signed-in user finds those by name now that Settings no
+longer lists saved work. Each comes back with its existing per-item deep link
+(`wordCountRoundHref`, `drillSetHref`, `judgeDecisionHref`, `speechSendHref`)
+and a chip label ("Word count", "Drills", "Decision", "Sent speech",
+`recentKindLabel`). Ties on `updatedAt` put working files first. Like
+`matchRecentWork`, a word may be met by the kind label instead of the title:
+`listRecentSavedWork` reads each kind with `kindSearchQuery(kind, q)`, which
+drops the words that kind's label (`SAVED_WORK_KIND_LABELS`, kept equal to
+`recentKindLabel` by a test) contains, so "aff flow" reads flows by "aff" and
+"drills" alone reads the newest drill sets. The per-kind Manage list's `?q=`
+still matches titles only.
+
+**Tool data** in the palette: with the same gate (`savedWorkAccount`) and
+200 ms pause as the saved-work search, a query of two characters or more also
+asks `GET /api/settings/saved-data/tools?q=<query>&limit=6`
+(`toolRecordSearchUrl`, `PALETTE_TOOL_RECORD_SEARCH_LIMIT`; `q` first so the
+URL never contains the saved-work search's `&q=`). The route
+(`apps/debate-web/lib/saved-data/saved-tool-record-search.ts`,
+`searchOwnToolRecords`) reads the caller's newest `SQL_TOOL_SEARCH_SCAN_MAX`
+(2000) `saved_tool_records` rows across all collections, skips collections
+`findListableToolCollection` refuses (watch history, ones not in the catalog),
+titles each with Manage's `toolRecordItemTitle` and keeps those whose
+`"<title> <tool label>"` holds every word (`titleMatchesQuery`), newest first,
+up to `limit` (1–25, default 8); a blank `q` answers `{ items: [] }`. Each item
+is `{ collection, label, id, title, updatedAt, href }`, `href` from
+`toolRecordItemHref` (`null` for `UNLINKED_TOOL_COLLECTIONS`). The client
+(`src/lib/ui/features/tool-record-search.ts`) keeps only well-formed rows with
+a same-site or `null` link and never rejects; the group (`TOOL_DATA_GROUP`)
+follows Saved work, its chip is the tool's label, a row with no link just
+closes the palette, and an older query's rows are dropped. With the box empty and the same gate, every opening also asks
+`GET /api/settings/saved-data/tools?recent=1&limit=4`
+(`recentToolRecordsUrl`, `PALETTE_RECENT_TOOL_RECORD_LIMIT`): the route's
+`listRecentOwnToolRecords` makes one read of the caller's rows in the
+collections Settings lists (narrowed in SQL, so watch history can't crowd them
+out), ranked per collection in SQL (`row_number() over (partition by
+collection order by updated_at desc, id desc)`) and ordered by that rank, then
+recency, so every tool's newest row comes before any tool's second; the picked
+rows are shown newest first (`sortNewestFirst`), titled and linked like a search hit, default 4, `limit` 1–25; `recent`
+must be `1` and can't be combined with a non-blank `q` (400). The rows sit
+under the same **Tool data** heading, after Saved work and before Go to; they
+are the default selection only when there are no favorites, recent tools or
+saved work. Tests:
+`test/components/layout/global-command-palette-tool-data.test.tsx`,
+`test/lib/ui/tool-record-search.test.ts`, and the app's
+`lib/database/__tests__/settings-saved-data-tools-search-route.test.ts`.
+
+Those four kinds build their titles from stored JSON, so a search titles and
+filters rows in memory — but only the rows SQL keeps: `derivedTitleRowFilter`
+(`saved-data-items.ts`) ANDs one `LIKE` per word of `derivedTitleRowWords(kind, q)`
+over the row's `data` (and a drill set's round id). A word is left out of that
+narrowing when the title could have it without the row — a piece of the kind's
+fixed text ("round", "drills", "wins", "sent speech", even "s"), an all-digit
+word where the title shows a count — or when `JSON.stringify` doesn't store it
+as typed (a quote, a backslash, any non-ASCII character, the clipping "…").
+With no word left the read is unfiltered, as before. Without a query, all four
+page in SQL. The homepage
+strip and the palette's empty-box list are unchanged. Tests:
+`test/components/layout/global-command-palette-saved-work.test.tsx`,
+`test/lib/ui/recent-work.test.ts`, `test/lib/ui/continue-work.test.tsx`, and
+the app's `lib/saved-data/__tests__/saved-recent-work.test.ts`.
+
+Known gaps:
+
+- Tool data search narrows in SQL on the stored `saved_tool_records.title`
+  (written on every sync and restore), so a word only a title builder adds — a
+  count, a `4-2` record, "more" — finds a record too. Rows synced before that
+  column are titled lazily — 30 per search with a title word, oldest first
+  (`backfillToolRecordTitles`); once none is left, the search is one
+  title-narrowed read. Until then it titles the newest 2000 records in memory
+  and reaches older ones by a second narrowed read, where untitled rows fall back
+  to words written in the record itself, so a large untitled account needs
+  several searches before every row is titled. A non-ASCII word (`café`, `·`)
+  never narrows the read; after a title-builder change (with
+  `TOOL_RECORD_TITLE_VERSION` bumped) stored titles are rewritten the same lazy
+  way, untitled rows first, and the account is back on the two-read search until
+  they are; the single read holds the newest 2000 title matches, so label or
+  non-ASCII words that reject most of them can miss older matches; and a search
+  whose every word is in some tool's label never reaches past the newest 2000.
+  It isn't merged into Saved work's ranking. The empty-box list
+  (`?recent=1`) spreads its four slots across tools by recency of each tool's
+  newest row, so with more than four tools in use one that was saved a moment
+  ago can still sit below four fresher tools' rows, and a tool's second row
+  never beats another tool's first, however old.
+- The homepage strip and the palette's empty-box list only merge the four
+  working-file kinds; word-count rounds, drills, judge decisions and sent
+  speeches are reachable only through a typed search.
+- A search of those four kinds whose every word is fixed title text, a count
+  or non-ASCII ("drills", "round 3", "café") still reads all of the caller's
+  rows of that kind and filters in memory; so does the part of the read the
+  `LIKE` words leave (rows that hold the word elsewhere in their JSON, such as
+  a sent speech's full text).
+- SQLite's `LIKE` folds ASCII case only, so a stored letter that lowercases to
+  ASCII only through Unicode (the Kelvin sign "K", "İ") isn't found by an ASCII
+  word that the in-memory match alone would have accepted.
+- The account-wide search matches at most `MAX_TITLE_QUERY_WORDS` (8) distinct
+  words (each is one `LIKE` per searched column, and D1 binds at most 100
+  parameters); later words are ignored. It matches titles (and, per kind, the
+  kind label), never contents. A word is checked against the title and the
+  label separately, so one that would only match across the two joined (the
+  palette's `matchRecentWork` reads `"<title> <label>"`) is not found.
+
+## Sent-speech deep links
+
+`/speech-documents?entry=<id>` (`buildSpeechSendOpenHref`) outlines one entry in
+`SpeechSendLogPanel` and scrolls it into view. `useSpeechSendLogSync` returns
+`settled`, which turns `true` once its module-level account merge resolves
+(after adopting entries, signed out, or on a failed load); a later mount starts
+out settled. Until then an id that isn't on this device shows "Looking for the
+linked sent speech in your account…". Afterwards the note uses `synced`: signed
+in, the entry isn't on this device or in your account; otherwise the account
+couldn't be checked. An entry the merge adopts replaces the note and is
+outlined. Tests: `test/routes/speech-documents/speech-send-log-account-merge.test.tsx`
+and the `settled` cases in `test/lib/hooks/useSpeechSendLogSync.test.tsx`.
+
+## Organization pages
+
+`/org/<slug>`, `/org/<slug>/posts/<postSlug>` and `/org/<slug>/manage` render the
+same views in both hosts. `components/organizations/OrgPages.tsx` holds
+`OrgHomeView` (About, RSS, Manage link, one page of News) and `OrgPostView`;
+`OrgManager.tsx` is the publishing desk. The web app's server pages
+(`apps/debate-web/app/org`) read D1 and add metadata and JSON-LD around them.
+The extension routes (`routes/_client/OrgHomeRoute.tsx`, `OrgPostRoute.tsx`,
+`OrgManageRoute.tsx`, in `CLIENT_ROUTES`) call `fetchOrganizationHome` /
+`fetchOrganizationPost` (`lib/organizations/client.ts`). Those read
+`GET /api/organizations/blog/<slug>` and its `posts` endpoints with the session
+cookie, so members still see a members-only page and authors their drafts. A 404
+from either call shows "not found", and any other failure shows an error.
+`lib/organizations/blog.ts` (the publishing rules, field validation, safe Markdown, RSS and
+the `OrganizationPage` / `PostSummary` / `PostDetail` shapes) moved here from
+the app so both hosts render posts identically. The app's queries and API routes
+import it from `@debate-ai/webview/lib/organizations/blog`. Tests:
+`test/lib/organizations/`, `test/routes/_client/org-routes.test.tsx`.
+
+Known gaps:
+
+- The RSS link (`/org/<slug>/rss.xml`) is a server route, so in the extension
+  it only works when the host proxies it to the web app.
+- The extension pages have no JSON-LD or per-page `<title>`; those are only for
+  search engines, which index the web app.
+
+## Dependency graph
+
+Every file in the package, grouped by folder, with an arrow for each local import. Built from the
+source when the site is built.
+
+<DependencyGraph package="debate-webview" />
+
+## File tree
+
+Each file's imports, types and exports, with links to the source on GitHub.
+
+<FileTreeView package="debate-webview" />

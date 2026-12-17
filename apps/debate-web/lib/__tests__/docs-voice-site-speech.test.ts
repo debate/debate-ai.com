@@ -13,7 +13,7 @@ import {
   kokoroPartVoice,
   partUsesCloudflare,
   siteSpeechFor,
-} from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
+} from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-button"
 
 type Voice = Parameters<typeof siteSpeechFor>[0]
 

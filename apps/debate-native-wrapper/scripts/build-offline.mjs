@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the active profile's "offline" source into dist/offline/: the
-// whole debate-ai.com app (packages/debate-webview) as a bundled page, which
+// whole debate-ai.com app (packages/platform/debate-webview) as a bundled page, which
 // the window loads instead of a site when the user picks "Offline" in the
 // wrapper's settings. Host code is offline/main.tsx.
 //
@@ -20,7 +20,7 @@ import path from "node:path";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(rootDir, "../..");
-const webviewDir = path.join(repoRoot, "packages/debate-webview");
+const webviewDir = path.join(repoRoot, "packages/platform/debate-webview");
 const extDir = path.join(repoRoot, "apps/debate-browser-ext");
 const outDir = path.join(rootDir, "dist/offline");
 
@@ -33,7 +33,7 @@ const profile = JSON.parse(readFileSync(path.join(rootDir, "profiles", `${profil
 const site = profile.offline?.site ?? profile.url;
 
 if (!existsSync(path.join(webviewDir, "node_modules"))) {
-  console.error("[native-wrapper] packages/debate-webview is not installed; run `bun install` at the repo root first.");
+  console.error("[native-wrapper] packages/platform/debate-webview is not installed; run `bun install` at the repo root first.");
   process.exit(1);
 }
 
@@ -53,9 +53,18 @@ const { createPackageFileResolver, noRemoteCode } = await import(
 
 const pkgDir = (name) => path.dirname(requireFromWebview.resolve(`${name}/package.json`));
 const webui = (file) => path.join(webviewDir, file);
-const workspaceDirs = ["debate-webview", "debate-editor", "debate-round", "debate-videos", "debate-speech-writer",
-  "debate-timer", "debate-tournaments", "debate-flow", "debate-search-evidence",
-  "debate-rankings"].map((name) => path.join(repoRoot, "packages", name));
+const workspaceDirs = [
+  "platform/debate-webview",
+  "research/debate-editor",
+  "round/debate-round",
+  "videos/debate-videos",
+  "research/debate-speech-writer",
+  "round/debate-timer",
+  "tournaments/debate-tournaments",
+  "round/debate-flow",
+  "research/debate-search-evidence",
+  "rankings/debate-rankings",
+].map((rel) => path.join(repoRoot, "packages", rel));
 
 rmSync(outDir, { recursive: true, force: true });
 await build({
@@ -94,7 +103,7 @@ await build({
       // Never shipped; the web app and the extension use the same stub.
       {
         find: "@cardcutter/browser",
-        replacement: path.join(repoRoot, "packages/debate-editor/src/editor/card-cutter-stub.ts"),
+        replacement: path.join(repoRoot, "packages/research/debate-editor/src/editor/card-cutter-stub.ts"),
       },
     ],
   },

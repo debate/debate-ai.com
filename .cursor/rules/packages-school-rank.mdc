@@ -1,6 +1,6 @@
 ---
 description: Package notes for school-rank (boundaries, rules, dependents)
-globs: packages/school-rank/**
+globs: packages/rankings/school-rank/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/school-rank/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

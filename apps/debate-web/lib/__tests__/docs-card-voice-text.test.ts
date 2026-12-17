@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Pins what a Synergy Slayer citation hover card's read-aloud
- * button says (`packages/debate-help-docs/components/guides/card-voice-text.ts`
+ * button says (`packages/platform/debate-help-docs/components/guides/card-voice-text.ts`
  * and `spokenCite` in `lib/mdx/citation-cards.ts`): the last name and
  * two-digit year once, then only the underlined card text.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
 import { describe, expect, it } from "vitest"
-import { cardVoiceTexts } from "../../../../packages/debate-help-docs/components/guides/card-voice-text"
-import { spokenCite } from "../../../../packages/debate-help-docs/lib/mdx/citation-cards"
+import { cardVoiceTexts } from "../../../../packages/platform/debate-help-docs/components/guides/card-voice-text"
+import { spokenCite } from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 
 const CARD =
   '<div class="debate-card"><p>Summary of the article.</p><p><em>Professor of Law</em></p>' +

@@ -3,7 +3,7 @@
  * `/docs/learn/ld-ethics` is now LD Philosophers (the ethical theories) and
  * `/docs/learn/ld-framework` holds burdens, metaethics and skepticism. Old
  * `ld-ethics#<section>` links whose section moved are forwarded by
- * `<MovedAnchors>` (`packages/debate-help-docs/components/guides/moved-anchors.tsx`),
+ * `<MovedAnchors>` (`packages/platform/debate-help-docs/components/guides/moved-anchors.tsx`),
  * and the old `/docs/learn/framework/<slug>` and `ld-philosophers` URLs redirect.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
@@ -11,10 +11,10 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { movedAnchorTarget } from "../../../../packages/debate-help-docs/components/guides/moved-anchors"
+import { movedAnchorTarget } from "../../../../packages/platform/debate-help-docs/components/guides/moved-anchors"
 import nextConfig from "../../next.config.mjs"
 
-const LEARN = join(__dirname, "../../../../packages/debate-help-docs/content/docs/debate-basics/arguments")
+const LEARN = join(__dirname, "../../../../packages/platform/debate-help-docs/content/docs/debate-basics/arguments")
 const read = (name: string) => readFileSync(join(LEARN, name), "utf8")
 const sectionIds = (mdx: string) => [...mdx.matchAll(/^#{2,4} .*\[#([a-z0-9-]+)\]\s*$/gm)].map((m) => m[1])
 

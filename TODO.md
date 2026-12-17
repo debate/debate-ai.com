@@ -143,10 +143,7 @@ PRs #3034–#3059 merged. This run: give synced Favorite References a screen of 
     <a href="https://debate-ai.com/api"><img src="https://img.shields.io/badge/API-blue?logo=fastapi&logoColor=white" alt="API" /></a>
     <a href="https://youtu.be/XB0tzpBUEKQ"><img height="20px" src="https://img.shields.io/badge/YouTube-red?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
     <br />
-     <a href="https://status.debate-ai.com"><img
-    src="https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg"
-    alt="Production uptime"
-  ></a>
+     <a href="https://stats.uptimerobot.com/V3HfCBM9de?utm_source=status_badge&utm_medium=referral" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=dark"><img src="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=light" alt="Debate AI"></picture></a>
         <a href="https://deepwiki.com/debate/debate-ai.com"><img src="https://img.shields.io/badge/Ask_DeepWiki-000?logo=github" alt="Ask DeepWiki" /></a>
     <a href="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master" alt="CI status" /></a>
     <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/contributors/debate/debate-ai.com" alt="Contributors" /></a>
@@ -220,7 +217,7 @@ PRs #3034–#3059 merged. This run: give synced Favorite References a screen of 
 
 ### 📝 [REASON](https://debate-ai.com/research/docs): Research Editor for Annotated Summaries in Outline Notation
 
-Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/debate-editor/README.md#debate-editor-features).
+Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/research/debate-editor/README.md#debate-editor-features).
 
 - **Research chat beside your docs**: search the web and ask about your sources in tabs next to the document (formerly STREAM)
 - **Structured outlines**: pockets, hats, blocks, tags, cards, and analytics as first-class parts of the document
@@ -251,7 +248,7 @@ Looking for the File Market, Prediction Markets, News, Rules & Glossary, or ques
 npx git0 debate/ai
 ```
 - Start developing locally, develop features, open ideas in discussions, and submit a PR!
-- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
+- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/platform/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/platform/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
 - Open questions and larger proposals belong in
 [Discussions](https://github.com/debate/debate-ai.com/discussions); bugs and scoped work
 belong in Issues.

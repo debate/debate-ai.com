@@ -20,7 +20,7 @@ import {
   uploadDebateCardShard,
   type ParquetSource,
 } from "@debate-ai/research-evidence";
-import { buildCardShard } from "../../../../../packages/debate-search-evidence/test/parquet-card-fixture";
+import { buildCardShard } from "../../../../../packages/research/debate-search-evidence/test/parquet-card-fixture";
 import { debateCardImports, debateCards } from "../../database/schema";
 import {
   MAX_CARDS_PER_REQUEST,

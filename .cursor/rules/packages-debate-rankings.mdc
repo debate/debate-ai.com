@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-rankings (boundaries, rules, dependents)
-globs: packages/debate-rankings/**
+globs: packages/rankings/debate-rankings/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-rankings/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

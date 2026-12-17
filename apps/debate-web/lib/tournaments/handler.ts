@@ -1,5 +1,5 @@
 /**
- * The tournaments API (packages/debate-tournaments — upstream Tabroom's public
+ * The tournaments API (packages/tournaments/debate-tournaments — upstream Tabroom's public
  * `/rest` and `/pages` routes running on D1), wired to this app's database and
  * session. Mounted at `/api/tabroom` by `app/api/tabroom/[...path]/route.ts`.
  *

@@ -1,0 +1,411 @@
+---
+title: "debate-practice-drills"
+description: "Practice & AI Rounds \u2014 drills, AI coach mode, judge paradigm picker, AI judge decision, opponent persona picker, word-count speeches, versus-AI, practice round simulator, speech transcript summaries, argument tree outline, flow annotations and AI response-outcome charts"
+---
+
+`@debate-ai/practice-rounds` · [source on GitHub](https://github.com/debate/debate-ai.com/tree/master/packages/practice/debate-practice-drills)
+
+Package name `debate-practice-rounds`. Practice and AI round tooling: AI drill generator,
+AI coach mode, judge paradigm picker, AI judge decision, opponent persona picker,
+word-count speeches, practice round simulator, speech transcript summaries, argument-tree
+outline with Kialo-style pro/con map views (d3: tiered tree, sunburst, mind map, bubble
+map, sankey), flow annotations, and AI response-outcome charts. Also practice partners (challenges, the
+match finder; `src/practice-partners`), the judge pool (`src/judge-pool`), and Online
+Challenges (`src/debate-challenges`: async written debates against players or the AI, with
+XP, win-streak boosts and trophies) and Topic Sign-ups (`src/topic-signups`: sign up to debate
+any listed resolution, find partners, research squads and research notes), whose types, validation, rules and rewards the app's
+API routes import by path. Composes `debate-round`,
+`debate-speech-writer`, `debate-timer`, `debate-search-evidence`, and
+`debate-contributor-progress`.
+
+## Word-count rounds: deleting from the account
+
+`hooks/useWordCountRounds.ts` keeps `/word-count` rounds local-first and, signed in, merges
+them with the user's `saved_word_count_rounds` rows (`/api/word-count-rounds`, keyed by
+`roundId`). The merge adopts any round only the account has, so a delete the account never
+received used to come back on the next merge: the account `DELETE` was fire-and-forget with an
+empty `.catch`, and a delete made before the first merge settled was never sent at all.
+
+Every deleted `roundId` now waits in `pendingAccountDeletes` until the account confirms it.
+That set is persisted in `localStorage` under `wordCountRounds:pendingAccountDeletes`
+(`state/pendingWordCountDeletes.ts`, listed as device-local in the storage-key coverage guard),
+so a delete that failed before the tab closed is still sent by the next page load's merge
+instead of the round being adopted back. Every access reads and writes storage, so two tabs
+share one list; when storage can't be read or written it falls back to memory for that page
+load. The stored list keeps at most 500 ids (oldest dropped). The merge leaves pending ids out of the account's list before
+`planWordCountRoundMerge`, then deletes them from the account. A failed delete stays pending
+and is retried by the next merge (a refocus past the 10-minute TTL, or the next page load).
+The hook also returns it as `accountDeleteError` (`buildWordCountDeleteFailureMessage` in
+`state/savedWordCountRounds.ts`) with `retryAccountDeletes` / `dismissAccountDeleteError`.
+Saving a round under a pending id cancels its delete. Signed out, nothing is sent and the set
+is cleared.
+
+`WordCountRoundsPanel` asks before **Clear** and **Delete all history**
+(`buildWordCountRoundDeleteConfirm` / `buildWordCountClearAllConfirm`; signed in, the prompt
+says the account copy goes too). It shows the failure as a `role="alert"` line with **Try
+again** and **Dismiss**, and counts the rounds beside the **Round history** heading.
+Tests: `test/useWordCountRounds.test.tsx` ("failed account deletes", including the
+page-reload cases), `test/pendingWordCountDeletes.test.ts`,
+`test/savedWordCountRounds.test.ts`, `test/WordCountRoundsPanel.test.tsx` and
+`test/WordCountRoundsPanel.sync.test.tsx`.
+
+Known gaps: a page load that finds the browser signed out clears the pending deletes (round
+ids are typed freely, so they could name another account's rounds), so a delete still failing
+when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
+pushes it back up on its own merge.
+
+## Outcome chart deep links
+
+`GET /api/settings/saved-data/more/<key>` links each saved
+counsel-panel assessment (`saved_counsel_panel_assessments`) to
+`/coaching/outcomes?outcomeRound=<roundId>` — `OUTCOME_CHARTS_PAGE_HREF`,
+`OUTCOME_ROUND_LINK_PARAM` and `buildOutcomeChartOpenHref` in
+`src/state/savedCounselPanelAssessments.ts`, mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`. The link names the
+round, not the assessment: the D1 row's `client_id` is the assessment's own
+id, so the Manage list reads the `round_id` column (`sqlToolItemLinkId`).
+`VulnerabilityChartsPanel` passes its rounds to `hooks/useLinkedItem.ts`,
+then outlines the linked round's card (`data-linked`, `aria-current`) and
+scrolls it into view once. A round with no vulnerability report on this
+device shows a `role="status"` note. The param isn't `round`, because the
+word-count rounds' links already use that for a different id.
+
+Known gaps:
+
+- The link lands on the round's card, not on that particular assessment in
+  its history; older assessments stay behind **Show past assessments**.
+- The chart itself is the `vulnerabilityReports` tool record, separate from
+  the assessment. A round whose assessment is in the account but whose chart
+  never reached this device shows the note, not the assessment.
+
+## Flow summary deep links
+
+`/summaries?round=<roundId>` opens the Speech Transcript Summaries page on
+one round — `FLOW_SUMMARIES_PAGE_PATH`, `FLOW_SUMMARY_LINK_PARAM` and
+`buildFlowSummaryOpenHref` in `src/state/flowSummaries.ts`, exported from the
+package entry. `FlowSummariesPanel` passes its round ids to
+`hooks/useLinkedItem.ts`, outlines the linked round's card (`data-linked`,
+`aria-current`) and scrolls it into view once. A round with no summary on this
+device shows a `role="status"` note, and the "Generate from raw speech text"
+form's Round ID starts as the linked id (once; anything typed is kept).
+`debate-webview`'s `PrepNotesWithIdentity` hands `buildFlowSummaryOpenHref` to
+`PrepNotesPanel`'s `roundNoteHref`, so a round-wide prep note sent from this
+page links back to its round's summary. `GET /api/settings/saved-data/tools/<collection>`
+links each `flowSummaries` record and each round-wide `prepNotes` record here
+too (`LINKED_RECORD_COLLECTIONS` in
+`apps/debate-web/lib/saved-data/saved-tool-record-items.ts`).
+
+A summary that the account merge brings in during the visit shows without a
+reload: the merge writes through `writeLocalToolRecords`
+(`debate-search-evidence`'s `account-sync/tool-record-mirror.ts`), which
+dispatches a same-tab `storage` event keyed `flowSummaries`, and the panel
+re-reads on it (`isFlowSummariesPanelLiveUpdateStorageEvent`). A `?round=`
+link opened before the summary arrived then drops its note and outlines and
+scrolls to the card, once. The Round ID the note started the form on is kept.
+`test/FlowSummariesPanel.account-merge.test.tsx` drives that real write path.
+
+## Debate Versus AI round deep links
+
+Settings → Saved data → **Debate Versus AI** → **Manage** links each round
+(`aiVersusRounds`, a shared tool-record collection whose `client_id` is the
+`roundId`) to
+`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai` —
+`AI_VERSUS_ROUNDS_PAGE_HREF`, `AI_VERSUS_ROUND_LINK_PARAM`,
+`AI_VERSUS_ROUNDS_PANEL_ANCHOR` and `buildAiVersusRoundOpenHref` in
+`src/state/aiVersusRoundLinks.ts` (browser-free, so the app's
+`toolRecordItemHref` imports it). `AiVersusRoundPanel` is mounted only by
+`debate-webview`'s `CoachHub` Practice stage, not on `/practice/versus-ai`; the
+stage and anchor are pinned by `debate-webview`'s
+`test/components/research/tool-record-tab-links.test.ts`. The param isn't
+`round`, which `WordCountRoundsPanel` on the same stage reads.
+
+The panel passes its round ids to `hooks/useLinkedItem.ts`, makes the linked
+round the active round once per linked id (also when it only arrives with the
+account merge's same-tab `storage` event), and outlines its list card
+(`data-linked`, `aria-current`), scrolled into view once. The "not here"
+note waits on `useToolRecordPullStatus("aiVersusRounds")` like the outcome
+charts. Tests: `test/AiVersusRoundPanel.deep-link.test.tsx`.
+
+## Opponent persona deep links
+
+`GET /api/settings/saved-data/more/<key>` links each
+saved custom persona (`saved_custom_opponent_personas`, whose `client_id` is
+the library entry's `id`) to
+`/practice/versus-ai?personaEntry=<id>#round-simulator` —
+`OPPONENT_PERSONAS_PAGE_HREF`, `OPPONENT_PERSONA_LINK_PARAM`,
+`OPPONENT_PERSONAS_SECTION_ID` and `buildOpponentPersonaOpenHref` in
+`src/state/customOpponentPersonaLibrary.ts`, mirrored by `sqlToolItemHref` in
+`apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`.
+`PracticeRoundSimulatorPanel` passes its "My persona library" ids to
+`hooks/useLinkedItem.ts`. The practice page (`debate-webview`'s
+`PracticeVsAiSections`) wraps the panel in a collapsed
+`<details id="round-simulator">`, so a layout effect opens the nearest
+`<details>` once per linked id, after the panel has loaded and before the
+scroll; the user can close it again. The linked entry is outlined
+(`data-linked`, `aria-current`) and scrolled into view once, also when it
+only arrives with the account merge. An id not in the library shows a
+`role="status"` note once the library's account merge has settled (see
+"Deep links that wait for the account merge" below).
+The param isn't `persona` (it reads like a built-in persona id) or `debate`
+(Debate History's link).
+
+Known gaps:
+
+- The link outlines the entry; it doesn't pick it for the round setup — the
+  user still presses **Use for this round**.
+- The Coach Workspace hub (`CoachHub`) mounts the same panel, but the Manage
+  link always goes to the practice page.
+- A persona shared with the team appears under **Shared by your team** for
+  teammates; the link only targets the owner's own library.
+
+## Deep links that wait for the account merge
+
+Three panels run their own one-time account merge and link straight to one
+item: `DrillSetsPanel` (`?drillSet=`), `WordCountRoundsPanel` (`?round=` on
+`/word-count`) and `PracticeRoundSimulatorPanel`'s persona library
+(`?personaEntry=`). `useDrillSets`, `useWordCountRounds` and
+`useCustomOpponentPersonaLibrary` return `settled`, which turns `true` once
+the module-level merge resolves — after adopting records, on a 401 (signed
+out) or on a failed load. `useWordCountRounds` sets it on the first merge
+only; a refocus re-merge doesn't reset it. Each panel passes it as
+`hooks/useLinkedItem.ts`'s third argument: an id not found yet while the merge
+runs is `pending` (the panel shows "Looking for the linked … in your
+account…"), and it is only `missing` after the merge has settled. The missing
+note then uses the hook's `synced` flag: signed in, it says the item isn't on
+this device or in the account; signed out or offline, it says the account
+couldn't be checked. `settled` defaults to `true`, for a panel with no merge
+of its own. This mirrors `debate-round`'s copy of the hook. Tests:
+`test/deep-link-account-merge.test.tsx` and `test/useLinkedItem.settled.test.tsx`.
+
+Two more panels read stores that the shared tool-record sync
+(`debate-search-evidence`'s `account-sync`) brings in rather than a merge of
+their own: `VulnerabilityChartsPanel` (`?outcomeRound=`, collection
+`vulnerabilityReports`) and `FlowSummariesPanel` (`?round=` on `/summaries`,
+collection `flowSummaries`). They read `account-sync/tool-record-pull-state.ts`
+through `hooks/useToolRecordPullStatus.ts`, which returns `"pending"` until the
+sync has pulled that collection, then `"checked"` (the account was read) or
+`"unchecked"` (signed out, offline, or no sync running). `pending` is passed to
+`useLinkedItem` as `settled`, so the note says "Looking for … in your account…"
+first, then whether the account was checked. `FlowSummariesPanel` starts its
+extraction form on the linked round only after that. A record that arrives
+still replaces the note, because both panels re-read on the same-tab `storage`
+event. `debate-webview`'s `useToolRecordSync` drives the store: pending while
+the session loads and during the first merge, one report per collection as it
+is merged, checked when another document in the tab merged within the TTL, and
+reset on sign-out. A later re-sync keeps the first answers. Outside the app
+shell nothing drives it, so it reads `"unchecked"` and the panels act as
+before. Tests: `test/deep-link-tool-record-pull.test.tsx` (10 of 11 fail
+without the change), `debate-search-evidence`'s
+`test/account-sync/tool-record-pull-state.test.ts`, and the pull cases in
+`debate-webview`'s `test/lib/hooks/useToolRecordSync.test.tsx`.
+
+`JudgeDecisionPanel` (`?decision=`) has its own merge too: `useJudgeDecisions`
+returns `settled` the same way, and the panel passes the ids of every decision
+it shows (across rounds and multi-judge runs) to `useLinkedItem`. The note says
+"Looking for the linked judge decision in your account…" until the merge
+settles, then uses `synced` to say whether the account was checked. The ref
+lands on the single decision's card, or on the multi-judge run holding it.
+`debate-webview`'s `SpeechSendLogPanel` does the same with
+`useSpeechSendLogSync`'s `settled`. Tests: `test/JudgeDecisionPanel.account-merge.test.tsx`
+and the `settled` cases in `test/useJudgeDecisions.test.tsx`.
+
+## Rebuttal Playlists: `?rebuttalDrill=` deep links
+
+`GET /api/settings/saved-data/more/<key>` (key `rebuttalDrills`) links each drill
+the user started or joined (`rebuttal_drills`, text `id`) to
+`/practice/debates?section=drills&rebuttalDrill=<id>` —
+`REBUTTAL_DRILLS_PAGE_HREF`, `REBUTTAL_DRILL_LINK_PARAM` and
+`buildRebuttalDrillOpenHref` in `src/rebuttal-playlists/links.ts` (React-free,
+imported by `apps/debate-web/lib/saved-data/saved-rebuttal-drills.ts` and
+`apps/debate-web/lib/rebuttal-drills/store.ts`). Board notifications use the
+same link: `notifyDrillPlayers(db, drillId, …)` stores
+`buildRebuttalDrillOpenHref(drillId)` as each `rebuttal_drill` notification's
+`link` (partner joined, rebuttal turned in, drill judged).
+`RebuttalPlaylistsPanel` passes the board's drill ids to
+`hooks/useLinkedItem.ts` once `GET /api/rebuttal-drills` has loaded. The linked
+drill's card is outlined (`data-linked`, `aria-current`) and scrolled into view
+once. **Your drills** normally shows open drills and the newest fifteen judged
+ones; a linked drill outside that (cancelled, or an older judged one) is added
+at the end. An id that isn't on the viewer's board shows a `role="status"`
+note; signed out or on a load error there is no note. The param isn't `drill`
+or `drillSet` (the Practice Drills panel on the same tab owns `?drillSet=`).
+
+The board reads at most the viewer's newest 300 drills (`DRILL_LIMIT` in
+`apps/debate-web/lib/rebuttal-drills/store.ts`). When the board has loaded
+without the linked id, the panel asks for that one drill once:
+`fetchRebuttalDrill(id)` (client, `null` on 400 / 401 / 404, throws otherwise)
+→ `GET /api/rebuttal-drills/<id>`, which answers `{ drill }` only to the
+drill's debaters (404 for anyone else). While it runs, `useLinkedItem`'s
+`settled` is `false` and a `role="status"` line
+(`data-testid="rebuttal-drill-link-status"`) says "Looking for the linked
+rebuttal drill in your account…". A found drill is listed last in **Your
+drills**, outlined and scrolled to; it is kept apart from the board's
+`drills`, so it doesn't count toward playlist progress or pay Debater Level XP
+(a move on it puts it on the board, like any update). A drill that isn't the
+viewer's (or an answer for a different id) shows the "isn't on your board"
+note; a failed lookup says looking it up didn't work, with the reason. It is
+asked once per linked id per visit; no lookup runs signed out, on a board
+error, or when the board already holds the drill. Tests: the "older than the
+board" cases in `test/rebuttal-playlists/RebuttalPlaylistsPanel.deep-link.test.tsx`
+and `fetchRebuttalDrill` in `test/rebuttal-playlists/client.test.ts`.
+
+Known gaps:
+
+- The board itself still holds only the newest 300 drills, so playlist
+  progress, the rank and **Your drills** count only those; a drill older than
+  that is listed only when a link names it.
+- Notifications written before drill links shipped still carry the bare board
+  link (`REBUTTAL_DRILLS_LINK`); they aren't rewritten.
+
+## Online Challenges: `?challenge=` deep links
+
+Every `debate_challenge` notification (challenged, speech answered, judged,
+forfeited or ran out of time) links to the one challenge it is about:
+`/practice/debates?section=challenges&challenge=<id>` — `CHALLENGES_BOARD_HREF`,
+`CHALLENGE_LINK_PARAM` and `buildChallengeOpenHref` in
+`src/debate-challenges/links.ts` (React-free, imported by
+`apps/debate-web/lib/debate-challenges/store.ts`, whose
+`notify(db, challengeId, recipients, title, body)` — exported as
+`notifyChallengePlayers` — stores it as each notification's `link`). The
+`section=challenges` is explicit because `useHubSection` falls back to the last
+tab the reader opened when the URL has no `?section=`.
+
+`ChallengesPanel` passes the board's challenge ids to `hooks/useLinkedItem.ts`
+once `GET /api/debate-challenges` has loaded. The linked row is outlined
+(`data-linked`, `aria-current`), starts expanded (speeches, decision and moves
+visible) and is scrolled into view once. **Finished** normally lists the
+newest twenty; a linked finished round older than that is added at the end.
+An id that isn't on the viewer's board shows a `role="status"` note above the
+record; signed out or on a load error there is no note.
+
+The board reads at most the viewer's newest 200 challenges (`CHALLENGE_LIMIT`
+in `apps/debate-web/lib/debate-challenges/store.ts`). When the board has
+loaded without the linked id, the panel asks for that one challenge once:
+`fetchDebateChallenge(id)` (client, `null` on 400 / 401 / 404, throws
+otherwise) → `GET /api/debate-challenges/<id>`, which settles an overdue round
+(`settleRow`) and answers `{ challenge }` only to its debaters (404 for anyone
+else). A round the board's read doesn't hold comes back with `reward: null` and
+no `claim` move — rewards are worked out over the board's rounds and
+`PATCH … claim` checks against those — so the panel's automatic claim loop
+(which only walks `board.challenges` anyway) never pays for it. While the
+lookup runs, `useLinkedItem`'s `settled` is `false` and a `role="status"` line
+(`data-testid="challenge-link-status"`) says "Looking for the linked challenge
+in your account…". A found challenge is appended to the board's list for
+display only, so it lands last in **Your turn**, **Waiting on your opponent**
+or **Finished**, outlined, expanded and scrolled to. A challenge that isn't the
+viewer's (or an answer for a different id) shows the "isn't on your board"
+note; a failed lookup says looking it up didn't work, with the reason. It is
+asked once per linked id per visit; no lookup runs signed out, on a board
+error, or when the board already holds the challenge. Tests: the "older than
+the board" cases in `test/debate-challenges/ChallengesPanel.deep-link.test.tsx`,
+`fetchDebateChallenge` in `test/debate-challenges/client.test.ts`, and the
+GET cases in `apps/debate-web/lib/debate-challenges/__tests__/debate-challenges-routes.test.ts`.
+
+The account's per-item list of online debates (`GET /api/settings/saved-data/onlineDebates`,
+`listOwnOnlineDebatesPage` in `apps/debate-web/lib/saved-data/saved-online-debates.ts`)
+links each row with the same deep link (`onlineDebateHref`, which is
+`buildChallengeOpenHref(id)`); only the kind's summary row (`ONLINE_DEBATES_HREF`)
+still opens the bare board. Tests: `saved-online-debates.test.ts`.
+
+Known gaps:
+
+- The board itself still holds only the newest 200 challenges, so the record,
+  streak, trophies and reward claims count only those; a challenge older than
+  that is listed only when a link names it, and its XP can't be collected.
+- Notifications written before challenge links shipped still carry the bare
+  `/practice/challenges` link; they aren't rewritten.
+
+## AI Judge Decision: saved-round picker and per-round paradigm
+
+`JudgeDecisionPanel` decides a saved round from two per-round tool records:
+the round's flow summary (`state/flowSummaries.ts`, collection
+`flowSummaries`) and its judge-paradigm selection
+(`state/judgeParadigmSelections.ts`, collection `judgeParadigmSelections`).
+Both are mirrored to the account's `saved_tool_records` rows. Until this
+picker, nothing in the app called `saveJudgeParadigmSelection`, so
+**Get AI judge decision** for a saved round always failed with a missing
+paradigm, and the user had to know the round id by heart.
+
+`listJudgeDecisionRoundOptions` in `src/round/judge-decision-store-wiring.ts`
+merges both stores into one entry per round id: `hasFlowSummary` (an empty
+summary list doesn't count, matching `buildJudgeDecisionInputFromStores`),
+`paradigm` (`{ id, name }` or `null`), `decisionCount` (passed in from the
+history groups the panel already holds) and `ready`. Ready rounds sort
+first, then ids numerically. Rows with a blank id or no paradigm are skipped.
+
+The panel renders those as one-click buttons under the side names (filling
+the Round ID; `aria-pressed` on the current one), with the status line
+"Ready · paradigm", "Needs a judge paradigm" or "Needs a flow summary" and
+an **Add a flow summary** link to `/summaries`. With nothing saved it shows
+a pointer to Speech Transcript Summaries instead. Once a Round ID is set,
+the **Judge paradigm for this round** select saves that round's selection
+(a stored custom paradigm stays listed under its own name). A `storage`
+event for either key, from another tab or `writeLocalToolRecords` during the
+account merge, re-renders the picker. Tests:
+`test/judge-decision-store-wiring.test.ts` (`listJudgeDecisionRoundOptions`)
+and `test/JudgeDecisionPanel.round-picker.test.tsx`.
+
+Known gaps:
+
+- The picker only lists rounds that already have a flow summary or a
+  paradigm. A round saved in `/debate` with neither doesn't appear; the
+  summary still has to be made in Speech Transcript Summaries.
+- Round ids are the summaries' free-text ids, not the `/debate` round's
+  title, so the buttons show the id.
+- The select offers the built-in paradigms only; a custom paradigm can be
+  kept but not built here.
+
+## Dependency graph
+
+Every file in the package, grouped by folder, with an arrow for each local import. Built from the
+source when the site is built.
+
+<DependencyGraph package="debate-practice-drills" />
+
+## File tree
+
+Each file's imports, types and exports, with links to the source on GitHub.
+
+<FileTreeView package="debate-practice-drills" />
+
+## Judge decision history: account merge and the per-round cap
+
+`hooks/useJudgeDecisions.ts` keeps the AI Judge Decision history local-first in
+`localStorage` (`state/judgeDecisions.ts`) and, signed in, merges it once per page load with
+the account's rows from `/api/judge-decisions` (the user's `saved_judge_decisions` rows, keyed by
+each decision's `id` as `client_id`). `appendJudgeDecision` caps one round at
+`MAX_JUDGE_DECISIONS_PER_ROUND` (20) as it grows, but the merge adopts remote decisions one
+by one, so two devices that each stayed under the cap for a round used to add up to 40
+entries for it, locally and in the account, that nothing ever trimmed.
+
+After adopting, the merge now calls `trimJudgeDecisionsToCap()`, which keeps each round's 20
+newest decisions (ties on `generatedAt` keep the smaller `id`, so every device trims the same
+ones) and returns the trimmed ids. A trimmed id the account holds is best-effort deleted
+there; a trimmed local-only one is never pushed up. If that delete fails, the next page
+load's merge trims and deletes it again. Tests: `test/judgeDecisions.test.ts`
+(`trimJudgeDecisionsToCap`) and `test/useJudgeDecisions.test.tsx` (merge cases).
+
+The account enforces the same cap. `MAX_JUDGE_DECISIONS_PER_ROUND` and the trim rule live in
+`state/savedJudgeDecisions.ts` (`judgeDecisionIdsOverCap`, re-exported for
+`trimJudgeDecisionsToCap`), so `PUT /api/judge-decisions/[decisionId]` uses them too: after
+the upsert it reads that user's rows for the decision's round, deletes those beyond the 20
+newest (in chunks of 50 ids, under D1's bound-parameter limit) and answers
+`{ decisionId, updatedAt, trimmedIds }`. `trimmedIds` can hold the saved decision itself when it
+is older than the round's 20 newest. A row whose `data` can't be parsed is neither counted nor
+deleted. An older client that never trims therefore can't grow a round past 20 in the account.
+Tests: `test/savedJudgeDecisions.test.ts` (`judgeDecisionIdsOverCap`) and the app's
+`lib/database/__tests__/judge-decisions-round-cap-route.test.ts` (in-memory SQLite).
+
+`saveJudgeDecisionToAccount` answers `{ trimmedIds }` (`readTrimmedJudgeDecisionIds`: string
+ids only; an older server's body reads as nothing trimmed). `useJudgeDecisions` deletes those ids
+from local storage after every successful save (an append, or a local-only decision pushed by the
+merge) and re-renders every mounted panel through a module-level listener set (other tabs refresh from
+the `storage` event as for any local write); the account
+already deleted them, so nothing is sent back. The device's history then matches the account
+without waiting for the next merge, and a trimmed decision isn't pushed up again. Tests:
+`test/judge-decisions-client.test.ts` and `test/useJudgeDecisions.test.tsx` ("drops the decisions
+the account trimmed…").
+
+Known gaps: the route trims only the round it just saved, so a round an older client grew
+past 20 stays over in the account until its next save (the next merge on a current client
+still trims it locally and deletes the extras).

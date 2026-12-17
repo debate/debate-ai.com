@@ -12,10 +12,7 @@
        <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/debate/debate-ai.com"><img height="24px" src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare Workers" /></a>
     <img src="https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=white" alt="Claude" />  <img src="https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white" alt="Next.js" />  <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers" /> <img src="https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white" alt="shadcn/ui" /><a href="https://grab.js.org"><img src="https://img.shields.io/badge/%F0%9F%91%8F%20grab--url-beige" alt="grab.js.org" /></a>
     <br />
-    <a href="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master" alt="CI status" /></a> <a href="https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml/badge.svg?branch=master" alt="CI status" /></a>  <a href="https://status.debate-ai.com"><img
-    src="https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg"
-    alt="Production uptime"
-  ></a>
+    <a href="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master" alt="CI status" /></a> <a href="https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/test-packages.yml/badge.svg?branch=master" alt="CI status" /></a>  <a href="https://stats.uptimerobot.com/V3HfCBM9de?utm_source=status_badge&utm_medium=referral" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=dark"><img src="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=light" alt="Debate AI"></picture></a>
     <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/contributors/debate/debate-ai.com" alt="Contributors" /></a>
     <a href="https://github.com/debate/debate-ai.com/pulls"><img src="https://img.shields.io/github/issues-pr/debate/debate-ai.com?logo=github&label=PRs" alt="Open Pull Requests" /></a>   <a href="https://discord.gg/FmeEKc7uNP"><img src="https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat" alt="Join Discord" /></a>   
     <br />
@@ -83,7 +80,7 @@
 
 ### 📝 [REASON](https://debate-ai.com/research/docs): Research Editor for Annotated Summaries in Outline Notation
 
-Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/debate-editor/README.md#debate-editor-features).
+Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/research/debate-editor/README.md#debate-editor-features).
 
 - **Research chat beside your docs**: search the web and ask about your sources in tabs next to the document (formerly STREAM)
 - **Structured outlines**: pockets, hats, blocks, tags, cards, and analytics as first-class parts of the document
@@ -115,7 +112,7 @@ npx git0 debate/ai
 ```
 - Start developing locally, develop features, open ideas in discussions, and submit a PR!
 - [Developer docs](https://debate-ai.com/docs/dev) — setup and deploy, database tables, package notes, and feature internals
-- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
+- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/platform/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/platform/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
 - Open questions and larger proposals belong in
 [Discussions](https://github.com/debate/debate-ai.com/discussions); bugs and scoped work
 belong in Issues.

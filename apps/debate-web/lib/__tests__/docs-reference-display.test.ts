@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
  * How the References side panel lays out one source
- * (`packages/debate-help-docs/lib/reference-display.ts`): the card split into
+ * (`packages/platform/debate-help-docs/lib/reference-display.ts`): the card split into
  * summary / qualification / quote, the `Authors yy — qualifications` line, and
  * the regex flags (source kind, professor, institution).
  */
 import { describe, expect, it } from "vitest"
-import { citeAuthors } from "../../../../packages/debate-help-docs/lib/mdx/citation-cards"
+import { citeAuthors } from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 import {
   classifySource,
   isInstitutionAuthor,
@@ -14,7 +14,7 @@ import {
   parseReferenceCard,
   stripAuthorFromQualification,
   yearTick,
-} from "../../../../packages/debate-help-docs/lib/reference-display"
+} from "../../../../packages/platform/debate-help-docs/lib/reference-display"
 
 describe("citeAuthors", () => {
   it("joins two authors with an ampersand and shortens three or more", () => {

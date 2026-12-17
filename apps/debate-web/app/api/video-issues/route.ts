@@ -40,7 +40,7 @@ import {
  *
  * `submit-video` and `submit-channel` are viewer submissions from the plus
  * button beside the library's search bar (see
- * `packages/debate-webview/src/lib/videos/video-submissions.ts`): a video to add, or a channel to
+ * `packages/platform/debate-webview/src/lib/videos/video-submissions.ts`): a video to add, or a channel to
  * subscribe to. They also need an account, and also ping every moderator.
  */
 

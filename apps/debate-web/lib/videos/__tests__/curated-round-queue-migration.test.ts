@@ -1,5 +1,5 @@
 /**
- * @fileoverview Runs `packages/debate-videos-admin/migrations/0002_curated_round_queue.sql`
+ * @fileoverview Runs `packages/videos/debate-videos-admin/migrations/0002_curated_round_queue.sql`
  * the way `.github/scripts/migrate-d1.ts` does (split by `planMigration`)
  * against the full schema: every curated round lands in the admin queue,
  * pending approval, while a round already in the library or removed by an
@@ -18,7 +18,7 @@ import { videos, youtubeRoundVideos, youtubeVideoExclusions } from "../../databa
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
-const MIGRATION_PATH = join(REPO_ROOT, "packages/debate-videos-admin/migrations/0002_curated_round_queue.sql");
+const MIGRATION_PATH = join(REPO_ROOT, "packages/videos/debate-videos-admin/migrations/0002_curated_round_queue.sql");
 const hasMigration = existsSync(MIGRATION_PATH);
 const MIGRATION = hasMigration ? readFileSync(MIGRATION_PATH, "utf8") : "";
 const ROUNDS = 506;

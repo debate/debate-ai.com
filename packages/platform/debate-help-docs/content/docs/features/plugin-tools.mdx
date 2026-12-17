@@ -1,0 +1,322 @@
+---
+title: Plugin Tools & Apps Marketplace
+description: Build third-party tools on the Debate AI API, publish them, and install them from the Debate apps marketplace
+icon: Puzzle
+---
+
+# Plugin Tools & Apps Marketplace
+
+==Anyone can build a third-party tool on Debate AI's public API==. Users will
+install those tools from a Debate apps marketplace. This page covers the
+auth and API surface that already ships, how to build against it today, and the
+**proposed** marketplace protocol for registering, publishing, and installing
+apps with clear permission boundaries.
+
+## On this page
+
+- [What ships today](#what-ships-today)
+- [Auth and API surface](#auth-and-api-surface)
+- [Building a third-party tool](#building-a-third-party-tool)
+- [Desktop editor plugins (shipping)](#desktop-editor-plugins)
+- [Proposed marketplace protocol](#proposed-marketplace-protocol)
+- [Registering and publishing](#registering-and-publishing)
+- [Installing from the marketplace](#installing-from-the-marketplace)
+- [Permissions and security](#permissions-and-security)
+
+## What ships today [#what-ships-today]
+
+Three integration surfaces are live now:
+
+| Surface | Where | Status |
+| --- | --- | --- |
+| REST API | `https://debate-ai.com/api` ([OpenAPI / Scalar](https://debate-ai.com/api)) | Shipping |
+| MCP server | `https://debate-ai.com/api/mcp` | Shipping — see [MCP server](/docs/features/app-ui#mcp-server) |
+| Debate Editor plugins | Desktop app → Settings → Plugins | Shipping (desktop only) |
+
+The **Debate apps marketplace** (browse, install, and manage third-party tools
+inside the web app) is a **proposed protocol** below. Until it ships, build
+against the REST API and MCP with a user API key, or ship a desktop editor
+plugin from GitHub.
+
+## Auth and API surface [#auth-and-api-surface]
+
+### API keys (shipping)
+
+==Account-scoped API keys authenticate third-party and MCP clients== the same
+way the in-app MCP settings describe:
+
+1. Sign in on Debate AI.
+2. Open **Settings → Debate Account → API & MCP server**
+   (`/settings?category=mcp`).
+3. Create a key. Secrets start with `dai_`. ==Treat a key like a password== —
+   it acts as you. Reset or revoke it if it leaks.
+4. Send it on every request that needs your account:
+
+```
+Authorization: Bearer dai_your_key_here
+```
+
+Key management is also on the API:
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/api/mcp/keys` | List your keys (session cookie; browser only) |
+| `POST` | `/api/mcp/keys` | Mint a key (`{ "name": "My tool" }` optional) |
+| `PATCH` | `/api/mcp/keys?id=` | Reset a key's secret |
+| `DELETE` | `/api/mcp/keys?id=` | Revoke a key |
+
+Public read tools (card search, videos, transcripts) work without a key. Calls
+that read or write account data need `Authorization: Bearer …`. A bad or
+revoked key returns **401**.
+
+### REST API (shipping)
+
+The [Debate AI API](https://debate-ai.com/api) is the source of truth. The
+typed client is
+[`debate-api-client`](https://www.npmjs.com/package/debate-api-client)
+(`@debate-ai/api-client` in this monorepo), generated from
+[`debate-openapi.yml`](https://github.com/debate/debate-ai.com/blob/master/packages/platform/debate-api-client/debate-openapi.yml).
+
+Useful starting points for tool authors:
+
+| Operation | Path | Notes |
+| --- | --- | --- |
+| Search cards | `GET /api/search?q=…` | Full-text evidence search; filters for year, school, team, event |
+| Videos | `GET /api/videos` | Round and lecture library |
+| MCP JSON-RPC | `POST /api/mcp` | One MCP tool per non-admin API operation |
+| Settings | `/api/settings` | Account-linked preferences (session or bearer) |
+
+Interactive docs and every operation live at
+[debate-ai.com/api](https://debate-ai.com/api). Prefer the published OpenAPI
+over scraping HTML pages.
+
+### Sessions vs bearer tokens
+
+| Client | Auth |
+| --- | --- |
+| Browser on debate-ai.com | Session cookie after sign-in |
+| External tool / MCP / script | `Authorization: Bearer dai_…` |
+| Claude.ai / ChatGPT connectors | No key (public MCP tools only) |
+
+==Do not put API keys in client-side web apps that other people can view==.
+Prefer a small backend that holds the key, or ask each user to paste their own
+key into a local config (as MCP clients do).
+
+## Building a third-party tool [#building-a-third-party-tool]
+
+A minimal tool today:
+
+1. **Pick the surface.** Call REST from your language of choice, or speak MCP
+   to `/api/mcp` from Claude, Cursor, or another MCP client.
+2. **Create a key** in Settings (or ask each installing user to create one).
+3. **Call the API.** Example card search:
+
+<PreviewCode
+  title="Card search"
+  language="bash"
+  code={'curl "https://debate-ai.com/api/search?q=hegemony&event=PF" \\\n  --header "Authorization: Bearer dai_your_key_here"'}
+>
+  <p className="font-medium text-fd-foreground">Authenticated card search</p>
+  <p className="mt-1 text-fd-muted-foreground">
+    Hits <code>GET /api/search</code> with a bearer key. Filter by event
+    (<code>PF</code>) and free-text query (<code>hegemony</code>).
+  </p>
+</PreviewCode>
+
+4. **Handle errors.** Check HTTP status and JSON error bodies. On **401**,
+   stop and ask the user to reset their key — do not retry with the same secret.
+5. **Stay on documented operations.** Admin-tagged routes are not for third
+   parties. The MCP tool list already excludes Auth, Admin, and MCP-key
+   management operations.
+
+When you need typed calls from TypeScript:
+
+<PreviewCode
+  title="Typed client"
+  language="ts"
+  code={`import { createClient, searchCards } from "debate-api-client";\n\nconst client = createClient({\n  baseUrl: "https://debate-ai.com/api",\n  headers: { Authorization: \`Bearer \${process.env.DEBATE_AI_API_KEY}\` },\n});\n\nconst { data, error } = await searchCards(\n  { query: { q: "hegemony", event: "PF" } },\n  { client },\n);\nif (error) throw new Error(error);`}
+>
+  <p className="font-medium text-fd-foreground">debate-api-client</p>
+  <p className="mt-1 text-fd-muted-foreground">
+    Generated TypeScript client. Prefer checking <code>error</code> — the
+    helper resolves <code>{"{ data?, error? }"}</code> and does not throw on
+    HTTP failure.
+  </p>
+</PreviewCode>
+
+The client resolves `{ data?, error? }` and never throws on HTTP failure —
+always check `error` first.
+
+## Desktop editor plugins (shipping) [#desktop-editor-plugins]
+
+The Debate Editor (desktop) already loads third-party plugin bundles:
+
+- **Settings → Plugins** (desktop only; enable plugins, then restart).
+- Install from a **GitHub URL or `owner/repo`**, or **Browse…** the curated
+  directory. Community installs beyond the curated list need an explicit gate.
+- A bundle registers with `window.__registerCardMirrorPlugin` at
+  `apiVersion: 1`, declaring an `id`, `name`, commands, and optional settings.
+- Command ids must be namespaced as `` `<pluginId>.commandName` ``.
+- The host mints a narrow capability API (`extractSelection`, `jumpToSource`,
+  `flowApps` / `flowPost`, `storage`, `settings`, `showToast`) — not full
+  Node/Electron access by design of the registration surface.
+
+==Install only plugins whose author you trust==. Bundles run with access to
+the editor and the user's documents once enabled. Uninstall removes the
+plugin's storage bag with it.
+
+## Proposed marketplace protocol [#proposed-marketplace-protocol]
+
+> **Proposed.** The Debate apps marketplace is not a live product surface yet.
+> Paths, payloads, and review steps below are the intended protocol so tool
+> authors can design against one shape. Until these routes ship, treat them as
+> aspirational and keep using the shipping API / MCP / desktop plugin flows
+> above.
+
+The marketplace is meant to be the web-app home for discovering and installing
+third-party tools that call Debate AI on a user's behalf — timers, research
+helpers, scouting dashboards, Slack/Discord bots, classroom graders, and
+similar apps.
+
+### Intended roles
+
+| Role | Responsibility |
+| --- | --- |
+| **Author** | Builds the tool, hosts it, submits a listing |
+| **Reviewer** | Checks permissions, privacy, and malware signals before listing |
+| **User** | Installs from the marketplace, grants scopes, can revoke anytime |
+| **Platform** | Issues install tokens, enforces scopes, shows the permission prompt |
+
+### Proposed app manifest
+
+Authors would publish a machine-readable manifest (name TBD; shown here as
+`debate-app.json`) alongside their tool:
+
+```json
+{
+  "id": "example.scout-helper",
+  "name": "Scout Helper",
+  "version": "1.0.0",
+  "description": "Pulls opponent rounds and cards into one prep brief.",
+  "homepage": "https://example.com/scout-helper",
+  "author": {
+    "name": "Example Labs",
+    "url": "https://example.com",
+    "contact": "apps@example.com"
+  },
+  "entry": {
+    "type": "hosted",
+    "url": "https://example.com/scout-helper/app"
+  },
+  "scopes": ["cards:search", "videos:read", "rounds:read"],
+  "redirect_uris": ["https://example.com/scout-helper/oauth/callback"],
+  "privacy_policy": "https://example.com/scout-helper/privacy",
+  "min_api": "1.0.0"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable reverse-DNS or slug id; immutable after first publish |
+| `entry` | How the tool runs: `hosted` URL, `mcp` server URL, or `desktop-plugin` GitHub ref |
+| `scopes` | Least-privilege permissions the install prompt will show |
+| `redirect_uris` | Allowed OAuth callback origins (**proposed** install flow) |
+| `privacy_policy` | Required for any scope that touches account or team data |
+
+## Registering and publishing [#registering-and-publishing]
+
+> **Proposed** publisher flow.
+
+1. **Sign in** with the publisher account (team or individual).
+2. **Create an app** in the marketplace publisher console (proposed route:
+   `/settings/apps` or `/apps/developer`).
+3. **Upload or link the manifest**; the console validates `id`, `scopes`,
+   `entry`, and `privacy_policy`.
+4. **Choose visibility:** private (install links only), unlisted, or public
+   listing after review.
+5. **Submit for review** when requesting public listing. Review checks:
+   declared scopes match actual API use, privacy policy covers minors (high
+   school debaters use this product), no undeclared data exfiltration, and
+   contact channels work.
+6. **Publish a version.** Version bumps that add scopes require re-consent
+   from existing installs.
+7. **Rotate credentials** from the console without changing the app `id`.
+
+Until the console ships, register interest by opening a GitHub Discussion or
+Issue on [debate/debate-ai.com](https://github.com/debate/debate-ai.com) and
+ship against the public API with user-supplied keys.
+
+## Installing from the marketplace [#installing-from-the-marketplace]
+
+> **Proposed** user flow.
+
+1. Open the **Debate apps marketplace** (proposed route: `/apps` or a tab on
+   [/practice/features](/practice/features)).
+2. Search or browse by category (Research, Round, Coaching, Classroom, …).
+3. Open a listing: description, author, scopes, privacy policy, and version.
+4. Click **Install**. The platform shows a permission prompt listing each
+   requested scope in plain language.
+5. On approve, the platform records the install and issues the tool a
+   **scoped install credential** (not the user's long-lived `dai_` key).
+6. The tool appears under **Installed apps**, where the user can open it,
+   review scopes, or **Revoke**.
+
+Revoking an install must invalidate that app's credentials immediately. Users
+should still be able to revoke individual `dai_` keys from
+**Settings → Debate Account → API & MCP server** for tools that used personal
+keys before the marketplace existed.
+
+## Permissions and security [#permissions-and-security]
+
+### Expectations for every tool (shipping + proposed)
+
+- **Least privilege.** Request only the API operations you need. Prefer
+  read-only scopes when writes are unnecessary.
+- **No secret logging.** Never log speech content, recordings, full card
+  bodies tied to a named student, or API keys. This product's users include
+  minors — team rosters, prep notes, and round history are personal data.
+- **User-visible identity.** Toasts, UI chrome, and outbound email must name
+  the tool, not impersonate Debate AI system messages.
+- **Revocation.** Honor key revocation and (once shipped) install revocation
+  without caching forever.
+- **Untrusted input.** Treat uploaded `.docx` and HTML as hostile; parse
+  defensively the same way Debate Editor and the card parser do.
+
+### Proposed scope vocabulary
+
+| Scope | Allows |
+| --- | --- |
+| `cards:search` | `GET /api/search` and related public card reads |
+| `videos:read` | Video library and transcript reads |
+| `rounds:read` | The user's saved flows and rounds |
+| `rounds:write` | Create or update the user's flows and rounds |
+| `documents:read` / `documents:write` | REASON documents the user owns |
+| `settings:read` | Non-sensitive preference reads |
+| `offline:none` | Default — no background access when the user is signed out |
+
+Admin, billing, and impersonation capabilities are **never** grantable to
+marketplace apps.
+
+### Desktop plugin extra rules (shipping)
+
+- Plugins stay behind the **Enable plugins** master switch and a restart.
+- Curated Browse installs are the default; community GitHub installs require
+  an explicit community-gate enable.
+- Registration validates `apiVersion`, plugin `id` shape, and command
+  namespacing; a bad definition is rejected rather than partially loaded.
+- Uninstall clears `plugin:<id>` storage.
+
+### Incident response
+
+If a tool is compromised or abusive: revoke its marketplace listing
+(**proposed**), tell users to revoke installs and rotate `dai_` keys, and
+report the issue on
+[GitHub Issues](https://github.com/debate/debate-ai.com/issues) or via
+**Settings → Feedback**.
+
+## Related
+
+- [MCP server](/docs/features/app-ui#mcp-server) — connect Claude, ChatGPT, or Cursor today
+- [API reference](https://debate-ai.com/api) — interactive OpenAPI docs
+- [User settings](/docs/features/app-ui#user-settings) — where API keys live
+- [Privacy Policy](/legal/privacy) and [Terms of Service](/legal/terms)

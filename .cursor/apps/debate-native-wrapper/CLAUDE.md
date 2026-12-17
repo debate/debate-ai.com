@@ -44,7 +44,7 @@ It has its **own CI**: `.github/workflows/native-wrapper-ci.yml` and
 - **A loopback server exists.** `src-tauri/src/desktop_bridge.rs` listens on
   `127.0.0.1:<desktopBridgePort>` so the site in a browser can open the mini
   window. It answers only the profile's own sites. The port is mirrored in
-  `packages/debate-videos/src/lib/mini-player-window.ts`; change both.
+  `packages/videos/debate-videos/src/lib/mini-player-window.ts`; change both.
 - **Find in page is an injected script plus a menu accelerator.** WebViews
   have no find bar, so `src-tauri/src/find_bar.rs` injects `find_bar.js` into
   every page of every window (splash, settings, any source, the mini player).

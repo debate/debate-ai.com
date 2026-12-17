@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Pins how the Synergy Slayer "Voice" button splits a passage
- * into read-aloud parts (`packages/debate-help-docs/components/guides/voice-read-parts.ts`):
+ * into read-aloud parts (`packages/platform/debate-help-docs/components/guides/voice-read-parts.ts`):
  * author cites read as Author & year, quotes as Highlighted text, the rest as Tag.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
 import { describe, expect, it } from "vitest"
-import { citeRanges, voiceParts } from "../../../../packages/debate-help-docs/components/guides/voice-read-parts"
-import { readingOutlineTarget, voicePieces } from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
-import { collectVoiceBlocks } from "../../../../packages/debate-help-docs/components/guides/voice-read-text"
+import { citeRanges, voiceParts } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-parts"
+import { readingOutlineTarget, voicePieces } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-button"
+import { collectVoiceBlocks } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-text"
 
 const cites = (text: string) => citeRanges(text).map(([s, e]) => text.slice(s, e))
 const parts = (text: string, rest?: "tag" | "text") => voiceParts(text, rest ? { rest } : {}).map((r) => [r.part, r.text])

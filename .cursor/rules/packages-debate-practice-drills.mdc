@@ -1,11 +1,11 @@
 ---
 description: Package notes for debate-practice-drills (boundaries, rules, dependents)
-globs: packages/debate-practice-drills/**
+globs: packages/practice/debate-practice-drills/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-practice-drills/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
-# CLAUDE.md — `debate-practice-rounds` (`packages/debate-practice-drills`)
+# CLAUDE.md — `debate-practice-rounds` (`packages/practice/debate-practice-drills`)
 
 **Package name:** `debate-practice-rounds` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`.

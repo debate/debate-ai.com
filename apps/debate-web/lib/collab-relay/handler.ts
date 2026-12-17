@@ -5,7 +5,7 @@
  * Decoded relay. Mounted at `/api/collab-relay` by
  * `app/api/collab-relay/[...path]/route.ts`; the editor reaches it through
  * `WEB_DEFAULT_RELAY_URL` and `overlay/editor/collab/account-sync.ts` in
- * `packages/debate-editor`.
+ * `packages/research/debate-editor`.
  *
  * It speaks the wire protocol the editor's clients already use
  * (`room-client.ts` for rooms, `pairing/web-mailbox.ts` for cards), so the

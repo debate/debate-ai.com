@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Chord matching for Synergy Slayer / journal reading-tool shortcuts
- * (`packages/debate-help-docs/components/guides/reading-tool-hotkeys.ts`).
+ * (`packages/platform/debate-help-docs/components/guides/reading-tool-hotkeys.ts`).
  */
 import { describe, expect, it } from "vitest"
 import {
@@ -9,7 +9,7 @@ import {
   matchReadingHotkey,
   readingHotkeyLabel,
   withHotkeyTip,
-} from "../../../../packages/debate-help-docs/components/guides/reading-tool-hotkeys"
+} from "../../../../packages/platform/debate-help-docs/components/guides/reading-tool-hotkeys"
 
 function key(init: KeyboardEventInit): KeyboardEvent {
   return new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })

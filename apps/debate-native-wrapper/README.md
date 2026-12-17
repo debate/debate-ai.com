@@ -167,8 +167,8 @@ online start returns to the preferred site. That dashboard is not listed in sett
 
 The offline dashboard is made by `bun run build:offline` (`scripts/build-offline.mjs`, host code
 in `offline/`). It needs the monorepo installed (`bun install` at the root, plus the
-`packages/debate-rankings-sync-data` submodule and vendored CardMirror in
-`packages/debate-editor/vendor/cardmirror`) and is git-ignored; the release workflow builds it
+`packages/rankings/debate-rankings-sync-data` submodule and vendored CardMirror in
+`packages/research/debate-editor/vendor/cardmirror`) and is git-ignored; the release workflow builds it
 best-effort. An app bundled without it keeps the remote URL when the network is down. On the
 dashboard, everything that runs in the page (timer, flow, editor) works; anything that reads
 from the server needs the network, and `/api` requests go to debate-ai.com.

@@ -5,7 +5,7 @@
  * (`/api/admin/reference-suggestions`).
  *
  * The table's schema is `referenceTextSuggestions` in `lib/database/schema.ts`
- * and its migration is `packages/debate-help-docs/migrations/0001_*.sql`.
+ * and its migration is `packages/platform/debate-help-docs/migrations/0001_*.sql`.
  * Deploys do not always carry migrations, so — like the feedback store — the
  * table is also created here once per isolate, which makes the first request
  * after a deploy safe either way.

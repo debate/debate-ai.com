@@ -5,10 +5,10 @@
  * vendored CardMirror tree.
  *
  * A checkout that skips submodules (Cloudflare Workers Builds, or a plain
- * `git clone`) leaves `packages/debate-rankings-sync-data` empty. CardMirror
- * runtime sources stay vendored at `packages/debate-editor/vendor/cardmirror`;
- * the optional sync clone at `packages/debate-editor-cardmirror` (and Tabroom
- * at `packages/debate-tournaments-tabroom`) are only needed for upstream pulls
+ * `git clone`) leaves `packages/rankings/debate-rankings-sync-data` empty. CardMirror
+ * runtime sources stay vendored at `packages/research/debate-editor/vendor/cardmirror`;
+ * the optional sync clone at `packages/research/debate-editor-cardmirror` (and Tabroom
+ * at `packages/tournaments/debate-tournaments-tabroom`) are only needed for upstream pulls
  * via `bun run up` — not for the web build. Without rankings data some pages
  * degrade; without an assembled editor `src/` the build fails to resolve
  * `debate-editor/engine`. This fetches the rankings submodule when it is
@@ -34,7 +34,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // debate-editor-cardmirror / debate-tournaments-tabroom are optional sync clones
 // (bun run up); runtime uses vendored trees, so they are not fetched here.
 const SUBMODULES = {
-  "packages/debate-rankings-sync-data": "config/hspf-config.json",
+  "packages/rankings/debate-rankings-sync-data": "config/hspf-config.json",
 };
 
 const missingLinks = findMissingWorkspaceLinks(REPO_ROOT);
@@ -62,7 +62,7 @@ if (missing.length > 0) {
 
 // debate-editor's exports point into a generated src/ that its postinstall
 // skips when the vendored CardMirror tree was missing at install time.
-execFileSync("node", [join(REPO_ROOT, "packages/debate-editor/scripts/sync-upstream.mjs")], {
-  cwd: join(REPO_ROOT, "packages/debate-editor"),
+execFileSync("node", [join(REPO_ROOT, "packages/research/debate-editor/scripts/sync-upstream.mjs")], {
+  cwd: join(REPO_ROOT, "packages/research/debate-editor"),
   stdio: "inherit",
 });

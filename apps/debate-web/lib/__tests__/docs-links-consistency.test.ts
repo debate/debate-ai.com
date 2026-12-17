@@ -1,13 +1,13 @@
 /**
- * @fileoverview Guards `packages/debate-help-docs/content/docs` against dead
+ * @fileoverview Guards `packages/platform/debate-help-docs/content/docs` against dead
  * internal links.
  *
- * `packages/debate-webview/src/lib/docs-links.ts` documents the docs site's
+ * `packages/platform/debate-webview/src/lib/docs-links.ts` documents the docs site's
  * structure: `features/*.mdx` is the user-facing page per feature,
  * `internals/*.mdx` the engineering note behind it, `guides/*.mdx` the
  * task-oriented walkthroughs, and every one of them cross-links the others
  * by relative path or `/docs/...` absolute path. Nothing checked that those
- * links actually resolve — `packages/debate-help-docs/content/docs/internals`
+ * links actually resolve — `packages/platform/debate-help-docs/content/docs/internals`
  * was deleted in a standalone commit that never touched the ~20 `features/*.mdx`
  * links pointing into it (mostly "see [Tool Data Sync](../../internals/tool-data-sync.mdx)"),
  * so every one of them 404'd on the published docs site with nothing to
@@ -28,11 +28,11 @@ import { describe, expect, it } from "vitest"
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const REPO_ROOT = resolve(APP_ROOT, "..", "..")
-const DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs")
+const DOCS_ROOT = join(REPO_ROOT, "packages", "platform", "debate-help-docs", "content", "docs")
 /** The Journal of Argument Intelligence's pages, served at `/journal` rather than under `/docs`. */
-const JOURNAL_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "content", "docs", "journal")
-/** Unlisted developer docs, served at `/docs/dev` from `packages/debate-help-docs/dev-docs`. */
-const DEV_DOCS_ROOT = join(REPO_ROOT, "packages", "debate-help-docs", "dev-docs")
+const JOURNAL_ROOT = join(REPO_ROOT, "packages", "platform", "debate-help-docs", "content", "docs", "journal")
+/** Unlisted developer docs, served at `/docs/dev` from `packages/platform/debate-help-docs/dev-docs`. */
+const DEV_DOCS_ROOT = join(REPO_ROOT, "packages", "platform", "debate-help-docs", "dev-docs")
 
 /** Every `.mdx`/`.md` file under `dir`, found by walking the directory tree. */
 function findDocFiles(dir: string): string[] {
