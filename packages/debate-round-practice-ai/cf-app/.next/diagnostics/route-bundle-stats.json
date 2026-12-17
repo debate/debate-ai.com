@@ -1,0 +1,24 @@
+[
+  {
+    "route": "/",
+    "firstLoadUncompressedJsBytes": 455990,
+    "firstLoadChunkPaths": [
+      ".next/static/chunks/0umf92h1sb77c.js",
+      ".next/static/chunks/3cfn99dbrcvvp.js",
+      ".next/static/chunks/0r-yur70-ku2o.js",
+      ".next/static/chunks/2khxl0v1q4i6n.js",
+      ".next/static/chunks/turbopack-3-ry682tkyiqk.js"
+    ]
+  },
+  {
+    "route": "/_not-found",
+    "firstLoadUncompressedJsBytes": 455990,
+    "firstLoadChunkPaths": [
+      ".next/static/chunks/0umf92h1sb77c.js",
+      ".next/static/chunks/3cfn99dbrcvvp.js",
+      ".next/static/chunks/0r-yur70-ku2o.js",
+      ".next/static/chunks/2khxl0v1q4i6n.js",
+      ".next/static/chunks/turbopack-3-ry682tkyiqk.js"
+    ]
+  }
+]
