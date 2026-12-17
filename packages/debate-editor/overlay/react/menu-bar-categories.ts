@@ -2,12 +2,11 @@
  * Menu-bar categories for `MenuBar.tsx` — the dropdown menus (File / Speech /
  * Card / Edit / Format / …) stacked above Debate Editor's own toolbar.
  *
- * The toolbar itself is one scrolling strip (`#ribbon-strip`, see
- * `ribbon-template.ts`) holding every panel as two balanced rows of buttons.
- * It is not paged into tabs. This file is the one bucketing of
- * Debate Editor's ~30 `RIBBON_GROUPS` into browsable menus, so every ribbon
- * command — including the many the strip has no button for — is reachable
- * from a labeled dropdown.
+ * The toolbar itself is a Word-style ribbon (`#ribbon-tabs` + `#ribbon-strip`,
+ * see `ribbon-template.ts`) with labeled Lucide icon groups paged into tabs.
+ * This file is the one bucketing of Debate Editor's ~30 `RIBBON_GROUPS` into
+ * browsable menus, so every ribbon command — including the many the strip
+ * has no button for — is reachable from a labeled dropdown.
  *
  * The drift guard at the bottom (mirroring `ribbon-groups.ts`'s own) keeps
  * the mapping exhaustive: every `RIBBON_GROUPS` title appears in exactly one

@@ -1,7 +1,7 @@
 /*
- * Toolbar skin: lets the shadcn `Button` classes that `applyShadcnToRibbon`
- * puts on every ribbon <button> actually apply, and lays the panels out as
- * two balanced rows of compact 1.75rem controls.
+ * Toolbar skin: Microsoft Word-style ribbon — tablist + labeled Lucide
+ * icon groups. Lets the shadcn `Button` classes that `applyShadcnToRibbon`
+ * puts on every ribbon <button> actually apply.
  *
  * The engine's ribbon CSS (`style.css`) is unlayered, so it outranks the
  * Tailwind utilities (which live in `@layer utilities`). `all: revert-layer`
@@ -15,12 +15,14 @@
  */
 
 .dec-cardmirror-root {
-  --ribbon-height: 4.5rem;
+  /* Tab bar (~1.75rem) + labeled icon row (~3.5rem) + padding. */
+  --ribbon-height: 6.25rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
   --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
-  --dec-chrome-icon-size: 0.9375rem;
+  --dec-chrome-icon-size: 1rem;
+  --dec-ribbon-label-size: 0.625rem;
 }
 
 /* Menu bar sits above the ribbon — match surface, border, and type scale. */
@@ -36,9 +38,14 @@
 }
 
 #ribbon.dec-ribbon {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   background: var(--dec-chrome-bg);
   border-bottom: 1px solid var(--dec-chrome-border);
   box-shadow: none;
+  height: auto;
+  min-height: var(--ribbon-height);
 }
 
 /* Stroke icons: consistent size and muted ink so the strip reads as one tool. */
@@ -46,6 +53,7 @@
   width: var(--dec-chrome-icon-size);
   height: var(--dec-chrome-icon-size);
   color: var(--dec-chrome-icon);
+  flex-shrink: 0;
 }
 
 #ribbon.dec-ribbon button:hover .pmd-icon,
@@ -62,169 +70,289 @@
   display: none !important;
 }
 
-#ribbon.dec-ribbon .ribbon-strip {
-  gap: 0.25rem;
-  padding-block: 0.1875rem;
-  /* Inset the Pocket / Tag cluster from the strip edge; 0.5rem read as flush. */
-  padding-inline: 1rem;
-}
+/* ── Tab bar ─────────────────────────────────────────────────────────── */
 
-/* Two rows of panels in ONE scroll container (the strip), so a narrow column
-   scrolls both rows together and keeps them aligned. The first track is the
-   style section (intrinsic width); the second grows (`minmax(0, 1fr)`) so
-   icon groups can spread across leftover strip width instead of leaving a
-   blank tail on the right. `.ribbon-rows` still grows (`flex: 1`) so leftover
-   strip width is not soaked by `.ribbon-center`. When the strip is narrower
-   than the packed controls, the strip scrolls. */
-#ribbon.dec-ribbon .ribbon-rows {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  grid-auto-rows: 1.75rem;
-  row-gap: 0.125rem;
-  column-gap: 0.375rem;
-  align-content: center;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  justify-content: start;
-}
-
-#ribbon.dec-ribbon .ribbon-section,
-#ribbon.dec-ribbon .ribbon-row {
-  gap: 0.25rem;
-}
-
-/* Keep top-row groups packed together: never distribute leftover width
-   between controls. This removes the "spread" layout so hidden/optional
-   panels do not create large empty gaps inside a row. */
-#ribbon.dec-ribbon .ribbon-row {
-  grid-column: 2;
-  height: 1.75rem;
-  min-width: 0;
-  width: 100%;
-  justify-content: flex-start;
-}
-
-/* Doc-name chip: keep intrinsic width. Growing it used to soak the leftover
-   strip and leave the button clusters packed left with a half-empty bar. */
-#ribbon.dec-ribbon .ribbon-center {
-  flex: 0 1 auto;
-}
-
-#ribbon.dec-ribbon .ribbon-row-1 {
-  grid-row: 1;
-}
-
-#ribbon.dec-ribbon .ribbon-row-2 {
-  grid-row: 2;
-}
-
-#ribbon.dec-ribbon .ribbon-right {
+#ribbon.dec-ribbon .ribbon-tabbar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--dec-chrome-border);
+  background: color-mix(in oklab, var(--dec-chrome-bg) 88%, var(--foreground));
+  min-height: 1.75rem;
 }
 
-/* Panels: every grid becomes a single row; `display` is left to the engine
-   so its hide rules (single-doc speech stack, `.hidden`, the shrink
-   waterfall) keep working. */
-#ribbon.dec-ribbon :is(
-  .ribbon-button-stack,
-  .ribbon-color-panel,
-  .ribbon-doc-ops-panel,
-  .ribbon-numbering-panel,
-  .ribbon-doc-menu-panel,
-  .ribbon-format-menu-panel,
-  .ribbon-right-grid
-) {
-  grid-template-columns: none;
-  grid-template-rows: none;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  align-items: center;
-  align-content: center;
-  gap: 0.0625rem;
-  padding-left: 0.375rem;
-  margin-left: 0.125rem;
-  border-left: 1px solid var(--dec-chrome-border);
+#ribbon.dec-ribbon .ribbon-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-/* Icon-only controls: square hit targets, no emoji-era padding. */
-#ribbon.dec-ribbon :is(
-  .ribbon-button-stack,
-  .ribbon-doc-ops-panel,
-  .ribbon-numbering-panel,
-  .ribbon-right-grid
-) > button[data-slot="button"][data-slot="button"] {
-  width: 1.75rem;
-  min-width: 1.75rem;
+#ribbon.dec-ribbon .ribbon-tab[data-slot="button"][data-slot="button"] {
   height: 1.75rem;
-  padding: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--foreground) 72%, transparent);
+}
+
+#ribbon.dec-ribbon .ribbon-tab[data-slot="button"][data-slot="button"]:hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+#ribbon.dec-ribbon .ribbon-tab[aria-selected="true"][data-slot="button"][data-slot="button"] {
+  color: var(--foreground);
+  border-bottom-color: var(--primary, #3b82f6);
+  background: var(--dec-chrome-bg);
+  font-weight: 600;
+}
+
+/* ── Strip + tab panels ──────────────────────────────────────────────── */
+
+#ribbon.dec-ribbon .ribbon-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem;
+  min-height: 4rem;
+}
+
+#ribbon.dec-ribbon .ribbon-tab-panels {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: stretch;
+}
+
+#ribbon.dec-ribbon .ribbon-tab-panel {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-tab-panel[hidden] {
+  display: none !important;
+}
+
+/* ── Groups (Word-style: controls on top, section label under) ───────── */
+
+#ribbon.dec-ribbon .ribbon-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding-inline: 0.5rem;
+  border-right: 1px solid var(--dec-chrome-border);
+  min-width: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group:last-child {
+  border-right: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+}
+
+#ribbon.dec-ribbon .ribbon-group-label {
+  text-align: center;
+  font-size: var(--dec-ribbon-label-size);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  line-height: 1;
+  padding-bottom: 0.125rem;
+  user-select: none;
+}
+
+#ribbon.dec-ribbon .ribbon-group-custom:has(#custom-ribbon-panel[hidden]) {
+  display: none;
+}
+
+#ribbon.dec-ribbon .ribbon-group-hint {
+  max-width: 28rem;
+  border-right: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-tools-hint {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+
+/* ── Labeled command buttons ─────────────────────────────────────────── */
+
+#ribbon.dec-ribbon .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  height: auto;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+#ribbon.dec-ribbon .ribbon-cmd-btn[data-slot="button"][data-slot="button"]:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+  border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+#ribbon.dec-ribbon .ribbon-cmd-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
+  border-color: color-mix(in oklab, var(--foreground) 40%, transparent);
+  background: color-mix(in oklab, var(--foreground) 12%, var(--background));
+}
+
+#ribbon.dec-ribbon .ribbon-btn-label {
+  font-size: var(--dec-ribbon-label-size);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 4.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+#ribbon.dec-ribbon .ribbon-button-stack-labeled,
+#ribbon.dec-ribbon .ribbon-doc-ops-panel-labeled,
+#ribbon.dec-ribbon .ribbon-numbering-panel-labeled,
+#ribbon.dec-ribbon .ribbon-right-grid.ribbon-button-stack-labeled {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.25rem;
+  grid-auto-flow: unset;
+  grid-template-columns: unset;
+  grid-template-rows: unset;
+}
+
+#ribbon.dec-ribbon .ribbon-numbering-glyph,
+#ribbon.dec-ribbon .ribbon-font-size-step-glyph {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
   color: var(--dec-chrome-icon);
 }
 
-#ribbon.dec-ribbon :is(
-  .ribbon-button-stack,
-  .ribbon-doc-ops-panel,
-  .ribbon-numbering-panel,
-  .ribbon-right-grid
-) > button[data-slot="button"][data-slot="button"]:hover {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+#ribbon.dec-ribbon .ribbon-font-size-step.ribbon-cmd-btn .ribbon-font-size-step-arrow {
+  position: absolute;
+  right: 0.15rem;
+  top: 0.2rem;
+  width: 0.55rem;
+  height: 0.55rem;
 }
 
-#ribbon.dec-ribbon .ribbon-row > :first-child {
-  padding-left: 0;
-  margin-left: 0;
-  border-left: 0;
+#ribbon.dec-ribbon .ribbon-font-size-step.ribbon-cmd-btn {
+  position: relative;
 }
 
-/* Split buttons: colour pickers and the font-size field share one outline. */
+#ribbon.dec-ribbon .ribbon-doc-menu-btn.ribbon-cmd-btn .ribbon-doc-menu-arrow {
+  position: absolute;
+  right: 0.15rem;
+  bottom: 0.15rem;
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+#ribbon.dec-ribbon .ribbon-doc-menu-btn.ribbon-cmd-btn {
+  position: relative;
+  padding-right: 0.85rem;
+}
+
+#ribbon.dec-ribbon .ribbon-center {
+  flex: 0 1 auto;
+  align-self: center;
+}
+
+#ribbon.dec-ribbon .ribbon-right {
+  display: contents;
+}
+
+/* Colour / font-size split controls stay compact beside labeled buttons. */
+#ribbon.dec-ribbon .ribbon-color-panel {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2.75rem;
+}
+
 #ribbon.dec-ribbon .ribbon-color-control {
-  height: 1.75rem;
+  display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--input);
+  height: 1.75rem;
+  border: 1px solid var(--dec-chrome-border);
   border-radius: calc(var(--radius, 0.5rem) - 2px);
-  background: var(--background);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent);
+  overflow: hidden;
 }
 
 #ribbon.dec-ribbon .ribbon-color-control:focus-within {
-  border-color: var(--ring);
+  outline: 2px solid color-mix(in oklab, var(--primary, #3b82f6) 45%, transparent);
+  outline-offset: 1px;
 }
 
 #ribbon.dec-ribbon .ribbon-color-glyph {
-  font-size: 1rem;
-  line-height: 1;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 #ribbon.dec-ribbon #fontcolor-glyph {
-  font-size: 0.95rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 #ribbon.dec-ribbon .ribbon-color-bar {
-  width: 1rem;
+  display: block;
+  width: 100%;
   height: 3px;
-  margin-top: 0;
   border-radius: 1px;
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary) 18%, transparent);
-  color: var(--primary);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+  background: color-mix(in oklab, var(--primary, #3b82f6) 18%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active + .ribbon-color-arrow[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  background: color-mix(in oklab, var(--primary, #3b82f6) 12%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
-  font-family: inherit;
-  color: var(--foreground);
+  height: 100%;
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-control.pmd-font-size-direct .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
-  color: var(--pmd-c-error);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-input[data-slot="input"][data-slot="input"]::-webkit-outer-spin-button,
@@ -233,19 +361,12 @@
   margin: 0;
 }
 
-#ribbon.dec-ribbon .ribbon-font-size-step-arrow {
-  margin-left: 0.1rem;
-}
-
-/* Engine state hooks that the reset wipes: autosave, save flash, due dot. */
 #ribbon.dec-ribbon button.pmd-save-saving[data-slot="button"][data-slot="button"] {
-  color: var(--pmd-c-warning, var(--primary));
-  animation: pmd-save-saving-pulse 900ms ease-in-out infinite;
+  opacity: 0.7;
 }
 
 #ribbon.dec-ribbon button.pmd-save-flash[data-slot="button"][data-slot="button"] {
-  color: var(--pmd-c-success, var(--primary));
-  animation: pmd-save-flash-pulse 1400ms ease-out;
+  background: color-mix(in oklab, var(--primary, #3b82f6) 22%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-doc-ops-btn.pmd-ribbon-due-dot[data-slot="button"][data-slot="button"] {
@@ -253,104 +374,43 @@
 }
 
 #ribbon.dec-ribbon .ribbon-doc-ops-btn.pmd-ribbon-due-dot::after {
-  top: 3px;
-  right: 3px;
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: #ef4444;
 }
 
-/* Style section: the structural styles (Pocket / Hat / Analytic over Tag /
-   Block / Undertag) and the inline marks (Cite / Emphasis over Underline /
-   Clear) as two grids of equal text buttons, one divider apart, spanning both
-   toolbar rows. The DOM order is column-major, so `grid-auto-flow: column`
-   deals each grid the right way round. Each label is drawn in the style the
-   button applies, gated on `.style-preview` (the "preview styles" setting)
-   and the same display-typography flags on <html> as the editor's own
-   rendering. The reset above drops the engine's unlayered previews, so they
-   are restated here. */
-#ribbon.dec-ribbon .ribbon-format-section {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: stretch;
-  align-items: stretch;
-  /* Intrinsic width only — a stretched section + space-between opened a
-     blank gulf between Analytic/Undertag and Cite. */
-  width: max-content;
-  max-width: 100%;
-  /* Pack formatting + cite; never space-between across leftover strip width. */
-  justify-content: flex-start;
-  gap: 0;
-  padding-right: 0.25rem;
-  margin-right: 0;
-  border-right: 1px solid var(--border);
-}
-
-#ribbon.dec-ribbon .ribbon-format-section:not(:has(> :not([hidden], .hidden, [style*="display: none"]))) {
-  display: none;
-}
-
-#ribbon.dec-ribbon .ribbon-format-section :is(.ribbon-formatting-panel, .ribbon-cite-panel) {
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+/* Style / mark grids: labeled Lucide buttons in a compact wrap. */
+#ribbon.dec-ribbon .ribbon-formatting-panel,
+#ribbon.dec-ribbon .ribbon-cite-panel {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  align-content: stretch;
-  align-items: stretch;
+  align-content: flex-start;
+  max-width: 14rem;
 }
 
-#ribbon.dec-ribbon .ribbon-format-section .ribbon-formatting-panel {
-  grid-template-columns: repeat(3, max-content);
+#ribbon.dec-ribbon .ribbon-group-styles .ribbon-formatting-panel {
+  max-width: 14rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-marks .ribbon-cite-panel {
+  max-width: 10rem;
   padding-left: 0;
   margin-left: 0;
   border-left: 0;
 }
 
-/* One thin divider + small inset between Analytic/Undertag and Cite —
-   avoid stacking margin + padding that read as a blank middle gutter. */
-#ribbon.dec-ribbon .ribbon-format-section .ribbon-cite-panel {
-  grid-template-columns: repeat(2, max-content);
-  padding-left: 0.25rem;
-  margin-left: 0;
-  border-left: 1px solid var(--border);
+#ribbon.dec-ribbon .formatting-panel-btn.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  min-width: 3.25rem;
 }
 
-#ribbon.dec-ribbon .ribbon-format-section :is(.hidden, [style*="display: none"]) + .ribbon-cite-panel {
-  padding-left: 0;
-  margin-left: 0;
-  border-left: 0;
-}
-
-#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"] {
-  justify-content: center;
-  width: auto;
-  /* Two-letter style codes (Pk / Tg / …) — keep cells tight so the
-     format section does not dominate the strip. Full names live in
-     aria-label + the ribbon tooltip. */
-  min-width: 1.5rem;
-  height: 100%;
-  padding-inline: 0.2rem;
-  border: 1px solid var(--dec-chrome-border);
-  border-radius: calc(var(--radius, 0.5rem) - 2px);
-  background: color-mix(in oklab, var(--background) 70%, transparent);
-  box-shadow: none;
-  color: var(--foreground);
-  font-family: var(--pmd-ui-font, ui-sans-serif, system-ui, sans-serif);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[data-slot="button"][data-slot="button"]:hover {
-  background: color-mix(in oklab, var(--foreground) 8%, var(--background));
-  border-color: color-mix(in oklab, var(--foreground) 28%, transparent);
-}
-
-#ribbon.dec-ribbon .ribbon-format-section .formatting-panel-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
-  border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
-  background: color-mix(in oklab, var(--foreground) 14%, var(--background));
-  color: var(--foreground);
-}
-
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+/* Style-preview: draw each label in the style the button applies. */
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-btn .ribbon-btn-label {
   font-weight: 700;
 }
 
@@ -360,78 +420,72 @@
   background: color-mix(in oklab, var(--foreground) 18%, var(--background));
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat .ribbon-btn-label {
   text-decoration: underline double;
   text-underline-offset: 2px;
 }
 
-:root.pmd-hat-underline-single #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat[data-slot="button"][data-slot="button"] {
+:root.pmd-hat-underline-single #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat .ribbon-btn-label {
   text-decoration: underline;
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-block[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-block .ribbon-btn-label {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-analytic[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-analytic .ribbon-btn-label {
   color: var(--pmd-color-analytic);
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
   color: var(--pmd-color-undertag);
   font-style: normal;
   font-weight: 400;
 }
 
-:root.pmd-undertag-italic #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+:root.pmd-undertag-italic #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
   font-style: italic;
 }
 
-:root.pmd-undertag-bold #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag[data-slot="button"][data-slot="button"] {
+:root.pmd-undertag-bold #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
   font-weight: 700;
 }
 
-#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite .ribbon-btn-label {
   font-weight: 700;
 }
 
-:root.pmd-cite-unbold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+:root.pmd-cite-unbold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite .ribbon-btn-label {
   font-weight: 500;
 }
 
-:root.pmd-cite-underlined #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite[data-slot="button"][data-slot="button"] {
+:root.pmd-cite-underlined #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-cite .ribbon-btn-label {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
 }
 
-#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-underline[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-underline .ribbon-btn-label {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
 }
 
-#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis .ribbon-btn-label {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
   text-underline-offset: 2px;
 }
 
-:root.pmd-emphasis-bold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+:root.pmd-emphasis-bold #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis .ribbon-btn-label {
   font-weight: 700;
 }
 
-:root.pmd-emphasis-italic #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
+:root.pmd-emphasis-italic #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis .ribbon-btn-label {
   font-style: italic;
 }
 
 :root.pmd-emphasis-box #ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-emphasis[data-slot="button"][data-slot="button"] {
   border-color: color-mix(in oklab, var(--foreground) 55%, transparent);
-}
-
-#ribbon.dec-ribbon .ribbon-format-inline-btn sup,
-#ribbon.dec-ribbon .ribbon-format-inline-btn sub {
-  font-size: 0.7em;
-  line-height: 0;
 }
 
 #ribbon.dec-ribbon .ribbon-doc-menu-arrow {
@@ -440,7 +494,6 @@
   transform: none;
 }
 
-/* The timer popover sits in the strip; keep its controls on the same row height. */
 #ribbon.dec-ribbon .pmd-timer-panel {
   align-self: center;
 }

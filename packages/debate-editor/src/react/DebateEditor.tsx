@@ -10,14 +10,12 @@
  * reshaped — only the shim they import through needs to point here.
  *
  * Command chrome: a Google-Docs-style dropdown `MenuBar` (File / Edit /
- * Insert / Workspace / …, see `menu-bar-categories.ts`) stacked above the
- * engine's own toolbar — upstream Debate Editor's single strip of every panel,
- * which scrolls left↔right rather than being paged into tabs or split into
- * sections (`ribbon-template.ts`). The two aren't duplicate surfaces for the
- * same job: the strip is the always-visible, icon-driven toolbar; the menu
- * bar is the click-to-browse, text-labeled index over every command (plus
- * `WORKSPACE_LINKS` navigation), the way Docs/Sheets keep a menu bar above
- * their own toolbar.
+ * Insert / …, see `menu-bar-categories.ts`) stacked above a Microsoft
+ * Word-style ribbon (`ribbon-template.ts`) — tabbed groups of labeled Lucide
+ * icon buttons (Home / Insert / Format / Speech / View / Tools). The two
+ * aren't duplicate surfaces for the same job: the ribbon is the
+ * always-visible, icon-driven toolbar; the menu bar is the click-to-browse
+ * index over every command (including ones with no ribbon button).
  *
  * Debate Editor's engine is a page-level singleton (see singleton.ts) — it
  * cannot run two live instances at once. `live` (default true) controls
