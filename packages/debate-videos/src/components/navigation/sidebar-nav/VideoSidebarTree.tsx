@@ -16,7 +16,7 @@
  *     and the docs tree (`DocsNavTree`)
  *
  * Watch Debates is every format's round videos in one listing, with the
- * lecture library's Formats section (Worlds, NSDA Speech, Parli …) on its
+ * lecture library's Formats section (Worlds, Congress, Parli …) on its
  * page; Lectures is the rest of the lecture library and lives under
  * Learning. The per-format round pages (`/videos/college`, `/policy`, `/ld`,
  * `/pf`) have no row of their own but still render, and light up Watch

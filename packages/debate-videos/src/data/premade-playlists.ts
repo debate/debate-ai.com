@@ -98,7 +98,7 @@ export const TOP_LECTURE_CATEGORIES: readonly { label: string; key: string }[] =
   { label: "Negative Strategy", key: "negative_strategy" },
   { label: "Documentaries & Culture", key: "documentaries___culture" },
   { label: "Topic Lectures", key: "topic_lectures" },
-  // Remaining shelves, most-viewed first.
+  // Remaining shelves, most-viewed first (plus new topic / speech-event shelves).
   { label: "Mock Trial", key: "mock_trial" },
   { label: "Demo Debates", key: "demo_debates" },
   { label: "Judge & Tournament Skills", key: "judge___tournament_skills" },
@@ -121,6 +121,14 @@ export const TOP_LECTURE_CATEGORIES: readonly { label: string; key: string }[] =
   { label: "Parli", key: "parli" },
   { label: "Theory", key: "theory" },
   { label: "ACC", key: "acc" },
+  { label: "PF Topic Lectures", key: "pf_topic_lectures" },
+  { label: "LD Topic Lectures", key: "ld_topic_lectures" },
+  { label: "Policy Topic Lectures", key: "policy_topic_lectures" },
+  { label: "Original Oratory", key: "original_oratory" },
+  { label: "Extemporaneous", key: "extemporaneous" },
+  { label: "Interpretation", key: "interpretation" },
+  { label: "Informative Speaking", key: "informative_speaking" },
+  { label: "Big Questions", key: "big_questions" },
 ];
 
 function slug(text: string): string {

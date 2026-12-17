@@ -528,9 +528,9 @@ export async function autofillVideo(input: AutofillInput): Promise<AutofillResul
     }
   }
   Object.assign(fields, parsed.fields);
-  // The NSDA channel's lectures, every Super Debate video and Congressional
-  // Debate lectures sit on their own shelf, whatever the title or the model
-  // says (see `ruleLectureCategory`).
+  // Super Debate, Mock Trial, Congressional Debate, and NSDA-channel lectures
+  // (title-classified, with NSDA Speech as residual) are filed by rule,
+  // whatever the model says — see `ruleLectureCategory`.
   const channelCategory = ruleLectureCategory(title, description, channel);
   if (channelCategory && fields.style === null) {
     fields.style = null;

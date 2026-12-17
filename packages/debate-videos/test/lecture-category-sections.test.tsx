@@ -42,8 +42,10 @@ const categories = [
   { key: "negative_strategy", label: "Negative Strategy", count: 75, newCount: 0, maxViews: 1 },
   { key: "novice___introductory", label: "Novice & Introductory", count: 716, newCount: 0, maxViews: 1 },
   { key: "topic_lectures", label: "Topic Lectures", count: 312, newCount: 0, maxViews: 1 },
+  { key: "pf_topic_lectures", label: "PF Topic Lectures", count: 120, newCount: 0, maxViews: 1 },
   { key: "wsd", label: "WSD", count: 32, newCount: 0, maxViews: 1 },
   { key: "nsda_speech", label: "NSDA Speech", count: 40, maxViews: 1, newCount: 0 },
+  { key: "original_oratory", label: "Original Oratory", count: 18, newCount: 0, maxViews: 1 },
   { key: "brand_new", label: "Brand New", count: 3, newCount: 0, maxViews: 1 },
 ];
 
@@ -63,9 +65,12 @@ describe("lecture category sections", () => {
     expect(sectionOf(html, "General")).toContain("Novice &amp; Introductory");
     expect(sectionOf(html, "Strategy")).toContain("Negative Strategy");
     expect(sectionOf(html, "Topics &amp; ideas")).toContain("Topic Lectures");
+    expect(sectionOf(html, "Topics &amp; ideas")).toContain("PF Topic Lectures");
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/mock_trial"');
-    expect(sectionOf(html, "Topics &amp; ideas")).toContain('href="/lectures/nsda_speech"');
+    expect(sectionOf(html, "Speech events")).toContain('href="/lectures/nsda_speech"');
+    expect(sectionOf(html, "Speech events")).toContain('href="/lectures/original_oratory"');
+    expect(sectionOf(html, "Topics &amp; ideas")).not.toContain("NSDA Speech");
     expect(sectionOf(html, "Formats")).not.toContain("NSDA Speech");
     expect(sectionOf(html, "More")).toContain("Brand New");
   });
@@ -73,7 +78,7 @@ describe("lecture category sections", () => {
   it("shows only the Formats section on the rounds scope", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories, scope: "rounds" }));
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
-    for (const title of ["General", "Strategy", "Topics &amp; ideas", "More"]) {
+    for (const title of ["General", "Strategy", "Topics &amp; ideas", "Speech events", "More"]) {
       expect(html).not.toContain(`<section aria-label="${title}"`);
     }
   });
@@ -181,7 +186,7 @@ describe("lecture category sections", () => {
 
   it("lists the other sections' items as compact pills in a 2 to 4 column grid", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories }));
-    for (const title of ["General", "Strategy", "Topics &amp; ideas", "More"]) {
+    for (const title of ["General", "Strategy", "Topics &amp; ideas", "Speech events", "More"]) {
       expect(sectionOf(html, title)).toContain("grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4");
     }
     expect(html).toContain("rounded-full");

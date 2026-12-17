@@ -57,8 +57,8 @@ describe("NSDA channel detection", () => {
     expect(isNsdaChannel(undefined)).toBe(false)
   })
 
-  it("forces the NSDA shelf only for the NSDA channel", () => {
-    expect(lectureCategoryForChannel("nsdaspeechanddebate")).toBe(NSDA_LECTURE_CATEGORY)
+  it("does not force a shelf for the NSDA channel (title decides)", () => {
+    expect(lectureCategoryForChannel("nsdaspeechanddebate")).toBeNull()
     expect(lectureCategoryForChannel("Somebody Else")).toBeNull()
     expect(lectureCategoryForChannel(undefined)).toBeNull()
   })
@@ -103,6 +103,9 @@ describe("classifyLecture", () => {
     ["Parli basics", "", "Parli"],
     ["2024 topic analysis", "", "Topic Lectures"],
     ["Topic prep for the new resolution", "", "Topic Lectures"],
+    ["January 2025 Public Forum Debate Topic Lecture", "", "PF Topic Lectures"],
+    ["LD Jan/Feb 2024 Topic Lecture Reduce Military Presence", "", "LD Topic Lectures"],
+    ["Policy Debate Economic Inequality Topic Lecture 2023-2024", "", "Policy Topic Lectures"],
     ["Intro to policy debate", "", "Novice & Introductory"],
     ["What is Policy Debate?", "", "Novice & Introductory"],
     ["Link- ABC's of Debate", "", "Novice & Introductory"],
@@ -124,17 +127,20 @@ describe("classifyLecture", () => {
     ["Final focus mistakes", "", "Public Forum"],
     ["LD value criterion drills", "", "LD Lectures"],
     ["Intro to Phil in LD Lecture | Zayn Charania", "", "LD Lectures"],
+    ["Big Questions Debate Final Round - Nationals 2024", "", "Big Questions"],
     ["A sample debate", "", "Demo Debates"],
     ["Judge adaptation", "", "Judge & Tournament Skills"],
     ["Kant for debaters", "", "Philosophy & IR Theory"],
     ["Summer workshop recap", "", "Camp & Coaching Advice"],
     ["A debate documentary", "", "Documentaries & Culture"],
-    ["Space Militarization pt 10", "", "Topic Lectures"],
+    ["Space Militarization pt 10", "", "Policy Topic Lectures"],
     ["Spanos, Said and Orientalism, Part One", "", "Critique / Critical Theory"],
     ["DebateDrills Academy session one", "", "Affirmative Strategy"],
     ["Debate technique roundup", "", "Affirmative Strategy"],
-    ["Original Oratory Crash Course - Intro to OO", "", "Speech"],
-    ["Intro to Extemporaneous Speaking w/ Waleed Haider", "", "Speech"],
+    ["Original Oratory Crash Course - Intro to OO", "", "Original Oratory"],
+    ["Intro to Extemporaneous Speaking w/ Waleed Haider", "", "Extemporaneous"],
+    ["Nationals 2017 - Evan Eiglarsh Tammy - Humorous Interp", "", "Interpretation"],
+    ["Tips on Informative Speaking from 2x National Champion", "", "Informative Speaking"],
     ["Panama WUDC 2025 Open Semifinals (Oxford, Sydney, UChicago)", "", "Parli"],
     ["Random upload", "", "Miscellaneous"],
   ]
@@ -178,8 +184,16 @@ describe("classifyLecture", () => {
     expect(classifyLecture("WSD speaking and delivery", "")).toBe("WSD")
   })
 
-  it("files every NSDA channel video on the NSDA shelf whatever its title", () => {
-    expect(classifyLecture("Cap K walkthrough", "", "National Speech & Debate Association")).toBe("NSDA Speech")
+  it("classifies NSDA channel videos by title, with NSDA Speech as residual", () => {
+    expect(classifyLecture("Cap K walkthrough", "", "National Speech & Debate Association")).toBe(
+      "Critique / Critical Theory",
+    )
+    expect(
+      classifyLecture("JJ Kapur Let's Dance - Original Oratory", "", "National Speech & Debate Association"),
+    ).toBe("Original Oratory")
+    expect(
+      classifyLecture("NSDA Campus Instructions for Judges", "", "National Speech & Debate Association"),
+    ).toBe(NSDA_LECTURE_CATEGORY)
     expect(classifyLecture("Cap K walkthrough", "", "Someone Else")).toBe("Critique / Critical Theory")
   })
 

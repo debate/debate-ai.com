@@ -100,7 +100,7 @@ Categorizes lectures into topics (plus channel/title-forced shelves such as NSDA
 - Mock Trial
 - Miscellaneous
 
-Bulk re-file of Miscellaneous / unsorted rows: `POST /api/admin/videos/reclassify-lectures` (`lib/videos/reclassify-unsorted-lectures.ts`).
+Bulk re-file of Miscellaneous / unsorted rows: `POST /api/admin/videos/reclassify-lectures` (`lib/videos/reclassify-unsorted-lectures.ts`). Topic Lectures / NSDA Speech split: `POST /api/admin/videos/reclassify-topic-nsda-lectures` (`lib/videos/reclassify-topic-nsda-lectures.ts`).
 
 #### Video Classifier ([src/sync/youtube/parsers/video-classifier.ts](src/sync/youtube/parsers/video-classifier.ts))
 
