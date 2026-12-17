@@ -2,12 +2,12 @@
  * @fileoverview D1 store for guest (signed-out) video watches used by admin
  * analytics. Clients POST `/api/videos/watch-beacon` when a distinct video is
  * opened and again with watch-time deltas while playing; admins read totals and
- * a top-guests-by-IP ranking from `/api/admin/videos/guest-watches`.
+ * a per-day watch series from `/api/admin/videos/guest-watches`.
  *
  * Addresses are kept only as a salted SHA-256 hash (same privacy pattern as
  * feedback / docs-edit suggestions). Coarse city/region/country from
  * Cloudflare's request metadata (`readVisitorLocation`) is stored alongside
- * so the admin card can show a place name without ever keeping a raw IP.
+ * the row (used when ranking guests by IP; the admin chart is daily counts).
  * One row per `(ip_hash, video_id)` so re-opening the same video does not
  * inflate video counts — matching the guest limit gate's distinct-video
  * semantics — while `watched_seconds` accumulates playback time across visits.
@@ -23,6 +23,12 @@ type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
 /** How many guest IPs the admin leaderboard returns. */
 export const MAX_TOP_GUEST_IPS = 25;
+
+/** Default lookback for the admin daily guest-watches chart. */
+export const DEFAULT_GUEST_WATCH_DAYS = 30;
+
+/** Hard cap on `?days=` for the daily series (about a year). */
+export const MAX_GUEST_WATCH_DAYS = 366;
 
 /**
  * Max watch-time seconds accepted on one beacon (matches Amplitude's seek
@@ -207,6 +213,55 @@ export async function loadGuestWatchTotals(db: Database): Promise<GuestWatchTota
     uniqueVideos: Number(row?.uniqueVideos ?? 0),
     totalWatchSeconds: Number(row?.totalWatchSeconds ?? 0),
   };
+}
+
+export interface GuestWatchDayPoint {
+  /** UTC calendar day as `YYYY-MM-DD`. */
+  label: string;
+  /** Distinct guest video opens whose latest `watched_at` falls on that day. */
+  watches: number;
+}
+
+/**
+ * Daily distinct guest opens for a lookback window ending today (UTC).
+ * Missing days are filled with `0` so the admin chart is a continuous series.
+ * Days are keyed off `watched_at` (last open / progress beacon), matching the
+ * only timestamp the table stores.
+ */
+export async function loadGuestWatchesPerDay(
+  db: Database,
+  days: number = DEFAULT_GUEST_WATCH_DAYS,
+  now: number = Math.floor(Date.now() / 1000),
+): Promise<GuestWatchDayPoint[]> {
+  const capped = Math.min(
+    Math.max(Math.floor(days) || DEFAULT_GUEST_WATCH_DAYS, 1),
+    MAX_GUEST_WATCH_DAYS,
+  );
+  const endDay = new Date(now * 1000);
+  endDay.setUTCHours(0, 0, 0, 0);
+  const startDay = new Date(endDay);
+  startDay.setUTCDate(startDay.getUTCDate() - (capped - 1));
+  const since = Math.floor(startDay.getTime() / 1000);
+
+  const rows = (await db.all(
+    sql`SELECT
+          strftime('%Y-%m-%d', watched_at, 'unixepoch') AS day,
+          COUNT(*) AS watches
+        FROM guest_video_watches
+        WHERE watched_at >= ${since}
+        GROUP BY day
+        ORDER BY day ASC`,
+  )) as { day: string; watches: number }[];
+
+  const byDay = new Map(rows.map((row) => [row.day, Number(row.watches)]));
+  const points: GuestWatchDayPoint[] = [];
+  for (let offset = 0; offset < capped; offset += 1) {
+    const day = new Date(startDay);
+    day.setUTCDate(startDay.getUTCDate() + offset);
+    const label = day.toISOString().slice(0, 10);
+    points.push({ label, watches: byDay.get(label) ?? 0 });
+  }
+  return points;
 }
 
 /** Guests ranked by distinct videos watched, most active first. */
