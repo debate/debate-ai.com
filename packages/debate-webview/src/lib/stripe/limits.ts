@@ -102,7 +102,6 @@ export function describeLimits(limits: TierLimits): string[] {
     n === null ? `Unlimited ${what}` : `${n.toLocaleString("en-US")} ${what} / day`;
   const lines = [
     perDay(limits.llmRequestsPerDay, "AI requests"),
-    `Up to ${limits.llmMaxTokens.toLocaleString("en-US")} tokens per AI response`,
     perDay(limits.cardAiAnalysesPerDay, "card AI analyses"),
     perDay(limits.cardSearchesPerDay, "card searches"),
     `${limits.cardSearchResults} results per card search`,

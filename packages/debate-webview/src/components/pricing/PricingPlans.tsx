@@ -44,7 +44,6 @@ const COMPARE: { group: string; icon: Tier["icon"]; rows: { label: string; key: 
     icon: Bot,
     rows: [
       { label: "AI requests", key: "llmRequestsPerDay", perDay: true },
-      { label: "Tokens per AI response", key: "llmMaxTokens" },
       { label: "Card AI analyses", key: "cardAiAnalysesPerDay", perDay: true },
     ],
   },
