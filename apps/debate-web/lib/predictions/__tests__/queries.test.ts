@@ -16,10 +16,12 @@ import { eq } from "drizzle-orm";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAJOR_WIN_OUTCOMES, RATING_OUTCOMES, STARTING_BALANCE, manualOutcomes } from "@debate-ai/predictions";
+import { MAJOR_WIN_OUTCOMES, RATING_OUTCOMES, STARTING_BALANCE, majorSourcePrefix, manualOutcomes } from "@debate-ai/predictions";
 
 import {
   BetRefused,
+  D1_LIKE_PATTERN_MAX_BYTES,
+  dueMarketWhere,
   ensureWallet,
   entryOutcomes,
   getMarket,
@@ -368,6 +370,25 @@ describe("resolveDueMarkets", () => {
     const champions = [
       { tournament: "toc", dataset: "hspf", year: 2027, champion: "Strake Jesuit College Preparatory (TX) - Daniel Guo & Jason Zhao" },
     ];
+
+    it("does not bind a LIKE pattern longer than D1 allows", () => {
+      const pattern = majorSourcePrefix(champions[0]);
+      expect(Buffer.byteLength(pattern)).toBeGreaterThan(D1_LIKE_PATTERN_MAX_BYTES);
+      const { sql: text, params } = db.select().from(predictionMarkets).where(dueMarketWhere(NOW + 2 * DAY, champions)).toSQL();
+      const likePatterns: string[] = [];
+      let paramIndex = 0;
+      for (const token of text.matchAll(/like\s+\?|\?/gi)) {
+        const value = params[paramIndex];
+        paramIndex += 1;
+        if (/^like\s+\?$/i.test(token[0]) && typeof value === "string") likePatterns.push(value);
+      }
+      expect(likePatterns.length).toBeGreaterThan(0);
+      for (const likePattern of likePatterns) {
+        expect(Buffer.byteLength(likePattern)).toBeLessThanOrEqual(D1_LIKE_PATTERN_MAX_BYTES);
+      }
+      expect(text.toLowerCase()).toContain("instr(");
+      expect(params).toContain(pattern.slice(0, -1));
+    });
 
     it("settles Yes for the published champion and No for the rest, once betting has closed", async () => {
       await toc("a".repeat(16), "Guo & Zhao", "Strake Jesuit");
