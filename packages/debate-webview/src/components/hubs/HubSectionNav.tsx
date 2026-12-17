@@ -60,10 +60,18 @@ export function useHubSection<Id extends string>(
   const fromUrl = raw && sections.some((entry) => entry.id === raw) ? raw : null
   const [section, setSectionState] = useState<Id>(() => resolveSectionId(sections, fromUrl ?? preferred))
 
-  // Follow in-app links that change the param while the hub stays mounted.
+  // Follow in-app links (sidebar rows, deep links) that change the param while
+  // the hub stays mounted, and remember the choice so a bare `/research` reopen
+  // lands on the same section — same persistence path as `setSection`.
   useEffect(() => {
-    if (fromUrl) setSectionState(fromUrl as Id)
-  }, [fromUrl])
+    if (!fromUrl) return
+    setSectionState(fromUrl as Id)
+    try {
+      localStorage.setItem(storageKey, fromUrl)
+    } catch {
+      // Private mode or blocked storage: the URL still carries the section.
+    }
+  }, [fromUrl, storageKey])
 
   // Only the URL is available during render; the remembered section is a
   // client-only fallback, applied after mount so the server markup matches.

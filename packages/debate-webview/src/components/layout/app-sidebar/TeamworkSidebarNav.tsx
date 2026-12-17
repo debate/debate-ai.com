@@ -1,12 +1,14 @@
 /**
  * @fileoverview Discord-style secondary column for Teamwork (`/research`):
  * channel-like groups under Team & Research, Round Prep, Coaching, and
- * Progress & Rewards, beside the app icon rail.
+ * Progress & Rewards, beside the app icon rail — the page's section nav
+ * (Videos-style: no in-page tab strip on desktop).
  *
  * Visual language matches the forum channel list and the tool tree: muted
  * uppercase group headings, `h-8` rows, accent fill when active, Lucide icons
- * at `h-4 w-4`. Links use `/research?section=<id>` so they share the hub's URL
- * sync with the in-page tab strip.
+ * at `h-4 w-4`. Links use `/research?section=<id>` so they drive the hub's
+ * `useHubSection` URL sync. `ResearchHub` also mounts this below `md` when
+ * the shell column is not drawn.
  *
  * @module components/layout/app-sidebar/TeamworkSidebarNav
  */
