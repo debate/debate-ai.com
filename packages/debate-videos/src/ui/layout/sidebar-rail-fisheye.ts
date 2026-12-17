@@ -5,7 +5,8 @@
  * scale peaks under the cursor and falls linearly to 1 at `distance` px either
  * side. The rail measures vertical (`clientY`) centres; magnification is a
  * `scale` transform on a visual layer inside a fixed hit box so neighbours do
- * not shove the click target. Peak is capped at 1.6× resting size.
+ * not shove the click target. Peak is capped at 1.6× resting size; the rail
+ * targets a milder ~1.36× than the dock's 1.5× so hover feels less aggressive.
  *
  * Pure math lives here so the rail can match the dock without importing
  * `debate-webview` (videos is below webview in the dependency graph).
@@ -13,14 +14,15 @@
  * @module ui/layout/sidebar-rail-fisheye
  */
 
-/** Resting width/height of each rail squircle (`size-14`), before magnification. */
-export const RAIL_ICON_SIZE = 56
+/** Resting width/height of each rail squircle (`size-[50px]`), before magnification. */
+export const RAIL_ICON_SIZE = 50
 
 /**
- * Magnified size at the cursor, in px. With {@link RAIL_ICON_SIZE} this is the
- * same 1.5× peak the dock uses (40 → 60).
+ * Magnified size at the cursor, in px. With {@link RAIL_ICON_SIZE} this is
+ * ~1.36× peak — dialed back from the dock's 1.5× (and from the rail's earlier
+ * 56 → 84) so the fisheye feels milder.
  */
-export const RAIL_MAGNIFICATION = 84
+export const RAIL_MAGNIFICATION = 68
 
 /** Falloff radius in px — same default as the dock. */
 export const RAIL_DISTANCE = 140
