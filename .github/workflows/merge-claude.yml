@@ -1,4 +1,4 @@
-name: Auto-merge PRs and create missing PRs
+name: Merge PRs and create missing PRs
 
 
 on:
