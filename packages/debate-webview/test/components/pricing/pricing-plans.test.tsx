@@ -55,5 +55,7 @@ describe("PricingPlans", () => {
     expect(html).toContain("Unlimited");
     expect(html).toContain("Not included");
     expect(html).toContain("1,000");
+    expect(html).not.toContain("Tokens per AI response");
+    expect(html).not.toMatch(/tokens per AI response/i);
   });
 });
