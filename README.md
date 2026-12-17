@@ -3,9 +3,10 @@
       <a href="https://d.ebate.app/journal"><img src="https://i.imgur.com/XlRIZzi.png" alt="DOI" /></a>
      <a href="https://www.reddit.com/r/Debate+PublicForumDebate+lincolndouglas+policydebate/"><img  height="20px" src="https://img.shields.io/badge/_Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Reddit Forum"></a>
     <a href="https://debate-ai.com/docs"><img src="https://img.shields.io/badge/Docs-blue?logo=ReadTheDocs&logoColor=white" alt="Documentation" /></a>
-    <a href="https://debate-ai.com/docs/dev"><img src="https://img.shields.io/badge/Dev_Docs-1F2937?logo=ReadTheDocs&logoColor=red" alt="Developer docs" /></a>
+    <a href="https://debate-ai.com/docs/dev"><img src="https://img.shields.io/badge/Dev-1F2937?logo=ReadTheDocs&logoColor=red" alt="Developer docs" /></a>
     <a href="https://debate-ai.com/api"><img src="https://img.shields.io/badge/API-blue?logo=fastapi&logoColor=white" alt="API" /></a>
-    <a href="https://youtu.be/XB0tzpBUEKQ"><img height="20px" src="https://img.shields.io/badge/YouTube-red?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>  <a href="https://deepwiki.com/debate/debate-ai.com"><img src="https://img.shields.io/badge/Ask_DeepWiki-000?logo=github" alt="Ask DeepWiki" /></a>
+    <a href="https://youtu.be/XB0tzpBUEKQ"><img height="20px" src="https://img.shields.io/badge/YouTube-red?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>  <a href="https://deepwiki.com/debate/debate-ai.com"><img src="https://img.shields.io/badge/DeepWiki-000?logo=github" alt="Ask DeepWiki" /></a>
+      <a href="https://drive.google.com/file/d/1lC_PNxwbdy95zzlyHqfaGFo8G9Vu35xN/view?usp=sharing">      <img        src="https://img.shields.io/badge/%F0%9F%96%BC%EF%B8%8F_Pitch-DB2777?style=for-the-badge" alt="Pitch"        height="20px"> </a>
     <br />
      <a href="https://debate-ai.com"><img height="20px" src="https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" /></a>
     <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" /></a>
