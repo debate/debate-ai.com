@@ -33,10 +33,7 @@
     <a href="https://debate-ai.com/api"><img src="https://img.shields.io/badge/API-blue?logo=fastapi&logoColor=white" alt="API" /></a>
     <a href="https://youtu.be/XB0tzpBUEKQ"><img height="20px" src="https://img.shields.io/badge/YouTube-red?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
     <br />
-     <a href="https://status.debate-ai.com"><img
-    src="https://uptime.betterstack.com/status-badges/v1/monitor/2yp1i.svg"
-    alt="Production uptime"
-  ></a>
+     <a href="https://stats.uptimerobot.com/V3HfCBM9de?utm_source=status_badge&utm_medium=referral" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=dark"><img src="https://badge.uptimerobot.com/psp/c2c2d21885b0669b44405de2cf8d5e3a.svg?style=logo&theme=light" alt="Debate AI"></picture></a>
         <a href="https://deepwiki.com/debate/debate-ai.com"><img src="https://img.shields.io/badge/Ask_DeepWiki-000?logo=github" alt="Ask DeepWiki" /></a>
     <a href="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml"><img src="https://github.com/debate/debate-ai.com/actions/workflows/cloudflare-workers-deploy.yml/badge.svg?branch=master" alt="CI status" /></a>
     <a href="https://github.com/debate/debate-ai.com/graphs/contributors"><img src="https://img.shields.io/github/contributors/debate/debate-ai.com" alt="Contributors" /></a>

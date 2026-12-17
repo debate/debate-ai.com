@@ -729,7 +729,7 @@ index 33d941f..ca5bb8f 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index 927a931..9a9c556 100644
+index 927a931..43bc362 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -23,6 +23,7 @@ import { transformForExport, countMarkedCards } from '../export/transform-for-ex
@@ -1070,7 +1070,46 @@ index 927a931..9a9c556 100644
  
  
  /**
-@@ -2880,6 +2954,51 @@ if (navPanePullTab) {
+@@ -2785,6 +2859,38 @@ if (strikethroughBtn) {
+   strikethroughBtn.addEventListener('mousedown', (e) => e.preventDefault());
+   strikethroughBtn.addEventListener('click', () => runRibbon('toggleStrikethrough'));
+ }
++// Promoted menu actions on the denser ribbon (optional — null when an
++// older markup template lacks the button).
++const boldBtn = document.getElementById('bold-btn') as HTMLButtonElement | null;
++if (boldBtn) {
++  boldBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  boldBtn.addEventListener('click', () => runRibbon('toggleBold'));
++}
++const italicBtn = document.getElementById('italic-btn') as HTMLButtonElement | null;
++if (italicBtn) {
++  italicBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  italicBtn.addEventListener('click', () => runRibbon('toggleItalic'));
++}
++const findBtn = document.getElementById('find-btn') as HTMLButtonElement | null;
++if (findBtn) {
++  findBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  findBtn.addEventListener('click', () => runRibbon('openFind'));
++}
++const condenseBtn = document.getElementById('condense-btn') as HTMLButtonElement | null;
++if (condenseBtn) {
++  condenseBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  condenseBtn.addEventListener('click', () => runRibbon('condenseDefault'));
++}
++const saveAsBtn = document.getElementById('save-as-btn') as HTMLButtonElement | null;
++if (saveAsBtn) {
++  saveAsBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  saveAsBtn.addEventListener('click', () => runRibbon('saveAs'));
++}
++const sendDropzoneBtn = document.getElementById('send-dropzone-btn') as HTMLButtonElement | null;
++if (sendDropzoneBtn) {
++  sendDropzoneBtn.addEventListener('mousedown', (e) => e.preventDefault());
++  sendDropzoneBtn.addEventListener('click', () => runRibbon('sendToDropzone'));
++}
+ 
+ const cardMenuBtn = document.getElementById('card-menu-btn') as HTMLButtonElement | null;
+ if (cardMenuBtn) {
+@@ -2880,6 +2986,51 @@ if (navPanePullTab) {
      else settings.set('navPaneVisible', true);
    });
  }
@@ -1122,7 +1161,7 @@ index 927a931..9a9c556 100644
  applyNavPaneVisible(settings.get('navPaneVisible'));
  
  /** Apply the `formatNavPaneByType` setting. When off, adds the
-@@ -2972,7 +3091,7 @@ export function notifyCommentsForActiveTransaction(
+@@ -2972,7 +3123,7 @@ export function notifyCommentsForActiveTransaction(
  }
  if (commentsToggleBtn && commentsColumn) {
    commentsToggleBtn.addEventListener('click', () => {
@@ -1131,7 +1170,7 @@ index 927a931..9a9c556 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -3185,7 +3304,21 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
+@@ -3185,7 +3336,21 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
    applyEmphasis: 'emphasis-btn',
    clearToNormal: 'normal-btn',
  };
@@ -1153,7 +1192,7 @@ index 927a931..9a9c556 100644
    setPocket: 'Pocket',
    setHat: 'Hat',
    setBlock: 'Block',
-@@ -3271,7 +3404,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
+@@ -3271,7 +3436,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {
          showToast(
@@ -1162,7 +1201,7 @@ index 927a931..9a9c556 100644
              scoped ? 'in the selection' : 'in this document'
            }.`,
          );
-@@ -3325,8 +3458,10 @@ function applyFormattingPanel(
+@@ -3325,8 +3490,10 @@ function applyFormattingPanel(
  
  // Body-text zoom is PER-EDITOR and transient (not a setting): single-pane keeps
  // the window's live zoom here; multi-pane keeps it per pane on the DocRecord and
@@ -1175,7 +1214,7 @@ index 927a931..9a9c556 100644
  let liveZoomPct = 100;
  let multiDocZoomBy: ((deltaPct: number) => void) | null = null;
  let multiDocZoomResetHook: (() => void) | null = null;
-@@ -3342,6 +3477,7 @@ export function clampZoom(pct: number): number {
+@@ -3342,6 +3509,7 @@ export function clampZoom(pct: number): number {
  function setZoom(pct: number): void {
    liveZoomPct = clampZoom(pct);
    applyZoom(liveZoomPct);
@@ -1183,7 +1222,7 @@ index 927a931..9a9c556 100644
  }
  
  /** The window's live body zoom (single-pane). Exported for the mobile shell. */
-@@ -3354,6 +3490,7 @@ export function getLiveZoomPct(): number {
+@@ -3354,6 +3522,7 @@ export function getLiveZoomPct(): number {
  export function setLiveZoomPct(pct: number): void {
    liveZoomPct = Math.max(ZOOM_MIN_PCT, Math.min(ZOOM_MAX_PCT, Math.round(pct)));
    applyZoom(liveZoomPct);
@@ -1191,7 +1230,7 @@ index 927a931..9a9c556 100644
  }
  
  function applyZoom(pct: number): void {
-@@ -3712,8 +3849,8 @@ systemDarkMedia.addEventListener('change', () => {
+@@ -3712,8 +3881,8 @@ systemDarkMedia.addEventListener('change', () => {
  
  /** Apply the `showDocNameChip` setting to `<html>`. The chip's CSS
   *  display is gated on this class — without it, the chip is
@@ -1202,7 +1241,7 @@ index 927a931..9a9c556 100644
   *
   *  Deliberately does NOT call `updateWindowTitle`: at boot this
   *  runs before `currentDocFilename`'s module-level declaration
-@@ -4061,6 +4198,7 @@ settings.subscribe((s) => {
+@@ -4061,6 +4230,7 @@ settings.subscribe((s) => {
    }
    applyNavPaneVisible(s.navPaneVisible);
    applyFormatNavPaneByType(s.formatNavPaneByType);
@@ -1210,7 +1249,7 @@ index 927a931..9a9c556 100644
    // Body zoom is NOT re-applied on settings change — it's per-editor and
    // transient, and `defaultZoomPct` only governs what NEW editors open at,
    // never re-zooms an already-open one. Chrome scale stays a synced global.
-@@ -4141,145 +4279,79 @@ settings.subscribe((s) => {
+@@ -4141,145 +4311,79 @@ settings.subscribe((s) => {
    notifyEditorLayoutChanged();
  });
  
@@ -1222,12 +1261,7 @@ index 927a931..9a9c556 100644
 - *  checks for overflow; if it fits, leaves it visible; otherwise
 - *  hides it again. Converges in O(panel count) iterations.
 +/** Ribbon overflow = horizontal scroll, not vanishing buttons.
-  *
-- *  Measured, not media-queried: panels hide only when they
-- *  LITERALLY don't fit, at any chrome scale / OS font size /
-- *  visible-panel-mix combination. */
--function initRibbonResizer(): void {
--  const ribbon = document.getElementById('ribbon');
++ *
 + *  The ribbon used to progressively `display: none` whole panels
 + *  (least-essential first, measured against `clientWidth`) as the
 + *  window narrowed, so in a narrow window most of the toolbar simply
@@ -1245,7 +1279,12 @@ index 927a931..9a9c556 100644
 + *   - vertical mouse wheel → horizontal scroll, the convention for a
 + *     single-row scrolling toolbar. Trackpads and shift-wheel already
 + *     send horizontal deltas and are left to the browser.
-+ *
+  *
+- *  Measured, not media-queried: panels hide only when they
+- *  LITERALLY don't fit, at any chrome scale / OS font size /
+- *  visible-panel-mix combination. */
+-function initRibbonResizer(): void {
+-  const ribbon = document.getElementById('ribbon');
 + *  Keyboard users need nothing extra beyond the `focusin` handler:
 + *  tabbing to a button that is scrolled out of view brings it back
 + *  into view. */
@@ -1420,15 +1459,29 @@ index 927a931..9a9c556 100644
  
  applyTheme(settings.get('theme'), settings.get('themeAppliesToDocument'));
  applyShowDocNameChip(settings.get('showDocNameChip'));
-@@ -4353,7 +4425,6 @@ if (timerToggleBtn) {
+@@ -4353,8 +4457,8 @@ if (timerToggleBtn) {
    };
    button('open-btn', 'openFile');
    button('new-btn', 'newDocument');
 -  button('home-btn', 'goHome', 'Home');
    button('export-btn', 'save');
++  button('save-as-btn', 'saveAs');
    button('settings-btn', 'openSettings');
    button('reference-btn', 'openShortcutsReference');
-@@ -4408,10 +4479,9 @@ if (timerToggleBtn) {
+   button('read-mode-btn', 'toggleReadMode');
+@@ -4380,6 +4484,11 @@ if (timerToggleBtn) {
+   button('superscript-btn', 'toggleSuperscript');
+   button('subscript-btn', 'toggleSubscript');
+   button('strikethrough-btn', 'toggleStrikethrough');
++  button('bold-btn', 'toggleBold');
++  button('italic-btn', 'toggleItalic');
++  button('find-btn', 'openFind');
++  button('condense-btn', 'condenseDefault');
++  button('send-dropzone-btn', 'sendToDropzone');
+   button('paragraph-integrity-btn', 'toggleParagraphIntegrity');
+   button('num-role-btn', 'toggleNumberRole');
+   button('num-sub-role-btn', 'toggleSubRole');
+@@ -4408,10 +4517,9 @@ if (timerToggleBtn) {
  }
  
  applyReadMode(settings.get('readMode'));
@@ -1442,7 +1495,7 @@ index 927a931..9a9c556 100644
  applyZoom(liveZoomPct);
  applyChromeScale(settings.get('chromeScalePct'));
  applyDisplaySizes(settings.get('displaySizes'));
-@@ -4531,17 +4601,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
+@@ -4531,17 +4639,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
    // Toggling the nav-pane visibility only flips a transient
    // setting + body class; works without an active doc.
    'toggleNavPane',
@@ -1470,7 +1523,7 @@ index 927a931..9a9c556 100644
    // Multi-pane workspace commands — fire on the shell, not a
    // doc. View-less so they work even when no slot has a doc.
    'focusSlot1',
-@@ -4586,12 +4662,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
+@@ -4586,12 +4700,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
      case 'zoomReset': ribbonContext.zoomReset(); return;
      case 'resetDefaultColors': ribbonContext.resetDefaultColors(); return;
      case 'toggleNavPane': ribbonContext.toggleNavPane(); return;
@@ -1488,7 +1541,7 @@ index 927a931..9a9c556 100644
      case 'toggleVoice': ribbonContext.toggleVoice(); return;
      case 'calibrateVoice': ribbonContext.calibrateVoice(); return;
      case 'startFlowHost': ribbonContext.startFlowHost(); return;
-@@ -5319,6 +5399,15 @@ export function getNavPanel(): NavigationPanel {
+@@ -5319,6 +5437,15 @@ export function getNavPanel(): NavigationPanel {
    return navPanel;
  }
  
@@ -1504,7 +1557,7 @@ index 927a931..9a9c556 100644
  function makeStarterDoc(): PMNode {
    const n = schema.nodes;
    const m = schema.marks;
-@@ -5480,7 +5569,7 @@ function makeStarterDoc(): PMNode {
+@@ -5480,7 +5607,7 @@ function makeStarterDoc(): PMNode {
      ),
      blank(),
      paraText(
@@ -1513,7 +1566,7 @@ index 927a931..9a9c556 100644
      ),
      blank(),
  
-@@ -5564,6 +5653,7 @@ function isMobileLayout(): boolean {
+@@ -5564,6 +5691,7 @@ function isMobileLayout(): boolean {
      coarsePointer:
        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
      viewportWidth: window.innerWidth,
@@ -1521,7 +1574,7 @@ index 927a931..9a9c556 100644
    });
  }
  
-@@ -5874,6 +5964,9 @@ export function buildEditorPlugins(targetUid?: string | null): Plugin[] {
+@@ -5874,6 +6002,9 @@ export function buildEditorPlugins(targetUid?: string | null): Plugin[] {
    // while a session is active binds to the session's shared LoroDoc and gets
    // overwritten with the session doc (multi-pane document fusion).
    plugins.push(...collabPluginsFor(targetUid));
@@ -1531,7 +1584,7 @@ index 927a931..9a9c556 100644
    return plugins;
  }
  
-@@ -6124,6 +6217,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6124,6 +6255,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    }
    currentDoc = doc;
    navPanel.attach(view);
@@ -1539,7 +1592,7 @@ index 927a931..9a9c556 100644
    // Sync visible state with the persisted setting on every mount.
    const startVisible = settings.get('commentsVisible');
    if (commentsColumnEl) commentsColumnEl.hidden = !startVisible;
-@@ -6146,6 +6240,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6146,6 +6278,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    // Initial paint: do the heavy update synchronously so the user sees
    // the right thing immediately on doc load.
    navPanel.update(doc);
@@ -1547,7 +1600,7 @@ index 927a931..9a9c556 100644
    refreshWordCount();
    refreshFontSizeDisplay();
    refreshFormattingPanelButtonStates();
-@@ -6168,6 +6263,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
+@@ -6168,6 +6301,7 @@ function mountView(doc: PMNode, threads: Thread[] = []): void {
    // the previous doc was last in.
    navPanel.scrollToTop();
    appEl.scrollTop = 0;
@@ -1555,7 +1608,7 @@ index 927a931..9a9c556 100644
    // Re-resolve this doc's flashcard highlights once the caller has set
    // the doc identity (adoptDocId runs synchronously right after
    // mountView returns, so defer a frame). No-op when the column is
-@@ -6264,6 +6360,7 @@ function scheduleHeavyUpdate(): void {
+@@ -6264,6 +6398,7 @@ function scheduleHeavyUpdate(): void {
      pendingHeavyUpdate = null;
      if (!view) return;
      navPanel.update(view.state.doc);
@@ -1563,7 +1616,7 @@ index 927a931..9a9c556 100644
      // Re-apply the caret highlight now that `update()` has rebuilt
      // `liEntries` with fresh positions. The synchronous `setCaretHeading`
      // in `dispatchTransaction` ran against stale positions (it fires
-@@ -7069,6 +7166,10 @@ async function loadFileInPlace(file: {
+@@ -7069,6 +7204,10 @@ async function loadFileInPlace(file: {
    }
    void clearCurrentJournal();
    mountView(docNode, docThreads);
@@ -1574,7 +1627,7 @@ index 927a931..9a9c556 100644
    currentDocFilename = file.filename;
    setCurrentDocHandle(file.handle);
    currentDocFormat = file.format;
-@@ -7847,8 +7948,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -7847,8 +7986,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
      okLabel: 'Create',
    });
    if (!speechName) return false;
@@ -1584,7 +1637,7 @@ index 927a931..9a9c556 100644
    const docNode = settings.get('includeSpeechDocPocket')
      ? makeSpeechBlankDoc(filename.replace(/\.(cmir|docx)$/i, ''))
      : makeNewDocBody();
-@@ -7856,7 +7956,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -7856,7 +7994,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
    mountView(docNode);
    currentDocFilename = null;
    setCurrentDocHandle(null);
@@ -1594,7 +1647,7 @@ index 927a931..9a9c556 100644
    currentDocUid = newSessionDocUid();
    currentDocId = null; // new doc → minted on first save
    markCurrentDocClean();
-@@ -9774,15 +9875,24 @@ const BOOT_MOBILE_ENV = {
+@@ -9774,15 +9913,24 @@ const BOOT_MOBILE_ENV = {
      typeof window.matchMedia === 'function' &&
      window.matchMedia('(pointer: coarse)').matches,
    viewportWidth: window.innerWidth,
@@ -1621,7 +1674,7 @@ index 927a931..9a9c556 100644
  // Set when this window bounced itself as a redundant three-pane duplicate
  // (singleton enforcement). A bounced window that lingers (couldn't self-close)
  // must stop claiming to be a workspace, so it never blocks a future window.
-@@ -10137,7 +10247,14 @@ function positionRightTray(): void {
+@@ -10137,7 +10285,14 @@ function positionRightTray(): void {
  
  // Load the per-user Learn annotation store (flashcards / schedules /
  // anchors) so review counts + the comments column have it available.
@@ -1637,7 +1690,7 @@ index 927a931..9a9c556 100644
  
  // Drag-and-drop file opening works in both single-doc and multi-pane modes.
  installDragToOpen();
-@@ -10207,7 +10324,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10207,7 +10362,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
      // and the shell re-shows it when the last doc closes) — an empty
      // workspace would otherwise land on a bare window with no
      // affordances. Any doc entering a slot hides it.
@@ -1652,7 +1705,7 @@ index 927a931..9a9c556 100644
      // Tell main this window can take OS-opened files into its slot
      // picker (so "Open with…" reuses it instead of spawning a blank
      // window), and wire the forward channel.
-@@ -10242,7 +10365,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10242,7 +10403,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
    // Home screen is a single-doc-mode feature (multi-pane has its
    // own workspace layout). Mount it before boot so the overlay is
    // ready when initSingleDocBoot decides whether to show it.
@@ -1667,7 +1720,7 @@ index 927a931..9a9c556 100644
    // Single-pane windows don't take OS-opened files in place — main
    // keeps spawning a fresh window per file. Report the mode so a
    // stale multi-pane registration (from before a mode-toggle reload)
-@@ -10573,8 +10702,9 @@ settings.subscribe((s, meta) => {
+@@ -10573,8 +10740,9 @@ settings.subscribe((s, meta) => {
    if (modeSwitchInFlight) return;
    // The mobile shell forces single-doc rendering without writing the
    // synced `multiDocWorkspace` setting, so the boot constant can
@@ -1679,7 +1732,7 @@ index 927a931..9a9c556 100644
    // A `multiDocWorkspace` toggle in ANOTHER window reaches us through
    // the cross-window storage-event sync. Only the window the user
    // actually toggled in may drive the switch (close the other windows
-@@ -10786,12 +10916,25 @@ async function runStartupRecovery(): Promise<void> {
+@@ -10786,12 +10954,25 @@ async function runStartupRecovery(): Promise<void> {
  }
  
  async function runStartupRecoveryInner(): Promise<void> {
@@ -1711,7 +1764,7 @@ index 927a931..9a9c556 100644
      return;
    }
    const host = getHost();
-@@ -10836,6 +10979,13 @@ async function runStartupRecoveryInner(): Promise<void> {
+@@ -10836,6 +11017,13 @@ async function runStartupRecoveryInner(): Promise<void> {
      return;
    }
    if (entries.length === 0) return;
@@ -4274,7 +4327,7 @@ index 14b490c..cf2a1bb 100644
    {
      title: 'Select',
 diff --git a/src/editor/ribbon-tooltips.ts b/src/editor/ribbon-tooltips.ts
-index 446da1c..64a3566 100644
+index 446da1c..2fe0494 100644
 --- a/src/editor/ribbon-tooltips.ts
 +++ b/src/editor/ribbon-tooltips.ts
 @@ -41,6 +41,35 @@ import {
@@ -4313,7 +4366,18 @@ index 446da1c..64a3566 100644
  
  export interface RibbonTooltipTarget {
    el: HTMLElement;
-@@ -76,6 +105,7 @@ export function unregisterRibbonTooltip(el: HTMLElement): void {
+@@ -53,6 +82,10 @@ export interface RibbonTooltipTarget {
+    *  `RIBBON_COMMAND_LABELS[commandId]` (e.g., the state-aware autosave toggle,
+    *  the Paste Text button). Falls back to the command-id-derived label. */
+   label?: string;
++  /** One-sentence description override. Prefer `RIBBON_BUTTON_INFO` for strip
++   *  buttons with stable ids; use this for dynamically docked chrome (Send /
++   *  Receive pill bars) that have no entry in that table. */
++  description?: string;
+   /** A dropdown menu item rather than a top-level button. Affects `tooltip` and
+    *  `both` modes: menu items never show their label (the menu already does),
+    *  only the shortcut-or-nothing. */
+@@ -76,6 +109,7 @@ export function unregisterRibbonTooltip(el: HTMLElement): void {
    const idx = targets.findIndex((x) => x.el === el);
    if (idx >= 0) targets.splice(idx, 1);
    tipText.delete(el);
@@ -4321,7 +4385,7 @@ index 446da1c..64a3566 100644
    if (hoveredEl === el || activeEl === el) hideTip();
  }
  
-@@ -87,8 +117,10 @@ export function reapplyAllRibbonTooltips(): void {
+@@ -87,8 +121,10 @@ export function reapplyAllRibbonTooltips(): void {
  
  function applyOne(t: RibbonTooltipTarget): void {
    const mode = settings.get('ribbonTooltipMode');
@@ -4332,7 +4396,7 @@ index 446da1c..64a3566 100644
      (t.commandId
        ? ((RIBBON_COMMAND_LABELS as Partial<Record<string, string>>)[t.commandId] ?? '')
        : '');
-@@ -98,7 +130,12 @@ function applyOne(t: RibbonTooltipTarget): void {
+@@ -98,7 +134,18 @@ function applyOne(t: RibbonTooltipTarget): void {
      if (key) shortcut = formatKeyForDisplay(key);
    }
    const kind = t.kind ?? 'button';
@@ -4341,11 +4405,17 @@ index 446da1c..64a3566 100644
 +    if (key) shortcut = formatKeyForDisplay(key);
 +  }
    const text = composeTitle(mode, kind, label, shortcut);
-+  const content = composeContent(mode, kind, label, shortcut, meta?.description);
++  const content = composeContent(
++    mode,
++    kind,
++    label,
++    shortcut,
++    t.description ?? meta?.description,
++  );
  
    // Never set the native `title` — that's the flaky path the custom
    // renderer exists to avoid.
-@@ -107,6 +144,8 @@ function applyOne(t: RibbonTooltipTarget): void {
+@@ -107,6 +154,8 @@ function applyOne(t: RibbonTooltipTarget): void {
    // Custom-tooltip text (mode-dependent; empty in `none` mode → no tooltip).
    if (text) tipText.set(t.el, text);
    else tipText.delete(t.el);
@@ -4354,7 +4424,7 @@ index 446da1c..64a3566 100644
  
    // Accessibility: with `title` stripped, an icon-only button still needs a
    // stable accessible name — give it the action label, independent of the
-@@ -141,6 +180,26 @@ function composeTitle(
+@@ -141,6 +190,26 @@ function composeTitle(
    }
  }
  
@@ -4381,7 +4451,7 @@ index 446da1c..64a3566 100644
  // ---- custom tooltip renderer ---------------------------------------------
  //
  // One shared floating element, shown after a hover delay and positioned under
-@@ -152,6 +211,9 @@ const SHOW_DELAY_MS = 450;
+@@ -152,6 +221,9 @@ const SHOW_DELAY_MS = 450;
  let tipEl: HTMLDivElement | null = null;
  let hoveredEl: HTMLElement | null = null;
  let activeEl: HTMLElement | null = null;
@@ -4391,7 +4461,7 @@ index 446da1c..64a3566 100644
  let showTimer: ReturnType<typeof setTimeout> | null = null;
  let controllerInstalled = false;
  
-@@ -185,6 +247,12 @@ function positionTip(target: HTMLElement, tip: HTMLDivElement): void {
+@@ -185,6 +257,12 @@ function positionTip(target: HTMLElement, tip: HTMLDivElement): void {
  function showTip(target: HTMLElement): void {
    const text = tipText.get(target);
    if (!text || !target.isConnected) return;
@@ -4404,7 +4474,7 @@ index 446da1c..64a3566 100644
    const tip = ensureTipEl();
    tip.textContent = text;
    positionTip(target, tip); // position while still transparent → no flash
-@@ -200,6 +268,7 @@ function hideTip(): void {
+@@ -200,6 +278,7 @@ function hideTip(): void {
    }
    hoveredEl = null;
    activeEl = null;
@@ -4412,7 +4482,7 @@ index 446da1c..64a3566 100644
    if (tipEl) {
      tipEl.classList.remove('pmd-ribbon-tooltip-visible');
      tipEl.setAttribute('aria-hidden', 'true');
-@@ -224,7 +293,8 @@ function tooltipElFor(node: EventTarget | null): HTMLElement | null {
+@@ -224,7 +303,8 @@ function tooltipElFor(node: EventTarget | null): HTMLElement | null {
  
  function onPointerOver(e: PointerEvent): void {
    const el = tooltipElFor(e.target);
@@ -4422,7 +4492,7 @@ index 446da1c..64a3566 100644
    // Adopt a native `title` set directly by UI chrome (most of the app does this,
    // bypassing the controller) so it gets our reliable tooltip instead of
    // Chromium's flaky one. Re-read every hover so state-aware titles stay fresh;
-@@ -234,6 +304,13 @@ function onPointerOver(e: PointerEvent): void {
+@@ -234,6 +314,13 @@ function onPointerOver(e: PointerEvent): void {
      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', adopted);
      el.removeAttribute('title');
      tipText.set(el, adopted);
@@ -4436,7 +4506,7 @@ index 446da1c..64a3566 100644
    }
    // Entered a new (or first) target.
    if (showTimer != null) {
-@@ -242,6 +319,10 @@ function onPointerOver(e: PointerEvent): void {
+@@ -242,6 +329,10 @@ function onPointerOver(e: PointerEvent): void {
    }
    if (activeEl && activeEl !== el) hideTip();
    hoveredEl = el;
@@ -4447,7 +4517,7 @@ index 446da1c..64a3566 100644
    showTimer = setTimeout(() => {
      showTimer = null;
      if (hoveredEl === el) showTip(el);
-@@ -257,13 +338,45 @@ function onPointerOut(e: PointerEvent): void {
+@@ -257,13 +348,45 @@ function onPointerOut(e: PointerEvent): void {
    hideTip();
  }
  

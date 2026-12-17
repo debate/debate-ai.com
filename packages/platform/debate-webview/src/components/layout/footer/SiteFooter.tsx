@@ -16,10 +16,10 @@
  * brand block also carries, under the wordmark, one row of icon buttons for
  * the site and community links (including a mailto mail icon for the support
  * inbox) and then the copyright with a row of labelled links (each with a
- * Lucide icon): Terms, Privacy, Status, Docs and Feedback. Feedback opens
- * the same {@link FeedbackDialog} the settings sidebar footer uses (not a
- * mailto). The column fills the space beside the taller link columns. There
- * is no bottom bar.
+ * Lucide icon): Terms, Privacy, an UptimeRobot Status badge, Docs and
+ * Feedback. Feedback opens the same {@link FeedbackDialog} the settings
+ * sidebar footer uses (not a mailto). The column fills the space beside the
+ * taller link columns. There is no bottom bar.
  *
  * Its colors are theme tokens (`background`, `foreground`, `muted-foreground`,
  * `border`, `primary`, `accent`), the same ones the page and sidebar use, so it
@@ -45,7 +45,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   BookOpen,
   FileText,
   Library,
@@ -69,6 +68,7 @@ import {
 import { DebateAiLogo } from "@debate-ai/icons/brand";
 import { APP_EMAIL, APP_LOGO_HEIGHT, APP_LOGO_WIDTH, APP_NAME } from "../../../lib/config/site";
 import { FeedbackDialog } from "../../settings/FeedbackDialog";
+import { StatusBadgeLink } from "./StatusBadgeLink";
 
 interface FooterSectionLink {
   /** In-app path, or an absolute URL for an outside site. */
@@ -142,21 +142,22 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
   { href: "/docs/debate-basics/debate-resource-links", label: "Learn to Debate", icon: Library },
 ];
 
-/** Live status page; labelled in the legal row after Privacy. */
-const STATUS_URL = "https://status.debate-ai.com/";
-
 /**
- * The labelled links printed after the copyright: Terms of Service and Privacy
- * Policy (same glyphs as `FOOTER_LINKS`), then Status, then the docs features
- * index. Feedback is not in this list — it is a button that opens
- * {@link FeedbackDialog}, the same form as the settings sidebar footer. The
- * support inbox is a mail icon in {@link SITE_ICON_LINKS}, not a labelled
- * legal-row link. `/docs/features` needs a real page load (no app shell).
+ * Labelled legal-row links before the UptimeRobot Status badge.
+ * Same glyphs as `FOOTER_LINKS`. Status itself is {@link StatusBadgeLink}.
  */
-const LEGAL_LINKS: FooterSectionLink[] = [
+const LEGAL_LINKS_BEFORE_STATUS: FooterSectionLink[] = [
   { href: "/legal/terms", label: "Terms", icon: ScrollText },
   { href: "/legal/privacy", label: "Privacy", icon: LockKeyhole },
-  { href: STATUS_URL, label: "Status", icon: Activity },
+];
+
+/**
+ * Labelled legal-row links after Status. Feedback is a button that opens
+ * {@link FeedbackDialog}, not a link here. `/docs/features` needs a real
+ * page load (no app shell). The support inbox is a mail icon in
+ * {@link SITE_ICON_LINKS}.
+ */
+const LEGAL_LINKS_AFTER_STATUS: FooterSectionLink[] = [
   { href: "/docs/features", label: "Docs", icon: FileText, hardNavigate: true },
 ];
 
@@ -293,8 +294,16 @@ export function SiteFooter() {
             <div className="mt-4 flex flex-col gap-y-1">
               <p className={FINE_PRINT_CLASS}>© 2026 Debate AI Institute. All rights reserved.</p>
               <nav aria-label="Legal">
-                <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                  {LEGAL_LINKS.map((link) => (
+                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {LEGAL_LINKS_BEFORE_STATUS.map((link) => (
+                    <li key={link.href}>
+                      <FooterRow {...link} finePrint />
+                    </li>
+                  ))}
+                  <li>
+                    <StatusBadgeLink className={LEGAL_LINK_CLASS} />
+                  </li>
+                  {LEGAL_LINKS_AFTER_STATUS.map((link) => (
                     <li key={link.href}>
                       <FooterRow {...link} finePrint />
                     </li>

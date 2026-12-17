@@ -75,6 +75,7 @@ describe("toolbar strip", () => {
     for (const id of [
       "undo-redo-stack",
       "file-stack",
+      "edit-stack",
       "speech-stack",
       "quickcards-stack",
       "formatting-panel",
@@ -84,9 +85,17 @@ describe("toolbar strip", () => {
       "numbering-panel",
       "doc-ops-panel",
       "view-ops-panel",
+      "ribbon-pairing-dock",
     ]) {
       expect(strip.querySelector(`#${id}`), `#${id} is missing from the strip`).not.toBeNull();
     }
+  });
+
+  it("docks Send/Receive in the ribbon strip, not a separate chrome row", () => {
+    const host = ribbon();
+    const dock = host.querySelector("#ribbon-pairing-dock");
+    expect(dock?.closest("#ribbon-strip")).not.toBeNull();
+    expect(dock?.closest("[data-ribbon-panel]")).toBeNull();
   });
 
   it("leaves out the Table / image / superscript / subscript / strikethrough group", () => {
@@ -159,11 +168,29 @@ describe("style section", () => {
 
   it("keeps inline marks in document order for the engine", () => {
     expect(ids("cite-panel")).toEqual([
+      "bold-btn:Bold",
+      "italic-btn:Italic",
       "cite-btn:Cite",
       "underline-btn:Underline",
       "emphasis-btn:Emphasis",
       "normal-btn:Clear",
     ]);
+  });
+
+  it("promotes frequent menu actions onto the ribbon as labeled icons", () => {
+    const host = ribbon();
+    for (const [id, label] of [
+      ["save-as-btn", "Save as"],
+      ["find-btn", "Find"],
+      ["condense-btn", "Condense"],
+      ["bold-btn", "Bold"],
+      ["italic-btn", "Italic"],
+      ["send-dropzone-btn", "Dropzone"],
+    ] as const) {
+      const btn = host.querySelector(`#${id}`)!;
+      expect(btn.querySelector(".pmd-icon"), id).not.toBeNull();
+      expect(btn.querySelector(".ribbon-btn-label")?.textContent).toBe(label);
+    }
   });
 
   it("keeps the engine's per-style classes the previews hang off", () => {
@@ -178,12 +205,15 @@ describe("Word-style ribbon stylesheet", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../overlay/editor/ribbon-shadcn.css"), "utf8");
   const containment = readFileSync(resolve(import.meta.dirname, "../overlay/editor/embed-containment.css"), "utf8");
 
-  it("sizes the ribbon for the tab bar plus a labeled icon row", () => {
-    expect(css).toMatch(/--ribbon-height:\s*6\.25rem/);
+  it("sizes the ribbon for the tab bar plus a denser labeled icon row", () => {
+    expect(css).toMatch(/--ribbon-height:\s*4\.75rem/);
+    expect(css).toMatch(/--dec-chrome-icon-size:\s*0\.875rem/);
     expect(css).toMatch(/\.ribbon-tabbar\s*\{/);
     expect(css).toMatch(/\.ribbon-tab-panel\s*\{/);
     expect(css).toMatch(/\.ribbon-group-label\s*\{/);
     expect(css).toMatch(/\.ribbon-btn-label\s*\{/);
+    expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*2\.15rem/);
+    expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
   });
 
   it("stacks icon above label on command buttons", () => {

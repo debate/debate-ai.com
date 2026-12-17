@@ -16,13 +16,13 @@
 
 .dec-cardmirror-root {
   /* Tab bar (~1.75rem) + labeled icon row (~3.5rem) + padding. */
-  --ribbon-height: 6.25rem;
+  --ribbon-height: 4.75rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
   --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
-  --dec-chrome-icon-size: 1rem;
-  --dec-ribbon-label-size: 0.625rem;
+  --dec-chrome-icon-size: 0.875rem;
+  --dec-ribbon-label-size: 0.5625rem;
 }
 
 /* Menu bar sits above the ribbon — match surface, border, and type scale. */
@@ -75,11 +75,11 @@
 #ribbon.dec-ribbon .ribbon-tabbar {
   display: flex;
   align-items: flex-end;
-  gap: 0.5rem;
-  padding-inline: 0.75rem;
+  gap: 0.25rem;
+  padding-inline: 0.5rem;
   border-bottom: 1px solid var(--dec-chrome-border);
   background: color-mix(in oklab, var(--dec-chrome-bg) 88%, var(--foreground));
-  min-height: 1.75rem;
+  min-height: 1.5rem;
 }
 
 #ribbon.dec-ribbon .ribbon-tabs {
@@ -92,14 +92,14 @@
 }
 
 #ribbon.dec-ribbon .ribbon-tab[data-slot="button"][data-slot="button"] {
-  height: 1.75rem;
+  height: 1.5rem;
   border-radius: 0;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   box-shadow: none;
-  padding-inline: 0.75rem;
-  font-size: 0.75rem;
+  padding-inline: 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: color-mix(in oklab, var(--foreground) 72%, transparent);
 }
@@ -121,10 +121,10 @@
 #ribbon.dec-ribbon .ribbon-strip {
   display: flex;
   align-items: stretch;
-  gap: 0.5rem;
-  padding-block: 0.375rem;
-  padding-inline: 0.75rem;
-  min-height: 4rem;
+  gap: 0.25rem;
+  padding-block: 0.2rem;
+  padding-inline: 0.4rem;
+  min-height: 3rem;
 }
 
 #ribbon.dec-ribbon .ribbon-tab-panels {
@@ -154,8 +154,8 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: space-between;
-  gap: 0.25rem;
-  padding-inline: 0.5rem;
+  gap: 0.125rem;
+  padding-inline: 0.3rem;
   border-right: 1px solid var(--dec-chrome-border);
   min-width: 0;
 }
@@ -168,7 +168,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: 0.15rem;
   flex: 1 1 auto;
 }
 
@@ -207,11 +207,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  min-width: 3rem;
-  min-height: 2.75rem;
+  gap: 0.1rem;
+  min-width: 2.25rem;
+  min-height: 2.15rem;
   height: auto;
-  padding: 0.35rem 0.45rem;
+  padding: 0.2rem 0.25rem;
   border: 1px solid transparent;
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: transparent;
@@ -303,14 +303,14 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.25rem;
-  height: 2.75rem;
+  gap: 0.15rem;
+  height: 2.15rem;
 }
 
 #ribbon.dec-ribbon .ribbon-color-control {
   display: inline-flex;
   align-items: stretch;
-  height: 1.75rem;
+  height: 1.5rem;
   border: 1px solid var(--dec-chrome-border);
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   overflow: hidden;
@@ -389,24 +389,34 @@
 #ribbon.dec-ribbon .ribbon-cite-panel {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.15rem;
   align-content: flex-start;
-  max-width: 14rem;
+  max-width: 16rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-styles .ribbon-formatting-panel {
-  max-width: 14rem;
+  max-width: 12rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-marks .ribbon-cite-panel {
-  max-width: 10rem;
+  max-width: 14rem;
   padding-left: 0;
   margin-left: 0;
   border-left: 0;
 }
 
 #ribbon.dec-ribbon .formatting-panel-btn.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
-  min-width: 3.25rem;
+  min-width: 2.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-pairing-dock {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  padding-inline: 0.25rem;
+  align-self: center;
 }
 
 /* Style-preview: draw each label in the style the button applies. */

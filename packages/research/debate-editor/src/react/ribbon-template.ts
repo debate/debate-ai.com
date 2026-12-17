@@ -89,11 +89,26 @@ const HOME_PANEL = tabPanel(
         cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
         cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
         cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
+        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
         cmd(
           "autosave-btn",
           "autosave",
           "Autosave",
           'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
+        ),
+        `</div>`,
+      ].join(""),
+    ),
+    group(
+      "Edit",
+      [
+        `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("find-btn", "find", "Find", 'title="Find" aria-label="Find"'),
+        cmd(
+          "condense-btn",
+          "condense",
+          "Condense",
+          'title="Condense selection (F3)" aria-label="Condense"',
         ),
         `</div>`,
       ].join(""),
@@ -244,6 +259,8 @@ const FORMAT_PANEL = tabPanel(
       "Marks",
       [
         `<div id="cite-panel" class="ribbon-cite-panel" role="group" aria-label="Inline marks">`,
+        cmd("bold-btn", "bold", "Bold", 'title="Bold" aria-label="Bold"'),
+        cmd("italic-btn", "italic", "Italic", 'title="Italic" aria-label="Italic"'),
         styleCmd("cite-btn", "cite", "cite", "Cite"),
         styleCmd("underline-btn", "underline", "underline", "Underline"),
         styleCmd("emphasis-btn", "emphasis", "emphasis", "Emphasis"),
@@ -304,6 +321,12 @@ const SPEECH_PANEL = tabPanel(
           "send-end",
           "Send end",
           'title="Send to speech doc at end (Alt-\`)" aria-label="Send to speech at end"',
+        ),
+        cmd(
+          "send-dropzone-btn",
+          "dropzone",
+          "Dropzone",
+          'title="Send to dropzone" aria-label="Send to dropzone"',
         ),
         `</div>`,
       ].join(""),
@@ -387,6 +410,7 @@ const RIBBON_MARKUP = `
       <span class="pmd-doc-name-chip-text" id="doc-name-chip-text"></span>
     </div>
   </div>
+  <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
 </header>
 <div id="nav-panel"></div>
@@ -444,7 +468,7 @@ const JOINED = "h-full rounded-none border-0 shadow-none";
 
 /** Word-style command buttons are taller (icon + label) than the old 1.75rem
  *  icon-only strip; color split controls stay compact beside them. */
-const CMD_H = "h-auto min-h-12";
+const CMD_H = "h-auto min-h-9";
 
 /** The shadcn `Button` look for a ribbon button, by what the button is. Built
  *  from `buttonVariants` so it can't drift from the Button the rest of the
@@ -455,18 +479,18 @@ function buttonClasses(classes: string): string {
     cn(buttonVariants({ variant: "outline", size }), PRESSED, extra);
 
   if (has("ribbon-cmd-btn") && has("formatting-panel-btn"))
-    return outline("sm", `${CMD_H} w-auto min-w-12 flex-col gap-0.5 px-1.5 py-1 text-[0.625rem]`);
+    return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("ribbon-cmd-btn") && (has("ribbon-numbering-btn") || has("ribbon-doc-ops-btn") || has("ribbon-doc-menu-btn")))
-    return outline("sm", `${CMD_H} w-auto min-w-12 flex-col gap-0.5 px-1.5 py-1 text-[0.625rem]`);
+    return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("ribbon-cmd-btn") && has("ribbon-font-size-step"))
-    return outline("sm", `${CMD_H} w-auto min-w-12 flex-col gap-0.5 px-1 py-1 text-[0.625rem]`);
+    return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("ribbon-cmd-btn"))
-    return outline("sm", `${CMD_H} w-auto min-w-12 flex-col gap-0.5 px-1.5 py-1 text-[0.625rem]`);
+    return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-0.5 text-[0.6875rem]");
   if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-6 px-1 text-xs tabular-nums");
   if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-0.5 px-1 text-xs");
   if (has("ribbon-color-main"))
-    return cn(buttonVariants({ variant: "ghost", size: "sm" }), PRESSED, JOINED, "w-6 flex-col gap-0.5 rounded-l-md px-0 text-sm");
+    return cn(buttonVariants({ variant: "ghost", size: "sm" }), PRESSED, JOINED, "w-5 flex-col gap-0.5 rounded-l-md px-0 text-sm");
   if (has("ribbon-color-arrow"))
     return cn(buttonVariants({ variant: "ghost", size: "sm" }), JOINED, "w-3.5 rounded-r-md border-l px-0 text-xs text-muted-foreground");
   if (has("ribbon-font-size-step"))
@@ -474,9 +498,9 @@ function buttonClasses(classes: string): string {
   if (has("ribbon-tab"))
     return cn(
       buttonVariants({ variant: "ghost", size: "sm" }),
-      "h-7 rounded-none border-0 border-b-2 border-transparent px-3 text-xs font-medium shadow-none",
+      "h-6 rounded-none border-0 border-b-2 border-transparent px-2 text-xs font-medium shadow-none",
     );
-  return outline("icon-sm", "size-7 text-[0.95rem]");
+  return outline("icon-sm", "size-6 text-[0.95rem]");
 }
 
 const FONT_SIZE_INPUT_CLASSES =
