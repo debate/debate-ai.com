@@ -37,11 +37,25 @@ describe("docs.css app chrome", () => {
 
   it("keeps the page-tools row nowrap even when zoom drops under xl (no wrap fallback)", () => {
     expect(css).toMatch(
-      /\.docs-header-toolbar\s*\{[\s\S]*?flex-wrap:\s*nowrap[\s\S]*?overflow:\s*visible/,
+      /\.docs-header-toolbar\s*\{[\s\S]*?display:\s*flex[\s\S]*?flex-direction:\s*row[\s\S]*?flex-wrap:\s*nowrap/,
+    )
+    expect(css).toMatch(
+      /\.docs-header-toolbar\s*\{[\s\S]*?overflow-x:\s*auto[\s\S]*?overflow-y:\s*visible/,
     )
     expect(css).toMatch(
       /\.docs-header-toolbar\s*\[data-toolbar-item\]\s*\{[\s\S]*?flex:\s*0 1 auto[\s\S]*?min-width:\s*0/,
     )
+    // Outside xl: still flatten portal host + collapse trailing flex-1 chrome.
+    expect(css).toMatch(
+      /#nd-subnav\s*#docs-header-toolbar[\s\S]*?display:\s*contents/,
+    )
+    expect(css).toMatch(
+      /#nd-subnav\s*\[data-header-body\]\s*>\s*\.flex-1:last-child\s*\{[\s\S]*?flex:\s*0 0 auto/,
+    )
+    expect(css).toMatch(
+      /#nd-subnav\s*\[data-header-body\]\s*>\s*\.docs-page-tools-stack\s*>\s*\.docs-header-toolbar\s*\{[\s\S]*?flex-direction:\s*row[\s\S]*?flex-wrap:\s*nowrap/,
+    )
+    expect(css).toMatch(/\.docs-header-sm-tools\s*\{[\s\S]*?flex-direction:\s*row[\s\S]*?flex-wrap:\s*nowrap/)
     // Open sidepane rail: still one row; scroll instead of wrapping onto a second line.
     const openRail = css.match(
       /#nd-notebook-layout:has\(\[data-docs-tools-sidebar-panel\]:not\(\[hidden\]\)\)\s*>\s*#nd-subnav[\s\S]*?>\s*\.docs-header-toolbar\s*\{([^}]+)\}/,
@@ -79,7 +93,8 @@ describe("docs.css app chrome", () => {
       /#nd-notebook-layout:has\(>\s*#nd-toc\)[\s\S]*?>\s*#nd-subnav\s*\[data-header-body\][\s\S]*?overflow:\s*visible/,
     )
     expect(css).toMatch(/#nd-notebook-layout:has\(>\s*#nd-toc\)[\s\S]*?>\s*#nd-subnav[\s\S]*?overflow:\s*visible/)
-    expect(css).toMatch(/\.docs-header-toolbar\s*\{[\s\S]*?overflow:\s*visible/)
+    // Closed topbar may scroll on x under zoom; y stays visible for menus.
+    expect(css).toMatch(/\.docs-header-toolbar\s*\{[\s\S]*?overflow-y:\s*visible/)
     expect(css).toMatch(/width:\s*1\.35rem/)
     expect(css).toMatch(/font-size:\s*0\.6875rem/)
   })
