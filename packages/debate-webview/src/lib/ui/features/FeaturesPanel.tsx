@@ -137,7 +137,7 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
       {row.map((badge) => {
-        const image = (
+        const img = (
           <img
             src={badge.src}
             alt={badge.alt}
@@ -146,6 +146,14 @@ function ReadmeBadgeRow({ row }: { row: readonly ReadmeBadge[] }) {
             className="block w-auto"
             style={{ height: badge.height ?? 20 }}
           />
+        );
+        const image = badge.darkSrc ? (
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcSet={badge.darkSrc} />
+            {img}
+          </picture>
+        ) : (
+          img
         );
         return badge.href ? (
           <a
