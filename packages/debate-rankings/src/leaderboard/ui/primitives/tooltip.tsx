@@ -1,6 +1,11 @@
 /**
  * @fileoverview Tooltip components for contextual informational overlays.
  * Built on top of Radix UI Tooltip primitive.
+ *
+ * A single parent {@link TooltipProvider} is enough for a whole list. Nested
+ * providers per tooltip used to freeze `/rank` when thousands of rows each
+ * mounted their own; {@link Tooltip} only creates a provider when none is
+ * already in scope.
  */
 
 "use client"
@@ -11,27 +16,33 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
 import { cn } from "../lib/utils"
 
+/**
+ * True when a {@link TooltipProvider} ancestor already wraps this tree.
+ * Exported so hover cards can share that provider instead of nesting one.
+ */
+export const TooltipScopeContext = React.createContext(false)
+
 function TooltipProvider({
   delayDuration = 0,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
+    <TooltipScopeContext.Provider value={true}>
+      <TooltipPrimitive.Provider
+        data-slot="tooltip-provider"
+        delayDuration={delayDuration}
+        {...props}
+      />
+    </TooltipScopeContext.Provider>
   )
 }
 
 function Tooltip({
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return (
-    <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-    </TooltipProvider>
-  )
+  const inScope = React.useContext(TooltipScopeContext)
+  const root = <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  return inScope ? root : <TooltipProvider>{root}</TooltipProvider>
 }
 
 function TooltipTrigger({

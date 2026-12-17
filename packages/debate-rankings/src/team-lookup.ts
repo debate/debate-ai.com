@@ -11,6 +11,7 @@
  */
 
 import type { RankingEntry } from "./upstream";
+import { readCachedNormalizedSchool, writeCachedNormalizedSchool } from "./team-metadata-cache";
 
 /** A video team label split into its school and its code. */
 export interface TeamLabel {
@@ -84,8 +85,12 @@ function schoolTokens(school: string): string[] {
 
 /** Normalized school name, with a known shorthand expanded. */
 export function normalizeSchool(school: string): string {
+  const cached = readCachedNormalizedSchool(school);
+  if (cached !== undefined) return cached;
   const joined = schoolTokens(school).join(" ");
-  return SCHOOL_ALIASES[joined] ?? joined;
+  const normalized = SCHOOL_ALIASES[joined] ?? joined;
+  writeCachedNormalizedSchool(school, normalized);
+  return normalized;
 }
 
 /** Which circuit a school name says it belongs to, when it says. */

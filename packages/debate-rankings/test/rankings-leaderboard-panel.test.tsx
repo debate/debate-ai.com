@@ -36,9 +36,11 @@ vi.spyOn(window.history, "replaceState").mockImplementation((_state, _unused, ur
 });
 
 const { LeaderboardPanel } = await import("../src/leaderboard/RankingsLeaderboardPanel");
+const { clearLeaderboardDatasetMemory } = await import("../src/leaderboard/hooks/useLeaderboardData");
 const { clearSchoolRankingsMemory } = await import("../src/leaderboard/hooks/useSchoolRankingsSnapshot");
 const { currentSeasonYear } = await import("../src/leaderboard/leaderboardUtils");
 const { clearRankBaselineCache } = await import("../src/leaderboard/rankBaseline");
+const { clearTeamMetadataCache } = await import("../src/team-metadata-cache");
 
 function entry(rank: number, name: string, school: string, adjustedRating: number): RankingEntry {
   return {
@@ -98,8 +100,10 @@ function rowNames(root: HTMLElement): string[] {
 let view: Mounted | undefined;
 
 beforeEach(() => {
+  clearLeaderboardDatasetMemory();
   clearSchoolRankingsMemory();
   clearRankBaselineCache();
+  clearTeamMetadataCache();
   m.search = "";
   m.pathname = "/rank";
   m.replace.mockReset();

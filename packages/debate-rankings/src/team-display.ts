@@ -7,6 +7,11 @@
  * @module @debate-ai/rankings/team-display
  */
 
+import {
+  readCachedTeamDisplayParts,
+  teamDisplayPartsCacheKey,
+  writeCachedTeamDisplayParts,
+} from "./team-metadata-cache";
 import { parseTeamLabel } from "./team-lookup";
 import { findTeamRoster, rosterLastNames } from "./team-rosters";
 import { debaterLastNames } from "./tournament-lookup";
@@ -36,6 +41,9 @@ export interface TeamDisplayInput {
  * roster's surnames, even when no rankings row names it.
  */
 export function teamDisplayParts({ label, school, name }: TeamDisplayInput): TeamDisplayParts {
+  const key = teamDisplayPartsCacheKey({ label, school, name });
+  const cached = readCachedTeamDisplayParts(key);
+  if (cached) return cached;
   const cleanLabel = label?.trim().replace(/\s+/g, " ") || null;
   const parsed = parseTeamLabel(cleanLabel);
   const cleanName = name?.trim() || null;
@@ -43,7 +51,7 @@ export function teamDisplayParts({ label, school, name }: TeamDisplayInput): Tea
   const roster =
     findTeamRoster({ school: parsed?.school, code: parsed?.code }) ??
     findTeamRoster({ school: shownSchool, name: cleanName });
-  return {
+  const parts: TeamDisplayParts = {
     school: shownSchool,
     debaters: roster
       ? rosterLastNames(roster)
@@ -51,4 +59,6 @@ export function teamDisplayParts({ label, school, name }: TeamDisplayInput): Tea
         ? debaterLastNames(cleanName)
         : (parsed?.code ?? null),
   };
+  writeCachedTeamDisplayParts(key, parts);
+  return parts;
 }

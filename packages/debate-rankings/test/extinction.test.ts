@@ -223,6 +223,17 @@ describe("loadRankingDataset", () => {
     expect(dataset.bidTournaments?.[0].name).toBe("Greenhill Fall Classic");
   });
 
+  it("reuses the processed dataset for the same id and season", async () => {
+    const fetchMock = stubFetch({
+      "teams/HSPolicy1920.json": { attribution: ATTRIBUTION, teams: JSON.stringify(HSPOLICY_TEAMS) },
+      "bids/HSPolicy1920.json": { ...HSPOLICY_BIDS, generated: "2020-04-01" },
+    });
+    const first = await loadRankingDataset("hscx", 2020);
+    const second = await loadRankingDataset("hscx", 2020);
+    expect(second).toBe(first);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("HSPolicy1920")).length).toBe(2);
+  });
+
   it("ranks a balanced 10.0 above a lopsided team held at 9.9, even with less Elo", async () => {
     const teams = [
       { FullName1: "Alpha One", FullName2: "Beta Two", OverallELO: "2250", SchoolTeamCode: "Lopsided LS: One & Two" },

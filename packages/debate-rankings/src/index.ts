@@ -249,6 +249,7 @@ export {
   type SchoolLevel,
   type TeamLabel,
 } from "./team-lookup";
+export { clearTeamMetadataCache } from "./team-metadata-cache";
 export {
   GLICKO2_SCALE,
   majorityProbability,

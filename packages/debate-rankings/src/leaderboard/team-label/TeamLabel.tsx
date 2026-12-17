@@ -25,7 +25,7 @@
  * @module leaderboard/team-label/TeamLabel
  */
 
-import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react"
+import { lazy, Suspense, useContext, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { Crown } from "lucide-react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
@@ -34,7 +34,7 @@ import { useSchoolLogo } from "../lib/school-art-settings"
 import { RatingBadge } from "../RatingBadge"
 import { SchoolTypeMark } from "../SchoolTypeMark"
 import { cn } from "../ui/lib/utils"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/primitives/tooltip"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipScopeContext, TooltipTrigger } from "../ui/primitives/tooltip"
 import type { TeamHoverQuery } from "./teamHoverStats"
 
 /** The card's contents and the all-time tables they read, fetched on first hover. */
@@ -214,10 +214,27 @@ export function TeamLabel({
 const HOVER_CARD_DELAY_MS = 350
 
 /**
+ * One shared tooltip provider for every {@link TeamHoverCard} in a list.
+ * Mount once around a rankings table — a provider per row freezes `/rank`
+ * when thousands of teams paint. Uses the shared {@link TooltipProvider} so
+ * nested bid/info tooltips do not each spawn another provider.
+ */
+export function TeamHoverProvider({ children }: { children: ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={HOVER_CARD_DELAY_MS} skipDelayDuration={150}>
+      {children}
+    </TooltipProvider>
+  )
+}
+
+/**
  * Wraps a team label so hovering, focusing, or clicking it opens a card with
  * the team's key stats ({@link TeamStatsCardBody}). Clicking the card opens
  * the team page. Nothing is loaded until the card first opens; the card's
  * code and the all-time tables arrive then.
+ *
+ * Prefer a parent {@link TeamHoverProvider} (or any Radix tooltip provider)
+ * so lists do not create one provider per row.
  */
 export function TeamHoverCard({
   query,
@@ -230,61 +247,62 @@ export function TeamHoverCard({
   href?: string
   children: ReactNode
 }) {
+  const inScope = useContext(TooltipScopeContext)
   const [open, setOpen] = useState(false)
   // Stays mounted after the first open so reopening is instant.
   const [opened, setOpened] = useState(false)
-  return (
-    <TooltipPrimitive.Provider delayDuration={HOVER_CARD_DELAY_MS} skipDelayDuration={150}>
-      <TooltipPrimitive.Root
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (next) setOpened(true)
+  const card = (
+    <TooltipPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) setOpened(true)
+      }}
+    >
+      <TooltipPrimitive.Trigger
+        asChild
+        onClick={(event) => {
+          // A click on the name shows the card. It must not also activate a
+          // parent control, such as a bracket matchup that opens on click.
+          event.stopPropagation()
+          setOpen(true)
+          setOpened(true)
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return
+          event.preventDefault()
+          event.stopPropagation()
+          setOpen(true)
+          setOpened(true)
         }}
       >
-        <TooltipPrimitive.Trigger
-          asChild
-          onClick={(event) => {
-            // A click on the name shows the card. It must not also activate a
-            // parent control, such as a bracket matchup that opens on click.
-            event.stopPropagation()
-            setOpen(true)
-            setOpened(true)
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return
-            event.preventDefault()
-            event.stopPropagation()
-            setOpen(true)
-            setOpened(true)
-          }}
+        {children}
+      </TooltipPrimitive.Trigger>
+      <TooltipPrimitive.Portal>
+        <TooltipPrimitive.Content
+          side="top"
+          sideOffset={6}
+          collisionPadding={8}
+          data-team-hover-card=""
+          className={cn(
+            "z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border bg-popover p-3 text-left text-xs text-popover-foreground shadow-lg",
+            "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+            side === "neg" ? "border-t-2 border-t-red-500/80" : "border-t-2 border-t-blue-500/80",
+          )}
+          // Clicks inside the card (its links) must not reach a row or card behind the label.
+          onClick={(e) => e.stopPropagation()}
         >
-          {children}
-        </TooltipPrimitive.Trigger>
-        <TooltipPrimitive.Portal>
-          <TooltipPrimitive.Content
-            side="top"
-            sideOffset={6}
-            collisionPadding={8}
-            data-team-hover-card=""
-            className={cn(
-              "z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border bg-popover p-3 text-left text-xs text-popover-foreground shadow-lg",
-              "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-              side === "neg" ? "border-t-2 border-t-red-500/80" : "border-t-2 border-t-blue-500/80",
-            )}
-            // Clicks inside the card (its links) must not reach a row or card behind the label.
-            onClick={(e) => e.stopPropagation()}
-          >
-            {opened && (
-              <Suspense fallback={<p className="animate-pulse text-[11px] text-muted-foreground">Loading stats…</p>}>
-                <TeamStatsCardBody query={query} side={side} href={href} />
-              </Suspense>
-            )}
-          </TooltipPrimitive.Content>
-        </TooltipPrimitive.Portal>
-      </TooltipPrimitive.Root>
-    </TooltipPrimitive.Provider>
+          {opened && (
+            <Suspense fallback={<p className="animate-pulse text-[11px] text-muted-foreground">Loading stats…</p>}>
+              <TeamStatsCardBody query={query} side={side} href={href} />
+            </Suspense>
+          )}
+        </TooltipPrimitive.Content>
+      </TooltipPrimitive.Portal>
+    </TooltipPrimitive.Root>
   )
+  // Standalone labels get their own provider; list rows inherit {@link TeamHoverProvider}.
+  return inScope ? card : <TeamHoverProvider>{card}</TeamHoverProvider>
 }
 
 /**
