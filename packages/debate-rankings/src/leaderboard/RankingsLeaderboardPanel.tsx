@@ -74,6 +74,7 @@ import { HeadToHeadNetworkSection } from "./network/HeadToHeadNetworkChart"
 import { ParliWhoDebatedWhom } from "./network/ParliWhoDebatedWhom"
 import { LeaderboardChampionBanner } from "./LeaderboardChampionBanner"
 import { RankingsTable } from "./RankingsTable"
+import { TeamHoverProvider } from "./team-label/TeamLabel"
 import { legendaryCount } from "./rowTier"
 import { RankingsFieldSummary } from "./RankingsFieldSummary"
 import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
@@ -356,11 +357,15 @@ export function LeaderboardPanel({
         : undefined,
     [dataset, teamBaseline],
   )
-  const visibleEntries = sortEntries(
-    filterEntries(dataset?.entries ?? [], query),
-    sort,
-    (e) => entryBids?.get(rankedTeamKey(e))?.bids ?? 0,
-    (e) => entryRankChanges?.get(teamRankChangeKey(e)) ?? null,
+  const visibleEntries = useMemo(
+    () =>
+      sortEntries(
+        filterEntries(dataset?.entries ?? [], query),
+        sort,
+        (e) => entryBids?.get(rankedTeamKey(e))?.bids ?? 0,
+        (e) => entryRankChanges?.get(teamRankChangeKey(e)) ?? null,
+      ),
+    [dataset, query, sort, entryBids, entryRankChanges],
   )
   const schoolRows = useMemo(
     () => (isSchools ? (schoolData.snapshot?.scopes[division] ?? []) : []),
@@ -392,10 +397,14 @@ export function LeaderboardPanel({
       schoolRanksByName(isSchools || !dataset ? [] : schoolRankingsFor({ [division]: dataset }, division)),
     [isSchools, dataset, division],
   )
-  const visibleSchools = sortSchools(
-    filterSchools(schoolRows, query),
-    schoolSort,
-    (r) => schoolRankChanges?.get(schoolRankChangeKey(r)) ?? null,
+  const visibleSchools = useMemo(
+    () =>
+      sortSchools(
+        filterSchools(schoolRows, query),
+        schoolSort,
+        (r) => schoolRankChanges?.get(schoolRankChangeKey(r)) ?? null,
+      ),
+    [schoolRows, query, schoolSort, schoolRankChanges],
   )
   // Legendary cutoffs come from the whole list, so searching never changes them.
   const entryLegendary = legendaryCount((dataset?.entries ?? []).map((e) => e.adjustedRating))
@@ -537,7 +546,9 @@ return (
                       />
                     </div>
                     {visibleSchools.length > 0 ? (
-                      <SchoolRankingsTable rows={visibleSchools} legendary={schoolLegendary} format={DIVISION_SHORT_LABELS[division]} sort={schoolSort} onToggleSort={toggleSchoolSort} ndt={schoolData.snapshot?.ndt} rankChanges={schoolRankChanges} rankChangeTooltip={rankChangeTooltip} showNdt={division === "NDT"} />
+                      <TeamHoverProvider>
+                        <SchoolRankingsTable rows={visibleSchools} legendary={schoolLegendary} format={DIVISION_SHORT_LABELS[division]} sort={schoolSort} onToggleSort={toggleSchoolSort} ndt={schoolData.snapshot?.ndt} rankChanges={schoolRankChanges} rankChangeTooltip={rankChangeTooltip} showNdt={division === "NDT"} />
+                      </TeamHoverProvider>
                     ) : (
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         {query ? `No schools match "${query}".` : "No school rankings are published yet."}
@@ -637,7 +648,9 @@ return (
                   />
                 </div>
                 {visibleEntries.length > 0 ? (
-                  <RankingsTable entries={visibleEntries} legendary={entryLegendary} schoolRanks={divisionSchoolRanks} division={division} sort={sort} onToggleSort={toggleSort} bids={entryBids} rankChanges={entryRankChanges} rankChangeTooltip={rankChangeTooltip} />
+                  <TeamHoverProvider>
+                    <RankingsTable entries={visibleEntries} legendary={entryLegendary} schoolRanks={divisionSchoolRanks} division={division} sort={sort} onToggleSort={toggleSort} bids={entryBids} rankChanges={entryRankChanges} rankChangeTooltip={rankChangeTooltip} />
+                  </TeamHoverProvider>
                 ) : (
                   <p className="py-8 text-center text-sm text-muted-foreground">
                     No entries match "{query}".

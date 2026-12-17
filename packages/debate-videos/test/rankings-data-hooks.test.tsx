@@ -33,7 +33,11 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  const { clearLeaderboardDatasetMemory } = await import(
+    "@debate-ai/rankings/src/leaderboard/hooks/useLeaderboardData"
+  );
+  clearLeaderboardDatasetMemory();
   m.loadRankingDataset.mockReset();
   m.grab.mockReset();
 });

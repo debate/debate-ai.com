@@ -416,11 +416,15 @@ function debaterId(name: string): string {
  * get none; the balance check (`isBalanced`) skips what it cannot see.
  */
 export function addPartnerRatings(rows: readonly RankingEntry[]): RankingEntry[] {
+  // Push into arrays in place — spreading a new copy per debater was O(n²) on large seasons.
   const byDebater = new Map<string, { entry: RankingEntry; rating: number }[]>();
   for (const entry of rows) {
     for (const debater of entry.debaters ?? []) {
       const id = debaterId(debater);
-      if (id) byDebater.set(id, [...(byDebater.get(id) ?? []), { entry, rating: entry.rating }]);
+      if (!id) continue;
+      const list = byDebater.get(id);
+      if (list) list.push({ entry, rating: entry.rating });
+      else byDebater.set(id, [{ entry, rating: entry.rating }]);
     }
   }
   return rows.map((entry) => {
@@ -510,27 +514,21 @@ export function getDebateDataCached(format: DebateFormat, season: string): Promi
   return pending;
 }
 
-/** Drops cached Extinction.GG responses (for tests). */
+/**
+ * Processed {@link RankingDataset} results for this visit, keyed by
+ * `id|seasonYear`. Parsing the ratings JSON and running partner / side-rate
+ * merges once per scope keeps `/rank` from recomputing on every tab switch.
+ */
+const datasets = new Map<string, Promise<RankingDataset>>();
+
+/** Drops cached Extinction.GG responses and processed datasets (for tests). */
 export function clearExtinctionCache(): void {
   fetches.clear();
+  datasets.clear();
 }
 
-/**
- * Loads a rankings dataset on the site's scale. This is the official loader.
- *
- * - `hspf`, `hsld`, `hscx`, `cpd` come from Extinction.GG for any season from
- *   2015-16 to now. The current season (the default) also gets the aff/neg
- *   win rates, round counts and field-wide side bias from the bundled CSVs;
- *   if Extinction.GG cannot be reached, the current season falls back to the
- *   CSVs alone so the site keeps working. Past seasons merge Aff/Neg/Elim
- *   rates for the top 100 from `data/season-side-win-rates/` when present.
- * - `hsld_sepoct` (a topic slice Extinction.GG does not publish) and any
- *   other dataset come from the bundled CSVs, current season only.
- *
- * @param id - Dataset id.
- * @param seasonYear - Season year (the year it ends in); defaults to the current season.
- */
-export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: number): Promise<RankingDataset> {
+/** Builds one season's dataset without consulting the processed-result cache. */
+async function loadRankingDatasetUncached(id: RankingDatasetId, seasonYear?: number): Promise<RankingDataset> {
   const info = getRankingDatasetInfo(id);
   if (!info) throw new Error(`Unknown rankings dataset: ${id}`);
   const current = currentRankingSeasonYear();
@@ -572,4 +570,34 @@ export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: numb
     entries: rankBySiteRating(withSides.map(offsetEntryRatings)),
     field: csv?.field ?? null,
   };
+}
+
+/**
+ * Loads a rankings dataset on the site's scale. This is the official loader.
+ *
+ * Results are shared for the rest of the visit (keyed by dataset id and season)
+ * so the rankings UI and school-snapshot builder never re-parse the same JSON.
+ *
+ * - `hspf`, `hsld`, `hscx`, `cpd` come from Extinction.GG for any season from
+ *   2015-16 to now. The current season (the default) also gets the aff/neg
+ *   win rates, round counts and field-wide side bias from the bundled CSVs;
+ *   if Extinction.GG cannot be reached, the current season falls back to the
+ *   CSVs alone so the site keeps working. Past seasons merge Aff/Neg/Elim
+ *   rates for the top 100 from `data/season-side-win-rates/` when present.
+ * - `hsld_sepoct` (a topic slice Extinction.GG does not publish) and any
+ *   other dataset come from the bundled CSVs, current season only.
+ *
+ * @param id - Dataset id.
+ * @param seasonYear - Season year (the year it ends in); defaults to the current season.
+ */
+export async function loadRankingDataset(id: RankingDatasetId, seasonYear?: number): Promise<RankingDataset> {
+  const year = seasonYear ?? currentRankingSeasonYear();
+  const key = `${id}|${year}`;
+  let pending = datasets.get(key);
+  if (!pending) {
+    pending = loadRankingDatasetUncached(id, seasonYear);
+    datasets.set(key, pending);
+    pending.catch(() => datasets.delete(key));
+  }
+  return pending;
 }

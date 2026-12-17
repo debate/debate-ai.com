@@ -32,6 +32,7 @@ export {
   TEAM_SIDE_SURFACE_CLASS,
   TeamCodeLabel,
   TeamHoverCard,
+  TeamHoverProvider,
   TeamRankBadge,
   rankBadgeScale,
   teamRankStats,

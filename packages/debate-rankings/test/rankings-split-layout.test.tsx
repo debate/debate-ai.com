@@ -39,6 +39,7 @@ vi.mock("../src/leaderboard/network/loadHeadToHeadRounds", () => ({ loadHeadToHe
 vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
 
 const { LeaderboardPanel } = await import("../src/leaderboard/RankingsLeaderboardPanel");
+const { clearLeaderboardDatasetMemory } = await import("../src/leaderboard/hooks/useLeaderboardData");
 const { clearSchoolRankingsMemory } = await import("../src/leaderboard/hooks/useSchoolRankingsSnapshot");
 const { currentSeasonYear } = await import("../src/leaderboard/leaderboardUtils");
 const { entryKey } = await import("../src/leaderboard/network/headToHeadNetwork");
@@ -92,6 +93,7 @@ function rounds(entries: RankingEntry[]) {
 let view: Mounted | undefined;
 
 beforeEach(() => {
+  clearLeaderboardDatasetMemory();
   clearSchoolRankingsMemory();
   m.search = "";
   m.pathname = "/rank";
