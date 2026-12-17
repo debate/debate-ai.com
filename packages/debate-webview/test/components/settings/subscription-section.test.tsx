@@ -42,6 +42,7 @@ describe("SubscriptionSection", () => {
     expect(text).toContain("Team roster of up to 10 students")
     expect(text).toContain("Team management for students and permissions")
     expect(text).toContain("More practice drills — up to 200 assigned to your students")
+    expect(text).not.toMatch(/tokens per AI response/i)
     expect(text).toContain("Today's AI requests")
     expect(text).toContain("midnight UTC")
   })

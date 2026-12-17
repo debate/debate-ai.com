@@ -102,10 +102,9 @@ describe("limitsFor and DAILY_LIMIT_KEY", () => {
 });
 
 describe("describeLimits", () => {
-  it("lists the five usage lines, with thousands separators, and no team lines for free", () => {
+  it("lists the four usage lines, with thousands separators, and no team lines for free", () => {
     expect(describeLimits(limitsFor("pro-vip"))).toEqual([
       "200 AI requests / day",
-      "Up to 8,192 tokens per AI response",
       "300 card AI analyses / day",
       "1,000 card searches / day",
       "200 results per card search",
@@ -115,7 +114,6 @@ describe("describeLimits", () => {
   it("says Unlimited for a null daily limit and appends the team lines for a coach tier", () => {
     expect(describeLimits(limitsFor("research-team"))).toEqual([
       "1,000 AI requests / day",
-      "Up to 16,384 tokens per AI response",
       "1,500 card AI analyses / day",
       "Unlimited card searches",
       "200 results per card search",
