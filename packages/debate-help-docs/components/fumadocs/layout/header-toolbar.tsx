@@ -18,9 +18,11 @@
  * `#nd-subnav` as one sticky topbar spanning the article + TOC columns, with
  * Search + page tools (Appearance after Info) in a single horizontal row.
  * The toolbar uses `flex-nowrap` (plus shrink / overflow-x scroll) so browser
- * zoom never wraps Navigation / Ask AI / Marks / Voice / References / Info
- * onto a second row. Open tool panels retarget that header into the right
- * column under the row.
+ * zoom never wraps or stacks Navigation / Ask AI / Marks / Voice / References /
+ * Info / Appearance. CSS also collapses fumadocs' empty trailing `flex-1`
+ * chrome and flattens `#docs-header-toolbar` with `display: contents` at every
+ * width so the row is not halved under zoom. Open tool panels retarget that
+ * header into the right column under the row.
  *
  * Each button sits in a `ToolbarItem`: a shadcn tooltip that names the button
  * and, when the button has a native `title`, shows that text instead (the
@@ -74,7 +76,7 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
         ref={toolbarIconAnimationRef}
         role="toolbar"
         aria-label="Page tools"
-        className="docs-header-toolbar flex min-w-0 flex-nowrap items-center gap-1.5"
+        className="docs-header-toolbar flex min-w-0 flex-row flex-nowrap items-center gap-1.5 overflow-x-auto"
       >
         {showSearch && (
           <ToolbarItem label="Search" tip={shortcut ? `Search the docs (${shortcut})` : 'Search the docs'}>
@@ -89,7 +91,8 @@ export function SearchWithToolbarSlot({ hideIfDisabled }: ComponentProps<typeof 
             </button>
           </ToolbarItem>
         )}
-        <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-nowrap items-center gap-1.5 max-lg:hidden" />
+        {/* `display: contents` in docs.css flattens this host into the row above. */}
+        <div id={HEADER_TOOLBAR_ID} className="flex min-w-0 flex-row flex-nowrap items-center gap-1.5 max-lg:hidden" />
       </div>
       {/* lg+: page tools portal here; below lg the inline HeaderToolbar owns the host. */}
       <DocsToolsSidebarHost className="max-lg:hidden" />
@@ -114,29 +117,31 @@ export function ThemesToolbarButton() {
 /**
  * The layout's `searchTrigger.full` slot where there is no page toolbar (the
  * welcome page, the developer docs): fumadocs' own search box followed by the
- * Appearance button.
+ * Appearance button. Wrapped in one nowrap row so browser zoom cannot stack
+ * Search above Appearance as fragment siblings of `[data-header-body]`.
  */
 export function SearchWithThemesSlot(props: FullSearchTriggerProps) {
   return (
-    <>
+    <div className="docs-header-sm-tools my-auto min-w-0 flex-1 max-md:hidden">
       <FullSearchTrigger {...props} />
-      <div className="docs-header-toolbar my-auto flex shrink-0 items-center max-md:hidden">
+      <div className="docs-header-toolbar flex shrink-0 flex-row flex-nowrap items-center">
         <ThemesToolbarButton />
       </div>
-    </>
+    </div>
   );
 }
 
 /**
  * The layout's `searchTrigger.sm` slot, the narrow header's icons: the Appearance
- * menu beside the search icon, in the same group as the sidebar button.
+ * menu beside the search icon, in the same group as the sidebar button. One
+ * nowrap flex row — a fragment would let a column parent stack the icons.
  */
 export function SearchWithThemesIcon(props: SearchTriggerProps) {
   return (
-    <>
+    <div className="docs-header-sm-tools">
       <ThemesMenu variant="icon" />
       <SearchTrigger {...props} />
-    </>
+    </div>
   );
 }
 

@@ -127,19 +127,86 @@
 }
 
 /*
- * MDX page tools (`#nd-subnav` + `.docs-header-toolbar`): on wide viewports
- * with an "On this page" column, keep Search + page tools (Appearance after
- * Info) in ONE horizontal sticky topbar spanning the article + TOC columns.
- * A 5×2 TOC-rail grid used to wrap Info / Appearance onto a second row and
- * truncate labels — that is the wrap this block avoids. The toolbar itself
- * also defaults to nowrap (see `.docs-header-toolbar` below) so browser zoom
- * that drops the viewport under `xl` cannot reintroduce a second row.
- * Overflow stays visible so Navigation / Ask AI / Info / Appearance menus can
- * open past the box. When a tools sidepane opens (Marks / Ask AI / …), the
- * same header moves into the right column and fills it under the button row.
- * Below `xl` the default notebook header spanning + inline mobile toolbar are
- * kept — still a single horizontal row (scroll / shrink, never wrap).
+ * MDX page tools (`#nd-subnav` + `.docs-header-toolbar`): Search + page tools
+ * (Appearance after Info) must stay ONE horizontal sticky topbar — including
+ * under browser zoom that shrinks CSS pixels under `xl` / `lg` / `md`.
+ *
+ * Fumadocs' notebook header puts an empty trailing `flex-1` chrome sibling
+ * (nav links + theme switch — both unused here) next to the search slot.
+ * That sibling still grows and halves the tools row, so labels collide and
+ * the icon+label chips look like a squashed vertical stack over the article.
+ * Collapse that trailing chrome and always flatten `#docs-header-toolbar`
+ * into the outer toolbar row (see rules below the xl block too).
+ *
+ * On wide viewports with an "On this page" column, the sticky topbar spans
+ * the article + TOC columns. A 5×2 TOC-rail grid used to wrap Info /
+ * Appearance onto a second row — that is the wrap the xl block avoids.
+ * Overflow stays visible on the closed topbar so Navigation / Ask AI / Info /
+ * Appearance menus can open past the box. When a tools sidepane opens
+ * (Marks / Ask AI / …), the same header moves into the right column and fills
+ * it under the button row.
  */
+
+/*
+ * Icon-over-label chips need more than fumadocs' default h-14; keep the
+ * layout's header offset in sync so the article does not slide under the row.
+ */
+#nd-notebook-layout:has(> #nd-subnav) {
+  --fd-header-height: 4.75rem;
+}
+
+/* Always one horizontal Search + tools row, at every CSS viewport width. */
+#nd-subnav [data-header-body] {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 4.75rem;
+  height: auto;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/*
+ * Trailing fumadocs chrome (links / theme) is unused — themeSwitch is off and
+ * there are no header links — but still `flex-1`, which starves the tools row
+ * under zoom. Stop it from growing.
+ */
+#nd-subnav [data-header-body] > .flex-1:last-child {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: max-content;
+}
+
+#nd-subnav [data-header-body] > .docs-page-tools-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+
+#nd-subnav [data-header-body] > .docs-page-tools-stack > .docs-header-toolbar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* Flatten portal host so Search and page tools share one flex row. */
+#nd-subnav #docs-header-toolbar,
+#nd-subnav #docs-header-toolbar > .docs-header-toolbar {
+  display: contents;
+}
+
 @media (min-width: 80rem) {
   #nd-notebook-layout:has(> #nd-toc),
   #nd-notebook-layout:has(> #nd-toc-placeholder) {
@@ -188,17 +255,20 @@
   }
 
   /*
-   * Drop empty flex grow slots from the notebook header chrome so the tools
-   * pack left in the spanning topbar. Leave the tools root alone.
+   * Drop empty / unused flex grow slots from the notebook header chrome so
+   * the tools pack left in the spanning topbar. Leave the tools root alone.
+   * `:last-child` covers the trailing links/theme chrome (not `:empty` —
+   * it still has hidden children).
    */
   #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:empty,
-  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .flex-1:empty {
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .flex-1:empty,
+  #nd-notebook-layout:has(> #nd-toc) > #nd-subnav [data-header-body] > .flex-1:last-child,
+  #nd-notebook-layout:has(> #nd-toc-placeholder) > #nd-subnav [data-header-body] > .flex-1:last-child {
     flex: 0 0 auto;
-    width: 0;
+    width: auto;
+    max-width: max-content;
     min-width: 0;
     margin: 0;
-    padding: 0;
-    overflow: hidden;
   }
 
   /*
@@ -935,17 +1005,29 @@ html[data-references-resizing] * {
 /*
  * Always one horizontal row — including when browser zoom shrinks the CSS
  * viewport under the xl media query that parks the sticky topbar. Prefer
- * flex-shrink on chips; the open sidepane rail may overflow-x scroll. Keep
- * overflow visible here so absolute Navigation / Ask AI / Info menus still
- * paint past the box.
+ * flex-shrink on chips; scroll horizontally before wrapping. Keep y-overflow
+ * visible so absolute Navigation / Ask AI / Info menus still paint past the
+ * box (x may scroll when the row is tighter than the chips).
  */
 .docs-header-toolbar {
+  display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
   align-content: center;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
-  overflow: visible;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* Narrow header Search + Appearance icons: never stack beside the rail. */
+.docs-header-sm-tools {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  flex: 0 0 auto;
 }
 
 /*
