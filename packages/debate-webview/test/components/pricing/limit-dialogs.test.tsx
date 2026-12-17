@@ -245,13 +245,13 @@ describe("SubscriptionDialog", () => {
     expect(document.querySelector("[role=dialog]")).toBeNull();
   });
 
-  it("reminds invitees about the welcome bonus when upgrading later", async () => {
+  it("reminds invitees about the welcome bonus on the subscription dialog", async () => {
     saveReferralInviteAwareness("give10me");
     subscriptionRoute(info());
     mount(<SubscriptionDialog />);
     await fire(bus.state.subscription);
     expect(bodyText()).toContain("Your invite is saved");
     expect(bodyText()).toContain("GIVE10ME");
-    expect(bodyText()).toContain("$50 welcome bonus");
+    expect(bodyText()).toContain("$5 welcome bonus");
   });
 });

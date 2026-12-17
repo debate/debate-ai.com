@@ -4067,14 +4067,14 @@ export const walletTransactions = sqliteTable(
 
 export type WalletTransactionRow = typeof walletTransactions.$inferSelect;
 
-// ── Referral credits (Give $50, Get $50) ───────────────────────────────────
+// ── Referral credits (Give $5, Get $5) ─────────────────────────────────────
 // A shareable code per account, and one referral row per friend who signed up
-// with that code. Wallet credits are awarded once the friend's Stripe
-// subscription is past trial and charged (`active` — never while `trialing`;
-// `lib/referrals/queries.ts`, hooked from the Stripe webhook): $50 to the
-// referrer and a $50 welcome bonus to the friend. Caps: 5 successful rewards
-// per referrer, and $300 of referral credits distributed globally per UTC
-// month. Ledger kinds on `wallet_transactions` are `referral_reward` and
+// with that code. Wallet credits are awarded when the friend claims the code
+// at signup (`lib/referrals/queries.ts`): $5 to the referrer and a $5 welcome
+// bonus to the friend. Caps: 10 successful rewards per referrer, and $150 of
+// referral credits distributed globally per UTC month. The Stripe webhook
+// still redeems legacy pending rows once the friend is past trial (`active`).
+// Ledger kinds on `wallet_transactions` are `referral_reward` and
 // `referral_welcome`.
 
 export const referralCodes = sqliteTable(
@@ -4108,7 +4108,7 @@ export const referrals = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     code: text("code").notNull(),
-    /** `pending` until the friend's first Pro charge past trial; then `rewarded`. */
+    /** `pending` until signup credits apply (or a legacy pending row pays out); then `rewarded`. */
     status: text("status").notNull().default("pending"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()

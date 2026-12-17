@@ -29,10 +29,11 @@ import { redeemReferralOnSubscribe, REFERRAL_REWARD_STATUSES } from "@/lib/refer
  * out, tagged with the buyer's `client_reference_id`); a paid one credits the
  * buyer's wallet once per session.
  *
- * When a referred friend's subscription is past trial and charged (`active` —
- * never while `trialing`), the referral program credits both wallets once —
- * $50 to the referrer and a $50 welcome bonus to the friend
- * (`lib/referrals/queries.ts`), subject to the per-referrer and monthly caps.
+ * New referrals credit on signup claim. This webhook still attempts redeem for
+ * legacy pending rows once a referred friend's subscription is past trial and
+ * charged (`active` — never while `trialing`): $5 to the referrer and a $5
+ * welcome bonus (`lib/referrals/queries.ts`), subject to the per-referrer and
+ * monthly caps.
  *
  * Responds 400 to an unverifiable request (Stripe will not retry those), 500
  * when the write fails (Stripe retries), and 200 otherwise — including for
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
     const db = await getDBFromContext()
     const userId = await saveSubscriptionUpdate(db, merged)
     let referralRewarded = false
-    // Only past-trial charged subscriptions (`active`) unlock referral credits.
+    // Legacy pending referrals still settle once the friend is past trial (`active`).
     if (userId && merged.status && REFERRAL_REWARD_STATUSES.has(merged.status)) {
       try {
         referralRewarded = await redeemReferralOnSubscribe(db, userId)

@@ -209,12 +209,12 @@ describe("NavUser — signed-in menu", () => {
     expect(settings.getAttribute("href")).toBe("/settings?category=research-account");
   });
 
-  it("labels the referral entry Referral Earn $50 and opens the referral dialog", async () => {
+  it("labels the referral entry Referral Earn $5 and opens the referral dialog", async () => {
     mount(<NavUser />);
     await openMenu();
-    expect(item("Referral Earn $50")).toBeTruthy();
+    expect(item("Referral Earn $5")).toBeTruthy();
     expect(item(/Refer friends/)).toBeUndefined();
-    selectItem("Referral Earn $50");
+    selectItem("Referral Earn $5");
     expect(mocks.openReferralDialog).toHaveBeenCalledTimes(1);
   });
 
