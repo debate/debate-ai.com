@@ -23,10 +23,10 @@ describe("@debate-ai/* workspace imports", () => {
 
   it("resolves the docs toolbar's flow chart entry through @debate-ai/videos", () => {
     const videos = JSON.parse(
-      readFileSync(path.join(repoRoot, "packages/debate-videos/package.json"), "utf8"),
+      readFileSync(path.join(repoRoot, "packages/videos/debate-videos/package.json"), "utf8"),
     );
     const help = JSON.parse(
-      readFileSync(path.join(repoRoot, "packages/debate-help-docs/package.json"), "utf8"),
+      readFileSync(path.join(repoRoot, "packages/platform/debate-help-docs/package.json"), "utf8"),
     );
     expect(help.dependencies["@debate-ai/videos"]).toBe("workspace:*");
     expect(exportCandidates(videos.exports, "./page-flow-chart")).toContain("./src/page-flow-chart.ts");
@@ -51,10 +51,11 @@ describe("workspace import checker", () => {
   const fixture = (consumerDeps: Record<string, string>, producerExports: Record<string, unknown>) => {
     tmp = mkdtempSync(path.join(tmpdir(), "workspace-imports-"));
     created.push(tmp);
-    manifest("packages/lib/package.json", { name: "@debate-ai/lib", exports: producerExports });
-    writeFile("packages/lib/src/present.ts", "export {};");
-    manifest("packages/app/package.json", { name: "@debate-ai/app", dependencies: consumerDeps });
-    writeFile("packages/app/src/page.tsx", `import { x } from "@debate-ai/lib/present";\nimport("@debate-ai/lib/missing");\n`);
+    // Mirror the repo's packages/<domain>/<pkg> layout.
+    manifest("packages/test/lib/package.json", { name: "@debate-ai/lib", exports: producerExports });
+    writeFile("packages/test/lib/src/present.ts", "export {};");
+    manifest("packages/test/app/package.json", { name: "@debate-ai/app", dependencies: consumerDeps });
+    writeFile("packages/test/app/src/page.tsx", `import { x } from "@debate-ai/lib/present";\nimport("@debate-ai/lib/missing");\n`);
     return tmp;
   };
 
@@ -76,8 +77,8 @@ describe("workspace import checker", () => {
 
   it("flags a workspace:* dependency with no node_modules link", () => {
     const root = fixture({ "@debate-ai/lib": "workspace:*" }, { "./*": "./src/*" });
-    expect(findMissingWorkspaceLinks(root)).toEqual([{ workspace: "packages/app", dependency: "@debate-ai/lib" }]);
-    mkdirSync(path.join(root, "packages/app/node_modules/@debate-ai/lib"), { recursive: true });
+    expect(findMissingWorkspaceLinks(root)).toEqual([{ workspace: "packages/test/app", dependency: "@debate-ai/lib" }]);
+    mkdirSync(path.join(root, "packages/test/app/node_modules/@debate-ai/lib"), { recursive: true });
     expect(findMissingWorkspaceLinks(root)).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 /**
  * @fileoverview YouTube view statistics for the video library, computed in SQL.
  *
- * `/api/youtube-stats` used to serve `packages/debate-videos-admin/data/
+ * `/api/youtube-stats` used to serve `packages/videos/debate-videos-admin/data/
  * youtube-stats.json`, a snapshot the `youtube-stats` CLI rebuilt from the JSON
  * video assets and that went stale the moment the weekly view-count resync ran.
  * The same totals now come straight from the `videos` table with `GROUP BY`

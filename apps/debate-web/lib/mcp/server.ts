@@ -3,7 +3,7 @@
  *
  * Every tool is one `/api` operation from `debate-openapi.yml`, listed in
  * `@debate-ai/api-client/mcp-tools.json`, which api2ai generates from the spec
- * (packages/debate-api-client/scripts/mcp-tools.ts). A `tools/call` becomes a
+ * (packages/platform/debate-api-client/scripts/mcp-tools.ts). A `tools/call` becomes a
  * request to that operation's route, dispatched in-process by the Worker
  * (worker/index.ts) rather than over the network, and the route's response
  * body is the tool's result.

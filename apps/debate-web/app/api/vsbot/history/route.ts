@@ -20,7 +20,7 @@ import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
  * them. Goes through `createPracticeVsAiBackend`'s `listDebates` (with
  * `model: null`, since listing never calls the model) rather than the store
  * directly, so the same handler is covered by
- * `packages/debate-round-practice-ai/test/handlers.test.ts` against the
+ * `packages/practice/debate-round-practice-ai/test/handlers.test.ts` against the
  * in-memory store.
  */
 export async function GET(request: Request) {

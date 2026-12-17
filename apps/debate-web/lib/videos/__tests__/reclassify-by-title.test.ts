@@ -18,7 +18,7 @@ import { reclassifyVideosByTitle } from "../reclassify-by-title";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
-const MIGRATION_PATH = join(REPO_ROOT, "packages/debate-videos-admin/migrations/0003_dartmouth_rr_college.sql");
+const MIGRATION_PATH = join(REPO_ROOT, "packages/videos/debate-videos-admin/migrations/0003_dartmouth_rr_college.sql");
 const hasMigration = existsSync(MIGRATION_PATH);
 const MIGRATION = hasMigration ? readFileSync(MIGRATION_PATH, "utf8") : "";
 

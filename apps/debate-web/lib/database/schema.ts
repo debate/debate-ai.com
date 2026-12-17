@@ -409,7 +409,7 @@ export const topicStarterChanges = sqliteTable(
 export type TopicStarterChangeRecord = typeof topicStarterChanges.$inferSelect;
 
 // Shared, AI-Generated Debate Flow — server-backed live sync transport for
-// `debate-round`'s `FlowEdit` records (see packages/debate-round/src/flow/shared-flow-sync.ts
+// `debate-round`'s `FlowEdit` records (see packages/round/debate-round/src/flow/shared-flow-sync.ts
 // and TODO.md idea #16, follow-up (a)). `boxPath` is a JSON-encoded number
 // array (drizzle's sqlite core has no native array column type). Rows are
 // upserted by their caller-assigned `id` so re-pushing the same edit is a
@@ -436,7 +436,7 @@ export type FlowSyncEditRow = typeof flowSyncEdits.$inferSelect;
 
 // Shared, AI-Generated Debate Flow — server-backed "who's editing now"
 // presence for `debate-round`'s `FlowEdit` collaborators (see
-// packages/debate-round/src/flow/flow-presence.ts and TODO.md idea #16's
+// packages/round/debate-round/src/flow/flow-presence.ts and TODO.md idea #16's
 // "Live 'who's editing now' presence indicators alongside the existing
 // merge preview" follow-up). One row per (flowId, authorId) pair, upserted
 // on every heartbeat so a collaborator re-heartbeating updates their
@@ -464,7 +464,7 @@ export type FlowPresenceHeartbeatRow = typeof flowPresenceHeartbeats.$inferSelec
 // idea #17 ("User Settings — account-linked debate preferences"), first
 // slice. One row per user, mirroring `debate-round`'s local-only `Settings`
 // singleton
-// (`packages/debate-round/src/state/settings.ts`) so a signed-in user's
+// (`packages/round/debate-round/src/state/settings.ts`) so a signed-in user's
 // `debateStyle`/`fontSize` choices follow them across devices instead of
 // staying stuck in one browser's localStorage. `debateStyle`/`fontSize`
 // are nullable — a null column means "use the client default", the same
@@ -498,7 +498,7 @@ export type FlowPresenceHeartbeatRow = typeof flowPresenceHeartbeats.$inferSelec
 // the same lost-update fix `favoriteTools`' add/remove ops already use,
 // rather than a client-computed whole-list replace.
 // The QwkSearch account a user linked through "Sign in with QwkSearch"
-// (packages/debate-qwksearch/src/lib/connect.ts): JSON-serialized `QwkSearchConnection` — API key,
+// (packages/research/debate-qwksearch/src/lib/connect.ts): JSON-serialized `QwkSearchConnection` — API key,
 // profile and plan. The embedded research workspace sends the key with every
 // qwksearch.com API call so chats run as that account. A table of its own
 // rather than a `user_settings` column: Drizzle names every column in an
@@ -529,7 +529,7 @@ export const userSettings = sqliteTable("user_settings", {
   // current values, for every category /settings hosts — that page is the
   // editor's settings surface (see lib/editor-preferences.ts's
   // EDITOR_PREFERENCE_KEYS, which is both the allow-list and the read-back
-  // filter, and packages/debate-editor/src/editor/settings.ts) so a
+  // filter, and packages/research/debate-editor/src/editor/settings.ts) so a
   // signed-in user's choices follow them across devices instead of staying
   // in that browser's localStorage. Credentials are never among them: an API
   // key or relay token stays in the browser that holds it. Null/absent means
@@ -537,24 +537,24 @@ export const userSettings = sqliteTable("user_settings", {
   // here.
   editorPreferences: text("editor_preferences"),
   // JSON-serialized subset of the ebb flow editor's display and keymap
-  // settings (see packages/debate-flow/src/lib/config/accountSettings.ts,
+  // settings (see packages/round/debate-flow/src/lib/config/accountSettings.ts,
   // which is both the validator and the read-back filter). Device-specific
   // values (flowsDir, collab identity, contacts, panel layout) never sync.
   // Null/absent means "use the client default", like every other nullable
   // column here.
   flowEditorSettings: text("flow_editor_settings"),
   // Flow auto-save mode: "off" | "saved" | "all" (see
-  // packages/debate-round/src/state/flowAutoSaveSettings.ts). Null means the
+  // packages/round/debate-round/src/state/flowAutoSaveSettings.ts). Null means the
   // client default ("saved").
   flowAutoSave: text("flow_auto_save"),
   // App-wide font family choice (a `FONT_OPTIONS` value, see
-  // packages/debate-round/src/state/fontSettings.ts). Null means none chosen on
+  // packages/round/debate-round/src/state/fontSettings.ts). Null means none chosen on
   // any device yet, so each device keeps its own local font.
   fontFamily: text("font_family"),
   // JSON-serialized arrays of News Stream item ids the signed-in user has
   // read/liked (see packages/debate-card-search/src/lib/news-stream-sync.ts
   // and TODO.md's Product Feature Idea "Community-Rated Summaries" /
-  // packages/debate-help-docs/content/docs/internals/news-stream.mdx's "Read/like state is per-browser" Known
+  // packages/platform/debate-help-docs/content/docs/internals/news-stream.mdx's "Read/like state is per-browser" Known
   // gap). Null/absent means "nothing synced yet" — same semantics as every
   // other nullable column here; the client's own localStorage state is
   // still the source of truth for a signed-out browser and is merged
@@ -562,7 +562,7 @@ export const userSettings = sqliteTable("user_settings", {
   newsRead: text("news_read"),
   newsLiked: text("news_liked"),
   // JSON-serialized array of `{ name, wordLimit }` custom word-limit
-  // presets (see packages/debate-round/src/state/wordLimitPresets.ts and
+  // presets (see packages/round/debate-round/src/state/wordLimitPresets.ts and
   // TODO.md idea #2's "a per-style word-limit preset manager (add/edit/
   // remove custom limits instead of only the built-in registry)"
   // follow-up), checked ahead of @debate-ai/timer's hardcoded `wordCountStyles`
@@ -570,7 +570,7 @@ export const userSettings = sqliteTable("user_settings", {
   // presets saved yet", same semantics as every other nullable column here.
   wordLimitPresets: text("word_limit_presets"),
   // JSON-serialized array of `{ name, filter }` named Outline filter
-  // presets (see packages/debate-round/src/state/outlineFilterPresets.ts
+  // presets (see packages/round/debate-round/src/state/outlineFilterPresets.ts
   // and TODO.md idea #10's "Save and reuse named filter presets instead of
   // re-picking filters each visit" follow-up). Null/absent means "no
   // presets saved yet", same semantics as every other nullable column here.
@@ -592,7 +592,7 @@ export const userSettings = sqliteTable("user_settings", {
   researchProgressGoal: text("research_progress_goal"),
   // JSON-serialized `{ lapseReminderEnabled, freezeDayKeys }` personal
   // quest-streak preferences (see
-  // packages/debate-contributor-progress/src/lib/quest-streak-sync.ts and
+  // packages/community/debate-contributor-progress/src/lib/quest-streak-sync.ts and
   // TODO.md's "🎮 Gamified Quests" bullet's "account-syncing reminder
   // opt-ins/streak freezes across devices" follow-up). `contributorId`
   // isn't stored here — this row already scopes it to one signed-in user.
@@ -600,10 +600,10 @@ export const userSettings = sqliteTable("user_settings", {
   // nullable column here.
   questStreakSync: text("quest_streak_sync"),
   // JSON-serialized `QualificationPointsTable` override (see
-  // packages/debate-rankings/src/state/qualificationPointsTable.ts and
-  // packages/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's "Standings data... is stored in
+  // packages/rankings/debate-rankings/src/state/qualificationPointsTable.ts and
+  // packages/platform/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's "Standings data... is stored in
   // localStorage only" Known gap) and `QualificationCutoffSettings` (see
-  // packages/debate-rankings/src/state/qualificationCutoff.ts, same gap) —
+  // packages/rankings/debate-rankings/src/state/qualificationCutoff.ts, same gap) —
   // the Standings tab's custom point weights and qualification cutoff, kept
   // as two nullable columns rather than folded into one blob since a team
   // can configure either independently. Null/absent means "no custom value
@@ -614,8 +614,8 @@ export const userSettings = sqliteTable("user_settings", {
   qualificationPointsTable: text("qualification_points_table"),
   qualificationCutoff: text("qualification_cutoff"),
   // JSON-serialized `BrainstormSessionTimerState` (see
-  // packages/debate-team-collaboration/src/lib/brainstorm-session-timer.ts
-  // and packages/debate-help-docs/content/docs/features/brainstorm-board.mdx's
+  // packages/community/debate-team-collaboration/src/lib/brainstorm-session-timer.ts
+  // and packages/platform/debate-help-docs/content/docs/features/brainstorm-board.mdx's
   // "The session timer is localStorage-only, not account-synced" Known gap).
   // A whole-value replace on every start/pause/reset/duration change, like
   // `researchProgressGoal` above, rather than op-based — a session timer has
@@ -624,8 +624,8 @@ export const userSettings = sqliteTable("user_settings", {
   // synced timer yet", same semantics as every other nullable column here.
   brainstormSessionTimer: text("brainstorm_session_timer"),
   // Practice vs AI's gamification score and JSON-serialized array of earned
-  // badge ids (see packages/debate-round-practice-ai/src/backend/gamification.ts
-  // and packages/debate-help-docs/content/docs/internals/practice-vs-ai.mdx).
+  // badge ids (see packages/practice/debate-round-practice-ai/src/backend/gamification.ts
+  // and packages/platform/debate-help-docs/content/docs/internals/practice-vs-ai.mdx).
   // Read/written by apps/debate-ai.com/lib/practice-vs-ai/store.ts's
   // `getGamificationProfile`/`applyGamificationAward`, not through the
   // generic `/api/settings` PUT — these are server-computed round results,
@@ -645,7 +645,7 @@ export const userSettings = sqliteTable("user_settings", {
   practiceVsAiCurrentStreak: integer("practice_vs_ai_current_streak"),
   // JSON-serialized `MyTeamProfile` (`{ school, email1, email2 }`) — the
   // Create Round dialog's "My Team" quick-fill profile (see
-  // packages/debate-round/src/state/myTeamProfile.ts and
+  // packages/round/debate-round/src/state/myTeamProfile.ts and
   // dialogs/CreateRoundDialog/TeamSection.tsx), previously localStorage-only
   // per that file's own header comment. A whole-value replace on every
   // profile save, like `researchProgressGoal` above, rather than op-based —
@@ -657,7 +657,7 @@ export const userSettings = sqliteTable("user_settings", {
   // JSON-serialized `MyRankedTeams` (`{ role, partner, teams: { <division>:
   // teamSlug } }`) — Settings → Debate Account → My team, the ranked team the viewer debates
   // on, coaches or assists per division, which the matchup simulator
-  // pre-fills (packages/debate-rankings/src/leaderboard/my-ranked-teams). Whole-value
+  // pre-fills (packages/rankings/debate-rankings/src/leaderboard/my-ranked-teams). Whole-value
   // replace, like `myTeamProfile` above.
   myRankedTeams: text("my_ranked_teams"),
   // When the first-sign-in welcome dialog (`@debate-ai/webview`'s
@@ -732,7 +732,7 @@ export const dataDeletionRequests = sqliteTable("data_deletion_requests", {
 // Account-linked flow cloud save — TODO.md idea #17 ("User Settings —
 // account-linked debate preferences"), follow-up (3): `debate-round`'s
 // `useFlowStore` keeps its `flows`/`rounds` in `localStorage` only (see
-// `packages/debate-round/src/state/store.ts`), so a signed-in user's flows
+// `packages/round/debate-round/src/state/store.ts`), so a signed-in user's flows
 // don't follow them to another device. This is the "flows" half of that
 // follow-up (rounds are not migrated by this slice — see TODO.md). One row
 // per saved flow per user, keyed by the local `Flow.id` (a
@@ -847,7 +847,7 @@ export const savedWordCountRounds = sqliteTable(
 
 export type SavedWordCountRoundRow = typeof savedWordCountRounds.$inferSelect;
 
-// Account-linked tournament-result sync — packages/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's
+// Account-linked tournament-result sync — packages/platform/debate-help-docs/content/docs/features/team-collaboration#team-rankings.mdx's
 // "Standings data (logged/imported tournament results, the custom points
 // table, and the qualification cutoff) is stored in localStorage only... it
 // doesn't yet follow a signed-in user across devices" Known gap. A team logs
@@ -925,7 +925,7 @@ export type SavedJudgeDecisionRow = typeof savedJudgeDecisions.$inferSelect;
 
 // Account-linked Speech Documents send-log sync — closes the standing "docs"
 // gap in the flow-tools-menu and user-settings feature docs: Debate Editor's
-// speech-send history (`packages/debate-editor/src/editor/
+// speech-send history (`packages/research/debate-editor/src/editor/
 // speech-send-log.ts`, rendered by `/speech-documents`) was IndexedDB-only,
 // unlike flows/rounds/word-count-rounds/judge-decisions above, which all
 // already follow a signed-in user across devices. Same one-row-per-entry,
@@ -958,7 +958,7 @@ export type SavedSpeechSendLogRow = typeof savedSpeechSendLog.$inferSelect;
 
 // Account-linked Quick Cards library sync — closes the same standing "docs"
 // gap as `savedSpeechSendLog` above: the Quick Cards reusable-snippet library
-// (`packages/debate-editor/src/editor/quick-cards-store.ts`, IndexedDB on
+// (`packages/research/debate-editor/src/editor/quick-cards-store.ts`, IndexedDB on
 // web) was device-local only, unlike Debate Editor's own documents
 // (`documents` above), which are already per-user D1 rows. Same
 // one-row-per-card, upsert-by-caller-id shape as `savedSpeechSendLog` — a
@@ -991,7 +991,7 @@ export type SavedQuickCardRow = typeof savedQuickCards.$inferSelect;
 
 // Account-linked Learn flashcard sync — the standing follow-up TODO.md has
 // flagged across several runs: Debate Editor's "Learn" spaced-repetition store
-// (`packages/debate-editor/src/editor/learn-store.ts`) was entirely
+// (`packages/research/debate-editor/src/editor/learn-store.ts`) was entirely
 // device-local. That store keeps 8 sub-collections (cards, schedules,
 // anchors, AI threads, notes, review log, decks, doc registry) merged in
 // one localStorage/IndexedDB blob, which doesn't fit this table's
@@ -1316,7 +1316,7 @@ export const savedStrategyRecommendations = sqliteTable(
 export type SavedStrategyRecommendationRow = typeof savedStrategyRecommendations.$inferSelect;
 
 // Debate round videos ingested from the subscribed YouTube channels (see
-// packages/debate-videos-admin/src/sync/youtube/channel-config.ts). Populated by the
+// packages/videos/debate-videos-admin/src/sync/youtube/channel-config.ts). Populated by the
 // admin resync action (lib/youtube/resync-rounds.ts) so the admin page can
 // page through them from SQL instead of re-hitting the YouTube API.
 export const youtubeRoundVideos = sqliteTable(
@@ -1398,7 +1398,7 @@ export type YoutubeSyncRun = typeof youtubeSyncRuns.$inferSelect;
 
 // The YouTube channels the weekly resync scans. Admin-managed in the
 // "YouTube channels" tab of /admin rather than living in
-// `packages/debate-videos-admin/src/sync/youtube/channel-config.ts`, so a channel can be
+// `packages/videos/debate-videos-admin/src/sync/youtube/channel-config.ts`, so a channel can be
 // added, renamed or paused without a code change and a deploy.
 //
 // `id` is the row's own key; `channelId` is YouTube's channel id and `name` is
@@ -1712,7 +1712,7 @@ export type VideoTranscriptRow = typeof videoTranscripts.$inferSelect;
 // are what the watch page's side tabs read. `body` is markdown whose `##`
 // headings name the speeches (`## 1AC — Aff, 0:00`), because a round's
 // transcript is only navigable if the speeches are; see
-// `packages/debate-videos/src/lib/video-documents.ts` for the parser the
+// `packages/videos/debate-videos/src/lib/video-documents.ts` for the parser the
 // panel and the admin word count share. Bodies run to tens of thousands of
 // words, so nothing here is loaded by the feed — only by the one page (or
 // one admin dialog) that is about this video.
@@ -1834,7 +1834,7 @@ export type VideoIssueInsert = typeof videoIssues.$inferInsert;
 
 // Full card text suggested by readers for a References entry whose quote is
 // missing or only ellipses (the red X / ellipsis icon on the journal
-// References pages, packages/debate-help-docs). Anyone may submit, signed in
+// References pages, packages/platform/debate-help-docs). Anyone may submit, signed in
 // or not, so the sender is known only by a salted hash of their address (for
 // rate limiting) and, when signed in, `user_id`. An entry is identified by its
 // docs page path and its `ref-…` anchor id. Reviewed in the admin panel's
@@ -1940,7 +1940,7 @@ export type SynergySlayerMdxRow = typeof synergySlayerMdx.$inferSelect;
 // "invite a registered user" flow (an invitee with a matching `user` row
 // gets one of these instead of an email, since they can already see it
 // in-app) and the dock Settings menu's "Notifications" entry/toast. Unlike
-// `packages/debate-round/src/state/prepNoteNotifications.ts`'s
+// `packages/round/debate-round/src/state/prepNoteNotifications.ts`'s
 // localStorage-only, free-form-recipient-id notifications, these are real
 // cross-account notifications — the recipient is a `user.id`, not a
 // same-browser teammate label — so they live server-side. `link` is an
@@ -2117,13 +2117,13 @@ export type SavedSprintSessionRow = typeof savedSprintSessions.$inferSelect;
 // ── Contacts, blocks, and shared collab cards ───────────────────────────
 //
 // The account-linked half of the Debate Editor's real-time collaboration
-// (`packages/debate-editor/src/editor/collab/*`): a session's share code +
+// (`packages/research/debate-editor/src/editor/collab/*`): a session's share code +
 // guest pass used to reach a partner only over the clipboard (or, on desktop,
 // the Debate Editor pairing mailbox, which binds to a per-browser key rather
 // than to a person). These tables key everything to better-auth `user.id`s
 // instead, so a signed-in user has a contacts list they can share a live
 // card with directly, and a shared card shows up as available on the
-// recipient's account wherever they sign in. See packages/debate-help-docs/content/docs/features/team-collaboration#contacts.mdx.
+// recipient's account wherever they sign in. See packages/platform/debate-help-docs/content/docs/features/team-collaboration#contacts.mdx.
 
 // One row per unordered pair of users. A request is a `pending` row from
 // `requester` to `addressee`; accepting flips it to `accepted` (the row is
@@ -2330,7 +2330,7 @@ export type DirectMessageRow = typeof directMessages.$inferSelect;
 
 // Debate card library — the searchable corpus behind /cards, loaded from the
 // published Parquet shards by `debate-cards-upload` (the CLI in
-// packages/debate-search-evidence/src/cli) or by the admin panel's Parquet
+// packages/research/debate-search-evidence/src/cli) or by the admin panel's Parquet
 // uploader. Both post batches to /api/admin/debate-cards, which upserts here.
 //
 // `id` is the dump's own card id rather than an autoincrement, so re-importing
@@ -2707,7 +2707,7 @@ export type TopicStarterImportRow = typeof topicStarterImports.$inferSelect;
 
 // Account-linked sync for the sidebar's localStorage-backed tools — the
 // "per-browser localStorage, not account-synced" Known gap recorded in
-// packages/debate-help-docs/content/docs/internals/judge-profiles.mdx, opponent-team-profiles.md,
+// packages/platform/debate-help-docs/content/docs/internals/judge-profiles.mdx, opponent-team-profiles.md,
 // flow-annotations.md, prep-notes.md, coaching-programs.md and friends, and
 // the "every other localStorage-backed panel in this repo" phrasing of the
 // same gap in scout-to-strategy.md.
@@ -2925,7 +2925,7 @@ export const teamAssignments = sqliteTable(
 export type TeamAssignmentRow = typeof teamAssignments.$inferSelect;
 
 // Card AI analyses — the evidence search's "AI Analysis" sidebar
-// (packages/debate-search-evidence, `useAiAnalysis`). One row per card text
+// (packages/research/debate-search-evidence, `useAiAnalysis`). One row per card text
 // and prompt, both identified by SHA-256 hex digests computed client- and
 // server-side alike (`card-ai-analysis.ts` in that package), so the first
 // visitor to open a card generates its find-flaws-and-extensions analysis and
@@ -3353,7 +3353,7 @@ export const practiceChallenges = sqliteTable(
 export type PracticeChallengeRow = typeof practiceChallenges.$inferSelect;
 
 // Online Challenges — asynchronous written debates against another player or
-// the AI (`packages/debate-practice-drills/src/debate-challenges`). The four
+// the AI (`packages/practice/debate-practice-drills/src/debate-challenges`). The four
 // speeches are one JSON array; the rules in `rules.ts` decide who writes the
 // next one. `opponent_id` is null against the AI (`opponent_kind` = 'ai'). The
 // `*_claimed` flags record that each debater has collected the round's XP, so a
@@ -3633,7 +3633,7 @@ export type TopicNoteRow = typeof topicNotes.$inferSelect;
 // hire requests organizers send them. The wire format, the option lists and
 // the season weekends live in `@debate-ai/practice-rounds` (src/judge-pool); the queries
 // are `lib/judge-pool/queries.ts`. Shipped to D1 by
-// `packages/debate-webview/migrations/0001_judge_pool.sql`.
+// `packages/platform/debate-webview/migrations/0001_judge_pool.sql`.
 //
 // One listing per account. `active` is a real column because the pool's read
 // filters on it; the lists are JSON (`weekends` holds Saturday ISO keys from
@@ -3705,7 +3705,7 @@ export type JudgeHireRequestRow = typeof judgeHireRequests.$inferSelect;
 // tournament winners and team rating moves. The pricing and settlement rules
 // are the `debate-predictions` package; the queries are
 // `lib/predictions/queries.ts`. These tables also ship as
-// `packages/debate-predictions/migrations/`, which the deploy's
+// `packages/tournaments/debate-predictions/migrations/`, which the deploy's
 // `migrate-d1.ts` applies, so they reach D1 from a fresh checkout.
 //
 // Play money: one wallet per account, created with the starting grant on first
@@ -3810,7 +3810,7 @@ export type PredictionBetRow = typeof predictionBets.$inferSelect;
 // /topics. Keyed on (season, user), so a user holds one vote per
 // season and voting again overwrites it rather than adding a second row. `area`
 // is a topic-area name from @debate-ai/videos' areas.json, checked by the
-// API before it is written. Created by packages/debate-videos/migrations.
+// API before it is written. Created by packages/videos/debate-videos/migrations.
 // Superseded by `topicAreaRankings` (ranked ballots), which copied these rows
 // in as first choices; nothing reads or writes this table any more.
 export const topicAreaVotes = sqliteTable(
@@ -3843,7 +3843,7 @@ export type TopicAreaVoteRow = typeof topicAreaVotes.$inferSelect;
 // the same on every row of a ballot, so results can be split by format; it is
 // null on ballots cast before the format question. Replaces `topic_area_votes`
 // (single-choice), whose rows were copied in as first choices. Created by
-// packages/debate-videos/migrations.
+// packages/videos/debate-videos/migrations.
 export const topicAreaRankings = sqliteTable(
   "topic_area_rankings",
   {
@@ -3872,7 +3872,7 @@ export type TopicAreaRankingRow = typeof topicAreaRankings.$inferSelect;
 // "team" or "school" and `slug` is the profile's URL segment, both checked by
 // the API before they are written; `name` is the display name at follow time,
 // so the news feed can label a follow without loading the rankings first.
-// Created by packages/debate-videos/migrations.
+// Created by packages/videos/debate-videos/migrations.
 export const profileFollows = sqliteTable(
   "profile_follows",
   {
@@ -3898,8 +3898,8 @@ export type ProfileFollowRow = typeof profileFollows.$inferSelect;
 // A user claims to coach or run a school's program from Settings → Debate Account → My school;
 // a moderator approves or rejects the claim in /admin, and an approved claim
 // makes that user an owner of the school's page. All three tables are created
-// by packages/debate-videos/migrations/0004_school_claims.sql; the request
-// rules live in packages/debate-rankings/src/schools/school-claims.ts and
+// by packages/videos/debate-videos/migrations/0004_school_claims.sql; the request
+// rules live in packages/rankings/debate-rankings/src/schools/school-claims.ts and
 // the queries in apps/debate-ai.com/lib/school-claims/queries.ts.
 
 // A school page's own data, beyond what the rankings say: the display name
@@ -4016,9 +4016,9 @@ export const schoolMessages = sqliteTable(
 
 export type SchoolMessageRow = typeof schoolMessages.$inferSelect;
 
-// ── File market (packages/debate-file-market) ─────────────────────────────
+// ── File market (packages/community/debate-file-market) ─────────────────────────────
 // Selling research files for real-money wallet balance. All four tables are
-// created by packages/debate-file-market/migrations; lib/market/__tests__
+// created by packages/community/debate-file-market/migrations; lib/market/__tests__
 // checks the two stay in step. Money is whole US cents.
 
 // One wallet per account, created at zero on first use. `balance_cents` only
@@ -4187,7 +4187,7 @@ export const filePurchases = sqliteTable(
 
 export type FilePurchaseRow = typeof filePurchases.$inferSelect;
 
-// ── Research publishers (packages/debate-file-market/src/publishers.ts) ──
+// ── Research publishers (packages/community/debate-file-market/src/publishers.ts) ──
 // A research group with its own page at /research/publishers/<slug>, a
 // monthly subscription price, and publication details on its owner's files.
 // lib/market/publishers.ts creates all three tables on first use (CREATE
@@ -4283,7 +4283,7 @@ export type DocumentMetadataRow = typeof documentMetadata.$inferSelect;
 // records, and the paradigms judges write here themselves. The wire format
 // and checks live in `@debate-ai/tournaments/judge-paradigms`; the queries are
 // `lib/judge-paradigms/queries.ts`. Shipped to D1 by
-// `packages/debate-webview/migrations/0002_judge_paradigms.sql`.
+// `packages/platform/debate-webview/migrations/0002_judge_paradigms.sql`.
 //
 // `judge_paradigms` is keyed by Tabroom person id. `record` and
 // `certifications` are JSON because the dialog reads them whole; `first` and
@@ -4364,7 +4364,7 @@ export type JudgeOwnParadigmRow = typeof judgeOwnParadigms.$inferSelect;
 // authorized by the signed-in account (`lib/collab-relay`, mounted at
 // `/api/collab-relay`). Every blob is end-to-end encrypted by the editor
 // before it gets here; the server only ever stores and forwards ciphertext.
-// Created by `packages/debate-webview/migrations/0003_collab_relay.sql`.
+// Created by `packages/platform/debate-webview/migrations/0003_collab_relay.sql`.
 // Times are epoch milliseconds (presence and the live stream need better
 // than whole seconds).
 

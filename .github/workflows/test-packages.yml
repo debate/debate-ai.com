@@ -22,7 +22,7 @@ jobs:
           submodules: false
 
       - name: Init rankings submodule
-        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
+        run: git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -39,7 +39,7 @@ jobs:
       # from vendored CardMirror by its postinstall, which --ignore-scripts skips.
       - name: Assemble debate-editor's sources
         working-directory: .
-        run: node packages/debate-editor/scripts/sync-upstream.mjs
+        run: node packages/research/debate-editor/scripts/sync-upstream.mjs
 
       - name: Type-check every package
         run: bun run typecheck

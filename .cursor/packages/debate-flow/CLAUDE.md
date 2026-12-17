@@ -1,4 +1,4 @@
-# CLAUDE.md — `debate-flow-ebb` (`packages/debate-flow`)
+# CLAUDE.md — `debate-flow-ebb` (`packages/round/debate-flow`)
 
 **Package name:** `debate-flow-ebb` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Entry: `src/EbbFlowEmbed.tsx`. Tests in `test/`.

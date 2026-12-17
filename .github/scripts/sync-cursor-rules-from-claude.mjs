@@ -20,8 +20,21 @@ const defaultRepoRoot = join(scriptDir, "../..");
 const NOTES_ROOT = ".cursor";
 
 const PACKAGE_GLOBS = {
-  "dev-docs": "packages/debate-help-docs/dev-docs/**",
+  "dev-docs": "packages/platform/debate-help-docs/dev-docs/**",
 };
+
+/** Resolve `packages/<domain>/<name>` for Cursor rule globs (notes stay flat under `.cursor/packages/`). */
+function packageSourceGlob(repoRoot, pkgName) {
+  if (PACKAGE_GLOBS[pkgName]) return PACKAGE_GLOBS[pkgName];
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) return `packages/${pkgName}/**`;
+  for (const domain of listDirs(packagesDir)) {
+    const candidate = join(packagesDir, domain.name, pkgName);
+    if (existsSync(candidate)) return `packages/${domain.name}/${pkgName}/**`;
+  }
+  // Orphaned notes for removed packages (paper-to-web, shadcn-sidebar, …).
+  return `packages/${pkgName}/**`;
+}
 
 const ARCHITECTURE = {
   "conventions.md": {
@@ -50,7 +63,7 @@ const ARCHITECTURE = {
     ruleName: "architecture-documentation",
     description:
       "Documentation layout: features vs internals MDX, /docs mounting, agent notes under .cursor",
-    globs: "packages/debate-help-docs/**,**/AGENTS.md,**/.cursor/**",
+    globs: "packages/platform/debate-help-docs/**,**/AGENTS.md,**/.cursor/**",
     alwaysApply: false,
   },
   "web-app.md": {
@@ -145,7 +158,7 @@ export function planCursorRulesFromClaude(repoRoot = defaultRepoRoot) {
       meta: {
         ruleName: `packages-${pkg.name}`,
         description: `Package notes for ${pkg.name} (boundaries, rules, dependents)`,
-        globs: PACKAGE_GLOBS[pkg.name] ?? `packages/${pkg.name}/**`,
+        globs: packageSourceGlob(repoRoot, pkg.name),
         alwaysApply: false,
       },
     });

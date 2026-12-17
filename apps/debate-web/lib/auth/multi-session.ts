@@ -54,7 +54,7 @@ function adoptExistingSession(maximumSessions: number): BetterAuthPlugin {
 
 /**
  * Lets one browser stay signed in to several accounts and switch between them
- * from the account menu (packages/debate-webview's `AccountSwitcherSubmenu`).
+ * from the account menu (packages/platform/debate-webview's `AccountSwitcherSubmenu`).
  * Each signed-in account keeps its own session row and `_multi-` cookie; the
  * ordinary session cookie points at whichever one is active. "Sign out" in the
  * menu ends every account on the browser (multiSession's `/sign-out` hook);

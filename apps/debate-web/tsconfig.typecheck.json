@@ -13,7 +13,7 @@
         "./node_modules/write-language/dist/*.d.ts"
       ],
       "@debate-ai/webview/*": [
-        "../../packages/debate-webview/src/*"
+        "../../packages/platform/debate-webview/src/*"
       ],
       "@libsql/client": [
         "./node_modules/@libsql/client"

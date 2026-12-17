@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-timer (boundaries, rules, dependents)
-globs: packages/debate-timer/**
+globs: packages/round/debate-timer/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-timer/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

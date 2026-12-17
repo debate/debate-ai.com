@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const DOCS_PAGE = join(REPO_ROOT, "packages/debate-help-docs/routes/docs-page.tsx")
-const COMPILE = join(REPO_ROOT, "packages/debate-help-docs/lib/synergy-slayer/compile.ts")
+const DOCS_PAGE = join(REPO_ROOT, "packages/platform/debate-help-docs/routes/docs-page.tsx")
+const COMPILE = join(REPO_ROOT, "packages/platform/debate-help-docs/lib/synergy-slayer/compile.ts")
 const REMOTE_BODY = join(
   REPO_ROOT,
-  "packages/debate-help-docs/components/guides/synergy-slayer-remote-body.tsx",
+  "packages/platform/debate-help-docs/components/guides/synergy-slayer-remote-body.tsx",
 )
 const CRITIQUES_REF = join(
   REPO_ROOT,
-  "packages/debate-help-docs/content/docs/journal/critiques/references.mdx",
+  "packages/platform/debate-help-docs/content/docs/journal/critiques/references.mdx",
 )
 
 describe("Synergy MDX remote on Workers", () => {

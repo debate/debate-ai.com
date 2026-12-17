@@ -4,7 +4,7 @@
 
 This is a Cloudflare D1 platform limit, not a defect in the upcoming-tournaments handler. No application code was changed.
 
-D1 rejected statements on this request with `D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window`. That wording is D1's compute budget for a database over a 10 second window (`isD1Overloaded` in `packages/debate-webview/src/lib/database/errors.ts`). The same refusal showed up on unrelated routes in the same window (room websockets, `/practice/versus-ai`, `/api/collab-relay/account`, `/api/doc/documents/file-index`, `/api/learn-decks`). A query change in `getFutureTourns` would not explain those other routes failing together.
+D1 rejected statements on this request with `D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window`. That wording is D1's compute budget for a database over a 10 second window (`isD1Overloaded` in `packages/platform/debate-webview/src/lib/database/errors.ts`). The same refusal showed up on unrelated routes in the same window (room websockets, `/practice/versus-ai`, `/api/collab-relay/account`, `/api/doc/documents/file-index`, `/api/learn-decks`). A query change in `getFutureTourns` would not explain those other routes failing together.
 
 ## What fired this run
 
@@ -62,8 +62,8 @@ Over the 3 hours ending when this was queried: **19** log lines containing `D1 D
 
 | Bundled frame or log prefix | Source |
 | --- | --- |
-| `[tabroom] unhandled route error` | `packages/debate-tournaments/src/api/express-adapter.ts` (`done`, around the `console.error` that always finishes the response as HTTP 500) |
-| `GET /api/tabroom/pages/invite/upcoming` | `apps/debate-web/app/api/tabroom/[...path]/route.ts` → `apps/debate-web/lib/tournaments/handler.ts` (`handleTabroomRequest`) → `getFutureTourns` in `packages/debate-tabroom/src/indexcards/api/controllers/pages/invite/inviteController.js` |
+| `[tabroom] unhandled route error` | `packages/tournaments/debate-tournaments/src/api/express-adapter.ts` (`done`, around the `console.error` that always finishes the response as HTTP 500) |
+| `GET /api/tabroom/pages/invite/upcoming` | `apps/debate-web/app/api/tabroom/[...path]/route.ts` → `apps/debate-web/lib/tournaments/handler.ts` (`handleTabroomRequest`) → `getFutureTourns` in `packages/tournaments/debate-tabroom/src/indexcards/api/controllers/pages/invite/inviteController.js` |
 | `_next/static/route-PLmG9Aqv.js` `executeQuery` / `provideConnection` | Drizzle executing that route's D1 statement inside the tabroom route chunk. The chunk is minified; the application frame that reports the failure is the adapter above. |
 | `Could not ensure …` | `ensureAuthSchema` in `apps/debate-web/lib/auth/index.ts` |
 | `schema-guard-*.js` | `apps/debate-web/lib/database/schema-guard.ts` (`createMissingSchemaObjects`, one `sqlite_master` read) |

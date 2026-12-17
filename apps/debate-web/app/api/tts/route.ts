@@ -21,7 +21,7 @@ import {
  * POST { text, provider?: "kokoro" | "deepgram", voice?, route?: "auto" |
  * "cloudflare" | "qwksearch" } → the spoken text as audio bytes, for the card
  * editor's Read aloud button and the docs Voice buttons. See
- * `packages/debate-webview/src/lib/tts/voice.ts` for the request rules.
+ * `packages/platform/debate-webview/src/lib/tts/voice.ts` for the request rules.
  *
  * **Kokoro is the default.** A request is spoken by QwkSearch's Kokoro unless
  * it asks for Deepgram Aura (`provider: "deepgram"`, a Cloudflare voice picked

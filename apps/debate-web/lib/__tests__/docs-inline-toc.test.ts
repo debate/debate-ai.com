@@ -9,7 +9,7 @@ import {
   groupInlineToc,
   hasInlineToc,
   inlineTocSize,
-} from "../../../../packages/debate-help-docs/lib/fumadocs/inline-toc"
+} from "../../../../packages/platform/debate-help-docs/lib/fumadocs/inline-toc"
 
 const item = (depth: number, title: string) => ({ depth, title, url: `#${title}` })
 
@@ -58,7 +58,7 @@ describe("hasInlineToc", () => {
 describe("docs page route", () => {
   it("renders the inline table of contents after the toolbar and before the body", () => {
     const route = readFileSync(
-      resolve(__dirname, "../../../../packages/debate-help-docs/routes/docs-page.tsx"),
+      resolve(__dirname, "../../../../packages/platform/debate-help-docs/routes/docs-page.tsx"),
       "utf8",
     )
     const toc = route.indexOf("<InlinePageToc toc={toc} />")

@@ -30,7 +30,7 @@ import {
  *
  * Answers `{ match }`: what the partner is comfortable with and how well it
  * fits, but no name, avatar, id or free-text note — only an opaque token
- * (`packages/debate-practice-drills/src/practice-partners/match-token.ts`) that `POST ./challenges` accepts as
+ * (`packages/practice/debate-practice-drills/src/practice-partners/match-token.ts`) that `POST ./challenges` accepts as
  * `matchToken`. `{ match: null }` when nobody suitable is open right now.
  */
 

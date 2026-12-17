@@ -1,3 +1,25 @@
+# Packages
+
+Workspace libraries live under **domain subfolders** (`packages/<domain>/<pkg>`).
+Package names (`@debate-ai/*`) are unchanged; only the filesystem layout nests
+them. Bun workspaces use `packages/*/*`.
+
+| Domain | Holds |
+| --- | --- |
+| `research` | Evidence search, card parser, Debate Editor, reading mode, reason docs, QwkSearch, speech writer, comments |
+| `round` | FIAT round workspace, ebb flow editor, timers |
+| `practice` | Practice drills / AI coach, versus-AI rounds |
+| `videos` | LEARN video library and video admin |
+| `rankings` | Rankings UI/data, school/scholar rank, icons (school wordmarks) |
+| `tournaments` | Tournament hosting, Tabroom, prediction markets |
+| `community` | Contributor progress, team collaboration, file market |
+| `platform` | Webview shell, API client, site config, emails, help docs |
+
+Excluded from the bun workspace (git submodules / optional upstream clones):
+`rankings/debate-rankings-sync-data`, `research/debate-editor-cardmirror`,
+`tournaments/debate-tournaments-tabroom`.
+
+---
 
 ## debate-webview
 
@@ -22,7 +44,7 @@ helper).
 ## debate-api-client
 
 Typed SDK for the [Debate AI API](https://debate-ai.com/api), generated from
-`packages/debate-api-client/debate-openapi.yml` with Hey API. Calls run through `grab-url`
+`packages/platform/debate-api-client/debate-openapi.yml` with Hey API. Calls run through `grab-url`
 instead of fetch/axios, so every operation gets caching, retries, rate limiting, and
 request dedupe. Each `operationId` has a matching function that resolves to
 `{ data?, error? }` and never throws on an HTTP error. It also ships `mcp-tools.json`, the
@@ -51,7 +73,7 @@ decryption, the native `.cmir` format, the `cardmirror-read` headless CLI/MCP se
 a React editor shell sized for the site's speech-doc and `/reason-editor` surfaces.
 
 Its engine is assembled from vendored CardMirror at
-`packages/debate-editor/vendor/cardmirror` (formerly the standalone
+`packages/research/debate-editor/vendor/cardmirror` (formerly the standalone
 `debate-editor-cm` / `@debate-ai/cardmirror` workspace package),
 `patches/debate-ai.patch`, and `overlay/` into a committed `src/` (font binaries
 git-ignored) so Codecov maps executed lines to one package folder.
@@ -67,7 +89,7 @@ vendored commit. The former `debate-editor-cm-adapter` helpers
 Git submodule of [debate/debate-editor](https://github.com/debate/debate-editor)
 (the org fork of CardMirror / Debate Editor), kept out of the bun workspace.
 Use it to pull upstream editor commits (`bun run up`), then refresh
-`packages/debate-editor/vendor/cardmirror` and run that package's
+`packages/research/debate-editor/vendor/cardmirror` and run that package's
 `sync-upstream --rebase`. Runtime and CI still use the vendored tree under
 `debate-editor`, not this checkout.
 
@@ -307,8 +329,8 @@ Package name `@debate-ai/tabroom`. Vendored [Tabroom](https://github.com/debate/
 (also `debate-tournament-tabroom`) — the reachable API subset Debate AI imports — as a
 first-class `packages/` tree with `src/` (synced upstream) and `test/` outside that source
 tree so Codecov maps coverage like every other package. `@debate-ai/tournaments` depends on
-it. Refresh with `packages/debate-tournaments`'s `bun run sync-upstream` (writes
-`packages/debate-tabroom/src/`).
+it. Refresh with `packages/tournaments/debate-tournaments`'s `bun run sync-upstream` (writes
+`packages/tournaments/debate-tabroom/src/`).
 
 ## debate-tournaments
 
@@ -332,7 +354,7 @@ types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-parad
 `/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). Depends on
 `@debate-ai/tabroom`.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
-`overlay/` into `packages/debate-tabroom/src/`, so upstream changes keep flowing in.
+`overlay/` into `packages/tournaments/debate-tabroom/src/`, so upstream changes keep flowing in.
 
 ## debate-tournaments-tabroom
 
@@ -340,7 +362,7 @@ Git submodule of upstream Tabroom
 ([debate/debate-tournaments](https://github.com/debate/debate-tournaments)), kept out of the
 bun workspace. It is only the source `debate-tournaments`'s `scripts/sync-upstream.mjs`
 patches and vendors from; nothing imports it at runtime. The committed tree under
-`packages/debate-tabroom/src/` is what the app and tests use. `bun run up` advances the
+`packages/tournaments/debate-tabroom/src/` is what the app and tests use. `bun run up` advances the
 pin; the sync script can also clone the path on demand when the submodule is missing.
 
 ## debate-videos

@@ -21,7 +21,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "../../database/schema";
 import { readSavedNpdlSeason, resetNpdlTablesForTests } from "../npdl-rankings-store";
 
-const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../../../packages/debate-rankings/data");
+const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../../../packages/rankings/debate-rankings/data");
 
 function sampleNpdl(): Record<string, NpdlSeasonRankings> {
   return {

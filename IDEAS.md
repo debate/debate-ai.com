@@ -110,7 +110,7 @@
 
 ### 📝 [REASON](https://debate-ai.com/research/docs): Research Editor for Annotated Summaries in Outline Notation
 
-Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/debate-editor/README.md#debate-editor-features).
+Built on **[Debate Editor](https://github.com/debate/debate-editor)**, a ProseMirror engine. See the [full feature list](./packages/research/debate-editor/README.md#debate-editor-features).
 
 - **Research chat beside your docs**: search the web and ask about your sources in tabs next to the document (formerly STREAM)
 - **Structured outlines**: pockets, hats, blocks, tags, cards, and analytics as first-class parts of the document
@@ -141,7 +141,7 @@ Looking for the File Market, Prediction Markets, News, Rules & Glossary, or ques
 npx git0 debate/ai
 ```
 - Start developing locally, develop features, open ideas in discussions, and submit a PR!
-- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
+- [API Reference](https://debate-ai.com/api) — Interactive Scalar docs generated from [`debate-openapi.yml`](./packages/platform/debate-api-client/debate-openapi.yml) with [`debate-api-client`](./packages/platform/debate-api-client) ([npm](https://www.npmx.dev/package/debate-api-client))
 - Open questions and larger proposals belong in
 [Discussions](https://github.com/debate/debate-ai.com/discussions); bugs and scoped work
 belong in Issues.

@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-speech-writer (boundaries, rules, dependents)
-globs: packages/debate-speech-writer/**
+globs: packages/research/debate-speech-writer/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-speech-writer/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->

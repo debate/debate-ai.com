@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pins the citation matching behind the Synergy Slayer hover
- * cards (`packages/debate-help-docs/lib/mdx/citation-cards.ts`): each
+ * cards (`packages/platform/debate-help-docs/lib/mdx/citation-cards.ts`): each
  * author-date citation in the journal papers' pages finds its References
  * entry, by number and anchor, and a citation with no entry stays plain text.
  *
@@ -10,36 +10,36 @@ import { readdirSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { referenceQuoteStatus } from "../../../../packages/debate-help-docs/lib/reference-quote-status"
+import { referenceQuoteStatus } from "../../../../packages/platform/debate-help-docs/lib/reference-quote-status"
 import {
   buildCitationIndex,
   citeAuthors,
   findCitations,
   parseByline,
   parseReferences,
-} from "../../../../packages/debate-help-docs/lib/mdx/citation-cards"
+} from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
 const SLAYER_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/journal-mdx/critiques",
+  "packages/platform/debate-help-docs/journal-mdx/critiques",
 )
 const CRITICAL_THEORY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/journal-mdx/critical-theory",
+  "packages/platform/debate-help-docs/journal-mdx/critical-theory",
 )
 const INTRINSICNESS_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/journal-mdx/intrinsicness",
+  "packages/platform/debate-help-docs/journal-mdx/intrinsicness",
 )
 const DIVERSITY_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/journal-mdx/activism",
+  "packages/platform/debate-help-docs/journal-mdx/activism",
 )
 
 const COLLECTIVE_DIR = join(
   REPO_ROOT,
-  "packages/debate-help-docs/journal-mdx/collective-consciousness",
+  "packages/platform/debate-help-docs/journal-mdx/collective-consciousness",
 )
 
 const SAMPLE = `---

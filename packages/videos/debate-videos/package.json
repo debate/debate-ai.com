@@ -1,0 +1,131 @@
+{
+  "name": "@debate-ai/videos",
+  "version": "0.1.0",
+  "description": "Debate video library — grids, search, the persistent YouTube player, lecture pages and rankings leaderboards",
+  "type": "module",
+  "author": "vtempest",
+  "license": "rights.institute/prosper",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/videos/debate-videos#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/videos/debate-videos"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "main": "./src/index.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": [
+      "./src/*",
+      "./src/*.ts",
+      "./src/*.tsx",
+      "./src/*/index.ts"
+    ],
+    "./src/*/*": [
+      "./src/*/*",
+      "./src/*/*/*.ts",
+      "./src/*/*/*.tsx",
+      "./src/*/*/index.ts"
+    ],
+    "./src/*/*/*": [
+      "./src/*/*/*",
+      "./src/*/*/*/*.ts",
+      "./src/*/*/*/*.tsx",
+      "./src/*/*/*/index.ts"
+    ],
+    "./*": [
+      "./src/*",
+      "./src/*.ts",
+      "./src/*.tsx",
+      "./src/*/index.ts"
+    ],
+    "./*/*": [
+      "./src/*/*",
+      "./src/*/*/*.ts",
+      "./src/*/*/*.tsx",
+      "./src/*/*/index.ts"
+    ],
+    "./*/*/*": [
+      "./src/*/*/*",
+      "./src/*/*/*/*.ts",
+      "./src/*/*/*/*.tsx",
+      "./src/*/*/*/index.ts"
+    ],
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "migrations",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@debate-ai/comments": "workspace:*",
+    "@debate-ai/editor": "workspace:*",
+    "@debate-ai/predictions": "workspace:*",
+    "@debate-ai/rankings": "workspace:*",
+    "@debate-ai/research-evidence": "workspace:*",
+    "@debate-ai/timer": "workspace:*",
+    "@icons-pack/react-simple-icons": "^13.16.0",
+    "@radix-ui/react-dialog": "1.3.4",
+    "@radix-ui/react-scroll-area": "1.4.3",
+    "@radix-ui/react-select": "^2.4.4",
+    "@radix-ui/react-slot": "1.5.3",
+    "@radix-ui/react-tabs": "^1.2.4",
+    "@radix-ui/react-tooltip": "^1.4.4",
+    "@tsparticles/engine": "4.6.0",
+    "@tsparticles/react": "4.6.0",
+    "@tsparticles/slim": "4.6.0",
+    "animejs": "^5.0.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "fuse.js": "^7.5.0",
+    "grab-url": "^3.0.11",
+    "lucide-react": "^1.92.0",
+    "marked": "^18.4.2",
+    "motion": "^15.0.3",
+    "mpg123-decoder": "1.0.3",
+    "react-icons": "^5.7.0",
+    "react-resizable-panels": "^4.27.3",
+    "recharts": "3.11.3",
+    "tailwind-merge": "^3.7.3",
+    "zustand": "^5.1.0",
+    "@debate-ai/icons": "workspace:*",
+    "d3-drag": "^3.0.1",
+    "d3-force": "^3.0.1",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "next": ">=15"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "next": "16.5.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "@types/d3-drag": "^3.0.7",
+    "@types/d3-force": "^3.0.10",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9"
+  }
+}

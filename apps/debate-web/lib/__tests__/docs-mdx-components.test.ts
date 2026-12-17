@@ -18,11 +18,11 @@ import { fileURLToPath } from "node:url"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { getMDXComponents } from "../../../../packages/debate-help-docs/mdx-components"
-import { EditorialBoard } from "../../../../packages/debate-help-docs/components/guides/editorial-board"
+import { getMDXComponents } from "../../../../packages/platform/debate-help-docs/mdx-components"
+import { EditorialBoard } from "../../../../packages/platform/debate-help-docs/components/guides/editorial-board"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const CONTENT = join(REPO_ROOT, "packages/debate-help-docs/content")
+const CONTENT = join(REPO_ROOT, "packages/platform/debate-help-docs/content")
 
 const mdxFiles = readdirSync(CONTENT, { recursive: true, encoding: "utf8" })
   .filter((file) => /\.mdx?$/.test(file))

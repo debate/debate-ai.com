@@ -15,9 +15,9 @@ import nextConfig from "../../next.config.mjs"
 
 const MDX = join(
   __dirname,
-  "../../../../packages/debate-help-docs/content/docs/debate-basics/glossary.mdx",
+  "../../../../packages/platform/debate-help-docs/content/docs/debate-basics/glossary.mdx",
 )
-const META = join(__dirname, "../../../../packages/debate-help-docs/content/docs/debate-basics/meta.json")
+const META = join(__dirname, "../../../../packages/platform/debate-help-docs/content/docs/debate-basics/meta.json")
 const DICTIONARY = join(__dirname, "../../app/api/dictionary/debate-dictionary.json")
 
 const mdx = readFileSync(MDX, "utf8")

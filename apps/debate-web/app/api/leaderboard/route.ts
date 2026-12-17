@@ -8,7 +8,7 @@ import {
  * Leaderboard rows for a division+year.
  *
  * The HTTP shell only; which sources are consulted and what can still be
- * served when one of them is down lives in `packages/debate-webview/src/lib/leaderboard/resolve`.
+ * served when one of them is down lives in `packages/platform/debate-webview/src/lib/leaderboard/resolve`.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

@@ -4,7 +4,7 @@
  *
  * Mirrors packages/debate-card-search/src/lib/evidence-reuse-check-client.ts's
  * request/response shape against the same `GET /api/evidence-reuse-check`
- * route (see packages/debate-help-docs/content/docs/features/research#on-page-card-reuse-search.mdx). Ported from the
+ * route (see packages/platform/debate-help-docs/content/docs/features/research#on-page-card-reuse-search.mdx). Ported from the
  * pre-merge extension's plain-JS `api.js` when the card-reuse extension and
  * the round timer became one extension; the storage keys are unchanged.
  */
@@ -14,7 +14,7 @@ import { getSettings } from '@/src/settings/settings';
 /**
  * A matched card from the Parquet card corpus, parsed server-side by
  * debate-card-parser. Mirrors `ReuseCardDetails` in
- * packages/debate-search-evidence/src/lib/parquet-card-reuse.ts.
+ * packages/research/debate-search-evidence/src/lib/parquet-card-reuse.ts.
  */
 export interface ReuseCardDetails {
   cardId: number;
@@ -34,7 +34,7 @@ export interface ReuseCardDetails {
 
 /**
  * The LLM's read of a matched card. Mirrors `CardReuseAnnotation` in
- * packages/debate-search-evidence/src/lib/card-reuse-annotation.ts.
+ * packages/research/debate-search-evidence/src/lib/card-reuse-annotation.ts.
  */
 export interface CardAnnotation {
   claim: string;

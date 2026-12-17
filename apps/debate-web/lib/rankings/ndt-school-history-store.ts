@@ -6,7 +6,7 @@
  * `GET /api/rankings/ndt-history` one-shot seed an empty D1 from the ASSETS
  * snapshot (`ndt-school-history-seed.ts`). Refresh the JSON with
  * `bun run build-ndt-history` then re-seed. Schema:
- * `packages/debate-rankings/migrations/0001_rankings_json.sql` (also created
+ * `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql` (also created
  * on first use here).
  */
 

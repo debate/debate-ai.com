@@ -14,7 +14,7 @@ import { schemaStatements } from "./schema-sql";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const MIGRATIONS_DIR = join(APP_ROOT, "drizzle");
-const PACKAGE_MIGRATIONS_DIR = resolve(APP_ROOT, "../../packages/debate-tournaments/migrations");
+const PACKAGE_MIGRATIONS_DIR = resolve(APP_ROOT, "../../packages/tournaments/debate-tournaments/migrations");
 
 /**
  * `drizzle/` is no longer tracked in git, so it exists only in a local checkout

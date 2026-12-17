@@ -15,7 +15,7 @@ git-backed site config variables, plus a first-run empty-config gate.
 
 ## Wiring
 
-- `packages/debate-webview` Admin → Config tabs render `SiteConfigEditor`.
+- `packages/platform/debate-webview` Admin → Config tabs render `SiteConfigEditor`.
 - `FirstRunSiteConfigGate` mounts on the admin dashboard when
   `needsSetup` is true (required identity fields empty / placeholder).
 - Save: POST `{ changes: { id, value }[], rebuild? }` → commit TS sources and/or

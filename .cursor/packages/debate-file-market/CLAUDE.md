@@ -3,7 +3,7 @@
 Public (`@debate-ai/` scope). Selling research files for real-money wallet
 balance. Entry `src/index.ts` (outline preview, prices, top-ups, types),
 browser calls at `debate-file-market/client`, tests in `test/`. User doc:
-`packages/debate-help-docs/content/docs/features/research#file-market.mdx`.
+`packages/platform/debate-help-docs/content/docs/features/research#file-market.mdx`.
 
 ## What lives where
 
@@ -62,4 +62,4 @@ against `schema.ts`). Subscriptions reuse the guarded `debit`/`credit` from
 `lib/market/queries.ts`; the subscription row is claimed before the wallet is
 touched, so never charge before that claim. The sidebar note and edit dialog
 are in `debate-reason-docs/src/docs/metadata/`. Internals:
-`packages/debate-help-docs/dev-docs/internals/research-publishers.mdx`.
+`packages/platform/debate-help-docs/dev-docs/internals/research-publishers.mdx`.

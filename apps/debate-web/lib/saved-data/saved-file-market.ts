@@ -36,7 +36,7 @@
  *
  * Read-only: **Restore from export…** never writes these back (that would
  * mint money or purchases), so it reports them as staying in the file. The
- * market tables ship as a D1 migration (`packages/debate-file-market/migrations`)
+ * market tables ship as a D1 migration (`packages/community/debate-file-market/migrations`)
  * and the publisher tables are created on first use (`lib/market/publishers.ts`),
  * so each read answers "nothing saved" when its table doesn't exist yet rather
  * than failing the export.

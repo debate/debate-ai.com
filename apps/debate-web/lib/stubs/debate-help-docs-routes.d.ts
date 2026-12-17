@@ -23,7 +23,7 @@ export function GET(request: Request, context: { params: Promise<any> }): Respon
 
 /**
  * `@debate-ai/help-docs/lib/fumadocs/sitemap-helper` (see
- * `packages/debate-help-docs/lib/fumadocs/sitemap-helper.ts`), declared here
+ * `packages/platform/debate-help-docs/lib/fumadocs/sitemap-helper.ts`), declared here
  * for the same reason as the route modules above and mapped in by
  * `tsconfig.typecheck.json`.
  */

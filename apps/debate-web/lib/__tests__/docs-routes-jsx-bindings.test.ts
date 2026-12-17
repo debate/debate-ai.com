@@ -17,7 +17,7 @@ import { parseAst } from "vite"
 import { describe, expect, it } from "vitest"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const HELP_DOCS = join(REPO_ROOT, "packages/debate-help-docs")
+const HELP_DOCS = join(REPO_ROOT, "packages/platform/debate-help-docs")
 
 type Node = { type: string; [key: string]: unknown }
 

@@ -17,14 +17,14 @@ videos), `/lectures`, `/research` (card search is `/research/cards`),
 `/practice` and `/coaching`. The old flat paths (`/cards`, `/drills`, `/coach`,
 `/videos/<lecture category>`, …) answer with a 308 from the Worker, and stored
 starred/recent tool lists are read back at the new paths. The one table for
-both is `packages/debate-search-evidence/src/routes/category-paths.ts` — add a row
+both is `packages/research/debate-search-evidence/src/routes/category-paths.ts` — add a row
 there when a page moves.
 
 ## Things that bite
 
 - **`bun run build` has two stages** — `vinext build` → `build:sw`. A bare
   `vinext build` ships **no service worker**.
-- **`app/docs` is the help docs** (`packages/debate-help-docs`), mounted like
+- **`app/docs` is the help docs** (`packages/platform/debate-help-docs`), mounted like
   any other package. `AppShell` renders it without the dock or sidebar, and it
   loads its own stylesheet, so links between `/docs` and the app must stay
   full page loads. See
@@ -67,7 +67,7 @@ worker have no test coverage at all — verify those with `bun run preview`.
 
 `app/` · `components/` (shadcn) · `lib/` · `data/` · `drizzle/` (migrations +
 seed) · `worker/index.ts` · `wrangler.jsonc` · `vite.config.ts` `ROOT_ASSETS`
-(copies `packages/debate-api-client/debate-openapi.yml` to `/debate-openapi.yml` for `/api`) · `scripts/` (migrate-d1,
+(copies `packages/platform/debate-api-client/debate-openapi.yml` to `/debate-openapi.yml` for `/api`) · `scripts/` (migrate-d1,
 seed-videos, deploy-upload) · `setup-secrets.sh`
 
 ```bash

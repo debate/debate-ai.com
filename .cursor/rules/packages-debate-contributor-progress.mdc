@@ -1,11 +1,11 @@
 ---
 description: Package notes for debate-contributor-progress (boundaries, rules, dependents)
-globs: packages/debate-contributor-progress/**
+globs: packages/community/debate-contributor-progress/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-contributor-progress/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
 
-# CLAUDE.md — `debate-community` (`packages/debate-contributor-progress`)
+# CLAUDE.md — `debate-community` (`packages/community/debate-contributor-progress`)
 
 **Package name:** `debate-community` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Entry `src/index.ts`, tests in `test/`.

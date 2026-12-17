@@ -1,5 +1,5 @@
 /**
- * @fileoverview Runs `packages/debate-webview/migrations/0004_saved_tool_records_unique.sql`
+ * @fileoverview Runs `packages/platform/debate-webview/migrations/0004_saved_tool_records_unique.sql`
  * the way `.github/scripts/migrate-d1.ts` does (split by `planMigration`):
  * against the full schema it changes nothing, and against a
  * `saved_tool_records` that is missing its unique key — what makes every
@@ -16,7 +16,7 @@ import { planMigration } from "../migration-sql";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
-const MIGRATION_PATH = join(REPO_ROOT, "packages/debate-webview/migrations/0004_saved_tool_records_unique.sql");
+const MIGRATION_PATH = join(REPO_ROOT, "packages/platform/debate-webview/migrations/0004_saved_tool_records_unique.sql");
 const hasMigration = existsSync(MIGRATION_PATH);
 const MIGRATION = hasMigration ? readFileSync(MIGRATION_PATH, "utf8") : "";
 

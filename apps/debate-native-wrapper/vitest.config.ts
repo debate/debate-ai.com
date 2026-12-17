@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 // offline/main.tsx mounts the workspace's debate-webview, which
 // scripts/build-offline.mjs bundles from its source folder rather than as a
 // dependency of this package; resolve it the same way (the tests mock it).
-const webviewDir = path.resolve(import.meta.dirname, '../../packages/debate-webview');
+const webviewDir = path.resolve(import.meta.dirname, '../../packages/platform/debate-webview');
 
 export default defineConfig({
   // offline/api-proxy.ts reads the profile's site from a build-time constant

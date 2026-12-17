@@ -3,7 +3,7 @@
  * their update logs and snapshots, presence frames, and card-sharing
  * mailboxes. The tables are declared in `lib/database/schema.ts`
  * (`collabRelay*`) and created by
- * `packages/debate-webview/migrations/0003_collab_relay.sql`.
+ * `packages/platform/debate-webview/migrations/0003_collab_relay.sql`.
  *
  * Blobs are stored as base64 text split into {@link PART_CHARS}-sized parts,
  * because one D1 row holds at most 2 MB and a large document's first update

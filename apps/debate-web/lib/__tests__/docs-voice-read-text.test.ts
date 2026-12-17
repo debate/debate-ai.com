@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Pins what the Synergy Slayer "Voice" button reads
- * (`packages/debate-help-docs/components/guides/voice-read-text.ts`): every
+ * (`packages/platform/debate-help-docs/components/guides/voice-read-text.ts`): every
  * visible passage in page order, never the figures or their captions.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest"
 import {
   collectVoiceBlocks,
   isFigureCaption,
-} from "../../../../packages/debate-help-docs/components/guides/voice-read-text"
-import { voicePieces } from "../../../../packages/debate-help-docs/components/guides/voice-read-button"
+} from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-text"
+import { voicePieces } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-button"
 import { KOKORO_CHUNK_CHARS, speechChunks } from "@debate-ai/editor/kokoro"
 
 function render(html: string): Element {

@@ -40,11 +40,11 @@
       "react-dom/*": ["./node_modules/@types/react-dom/*"],
       // The type-level half of `wxt.config.ts`'s `debate-api-client` alias:
       // typed from its source, since its `dist/` exists only after its build.
-      "@debate-ai/api-client": ["../../packages/debate-api-client/src/index.ts"],
+      "@debate-ai/api-client": ["../../packages/platform/debate-api-client/src/index.ts"],
       // Single modules of `debate-webview` (the reader reuses its own-AI-key
       // storage, src/ai/app-key.ts) without pulling in the whole app.
-      "@debate-ai/webview/lib/*": ["../../packages/debate-webview/src/lib/*"],
-      "@debate-ai/qwksearch/lib/*": ["../../packages/debate-qwksearch/src/lib/*"]
+      "@debate-ai/webview/lib/*": ["../../packages/platform/debate-webview/src/lib/*"],
+      "@debate-ai/qwksearch/lib/*": ["../../packages/research/debate-qwksearch/src/lib/*"]
     }
   }
 }

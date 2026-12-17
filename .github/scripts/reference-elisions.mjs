@@ -10,7 +10,7 @@
  *  - the quoted pieces keep their own `<u>` / `<mark>` markup;
  *  - the text each `[...]` stood for is wrapped in
  *    `<mark className="debate-elided" title="…">` (styled in
- *    `packages/debate-help-docs/styles/docs.css`), outside any `<u>`, so quoted
+ *    `packages/platform/debate-help-docs/styles/docs.css`), outside any `<u>`, so quoted
  *    and recovered text stay distinguishable;
  *  - the rest of the source paragraph around the quote is added as plain text.
  *

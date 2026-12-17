@@ -6,7 +6,7 @@ Debate-AI is a Bun + Turborepo monorepo: the web app lives in `apps/debate-ai.co
 
 ## Before You Start
 
-- Read the [README](README.md) repo guide, and the docs under `[packages/debate-help-docs/content/docs](packages/debate-help-docs/content/docs)`.
+- Read the [README](README.md) repo guide, and the docs under `[packages/platform/debate-help-docs/content/docs](packages/platform/debate-help-docs/content/docs)`.
 - Search [existing issues](https://github.com/debate/debate-ai.com/issues) and [pull requests](https://github.com/debate/debate-ai.com/pulls) to avoid duplicating work.
 - For substantial changes — new tools, schema changes, or changes to how arguments and evidence are modeled — open an issue first to discuss the problem, proposed approach, and scope.
 - Be respectful and constructive in issues, reviews, and discussions.
@@ -63,8 +63,8 @@ bun run dev          # starts the full dev pipeline via turbo
 bun run test         # runs the Vitest suite
 ```
 
-`packages/debate-rankings-sync-data` is required for typecheck/tests.
-`packages/debate-editor-cardmirror` and `packages/debate-tournaments-tabroom` are
+`packages/rankings/debate-rankings-sync-data` is required for typecheck/tests.
+`packages/research/debate-editor-cardmirror` and `packages/tournaments/debate-tournaments-tabroom` are
 optional upstream sync clones — bump them later with `bun run up` (see
 `.github/scripts/update-submodules.sh`).
 

@@ -23,7 +23,7 @@ import {
 
 /**
  * Saved AI analyses for the evidence search's "AI Analysis" sidebar
- * (packages/debate-search-evidence, `useAiAnalysis`).
+ * (packages/research/debate-search-evidence, `useAiAnalysis`).
  *
  * POST { content, prompt, tag? } → `{ result, cached }`. Answers from
  * `card_ai_analyses` when this card text has already been analyzed with this

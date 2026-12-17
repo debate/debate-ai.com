@@ -19,14 +19,14 @@ import {
   JOURNAL_BASE_PATH,
   contentFolderUrl,
   isJournalPath,
-} from "../../../../packages/debate-help-docs/lib/fumadocs/base-path"
+} from "../../../../packages/platform/debate-help-docs/lib/fumadocs/base-path"
 import { canonicalUrlFor } from "@/lib/seo/canonical-link"
 import { docsSitemapEntries } from "@/lib/seo/sitemap"
 import { isExemptPath } from "@/lib/turnstile/request-filter"
 import nextConfig from "../../next.config.mjs"
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..")
-const HELP_DOCS = join(REPO_ROOT, "packages/debate-help-docs")
+const HELP_DOCS = join(REPO_ROOT, "packages/platform/debate-help-docs")
 const JOURNAL_CONTENT = join(HELP_DOCS, "content/docs/journal")
 const ORIGIN = "https://d.ebate.app"
 
@@ -271,10 +271,10 @@ describe("nothing links to /docs/journal any more", () => {
     join(HELP_DOCS, "test"),
     join(REPO_ROOT, "apps/debate-web/lib"),
     join(REPO_ROOT, "apps/debate-web/app"),
-    join(REPO_ROOT, "packages/debate-webview/src"),
-    join(REPO_ROOT, "packages/debate-webview/test"),
-    join(REPO_ROOT, "packages/debate-reading-mode"),
-    join(REPO_ROOT, "packages/debate-videos/src"),
+    join(REPO_ROOT, "packages/platform/debate-webview/src"),
+    join(REPO_ROOT, "packages/platform/debate-webview/test"),
+    join(REPO_ROOT, "packages/research/debate-reading-mode"),
+    join(REPO_ROOT, "packages/videos/debate-videos/src"),
   ]
 
   it("in content, components, routes, libs, tests or the app", () => {

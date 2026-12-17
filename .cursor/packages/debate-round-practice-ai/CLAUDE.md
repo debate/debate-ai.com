@@ -1,4 +1,4 @@
-# CLAUDE.md — `debate-practice-vs-ai` (`packages/debate-round-practice-ai`)
+# CLAUDE.md — `debate-practice-vs-ai` (`packages/practice/debate-round-practice-ai`)
 
 **Package name:** `debate-practice-vs-ai` — filter on that, not the directory.
 Public (`@debate-ai/` scope). Mounted at `/practice/versus-ai` (which `/practice`, the

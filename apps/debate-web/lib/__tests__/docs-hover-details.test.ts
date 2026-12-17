@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview Pins hover-to-expand on the References pages
- * (`packages/debate-help-docs/lib/hover-details.ts`): pointing at an entry
+ * (`packages/platform/debate-help-docs/lib/hover-details.ts`): pointing at an entry
  * opens it, leaving closes it, and entries opened any other way stay open.
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
@@ -12,7 +12,7 @@ import {
   clearHoverOpened,
   HOVER_OPEN_DELAY_MS,
   isHoverOpened,
-} from "../../../../packages/debate-help-docs/lib/hover-details"
+} from "../../../../packages/platform/debate-help-docs/lib/hover-details"
 
 let detach: () => void
 

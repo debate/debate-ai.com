@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The docs' "Ask about this page" panel
- * (`packages/debate-help-docs/components/guides/suggest-questions.tsx`):
+ * (`packages/platform/debate-help-docs/components/guides/suggest-questions.tsx`):
  * questions earlier readers asked are listed with their saved answers, folded
  * under the question; opening one shows the answer as rendered Markdown and
  * never calls the AI; a new answer is asked once and saved for everyone. A
@@ -10,7 +10,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { QuestionsPanel } from "../../../../packages/debate-help-docs/components/guides/suggest-questions"
+import { QuestionsPanel } from "../../../../packages/platform/debate-help-docs/components/guides/suggest-questions"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

@@ -265,7 +265,7 @@ async function buildAuth(relyingParty?: RelyingParty) {
         storeToken: "hashed",
       }),
       // Shared groups a user can create and switch between from the sidebar's
-      // account menu (packages/debate-webview's nav-user). The active one is
+      // account menu (packages/platform/debate-webview's nav-user). The active one is
       // `session.activeOrganizationId`; /api/contacts and /api/card-shares
       // narrow to its members while it is set. Members are added from the
       // creator's own contacts (/api/organizations/members), so no
@@ -275,7 +275,7 @@ async function buildAuth(relyingParty?: RelyingParty) {
         organizationLimit: 25,
       }),
       // "Impersonate" in /admin's Users table, and the "Return to admin"
-      // banner (packages/debate-webview's ImpersonationBanner). Only the
+      // banner (packages/platform/debate-webview's ImpersonationBanner). Only the
       // impersonate/stop endpoints are reachable, and only for the
       // ADMIN_EMAILS allowlist — ./impersonation enforces both. Admins can't
       // impersonate admins (the plugin's default, and checked there too).
@@ -305,7 +305,7 @@ async function buildAuth(relyingParty?: RelyingParty) {
       // and One Tap sign-ins — see ./security-plugins.
       ...securityPlugins(relyingParty ?? relyingPartyFor(configuredBaseURL || APP_ORIGIN), APP_NAME),
       // Several accounts signed in on one browser at once, switched from the
-      // sidebar's account menu (packages/debate-webview's nav-user). No
+      // sidebar's account menu (packages/platform/debate-webview's nav-user). No
       // schema: each account is an ordinary session row plus a signed
       // `_multi-` cookie — see ./multi-session.
       ...multiSessionPlugins(),

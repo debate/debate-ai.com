@@ -30,7 +30,7 @@ import { applySchema, schemaStatements } from "@/lib/database/__tests__/schema-s
 import { splitStatements } from "@/lib/database/migration-sql";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
-const MIGRATION = join(REPO_ROOT, "packages/debate-file-market/migrations/0001_file_market.sql");
+const MIGRATION = join(REPO_ROOT, "packages/community/debate-file-market/migrations/0001_file_market.sql");
 // `migrations/` folders are gitignored, so a fresh checkout (CI) has none and this skips.
 const hasMigration = existsSync(MIGRATION);
 const MARKET_TABLES = /^CREATE (?:UNIQUE )?(?:TABLE|INDEX) [^\n]*`(wallets|wallet_transactions|file_listings|file_purchases)`/;

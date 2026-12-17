@@ -3,9 +3,9 @@
 # commits on each tracked branch can be incorporated into debate-ai.com.
 #
 # Submodules (see .gitmodules):
-#   packages/debate-rankings-sync-data   → shreerammodi/debate-rankings (main)
-#   packages/debate-editor-cardmirror    → debate/debate-editor (main)
-#   packages/debate-tournaments-tabroom  → debate/debate-tournaments (main)
+#   packages/rankings/debate-rankings-sync-data   → shreerammodi/debate-rankings (main)
+#   packages/research/debate-editor-cardmirror    → debate/debate-editor (main)
+#   packages/tournaments/debate-tournaments-tabroom  → debate/debate-tournaments (main)
 #
 # Usage (from the repo root):
 #
@@ -16,7 +16,7 @@
 #   bash .github/scripts/update-submodules.sh --init
 #       First-time / empty-checkout: init + fetch tracked branch tips.
 #
-#   bash .github/scripts/update-submodules.sh --path packages/debate-editor-cardmirror
+#   bash .github/scripts/update-submodules.sh --path packages/research/debate-editor-cardmirror
 #       Update only one submodule (repeatable).
 #
 # What this does:
@@ -27,13 +27,13 @@
 #      gitlinks; commit those when you intend to bump the pins.
 #
 # What this does NOT do:
-#   - It does not re-vendor CardMirror into packages/debate-editor/src
-#     (run packages/debate-editor `bun run sync-upstream -- --rebase`).
-#   - It does not re-vendor Tabroom into packages/debate-tabroom/src
-#     (run packages/debate-tournaments `bun run sync-upstream -- --latest`
+#   - It does not re-vendor CardMirror into packages/research/debate-editor/src
+#     (run packages/research/debate-editor `bun run sync-upstream -- --rebase`).
+#   - It does not re-vendor Tabroom into packages/tournaments/debate-tabroom/src
+#     (run packages/tournaments/debate-tournaments `bun run sync-upstream -- --latest`
 #     / `--ref`, optionally with `--source ../debate-tournaments-tabroom`).
 #   - Rankings CSVs under debate-rankings-sync-data are used as-is by
-#     packages/debate-rankings; no extra sync step after a bump.
+#     packages/rankings/debate-rankings; no extra sync step after a bump.
 #
 # CI / Workers Builds only require debate-rankings-sync-data for a working
 # typecheck. The editor and Tabroom trees stay vendored in-repo; these two
@@ -74,9 +74,9 @@ done
 
 if [[ ${#PATHS[@]} -eq 0 ]]; then
   PATHS=(
-    packages/debate-rankings-sync-data
-    packages/debate-editor-cardmirror
-    packages/debate-tournaments-tabroom
+    packages/rankings/debate-rankings-sync-data
+    packages/research/debate-editor-cardmirror
+    packages/tournaments/debate-tournaments-tabroom
   )
 fi
 

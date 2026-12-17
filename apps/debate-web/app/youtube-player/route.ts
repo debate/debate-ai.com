@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
  * iframe in the document Picture-in-Picture window (about:blank, no Referer)
  * and one on the browser extension's chrome-extension:// pages both are. Those
  * players load this route instead (see `playerRouteUrl` in
- * packages/debate-videos/src/components/videos/player/youtubeEmbed.ts); it
+ * packages/videos/debate-videos/src/components/videos/player/youtubeEmbed.ts); it
  * relays the IFrame API messages between the framing page and YouTube.
  *
  * The embed's `origin` is always this page's own: YouTube posts its events

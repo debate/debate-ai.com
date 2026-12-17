@@ -3,7 +3,7 @@
  * Audits the Tabroom tables' integrity: orphan ids, rows whose tournament
  * differs from a parent's, duplicate set memberships, and duplicates a
  * nullable unique index lets through (see
- * packages/debate-tournaments/src/db/audit.ts). The schema declares no foreign
+ * packages/tournaments/debate-tournaments/src/db/audit.ts). The schema declares no foreign
  * keys because upstream data breaks them; this measures by how much.
  * Read-only; exits non-zero when it finds anything, so it can gate a job.
  *
@@ -12,7 +12,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { auditStatements, type AuditFinding, type AuditKind } from "../../packages/debate-tournaments/src/db/audit";
+import { auditStatements, type AuditFinding, type AuditKind } from "../../packages/tournaments/debate-tournaments/src/db/audit";
 
 const DATABASE = process.env.D1_DATABASE_NAME || "debate-ai-db";
 const TARGET = process.argv.includes("--local") ? "--local" : "--remote";

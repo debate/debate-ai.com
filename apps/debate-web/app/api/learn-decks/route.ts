@@ -11,7 +11,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * standing "Learn's flashcard library never leaves this device" gap
  * TODO.md has flagged across several runs, mirroring `/api/learn-cards`'s
  * shape exactly: one `saved_learn_decks` row per (user, deck) pair, keyed
- * by the deck's own `deckId` (`packages/debate-editor/src/editor/learn-store.ts`'s
+ * by the deck's own `deckId` (`packages/research/debate-editor/src/editor/learn-store.ts`'s
  * `CustomDeck`). Account-only — no anonymous/signed-out mode, 401 without
  * a session — since a synced deck only exists once explicitly
  * merged/pushed.

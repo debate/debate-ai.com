@@ -11,7 +11,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
  * leaves this device" gap for Debate Editor's Learn spaced-repetition store,
  * the same way `/api/learn-cards` closed it for flashcard content and
  * `/api/learn-decks` for custom decks. One `saved_learn_review_log` row per
- * `ReviewLogEntry` (`packages/debate-editor/src/editor/learn-store.ts`),
+ * `ReviewLogEntry` (`packages/research/debate-editor/src/editor/learn-store.ts`),
  * keyed by `reviewLogEntryId(entry)` (`cardId:at`). Account-only — no
  * anonymous/signed-out mode, 401 without a session — since a synced entry
  * only exists once explicitly merged/pushed.

@@ -1,6 +1,6 @@
 ---
 description: Package notes for debate-predictions (boundaries, rules, dependents)
-globs: packages/debate-predictions/**
+globs: packages/tournaments/debate-predictions/**
 alwaysApply: false
 ---
 <!-- Cursor mirror of `.cursor/packages/debate-predictions/CLAUDE.md`. Prefer editing the .cursor source, then refresh this rule. -->
@@ -10,7 +10,7 @@ alwaysApply: false
 Public (`@debate-ai/` scope). Play-money prediction markets on debates, tournament winners and
 team rating moves. Entry `src/index.ts` (engine, rules, types), browser
 calls at `debate-predictions/client`, tests in `test/`. User and engineering
-doc: `packages/debate-help-docs/content/docs/features/ai-coach#prediction-markets.mdx`.
+doc: `packages/platform/debate-help-docs/content/docs/features/ai-coach#prediction-markets.mdx`.
 
 ## What lives where
 

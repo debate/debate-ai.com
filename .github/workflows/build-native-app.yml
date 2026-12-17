@@ -157,7 +157,7 @@ jobs:
           submodules: false
 
       - name: Init rankings submodule
-        run: git submodule update --init --depth 1 packages/debate-rankings-sync-data
+        run: git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -282,7 +282,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data
+          git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -423,7 +423,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data
+          git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -520,7 +520,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data
+          git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 
@@ -646,7 +646,7 @@ jobs:
       - name: Build the offline source
         continue-on-error: true
         run: |
-          git submodule update --init --depth 1 packages/debate-rankings-sync-data
+          git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data
           bun install
           cd apps/debate-native-wrapper && bun scripts/build-offline.mjs
 

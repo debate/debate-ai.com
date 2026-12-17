@@ -1,0 +1,47 @@
+{
+  "name": "@debate-ai/school-rank",
+  "version": "0.1.0",
+  "description": "Top US colleges and public and private high schools with their U.S. News (and, for high schools, Niche) ranks, Fuse.js fuzzy search with a college / high-school filter, and the school wordmark logos under ./colleges and ./high-schools",
+  "type": "module",
+  "author": "vtempest",
+  "license": "rights.institute/prosper",
+  "homepage": "https://github.com/debate/debate-ai.com/tree/master/packages/rankings/school-rank#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/debate/debate-ai.com.git",
+    "directory": "packages/rankings/school-rank"
+  },
+  "bugs": {
+    "url": "https://github.com/debate/debate-ai.com/issues"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./wordmarks": "./src/wordmark-assets.ts",
+    "./wordmarks/colleges/*": "./colleges/*",
+    "./wordmarks/high-schools/*": "./high-schools/*",
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "data",
+    "colleges",
+    "high-schools"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@debate-ai/rankings": "workspace:*",
+    "fuse.js": "^7.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

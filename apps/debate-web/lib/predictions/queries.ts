@@ -564,7 +564,7 @@ export async function settleMarket(
 
 /**
  * Raw reads over the vendored Tabroom tables. They are not in this app's
- * drizzle schema; `db:migrate:d1` applies `packages/debate-tournaments/migrations/`
+ * drizzle schema; `db:migrate:d1` applies `packages/tournaments/debate-tournaments/migrations/`
  * when that generated (gitignored) folder is present. A local database that
  * never ran that migration still reads as "no hosted data" rather than an error.
  */
