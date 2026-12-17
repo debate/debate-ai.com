@@ -60,7 +60,8 @@ describe("reclassifyUnsortedLectures", () => {
       expect.arrayContaining([
         ["aaaaaaaaaaa", "Topic Lectures"],
         ["bbbbbbbbbbb", "Theory"],
-        ["ddddddddddd", "NSDA Speech"],
+        // NSDA channel no longer forces a shelf — Cap K files as Critique.
+        ["ddddddddddd", "Critique / Critical Theory"],
       ]),
     );
     expect(result.nextCursor).toBeNull();

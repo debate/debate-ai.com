@@ -62,7 +62,7 @@ export interface SidebarVideoLink {
 }
 
 /** Watch Debates — the round videos of every format combined (no per-format
- *  split), with the lecture library's Formats section (Worlds, NSDA Speech,
+ *  split), with the lecture library's Formats section (Worlds, Congress,
  *  Demo Debates, Open Public, Parli …) listed on its page. First child
  *  under Debates (the merged Videos+Debates section). The per-format
  *  pages (`/videos/college`, `/videos/policy`, `/videos/ld`, `/videos/pf`) and

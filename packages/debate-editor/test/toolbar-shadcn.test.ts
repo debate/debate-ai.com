@@ -37,9 +37,10 @@ describe("toolbar buttons use the shadcn Button", () => {
     const buttons = toolbarButtons(ribbon());
     expect(buttons.length).toBeGreaterThan(40);
     for (const b of buttons) {
-      expect(b.dataset.slot, `#${b.id}`).toBe("button");
+      expect(b.dataset.slot, `#${b.id || b.getAttribute("data-ribbon-tab")}`).toBe("button");
       expect(b.className, `#${b.id}`).toContain("inline-flex");
-      expect(b.className, `#${b.id}`).toMatch(/rounded-(md|l-md|r-md)/);
+      // Command buttons use rounded-md; split colour arrows use l/r; tabs use rounded-none.
+      expect(b.className, `#${b.id}`).toMatch(/rounded-(md|l-md|r-md|none)/);
       expect(b.className, `#${b.id}`).toContain("focus-visible:ring-");
     }
   });
@@ -78,7 +79,12 @@ describe("toolbar buttons use the shadcn Button", () => {
 
 describe("tooltip content table", () => {
   const host = ribbon();
-  const ids = new Set([...host.querySelectorAll<HTMLElement>("#ribbon button, #ribbon input")].map((b) => b.id));
+  // Ribbon tab triggers are chrome, not command buttons — they have no tip entry.
+  const ids = new Set(
+    [...host.querySelectorAll<HTMLElement>("#ribbon button:not([role='tab']), #ribbon input")]
+      .map((b) => b.id)
+      .filter(Boolean),
+  );
 
   it("describes only buttons that exist", () => {
     for (const id of Object.keys(RIBBON_BUTTON_INFO)) {
@@ -86,7 +92,7 @@ describe("tooltip content table", () => {
     }
   });
 
-  it("covers every toolbar button", () => {
+  it("covers every toolbar command button", () => {
     const missing = [...ids].filter((id) => id && !RIBBON_BUTTON_INFO[id]);
     expect(missing).toEqual([]);
   });
@@ -165,6 +171,17 @@ describe("Lucide icon sheet", () => {
       "note",
       "flashcard",
       "ai",
+      "pocket",
+      "hat",
+      "block",
+      "analytic",
+      "undertag",
+      "cite",
+      "underline",
+      "emphasis",
+      "clear",
+      "doc-menu",
+      "card-menu",
     ]) {
       expect(used.has(n), n).toBe(true);
       expect(n in RIBBON_LUCIDE_ICONS, n).toBe(true);

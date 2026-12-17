@@ -56,7 +56,7 @@ function isWired(button: HTMLElement): boolean {
 }
 
 describe("engine boot inside the embed markup", () => {
-  it("mounts an editor view with the two-row toolbar wired", async () => {
+  it("mounts an editor view with the Word-style ribbon wired", async () => {
     const root = document.createElement("div");
     root.className = "dec-cardmirror-root";
     root.innerHTML = RIBBON_HTML;
@@ -71,13 +71,11 @@ describe("engine boot inside the embed markup", () => {
     const view = engine.getActiveView();
     expect(view).not.toBeNull();
     expect(root.contains(view!.dom)).toBe(true);
-    // The toolbar stays one strip: nothing at boot pages it into tabs.
-    expect(root.querySelector("[role='tablist']")).toBeNull();
-    // ...and keeps its two rows: nothing at boot moves a panel out of them.
-    const rows = root.querySelectorAll("#ribbon-strip > .ribbon-rows > .ribbon-row");
-    expect(rows).toHaveLength(2);
+    // Word-style ribbon: tablist + labeled groups; every control stays in the strip.
+    expect(root.querySelector("#ribbon-tabs[role='tablist']")).not.toBeNull();
+    expect(root.querySelectorAll("#ribbon-strip [role='tabpanel']").length).toBeGreaterThanOrEqual(6);
     const stray = [...root.querySelectorAll<HTMLElement>("#ribbon-strip button[id]")].filter(
-      (b) => !b.closest(".ribbon-row, .ribbon-format-section") && !b.closest("#timer-panel"),
+      (b) => !b.closest("[role='tabpanel'], .ribbon-tab-panel") && !b.closest("#timer-panel"),
     );
     expect(stray.map((b) => b.id)).toEqual([]);
     // Every button on the strip is bound to something.

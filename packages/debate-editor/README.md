@@ -229,14 +229,13 @@ forms:
   `exportDocxBlob` / `outlineOf` / `cardsOf` helpers merged in from the former
   `debate-editor-cm-adapter` package and exported from `@debate-ai/editor/engine`.
 
-The toolbar is upstream's strip of every panel, not paged into tabs, laid out as two
-balanced rows of compact buttons, with the style buttons (a 3 x 2 grid of structural styles
-and a 2 x 2 grid of inline marks, each labelled in the style it applies) as a section
-spanning both rows (`overlay/react/ribbon-template.ts`,
-`overlay/editor/ribbon-shadcn.css`) that scroll together left↔right in a narrow column,
-with the dropdown `MenuBar` above it. Debate Editor's settings categories are
-exported for host pages (`@debate-ai/editor/settings-tabs`, `@debate-ai/editor/settings-section`)
-and listed in the site's Settings sidebars.
+The toolbar is a Microsoft Word-style ribbon: tabs (Home / Insert / Format /
+Speech / View / Tools) with grouped Lucide icon buttons labeled underneath
+(`overlay/react/ribbon-template.ts`, `overlay/editor/ribbon-tabs.ts`,
+`overlay/editor/ribbon-shadcn.css`), with the dropdown `MenuBar` above it for
+every command (including ones with no ribbon button). Debate Editor's settings
+categories are exported for host pages (`@debate-ai/editor/settings-tabs`,
+`@debate-ai/editor/settings-section`) and listed in the site's Settings sidebars.
 
 `scripts/sync-upstream.mjs` assembles upstream's `src/` at the commit in `upstream.json`,
 the patch and the overlay into `src/`, which the package exports point at. It runs on

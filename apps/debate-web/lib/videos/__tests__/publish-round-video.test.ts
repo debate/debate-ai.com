@@ -463,12 +463,28 @@ describe("roundVideoToVideoRow for Congress and Miscellaneous lectures", () => {
 });
 
 describe("roundVideoToVideoRow for NSDA lectures", () => {
-  it("files an NSDA channel lecture under NSDA Speech, whatever its queued category", () => {
-    const row = roundVideoToVideoRow(
-      roundRow("nsda1", { style: null, category: "Judge & Tournament Skills", channel: "National Speech & Debate Association" }),
+  it("files an NSDA channel lecture by title, overriding a stale queued category", () => {
+    const oratory = roundVideoToVideoRow(
+      roundRow("nsda1", {
+        style: null,
+        category: "Judge & Tournament Skills",
+        title: "JJ Kapur Let's Dance - Original Oratory - Nationals 2017",
+        channel: "National Speech & Debate Association",
+      }),
     );
-    expect(row.category).toBe("NSDA Speech");
-    expect(row.categoryKey).toBe("nsda_speech");
+    expect(oratory.category).toBe("Original Oratory");
+    expect(oratory.categoryKey).toBe("original_oratory");
+
+    const residual = roundVideoToVideoRow(
+      roundRow("nsda1b", {
+        style: null,
+        category: "Judge & Tournament Skills",
+        title: "NSDA Campus Instructions for Judges",
+        channel: "National Speech & Debate Association",
+      }),
+    );
+    expect(residual.category).toBe("NSDA Speech");
+    expect(residual.categoryKey).toBe("nsda_speech");
   });
 
   it("keeps NSDA rounds and other channels' lectures as they were", () => {

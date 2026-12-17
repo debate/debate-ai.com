@@ -56,7 +56,7 @@ describe("reclassifyNoviceLectures", () => {
       expect.arrayContaining([
         ["aaaaaaaaaaa", expect.stringMatching(/^round:style=/)],
         ["bbbbbbbbbbb", "Disadvantages"],
-        ["ddddddddddd", "Speech"],
+        ["ddddddddddd", "Original Oratory"],
       ]),
     );
 
@@ -77,8 +77,8 @@ describe("reclassifyNoviceLectures", () => {
       categoryKey: "novice___introductory",
     });
     expect(rows.find((r) => r.videoId === "ddddddddddd")).toMatchObject({
-      category: "Speech",
-      categoryKey: "speech",
+      category: "Original Oratory",
+      categoryKey: "original_oratory",
     });
   });
 
