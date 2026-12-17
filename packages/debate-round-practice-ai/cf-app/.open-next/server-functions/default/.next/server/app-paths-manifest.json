@@ -1,0 +1,18 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/confirmForgotPassword/route": "app/confirmForgotPassword/route.js",
+  "/debug/matchmaking-pool/route": "app/debug/matchmaking-pool/route.js",
+  "/forgotPassword/route": "app/forgotPassword/route.js",
+  "/googleLogin/route": "app/googleLogin/route.js",
+  "/leaderboard/route": "app/leaderboard/route.js",
+  "/login/route": "app/login/route.js",
+  "/matchmaking/heartbeat/route": "app/matchmaking/heartbeat/route.js",
+  "/page": "app/page.js",
+  "/signup/route": "app/signup/route.js",
+  "/user/check-displayname/route": "app/user/check-displayname/route.js",
+  "/user/fetchprofile/route": "app/user/fetchprofile/route.js",
+  "/user/updateprofile/route": "app/user/updateprofile/route.js",
+  "/verifyEmail/route": "app/verifyEmail/route.js",
+  "/verifyToken/route": "app/verifyToken/route.js"
+}
