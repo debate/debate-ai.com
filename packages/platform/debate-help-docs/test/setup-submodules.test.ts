@@ -86,12 +86,26 @@ describe("setup docs and git submodules", () => {
   it("maps every recorded gitlink to a .gitmodules path (Workers Builds clone)", () => {
     // Pre-reorg leftovers at packages/debate-rankings-sync-data and
     // packages/debate-tournaments-tabroom broke CF recursive submodule update.
+    // a15632765 recommitted those gitlinks after they were removed; .gitignore
+    // must keep a leftover local checkout from landing in the tree again.
     const links = gitlinkPaths(repoRoot)
     expect(links.length).toBeGreaterThan(0)
     expect(links.sort()).toEqual([...paths].sort())
     for (const link of links) {
       expect(paths, `gitlink ${link} missing from .gitmodules`).toContain(link)
     }
+  })
+
+  it("ignores the pre-reorg flat submodule paths", () => {
+    const stale = [
+      "packages/debate-rankings-sync-data",
+      "packages/debate-tournaments-tabroom",
+    ]
+    const out = execFileSync("git", ["check-ignore", "--", ...stale], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    })
+    expect(out.trim().split("\n").sort()).toEqual([...stale].sort())
   })
 
   it.each(Object.entries(SETUP_DOCS))("%s tells a fresh clone to init submodules before installing", (_, file) => {
