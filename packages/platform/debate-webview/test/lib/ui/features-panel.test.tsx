@@ -567,6 +567,7 @@ describe("FeaturesPanel hero layout", () => {
         "API",
         "YouTube",
         "Ask DeepWiki",
+        "Pitch",
       ],
       [
         "Website",
@@ -594,7 +595,7 @@ describe("FeaturesPanel hero layout", () => {
         "GitHub commits",
       ],
     ]);
-    expect(row).toContain("badge/Dev_Docs-1F2937");
+    expect(row).toContain("badge/Dev-1F2937");
     expect(row).toContain('href="https://debate-ai.com/docs/dev"');
     expect(row).toContain("test-packages.yml/badge.svg?branch=master");
     expect(row).not.toContain("Tournaments");

@@ -42,7 +42,7 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
     },
     {
       href: "https://debate-ai.com/docs/dev",
-      src: "https://img.shields.io/badge/Dev_Docs-1F2937?logo=ReadTheDocs&logoColor=red",
+      src: "https://img.shields.io/badge/Dev-1F2937?logo=ReadTheDocs&logoColor=red",
       alt: "Developer docs",
     },
     {
@@ -58,8 +58,14 @@ export const HOMEPAGE_BADGE_ROWS: ReadmeBadge[][] = [
     },
     {
       href: "https://deepwiki.com/debate/debate-ai.com",
-      src: "https://img.shields.io/badge/Ask_DeepWiki-000?logo=github",
+      src: "https://img.shields.io/badge/DeepWiki-000?logo=github",
       alt: "Ask DeepWiki",
+    },
+    {
+      href: "https://drive.google.com/file/d/1lC_PNxwbdy95zzlyHqfaGFo8G9Vu35xN/view?usp=sharing",
+      src: "https://img.shields.io/badge/%F0%9F%96%BC%EF%B8%8F_Pitch-DB2777?style=for-the-badge",
+      alt: "Pitch",
+      height: 20,
     },
   ],
   [
