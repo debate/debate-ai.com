@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
@@ -12,6 +13,31 @@ const read = (path: string) => readFileSync(path, "utf8")
 /** Paths of every submodule declared in a `.gitmodules` file. */
 function submodulePaths(gitmodules: string): string[] {
   return [...gitmodules.matchAll(/^\s*path\s*=\s*(\S+)\s*$/gm)].map((m) => m[1])
+}
+
+/**
+ * Mode-160000 paths recorded in the git index (gitlinks). Cloudflare Workers Builds
+ * runs a recursive submodule update on clone; a gitlink with no `.gitmodules` URL
+ * fails the whole build with "error occurred while updating repository submodules".
+ *
+ * Scoped to `packages/` so Node's default 1 MiB exec buffer is enough (a full
+ * `git ls-files -s` of this monorepo is ~1.2 MiB and throws ENOBUFS).
+ */
+function gitlinkPaths(cwd: string): string[] {
+  const out = execFileSync("git", ["ls-files", "-s", "--", "packages/"], {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  })
+  return out
+    .split("\n")
+    .filter((line) => line.startsWith("160000 "))
+    .map((line) => {
+      // "160000 <sha> <stage>\t<path>" — path may contain spaces after the tab.
+      const tab = line.indexOf("\t")
+      return tab >= 0 ? line.slice(tab + 1) : ""
+    })
+    .filter(Boolean)
 }
 
 const SETUP_DOCS = {
@@ -31,11 +57,41 @@ describe("submodulePaths", () => {
   })
 })
 
+describe("gitlinkPaths", () => {
+  it("reads mode-160000 paths from ls-files -s output shape", () => {
+    // Keep the parser in lockstep with git's tab-separated staging format.
+    const sample =
+      "160000 abc 0\tpackages/rankings/debate-rankings-sync-data\n" +
+      "100644 def 0\tREADME.md\n" +
+      "160000 ghi 0\tpackages/research/debate-editor-cardmirror\n"
+    const paths = sample
+      .split("\n")
+      .filter((line) => line.startsWith("160000 "))
+      .map((line) => line.slice(line.indexOf("\t") + 1))
+      .filter(Boolean)
+    expect(paths).toEqual([
+      "packages/rankings/debate-rankings-sync-data",
+      "packages/research/debate-editor-cardmirror",
+    ])
+  })
+})
+
 describe("setup docs and git submodules", () => {
   const paths = submodulePaths(read(join(repoRoot, ".gitmodules")))
 
   it("finds the rankings data submodule in .gitmodules", () => {
     expect(paths).toContain("packages/rankings/debate-rankings-sync-data")
+  })
+
+  it("maps every recorded gitlink to a .gitmodules path (Workers Builds clone)", () => {
+    // Pre-reorg leftovers at packages/debate-rankings-sync-data and
+    // packages/debate-tournaments-tabroom broke CF recursive submodule update.
+    const links = gitlinkPaths(repoRoot)
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.sort()).toEqual([...paths].sort())
+    for (const link of links) {
+      expect(paths, `gitlink ${link} missing from .gitmodules`).toContain(link)
+    }
   })
 
   it.each(Object.entries(SETUP_DOCS))("%s tells a fresh clone to init submodules before installing", (_, file) => {

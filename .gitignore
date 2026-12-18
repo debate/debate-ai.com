@@ -108,8 +108,9 @@ apps/*/.wxt/
 !.claude/CLAUDE.md
 !.claude/AGENTS.md
 
-# Optional upstream Tabroom checkout lives at packages/debate-tournaments-tabroom
-# as a git submodule (see .gitmodules). Keep the path out of bun workspaces.
+# Optional upstream Tabroom checkout lives at packages/tournaments/debate-tournaments-tabroom
+# as a git submodule (see .gitmodules). Keep submodule paths out of bun workspaces
+# (also listed as workspace exclusions in package.json).
 
 # local clone, not a submodule (breaks CI submodule checkout)
 /debate-editor/
