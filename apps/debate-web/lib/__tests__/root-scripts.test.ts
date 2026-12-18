@@ -61,7 +61,9 @@ describe("root web shortcuts", () => {
   );
 
   it("keeps deploy:prebuilt on the cf Build Output path (not wrangler)", () => {
+    // Workers Builds Deploy command must stay `bun run deploy:prebuilt` (DEB-909).
     expect(webScripts["deploy:prebuilt"]).toBe("node lib/cloudflare/deploy-prebuilt.mjs");
+    expect(rootScripts["deploy:prebuilt"]).toBe(`bun run --filter=${webPackageName} deploy:prebuilt`);
   });
 
   it("keeps the monorepo turbo build as build:all", () => {

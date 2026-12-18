@@ -290,6 +290,14 @@ the app root if **Root directory** is `apps/debate-web`). Set **Deploy command**
 Leave the old `bunx wrangler deploy` / `npx wrangler deploy` value and the build succeeds then
 deploy fails with “Please run `cf deploy` instead.”
 
+Workers Builds clones with recursive submodule update. Every mode-160000 gitlink in the tree
+must have a matching `path` in `.gitmodules` (and a reachable public URL, or CF GitHub app
+access). After the packages domain reorg, leftover gitlinks at the old flat paths
+(`packages/debate-rankings-sync-data`, `packages/debate-tournaments-tabroom`) made clone fail
+before install; keep gitlinks and `.gitmodules` in lockstep. The build itself still runs
+`.github/scripts/ensure-submodules.mjs`, which only inits the rankings data checkout when
+missing — editor/tabroom remain optional sync clones.
+
 **Production environment.** `wrangler.jsonc` / `cloudflare.config.ts` mode `prod` holds the cron
 `triggers`. A plain default build uses the default Worker config (no crons). Select the
 cron-bearing mode with `cf`/`vite` `--mode prod` when you need scheduled jobs on that Worker.
@@ -361,6 +369,11 @@ The Imports card **Cache caselist as CardMirror + index cites**
 
 ## Troubleshooting
 
+- **`Failed: error occurred while updating repository submodules` (Workers Builds clone).** A
+  gitlink in the tree has no URL in `.gitmodules` (common after a package move that left the
+  old path recorded). Run `git ls-files -s | awk '$1==160000'` and compare to `.gitmodules`
+  `path =` lines; remove unmapped gitlinks. Local repro: `git submodule update --init` fails
+  with `No url found for submodule path '…' in .gitmodules`.
 - **`no such table` / `no such column` errors.** The schema did not reach the database. Re-run
   [A fresh database](#a-fresh-database) on an empty database, or apply the missing statements.
 - **Sign-in redirects to the wrong domain or fails the origin check.** Set `BETTER_AUTH_URL` to
