@@ -31,8 +31,10 @@ jobs:
 
       - name: Install dependencies
         # Frozen lockfile: caret ranges under write-language / chat-agent-toolkit
-        # otherwise float to brand-new @ai-sdk/* / ai versions whose tarballs are
-        # not yet on the registry (CI then fails before Vitest runs).
+        # / radix-ui otherwise float to brand-new @ai-sdk/* / ai / @radix-ui/*
+        # versions whose tarballs are not yet on the registry (CI then fails
+        # before Vitest runs). Root overrides pin those families; see
+        # incidents/2026-12-17-radix-menu-tarball.md.
         run: bun install --frozen-lockfile --ignore-scripts
 
       # debate-editor tracks only its patch and overlay; its src/ is assembled
