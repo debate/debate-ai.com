@@ -1,7 +1,7 @@
 "use client"
 
 import { create } from "zustand"
-import { getBulkItem, setBulkItem } from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
+import { setBulkItem } from "@debate-ai/research-evidence/src/account-sync/bulk-storage"
 import { History } from "./history"
 import { addFlowHistoryEntry, flowFromHistoryEntry, readFlowHistory, writeFlowHistory } from "./flowHistoryEntries"
 import type { Flow, Round } from "../types/flow"
@@ -126,16 +126,13 @@ export const useFlowStore = create<FlowStore>((set, get) => ({
     const rounds = get().rounds.filter((r) => r.id !== id)
     get().setRounds(rounds)
   },
-  getRounds: () => {
-    try {
-      if (typeof window === "undefined") return []
-      const storedRounds = getBulkItem("rounds")
-      return storedRounds ? JSON.parse(storedRounds) : []
-    } catch (error) {
-      console.error("Failed to load rounds:", error)
-      return []
-    }
-  },
+  /**
+   * The in-memory rounds list. Prefer this over re-reading bulk storage: a
+   * JSON.parse on every call allocated a fresh array (and new round objects)
+   * per React render, which made `/debate` effects that key off `rounds`
+   * re-fire constantly and contributed to the page freeze.
+   */
+  getRounds: () => get().rounds,
 }))
 
 export const clearHistory = (flowId: number) => {

@@ -117,9 +117,8 @@ export function DebateFlowPage({
   // ============================================================================
   // Global State (Zustand)
   // ============================================================================
-  const { flows, selected, setFlows, setSelected, setRounds, getRounds, getFlowHistory, loadFromHistory, createRound } =
+  const { flows, selected, rounds, setFlows, setSelected, setRounds, getFlowHistory, loadFromHistory, createRound } =
     useFlowStore()
-  const rounds = getRounds()
 
   // ============================================================================
   // Local State (Custom Hook)
