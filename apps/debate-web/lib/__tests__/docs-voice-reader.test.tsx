@@ -261,10 +261,20 @@ describe("the Voice menu and reading", () => {
     await press(trigger())
     await settle()
     await press(menuButton("Read this page"))
-    await settle()
+    // The queue hashes cache keys for the playing paragraph and the next few
+    // at once (`cloudAhead`). SHA-256 completion order is not paragraph order,
+    // so a later paragraph's `/api/tts` can be the first request. Playback
+    // still starts at the first paragraph; wait for that, not for `spoken[0]`.
+    const firstParagraphPlaying = () =>
+      spoken.includes("First one here. Second one there.") &&
+      page.querySelector("#a")?.hasAttribute("data-voice-reading") === true
+    for (let tries = 0; tries < 200 && !firstParagraphPlaying(); tries++) {
+      await act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+    }
     const audio = FakeAudio.all.find((a) => a.plays > 1 || (a.plays === 1 && a.src !== ""))!
     expect(audio).toBeTruthy()
-    expect(spoken[0]).toBe("First one here. Second one there.")
+    expect(firstParagraphPlaying()).toBe(true)
+    expect(page.querySelector("#b")?.hasAttribute("data-voice-reading")).toBe(false)
     expect(ball()?.getAttribute("data-voice-ball")).not.toBe("hidden")
     expect(menuButton("Pause")).toBeTruthy()
 
