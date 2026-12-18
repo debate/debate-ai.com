@@ -294,7 +294,8 @@ Workers Builds clones with recursive submodule update. Every mode-160000 gitlink
 must have a matching `path` in `.gitmodules` (and a reachable public URL, or CF GitHub app
 access). After the packages domain reorg, leftover gitlinks at the old flat paths
 (`packages/debate-rankings-sync-data`, `packages/debate-tournaments-tabroom`) made clone fail
-before install; keep gitlinks and `.gitmodules` in lockstep. The build itself still runs
+before install; those paths are in `.gitignore` so a leftover local checkout is not committed
+again. Keep gitlinks and `.gitmodules` in lockstep. The build itself still runs
 `.github/scripts/ensure-submodules.mjs`, which only inits the rankings data checkout when
 missing — editor/tabroom remain optional sync clones.
 

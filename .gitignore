@@ -111,6 +111,13 @@ apps/*/.wxt/
 # Optional upstream Tabroom checkout lives at packages/tournaments/debate-tournaments-tabroom
 # as a git submodule (see .gitmodules). Keep submodule paths out of bun workspaces
 # (also listed as workspace exclusions in package.json).
+#
+# Pre-reorg flat paths. A mode-160000 gitlink here has no URL in .gitmodules, and
+# Workers Builds aborts the clone ("error occurred while updating repository
+# submodules"). The live checkouts are the nested paths above. Ignore the old
+# paths so a leftover local checkout is not committed again.
+/packages/debate-rankings-sync-data
+/packages/debate-tournaments-tabroom
 
 # local clone, not a submodule (breaks CI submodule checkout)
 /debate-editor/
