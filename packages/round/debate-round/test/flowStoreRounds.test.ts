@@ -76,6 +76,15 @@ describe("useFlowStore round CRUD", () => {
     expect(useFlowStore.getState().rounds).toEqual([round]);
   });
 
+  it("getRounds returns the in-memory rounds list (same reference) without re-parsing storage", () => {
+    const round = useFlowStore.getState().createRound(makeRoundInput({ tournamentName: "TOC" }));
+    const first = useFlowStore.getState().getRounds();
+    const second = useFlowStore.getState().getRounds();
+    expect(first).toBe(second);
+    expect(first).toBe(useFlowStore.getState().rounds);
+    expect(first).toEqual([round]);
+  });
+
   it("deleteRound never touches flows — only the store's rounds list", () => {
     useFlowStore.setState({
       flows: [
