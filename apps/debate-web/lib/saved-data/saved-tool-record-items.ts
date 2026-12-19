@@ -24,6 +24,7 @@ import {
   parseOpponentRoundLinkId,
   parseOpponentTeamLinkId,
 } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
+import { buildOwnRoundOpenHref, parseOwnRoundLinkId } from "@debate-ai/round/src/state/ownRoundHistoryLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -847,6 +848,12 @@ function summaryRoundId(value: unknown): string | null {
  *   `/research?section=judges&judgeRound=<id>` (`buildJudgeRoundOpenHref`).
  *   The round id is the record's `id`, else the row's client id, with the same
  *   checks.
+ * - A round from the user's own round history (`ownRoundHistory`, `{ id,
+ *   tournamentName, … }`) opens on the Coach Workspace's Prep stage with that
+ *   round outlined in Debater Stats' "Logged rounds" list,
+ *   `/research?section=workspace&stage=prep&ownRound=<id>#panel-debater-stats`
+ *   (`buildOwnRoundOpenHref` in `@debate-ai/round`). The round id is the
+ *   record's `id`, else the row's client id, with the same checks as a team id.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -903,6 +910,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const roundId = parseJudgeRoundLinkId(data.id) ?? parseJudgeRoundLinkId(clientId);
     return roundId === null ? null : buildJudgeRoundOpenHref(roundId);
   },
+  ownRoundHistory: (data, clientId) => {
+    const roundId = parseOwnRoundLinkId(data.id) ?? parseOwnRoundLinkId(clientId);
+    return roundId === null ? null : buildOwnRoundOpenHref(roundId);
+  },
   judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
     if (debaterId === null) return null;
@@ -943,9 +954,10 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
  *   pre-round briefing, a Debate Versus AI round, a speech document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
- *   judge profile or a logged judged round opens its round, flow, round
- *   summary, briefing card, Versus AI round, document, outlined favorite,
- *   outlined roster row or outlined logged round
+ *   judge profile, a logged judged round or a round from the user's own round
+ *   history opens its round, flow, round summary, briefing card, Versus AI
+ *   round, document, outlined favorite, outlined roster row or outlined logged
+ *   round
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

@@ -11,12 +11,20 @@
  * after a confirm. Both write `state/ownRoundHistory.ts`, so the account sync
  * carries them. Re-reads when another tab changes `ownRoundHistory`.
  *
+ * `?ownRound=<id>` (`state/ownRoundHistoryLinks.ts`, the link Settings → Saved
+ * data → **Your Round History** → **Manage** uses) outlines that round in
+ * "Logged rounds", marks it `aria-current` and scrolls to it once — opening
+ * the full list when it is past the preview, and waiting for the account's
+ * `ownRoundHistory` pull before saying it isn't here.
+ *
  * @module panels/DebaterStatsPanel
  */
 
 "use client"
 
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent, type RefObject } from "react"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import { buildDebaterStats, type LabeledWinLossRecord, type WinLossRecord, type FormTrend } from "../round/debater-stats"
 import {
   buildOwnRoundLogRecord,
@@ -33,6 +41,7 @@ import {
   saveOwnRoundHistoryRecord,
   type OwnRoundHistoryRecord,
 } from "../state/ownRoundHistory"
+import { OWN_ROUND_LINK_PARAM } from "../state/ownRoundHistoryLinks"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
 import { Label } from "../ui/primitives/label"
@@ -231,11 +240,32 @@ function LogRoundForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: ()
   )
 }
 
-/** Newest-first list of logged rounds, each removable after a confirm. */
-function LoggedRounds({ records, onDeleted }: { records: OwnRoundHistoryRecord[]; onDeleted: () => void }) {
-  const [showAll, setShowAll] = useState(false)
+/** The deep-linked round, if any, for {@link LoggedRounds} to outline. */
+interface LinkedRound {
+  id: string | null
+  ref: RefObject<HTMLLIElement | null>
+}
+
+/**
+ * Newest-first list of logged rounds, each removable after a confirm. A
+ * linked round is outlined; when it is past the preview the full list opens
+ * on its own (until the user collapses it), so the row is there to scroll to.
+ */
+function LoggedRounds({
+  records,
+  onDeleted,
+  linked,
+}: {
+  records: OwnRoundHistoryRecord[]
+  onDeleted: () => void
+  linked: LinkedRound
+}) {
+  // `null` until the user toggles: then the list follows the link.
+  const [showAll, setShowAll] = useState<boolean | null>(null)
   const sorted = useMemo(() => sortOwnRoundsNewestFirst(records), [records])
-  const shown = showAll ? sorted : sorted.slice(0, LOGGED_ROUNDS_PREVIEW)
+  const linkedIndex = linked.id === null ? -1 : sorted.findIndex((record) => record.id === linked.id)
+  const expanded = showAll ?? linkedIndex >= LOGGED_ROUNDS_PREVIEW
+  const shown = expanded ? sorted : sorted.slice(0, LOGGED_ROUNDS_PREVIEW)
 
   const remove = (record: OwnRoundHistoryRecord) => {
     const label = describeOwnRound(record)
@@ -247,27 +277,38 @@ function LoggedRounds({ records, onDeleted }: { records: OwnRoundHistoryRecord[]
   return (
     <PanelSection title="Logged rounds" description="Delete a round you logged by mistake; your stats update right away.">
       <ul className="flex flex-col gap-1" aria-label="Logged rounds" data-testid="debater-stats-logged-rounds">
-        {shown.map((record) => (
-          <li key={record.id} className="flex items-center justify-between gap-2 text-sm">
-            <span className="truncate">
-              <span className="text-muted-foreground tabular-nums">{record.date}</span> {describeOwnRound(record)}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-destructive shrink-0"
-              aria-label={`Delete ${describeOwnRound(record)} on ${record.date}`}
-              onClick={() => remove(record)}
+        {shown.map((record) => {
+          const isLinked = record.id === linked.id
+          return (
+            <li
+              key={record.id}
+              ref={isLinked ? linked.ref : undefined}
+              data-linked={isLinked || undefined}
+              aria-current={isLinked ? "true" : undefined}
+              className={`flex items-center justify-between gap-2 text-sm${
+                isLinked ? " rounded-md bg-primary/5 px-2 ring-2 ring-primary/30" : ""
+              }`}
             >
-              Delete
-            </Button>
-          </li>
-        ))}
+              <span className="truncate">
+                <span className="text-muted-foreground tabular-nums">{record.date}</span> {describeOwnRound(record)}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="text-destructive shrink-0"
+                aria-label={`Delete ${describeOwnRound(record)} on ${record.date}`}
+                onClick={() => remove(record)}
+              >
+                Delete
+              </Button>
+            </li>
+          )
+        })}
       </ul>
       {sorted.length > LOGGED_ROUNDS_PREVIEW ? (
-        <Button type="button" size="sm" variant="link" className="self-start px-0" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? "Show fewer" : `Show all ${sorted.length}`}
+        <Button type="button" size="sm" variant="link" className="self-start px-0" onClick={() => setShowAll(!expanded)}>
+          {expanded ? "Show fewer" : `Show all ${sorted.length}`}
         </Button>
       ) : null}
     </PanelSection>
@@ -277,11 +318,16 @@ function LoggedRounds({ records, onDeleted }: { records: OwnRoundHistoryRecord[]
 /** Personal win/loss analytics over this team's logged rounds. */
 export function DebaterStatsPanel() {
   const [records, setRecords] = useState<OwnRoundHistoryRecord[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [logging, setLogging] = useState(false)
   const refresh = () => setRecords(listOwnRoundHistory())
+  const pull = useToolRecordPullStatus("ownRoundHistory")
+  const roundIds = useMemo(() => (loaded ? records.map((record) => record.id) : null), [loaded, records])
+  const linked = useLinkedItem<HTMLLIElement>(OWN_ROUND_LINK_PARAM, roundIds, pull !== "pending")
 
   useEffect(() => {
     setRecords(listOwnRoundHistory())
+    setLoaded(true)
     const handleStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === "ownRoundHistory") setRecords(listOwnRoundHistory())
     }
@@ -305,6 +351,19 @@ export function DebaterStatsPanel() {
       }
     >
       {logging ? <LogRoundForm onSaved={refresh} onCancel={() => setLogging(false)} /> : null}
+      {linked.pending || linked.missing ? (
+        <p
+          role="status"
+          data-testid="debater-stats-linked-round-note"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linked.pending
+            ? "Looking for the linked round in your account…"
+            : pull === "checked"
+              ? "The linked round isn't on this device or in your account. It may have been deleted."
+              : "The linked round isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      ) : null}
       {records.length === 0 ? (
         <EmptyState
           title="No rounds logged yet"
@@ -352,7 +411,7 @@ export function DebaterStatsPanel() {
           <Breakdown title="By division" rows={stats.byDivision} />
           <Breakdown title="By argument" rows={stats.byArgumentTag} />
           <Breakdown title="By case" rows={stats.byCase} />
-          <LoggedRounds records={records} onDeleted={refresh} />
+          <LoggedRounds records={records} onDeleted={refresh} linked={{ id: linked.linkedId, ref: linked.ref }} />
         </>
       )}
     </PanelShell>

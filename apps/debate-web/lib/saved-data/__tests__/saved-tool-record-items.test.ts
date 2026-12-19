@@ -887,8 +887,21 @@ describe("toolRecordItemHref", () => {
     }
   });
 
+  it("opens one of the user's own logged rounds in Debater Stats with that round outlined", () => {
+    const base = "/research?section=workspace&stage=prep&ownRound=";
+    const round = { id: "round-log-1-abc", tournamentName: "Glenbrooks" };
+    expect(href("ownRoundHistory", round, "round-log-1-abc")).toBe(`${base}round-log-1-abc#panel-debater-stats`);
+    // The record's own id (trimmed) wins over the row's client id; the client id is the fallback.
+    expect(href("ownRoundHistory", { ...round, id: " a&b/c " }, "h-1")).toBe(`${base}a%26b%2Fc#panel-debater-stats`);
+    expect(href("ownRoundHistory", { ...round, id: undefined }, " h-2 ")).toBe(`${base}h-2#panel-debater-stats`);
+    expect(href("ownRoundHistory", "not json", "h-3")).toBe(`${base}h-3#panel-debater-stats`);
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("ownRoundHistory", { ...round, id }, ""), String(id)).toBe("/tool");
+    }
+  });
+
   it("opens the tool page for every other collection", () => {
-    expect(href("ownRoundHistory", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
+    expect(href("evidenceLibraryEntries", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
     expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
     expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");
