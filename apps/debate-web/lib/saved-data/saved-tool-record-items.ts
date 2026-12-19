@@ -17,6 +17,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
+import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
 import { buildPrepNoteOpenHref, parsePrepNoteLinkId } from "@debate-ai/team-collaboration/src/state/prepNoteLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
@@ -773,7 +774,12 @@ function summaryRoundId(value: unknown): string | null {
  *   content, timestampMs }`) opens the flow it proposes an edit to, the same
  *   `/debate?flowId=<flowId>` link. Its `boxPath` is not added: the flow page
  *   selects the flow tab only (`useJumpToPrepNoteBox`), so a box would add
- *   nothing. A missing or malformed `flowId` opens the tool page.
+ *   nothing. An entry whose `flowId` is missing or malformed opens itself on
+ *   the Coach Workspace's Flow stage, outlined in the Flow Edit Log panel,
+ *   `/research?section=workspace&stage=flow&flowEdit=<id>#panel-flow-edit-log`
+ *   (`buildFlowEditOpenHref` in `@debate-ai/round`; the record's `id`, else
+ *   the row's client id, blank, over 200 characters or with control
+ *   characters → the tool page).
  * - A flow summary (`flowSummaries`, `{ roundId, summaries }`) opens its own
  *   card on `/summaries` the same way.
  * - A speech document link (`speechDocLinks`, `{ docId, title, linkedAt }`)
@@ -821,9 +827,11 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const noteId = parsePrepNoteLinkId(data.id) ?? parsePrepNoteLinkId(clientId);
     return noteId === null ? null : buildPrepNoteOpenHref(noteId);
   },
-  flowEdits: (data) => {
+  flowEdits: (data, clientId) => {
     const flowId = positiveId(data.flowId);
-    return flowId === null ? null : `/debate?flowId=${flowId}`;
+    if (flowId !== null) return `/debate?flowId=${flowId}`;
+    const editId = parseFlowEditLinkId(data.id) ?? parseFlowEditLinkId(clientId);
+    return editId === null ? null : buildFlowEditOpenHref(editId);
   },
   flowSummaries: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);

@@ -681,11 +681,25 @@ describe("toolRecordItemHref", () => {
       "/debate?flowId=1733500000001",
     );
     expect(href("flowEdits", { id: "e2", flowId: " 88 ", boxPath: [0] }, "e2")).toBe("/debate?flowId=88");
-    // A missing, zero, negative, fractional or non-numeric flowId opens the tool page; the client id is the edit's id, never a flow.
+  });
+
+  it("opens a Flow Edit Log entry without a usable flow on the Flow stage, outlined", () => {
+    const outlined = (id: string) => `/research?section=workspace&stage=flow&flowEdit=${id}#panel-flow-edit-log`;
+    // A missing, zero, negative, fractional or non-numeric flowId opens the entry itself; the client id is the edit's id, never a flow.
     for (const flowId of [undefined, 0, -3, 1.5, "abc", "12a", null, { id: 5 }]) {
-      expect(href("flowEdits", { id: "e3", flowId, boxPath: [0] }, "123"), String(flowId)).toBe("/tool");
+      expect(href("flowEdits", { id: "e3", flowId, boxPath: [0] }, "123"), String(flowId)).toBe(outlined("e3"));
     }
-    expect(href("flowEdits", "not json", "123")).toBe("/tool");
+    expect(href("flowEdits", { id: " edit 4/x ", flowId: "abc" }, "e4")).toBe(outlined("edit%204%2Fx"));
+    // Falls back to the row's client id (the collection's idField is id).
+    expect(href("flowEdits", { content: "No id" }, "e5")).toBe(outlined("e5"));
+    expect(href("flowEdits", "not json", "e6")).toBe(outlined("e6"));
+  });
+
+  it("opens the tool page for a Flow Edit Log entry with no usable flow or edit id", () => {
+    for (const id of [undefined, "", "   ", "a\u0007b", "x".repeat(201), 42]) {
+      expect(href("flowEdits", { id, flowId: "abc" }, ""), String(id)).toBe("/tool");
+    }
+    expect(href("flowEdits", "not json", "  ")).toBe("/tool");
   });
 
   it("opens a round-wide prep note's flow summary", () => {
