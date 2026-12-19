@@ -31,9 +31,10 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * three button rows. Menus and tabs share this header so they stay readable.
  * Home follows the classic debate ribbon (Paperless / Standard / Paste /
  * Formatting / Advanced) and reuses the Verbatim glyphs in
- * `@debate-ai/icons/editor`. The Standard group is the Font row and
- * Font / Style dialogs from the classic menu, wired only to commands
- * the engine already has.
+ * `@debate-ai/icons/editor`. The Standard group matches the classic
+ * Font menu: family and size, indent, and numbering; Bold / Italic /
+ * Underline, highlight, align, line spacing, and bullets; then Font /
+ * Paragraph / Page / Style.
  * Send / Receive sit on that tab bar (`#ribbon-pairing-dock`), just under
  * the Tools menu. Every control keeps its stable DOM id so the engine's
  * wiring is unchanged; inactive tabpanels stay in the document and are only
@@ -93,6 +94,24 @@ function splitCmd(main: string, menuId: string, triggerId: string): string {
   return `<div class="ribbon-split-stack">${main}${flyout(menuId, triggerId)}</div>`;
 }
 
+/** Compact Standard control with a flyout of paragraph actions. */
+function paraSplit(
+  buttonId: string,
+  icon: string,
+  label: string,
+  menuId: string,
+  triggerId: string,
+  items: [string, string, string][],
+): string {
+  const rows = items
+    .map(
+      ([id, action, title]) =>
+        `<button id="${id}" type="button" class="ribbon-flyout-item" data-paragraph-action="${action}" role="menuitem"><span class="ribbon-flyout-title">${title}</span></button>`,
+    )
+    .join("");
+  return `<div class="ribbon-split-stack"><button id="${buttonId}" class="ribbon-compact-btn" type="button" title="${label}" aria-label="${label}" data-paragraph-action="${items[0]![1]}"><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button><div class="ribbon-split"><button id="${triggerId}" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="${menuId}" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="${menuId}" class="ribbon-flyout" role="menu" hidden>${rows}</div></div></div>`;
+}
+
 function tabPanel(id: RibbonTabId, groups: string, hidden: boolean): string {
   return `<div role="tabpanel" id="ribbon-panel-${id}" data-ribbon-panel="${id}" class="ribbon-tab-panel" aria-labelledby="ribbon-tab-${id}"${hidden ? " hidden" : ""}>${groups}</div>`;
 }
@@ -127,12 +146,25 @@ const HOME_PANEL = tabPanel(
       [
         `<div class="ribbon-standard-menu" role="group" aria-label="Font and style">`,
         `<div class="ribbon-standard-row" role="group" aria-label="Font">`,
+        `<select id="font-family-select" class="ribbon-font-family-select" aria-label="Font" title="Font">${["Times New Roman", "Georgia", "Calibri", "Cambria", "Arial", "Arial Narrow"].map((font) => `<option value="${font}">${font}</option>`).join("")}</select>`,
         `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
         `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
         `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
         `<button id="font-size-picker-btn" class="ribbon-color-arrow" type="button" title="Font size" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `</div>`,
+        `<button id="outdent-btn" class="ribbon-compact-btn" type="button" title="Decrease indent" aria-label="Decrease indent" data-paragraph-action="outdent"><span class="pmd-icon pmd-icon-indent-decrease" aria-hidden="true"></span></button>`,
+        `<button id="indent-btn" class="ribbon-compact-btn" type="button" title="Increase indent" aria-label="Increase indent" data-paragraph-action="indent"><span class="pmd-icon pmd-icon-indent-increase" aria-hidden="true"></span></button>`,
+        paraSplit("ordered-list-btn", "list-ordered", "Numbering", "ordered-list-flyout", "ordered-list-menu-btn", [
+          ["ordered-decimal-cmd", "list:ordered:decimal", "1, 2, 3"],
+          ["ordered-alpha-cmd", "list:ordered:lower-alpha", "a, b, c"],
+          ["ordered-roman-cmd", "list:ordered:lower-roman", "i, ii, iii"],
+          ["multilevel-decimal-cmd", "list:multilevel:decimal", "Multilevel 1, 2, 3"],
+          ["multilevel-alpha-cmd", "list:multilevel:lower-alpha", "Multilevel a, b, c"],
+          ["multilevel-roman-cmd", "list:multilevel:lower-roman", "Multilevel i, ii, iii"],
+        ]),
+        `</div>`,
+        `<div class="ribbon-standard-row" role="group" aria-label="Paragraph">`,
         `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
         `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
         splitCmd(
@@ -144,18 +176,25 @@ const HOME_PANEL = tabPanel(
         `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
         `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
-        `<div class="ribbon-color-control" data-control="fontcolor">`,
-        `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
-        `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
+        `<button id="align-left-btn" class="ribbon-compact-btn" type="button" title="Align left" aria-label="Align left" aria-pressed="true" data-paragraph-action="align:left"><span class="pmd-icon pmd-icon-align-left" aria-hidden="true"></span></button>`,
+        `<button id="align-center-btn" class="ribbon-compact-btn" type="button" title="Center" aria-label="Center" aria-pressed="false" data-paragraph-action="align:center"><span class="pmd-icon pmd-icon-align-center" aria-hidden="true"></span></button>`,
+        `<div class="ribbon-split-stack"><button id="line-spacing-btn" class="ribbon-compact-btn" type="button" title="Line spacing" aria-label="Line spacing" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout"><span class="pmd-icon pmd-icon-line-spacing" aria-hidden="true"></span></button><div class="ribbon-split"><button id="line-spacing-menu-btn" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="line-spacing-flyout" class="ribbon-flyout" role="menu" hidden><button id="line-spacing-single-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1" role="menuitem"><span class="ribbon-flyout-title">Single</span></button><button id="line-spacing-onehalf-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1.5" role="menuitem"><span class="ribbon-flyout-title">1.5</span></button><button id="line-spacing-double-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:2" role="menuitem"><span class="ribbon-flyout-title">Double</span></button></div></div></div>`,
+        paraSplit("bullet-list-btn", "list", "Bullets", "bullet-list-flyout", "bullet-list-menu-btn", [
+          ["bullet-disc-cmd", "list:bullet:disc", "Filled bullets"],
+          ["bullet-circle-cmd", "list:bullet:circle", "Hollow bullets"],
+          ["bullet-square-cmd", "list:bullet:square", "Square bullets"],
+        ]),
         `</div>`,
         `<div class="ribbon-standard-row ribbon-standard-dialogs" role="group" aria-label="Dialogs">`,
-        `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span></button>`,
+        `<button id="paragraph-dialog-btn" class="ribbon-standard-dialog" type="button" title="Paragraph" aria-label="Paragraph" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-pilcrow" aria-hidden="true"></span><span>Paragraph</span></button>`,
+        `<button id="page-dialog-btn" class="ribbon-standard-dialog" type="button" title="Page" aria-label="Page" data-paragraph-action="page"><span class="pmd-icon pmd-icon-book" aria-hidden="true"></span><span>Page</span></button>`,
         splitCmd(
-          `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="pmd-icon pmd-icon-list" aria-hidden="true"></span><span>Style</span></button>`,
+          `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="ribbon-standard-dialog-glyph">A</span><span>Style</span></button>`,
           "style-flyout",
           "style-menu-btn",
         ),
+        `<button id="paragraph-launcher-btn" class="ribbon-standard-launcher" type="button" title="Paragraph" aria-label="Paragraph settings" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `</div>`,
       ].join(""),
@@ -367,6 +406,10 @@ const FORMAT_PANEL = tabPanel(
         `</div>`,
         `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
         `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
+        `<div class="ribbon-color-control" data-control="fontcolor">`,
+        `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
+        `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `</div>`,
       ].join(""),
     ),
     group(

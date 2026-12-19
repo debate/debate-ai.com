@@ -3301,6 +3301,20 @@ body:not(.pmd-multi-doc) #app {
   text-align: var(--pmd-align-cite, start);
 }
 
+/* Standard list buttons store membership on the paragraph. The marker
+   text is written by list-marker-plugin as data-list-marker. */
+:is(#editor, .pmd-pane-editor) [data-list-kind] {
+  position: relative;
+}
+:is(#editor, .pmd-pane-editor) [data-list-kind]::before {
+  content: attr(data-list-marker);
+  position: absolute;
+  left: 0.15rem;
+  width: 1.4rem;
+  text-align: right;
+  pointer-events: none;
+}
+
 /* Accessibility → Maximum text width: cap + center the content column.
    The var only exists when the setting is on; `none` is the everyday
    value, and `margin-inline: auto` is inert while the column fills

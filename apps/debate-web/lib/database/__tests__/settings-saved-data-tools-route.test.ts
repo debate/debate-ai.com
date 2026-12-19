@@ -70,7 +70,7 @@ describe("GET /api/settings/saved-data/tools/[collection]", () => {
     const res = await get("judgeProfiles");
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "j1 · 3 rounds", href: "/research?section=judges" }] });
+    expect(body).toMatchObject({ hasMore: false, deletable: false, items: [{ id: mineId, title: "j1 · 3 rounds", href: "/research?section=judges&judge=j1" }] });
     expect(JSON.stringify(body)).not.toContain("Theirs");
   });
 

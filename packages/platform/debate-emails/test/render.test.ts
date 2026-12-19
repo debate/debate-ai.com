@@ -123,6 +123,34 @@ describe("email templates", () => {
     expect(email.text).toContain("for the squad.");
   });
 
+  it("announces a topic with season, name and a link to the topic page", async () => {
+    const email = await renderEmail("topic-announcement", {
+      topic: "National Health Insurance",
+      season: "2026–27",
+      link: "/topics",
+      baseUrl: "https://staging.example.com",
+    });
+    expect(email.subject).toBe("New 2026–27 debate topic: National Health Insurance");
+    expect(email.text).toContain("The 2026–27 topic is out");
+    expect(email.text).toContain("National Health Insurance");
+    expect(email.html).toContain('href="https://staging.example.com/topics"');
+    expect(email.text).toContain("Open the topic");
+  });
+
+  it("escapes a topic announcement and falls back to /topics", async () => {
+    const email = await renderEmail("topic-announcement", {
+      topic: "Arms <script>",
+      season: "  ",
+      link: "",
+    });
+    expect(email.subject).toBe("New debate topic: Arms <script>");
+    expect(email.text).toContain("A new debate topic is out");
+    expect(email.html).toContain("Arms &lt;script&gt;");
+    expect(email.html).not.toContain("<script>");
+    expect(email.html).toContain('href="https://d.ebate.app/topics"');
+    expect(email.text).not.toContain("2026");
+  });
+
   it("renders the digest with only the formats that have items, linked to the sender's origin", async () => {
     const email = await renderEmail("digest", {
       baseUrl: "https://staging.example.com",
