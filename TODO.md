@@ -20,7 +20,7 @@ PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`); link pinned to `COACH_SECTIONS`
         (`tool-record-tab-links.test.ts`)
   - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-round.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,200 tests); `bun run build` — see PR
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,200 tests); `bun run build` passed
   - [ ] Open PR; move to Completed once merged.
 
 ## Completed
