@@ -478,7 +478,8 @@ function buildFontColorControl(): ColorControlSetup {
       // No explicit color picked ("Automatic") — show the
       // theme's default text color so the A is readable in both
       // light and dark mode. Otherwise show the chosen color.
-      if (bar) bar.style.background = `#${v ?? '000000'}`;
+      // Word's font-color button shows a red bar until a color is chosen.
+      if (bar) bar.style.background = `#${v ?? 'FF0000'}`;
       if (glyph) {
         if (v) {
           glyph.style.color = `#${v}`;

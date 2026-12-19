@@ -272,7 +272,9 @@ Vertical gaps stay tight (`gap-1`) while squircles sit at `size-[50px]` with
 `text-sm` short labels (count badge `text-xs`); the rail is `96px` wide.
 The `/tournament` squircle is labelled **Tournament** (still `/tournament`),
 uses `text-xs`, and widens that pill to `5.5rem` so the active fill still
-covers the word.
+covers the word. The Learn stack's **Docs** squircle opens `/docs/features`
+(`RAIL_DOCS_HOME_HREF`); active matching still uses the `/docs` prefix so
+any help-docs page lights it.
 Tooltips use `text-sm` / `text-xs`. Hover applies the same continuous
 fisheye curve as the app dock (`ui/layout/sidebar-rail-fisheye.ts`: pointer-Y
 distance falloff, ~1.36× peak / 1.6× cap, fixed hit box + visual `scale`)
@@ -281,9 +283,11 @@ expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
 On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
 secondary column beside the rail (`TeamworkSidebarNav`) listing the hub's
 four section groups — that column is the page's section navigation (the
-in-page grouped tab strip was removed). Expanding the rail swaps that column
-for the library tree. Shared Cites / editor / `/docs` already used the same
-secondary-column pattern for document and fdocs panels.
+in-page grouped tab strip was removed). The embedded app dock is omitted
+from that column so the section list starts at the top; expanding the rail
+swaps the column for the library tree and restores the dock. Shared Cites /
+editor / `/docs` already used the same secondary-column pattern for
+document and fdocs panels.
 Tests: `test/sidebar-icon-rail.test.tsx`, `test/sidebar-rail-fisheye.test.ts`,
 `test/sidebar-rail-sections.test.ts`; webview
 `test/components/layout/app-sidebar-shell-rail.test.tsx`,

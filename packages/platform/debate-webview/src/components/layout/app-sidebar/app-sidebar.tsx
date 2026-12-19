@@ -28,7 +28,13 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  * — this renders from the root layout, so a throw in any one region must
  * cost only that region, not the page (see `chrome-error-boundary.tsx`):
  *
- * - **The embedded dock** at the top, sticky as the column scrolls.
+ * - **The embedded dock** at the top, sticky as the column scrolls — except
+ *   on the Teamwork section list (`teamworkNav`). That column is the page's
+ *   section nav beside the icon rail, and the rail already carries the app
+ *   destinations the dock would repeat, so the section list starts at the
+ *   top of the column. Expanding the rail brings the dock back with the
+ *   library tree. The phone bottom bar is a separate `CategoryDock` instance
+ *   and is unaffected.
  * - **The REASON docs panels** on `/reason-editor` and the `/research/cards`
  *   Research Workspace (`showsReasonDocsPanels`). On `/reason-editor` they
  *   fill the column below the dock and replace the library tree. On Shared
@@ -58,7 +64,8 @@ export function AppSidebar({
   docsPanels?: boolean
   /**
    * True on the Teamwork hub while the icon rail is showing: swap the library
-   * tree for the Teamwork section list (`TeamworkSidebarNav`).
+   * tree for the Teamwork section list (`TeamworkSidebarNav`), and leave the
+   * embedded dock out so that list is the top of the column.
    */
   teamworkNav?: boolean
   /** Present to show the button that collapses the column back into the icon rail. */
@@ -73,9 +80,13 @@ export function AppSidebar({
 
   return (
     <>
-      <ChromeErrorBoundary label="CategoryDock">
-        <CategoryDock embedded />
-      </ChromeErrorBoundary>
+      {/* The Teamwork section list is the whole column beside the rail; the
+          dock would sit on top of it as a second app bar. */}
+      {!teamworkNav && (
+        <ChromeErrorBoundary label="CategoryDock">
+          <CategoryDock embedded />
+        </ChromeErrorBoundary>
+      )}
       {onCollapseToRail && (
         <button
           type="button"

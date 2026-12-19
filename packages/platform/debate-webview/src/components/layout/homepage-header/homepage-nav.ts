@@ -32,6 +32,8 @@ import {
 } from "lucide-react"
 import { SiDiscord, SiGithub } from "@icons-pack/react-simple-icons"
 
+import { README_SHOWCASE } from "../../../lib/ui/features/readme-media"
+
 /** One destination row: icon, title, short description, href. */
 export interface HomepageNavLink {
   href: string
@@ -195,6 +197,14 @@ const LEARN_LINKS: readonly HomepageNavLink[] = [
   },
 ]
 
+/** One workspace screenshot in the mega-menu side area. */
+export interface HomepageMegaSideImage {
+  src: string
+  alt: string
+  href: string
+  title: string
+}
+
 /**
  * Dock Apps destinations as a secondary mega column — the four icons the app
  * dock already shows (not a restated Spaceship product catalog).
@@ -225,6 +235,23 @@ export const HOMEPAGE_APPS_LINKS: readonly HomepageNavLink[] = [
     icon: FileText,
   },
 ]
+
+/**
+ * Side-area screenshots for the homepage mega menu: the same four Imgur
+ * workspace images the features page already uses for LEARN, CARDS, FIAT,
+ * and REASON. Each tile keeps the matching Apps destination and label so
+ * the existing homepage links stay reachable.
+ */
+export const HOMEPAGE_MEGA_SIDE_IMAGES: readonly HomepageMegaSideImage[] =
+  HOMEPAGE_APPS_LINKS.map((link, index) => {
+    const workspace = README_SHOWCASE[index]!
+    return {
+      src: workspace.image,
+      alt: `${workspace.name} — ${workspace.expansion}`,
+      href: link.href,
+      title: link.title,
+    }
+  })
 
 /**
  * Topbar category order: Research, Learn, Debate — same three sections as

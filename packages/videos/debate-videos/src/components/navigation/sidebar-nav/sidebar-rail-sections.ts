@@ -57,11 +57,13 @@ import type { SidebarIcon } from "./icon-kind";
 export const LEARNING_SECTION_ID = "learning";
 
 /**
- * Where the Docs / Learn to Debate rail item opens. The help docs root stays
- * `/docs`; this deep-links into Learn to Debate instead of the Introduction
- * landing page. `/docs` still renders outside the app layout.
+ * Where the Docs / Learn to Debate rail item opens: the help site's features
+ * index. `/docs` itself has no landing page (the Introduction lives at
+ * `/docs/features`), and `/docs/debate-basics` is a folder with no index, so
+ * both of those addresses 404. `/docs/features` still renders outside the app
+ * layout, so the rail follows it with a full page load.
  */
-export const RAIL_DOCS_HOME_HREF = "/docs/debate-basics";
+export const RAIL_DOCS_HOME_HREF = "/docs/features";
 
 /**
  * Help-docs path prefix used for active state and Learning section matching.
@@ -201,7 +203,7 @@ const RAIL_APP_META: Readonly<
 /**
  * Learn destinations on the half-collapsed rail: Forums and Lectures from the
  * pinned Learning rows, AI Journal at `/journal` (footer / homepage label for
- * the journal surface), and Docs at `/docs/debate-basics` (Learn to Debate).
+ * the journal surface), and Docs at `/docs/features` (the features index).
  */
 function learnRailLinks(): SidebarRailLink[] {
   const forums = LEARNING_LINKS.find((link) => link.href === "/news")!;

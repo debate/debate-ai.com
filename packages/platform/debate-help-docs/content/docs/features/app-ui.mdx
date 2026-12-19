@@ -80,7 +80,8 @@ opens on it then. Dismiss the note to stop waiting.
   bottom.
 - **Icon rail (default):** a narrow Discord-style column of labelled app
   icons for Debate, Research, and Learn. The tournaments squircle is labelled
-  **Tournament** and opens `/tournament`. Icons use the colored Debate app
+  **Tournament** and opens `/tournament`. The Learn stack's **Docs** icon
+  opens `/docs/features`. Icons use the colored Debate app
   set where one exists (same Videos / QwkSearch-style assets as the dock);
   hover a squircle to enlarge it the same way the dock does (the icon under
   the cursor grows most, nearby icons a little) and to see the full name
@@ -88,7 +89,10 @@ opens on it then. Dismiss the note to stop waiting.
 - **Teamwork secondary sidebar:** on **Teamwork** (`/research`), a second
   column beside the rail lists Team & Research, Round Prep, Coaching, and
   Progress & Rewards — that list is the page's section navigation (like the
-  Videos library tree), not a duplicate of in-page tabs.
+  Videos library tree), not a duplicate of in-page tabs. The section list
+  starts at the top of that column; the app dock is not drawn above it,
+  because the icon rail already carries those destinations. Expanding the
+  rail restores the library tree and its dock.
 - **Resize** by dragging its right edge; **hide** with the panel button or
   **Ctrl+B** (**⌘B**). While hidden, show it again with the tab on the left
   edge, the same shortcut, or the strip's show button — it stays hidden until
@@ -121,7 +125,15 @@ Android, in one row under the git badges at `#downloads`), the latest videos and
 popular cards.
 The store badges are ==black by default and turn white on hover== (or keyboard
 focus). Hover or focus the Chrome button to see what the extension adds. Find it
-at **/practice/features** (it is also the home page).
+at **/practice/features** (it is also the home page). The page footer’s
+**Docs** link opens `/docs/features`.
+
+On **/** the homepage top bar opens Research, Learn, and Debate as a mega
+menu: a muted column label, a two-column grid of icon + title + short
+description, and the four LEARN / CARDS / FIAT / REASON workspace screenshots
+on the side. Hovering a row changes the title color. The panel opens with a
+short lift and scale. **About** stays a compact list. **/practice/features**
+keeps the ordinary app chrome.
 
 Signed in, the page opens with ==Continue where you left off==: your most
 recently edited documents, flows, rounds and practice debates vs AI, newest
