@@ -188,8 +188,10 @@ describe("TwoFactorSection", () => {
     expect(authMock.twoFactor.enable).toHaveBeenCalledWith({});
     expect(document.querySelector("code")?.textContent).toBe("JBSWY3DPEHPK3PXP");
     expect(document.querySelector<HTMLAnchorElement>("a[href^='otpauth://']")).not.toBeNull();
-    await flush();
-    expect(document.querySelector("[role=img][aria-label='QR code for your authenticator app'] svg")).not.toBeNull();
+    // TotpQrCode loads uqr with a dynamic import, so one flush can land before the SVG exists.
+    await vi.waitFor(() => {
+      expect(document.querySelector("[role=img][aria-label='QR code for your authenticator app'] svg")).not.toBeNull();
+    });
 
     const input = document.querySelector<HTMLInputElement>("#account-2fa-code")!;
     expect(button("Verify and turn on").disabled).toBe(true);
