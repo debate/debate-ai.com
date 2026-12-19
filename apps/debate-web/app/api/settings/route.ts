@@ -6,6 +6,10 @@ import { userSettings } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import {
+  normalizeRegisteredTeamNamePatch,
+  parseRegisteredTeamName,
+} from "@/lib/pairing-invites/team-name"
+import {
   normalizeMyRankedTeamsPatch,
   parseMyRankedTeams,
   serializeMyRankedTeams,
@@ -151,7 +155,8 @@ import type { QualificationPointsTable } from "@debate-ai/rankings/src/sync/ndca
  *   renameSavedArgumentCollection?, updateSavedArgumentCollectionTags?,
  *   researchProgressGoal?, brainstormSessionTimer?, questStreakSync?,
  *   recordStreakFreezeDayKey?, setLapseReminderEnabled?, recordMissionResultDay?,
- *   qualificationPointsTable?, qualificationCutoff?, myTeamProfile?, myRankedTeams? } — validates and
+ *   qualificationPointsTable?, qualificationCutoff?, myTeamProfile?, myRankedTeams?,
+ *   registeredTeamName? } — validates and
  *   upserts the given fields (validated by `debate-round`'s
  *   `normalizeUserSettingsPatch`/`normalizeThemeSettingsPatch`/
  *   `normalizeFavoriteToolsPatch`/`normalizeFavoriteToolOpPatch`/
@@ -280,6 +285,7 @@ type SettingsRow = {
   qualificationCutoff: string | null
   myTeamProfile: string | null
   myRankedTeams: string | null
+  registeredTeamName: string | null
 }
 
 type SettingsPayload = UserSettingsPayload & {
@@ -303,6 +309,7 @@ type SettingsPayload = UserSettingsPayload & {
   qualificationCutoff: QualificationCutoffSettings | null
   myTeamProfile: MyTeamProfileSyncPayload | null
   myRankedTeams: MyRankedTeams | null
+  registeredTeamName: string | null
 }
 
 function toPayload(row: SettingsRow | undefined): SettingsPayload {
@@ -345,6 +352,7 @@ function toPayload(row: SettingsRow | undefined): SettingsPayload {
       : DEFAULT_QUALIFICATION_CUTOFF_SYNC.qualificationCutoff,
     myTeamProfile: row?.myTeamProfile ? parseMyTeamProfile(row.myTeamProfile) : DEFAULT_MY_TEAM_PROFILE_SYNC.myTeamProfile,
     myRankedTeams: parseMyRankedTeams(row?.myRankedTeams),
+    registeredTeamName: parseRegisteredTeamName(row?.registeredTeamName),
   }
 }
 
@@ -406,6 +414,7 @@ async function putSettings(req: NextRequest) {
   const qualificationCutoffResult = normalizeQualificationCutoffPatch(body)
   const myTeamProfileResult = normalizeMyTeamProfilePatch(body)
   const myRankedTeamsResult = normalizeMyRankedTeamsPatch(body)
+  const registeredTeamNameResult = normalizeRegisteredTeamNamePatch(body)
   const editorPreferencesResult = normalizeEditorPreferencesPatch(
     (body as { editorPreferences?: unknown } | null)?.editorPreferences,
   )
@@ -440,6 +449,7 @@ async function putSettings(req: NextRequest) {
     ...qualificationCutoffResult.errors,
     ...myTeamProfileResult.errors,
     ...myRankedTeamsResult.errors,
+    ...registeredTeamNameResult.errors,
     ...editorPreferencesResult.errors,
     ...flowEditorSettingsResult.errors,
     ...flowAutoSaveResult.errors,
@@ -478,6 +488,7 @@ async function putSettings(req: NextRequest) {
     qualificationCutoffResult.valid.qualificationCutoff === undefined &&
     myTeamProfileResult.valid.myTeamProfile === undefined &&
     myRankedTeamsResult.valid.myRankedTeams === undefined &&
+    registeredTeamNameResult.valid.registeredTeamName === undefined &&
     Object.keys(newsSyncResult.valid).length === 0 &&
     newsReadOpResult.valid.recordNewsRead === undefined &&
     newsLikedOpResult.valid.addNewsLiked === undefined &&
@@ -489,7 +500,7 @@ async function putSettings(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Provide at least one of debateStyle, fontSize, colorTheme, themeMode, fontFamily, favoriteTools, addFavoriteTool, removeFavoriteTool, removeFavoriteTools, recordRecentTool, wordLimitPresets, addWordLimitPreset, updateWordLimitPreset, removeWordLimitPreset, outlineFilterPresets, addOutlineFilterPreset, removeOutlineFilterPreset, savedArgumentCollections, addSavedArgumentCollection, removeSavedArgumentCollection, renameSavedArgumentCollection, updateSavedArgumentCollectionTags, researchProgressGoal, brainstormSessionTimer, questStreakSync, recordStreakFreezeDayKey, setLapseReminderEnabled, recordMissionResultDay, qualificationPointsTable, qualificationCutoff, myTeamProfile, myRankedTeams, newsRead, newsLiked, recordNewsRead, addNewsLiked, removeNewsLiked, editorPreferences, flowEditorSettings, or flowAutoSave.",
+          "Provide at least one of debateStyle, fontSize, colorTheme, themeMode, fontFamily, favoriteTools, addFavoriteTool, removeFavoriteTool, removeFavoriteTools, recordRecentTool, wordLimitPresets, addWordLimitPreset, updateWordLimitPreset, removeWordLimitPreset, outlineFilterPresets, addOutlineFilterPreset, removeOutlineFilterPreset, savedArgumentCollections, addSavedArgumentCollection, removeSavedArgumentCollection, renameSavedArgumentCollection, updateSavedArgumentCollectionTags, researchProgressGoal, brainstormSessionTimer, questStreakSync, recordStreakFreezeDayKey, setLapseReminderEnabled, recordMissionResultDay, qualificationPointsTable, qualificationCutoff, myTeamProfile, myRankedTeams, registeredTeamName, newsRead, newsLiked, recordNewsRead, addNewsLiked, removeNewsLiked, editorPreferences, flowEditorSettings, or flowAutoSave.",
       },
       { status: 400 },
     )
@@ -520,6 +531,7 @@ async function putSettings(req: NextRequest) {
     qualificationCutoff?: string | null
     myTeamProfile?: string | null
     myRankedTeams?: string | null
+    registeredTeamName?: string | null
   } = { ...valid }
   if (
     favoriteToolOpResult.valid.addFavoriteTool !== undefined ||
@@ -740,6 +752,9 @@ async function putSettings(req: NextRequest) {
   }
   if (myRankedTeamsResult.valid.myRankedTeams !== undefined) {
     dbPatch.myRankedTeams = serializeMyRankedTeams(myRankedTeamsResult.valid.myRankedTeams)
+  }
+  if (registeredTeamNameResult.valid.registeredTeamName !== undefined) {
+    dbPatch.registeredTeamName = registeredTeamNameResult.valid.registeredTeamName
   }
   if (newsReadOpResult.valid.recordNewsRead !== undefined) {
     // A single mark-read op is resolved against the row's *current* stored

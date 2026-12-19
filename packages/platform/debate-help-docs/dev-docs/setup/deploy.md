@@ -250,7 +250,11 @@ Follow [A fresh database](#a-fresh-database) with `--remote`.
 ### 4. Set secrets
 
 Secrets go in with `bunx wrangler secret put <NAME>` (add `--env production` if you deploy that
-environment). Non-secret settings can be plaintext variables in the dashboard. At minimum set
+environment), or in bulk from a local `.dev.vars` with `bun run secrets:upload` from the repo
+root. That script uploads to both Workers — staging `d-ebate-app` and production
+`debate-ai-com` — and never prints values; `bun run secrets:upload -- --dry-run` lists names
+only. Non-secret
+settings can be plaintext variables in the dashboard. At minimum set
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your origin), and `ADMIN_EMAILS` if you need admins
 beyond `vars.ADMIN_EMAIL`. See [Environment variables](./environment-variables.md) for the rest.
 
@@ -365,6 +369,7 @@ in `worker/index.ts`:
 | `0 8 * * MON` | YouTube view-count refresh (needs `YOUTUBE_API_KEY`); purge of old `reuse_check_log` rows; finishing the card search FTS and sort indexes; opening automatic prediction markets. |
 | `0 7 * * SUN` | Weekly backup of content tables (videos, cards, history; no user data) to R2 and KV. |
 | `30 * * * *` | Moves card full text/markup and caselist doc HTML still in D1 into the `CARD_TEXT` R2 bucket, resuming from `cron/move-text-cursor.json` in that bucket; idles once done and rescans daily. Same work as the admin "Move card text to R2" button, but throttled because it shares D1 with live traffic: 100-card pages, a 3 s pause after each page, a 4-minute budget, and it stops for the hour as soon as D1 says it is overloaded. |
+| `20 * * * *` | Hourly pairing invites (`lib/pairing-invites/cron.ts`): for each account with a registered team name, reads published pairings from the tournaments API and invites every participant in a matching pairing. Emails a participant only when an address is available. Live Tabroom reads use the existing Tabroom session (`TABROOM_API_KEY` or Admin → Service logins) when one is set; hosted pairings still run without it. |
 | `45 * * * *` | Hourly "Scrape caselists by rank" (`lib/caselist/hourly-ranked-scrape.ts`): the admin Imports card's scrape for the next unsaved ranked teams, current season first, highest rank first, capped at 100 teams per run. Needs an openCaselist login (Admin → Service logins, else `OPENCASELIST_API_KEY` or `CASELIST_USERNAME` + `CASELIST_PASSWORD`) and the `CARD_TEXT` R2 bucket; with either missing it logs and skips. |
 | `0 14 * * *` | Daily Sentry issues digest (`lib/sentry/daily-report.ts`): top unresolved issues, LLM summary when OpenRouter is configured, Markdown written to R2 `DB_BACKUPS` under `sentry-reports/` (open at `/api/admin/sentry-reports`), optional email (`SENTRY_REPORT_EMAIL` / `ADMIN_EMAIL`). Needs `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT`; without them the cron skips. |
 | `0 15 1 * *` | Monthly product digest email (`lib/digest/`), only when an admin has turned sending on. |

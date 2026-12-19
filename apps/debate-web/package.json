@@ -16,6 +16,7 @@
     "deploy:prebuilt": "node lib/cloudflare/deploy-prebuilt.mjs",
     "preview": "NODE_OPTIONS='--max-old-space-size=4096' vinext build  && wrangler dev",
     "deploy:staging": "npm run build && vinext deploy --skip-build --env staging",
+    "secrets:upload": "node lib/cloudflare/upload-secrets.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:push:d1": "DRIZZLE_TARGET=d1 drizzle-kit push",

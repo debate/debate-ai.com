@@ -80,6 +80,7 @@ import {
   parseMyRankedTeams,
   serializeMyRankedTeams,
 } from "@debate-ai/rankings/src/leaderboard/my-ranked-teams/my-ranked-teams";
+import { normalizeRegisteredTeamNamePatch } from "@/lib/pairing-invites/team-name";
 import {
   normalizeQualificationPointsTablePatch,
   parseQualificationPointsTable,
@@ -147,7 +148,8 @@ export type PortableSettingKey =
   | "qualificationPointsTable"
   | "qualificationCutoff"
   | "myTeamProfile"
-  | "myRankedTeams";
+  | "myRankedTeams"
+  | "registeredTeamName";
 
 /** Reads a JSON column back as the value `GET /api/settings` would return. */
 const json = (parse: (raw: string) => unknown) => (raw: ColumnValue) => (typeof raw === "string" ? parse(raw) : undefined);
@@ -273,6 +275,13 @@ export const PORTABLE_SETTINGS: ReadonlyArray<ValueSetting | MapSetting> = [
     label: "My ranked teams",
     read: json(parseMyRankedTeams),
     write: through(normalizeMyRankedTeamsPatch, "myRankedTeams", serializeMyRankedTeams),
+  },
+  {
+    kind: "value",
+    key: "registeredTeamName",
+    label: "Registered team name",
+    read: (raw) => (typeof raw === "string" && raw.trim() ? raw.trim() : undefined),
+    write: plain(normalizeRegisteredTeamNamePatch, "registeredTeamName"),
   },
 ];
 

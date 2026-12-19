@@ -191,7 +191,9 @@ The test step only blocks the deploy when the repository variable
 It is off by default because the suite has known failures; with it off a
 failing run is a warning in the job summary, not a red deploy.
 
-`setup-secrets.sh` is the helper for Worker secrets. Secrets are never committed.
+`bun run secrets:upload` (`apps/debate-web/lib/cloudflare/upload-secrets.mjs`)
+bulk-uploads `.dev.vars` to staging `d-ebate-app` and production
+`debate-ai-com`. Secrets are never committed.
 
 ## Testing against Workers
 

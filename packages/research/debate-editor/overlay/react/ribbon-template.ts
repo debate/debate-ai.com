@@ -48,6 +48,11 @@ function styleCmd(id: string, style: string, icon: string, label: string): strin
   return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style} ribbon-cmd-btn" type="button" aria-label="${label}"><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span><span class="ribbon-btn-label">${label}</span></button>`;
 }
 
+/** CardMirror-style structural style button: the style name is the label. */
+function styleNameCmd(id: string, style: string, label: string): string {
+  return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style}" type="button" aria-label="${label}">${label}</button>`;
+}
+
 function group(label: string, controls: string, extraClass = ""): string {
   return `<div class="ribbon-group${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}"><div class="ribbon-group-controls">${controls}</div><div class="ribbon-group-label">${label}</div></div>`;
 }
@@ -244,13 +249,17 @@ const FORMAT_PANEL = tabPanel(
     group(
       "Styles",
       [
+        // Column-major order so the 3×2 grid lays out as:
+        //   Pocket   Hat      Analytic
+        //   Tag      Block    Undertag
+        // The engine has six structural styles; Marks stay in the next group.
         `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
-        styleCmd("style-pocket-btn", "pocket", "pocket", "Pocket"),
-        styleCmd("style-tag-btn", "tag", "tag", "Tag"),
-        styleCmd("style-hat-btn", "hat", "hat", "Hat"),
-        styleCmd("style-block-btn", "block", "block", "Block"),
-        styleCmd("style-analytic-btn", "analytic", "analytic", "Analytic"),
-        styleCmd("style-undertag-btn", "undertag", "undertag", "Undertag"),
+        styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
+        styleNameCmd("style-tag-btn", "tag", "Tag"),
+        styleNameCmd("style-hat-btn", "hat", "Hat"),
+        styleNameCmd("style-block-btn", "block", "Block"),
+        styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
+        styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
         `</div>`,
       ].join(""),
       "ribbon-group-styles",
@@ -486,7 +495,7 @@ function buttonClasses(classes: string): string {
     return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("ribbon-cmd-btn"))
     return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
-  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-0 px-0.5 text-[0.6875rem]");
+  if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-[4.25rem] px-1.5 text-xs font-semibold");
   if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-6 px-1 text-xs tabular-nums");
   if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-0.5 px-1 text-xs");
   if (has("ribbon-color-main"))

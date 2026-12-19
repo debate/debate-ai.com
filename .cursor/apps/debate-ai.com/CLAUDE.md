@@ -72,7 +72,7 @@ worker have no test coverage at all — verify those with `bun run preview`.
 `app/` · `components/` (shadcn) · `lib/` · `data/` · `drizzle/` (migrations +
 seed) · `worker/index.ts` · `wrangler.jsonc` · `vite.config.ts` `ROOT_ASSETS`
 (copies `packages/platform/debate-api-client/debate-openapi.yml` to `/debate-openapi.yml` for `/api`) · `scripts/` (migrate-d1,
-seed-videos, deploy-upload) · `setup-secrets.sh`
+seed-videos, deploy-upload) · `lib/cloudflare/upload-secrets.mjs` (`bun run secrets:upload`)
 
 ```bash
 bun run dev
