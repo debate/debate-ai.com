@@ -20,7 +20,7 @@ export const RIBBON_TAB_LABELS: Record<RibbonTabId, string> = {
   home: 'Home',
   insert: 'Insert',
   format: 'Format',
-  speech: 'Speech',
+  speech: 'Debate',
   view: 'View',
   tools: 'Tools',
 };

@@ -165,6 +165,8 @@ async function boot(): Promise<void> {
   installRibbonTooltips();
   const { installRibbonPairingDock } = await import('../editor/ribbon-pairing-dock.js');
   installRibbonPairingDock();
+  const { installRibbonMenus } = await import('../editor/ribbon-menus.js');
+  installRibbonMenus(el);
   bridgeModule = await import('./html-bridge.js');
   readModeModule = await import('../editor/read-mode-plugin.js');
   settingsModule = await import('../editor/settings.js');
