@@ -81,7 +81,7 @@ describe("tooltip content table", () => {
   const host = ribbon();
   // Ribbon tab triggers are chrome, not command buttons — they have no tip entry.
   const ids = new Set(
-    [...host.querySelectorAll<HTMLElement>("#ribbon button:not([role='tab']), #ribbon input")]
+    [...host.querySelectorAll<HTMLElement>("#ribbon button:not([role='tab']), #ribbon input, #ribbon select")]
       .map((b) => b.id)
       .filter(Boolean),
   );
