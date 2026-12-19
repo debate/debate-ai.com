@@ -15,17 +15,17 @@
  */
 
 .dec-cardmirror-root {
-  /* Tab bar (~1.5rem) + labeled Verbatim icon row (~5.5rem) + padding.
+  /* Tab bar (~1.5rem) + large Verbatim icon, label, and caret.
      #app / the nav pane offset themselves by this token, so it has to
      match the painted ribbon or the first line of the document sits
-     under the strip. */
-  --ribbon-height: 8rem;
+     under the strip. Measured content height is ~7.5rem. */
+  --ribbon-height: 7.5rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
   --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
-  --dec-chrome-icon-size: 0.875rem;
-  --dec-ribbon-label-size: 0.5625rem;
+  --dec-chrome-icon-size: 2rem;
+  --dec-ribbon-label-size: 0.6875rem;
 }
 
 /* Menu bar sits above the ribbon — match surface, border, and type scale. */
@@ -223,12 +223,12 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  min-width: 2.25rem;
-  min-height: 2.15rem;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  min-width: 3.5rem;
+  min-height: 3.85rem;
   height: auto;
-  padding: 0.2rem 0.25rem;
+  padding: 0.25rem 0.3rem 0.15rem;
   border: 1px solid transparent;
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: transparent;
@@ -253,10 +253,9 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.15;
-  white-space: nowrap;
-  max-width: 4.75rem;
+  white-space: normal;
+  max-width: 4.6rem;
   overflow: hidden;
-  text-overflow: ellipsis;
   text-align: center;
 }
 
@@ -273,33 +272,80 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.15rem;
-  padding: 0.15rem 0.2rem 0;
+  gap: 0.1rem;
+  min-width: 3.5rem;
+  padding: 0.25rem 0.2rem 0;
 }
 
 #ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-glyph {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem;
+  height: 2rem;
 }
 
+/* Icon, then the Highlight label, then the color caret — same stack as
+   the other Home dropdowns. display:contents lets those three nodes
+   participate in the stack's column. */
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-control {
+  display: contents;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-main[data-slot="button"][data-slot="button"] {
+  order: 1;
+  width: 2.4rem;
+  min-height: 2.2rem;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-btn-label {
+  order: 2;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-arrow[data-slot="button"][data-slot="button"] {
+  order: 3;
+  min-width: 1.1rem;
+  min-height: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Chevron sits under the label, as on the classic debate ribbon. */
 #ribbon.dec-ribbon .ribbon-split-stack {
   display: inline-flex;
-  align-items: stretch;
+  flex-direction: column;
+  align-items: center;
   position: relative;
 }
 
 #ribbon.dec-ribbon .ribbon-split {
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: center;
   position: relative;
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-trigger[data-slot="button"][data-slot="button"] {
-  min-width: 0.85rem;
-  padding: 0 0.1rem;
+  min-width: 1.1rem;
+  min-height: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-trigger .pmd-icon,
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-arrow .pmd-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--foreground);
+  opacity: 0.7;
 }
 
 #ribbon.dec-ribbon .ribbon-flyout {
@@ -347,10 +393,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-icon {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem;
+  height: 2rem;
   flex-shrink: 0;
-  margin-top: 0.1rem;
+  margin-top: 0.05rem;
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-icon-empty {
@@ -366,8 +412,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-title {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -398,14 +444,14 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   max-width: none;
 }
 
-/* Two rows so Home still fits File Search at a laptop width. */
+/* File and Clipboard stay on Home after the debate commands, in one
+   large-icon row so they match the rest of the strip. */
 #ribbon.dec-ribbon #undo-redo-stack,
 #ribbon.dec-ribbon #file-stack {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: auto auto;
-  align-items: start;
-  gap: 0.1rem 0.15rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.15rem;
 }
 
 #ribbon.dec-ribbon .ribbon-button-stack-labeled,
@@ -463,13 +509,15 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   display: contents;
 }
 
-/* Colour / font-size split controls stay compact beside labeled buttons. */
+/* Colour / font-size split controls stay compact beside labeled buttons,
+   aligned with the large icon row rather than the group midline. */
 #ribbon.dec-ribbon .ribbon-color-panel {
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.15rem;
-  height: 2.15rem;
+  height: auto;
+  padding-top: 0.45rem;
 }
 
 #ribbon.dec-ribbon .ribbon-color-control {
@@ -600,6 +648,21 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   border-left: 0;
 }
 
+/* Screenshot order inside the character-style panel: Create Cite, then
+   Underline and Clear. The engine still finds each button by id. */
+#ribbon.dec-ribbon .ribbon-cite-panel-home > #cite-btn {
+  order: 1;
+}
+#ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#underline-btn) {
+  order: 2;
+}
+#ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#normal-btn) {
+  order: 3;
+}
+#ribbon.dec-ribbon .ribbon-cite-panel-home > #emphasis-btn {
+  order: 4;
+}
+
 #ribbon.dec-ribbon .ribbon-group-font .ribbon-font-size-step.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
   min-width: 2.75rem;
 }
@@ -609,7 +672,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .formatting-panel-btn.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
-  min-width: 2.5rem;
+  min-width: 3.5rem;
 }
 
 /* Send / Receive sit on the tab bar, just under the Tools menu. JS sets

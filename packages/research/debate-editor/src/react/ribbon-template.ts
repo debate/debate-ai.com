@@ -104,32 +104,6 @@ const HOME_PANEL = tabPanel(
   "home",
   [
     group(
-      "Clipboard",
-      [
-        `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
-        cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "File",
-      [
-        `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
-        cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
-        cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
-        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
-        cmd(
-          "autosave-btn",
-          "autosave",
-          "Autosave",
-          'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
       "Paperless",
       [
         splitCmd(
@@ -138,7 +112,7 @@ const HOME_PANEL = tabPanel(
           "windows-menu-btn",
         ),
         splitCmd(
-          vcmd("speech-home-btn", "send", "Speech", 'title="Speech" aria-label="Speech" data-ribbon-flyout="speech-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="speech-flyout"'),
+          vcmd("speech-home-btn", "readSpeech", "Speech", 'title="Speech" aria-label="Speech" data-ribbon-flyout="speech-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="speech-flyout"'),
           "speech-flyout",
           "speech-menu-btn",
         ),
@@ -208,7 +182,7 @@ const HOME_PANEL = tabPanel(
           "normal-flyout",
           "normal-menu-btn",
         ),
-        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Cite</span></button>`,
+        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Create Cite</span></button>`,
         `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span><span class="ribbon-btn-label">Emphasis</span></button>`,
         `</div>`,
         splitCmd(
@@ -242,6 +216,32 @@ const HOME_PANEL = tabPanel(
         ),
         `<div class="ribbon-button-stack ribbon-button-stack-labeled">`,
         cmd("find-btn", "find", "File Search", 'title="Find" aria-label="File Search"'),
+        `</div>`,
+      ].join(""),
+    ),
+    group(
+      "Clipboard",
+      [
+        `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
+        cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+        `</div>`,
+      ].join(""),
+    ),
+    group(
+      "File",
+      [
+        `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
+        cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
+        cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
+        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
+        cmd(
+          "autosave-btn",
+          "autosave",
+          "Autosave",
+          'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
+        ),
         `</div>`,
       ].join(""),
     ),

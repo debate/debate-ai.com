@@ -3554,7 +3554,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
   setTag: 'Tag',
   setAnalytic: 'Analytic',
   setUndertag: 'Undertag',
-  applyCite: 'Cite',
+  applyCite: 'Create Cite',
   applyUnderline: 'Underline',
   applyEmphasis: 'Emphasis',
   clearToNormal: 'Clear',
