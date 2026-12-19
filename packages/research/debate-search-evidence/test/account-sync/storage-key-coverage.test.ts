@@ -347,6 +347,9 @@ const NOT_LOCAL_STORAGE = new Set([
   "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",
+  // D1 schema-guard id for `pairing_debate_invites` (`GUARD_KEY` in
+  // apps/debate-web/lib/pairing-invites/ensure-tables.ts), not a browser store.
+  "pairing-debate-invites",
   // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export
   // and route key for rows in the `rebuttal_drills` / `topic_notes` D1 tables, not stores.
   "rebuttalDrills",

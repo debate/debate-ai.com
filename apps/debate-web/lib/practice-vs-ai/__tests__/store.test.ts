@@ -58,6 +58,7 @@ async function freshDb() {
       practice_vs_ai_current_streak INTEGER,
       my_team_profile TEXT,
       my_ranked_teams TEXT,
+      registered_team_name TEXT,
       welcome_dismissed_at INTEGER,
       recording_privacy TEXT,
       push_notifications_enabled INTEGER,

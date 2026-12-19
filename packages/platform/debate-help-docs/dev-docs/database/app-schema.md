@@ -367,7 +367,7 @@ get created.
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
-- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites)
+- **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites), [`pairing_debate_invites`](#pairing_debate_invites)
 - **Billing and teams:** [`stripe_subscriptions`](#stripe_subscriptions), [`usage_counters`](#usage_counters), [`team_students`](#team_students), [`team_assignments`](#team_assignments)
 - **Prediction markets:** [`prediction_wallets`](#prediction_wallets), [`prediction_markets`](#prediction_markets), [`prediction_bets`](#prediction_bets)
 - **Search index and bookkeeping:** [`debate_cards_fts`](#debate_cards_fts), [`debate_cards_vocab`](#debate_cards_vocab), [`debate_cards_fts_state`](#debate_cards_fts_state), [`debate_cards_body_fts`](#debate_cards_body_fts), [`_d1_applied_migrations`](#_d1_applied_migrations)
@@ -840,6 +840,7 @@ _Drizzle export `userSettings`, `schema.ts:311`._
 | `practice_vs_ai_current_streak` | integer | yes |  | Current day-over-day Practice vs AI streak. |
 | `my_team_profile` | text | yes |  | JSON-serialized `MyTeamProfile` (`{ school, email1, email2 }`) — the Create Round dialog's "My Team" quick-fill profile (see packages/round/debate-round/src/state/myTeamProfile.ts and dialogs/CreateRoundDialog/TeamSection.tsx), previously localStorage-only per that file's own header comment. |
 | `my_ranked_teams` | text | yes |  | JSON-serialized `MyRankedTeams` (`{ role, partner, teams: { <division>: teamSlug } }`) — Settings → Debate Account → My team, the ranked team the viewer debates on, coaches or assists per division, which the matchup simulator pre-fills (packages/videos/debate-videos/src/lib/my-ranked-teams). Whole-value replace, like `myTeamProfile` above. |
+| `registered_team_name` | text | yes |  | Team name the account is registered under (Settings → Debate Account → Pairing invites). The hourly pairing watcher matches published pairings against this value. Null/blank turns the watcher off. |
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
@@ -1701,6 +1702,23 @@ _Drizzle export `notifications`, `schema.ts:1532`._
 | `read_at` | integer | yes |  | When it was read, null if unread. |
 
 - Indexes: `idx_notifications_user_id` on (user_id); `idx_notifications_user_created` on (user_id, created_at)
+
+### pairing_debate_invites
+
+Pairings the registered-team watcher has already invited, so the hourly cron does not send the same debate invites twice. Created on first use by `lib/pairing-invites/ensure-tables.ts`.
+
+_Drizzle export `pairingDebateInvites`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | integer | no | _(SQL expr)_ | Primary key. _(PK)_ |
+| `user_id` | text | no |  | Account whose registered team name matched. _(→ `user.id` (on delete cascade))_ |
+| `tourn_id` | integer | no |  | Tournament id from the tournaments API. |
+| `round_id` | integer | no |  | Published round id. |
+| `section_id` | integer | no |  | Pairing section id. |
+| `created_at` | integer | no | _(SQL expr)_ | When the invites were sent. |
+
+- Indexes: `idx_pairing_debate_invites_unique` (unique) on (user_id, tourn_id, round_id, section_id)
 
 ### contacts
 
