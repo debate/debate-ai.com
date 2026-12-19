@@ -35,7 +35,7 @@ const features = [
   {
     icon: Search,
     title: "Full-Text Search",
-    description: "Client-side search across all documentation, powered by Orama.",
+    description: "Full-text search across all documentation.",
   },
   {
     icon: Github,
