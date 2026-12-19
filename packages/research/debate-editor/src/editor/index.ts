@@ -3557,7 +3557,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
   applyCite: 'Create Cite',
   applyUnderline: 'Underline',
   applyEmphasis: 'Emphasis',
-  clearToNormal: 'Clear',
+  clearToNormal: 'Normal',
 };
 const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
   setPocket: 'Pocket',
@@ -3569,7 +3569,7 @@ const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
   applyCite: 'Cite',
   applyUnderline: 'Underline',
   applyEmphasis: 'Emphasis',
-  clearToNormal: 'Clear',
+  clearToNormal: 'Normal',
 };
 // Right-clicking a style button selects every instance of that style in
 // the document as a shadow selection (same display + bulk-operation
