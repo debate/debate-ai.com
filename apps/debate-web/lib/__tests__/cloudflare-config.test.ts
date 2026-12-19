@@ -39,4 +39,9 @@ describe("cloudflare.config.ts", () => {
   it("binds CF_VERSION_METADATA for Sentry release tagging", () => {
     expect(config).toContain("CF_VERSION_METADATA: bindings.versionMetadata()");
   });
+
+  it("binds VINEXT_KV_CACHE for the vinext ISR data cache in both modes", () => {
+    const matches = config.match(/VINEXT_KV_CACHE:\s*bindings\.kv\(\{\}\)/g) ?? [];
+    expect(matches).toHaveLength(2);
+  });
 });

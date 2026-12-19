@@ -84,6 +84,8 @@ interface Env extends TurnstileEnv {
   DB_BACKUPS?: unknown;
   // `.sql.7z` copies of those backups (lib/admin/db-backup-r2.ts).
   DB_BACKUPS_KV?: unknown;
+  // vinext ISR / data cache (kvDataAdapter in vite.config.ts).
+  VINEXT_KV_CACHE?: unknown;
   // Joined round recordings (lib/round-recordings/storage.ts), bound in wrangler.jsonc.
   ROUND_RECORDINGS?: unknown;
   // Per-speech MP3 clips of rounds (lib/videos/speech-audio-store.ts).

@@ -185,6 +185,11 @@
 	"kv_namespaces": [
 		{
 			"binding": "DB_BACKUPS_KV"
+		},
+		// vinext ISR / data cache. Keep in step with VINEXT_KV_CACHE in
+		// cloudflare.config.ts. No `id`: wrangler provisions on first deploy.
+		{
+			"binding": "VINEXT_KV_CACHE"
 		}
 	],
 	// Webcam-room signalling (lib/webcam/debate-room.ts): one hibernating Durable
@@ -263,6 +268,9 @@
 			"kv_namespaces": [
 				{
 					"binding": "DB_BACKUPS_KV"
+				},
+				{
+					"binding": "VINEXT_KV_CACHE"
 				}
 			],
 			"durable_objects": {

@@ -1,4 +1,5 @@
 import vinext from "vinext";
+import { kvDataAdapter } from "@vinext/cloudflare/cache/kv-data-adapter";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig, parseAst, type Plugin, type Rolldown, lazyPlugins } from "vite-plus";
 import crypto from "crypto";
@@ -779,7 +780,14 @@ export default defineConfig({
     devDocsCodeGraph(),
     // Before vinext optimize-imports: rewrite lucide barrels to ESM icon files.
     lucideDeepImports(),
-    vinext(),
+    // vinext deploy refuses ISR/caching apps that would fall back to the
+    // per-isolate memory cache. KV (`VINEXT_KV_CACHE`) is the persistent
+    // backend; cloudflare.config.ts / wrangler.jsonc declare the binding.
+    vinext({
+      cache: {
+        data: kvDataAdapter(),
+      },
+    }),
     cloudflare({
       viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
     }),
