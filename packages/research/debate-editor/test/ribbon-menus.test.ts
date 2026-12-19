@@ -59,7 +59,7 @@ describe("Verbatim flyout catalog", () => {
     expect(host.querySelector("#heading-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.heading);
     expect(host.querySelector("#cite-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.cite);
     expect(host.querySelector("#condense-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.returns);
-    expect(host.querySelector("#speech-home-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.send);
+    expect(host.querySelector("#speech-home-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.readSpeech);
     expect(host.querySelector("#windows-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.sideBySide);
     expect(host.querySelector("#highlight-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.highlight);
     expect(host.querySelector("#highlight-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(

@@ -47,10 +47,10 @@ doesn't have: the React shell, menu bar, sync clients). See the README's
   `react/ribbon-template.ts`; `test/engine-boot.test.ts` catches it and also
   checks every toolbar button is wired.
 - The toolbar is a Word-style ribbon (tabs Home / Insert / Format / Debate /
-  View / Tools). Home follows the classic debate ribbon and reuses
-  `@debate-ai/icons/editor` glyphs; flyouts call existing `runRibbon`
-  commands. Commands without a ribbon button belong in the dropdown
-  `MenuBar` above it. Send / Receive stay just under the Tools menu.
+  View / Tools). Home leads with large `@debate-ai/icons/editor` glyphs and
+  the label under each icon; flyouts call existing `runRibbon` commands.
+  Commands without a ribbon button belong in the dropdown `MenuBar` above
+  it. Send / Receive stay just under the Tools menu.
 
 ## What must not regress
 

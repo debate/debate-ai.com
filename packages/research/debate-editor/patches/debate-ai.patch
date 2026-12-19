@@ -760,7 +760,7 @@ index 57c9f08..9b8c747 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index f8d221f..052b72f 100644
+index f8d221f..608f9f0 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -36,6 +36,7 @@ import { nativeBytesToDocx } from './native-to-docx.js';
@@ -1196,7 +1196,7 @@ index f8d221f..052b72f 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -3401,6 +3544,9 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
+@@ -3401,7 +3544,22 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
    applyEmphasis: 'emphasis-btn',
    clearToNormal: 'normal-btn',
  };
@@ -1204,27 +1204,21 @@ index f8d221f..052b72f 100644
 + *  onto each button at boot, so they must be the full style names —
 + *  two-letter chips hid Pocket / Tag / Hat / Block / Analytic / Undertag. */
  const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
-   setPocket: 'Pocket',
-   setHat: 'Hat',
-@@ -3413,6 +3559,18 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
-   applyEmphasis: 'Emphasis',
-   clearToNormal: 'Clear',
- };
-+const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
 +  setPocket: 'Pocket',
 +  setHat: 'Hat',
 +  setBlock: 'Block',
 +  setTag: 'Tag',
 +  setAnalytic: 'Analytic',
 +  setUndertag: 'Undertag',
-+  applyCite: 'Cite',
++  applyCite: 'Create Cite',
 +  applyUnderline: 'Underline',
 +  applyEmphasis: 'Emphasis',
 +  clearToNormal: 'Clear',
 +};
- // Right-clicking a style button selects every instance of that style in
- // the document as a shadow selection (same display + bulk-operation
- // machinery as Select Similar Formatting). Structural buttons match
++const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
+   setPocket: 'Pocket',
+   setHat: 'Hat',
+   setBlock: 'Block',
 @@ -3487,7 +3645,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {
@@ -1323,7 +1317,12 @@ index f8d221f..052b72f 100644
 + *  unbroken row (see `#ribbon` in style.css) that overflows and
 + *  scrolls left ↔ right: every command stays reachable at every
 + *  width, it is just a scroll away.
-+ *
+  *
+- *  Measured, not media-queried: panels hide only when they
+- *  LITERALLY don't fit, at any chrome scale / OS font size /
+- *  visible-panel-mix combination. */
+-function initRibbonResizer(): void {
+-  const ribbon = document.getElementById('ribbon');
 + *  This wires up the two parts CSS can't do alone:
 + *   - `.pmd-ribbon-scrollable` while the strip actually overflows, so
 + *     the scrollbar gutter (and the 6px it costs the button row) only
@@ -1331,12 +1330,7 @@ index f8d221f..052b72f 100644
 + *   - vertical mouse wheel → horizontal scroll, the convention for a
 + *     single-row scrolling toolbar. Trackpads and shift-wheel already
 + *     send horizontal deltas and are left to the browser.
-  *
-- *  Measured, not media-queried: panels hide only when they
-- *  LITERALLY don't fit, at any chrome scale / OS font size /
-- *  visible-panel-mix combination. */
--function initRibbonResizer(): void {
--  const ribbon = document.getElementById('ribbon');
++ *
 + *  Keyboard users need nothing extra beyond the `focusin` handler:
 + *  tabbing to a button that is scrolled out of view brings it back
 + *  into view. */

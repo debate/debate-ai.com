@@ -142,7 +142,7 @@ describe("labeled Lucide command buttons", () => {
       expect(btn.querySelector(".pmd-icon"), id).toBeNull();
       expect(btn.classList.contains("ribbon-cmd-btn"), id).toBe(false);
     }
-    expect(host.querySelector("#cite-btn .ribbon-btn-label")?.textContent).toBe("Cite");
+    expect(host.querySelector("#cite-btn .ribbon-btn-label")?.textContent).toBe("Create Cite");
     expect(host.querySelector("#normal-btn .ribbon-btn-label")?.textContent).toBe("Clear");
   });
 
@@ -150,6 +150,10 @@ describe("labeled Lucide command buttons", () => {
     const host = ribbon();
     const panelOf = (id: string) => host.querySelector(`#${id}`)?.closest<HTMLElement>("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel");
     expect(panelOf("file-stack")).toBe("home");
+    const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
+      (el) => el.textContent,
+    );
+    expect(homeLabels.slice(0, 5)).toEqual(["Paperless", "Font", "Standard", "Formatting", "Advanced"]);
     expect(panelOf("color-panel")).toBe("home");
     expect(panelOf("quickcards-stack")).toBe("insert");
     expect(panelOf("numbering-panel")).toBe("insert");
@@ -186,7 +190,7 @@ describe("style section", () => {
       [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
         (b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`,
       ),
-    ).toEqual(["underline-btn:Underline", "normal-btn:Clear", "cite-btn:Cite", "emphasis-btn:Emphasis"]);
+    ).toEqual(["underline-btn:Underline", "normal-btn:Clear", "cite-btn:Create Cite", "emphasis-btn:Emphasis"]);
   });
 
   it("promotes frequent menu actions onto the ribbon as labeled icons", () => {
@@ -217,15 +221,17 @@ describe("Word-style ribbon stylesheet", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../overlay/editor/ribbon-shadcn.css"), "utf8");
   const containment = readFileSync(resolve(import.meta.dirname, "../overlay/editor/embed-containment.css"), "utf8");
 
-  it("sizes the ribbon for the tab bar plus a denser labeled icon row", () => {
-    expect(css).toMatch(/--ribbon-height:\s*8rem/);
-    expect(css).toMatch(/--dec-chrome-icon-size:\s*0\.875rem/);
+  it("sizes the ribbon for the tab bar plus a large labeled icon row", () => {
+    expect(css).toMatch(/--ribbon-height:\s*7\.5rem/);
+    expect(css).toMatch(/--dec-chrome-icon-size:\s*2rem/);
     expect(css).toMatch(/\.ribbon-tabbar\s*\{/);
     expect(css).toMatch(/\.ribbon-tab-panel\s*\{/);
     expect(css).toMatch(/\.ribbon-group\s*\{[^}]*flex:\s*0 0 auto/);
     expect(css).toMatch(/\.ribbon-group-label\s*\{/);
     expect(css).toMatch(/\.ribbon-btn-label\s*\{/);
-    expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*2\.15rem/);
+    expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*3\.85rem/);
+    expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{[^}]*width:\s*2rem/);
+    expect(css).toMatch(/\.ribbon-split-stack\s*\{[^}]*flex-direction:\s*column/);
     expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
     expect(css).toMatch(/\.ribbon-flyout\s*\{/);
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{/);

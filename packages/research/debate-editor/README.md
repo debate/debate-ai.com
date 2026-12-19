@@ -232,8 +232,8 @@ forms:
 The toolbar is a Microsoft Word-style ribbon: tabs (Home / Insert / Format /
 Debate / View / Tools) with grouped icon buttons labeled underneath
 (`overlay/react/ribbon-template.ts`, `overlay/editor/ribbon-tabs.ts`,
-`overlay/editor/ribbon-shadcn.css`). Home uses the classic debate ribbon
-groups and `@debate-ai/icons/editor` glyphs, with flyouts for Paste,
+`overlay/editor/ribbon-shadcn.css`). Home leads with large
+`@debate-ai/icons/editor` glyphs and the label under each icon, with flyouts for Paste,
 Underline, Normal, Heading, Format Fixes, Windows, and Speech. The dropdown
 `MenuBar` above it still lists every command (including ones with no ribbon
 button). Debate Editor's settings
