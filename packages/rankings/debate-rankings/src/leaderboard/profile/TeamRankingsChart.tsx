@@ -1,0 +1,212 @@
+/**
+ * @fileoverview Team-page chart of ranking score and rank over the saved
+ * monthly Elo snapshots (`leaderboard/eloHistory.ts`), plus the team's
+ * current standing. The snapshots are the only stored ranking history; there
+ * is no separate weekly series. Hovering a point shows that period's score
+ * and rank. Missing or failed history still leaves the current point, and a
+ * team with nothing finite to plot renders nothing so the page stays intact.
+ * @module leaderboard/profile/TeamRankingsChart
+ */
+
+"use client"
+
+import { useMemo, useRef, useState } from "react"
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
+import { formatSiteRating, RATING_MAX } from "../../index"
+import type { EloHistoryPoint } from "../eloHistory"
+import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
+
+/** One plotted ranking period. */
+export interface TeamRankingsChartPoint {
+  /** `YYYY-MM` for a saved month, or `current` for the live ranking. */
+  period: string
+  label: string
+  rating: number
+  rank: number
+  current: boolean
+}
+
+const MONTH = /^\d{4}-\d{2}$/
+
+/** `2026-11` → `Nov 2026`. */
+export function rankingMonthLabel(month: string): string {
+  const [year, m] = month.split("-").map(Number)
+  return new Date(Date.UTC(year!, (m ?? 1) - 1, 1)).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+}
+
+/**
+ * Saved months (oldest first) plus the live ranking as the last point.
+ * Drops incomplete history rows so a bad snapshot cannot crash the page.
+ */
+export function teamRankingsChartPoints(
+  history: readonly EloHistoryPoint[] | undefined,
+  current?: { rating: number; rank: number } | null,
+): TeamRankingsChartPoint[] {
+  const points: TeamRankingsChartPoint[] = []
+  for (const row of history ?? []) {
+    if (!row || typeof row.month !== "string" || !MONTH.test(row.month)) continue
+    if (!Number.isFinite(row.rating) || !Number.isFinite(row.rank)) continue
+    points.push({
+      period: row.month,
+      label: rankingMonthLabel(row.month),
+      rating: row.rating,
+      rank: row.rank,
+      current: false,
+    })
+  }
+  if (current && Number.isFinite(current.rating) && Number.isFinite(current.rank)) {
+    points.push({
+      period: "current",
+      label: "Current",
+      rating: current.rating,
+      rank: current.rank,
+      current: true,
+    })
+  }
+  return points
+}
+
+const chartConfig = {
+  rating: { label: "Score", color: "var(--primary)" },
+} satisfies ChartConfig
+
+function PointTooltip({ point }: { point: TeamRankingsChartPoint }) {
+  return (
+    <div className="w-max whitespace-nowrap rounded border bg-background px-2 py-1.5 text-xs shadow-sm" data-testid="team-rankings-tooltip">
+      <p className="mb-1 font-medium">{point.label}</p>
+      <p className="tabular-nums text-muted-foreground">Score {formatSiteRating(point.rating)}</p>
+      <p className="tabular-nums text-muted-foreground">Rank #{point.rank}</p>
+    </div>
+  )
+}
+
+/** Keep the tooltip inside the chart: left of a right-edge point, otherwise to its right. */
+function tooltipStyle(x: number, y: number, width: number) {
+  const left = x > width * 0.62
+  return {
+    left: left ? x - 8 : x + 8,
+    top: y,
+    transform: left ? "translate(-100%, -50%)" : "translate(0, -50%)",
+  }
+}
+
+/**
+ * Ranking progress for one team in the selected division.
+ *
+ * @param props.history - Saved months from `/api/rankings/elo-history`, if any.
+ * @param props.current - The team's live rating and rank in this division.
+ */
+export function TeamRankingsChart({
+  history,
+  current,
+}: {
+  history: readonly EloHistoryPoint[] | undefined
+  current?: { rating: number; rank: number } | null
+}) {
+  const points = useMemo(() => teamRankingsChartPoints(history, current), [history, current])
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [hovered, setHovered] = useState<{ period: string; x: number; y: number } | null>(null)
+  if (points.length === 0) return null
+
+  const hoveredPoint = hovered ? (points.find((point) => point.period === hovered.period) ?? null) : null
+  const ratings = points.map((point) => point.rating)
+  const min = Math.min(...ratings)
+  const max = Math.max(...ratings)
+  // Site scores show one decimal (rating / 10). A tight domain repeats those
+  // labels on a single-point or nearly flat line, so keep at least 8 rating
+  // points of padding (0.8 on the displayed score).
+  const pad = Math.max(8, (max - min) * 0.2)
+  const saved = points.filter((point) => !point.current).length
+
+  return (
+    <section aria-label="Ranking progress" className="border-t px-4 py-3" data-testid="team-rankings-chart">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Ranking progress
+        </h3>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {saved === 0 ? "Current ranking" : saved === 1 ? "1 saved month" : `${saved} saved months`}
+        </span>
+      </div>
+      <div
+        ref={wrapRef}
+        className="relative"
+        onMouseLeave={() => setHovered(null)}
+        onClick={(event) => {
+          // A tap off the points closes the tooltip on touch screens, where there is no mouse leave.
+          if (!(event.target as Element).classList?.contains("cursor-pointer")) setHovered(null)
+        }}
+      >
+        <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
+          <LineChart data={points} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 10 }}
+              tickLine={false}
+              minTickGap={20}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              domain={[Math.max(0, min - pad), Math.min(RATING_MAX, max + pad)]}
+              tick={{ fontSize: 10 }}
+              tickCount={4}
+              tickFormatter={(value: number) => formatSiteRating(value)}
+              width={36}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="rating"
+              stroke="var(--color-rating)"
+              strokeWidth={2}
+              isAnimationActive={false}
+              activeDot={false}
+              dot={(props: { cx?: number; cy?: number; index?: number; payload?: TeamRankingsChartPoint }) => {
+                const { cx, cy, index, payload } = props
+                if (cx === undefined || cy === undefined || !payload) return <g key={`empty-${index}`} />
+                const active = hovered?.period === payload.period || payload.current
+                return (
+                  <g key={payload.period}>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={active ? 5 : 3.5}
+                      fill={payload.current ? "var(--color-rating)" : "var(--background)"}
+                      stroke="var(--color-rating)"
+                      strokeWidth={1.5}
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={10}
+                      fill="transparent"
+                      className="cursor-pointer"
+                      data-testid="team-rankings-point"
+                      data-period={payload.period}
+                      onMouseEnter={() => setHovered({ period: payload.period, x: cx, y: cy })}
+                      onClick={() => setHovered({ period: payload.period, x: cx, y: cy })}
+                    />
+                  </g>
+                )
+              }}
+            />
+          </LineChart>
+        </ChartContainer>
+        {hovered && hoveredPoint && (
+          <div
+            className="pointer-events-none absolute z-10 w-max"
+            style={tooltipStyle(hovered.x, hovered.y, wrapRef.current?.clientWidth ?? 600)}
+          >
+            <PointTooltip point={hoveredPoint} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -73,6 +73,7 @@ import { ProfileTeamActions } from "./ProfileTeamActions"
 import { FollowButton } from "./FollowButton"
 import { SchoolMessageButton } from "./SchoolMessageButton"
 import { EloSparkline, eloLookupKey, useEloHistory, type EloHistoryRequest } from "./EloSparkline"
+import { TeamRankingsChart } from "./TeamRankingsChart"
 import { eloTeamKey } from "../eloHistory"
 import { fetchSchoolDirectoryEntry, type SchoolDirectoryEntry } from "../../schools/school-directory"
 import { formatSchoolLocation, type SchoolLocation } from "../../schools/school-location"
@@ -382,18 +383,11 @@ function TeamRecordCard({
           value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
         />
       </StatBand>
-      {/* The monthly snapshots' line; hidden until the team has a saved month. */}
-      {monthly && (
-        <section aria-label="Rating by month" className="flex items-center gap-3 border-t px-4 py-3">
-          <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Rating by month
-          </h3>
-          <EloSparkline points={monthly} width={120} height={28} />
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {monthly.length === 1 ? "1 month" : `${monthly.length} months`}
-          </span>
-        </section>
-      )}
+      {/* Saved monthly snapshots plus the live ranking; hover a point for score and rank. */}
+      <TeamRankingsChart
+        history={monthly}
+        current={{ rating: entry.adjustedRating, rank: entry.rank }}
+      />
       <WinRatesBand entry={entry} />
       {/* The rating model's per-argument splits (aff vs CP/DA, K, T; neg CP/DA, K, T)
           have no data source yet, so the band stays hidden until they do. */}
