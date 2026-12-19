@@ -250,8 +250,12 @@ same length and control-character checks; otherwise the tool page); a docs
 page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` and a Flow Edit Log entry (`flowEdits`, its
-`flowId`; the client id is the edit's own id, never used) open
-`/debate?flowId=<flowId>`; a prep note whose `flowId` or `roundId` is
+`flowId`; the client id is the edit's own id, never a flow) open
+`/debate?flowId=<flowId>`; a Flow Edit Log entry whose `flowId` is missing or
+malformed opens itself on the Coach Workspace's Flow stage,
+`/research?section=workspace&stage=flow&flowEdit=<id>#panel-flow-edit-log`
+(`buildFlowEditOpenHref` in `@debate-ai/round`, the same id checks as a prep
+note's below), where `FlowEditLogPanel` outlines it the same way; a prep note whose `flowId` or `roundId` is
 missing or malformed opens itself on the Coach Workspace's Prep stage,
 `/research?section=workspace&stage=prep&prepNote=<id>#panel-prep-notes`
 (`buildPrepNoteOpenHref` in `@debate-ai/team-collaboration`; the record's `id`,

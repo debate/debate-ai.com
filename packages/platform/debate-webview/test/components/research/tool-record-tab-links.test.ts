@@ -100,6 +100,24 @@ describe("Prep note links", () => {
   });
 });
 
+describe("Flow edit links", () => {
+  it("open the Coach Workspace stage and hub anchor that mount FlowEditLogPanel", async () => {
+    const { FLOW_EDITS_PAGE_HREF, FLOW_EDIT_LOG_PANEL_ANCHOR, buildFlowEditOpenHref } = await import(
+      "@debate-ai/round/src/state/flowEditLinks"
+    );
+    const { COACH_SECTIONS, COACH_STAGE_PARAM } = await import("../../../src/components/coach/CoachHub");
+    const url = new URL(buildFlowEditOpenHref("edit-1"), "https://debate-ai.com");
+    expect(url.pathname + url.search).toContain(FLOW_EDITS_PAGE_HREF);
+    expect(TOOL_RECORD_COLLECTIONS.find((collection) => collection.key === "flowEdits")?.href).toBe(FLOW_EDITS_PAGE_HREF);
+
+    const tab = url.searchParams.get("section");
+    expect(TAB_IDS.has(tab ?? ""), `section=${tab}`).toBe(true);
+    const stage = COACH_SECTIONS.find((section) => section.id === url.searchParams.get(COACH_STAGE_PARAM));
+    expect(stage?.panels.map((panel) => panel.anchor)).toContain(FLOW_EDIT_LOG_PANEL_ANCHOR);
+    expect(url.hash).toBe(`#${FLOW_EDIT_LOG_PANEL_ANCHOR}`);
+  });
+});
+
 describe("Debate Versus AI round links", () => {
   it("open the Coach Workspace stage and hub anchor that mount AiVersusRoundPanel", async () => {
     const { AI_VERSUS_ROUNDS_PAGE_HREF, AI_VERSUS_ROUNDS_PANEL_ANCHOR, buildAiVersusRoundOpenHref } = await import(
