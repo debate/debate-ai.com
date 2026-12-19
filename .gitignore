@@ -119,11 +119,14 @@ apps/*/.wxt/
 /packages/debate-rankings-sync-data
 /packages/debate-tournaments-tabroom
 # Pre-reorg leftover package trees. Nested gitignores (font binaries, cf-app
-# .next/.open-next, vendor/tabroom) do not apply at these old paths, so a local
-# copy would land in git again. Real packages live under packages/<domain>/.
+# .next/.open-next, vendor/tabroom, generated SDK, fumadocs .source) do not
+# apply at these old paths, so a local copy would land in git again. Real
+# packages live under packages/<domain>/.
 /packages/debate-editor
 /packages/debate-round-practice-ai
 /packages/debate-tournaments
+/packages/debate-api-client
+/packages/debate-help-docs
 
 # local clone, not a submodule (breaks CI submodule checkout)
 /debate-editor/
