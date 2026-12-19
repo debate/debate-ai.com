@@ -53,6 +53,10 @@ it:
   `https://api.tabroom.com/v1` (`packages/platform/debate-webview/src/lib/tournaments/tabroom-beta-proxy.ts`).
 - **Tournaments hosted on this site**, through `/api/tabroom/*`.
 
+The upcoming list's circuit menu hides circuits with no tournaments and
+orders the rest by tournament count, most first. Results uses this season's
+circuit counts, because those rows do not carry circuit tags.
+
 For each tournament there are pages for the upcoming list, the invitation,
 pairings, a single round, results and a single result set.
 
