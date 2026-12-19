@@ -91,9 +91,9 @@ afterEach(async () => {
 });
 
 describe("buildAiVersusRoundOpenHref", () => {
-  it("opens the Coach Workspace's Practice stage at the panel, naming the round", () => {
+  it("opens Teamwork's Practice tab at the panel, naming the round", () => {
     expect(buildAiVersusRoundOpenHref("r-1")).toBe(
-      "/research?section=workspace&stage=practice&versusRound=r-1#panel-practice-vs-ai",
+      "/research?section=practice&versusRound=r-1#panel-practice-vs-ai",
     );
     expect(buildAiVersusRoundOpenHref("Semis & #2")).toBe(
       `${AI_VERSUS_ROUNDS_PAGE_HREF}&${AI_VERSUS_ROUND_LINK_PARAM}=Semis%20%26%20%232#${AI_VERSUS_ROUNDS_PANEL_ANCHOR}`,
@@ -103,11 +103,11 @@ describe("buildAiVersusRoundOpenHref", () => {
   it("round-trips the id through the query string", () => {
     const url = new URL(buildAiVersusRoundOpenHref("Semis & #2 ?x=1"), "https://debate-ai.com");
     expect(url.searchParams.get(AI_VERSUS_ROUND_LINK_PARAM)).toBe("Semis & #2 ?x=1");
-    expect(url.searchParams.get("stage")).toBe("practice");
+    expect(url.searchParams.get("section")).toBe("practice");
     expect(url.hash).toBe(`#${AI_VERSUS_ROUNDS_PANEL_ANCHOR}`);
   });
 
-  it("doesn't use ?round=, which the Word Count panel on the same stage reads", () => {
+  it("doesn't use ?round=, which the Word Count panel on the same tab reads", () => {
     expect(AI_VERSUS_ROUND_LINK_PARAM).not.toBe("round");
   });
 });

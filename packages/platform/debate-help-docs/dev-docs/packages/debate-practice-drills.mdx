@@ -109,15 +109,16 @@ scrolls to the card, once. The Round ID the note started the form on is kept.
 Settings → Saved data → **Debate Versus AI** → **Manage** links each round
 (`aiVersusRounds`, a shared tool-record collection whose `client_id` is the
 `roundId`) to
-`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai` —
+`/research?section=practice&versusRound=<roundId>#panel-practice-vs-ai` —
 `AI_VERSUS_ROUNDS_PAGE_HREF`, `AI_VERSUS_ROUND_LINK_PARAM`,
 `AI_VERSUS_ROUNDS_PANEL_ANCHOR` and `buildAiVersusRoundOpenHref` in
 `src/state/aiVersusRoundLinks.ts` (browser-free, so the app's
 `toolRecordItemHref` imports it). `AiVersusRoundPanel` is mounted only by
-`debate-webview`'s `CoachHub` Practice stage, not on `/practice/versus-ai`; the
-stage and anchor are pinned by `debate-webview`'s
-`test/components/research/tool-record-tab-links.test.ts`. The param isn't
-`round`, which `WordCountRoundsPanel` on the same stage reads.
+`debate-webview`'s Teamwork Practice tab (`PracticePanels`), not on
+`/practice/versus-ai`; the tab and anchor are pinned by `debate-webview`'s
+`test/components/research/tool-record-tab-links.test.ts`. Old Coach Workspace
+links (`?section=workspace&stage=practice`) still open that tab. The param
+isn't `round`, which `WordCountRoundsPanel` on the same tab reads.
 
 The panel passes its round ids to `hooks/useLinkedItem.ts`, makes the linked
 round the active round once per linked id (also when it only arrives with the
@@ -153,8 +154,8 @@ Known gaps:
 
 - The link outlines the entry; it doesn't pick it for the round setup — the
   user still presses **Use for this round**.
-- The Coach Workspace hub (`CoachHub`) mounts the same panel, but the Manage
-  link always goes to the practice page.
+- Teamwork's Practice tab (`PracticePanels`) mounts the same panel, but the
+  Manage link always goes to the practice page.
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
 

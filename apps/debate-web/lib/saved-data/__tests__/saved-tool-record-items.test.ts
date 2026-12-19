@@ -763,8 +763,8 @@ describe("toolRecordItemHref", () => {
     expect(href("preRoundBriefings", { roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
-  it("opens a Debate Versus AI round on the Coach Workspace's Practice stage", () => {
-    const stage = "/research?section=workspace&stage=practice";
+  it("opens a Debate Versus AI round on Teamwork's Practice tab", () => {
+    const stage = "/research?section=practice";
     const round = { roundId: "r-12", styleKey: "publicForum", userSide: "primary", submittedSpeeches: [] };
     expect(href("aiVersusRounds", round, "r-12")).toBe(`${stage}&versusRound=r-12#panel-practice-vs-ai`);
     // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
