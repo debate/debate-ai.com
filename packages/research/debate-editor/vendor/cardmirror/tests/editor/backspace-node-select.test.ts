@@ -11,7 +11,7 @@
  * delete there — never a node-selection, never a dead key. Real merges and
  * atom (image) selection are untouched.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection, NodeSelection, Selection } from 'prosemirror-state';
 import type { Command } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';

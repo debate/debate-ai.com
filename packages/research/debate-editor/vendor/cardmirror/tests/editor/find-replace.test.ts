@@ -4,7 +4,7 @@
  * scanning and replacement semantics are covered here.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import {

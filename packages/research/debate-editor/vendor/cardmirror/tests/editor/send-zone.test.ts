@@ -6,7 +6,7 @@
  * clean cards (and, since it slices the zone's children not the zone node, no
  * live link travels with them).
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { zoneChildSendRange } from '../../src/editor/speech-doc-send.js';

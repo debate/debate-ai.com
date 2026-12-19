@@ -3,7 +3,7 @@
  * The client speaks an Anthropic-shaped request internally; these pure
  * translators convert to/from OpenRouter's OpenAI-chat format.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import {
   toOpenRouterMessages,
   parseOpenRouterReply,

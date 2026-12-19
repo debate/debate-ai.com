@@ -3,7 +3,7 @@
  * Recover Previous Version dialog: per-snapshot stats, delta lines vs
  * the previous snapshot, and the "cards not in current doc" badge.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {
   computeSnapshotStats,

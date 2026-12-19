@@ -16,10 +16,16 @@
  * Electron renderer, and Node ≥16 — the same code path everywhere.
  */
 
+import { bytesToBase64, base64ToBytes } from '../../ooxml/base64.js';
+
 export const ROOM_KEY_BYTES = 32;
 
 const SHARE_CODE_PREFIX = 'cmshare1';
 const SHARE_CODE_PREFIX_V2 = 'cmshare2';
+/** Spectator (view-only) code: same room id + key as a share code, a
+ *  prefix older builds reject outright — the only way an old client can
+ *  react to a view invite is "not a share code", never an edit join. */
+const VIEW_CODE_PREFIX = 'cmview1';
 
 export function generateRoomKeyBytes(): Uint8Array {
   const key = new Uint8Array(ROOM_KEY_BYTES);
@@ -61,38 +67,10 @@ export async function decryptBlob(key: CryptoKey, sealed: Uint8Array): Promise<U
 
 // --- base64 / base64url (portable: browser + Node, no Buffer) ---
 
-// Native base64 (Uint8Array.fromBase64 / .toBase64, Chromium 144+ /
-// Node 25+): a multi-megabyte compaction snapshot used to be decoded by
-// a per-character JS loop over a multi-megabyte binary string — on the
-// join path, behind the "working…" veil (2026-09-01 review, T14). The
-// loop stays as the fallback everywhere the native API is absent.
-type NativeB64 = {
-  fromBase64?: (s: string) => Uint8Array;
-};
-const nativeU8 = Uint8Array as unknown as NativeB64;
-const hasNativeDecode = typeof nativeU8.fromBase64 === 'function';
-const hasNativeEncode =
-  typeof (Uint8Array.prototype as unknown as { toBase64?: unknown }).toBase64 === 'function';
-
-export function bytesToBase64(bytes: Uint8Array): string {
-  if (hasNativeEncode) {
-    return (bytes as unknown as { toBase64: () => string }).toBase64();
-  }
-  let bin = '';
-  const CHUNK = 0x8000; // String.fromCharCode arg-count limit guard
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-  }
-  return btoa(bin);
-}
-
-export function base64ToBytes(b64: string): Uint8Array {
-  if (hasNativeDecode) return nativeU8.fromBase64!(b64);
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
+// The shared helpers (native Uint8Array.toBase64 / fromBase64 where
+// present): a multi-megabyte compaction snapshot used to be decoded by a
+// per-character JS loop on the join path (2026-09-01 review, T14).
+export { bytesToBase64, base64ToBytes };
 
 function toBase64Url(bytes: Uint8Array): string {
   return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -127,22 +105,49 @@ export function encodeShareCode(roomId: string, keyBytes: Uint8Array, minVersion
   return `${SHARE_CODE_PREFIX}.${roomId}.${toBase64Url(keyBytes)}`;
 }
 
-export function decodeShareCode(
-  code: string,
-): { roomId: string; keyBytes: Uint8Array; minVersion?: string } | null {
+/** The view-only twin of a share code: `cmview1.<roomId>.<key>[.<minVersion>]`.
+ *  Holders join as SPECTATORS (relay-enforced through a view pass; the
+ *  client refuses local edits). Mirrors the share code's floor. */
+export function encodeViewCode(roomId: string, keyBytes: Uint8Array, minVersion?: string): string {
+  const base = `${VIEW_CODE_PREFIX}.${roomId}.${toBase64Url(keyBytes)}`;
+  return minVersion ? `${base}.${minVersion}` : base;
+}
+
+/** Rewrite a share code as its view code (same room, same key, same floor). */
+export function viewCodeFromShareCode(shareCode: string): string | null {
+  const d = decodeShareCode(shareCode);
+  return d ? encodeViewCode(d.roomId, d.keyBytes, d.minVersion) : null;
+}
+
+/** True for a `cmview1.` code — cheap, no key decoding. */
+export function isViewCode(code: string): boolean {
+  return code.trim().startsWith(`${VIEW_CODE_PREFIX}.`);
+}
+
+export interface DecodedShareCode {
+  roomId: string;
+  keyBytes: Uint8Array;
+  minVersion?: string;
+  /** True for a spectator (`cmview1.`) code. */
+  view: boolean;
+}
+
+export function decodeShareCode(code: string): DecodedShareCode | null {
   const parts = code.trim().split('.');
-  // The version itself contains dots ("1.0.0"), so a v2 code splits
-  // into 4+ parts: everything past the key is the floor, rejoined.
-  const v2 = parts.length >= 4 && parts[0] === SHARE_CODE_PREFIX_V2;
-  if (!v2 && (parts.length !== 3 || parts[0] !== SHARE_CODE_PREFIX)) return null;
+  const view = parts[0] === VIEW_CODE_PREFIX;
+  // The version itself contains dots ("1.0.0"), so a versioned code
+  // splits into 4+ parts: everything past the key is the floor, rejoined.
+  const versioned = parts.length >= 4 && (parts[0] === SHARE_CODE_PREFIX_V2 || view);
+  const bare = parts.length === 3 && (parts[0] === SHARE_CODE_PREFIX || view);
+  if (!versioned && !bare) return null;
   const roomId = parts[1]!;
   if (!/^[0-9a-f]{16,64}$/.test(roomId)) return null;
-  const minVersion = v2 ? parts.slice(3).join('.') : undefined;
-  if (v2 && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(minVersion!)) return null;
+  const minVersion = versioned ? parts.slice(3).join('.') : undefined;
+  if (versioned && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(minVersion!)) return null;
   try {
     const keyBytes = fromBase64Url(parts[2]!);
     if (keyBytes.byteLength !== ROOM_KEY_BYTES) return null;
-    return v2 ? { roomId, keyBytes, minVersion } : { roomId, keyBytes };
+    return versioned ? { roomId, keyBytes, minVersion, view } : { roomId, keyBytes, view };
   } catch {
     return null;
   }

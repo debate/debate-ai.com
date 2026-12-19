@@ -7,7 +7,7 @@
  * empty or missing.
  */
 
-import { bench, describe, beforeAll } from 'vite-plus/test';
+import { bench, describe, beforeAll } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fromDocx } from '../src/import/index.js';
 import { toDocx } from '../src/export/index.js';

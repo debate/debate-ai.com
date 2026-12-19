@@ -6,7 +6,7 @@
  * ProseMirror plugins — so the split between "sync machinery" and "the
  * app's full plugin pipeline" can be attributed. Delete after the study.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { EditorState, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

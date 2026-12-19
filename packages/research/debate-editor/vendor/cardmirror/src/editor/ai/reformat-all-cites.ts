@@ -35,7 +35,7 @@
 import type { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import { settings } from '../settings.js';
-import { aiFailureNotice, aiGateToast, callLlm, LlmError, activeApiKey } from './llm.js';
+import { aiFailureNotice, aiGateToast, LlmError, activeApiKey } from './llm.js';
 import { AiActivity } from './ai-activity.js';
 import { claimRegion } from './edit-coordinator.js';
 import { showConfirm } from '../confirm-dialog.js';
@@ -45,9 +45,9 @@ import { showToast } from '../toast.js';
 import { postNotice } from '../status-notices.js';
 import {
   DEFAULT_AI_CITE_PROMPT,
-  CITE_TOKENS_MARKED_META,
   buildCiteTransaction,
-  parseCiteResponse,
+  citeLeftUnstyled,
+  requestCite,
   resolveCitePrompt,
 } from './cite-creator.js';
 
@@ -210,7 +210,7 @@ export async function runReformatAllCites(view: EditorView): Promise<void> {
   }
   runningPasses.add(view);
   try {
-    if (!aiGateToast()) return;
+    if (!aiGateToast('cite')) return;
     const apiKey = activeApiKey();
     const total = collectCiteParagraphs(view.state.doc).length;
     if (total === 0) {
@@ -318,12 +318,7 @@ async function reformatAllCites(
         }
         activity.setStage(`reformatting cite ${n} of ${total} · ${escStopHint()}`);
 
-        const reply = await callLlm({
-          apiKey,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: target.text }],
-        });
-        const parsed = parseCiteResponse(reply.text);
+        const parsed = await requestCite(apiKey, target.text, systemPrompt);
         // Apply at the lease's CURRENT bounds — user edits elsewhere in
         // the doc during the request have shifted them.
         const region = lease.region();
@@ -343,7 +338,7 @@ async function reformatAllCites(
           continue;
         }
         lease.apply(tr);
-        if (parsed.tokens.length > 0 && tr.getMeta(CITE_TOKENS_MARKED_META) === 0) s.unstyled++;
+        if (citeLeftUnstyled(parsed, tr)) s.unstyled++;
         s.done++;
         streak = 0;
       } catch (e) {

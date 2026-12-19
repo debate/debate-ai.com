@@ -6,7 +6,7 @@
  * live relay (bind, renew-keeping-email, seatLimit confirm flow,
  * visible eviction, badCode/subscription/unsupported).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import {
   parseStoredEntitlement,
   entitlementIfValid,

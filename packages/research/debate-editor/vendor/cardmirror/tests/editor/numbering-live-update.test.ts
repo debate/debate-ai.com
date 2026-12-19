@@ -5,7 +5,7 @@
  * change busts it (field bug 2026-07-11: same key → PM reused the stale DOM,
  * so appearance only updated after toggling numbering).
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

@@ -73,6 +73,7 @@ COLOR_AUDIT.md
 PAIRING_V2_PLAN.md
 PAIRING_AUTH_TURNKEY.md
 COLLAB_CRDT_PLAN.md
+MULTIPLAYER_UNDO_OPTIONS.md
 COLLAB_MULTIDOC_PLAN.md
 COLLAB_HISTORY_PLAN.md
 COLLAB_MOVE_SPIKE_binding.patch
@@ -102,9 +103,5 @@ COLLAB_ADDITIVE_REVIEW.md
 # opt-in mixed-version fuzz peer: a git worktree of an OLD release (see tests/collab/real-relay-chaos-fuzz.test.ts, FUZZ_OLD_PEER_DIR)
 .fuzz-old-*/
 
-# Font binaries are large and unused by Debate AI coverage/tests.
-src/editor/fonts/*.woff2
-node_modules/
-dist/
+# Lite web build output (built by the deploy, never committed)
 dist-lite/
-coverage/

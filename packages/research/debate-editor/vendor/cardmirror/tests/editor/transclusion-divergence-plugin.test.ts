@@ -5,7 +5,7 @@
  * zone's NodeView glyph (class + tooltip). Also covers the badge clearing when a
  * later read shows the source back in sync (the post-refresh path).
  */
-import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';

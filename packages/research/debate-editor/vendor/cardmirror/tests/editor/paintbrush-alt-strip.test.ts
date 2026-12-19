@@ -11,7 +11,7 @@
  * cursor-tracking state can never make the wrong pen fire.
  */
 
-import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

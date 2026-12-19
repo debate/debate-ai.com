@@ -10,7 +10,7 @@
  *  - long bodies clamp behind Show more
  */
 
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
 const toastSpy = vi.hoisted(() => vi.fn());
 vi.mock('../../src/editor/toast.js', () => ({ showToast: toastSpy }));

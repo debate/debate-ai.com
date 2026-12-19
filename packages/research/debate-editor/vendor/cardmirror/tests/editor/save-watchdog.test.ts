@@ -5,7 +5,7 @@
  * threshold) while fast writes stay silent and real errors propagate
  * unchanged to the caller's EMODIFIED/ENOENT/ELOCKED handling.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/editor/status-notices.js', () => ({ postNotice: vi.fn() }));
 vi.mock('../../src/editor/text-prompt.js', () => ({ promptForRouteChoice: vi.fn() }));

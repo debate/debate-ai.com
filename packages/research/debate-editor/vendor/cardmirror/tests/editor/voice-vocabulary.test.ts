@@ -3,7 +3,7 @@
  * per-user aliases, the edit-distance allowance for long words only,
  * sleep/wake phrases, and calibration alias learning.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import {
   VOICE_COMMANDS,
   normalizeTranscript,

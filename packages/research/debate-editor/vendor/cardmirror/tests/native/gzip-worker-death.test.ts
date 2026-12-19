@@ -13,7 +13,7 @@
  * fresh worker per call — there is no worker to "restart", and the
  * conditions that kill one mid-flight persist).
  */
-import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const workerCalls = vi.hoisted(() => ({ n: 0 }));
 vi.mock('fflate', async (importOriginal) => {

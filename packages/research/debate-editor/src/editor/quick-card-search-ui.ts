@@ -13,6 +13,9 @@
  *   - `c ` → search ribbon commands only
  *   - `s ` → search settings (top-level tabs + individual settings);
  *            selecting one opens that tab and scrolls to the setting
+ *   - `w ` → switch to another CardMirror window (desktop only), most
+ *            recently used first; the `switchWindow` command opens the
+ *            bar with this prefix typed
  *   - `f ` → search `.cmir` files under the configured root. Enter
  *            opens a file; Tab dives INTO the selected file (clearing
  *            the bar) to search its objects (blocks / tags / cites);
@@ -41,6 +44,11 @@
  * dropdown — which edits the same global active-tags filter.
  */
 
+import { isLiteBuild } from './lite.js';
+import { currentQuickCardContent } from './quick-card-link-io.js';
+import { linkProblemMessage } from './quick-card-link.js';
+import type { QuickCard } from './quick-cards-store.js';
+import { pushOverlay, popOverlay, overlayDepth } from './overlay-stack.js';
 import type { EditorView } from 'prosemirror-view';
 import { TextSelection } from 'prosemirror-state';
 import { flattenSelfRefsInSlice } from './self-transclusion.js';
@@ -68,6 +76,7 @@ import { runSettingToggle, runSettingCycle } from './setting-commands.js';
 import { CATEGORY_TABS, visibleCategoryTabs, type SettingsTarget } from './settings-categories.js';
 import { appVersion } from './install-info.js';
 import { getHost, getElectronHost, isWindowsHost } from './host/index.js';
+import type { WindowListEntry } from './host/electron-host.js';
 import { showToast } from './toast.js';
 import { confirmDialog } from './text-prompt.js';
 import { showConfirm } from './confirm-dialog.js';
@@ -102,6 +111,7 @@ import {
   FILE_OBJECT_KIND_BADGES,
   type FileObject,
   type FileObjectKind,
+  type FolderPriority,
   type OutlineEntry,
   type HeadingCorpusFile,
 } from './file-search.js';
@@ -450,8 +460,14 @@ export interface QuickCardSearchOptions {
   /** Open already in cross-file heading search (`h ` prefix) — File →
    *  Search Headings in All Files / the `searchHeadingsAcrossFiles` command. */
   headingAcrossFiles?: boolean;
-  /** Seed the input (used with `headingAcrossFiles` to land on `h `). */
+  /** Text to open with already typed — e.g. `w ` for Switch Window, or
+   *  `h ` for Search Headings in All Files. */
   initialQuery?: string;
+  /** PICK mode ("Add Quick Card from File"): choosing a header inside a
+   *  file hands it to this callback instead of inserting it, and Enter
+   *  on a file dives into it instead of opening it. Nothing is inserted
+   *  anywhere, so no editable document is needed. */
+  pickHeader?: (pick: { path: string; fileName: string; doc: PMNode; from: number; name: string }) => void;
 }
 
 /** Synthetic corpus key for the launching document when it has no path. */
@@ -471,7 +487,8 @@ interface PaletteResult {
     | 'file'
     | 'fileobject'
     | 'headinghit'
-    | 'tool';
+    | 'tool'
+    | 'window';
   name: string;
   /** Right-aligned secondary text: card tags / command keybinding /
    *  the settings tab / the file's subfolder / a cite's owning tag. */
@@ -480,6 +497,9 @@ interface PaletteResult {
   snippet: string | null;
   /** Insert payload (quickcard / dropzone / fileobject). */
   sliceJson?: unknown;
+  /** The quick card itself (quickcard source): one made from a file is
+   *  read from its file at insert time, not from `sliceJson`. */
+  quickCard?: QuickCard;
   /** Command to run (command source). */
   commandId?: AnyCommandId;
   /** Boolean setting to flip in place (settingtoggle source). */
@@ -503,6 +523,8 @@ interface PaletteResult {
   /** Doc range to slice from the dived-into file on insert (fileobject
    *  source) — lazy, so no slice is built until you actually insert. */
   fileRange?: { from: number; to: number };
+  /** Window to bring to the front (window source). */
+  windowId?: number;
   /** Outline depth (1-4) for indentation in the nav-pane-style browse. */
   indentLevel?: number;
   /** Index into `inFile.outline` (outline browse rows only) — the key
@@ -516,7 +538,7 @@ interface PaletteResult {
   toolHref?: string;
 }
 
-type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | 'h' | null;
+type Prefix = 'q' | 'd' | 'c' | 's' | 'f' | 't' | 'h' | 'w' | null;
 
 function activeTagSet(): Set<string> {
   return new Set(settings.get('quickCardActiveTags').map(normalizeTag));
@@ -540,7 +562,7 @@ function parsePrefix(raw: string): { prefix: Prefix; query: string } {
   const m = raw.match(/^([a-zA-Z])\s+(.*)$/);
   if (m) {
     const p = m[1]!.toLowerCase();
-    if (p === 'q' || p === 'd' || p === 'c' || p === 's' || p === 'f' || p === 't')
+    if (p === 'q' || p === 'd' || p === 'c' || p === 's' || p === 'f' || p === 't' || p === 'h' || p === 'w')
       return { prefix: p, query: m[2]! };
   }
   return { prefix: null, query: raw };
@@ -574,6 +596,7 @@ function searchQuickCardSource(query: string): PaletteResult[] {
     matchedName: r.matchedName,
     snippet: r.snippet,
     sliceJson: r.card.contentJson,
+    quickCard: r.card,
   }));
 }
 
@@ -784,11 +807,42 @@ const dropzoneOn = (): boolean => settings.get('showDropzonePill');
 const categoryLabel = (id: SettingsCategory): string =>
   CATEGORY_TABS.find((c) => c.id === id)?.label ?? '';
 
+/** Row label for a window: its saved docs' names, else its title minus
+ *  the app suffix (a home-screen or untitled window is just "CardMirror"). */
+export function windowLabel(w: WindowListEntry): string {
+  if (w.docNames.length > 0) return w.docNames.join(' · ');
+  const title = w.title.replace(/\s+—\s+CardMirror$/, '').trim();
+  return title && title !== 'CardMirror' ? title : 'Untitled window';
+}
+
+/** Window source (`w `) — every OTHER CardMirror window, in the
+ *  most-recently-focused order main hands back, so the top row is the
+ *  window you were just in. Every query word must hit the label or title. */
+export function searchWindowSource(windows: WindowListEntry[], query: string): PaletteResult[] {
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return windows
+    .filter((w) => !w.isOwnWindow)
+    .filter((w) => {
+      const hay = `${windowLabel(w)} ${w.title}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    })
+    .map((w) => ({
+      source: 'window' as const,
+      name: windowLabel(w),
+      meta: [w.isSpeech ? 'Speech doc' : '', w.isMinimized ? 'Minimized' : '']
+        .filter(Boolean)
+        .join(' · '),
+      matchedName: true,
+      snippet: null,
+      windowId: w.windowId,
+    }));
+}
+
 /** Settings source — top-level tabs AND individual settings, matched on
  *  label. Selecting a tab opens it; selecting a setting opens its tab
  *  and scrolls to the row. Electron-only settings are hidden off
  *  Electron so the palette never offers a row that won't render. */
-function searchSettingsSource(query: string): PaletteResult[] {
+export function searchSettingsSource(query: string): PaletteResult[] {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
   const match = (label: string): boolean =>
     tokens.length === 0 || tokens.every((t) => label.toLowerCase().includes(t));
@@ -823,6 +877,50 @@ function searchSettingsSource(query: string): PaletteResult[] {
       matchedName: true,
       snippet: null,
       settingsTarget: { category: 'general', anchor: 'about-this-install' },
+    });
+  }
+
+  // "Update" — shows the running version (as "version" does) and jumps to
+  // the Check for updates button. Where there is no such button (web,
+  // Lite) it lands on the About section instead.
+  const updateKeys = ['update', 'updates', 'check for updates', 'upgrade'];
+  if (q.length > 0 && updateKeys.some((k) => k.startsWith(q) || q.startsWith(k))) {
+    // The same condition the settings window builds the button under.
+    const canCheck = !!getElectronHost() && !isLiteBuild();
+    results.unshift({
+      source: 'settings',
+      name: `CardMirror ${appVersion}`,
+      meta: canCheck ? 'Check for updates' : 'About this install',
+      matchedName: true,
+      snippet: null,
+      settingsTarget: { category: 'general', anchor: canCheck ? 'check-for-updates' : 'about-this-install' },
+    });
+  }
+
+  // "Benchmark" — the performance benchmark is a section of General, not
+  // a setting, so it has no auto-generated entry.
+  const benchmarkKeys = ['benchmark', 'performance benchmark', 'performance'];
+  if (q.length > 0 && benchmarkKeys.some((k) => k.startsWith(q) || q.startsWith(k))) {
+    results.unshift({
+      source: 'settings',
+      name: 'Performance benchmark',
+      meta: categoryLabel('general'),
+      matchedName: true,
+      snippet: null,
+      settingsTarget: { category: 'general', anchor: 'performance-benchmark' },
+    });
+  }
+
+  // Round Mode — a section of General with its own controls.
+  const roundKeys = ['round mode', 'round', 'tournament mode', 'audit log', 'round log'];
+  if (q.length > 0 && !isLiteBuild() && roundKeys.some((k) => k.startsWith(q) || q.startsWith(k))) {
+    results.unshift({
+      source: 'settings',
+      name: 'Round Mode',
+      meta: categoryLabel('general'),
+      matchedName: true,
+      snippet: null,
+      settingsTarget: { category: 'general', anchor: 'round-mode' },
     });
   }
 
@@ -973,17 +1071,22 @@ function rootResult(root: string): PaletteResult {
   };
 }
 
-function browseResult(row: FileBrowseRow, root: string): PaletteResult {
+function browseResult(row: FileBrowseRow, root: string, allRoots = false): PaletteResult {
   // A folder search reaches any depth: the meta line says where the file
-  // sits below the folder being browsed ('' for a direct child).
-  if (row.kind === 'file') return { ...fileResult(row), meta: pathParts(row.subPath).join(' / ') };
+  // sits below the folder being browsed ('' for a direct child). On the
+  // roots-level search the row's own root leads the meta, so results from
+  // several roots stay tellable apart.
+  const rowRoot = row.root ?? root;
+  const lead = allRoots ? [pathBase(rowRoot)] : [];
+  if (row.kind === 'file') return { ...fileResult(row), meta: [...lead, ...pathParts(row.subPath)].join(' / ') };
+  // A matching folder deeper down says where it sits too.
   return {
     source: 'folder',
     name: row.name,
-    meta: '',
+    meta: [...lead, ...pathParts(row.subPath ?? '')].join(' / '),
     matchedName: true,
     snippet: null,
-    browseLocation: { root, relativeDirectory: row.relativeDirectory },
+    browseLocation: { root: rowRoot, relativeDirectory: row.relativeDirectory },
   };
 }
 
@@ -1020,6 +1123,8 @@ function badgeText(r: PaletteResult): string {
       return r.fileObjectKind ? FILE_OBJECT_KIND_BADGES[r.fileObjectKind] : 'HDG';
     case 'tool':
       return 'APP';
+    case 'window':
+      return 'WIN';
   }
 }
 
@@ -1033,7 +1138,7 @@ function resultKey(r: PaletteResult): string {
   const id = r.filePath
     ?? (r.browseLocation
       ? `${r.browseLocation.root}:${r.browseLocation.relativeDirectory}`
-      : r.commandId ?? r.name);
+      : r.commandId ?? (r.windowId !== undefined ? String(r.windowId) : r.name));
   return `${r.source}:${id}`;
 }
 
@@ -1061,12 +1166,48 @@ function enterVerb(source: PaletteResult['source']): string {
       return 'enter';
     case 'headinghit':
       return 'go to';
+    case 'window':
+      return 'switch';
     default:
       return 'insert';
   }
 }
 
 const SEARCH_PLACEHOLDER = 'Search…';
+/** Placeholder while the bar is only for finding a file and a header. */
+const PICK_FILE_PLACEHOLDER = 'Find a file, then pick a header…';
+
+/** The folder-priority sections from settings, for index queries. */
+function fileSearchPriority(): FolderPriority {
+  return {
+    highest: settings.get('fileSearchHighestFolders'),
+    preferred: settings.get('fileSearchPreferredFolders'),
+  };
+}
+
+/** Horizontal placement of the palette: `left` is its CENTER (the CSS
+ *  shifts it back by half its width), and `width` its clamped width.
+ *  Centered over the target pane, then kept `margin` px inside the window:
+ *  a pane narrower than the palette's minimum width at the window's edge,
+ *  or a pane partly scrolled out of view in the wide-scroll layout, would
+ *  otherwise put part of the bar off screen. Exported for tests. */
+export function paletteHorizontalPlacement(
+  pane: { left: number; width: number } | null,
+  viewportWidth: number,
+  margin = 8,
+): { left: number; width: number } {
+  const hasPane = pane !== null && pane.width > 0;
+  const available = hasPane ? pane.width : viewportWidth;
+  const width = Math.round(
+    Math.min(Math.max(240, Math.min(540, available - 24)), viewportWidth - 2 * margin),
+  );
+  const center = hasPane ? pane.left + pane.width / 2 : viewportWidth / 2;
+  const half = width / 2;
+  const lo = margin + half;
+  const hi = viewportWidth - margin - half;
+  const left = hi < lo ? viewportWidth / 2 : Math.min(Math.max(center, lo), hi);
+  return { left: Math.round(left), width };
+}
 
 class QuickCardSearchUI {
   private root: HTMLDivElement | null = null;
@@ -1082,10 +1223,27 @@ class QuickCardSearchUI {
   private runCommand: (id: AnyCommandId) => void = () => {};
   private openFilePath: (path: string, name: string) => void = () => {};
   private transcludeMode = false;
+  private pickHeader: QuickCardSearchOptions['pickHeader'] | null = null;
   private docPath: string | null = null;
   /** When set, choosing a header RE-TARGETS this existing zone (Re-pick source)
    *  instead of inserting a new one. Located by identity at replace time. */
   private rePickTarget: { pos: number; identity: string } | null = null;
+
+  /** The bar was opened ONLY to navigate to a file and choose a header
+   *  in it (Insert Linked Copy from a File, a linked copy's Re-pick
+   *  source, Add Quick Card from File). Then it lists files and folders
+   *  and nothing else — no commands, settings, quick cards, dropzone or
+   *  windows — and a file is something to go INTO, not to open. */
+  private get pickFileOnly(): boolean {
+    return this.transcludeMode || this.pickHeader != null;
+  }
+
+  /** The typed text split into source prefix and query. In pick-a-file
+   *  mode there are no letter prefixes: everything typed is a file-name
+   *  query (so "c budget" looks for a file, not a command). */
+  private prefixOf(raw: string): { prefix: Prefix; query: string } {
+    return this.pickFileOnly ? { prefix: 'f', query: raw } : parsePrefix(raw);
+  }
 
   private results: PaletteResult[] = [];
   /** Materialized head of the current query's ranked results (every
@@ -1176,6 +1334,10 @@ class QuickCardSearchUI {
   /** Unsubscribe from main's live `.cmir` index-refresh broadcasts
    *  (Electron only); set on open, cleared on close. */
   private fileIndexUnsub: (() => void) | null = null;
+  /** Window list for the `w ` source, fetched once per open (null = not
+   *  fetched yet). */
+  private windowList: WindowListEntry[] | null = null;
+  private windowListPending = false;
 
   open(opts: QuickCardSearchOptions): void {
     // Re-triggering the open hotkey while open toggles it closed.
@@ -1189,6 +1351,7 @@ class QuickCardSearchUI {
     this.openFilePath = opts.openFilePath;
     this.rePickTarget = opts.rePickTarget ?? null;
     this.transcludeMode = (opts.transcludeMode ?? false) || this.rePickTarget != null;
+    this.pickHeader = opts.pickHeader ?? null;
     this.docPath = opts.docPath ?? null;
     // Kick a pin warm so heading search sees more than the open doc.
     if (opts.headingAcrossFiles) prewarmQuickCardFiles();
@@ -1202,6 +1365,8 @@ class QuickCardSearchUI {
     this.pinsCache = null;
     this.fileTail = [];
     this.materializedTail = [];
+    this.windowList = null;
+    this.windowListPending = false;
 
     const root = document.createElement('div');
     root.className = 'pmd-qcs';
@@ -1233,6 +1398,14 @@ class QuickCardSearchUI {
 
     document.body.appendChild(root);
     this.reposition();
+    // The palette is the top layer while it is open. A window underneath
+    // it (the Inbox, Manage Quick Cards, any dialog on the overlay stack)
+    // stands down: without this the Inbox swallowed every key typed into
+    // the palette, and Esc closed the window under it instead of the
+    // palette.
+    // Where the keyboard was, so it can go back there (see `close`).
+    this.focusBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.overlayToken = pushOverlay();
     this.input.focus();
 
     root.classList.add('pmd-qcs-pulse');
@@ -1250,7 +1423,11 @@ class QuickCardSearchUI {
     // Seed before the first search so File → Search Headings lands in `h ` mode.
     if (opts.headingAcrossFiles || opts.initialQuery != null) {
       this.input.value = opts.initialQuery ?? 'h ';
-      this.input.placeholder = 'Search headings in all files…';
+      this.input.placeholder = opts.headingAcrossFiles || (opts.initialQuery ?? '').startsWith('h ')
+        ? 'Search headings in all files…'
+        : (this.pickFileOnly ? PICK_FILE_PLACEHOLDER : SEARCH_PLACEHOLDER);
+    } else {
+      this.input.placeholder = this.pickFileOnly ? PICK_FILE_PLACEHOLDER : SEARCH_PLACEHOLDER;
     }
     this.runSearch();
     // Wake the file-index service NOW instead of on the first keystroke:
@@ -1266,16 +1443,19 @@ class QuickCardSearchUI {
   }
 
   /** Center over the target pane and clamp the width to fit it, so the
-   *  bar shrinks elegantly in narrow / multi-pane windows. Re-run on
+   *  bar shrinks elegantly in narrow / multi-pane windows, without letting
+   *  it run off the window (see `paletteHorizontalPlacement`). Re-run on
    *  resize since panes reflow with the window. */
   private reposition(): void {
     if (!this.root) return;
-    const rect = this.paneEl?.getBoundingClientRect();
-    const available = rect && rect.width > 0 ? rect.width : window.innerWidth;
-    const centerX = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    this.root.style.left = `${Math.round(centerX)}px`;
-    this.root.style.width = `${Math.round(Math.max(240, Math.min(540, available - 24)))}px`;
+    const rect = this.paneEl?.getBoundingClientRect() ?? null;
+    const { left, width } = paletteHorizontalPlacement(rect, window.innerWidth);
+    this.root.style.left = `${left}px`;
+    this.root.style.width = `${width}px`;
   }
+
+  private overlayToken: symbol | null = null;
+  private focusBefore: HTMLElement | null = null;
 
   private onResize = (): void => this.reposition();
 
@@ -1298,7 +1478,29 @@ class QuickCardSearchUI {
     this.resetBrowseState();
     this.root.remove();
     this.root = null;
-    this.view?.focus();
+    // Hand the top layer back AFTER this key event has finished: the Esc
+    // that closed the palette must not also reach the window under it
+    // (which would see itself on top again mid-event and close too).
+    const token = this.overlayToken;
+    this.overlayToken = null;
+    if (token) setTimeout(() => popOverlay(token), 0);
+    // Opened over a window (the Inbox, Manage Quick Cards): the keyboard
+    // goes back to that window, not to the document underneath it.
+    const before = this.focusBefore;
+    this.focusBefore = null;
+    if (token && overlayDepth() > 1 && before?.isConnected) before.focus();
+    else this.view?.focus();
+  }
+
+  /** Whether the bar is open on the `w ` (Switch Window) source. */
+  isInWindowMode(): boolean {
+    return !!this.root && !this.inFile && this.prefixOf(this.input.value).prefix === 'w';
+  }
+
+  /** Move the highlighted row — Switch Window pressed again while open
+   *  steps down the list the way Alt+Tab does. */
+  moveSelection(delta: number): void {
+    this.move(delta);
   }
 
   isOpen(): boolean {
@@ -1360,6 +1562,14 @@ class QuickCardSearchUI {
         return;
       }
     }
+    // Ctrl+Tab again in Switch Window mode steps through the windows
+    // (Shift reverses) instead of reaching the Tab / tag-filter case.
+    if (e.key === 'Tab' && (e.ctrlKey || e.metaKey) && this.isInWindowMode()) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.move(e.shiftKey ? -1 : 1);
+      return;
+    }
     // Alt+P pins / unpins the selected file (keeps it warm).
     if (e.altKey && e.key.toLowerCase() === 'p') {
       const sel = this.results[this.selected];
@@ -1407,7 +1617,8 @@ class QuickCardSearchUI {
           void this.enterInFile();
           break;
         }
-        if (this.browseActive) break;
+        // Browsing folders, or picking a file: no quick cards to filter.
+        if (this.browseActive || this.pickFileOnly) break;
         // Otherwise: the quick-card tag filter.
         this.openTagFilter();
         break;
@@ -1459,7 +1670,7 @@ class QuickCardSearchUI {
       return;
     }
     if (this.browseActive) this.resetBrowseState();
-    const { prefix, query } = parsePrefix(this.input.value);
+    const { prefix, query } = this.prefixOf(this.input.value);
     if (prefix === 'f') {
       this.runFileSearch(query);
       return;
@@ -1493,6 +1704,9 @@ class QuickCardSearchUI {
         ...searchSettingCycleSource(query),
       ];
       this.emptyText = 'No matching commands.';
+    } else if (prefix === 'w') {
+      this.runWindowSearch(query);
+      return;
     } else if (prefix === 's') {
       // The settings filter shows the deep-link rows (open the dialog) AND
       // the in-place Toggle/Cycle actions, so a setting can be changed from
@@ -1512,7 +1726,7 @@ class QuickCardSearchUI {
       this.results = [];
       this.emptyText = `Type to search everything · / browse · c commands${
         dropzoneOn() ? ' · d dropzone' : ''
-      } · f files · h headings · q cards · s settings · t tools`;
+      } · f files · h headings · q cards · s settings · t tools${getElectronHost() ? ' · w windows' : ''}`;
     } else {
       // No prefix — search everything. Files (by filename) join the
       // other sources; the ranked rows come from the file-index service
@@ -1537,6 +1751,42 @@ class QuickCardSearchUI {
       this.finishSearch(this.fileRows, this.fileTotal);
       return;
     }
+    this.finishSearch();
+  }
+
+  /** The `w ` source. The window list comes from main asynchronously; the
+   *  first run fetches it and re-runs the search when it lands. */
+  private runWindowSearch(query: string): void {
+    const host = getElectronHost();
+    if (!host) {
+      this.results = [];
+      this.emptyText = 'Switching windows requires the desktop edition.';
+      this.finishSearch();
+      return;
+    }
+    if (this.windowList === null) {
+      this.results = [];
+      this.emptyText = 'Loading windows…';
+      this.finishSearch();
+      if (!this.windowListPending) {
+        this.windowListPending = true;
+        const token = this.asyncToken;
+        void host
+          .listWindows()
+          .catch(() => [] as WindowListEntry[])
+          .then((list) => {
+            if (!this.root || token !== this.asyncToken) return;
+            this.windowListPending = false;
+            this.windowList = list;
+            this.runSearch();
+          });
+      }
+      return;
+    }
+    this.results = searchWindowSource(this.windowList, query);
+    this.emptyText = this.windowList.some((w) => !w.isOwnWindow)
+      ? 'No matching windows.'
+      : 'No other CardMirror windows are open.';
     this.finishSearch();
   }
 
@@ -1711,7 +1961,7 @@ class QuickCardSearchUI {
     }
   }
 
-  private browseParamsKey(location: FileBrowseLocation, query: string, limit: number): string {
+  private browseParamsKey(location: FileBrowseLocation | null, query: string, limit: number): string {
     return JSON.stringify([
       location,
       query,
@@ -1720,6 +1970,8 @@ class QuickCardSearchUI {
       settings.get('fileSearchExclusions'),
       settings.get('fileSearchFormats'),
       settings.get('fileSearchTiebreak'),
+      settings.get('fileSearchHighestFolders'),
+      settings.get('fileSearchPreferredFolders'),
       [...this.manualPinPaths()].sort(),
     ]);
   }
@@ -1728,7 +1980,7 @@ class QuickCardSearchUI {
    *  window already holds them. Mirrors `ensureFileQuery`: the arrival re-
    *  runs the search, and a result for a location or query the user has
    *  since left is dropped. */
-  private ensureBrowse(location: FileBrowseLocation, query: string): 'ready' | 'loading' {
+  private ensureBrowse(location: FileBrowseLocation | null, query: string): 'ready' | 'loading' {
     const limit = Math.max(this.visibleCount, RESULT_PAGE_SIZE);
     const key = this.browseParamsKey(location, query, limit);
     if (this.browseQueryKey === key) return 'ready';
@@ -1738,8 +1990,10 @@ class QuickCardSearchUI {
     const token = this.asyncToken;
     const still = (): boolean =>
       !!this.root && token === this.asyncToken && this.browseActive
-      && this.browseLocation?.root === location.root
-      && this.browseLocation.relativeDirectory === location.relativeDirectory
+      && (location === null
+        ? this.browseLocation === null
+        : this.browseLocation?.root === location.root
+          && this.browseLocation.relativeDirectory === location.relativeDirectory)
       && this.browseQuery === query;
     void (async () => {
       try {
@@ -1752,6 +2006,7 @@ class QuickCardSearchUI {
           exclusions: settings.get('fileSearchExclusions'),
           formats: settings.get('fileSearchFormats'),
           tiebreak: settings.get('fileSearchTiebreak'),
+          folderPriority: fileSearchPriority(),
           pins: [...this.manualPinPaths()],
           limit,
         });
@@ -1799,13 +2054,28 @@ class QuickCardSearchUI {
       return;
     }
     if (!this.browseLocation) {
-      // The roots level: filter by folder name (full path as the secondary field).
+      // The roots level. No query: the roots themselves. A query: roots
+      // whose NAME matches, then everything the service finds across every
+      // root — folders at any depth, then files — each tagged with its root
+      // (2026-10-24: a query here used to filter root names only, so a
+      // folder inside a root was unreachable without stepping in first).
       const tokens = tokenizeQuery(this.browseQuery);
-      this.results = roots
+      const rootRows = roots
         .filter((r) => tokens.length === 0 || matchesAllTokens(pathBase(r).toLowerCase(), r.toLowerCase(), tokens))
         .map(rootResult);
-      this.browseTotal = this.results.length;
-      this.emptyText = tokens.length ? 'No file-search folder matches.' : 'No file-search folders configured.';
+      if (tokens.length === 0) {
+        this.results = rootRows;
+        this.browseTotal = rootRows.length;
+        this.emptyText = 'No file-search folders configured.';
+        this.finishBrowse();
+        return;
+      }
+      const state = this.ensureBrowse(null, this.browseQuery);
+      this.results = [...rootRows, ...this.browseRows.map((r) => browseResult(r, roots[0]!, true))];
+      this.browseTotal = rootRows.length + this.browseTotal;
+      this.emptyText = state === 'loading' && this.browseQueryKey === null
+        ? 'Searching your file-search folders…'
+        : 'Nothing in your file-search folders matches.';
       this.finishBrowse();
       return;
     }
@@ -1974,6 +2244,8 @@ class QuickCardSearchUI {
       settings.get('fileSearchExclusions'),
       settings.get('fileSearchFormats'),
       settings.get('fileSearchTiebreak'),
+      settings.get('fileSearchHighestFolders'),
+      settings.get('fileSearchPreferredFolders'),
       [...this.manualPinPaths()].sort(),
     ]);
   }
@@ -2002,6 +2274,7 @@ class QuickCardSearchUI {
             exclusions: settings.get('fileSearchExclusions'),
             formats: settings.get('fileSearchFormats'),
             tiebreak: settings.get('fileSearchTiebreak'),
+            folderPriority: fileSearchPriority(),
             pins: [...this.manualPinPaths()],
             partitionPins,
             limit,
@@ -2060,7 +2333,7 @@ class QuickCardSearchUI {
       this.rerunPreservingView();
       return;
     }
-    const { prefix, query } = parsePrefix(this.input.value);
+    const { prefix, query } = this.prefixOf(this.input.value);
     const fileVisible = prefix === 'f' || (prefix === null && query.trim() !== '');
     if (!fileVisible) return;
     this.rerunPreservingView();
@@ -2329,7 +2602,7 @@ class QuickCardSearchUI {
     const { savedQuery, returnBrowse } = this.inFile;
     this.inFile = null;
     if (returnBrowse) this.browseLocation = returnBrowse.location;
-    this.input.placeholder = SEARCH_PLACEHOLDER;
+    this.input.placeholder = this.pickFileOnly ? PICK_FILE_PLACEHOLDER : SEARCH_PLACEHOLDER;
     this.input.value = savedQuery;
     this.runSearch();
     if (returnBrowse) {
@@ -2363,11 +2636,11 @@ class QuickCardSearchUI {
 
     if (this.results.length > 0) segs.push('↑↓ navigate');
     if (sel) {
-      segs.push(`↵ ${enterVerb(sel.source)}`);
+      segs.push(`↵ ${this.pickFileOnly && sel.source === 'file' ? 'search inside' : this.pickHeader && sel.source === 'fileobject' ? 'choose' : enterVerb(sel.source)}`);
       // Alt+Enter (insert at end of doc) only applies to inserts.
-      if (isInsertSource(sel.source)) segs.push('⌥↵ at end');
+      if (isInsertSource(sel.source) && !this.pickHeader) segs.push('⌥↵ at end');
       // In-file: any header can be transcluded (live zone) instead of copied.
-      if (inFile && sel.source === 'fileobject' && !this.transcludeMode) {
+      if (inFile && sel.source === 'fileobject' && !this.pickFileOnly) {
         segs.push('⌘↵ transclude');
       }
     }
@@ -2375,8 +2648,8 @@ class QuickCardSearchUI {
     // nothing while already inside a file.
     if (!inFile) {
       if (sel?.source === 'folder') segs.push('⇥ enter folder');
-      else if (sel?.source === 'file') segs.push('⇥ search inside');
-      else if (!this.browseActive) segs.push('⇥ tags');
+      else if (sel?.source === 'file') { if (!this.pickFileOnly) segs.push('⇥ search inside'); }
+      else if (!this.browseActive && !this.pickFileOnly) segs.push('⇥ tags');
     }
     if (sel?.source === 'file') segs.push(sel.pinned ? 'alt+p unpin' : 'alt+p pin');
     // Outline browse (in-file, empty query) → mention collapse.
@@ -2663,6 +2936,33 @@ class QuickCardSearchUI {
       this.activateHeadingHit(result);
       return;
     }
+    // Window: close the palette and bring that window to the front.
+    if (result.source === 'window') {
+      const id = result.windowId!;
+      this.close();
+      void getElectronHost()
+        ?.focusWindow(id)
+        .then((ok) => {
+          if (!ok) showToast('That window has closed.');
+        });
+      return;
+    }
+    // Picking a header (a linked copy, or a quick card from a file): a
+    // file is somewhere to look for the header, not something to open.
+    if (this.pickFileOnly && result.source === 'file') {
+      void this.enterInFile();
+      return;
+    }
+    if (this.pickHeader && result.source === 'fileobject' && result.fileRange && this.inFile) {
+      const pick = this.pickHeader;
+      const { path, name: fileName, doc } = this.inFile;
+      const from = result.fileRange.from;
+      const name = result.name;
+      this.close();
+      pick({ path, fileName, doc, from, name });
+      return;
+    }
+    if (this.pickHeader) return; // nothing else can be picked
     // File: close the palette, then open the document. atEnd irrelevant.
     if (result.source === 'file') {
       const path = result.filePath;
@@ -2701,6 +3001,24 @@ class QuickCardSearchUI {
       this.inFile
     ) {
       void this.insertLiveZoneFromFileObject(result);
+      return;
+    }
+    // A quick card from a file: its content is whatever its header holds
+    // in the file NOW. Check the file (and re-read it if it changed)
+    // before inserting anything.
+    if (result.source === 'quickcard' && result.quickCard?.link) {
+      const card = result.quickCard;
+      this.close();
+      void currentQuickCardContent(card).then((out) => {
+        if (!out.slice) {
+          showToast(out.problem ? linkProblemMessage(out.problem, card.link!) : 'That item is corrupted and can’t be inserted.');
+          return;
+        }
+        if (out.problem) {
+          showToast(`${linkProblemMessage(out.problem, card.link!)} Inserted the last copy of “${card.name}”, which may be out of date.`);
+        }
+        insertSpeechSlice(view, out.slice, atEnd);
+      });
       return;
     }
     let slice: Slice;

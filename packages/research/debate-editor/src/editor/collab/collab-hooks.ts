@@ -17,6 +17,7 @@
  */
 
 import type { Command, Plugin, Transaction } from 'prosemirror-state';
+import type { SessionRole } from './session-role.js';
 
 export interface CollabPluginSource {
   /** The `DocRecord.uid` of the ONE document this session owns — the registry
@@ -115,6 +116,8 @@ export interface CollabInviteTarget {
   codes: string[];
   label: string;
   via?: string;
+  /** 'view' invites the recipient as a SPECTATOR (view code); default 'edit'. */
+  mode?: 'edit' | 'view';
 }
 
 /** Invite-send seam: the Send pill's click mode hands a picked
@@ -147,7 +150,7 @@ export function collabSessionStarter(): (() => void | Promise<void>) | null {
 }
 
 /** Join-session seam: the Receive pill's footer button triggers the
- *  same prompt-for-a-code flow as the Join Collaboration Session
+ *  same prompt-for-a-code flow as the Join or Rejoin Collaboration Session
  *  command. Null until the editor wires it at startup. */
 let sessionJoinPrompt: (() => void) | null = null;
 
@@ -186,6 +189,67 @@ export function collabActiveInviteLink(): string | null {
   return inviteLinkGetter?.() ?? null;
 }
 
+/** Focused doc's session ROLE, or null when it has no live session —
+ *  same registration pattern. The Send pill uses it to decide which exit
+ *  buttons to show: only a host can end a session for everyone. */
+let roleGetter: (() => 'host' | 'participant' | 'spectator' | null) | null = null;
+
+export function setCollabRoleGetter(fn: (() => 'host' | 'participant' | 'spectator' | null) | null): void {
+  roleGetter = fn;
+}
+
+export function collabActiveRole(): 'host' | 'participant' | 'spectator' | null {
+  return roleGetter?.() ?? null;
+}
+
+/** Exit seams for the Send pill's two small session buttons, wired by
+ *  the editor at startup like the starter above.
+ *   - `ender`: the End or Leave Collaboration Session command (a host
+ *     ends it for everyone; a guest leaves; a spectator stops watching).
+ *   - `leaver`: a HOST stepping out while the session keeps running for
+ *     the others (rejoin from the Sessions list). For anyone else it is
+ *     the same as `ender`. */
+let sessionEnder: (() => void) | null = null;
+let sessionLeaver: (() => void) | null = null;
+
+export function setCollabSessionEnder(fn: (() => void) | null): void {
+  sessionEnder = fn;
+}
+
+export function collabSessionEnder(): (() => void) | null {
+  return sessionEnder;
+}
+
+export function setCollabSessionLeaver(fn: (() => void) | null): void {
+  sessionLeaver = fn;
+}
+
+export function collabSessionLeaver(): (() => void) | null {
+  return sessionLeaver;
+}
+
+/** Focused doc's session VIEW code / VIEW link (spectator invites) —
+ *  same registration pattern. The link needs the room's view pass; null
+ *  until the session has one (hosts get it at create, joiners fetch it). */
+let viewCodeGetter: (() => string | null) | null = null;
+let viewLinkGetter: (() => string | null) | null = null;
+
+export function setCollabViewCodeGetter(fn: (() => string | null) | null): void {
+  viewCodeGetter = fn;
+}
+
+export function collabActiveViewCode(): string | null {
+  return viewCodeGetter?.() ?? null;
+}
+
+export function setCollabViewLinkGetter(fn: (() => string | null) | null): void {
+  viewLinkGetter = fn;
+}
+
+export function collabActiveViewLink(): string | null {
+  return viewLinkGetter?.() ?? null;
+}
+
 /** Live copresence for one open doc's session — connection status + who's here —
  *  read by the multi-pane shell to paint each slot's footer with ITS visible
  *  doc's session state. Provided by the lazily-loaded collab-ui once it's up;
@@ -193,11 +257,14 @@ export function collabActiveInviteLink(): string | null {
  *  so the always-loaded shell never imports the heavy collab module. */
 export interface CollabCopresence {
   /** This peer's role in the session — drives the close dialog's End-vs-Leave
-   *  wording (a host ends for everyone; a participant leaves). */
-  role: 'host' | 'participant';
+   *  wording (a host ends for everyone; a participant leaves; a spectator
+   *  stops watching). */
+  role: SessionRole;
   connected: boolean;
   queued: number;
   peers: { name: string; color: string; self: boolean }[];
+  /** Spectators in the room (they post no cursor, so they are a count). */
+  watchers: number;
 }
 
 let copresenceProvider: ((uid: string) => CollabCopresence | null) | null = null;

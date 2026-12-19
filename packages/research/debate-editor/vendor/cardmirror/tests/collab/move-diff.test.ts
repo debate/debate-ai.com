@@ -20,7 +20,7 @@
  *  - undo/redo across a long move round-trips and converges.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
 import { undo as loroUndo, redo as loroRedo, LoroUndoPlugin } from 'loro-prosemirror';
 import { schema, newHeadingId } from '../../src/schema/index.js';

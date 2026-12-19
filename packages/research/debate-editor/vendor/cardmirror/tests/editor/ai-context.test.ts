@@ -3,7 +3,7 @@
  * detection + Clod activity selection.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

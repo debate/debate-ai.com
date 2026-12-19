@@ -5,7 +5,7 @@
  * closes its picker. The pointerdown is important because the production
  * outside-dismiss handler runs before the trigger's click handler.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { wireColorPanel } from '../../src/editor/color-panel.js';
 
 function buildRibbonStubs(): void {

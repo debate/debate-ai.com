@@ -7,7 +7,7 @@
  * restore-on-failure, relaunch. Plus the self-updatability gate
  * (bundle shape, translocation, writability).
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, chmodSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';

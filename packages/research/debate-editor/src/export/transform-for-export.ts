@@ -15,12 +15,14 @@
  *   - markedCardsOnly   (mutually exclusive — keep only the cards that
  *                        contain a reading marker, flat)
  *
- * Read-mode export mirrors the read-mode plugin's keep/hide rules:
+ * Read-mode export mirrors the read-mode plugin's keep/hide rules, taking
+ * each paragraph's read-aloud mark list from the shared
+ * `readKeptMarks` (editor/read-mode-rules.ts) so the two cannot drift:
  *   - Headings (pocket / hat / block / tag / analytic): kept whole.
  *   - cite_paragraph: kept, inlines filtered to those carrying
- *     cite_mark.
- *   - card_body / paragraph / undertag: kept, inlines filtered to
- *     those carrying the `highlight` mark.
+ *     cite_mark or highlight (plus bold under the bold-cite rule).
+ *   - card_body / paragraph: kept, inlines filtered to those carrying
+ *     the `highlight` mark (plus bold under the bold-cite rule).
  *   - Cards / analytic_units: recursed; container kept iff at least
  *     one survivor child exists.
  *   - Tables: dropped (read mode plugin doesn't model them).
@@ -28,8 +30,14 @@
 
 import { Fragment, type Node as PMNode, type Schema } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
-import { isReadingMarkerColor, READING_MARKER_COLOR } from '../editor/reading-marker.js';
+import {
+  READING_MARKER_COLOR,
+  containsReadingMarker,
+  isMarkerText,
+  isReadingMarker,
+} from '../schema/reading-marker.js';
 import { computeUnreadDecorations } from '../editor/mark-unread-plugin.js';
+import { readKeptMarks } from '../editor/read-mode-rules.js';
 
 export interface ExportTransformOptions {
   includeComments: boolean;
@@ -69,6 +77,34 @@ export function transformForExport(
 
 // ------------------- unread-after-marker red -------------------
 //
+/** Whether a save should bake the "unread after the marker" red into the
+ *  bytes as real font colour.
+ *
+ *  Only a Send Doc, Read Doc or Marked Doc saved to Word: the copies
+ *  made to hand to someone else, whose editor cannot draw the red
+ *  CardMirror shows on screen.
+ *
+ *  Never anything else — not Save, autosave, a conflicted copy, a full
+ *  Save As (As-Is), a Save Custom, a recovered or converted file, and
+ *  never a `.cmir` of any kind. Those are files a document lives in or
+ *  will be opened from again, and baked red there is real colour that
+ *  outlives the setting and a moved marker. CardMirror redraws the red
+ *  from the marker itself, so such a file loses nothing by not carrying
+ *  it.
+ *
+ *  (History: baked red once merged into the marker's own run and was
+ *  deleted with the marker on reopen. Since markers became a role on the
+ *  run, not its colour, baked red reopens as plain red text; the rule
+ *  now rests on the reasons above.) */
+export function bakesUnreadRedOnSave(
+  format: 'cmir' | 'docx',
+  /** The save is one of the three copy-for-others presets. */
+  presetCopy: boolean,
+  setting: boolean,
+): boolean {
+  return setting && format === 'docx' && presetCopy;
+}
+
 // The `markUnreadAfterMarker` review aid tints body text after a reading
 // marker red via a display-only `.pmd-unread` decoration (see
 // `mark-unread-plugin.ts`) — it never touches the doc, so the exporter can't
@@ -142,8 +178,9 @@ function transformContainerForReadMode(container: PMNode, schema: Schema): PMNod
     mergeBuffer = [];
   };
 
-  container.forEach((child) => {
+  container.forEach((child, _offset, index) => {
     const name = child.type.name;
+    const prev = container.maybeChild(index - 1) ?? null;
     // Block-level children: flush the merge buffer first so their
     // position relative to surrounding bodies is preserved.
     if (name === 'tag' || name === 'analytic') {
@@ -151,10 +188,12 @@ function transformContainerForReadMode(container: PMNode, schema: Schema): PMNod
       out.push(child); // structural headings keep all their content
     } else if (name === 'cite_paragraph') {
       flushMerge();
-      const kept = filterInlinesByMark(child, 'cite_mark', schema);
+      const marks = readKeptMarks(child, prev);
+      const kept = filterInlinesByMarks(child, Array.isArray(marks) ? marks : [], schema);
       if (kept.length > 0) out.push(child.type.create(child.attrs, kept));
     } else if (name === 'card_body' || name === 'paragraph') {
-      const kept = filterInlinesByMark(child, 'highlight', schema);
+      const marks = readKeptMarks(child, prev);
+      const kept = filterInlinesByMarks(child, Array.isArray(marks) ? marks : [], schema);
       for (const inline of kept) appendToMergeBuffer(mergeBuffer, inline, schema);
     }
     // Undertags + tables drop without flushing — bodies on either
@@ -166,13 +205,18 @@ function transformContainerForReadMode(container: PMNode, schema: Schema): PMNod
   return container.type.create(container.attrs, out);
 }
 
-/** Walk a paragraph's inline children, keep the ones carrying the
- *  given mark, and stitch them with separator spaces wherever the
- *  CSS `::after { content: ' ' }` rule would have inserted one. */
-function filterInlinesByMark(node: PMNode, markName: string, schema: Schema): PMNode[] {
+/** Walk a paragraph's inline children, keep the ones carrying any of
+ *  the given marks — and reading markers, which read mode keeps on screen
+ *  (text form via `isReadKept`; the atom form is never hidden) — and
+ *  stitch them with separator spaces wherever the CSS
+ *  `::after { content: ' ' }` rule would have inserted one. */
+function filterInlinesByMarks(node: PMNode, markNames: readonly string[], schema: Schema): PMNode[] {
   const kept: PMNode[] = [];
   node.forEach((child) => {
-    if (child.isText && child.marks.some((m) => m.type.name === markName)) {
+    if (
+      (child.isText && child.marks.some((m) => markNames.includes(m.type.name))) ||
+      isReadingMarker(child)
+    ) {
       appendToMergeBuffer(kept, child, schema);
     }
   });
@@ -200,26 +244,6 @@ function appendToMergeBuffer(buffer: PMNode[], next: PMNode, schema: Schema): vo
 // Save Marked Cards extracts just those cards, flat (cards are doc-level
 // siblings; the heading hierarchy is implied by order, so dropping the headings
 // leaves a bare list of the cards the user marked). Analytics are never kept.
-
-/** True iff any text node in `node`'s subtree carries the reading-marker run. */
-function containsReadingMarker(node: PMNode): boolean {
-  let found = false;
-  node.descendants((n) => {
-    if (found) return false;
-    if (
-      n.isText &&
-      n.marks.some(
-        (m) =>
-          m.type.name === 'font_color' &&
-          isReadingMarkerColor(m.attrs['color'] as string | undefined),
-      )
-    ) {
-      found = true;
-    }
-    return !found;
-  });
-  return found;
-}
 
 /** Build a doc of just the doc-level `card` nodes containing a reading marker,
  *  in document order. Kept whole; everything else (headings, unmarked cards,

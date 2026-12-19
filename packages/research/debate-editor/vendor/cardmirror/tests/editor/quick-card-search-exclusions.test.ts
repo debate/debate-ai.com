@@ -7,7 +7,7 @@
  * Electron host, like the paging suite.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const hostState = vi.hoisted(() => ({
   files: [] as Array<{ path: string; relPath: string; mtimeMs: number; size: number }>,

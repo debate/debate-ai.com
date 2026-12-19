@@ -18,7 +18,7 @@
  *   npx vitest run tests/pairing/web-mailbox-fuzz.test.ts
  */
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { mkdtempSync } from 'node:fs';

@@ -6,7 +6,7 @@
  * failures. `fetch` is stubbed per test; `llmSleep.wait` is stubbed so
  * retries are instant.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   callLlm,
   parseOpenRouterReply,

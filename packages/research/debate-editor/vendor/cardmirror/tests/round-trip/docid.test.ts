@@ -4,7 +4,7 @@
  * absent (null) on files that don't carry it.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { schema } from '../../src/schema/index.js';
 import { serializeNative, parseNative } from '../../src/native/index.js';
 import { toDocx } from '../../src/export/index.js';

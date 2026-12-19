@@ -1,11 +1,244 @@
 diff --git a/node_modules/loro-prosemirror/dist/index.cjs b/node_modules/loro-prosemirror/dist/index.cjs
-index 74c4b30..84cebde 100644
+index 74c4b30..e2714b0 100644
 --- a/node_modules/loro-prosemirror/dist/index.cjs
 +++ b/node_modules/loro-prosemirror/dist/index.cjs
-@@ -28,6 +28,82 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
- 	if (isInit) doc.commit({ origin: "sys:init" });
- 	else doc.commit({ origin: "loroSyncPlugin" });
- }
+@@ -15,7 +15,203 @@ const NODE_NAME_KEY = "nodeName";
+ * Maps PM non-text nodes to their corresponding Loro Container IDs.
+ */
+ const WEAK_NODE_TO_LORO_CONTAINER_MAPPING = /* @__PURE__ */ new WeakMap();
++let cardmirrorCommitOrigin = null;
++/**
++ * CardMirror patch: ROOMS THIS BUILD COULD NOT RENDER.
++ *
++ * The binding writes the editor's document back to Loro as the whole
++ * truth. When the initial build of a room loses the room's content (an
++ * entry this build cannot parse, a library oddity), the editor holds
++ * none of the room, and the very next local transaction — the user's
++ * first keystroke, or a normalizer plugin's on the same tick — deletes
++ * the room for every peer; even stopping the session flushes it. Found
++ * 2026-12-11 (tests/collab/collab-ui-flows.test.ts drives it).
++ *
++ * So `init` checks its own work: a sample of the room's first non-empty
++ * text must appear in what it built. If not, the room is marked
++ * unreadable, the editor is left alone, the subscription is dropped,
++ * and `updateLoroToPmState` refuses to write for that doc — nothing
++ * local is ever recorded, so there is nothing to flush. The app reads
++ * the mark (globalThis.__CM_UNREADABLE_ROOMS__) and backs out of the
++ * session. Narrow on purpose: it asks only whether the room's text
++ * arrived AT ALL; a room with no text has nothing to lose and passes.
++ */
++const cardmirrorUnreadableRooms = globalThis.__CM_UNREADABLE_ROOMS__ ??= /* @__PURE__ */ new WeakSet();
++function cardmirrorTextProbe(obj) {
++	if (obj instanceof loro_crdt.LoroText) {
++		const text = obj.toString();
++		return text.trim() ? text.slice(0, 40) : null;
++	}
++	if (!(obj instanceof loro_crdt.LoroMap)) return null;
++	const children = obj.get(CHILDREN_KEY);
++	if (children == null || typeof children.toArray !== "function") return null;
++	for (const child of children.toArray()) {
++		const hit = cardmirrorTextProbe(child);
++		if (hit !== null) return hit;
++	}
++	return null;
++}
++/**
++ * CardMirror patch: ONE MOVE PER UNDO STEP.
++ *
++ * Loro's UndoManager cannot undo a step that holds two or more moves on
++ * a MovableList (loro-crdt 1.13.6, reproduced with the bare library:
++ * three items, moves 2->0 then 2->1, undo leaves two items; other shapes
++ * panic in movable_list_apply_delta.rs, which poisons the doc for every
++ * later call). A step with one move undoes exactly. Every multi-move
++ * edit hit it: a section drag, Alphabetize, any reorder the diffs below
++ * settle with several moves.
++ *
++ * So a sync that emits a second move commits before it, and every
++ * commit holds at most one move. The sync's commits share an undo GROUP
++ * (the UndoManager's onPush value) that `undo` / `redo` pop in one
++ * keypress. The doc's registered hooks (the session undo guard) keep
++ * the commits from merging back into one step: `begin` before the
++ * first split commit, `end` after the sync's last.
++ */
++let cardmirrorSyncDoc = null;
++let cardmirrorSyncMoves = 0;
++let cardmirrorUndoGroup = null;
++let cardmirrorUndoGroupSeq = 0;
++let cardmirrorMoveBatch = null;
++/** This sync's reorder needs more moves than the session keeps undo
++ *  steps for (hooks.maxMoves): it is written as ONE commit the undo
++ *  manager does not record, instead of a group that could only ever be
++ *  half undone. See cardmirrorPlanMoves. */
++let cardmirrorSyncOversize = false;
++/** group token -> how many steps the group was pushed as. */
++const cardmirrorGroupSizes = /* @__PURE__ */ new Map();
++/** Groups found incomplete on the stack (see cardmirrorPopGroup). */
++const cardmirrorDeadGroups = /* @__PURE__ */ new Set();
++const CARDMIRROR_UNRECORDED_ORIGIN = "cm-undo-skip";
++const cardmirrorMoveBatchHooks = /* @__PURE__ */ new WeakMap();
++function cardmirrorRegisterMoveBatchHooks(doc, hooks) {
++	cardmirrorMoveBatchHooks.set(doc, hooks);
++	return () => {
++		if (cardmirrorMoveBatchHooks.get(doc) === hooks) cardmirrorMoveBatchHooks.delete(doc);
++	};
++}
++/**
++ * Announce that `count` moves are about to be made on one list. A group
++ * is one undo step per move, and the manager keeps a bounded number of
++ * steps, so a reorder longer than the session's limit can never be
++ * undone whole: popping it restores the last few moves and strands the
++ * rest (measured 2026-12-11: 400 cards against a 300-step stack, undo
++ * left 399 out of place). Such a sync is written as a single commit
++ * under an origin the undo manager excludes, and the session is told
++ * (hooks.oversize) so the user hears it at the time. Decided before the
++ * first move, where the plan is known; a sync that crosses the limit
++ * only on a LATER list has already pushed steps and is left to the
++ * incomplete-group check in cardmirrorPopGroup.
++ */
++function cardmirrorPlanMoves(count) {
++	const doc = cardmirrorSyncDoc;
++	if (!doc || cardmirrorSyncOversize || cardmirrorMoveBatch) return;
++	const hooks = cardmirrorMoveBatchHooks.get(doc);
++	const max = hooks?.maxMoves;
++	if (typeof max !== "number" || cardmirrorSyncMoves + count <= max) return;
++	// The sync is one commit either way, so anything else in the same
++	// edit goes unrecorded along with the reorder.
++	cardmirrorSyncOversize = true;
++	hooks.oversize?.(cardmirrorSyncMoves + count);
++}
++/** move() that never shares a commit with an earlier move of this sync. */
++function cardmirrorMove(list, from, to) {
++	const doc = cardmirrorSyncDoc;
++	if (doc && cardmirrorSyncMoves > 0 && !cardmirrorSyncOversize) {
++		if (!cardmirrorMoveBatch) {
++			cardmirrorMoveBatch = { hooks: cardmirrorMoveBatchHooks.get(doc) || null };
++			cardmirrorMoveBatch.hooks?.begin();
++			cardmirrorUndoGroup = ++cardmirrorUndoGroupSeq;
++		}
++		doc.commit({ origin: cardmirrorCommitOrigin || "loroSyncPlugin" });
++		cardmirrorGroupSizes.set(cardmirrorUndoGroup, (cardmirrorGroupSizes.get(cardmirrorUndoGroup) ?? 0) + 1);
++	}
++	cardmirrorSyncMoves++;
++	list.move(from, to);
++}
++/** Undo / redo one step, or the whole group it belongs to (see
++ *  cardmirrorMove). Popping under the group's token carries it onto the
++ *  other stack, so the redo is one keypress too. */
++/** A per-manager callback run after EVERY step a pop makes (the session
++ *  undo guard registers one). It tidies up after the step and answers
++ *  whether the step changed anything; `false` means it did not. */
++const cardmirrorUndoStepHooks = /* @__PURE__ */ new WeakMap();
++function cardmirrorRegisterUndoStepHook(undoManager, afterStep) {
++	cardmirrorUndoStepHooks.set(undoManager, afterStep);
++	return () => {
++		if (cardmirrorUndoStepHooks.get(undoManager) === afterStep) cardmirrorUndoStepHooks.delete(undoManager);
++	};
++}
++/** A group pop gives up after this many steps in a row that changed
++ *  nothing. */
++const CARDMIRROR_MAX_IDLE_STEPS = 8;
++function cardmirrorPopGroup(undoManager, isUndo) {
++	const top = () => isUndo ? undoManager.topUndoValue() : undoManager.topRedoValue();
++	const can = () => isUndo ? undoManager.canUndo() : undoManager.canRedo();
++	const pop = () => isUndo ? undoManager.undo() : undoManager.redo();
++	const afterStep = cardmirrorUndoStepHooks.get(undoManager);
++	const t = top();
++	const group = typeof t === "number" ? t : null;
++	// A group the stack no longer holds whole is the end of the history:
++	// nothing older can be on the stack (steps leave from the bottom).
++	if (isUndo && group !== null && cardmirrorDeadGroups.has(group)) {
++		afterStep?.("incomplete");
++		return false;
++	}
++	cardmirrorUndoGroup = group;
++	try {
++		const ran = pop();
++		if (ran) afterStep?.();
++		let popped = ran ? 1 : 0;
++		if (ran && group !== null) {
++			// The hook runs BETWEEN the group's steps, not after the loop.
++			// Undoing a move of an item a partner has deleted leaves a hollow
++			// slot in the list (see createNodeFromLoroObj), and while it is
++			// there Loro's undo() keeps answering true, changes nothing and
++			// never leaves the stack: this loop span for ever (Alphabetize, a
++			// partner deletes a moved card, undo; found 2026-12-03). The hook
++			// removes the slot before the next step. Whatever else might
++			// stall a step, a run of steps that change nothing ends the pop.
++			let idle = 0;
++			while (can() && top() === group) {
++				if (!pop()) break;
++				popped++;
++				if (afterStep?.() === false) {
++					if (++idle >= CARDMIRROR_MAX_IDLE_STEPS) break;
++				} else idle = 0;
++			}
++			// INCOMPLETE GROUP. The manager keeps a bounded number of steps
++			// and drops the oldest, so enough later edits push a group's
++			// first steps off the bottom. What is left undoes only the tail
++			// of the reorder and leaves the document in an order nobody
++			// chose. If fewer steps came off than the group was pushed as,
++			// put them straight back and refuse; the group is remembered so
++			// the next keypress does not undo and redo it again.
++			const size = cardmirrorGroupSizes.get(group);
++			if (isUndo && typeof size === "number" && popped < size && !(can() && top() === group)) {
++				for (let i = 0; i < popped && undoManager.canRedo(); i++) {
++					if (!undoManager.redo()) break;
++					afterStep?.();
++				}
++				cardmirrorDeadGroups.add(group);
++				afterStep?.("incomplete");
++				return false;
++			}
++		}
++		return ran;
++	} finally {
++		cardmirrorUndoGroup = null;
++	}
++}
++function cardmirrorUndoStep(undoManager) {
++	return cardmirrorPopGroup(undoManager, true);
++}
++function cardmirrorRedoStep(undoManager) {
++	return cardmirrorPopGroup(undoManager, false);
++}
+ function updateLoroToPmState(doc, mapping, editorState, containerId) {
++	if (cardmirrorUnreadableRooms.has(doc)) return;
+ 	const node = editorState.doc;
+ 	const map = containerId ? doc.getContainerById(containerId) : doc.getMap(ROOT_DOC_KEY);
+ 	let isInit = false;
+@@ -24,9 +220,107 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
+ 		isInit = true;
+ 		map.set("nodeName", node.type.name);
+ 	}
+-	updateLoroMap(map, node, mapping);
+-	if (isInit) doc.commit({ origin: "sys:init" });
+-	else doc.commit({ origin: "loroSyncPlugin" });
++	cardmirrorSyncDoc = doc;
++	cardmirrorSyncMoves = 0;
++	cardmirrorSyncOversize = false;
++	try {
++		updateLoroMap(map, node, mapping);
++		if (isInit) doc.commit({ origin: "sys:init" });
++		// An oversize reorder: one commit, not recorded for undo.
++		else if (cardmirrorSyncOversize) doc.commit({ origin: CARDMIRROR_UNRECORDED_ORIGIN });
++		// CardMirror patch: a transaction may name its commit origin
++		// (meta 'cmCommitOrigin') so the undo manager can exclude it — the
++		// undo guard's compensation write must not become an undo step.
++		else doc.commit({ origin: cardmirrorCommitOrigin || "loroSyncPlugin" });
++	} finally {
++		// The last commit above is still in the move group (see cardmirrorMove).
++		const batch = cardmirrorMoveBatch;
++		if (batch && cardmirrorUndoGroup !== null) {
++			cardmirrorGroupSizes.set(cardmirrorUndoGroup, (cardmirrorGroupSizes.get(cardmirrorUndoGroup) ?? 0) + 1);
++		}
++		cardmirrorSyncDoc = null;
++		cardmirrorSyncMoves = 0;
++		cardmirrorSyncOversize = false;
++		cardmirrorMoveBatch = null;
++		cardmirrorUndoGroup = null;
++		batch?.hooks?.end();
++	}
++}
 +/**
 + * CardMirror patch: heal schema-invalid containers at materialization
 + * instead of silently dropping them. Concurrent CRDT merges can hollow
@@ -81,11 +314,32 @@ index 74c4b30..84cebde 100644
 +		}
 +	}
 +	return null;
-+}
+ }
  function createNodeFromLoroObj(schema, obj, mapping) {
  	let retval = mapping.get(obj.id) ?? null;
- 	if (retval != null) return retval;
-@@ -41,7 +117,9 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+@@ -35,13 +329,30 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+ 		const attributes = getLoroMapAttributes(obj);
+ 		const children = getLoroMapChildren(obj);
+ 		const nodeName = obj.get("nodeName");
+-		if (nodeName == null || typeof nodeName !== "string") throw new Error("Invalid nodeName");
++		// CardMirror patch: a list entry with no node name is a HOLLOW SLOT,
++		// not a node. Loro's undo of a list move makes one when a partner has
++		// since deleted the moved item: the item goes back to its old place
++		// with nothing in it (loro-crdt 1.13.9; tests/collab/hollow-entry
++		// .test.ts keeps a canary). Upstream threw here, which failed the
++		// WHOLE document build: a peer already in the room kept a stale
++		// editor, and a peer joining got an empty one whose first edit then
++		// overwrote the room. Skip the slot instead (every caller drops a
++		// null child); the next local write removes it from the list, and
++		// the undo guard removes it at once on the machine that made it.
++		// The ROOT with no name is still an error: that is not a room.
++		if (nodeName == null || typeof nodeName !== "string") {
++			if (String(obj.id).startsWith("cid:root-")) throw new Error("Invalid nodeName");
++			mapping.delete(obj.id);
++			return null;
++		}
+ 		const mappedChildren = children.toArray().flatMap((child) => createNodeFromLoroObj(schema, child, mapping)).filter((n) => n !== null);
+ 		try {
  			retval = schema.node(nodeName, attributes.toJSON(), mappedChildren);
  			WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id);
  		} catch (e) {
@@ -96,7 +350,7 @@ index 74c4b30..84cebde 100644
  		}
  	} else if (obj instanceof loro_crdt.LoroText) {
  		retval = [];
-@@ -83,23 +161,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
+@@ -83,23 +394,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
  function updateLoroText(obj, nodes, mapping) {
  	mapping.set(obj.id, nodes);
  	let str = obj.toString();
@@ -193,7 +447,7 @@ index 74c4b30..84cebde 100644
  	return pattrs;
  }
  function valueToAttrs(value) {
-@@ -107,11 +249,52 @@ function valueToAttrs(value) {
+@@ -107,11 +482,52 @@ function valueToAttrs(value) {
  	return null;
  }
  function eqLoroTextNodes(obj, nodes) {
@@ -250,7 +504,7 @@ index 74c4b30..84cebde 100644
  }
  /**
  * Whether the loro object is equal to the node.
-@@ -125,16 +308,57 @@ function eqLoroObjNode(obj, node) {
+@@ -125,16 +541,57 @@ function eqLoroObjNode(obj, node) {
  	}
  	return obj instanceof loro_crdt.LoroText && Array.isArray(node) && eqLoroTextNodes(obj, node);
  }
@@ -317,7 +571,7 @@ index 74c4b30..84cebde 100644
  }
  function eqNodeName(obj, node) {
  	return !Array.isArray(node) && obj.get("nodeName") === node.type.name;
-@@ -156,6 +380,11 @@ function eqMappedNode(mapped, node) {
+@@ -156,6 +613,11 @@ function eqMappedNode(mapped, node) {
  	return false;
  }
  function normalizeNodeContent(node) {
@@ -329,7 +583,7 @@ index 74c4b30..84cebde 100644
  	const res = [];
  	let textNodes = null;
  	node.content.forEach((node, _offset, _i) => {
-@@ -226,13 +455,560 @@ function updateLoroMapAttributes(obj, node, _mapping) {
+@@ -226,13 +688,575 @@ function updateLoroMapAttributes(obj, node, _mapping) {
  	for (const [key, value] of Object.entries(pAttrs)) {
  		if (value !== null) {
  			if (!(0, lib0_function.equalityDeep)(attrs.get(key), value)) attrs.set(key, value);
@@ -710,11 +964,26 @@ index 74c4b30..84cebde 100644
 +	const cur = [];
 +	for (let i = 0; i < loroSpan; i++) if (used.has(i)) cur.push(i);
 +	const target = matchOf.filter((i) => i >= 0);
++	{
++		// Count the moves the loop below will make, so an oversize
++		// reorder is known before its first move (cardmirrorPlanMoves).
++		const sim = cur.slice();
++		let planned = 0;
++		for (let t = 0; t < target.length; t++) {
++			if (sim[t] === target[t]) continue;
++			const k = sim.indexOf(target[t], t + 1);
++			if (k < 0) continue;
++			planned++;
++			sim.splice(k, 1);
++			sim.splice(t, 0, target[t]);
++		}
++		if (planned > 1) cardmirrorPlanMoves(planned);
++	}
 +	for (let t = 0; t < target.length; t++) {
 +		if (cur[t] === target[t]) continue;
 +		const k = cur.indexOf(target[t], t + 1);
 +		if (k < 0) continue; // impossible (target is a permutation of cur); never corrupt
-+		loroChildren.move(left + k, left + t);
++		cardmirrorMove(loroChildren, left + k, left + t);
 +		cur.splice(k, 1);
 +		cur.splice(t, 0, target[t]);
 +	}
@@ -893,7 +1162,7 @@ index 74c4b30..84cebde 100644
  }
  function updateLoroMapChildren(obj, node, mapping) {
  	const loroChildren = getLoroMapChildren(obj);
-@@ -258,13 +1034,35 @@ function updateLoroMapChildren(obj, node, mapping) {
+@@ -258,13 +1282,36 @@ function updateLoroMapChildren(obj, node, mapping) {
  			if (!Array.isArray(rightNode)) updateLoroMap(rightLoro, rightNode, mapping);
  		} else break;
  	}
@@ -903,7 +1172,8 @@ index 74c4b30..84cebde 100644
 +		const moves = cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping);
 +		if (moves != null) {
 +			const movable = typeof loroChildren.move === "function";
-+			for (const m of moves) if (movable) loroChildren.move(m.from, m.to);
++			if (movable && moves.length > 1) cardmirrorPlanMoves(moves.length);
++			for (const m of moves) if (movable) cardmirrorMove(loroChildren, m.from, m.to);
 +			else {
 +				// Plain list: rebuild ONLY the moved child (new identity);
 +				// passed-over children keep theirs, which is the loss fix.
@@ -930,7 +1200,7 @@ index 74c4b30..84cebde 100644
  			left += 1;
  		} else {
  			let updateLeft = leftLoro instanceof loro_crdt.LoroMap && eqNodeName(leftLoro, leftNode);
-@@ -422,27 +1220,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
+@@ -422,27 +1469,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
  	for (const [peer, cursor] of Object.entries(all)) {
  		if (peer === thisPeer) continue;
  		if (!cursor.anchor || !cursor.focus) continue;
@@ -979,7 +1249,7 @@ index 74c4b30..84cebde 100644
  	}
  	return prosemirror_view.DecorationSet.create(state.doc, d);
  }
-@@ -506,7 +1306,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
+@@ -506,7 +1555,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
  	}
  	while (loroNode != null) {
  		const children = loroNode.get(CHILDREN_KEY);
@@ -988,24 +1258,26 @@ index 74c4b30..84cebde 100644
  			const childIds = children.toArray();
  			for (const iter of childIds) {
  				if (iter.id === targetChildId) break;
-@@ -573,7 +1373,15 @@ const LoroSyncPlugin = (props) => {
+@@ -573,7 +1622,17 @@ const LoroSyncPlugin = (props) => {
  				else state.changedBy = "local";
  				switch (meta?.type) {
  					case "doc-changed":
 -						if (!undoState?.isUndoing.current) updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
 +						if (!undoState?.isUndoing.current) {
 +							cardmirrorExactEdits = meta.cmExact || null;
++							cardmirrorCommitOrigin = meta.cmOrigin || null;
 +							if (!cardmirrorExactEdits) cardmirrorTextSyncStats.diffBatches++;
 +							try {
 +								updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
 +							} finally {
 +								cardmirrorExactEdits = null;
++								cardmirrorCommitOrigin = null;
 +							}
 +						}
  						break;
  					case "update-state":
  						state = {
-@@ -587,11 +1395,37 @@ const LoroSyncPlugin = (props) => {
+@@ -587,11 +1646,37 @@ const LoroSyncPlugin = (props) => {
  						break;
  					default: break;
  				}
@@ -1040,11 +1312,26 @@ index 74c4b30..84cebde 100644
  		},
  		appendTransaction: (transactions, _oldEditorState, newEditorState) => {
 -			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed" });
-+			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc) });
++			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc), cmOrigin: transactions.map((tr) => tr.getMeta('cmCommitOrigin')).find(Boolean) || null });
  			return null;
  		},
  		view: (view) => {
-@@ -642,6 +1476,50 @@ function init(view) {
+@@ -630,6 +1715,14 @@ function init(view) {
+ 	} else {
+ 		const schema = view.state.schema;
+ 		const node = createNodeFromLoroObj(schema, innerDoc, mapping);
++		// CardMirror patch: see cardmirrorUnreadableRooms.
++		const probe = cardmirrorTextProbe(innerDoc);
++		if (probe !== null && !(node != null && !Array.isArray(node) && node.textContent.includes(probe))) {
++			cardmirrorUnreadableRooms.add(state.doc);
++			docSubscription?.();
++			console.error("[cardmirror] could not render the shared document; this editor will not write to it");
++			return;
++		}
+ 		const tr = view.state.tr.replace(0, view.state.doc.content.size, new prosemirror_model.Slice(prosemirror_model.Fragment.from(node), 0, 0));
+ 		tr.setMeta(loroSyncPluginKey, {
+ 			type: "update-state",
+@@ -642,22 +1735,167 @@ function init(view) {
  		view.dispatch(tr);
  	}
  }
@@ -1092,10 +1379,37 @@ index 74c4b30..84cebde 100644
 +	if (built.childCount !== actual.childCount) return;
 +	for (let i = 0; i < built.childCount; i++) cardmirrorRemapRendered(built.child(i), actual.child(i), mapping);
 +}
++// PATCHED (cardmirror): an import BURST renders once. CollabSession imports a
++// burst of relay frames one import() at a time (see importLive: importBatch's
++// checkout clears the UndoManager). Inside a hold each frame's event only
++// invalidates its containers; closing the hold renders the burst's net diff
++// through updateNodeOnLoroEvent — one transaction, as importBatch gave.
++const CARDMIRROR_IMPORT_HOLDS = new WeakMap();
++globalThis.__CM_HOLD_IMPORTS__ = (doc, run) => {
++	if (CARDMIRROR_IMPORT_HOLDS.has(doc)) return run();
++	const hold = { from: doc.frontiers(), views: new Set() };
++	CARDMIRROR_IMPORT_HOLDS.set(doc, hold);
++	try {
++		return run();
++	} finally {
++		CARDMIRROR_IMPORT_HOLDS.delete(doc);
++		if (hold.views.size > 0) {
++			const events = doc.diff(hold.from, doc.frontiers(), false).map(([target, diff]) => ({ target, diff }));
++			for (const view of hold.views) updateNodeOnLoroEvent(view, { by: "import", events });
++		}
++	}
++};
  function updateNodeOnLoroEvent(view, event) {
  	if (view.isDestroyed) return;
  	const state = loroSyncPluginKey.getState(view.state);
-@@ -650,14 +1528,68 @@ function updateNodeOnLoroEvent(view, event) {
+ 	state.changedBy = event.by;
+ 	if (event.by === "local" && event.origin !== "undo") return;
++	const cardmirrorHold = CARDMIRROR_IMPORT_HOLDS.get(state.doc);
++	if (cardmirrorHold && event.by === "import") {
++		clearChangedNodes(state.doc, event, state.mapping);
++		cardmirrorHold.views.add(view);
++		return;
++	}
  	const mapping = state.mapping;
  	clearChangedNodes(state.doc, event, mapping);
  	const node = createNodeFromLoroObj(view.state.schema, state.containerId ? state.doc.getContainerById(state.containerId) : state.doc.getMap(ROOT_DOC_KEY), mapping);
@@ -1108,7 +1422,28 @@ index 74c4b30..84cebde 100644
 +	// PATCHED (cardmirror): MINIMAL-DIFF replace instead of replacing the
 +	// whole document (see the ESM build for the full rationale).
 +	let tr = view.state.tr;
-+	{
++	// CardMirror patch: EXACT steps. The app's builder (collab/remote-steps.ts)
++	// aligns children by container identity and uses this event's text
++	// deltas, so a batch touching two distant places is two small steps,
++	// not one replace spanning everything between them. It verifies its
++	// own result and returns null when it cannot reproduce `node` exactly;
++	// the bounded replace below remains the fallback.
++	let cardmirrorExactTr = null;
++	if (typeof globalThis.__CM_REMOTE_STEPS__ === "function") {
++		try {
++			cardmirrorExactTr = globalThis.__CM_REMOTE_STEPS__({
++				fresh: () => view.state.tr,
++				next: node,
++				keyOf: (n) => WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n),
++				doc: state.doc,
++				event
++			});
++		} catch (e) {
++			cardmirrorExactTr = null;
++		}
++	}
++	if (cardmirrorExactTr) tr = cardmirrorExactTr;
++	else {
 +		const prevDoc = view.state.doc;
 +		const nextNode = node;
 +		const diffStart = prevDoc.content.findDiffStart(nextNode.content);
@@ -1170,7 +1505,7 @@ index 74c4b30..84cebde 100644
  }
  /**
  * Update ProseMirror selection based on the given Loro cursors.
-@@ -848,7 +1780,14 @@ const LoroUndoPlugin = (props) => {
+@@ -848,7 +2086,14 @@ const LoroUndoPlugin = (props) => {
  				if (!undoState || !loroState) return state;
  				const canUndo = undoState.undoManager.canUndo();
  				const canRedo = undoState.undoManager.canRedo();
@@ -1186,8 +1521,114 @@ index 74c4b30..84cebde 100644
  					const { anchor, focus } = convertPmSelectionToCursors(oldEditorState.doc, oldEditorState.selection, loroState);
  					lastSelection = {
  						anchor: anchor ?? null,
+@@ -881,7 +2126,7 @@ const LoroUndoPlugin = (props) => {
+ 				if (selection.anchor) cursors.push(selection.anchor);
+ 				if (selection.focus) cursors.push(selection.focus);
+ 				return {
+-					value: null,
++					value: cardmirrorUndoGroup,
+ 					cursors
+ 				};
+ 			});
+@@ -915,7 +2160,7 @@ const undo = (state, dispatch) => {
+ 	setTimeout(() => {
+ 		undoState.isUndoing.current = false;
+ 	}, 0);
+-	return undoState.undoManager.undo();
++	return cardmirrorUndoStep(undoState.undoManager);
+ };
+ const redo = (state, dispatch) => {
+ 	const undoState = loroUndoPluginKey.getState(state);
+@@ -925,7 +2170,7 @@ const redo = (state, dispatch) => {
+ 	setTimeout(() => {
+ 		undoState.isUndoing.current = false;
+ 	}, 0);
+-	return undoState.undoManager.redo();
++	return cardmirrorRedoStep(undoState.undoManager);
+ };
+ 
+ //#endregion
+@@ -941,6 +2186,10 @@ exports.NODE_NAME_KEY = NODE_NAME_KEY;
+ exports.ROOT_DOC_KEY = ROOT_DOC_KEY;
+ exports.canRedo = canRedo;
+ exports.canUndo = canUndo;
++exports.cardmirrorRedoStep = cardmirrorRedoStep;
++exports.cardmirrorRegisterMoveBatchHooks = cardmirrorRegisterMoveBatchHooks;
++exports.cardmirrorRegisterUndoStepHook = cardmirrorRegisterUndoStepHook;
++exports.cardmirrorUndoStep = cardmirrorUndoStep;
+ exports.createNodeFromLoroObj = createNodeFromLoroObj;
+ exports.loroSyncPluginKey = loroSyncPluginKey;
+ exports.loroUndoPluginKey = loroUndoPluginKey;
+diff --git a/node_modules/loro-prosemirror/dist/index.d.cts b/node_modules/loro-prosemirror/dist/index.d.cts
+index fd378f1..9b72dc4 100644
+--- a/node_modules/loro-prosemirror/dist/index.d.cts
++++ b/node_modules/loro-prosemirror/dist/index.d.cts
+@@ -138,6 +138,27 @@ declare function canUndo(state: EditorState): boolean;
+ declare function canRedo(state: EditorState): boolean;
+ declare const undo: Command;
+ declare const redo: Command;
++/** CardMirror patch: the move-batch hooks a session registers on its doc
++ *  (see cardmirrorMove in the binding). `begin` runs before the first of a
++ *  sync's split commits, `end` after its last. Returns the unregister. */
++declare function cardmirrorRegisterMoveBatchHooks(doc: LoroDoc, hooks: {
++  begin(): void;
++  end(): void;
++  /** The most moves one edit may make and still be undoable. An edit
++   *  that plans more is written as one commit the undo manager does not
++   *  record, and `oversize` is called with the count. */
++  maxMoves?: number;
++  oversize?(moves: number): void;
++}): () => void;
++/** CardMirror patch: undo / redo one step or the move group it belongs to. */
++declare function cardmirrorUndoStep(undoManager: UndoManager): boolean;
++declare function cardmirrorRedoStep(undoManager: UndoManager): boolean;
++/** CardMirror patch: run `afterStep` after every step a pop on this
++ *  manager makes, between the steps of a group. It returns false when the
++ *  step changed nothing; a run of those ends the pop. Called with
++ *  'incomplete' when an undo was refused because the stack no longer
++ *  held the whole group. Returns the unregister. */
++declare function cardmirrorRegisterUndoStepHook(undoManager: UndoManager, afterStep: (event?: 'incomplete') => boolean | void): () => void;
+ //#endregion
+-export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, type CursorPluginOptions, type CursorPresenceState, type CursorUser, type LoroChildrenListType, type LoroContainer, LoroCursorPlugin, type LoroDocType, LoroEphemeralCursorPlugin, type LoroNode, type LoroNodeContainerType, type LoroNodeMapping, LoroSyncPlugin, type LoroSyncPluginProps, type LoroSyncPluginState, type LoroType, LoroUndoPlugin, type LoroUndoPluginProps, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
++export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, type CursorPluginOptions, type CursorPresenceState, type CursorUser, type LoroChildrenListType, type LoroContainer, LoroCursorPlugin, type LoroDocType, LoroEphemeralCursorPlugin, type LoroNode, type LoroNodeContainerType, type LoroNodeMapping, LoroSyncPlugin, type LoroSyncPluginProps, type LoroSyncPluginState, type LoroType, LoroUndoPlugin, type LoroUndoPluginProps, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, cardmirrorRedoStep, cardmirrorRegisterMoveBatchHooks, cardmirrorRegisterUndoStepHook, cardmirrorUndoStep, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
+ //# sourceMappingURL=index.d.cts.map
+\ No newline at end of file
+diff --git a/node_modules/loro-prosemirror/dist/index.d.ts b/node_modules/loro-prosemirror/dist/index.d.ts
+index 187d089..e001bd0 100644
+--- a/node_modules/loro-prosemirror/dist/index.d.ts
++++ b/node_modules/loro-prosemirror/dist/index.d.ts
+@@ -138,6 +138,27 @@ declare function canUndo(state: EditorState): boolean;
+ declare function canRedo(state: EditorState): boolean;
+ declare const undo: Command;
+ declare const redo: Command;
++/** CardMirror patch: the move-batch hooks a session registers on its doc
++ *  (see cardmirrorMove in the binding). `begin` runs before the first of a
++ *  sync's split commits, `end` after its last. Returns the unregister. */
++declare function cardmirrorRegisterMoveBatchHooks(doc: LoroDoc, hooks: {
++  begin(): void;
++  end(): void;
++  /** The most moves one edit may make and still be undoable. An edit
++   *  that plans more is written as one commit the undo manager does not
++   *  record, and `oversize` is called with the count. */
++  maxMoves?: number;
++  oversize?(moves: number): void;
++}): () => void;
++/** CardMirror patch: undo / redo one step or the move group it belongs to. */
++declare function cardmirrorUndoStep(undoManager: UndoManager): boolean;
++declare function cardmirrorRedoStep(undoManager: UndoManager): boolean;
++/** CardMirror patch: run `afterStep` after every step a pop on this
++ *  manager makes, between the steps of a group. It returns false when the
++ *  step changed nothing; a run of those ends the pop. Called with
++ *  'incomplete' when an undo was refused because the stack no longer
++ *  held the whole group. Returns the unregister. */
++declare function cardmirrorRegisterUndoStepHook(undoManager: UndoManager, afterStep: (event?: 'incomplete') => boolean | void): () => void;
+ //#endregion
+-export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, type CursorPluginOptions, type CursorPresenceState, type CursorUser, type LoroChildrenListType, type LoroContainer, LoroCursorPlugin, type LoroDocType, LoroEphemeralCursorPlugin, type LoroNode, type LoroNodeContainerType, type LoroNodeMapping, LoroSyncPlugin, type LoroSyncPluginProps, type LoroSyncPluginState, type LoroType, LoroUndoPlugin, type LoroUndoPluginProps, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
++export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, type CursorPluginOptions, type CursorPresenceState, type CursorUser, type LoroChildrenListType, type LoroContainer, LoroCursorPlugin, type LoroDocType, LoroEphemeralCursorPlugin, type LoroNode, type LoroNodeContainerType, type LoroNodeMapping, LoroSyncPlugin, type LoroSyncPluginProps, type LoroSyncPluginState, type LoroType, LoroUndoPlugin, type LoroUndoPluginProps, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, cardmirrorRedoStep, cardmirrorRegisterMoveBatchHooks, cardmirrorRegisterUndoStepHook, cardmirrorUndoStep, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
+ //# sourceMappingURL=index.d.ts.map
+\ No newline at end of file
 diff --git a/node_modules/loro-prosemirror/dist/index.js b/node_modules/loro-prosemirror/dist/index.js
-index e41095d..3ea475a 100644
+index e41095d..ffd15c0 100644
 --- a/node_modules/loro-prosemirror/dist/index.js
 +++ b/node_modules/loro-prosemirror/dist/index.js
 @@ -1,6 +1,185 @@
@@ -1377,10 +1818,243 @@ index e41095d..3ea475a 100644
  import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
  import { simpleDiff } from "lib0/diff";
  import { equalityDeep } from "lib0/function";
-@@ -27,6 +206,82 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
- 	if (isInit) doc.commit({ origin: "sys:init" });
- 	else doc.commit({ origin: "loroSyncPlugin" });
- }
+@@ -14,7 +193,203 @@ const NODE_NAME_KEY = "nodeName";
+ * Maps PM non-text nodes to their corresponding Loro Container IDs.
+ */
+ const WEAK_NODE_TO_LORO_CONTAINER_MAPPING = /* @__PURE__ */ new WeakMap();
++let cardmirrorCommitOrigin = null;
++/**
++ * CardMirror patch: ROOMS THIS BUILD COULD NOT RENDER.
++ *
++ * The binding writes the editor's document back to Loro as the whole
++ * truth. When the initial build of a room loses the room's content (an
++ * entry this build cannot parse, a library oddity), the editor holds
++ * none of the room, and the very next local transaction — the user's
++ * first keystroke, or a normalizer plugin's on the same tick — deletes
++ * the room for every peer; even stopping the session flushes it. Found
++ * 2026-12-11 (tests/collab/collab-ui-flows.test.ts drives it).
++ *
++ * So `init` checks its own work: a sample of the room's first non-empty
++ * text must appear in what it built. If not, the room is marked
++ * unreadable, the editor is left alone, the subscription is dropped,
++ * and `updateLoroToPmState` refuses to write for that doc — nothing
++ * local is ever recorded, so there is nothing to flush. The app reads
++ * the mark (globalThis.__CM_UNREADABLE_ROOMS__) and backs out of the
++ * session. Narrow on purpose: it asks only whether the room's text
++ * arrived AT ALL; a room with no text has nothing to lose and passes.
++ */
++const cardmirrorUnreadableRooms = globalThis.__CM_UNREADABLE_ROOMS__ ??= /* @__PURE__ */ new WeakSet();
++function cardmirrorTextProbe(obj) {
++	if (obj instanceof LoroText) {
++		const text = obj.toString();
++		return text.trim() ? text.slice(0, 40) : null;
++	}
++	if (!(obj instanceof LoroMap)) return null;
++	const children = obj.get(CHILDREN_KEY);
++	if (children == null || typeof children.toArray !== "function") return null;
++	for (const child of children.toArray()) {
++		const hit = cardmirrorTextProbe(child);
++		if (hit !== null) return hit;
++	}
++	return null;
++}
++/**
++ * CardMirror patch: ONE MOVE PER UNDO STEP.
++ *
++ * Loro's UndoManager cannot undo a step that holds two or more moves on
++ * a MovableList (loro-crdt 1.13.6, reproduced with the bare library:
++ * three items, moves 2->0 then 2->1, undo leaves two items; other shapes
++ * panic in movable_list_apply_delta.rs, which poisons the doc for every
++ * later call). A step with one move undoes exactly. Every multi-move
++ * edit hit it: a section drag, Alphabetize, any reorder the diffs below
++ * settle with several moves.
++ *
++ * So a sync that emits a second move commits before it, and every
++ * commit holds at most one move. The sync's commits share an undo GROUP
++ * (the UndoManager's onPush value) that `undo` / `redo` pop in one
++ * keypress. The doc's registered hooks (the session undo guard) keep
++ * the commits from merging back into one step: `begin` before the
++ * first split commit, `end` after the sync's last.
++ */
++let cardmirrorSyncDoc = null;
++let cardmirrorSyncMoves = 0;
++let cardmirrorUndoGroup = null;
++let cardmirrorUndoGroupSeq = 0;
++let cardmirrorMoveBatch = null;
++/** This sync's reorder needs more moves than the session keeps undo
++ *  steps for (hooks.maxMoves): it is written as ONE commit the undo
++ *  manager does not record, instead of a group that could only ever be
++ *  half undone. See cardmirrorPlanMoves. */
++let cardmirrorSyncOversize = false;
++/** group token -> how many steps the group was pushed as. */
++const cardmirrorGroupSizes = /* @__PURE__ */ new Map();
++/** Groups found incomplete on the stack (see cardmirrorPopGroup). */
++const cardmirrorDeadGroups = /* @__PURE__ */ new Set();
++const CARDMIRROR_UNRECORDED_ORIGIN = "cm-undo-skip";
++const cardmirrorMoveBatchHooks = /* @__PURE__ */ new WeakMap();
++function cardmirrorRegisterMoveBatchHooks(doc, hooks) {
++	cardmirrorMoveBatchHooks.set(doc, hooks);
++	return () => {
++		if (cardmirrorMoveBatchHooks.get(doc) === hooks) cardmirrorMoveBatchHooks.delete(doc);
++	};
++}
++/**
++ * Announce that `count` moves are about to be made on one list. A group
++ * is one undo step per move, and the manager keeps a bounded number of
++ * steps, so a reorder longer than the session's limit can never be
++ * undone whole: popping it restores the last few moves and strands the
++ * rest (measured 2026-12-11: 400 cards against a 300-step stack, undo
++ * left 399 out of place). Such a sync is written as a single commit
++ * under an origin the undo manager excludes, and the session is told
++ * (hooks.oversize) so the user hears it at the time. Decided before the
++ * first move, where the plan is known; a sync that crosses the limit
++ * only on a LATER list has already pushed steps and is left to the
++ * incomplete-group check in cardmirrorPopGroup.
++ */
++function cardmirrorPlanMoves(count) {
++	const doc = cardmirrorSyncDoc;
++	if (!doc || cardmirrorSyncOversize || cardmirrorMoveBatch) return;
++	const hooks = cardmirrorMoveBatchHooks.get(doc);
++	const max = hooks?.maxMoves;
++	if (typeof max !== "number" || cardmirrorSyncMoves + count <= max) return;
++	// The sync is one commit either way, so anything else in the same
++	// edit goes unrecorded along with the reorder.
++	cardmirrorSyncOversize = true;
++	hooks.oversize?.(cardmirrorSyncMoves + count);
++}
++/** move() that never shares a commit with an earlier move of this sync. */
++function cardmirrorMove(list, from, to) {
++	const doc = cardmirrorSyncDoc;
++	if (doc && cardmirrorSyncMoves > 0 && !cardmirrorSyncOversize) {
++		if (!cardmirrorMoveBatch) {
++			cardmirrorMoveBatch = { hooks: cardmirrorMoveBatchHooks.get(doc) || null };
++			cardmirrorMoveBatch.hooks?.begin();
++			cardmirrorUndoGroup = ++cardmirrorUndoGroupSeq;
++		}
++		doc.commit({ origin: cardmirrorCommitOrigin || "loroSyncPlugin" });
++		cardmirrorGroupSizes.set(cardmirrorUndoGroup, (cardmirrorGroupSizes.get(cardmirrorUndoGroup) ?? 0) + 1);
++	}
++	cardmirrorSyncMoves++;
++	list.move(from, to);
++}
++/** Undo / redo one step, or the whole group it belongs to (see
++ *  cardmirrorMove). Popping under the group's token carries it onto the
++ *  other stack, so the redo is one keypress too. */
++/** A per-manager callback run after EVERY step a pop makes (the session
++ *  undo guard registers one). It tidies up after the step and answers
++ *  whether the step changed anything; `false` means it did not. */
++const cardmirrorUndoStepHooks = /* @__PURE__ */ new WeakMap();
++function cardmirrorRegisterUndoStepHook(undoManager, afterStep) {
++	cardmirrorUndoStepHooks.set(undoManager, afterStep);
++	return () => {
++		if (cardmirrorUndoStepHooks.get(undoManager) === afterStep) cardmirrorUndoStepHooks.delete(undoManager);
++	};
++}
++/** A group pop gives up after this many steps in a row that changed
++ *  nothing. */
++const CARDMIRROR_MAX_IDLE_STEPS = 8;
++function cardmirrorPopGroup(undoManager, isUndo) {
++	const top = () => isUndo ? undoManager.topUndoValue() : undoManager.topRedoValue();
++	const can = () => isUndo ? undoManager.canUndo() : undoManager.canRedo();
++	const pop = () => isUndo ? undoManager.undo() : undoManager.redo();
++	const afterStep = cardmirrorUndoStepHooks.get(undoManager);
++	const t = top();
++	const group = typeof t === "number" ? t : null;
++	// A group the stack no longer holds whole is the end of the history:
++	// nothing older can be on the stack (steps leave from the bottom).
++	if (isUndo && group !== null && cardmirrorDeadGroups.has(group)) {
++		afterStep?.("incomplete");
++		return false;
++	}
++	cardmirrorUndoGroup = group;
++	try {
++		const ran = pop();
++		if (ran) afterStep?.();
++		let popped = ran ? 1 : 0;
++		if (ran && group !== null) {
++			// The hook runs BETWEEN the group's steps, not after the loop.
++			// Undoing a move of an item a partner has deleted leaves a hollow
++			// slot in the list (see createNodeFromLoroObj), and while it is
++			// there Loro's undo() keeps answering true, changes nothing and
++			// never leaves the stack: this loop span for ever (Alphabetize, a
++			// partner deletes a moved card, undo; found 2026-12-03). The hook
++			// removes the slot before the next step. Whatever else might
++			// stall a step, a run of steps that change nothing ends the pop.
++			let idle = 0;
++			while (can() && top() === group) {
++				if (!pop()) break;
++				popped++;
++				if (afterStep?.() === false) {
++					if (++idle >= CARDMIRROR_MAX_IDLE_STEPS) break;
++				} else idle = 0;
++			}
++			// INCOMPLETE GROUP. The manager keeps a bounded number of steps
++			// and drops the oldest, so enough later edits push a group's
++			// first steps off the bottom. What is left undoes only the tail
++			// of the reorder and leaves the document in an order nobody
++			// chose. If fewer steps came off than the group was pushed as,
++			// put them straight back and refuse; the group is remembered so
++			// the next keypress does not undo and redo it again.
++			const size = cardmirrorGroupSizes.get(group);
++			if (isUndo && typeof size === "number" && popped < size && !(can() && top() === group)) {
++				for (let i = 0; i < popped && undoManager.canRedo(); i++) {
++					if (!undoManager.redo()) break;
++					afterStep?.();
++				}
++				cardmirrorDeadGroups.add(group);
++				afterStep?.("incomplete");
++				return false;
++			}
++		}
++		return ran;
++	} finally {
++		cardmirrorUndoGroup = null;
++	}
++}
++function cardmirrorUndoStep(undoManager) {
++	return cardmirrorPopGroup(undoManager, true);
++}
++function cardmirrorRedoStep(undoManager) {
++	return cardmirrorPopGroup(undoManager, false);
++}
+ function updateLoroToPmState(doc, mapping, editorState, containerId) {
++	if (cardmirrorUnreadableRooms.has(doc)) return;
+ 	const node = editorState.doc;
+ 	const map = containerId ? doc.getContainerById(containerId) : doc.getMap(ROOT_DOC_KEY);
+ 	let isInit = false;
+@@ -23,9 +398,107 @@ function updateLoroToPmState(doc, mapping, editorState, containerId) {
+ 		isInit = true;
+ 		map.set("nodeName", node.type.name);
+ 	}
+-	updateLoroMap(map, node, mapping);
+-	if (isInit) doc.commit({ origin: "sys:init" });
+-	else doc.commit({ origin: "loroSyncPlugin" });
++	cardmirrorSyncDoc = doc;
++	cardmirrorSyncMoves = 0;
++	cardmirrorSyncOversize = false;
++	try {
++		updateLoroMap(map, node, mapping);
++		if (isInit) doc.commit({ origin: "sys:init" });
++		// An oversize reorder: one commit, not recorded for undo.
++		else if (cardmirrorSyncOversize) doc.commit({ origin: CARDMIRROR_UNRECORDED_ORIGIN });
++		// CardMirror patch: a transaction may name its commit origin
++		// (meta 'cmCommitOrigin') so the undo manager can exclude it — the
++		// undo guard's compensation write must not become an undo step.
++		else doc.commit({ origin: cardmirrorCommitOrigin || "loroSyncPlugin" });
++	} finally {
++		// The last commit above is still in the move group (see cardmirrorMove).
++		const batch = cardmirrorMoveBatch;
++		if (batch && cardmirrorUndoGroup !== null) {
++			cardmirrorGroupSizes.set(cardmirrorUndoGroup, (cardmirrorGroupSizes.get(cardmirrorUndoGroup) ?? 0) + 1);
++		}
++		cardmirrorSyncDoc = null;
++		cardmirrorSyncMoves = 0;
++		cardmirrorSyncOversize = false;
++		cardmirrorMoveBatch = null;
++		cardmirrorUndoGroup = null;
++		batch?.hooks?.end();
++	}
++}
 +/**
 + * CardMirror patch: heal schema-invalid containers at materialization
 + * instead of silently dropping them. Concurrent CRDT merges can hollow
@@ -1456,11 +2130,32 @@ index e41095d..3ea475a 100644
 +		}
 +	}
 +	return null;
-+}
+ }
  function createNodeFromLoroObj(schema, obj, mapping) {
  	let retval = mapping.get(obj.id) ?? null;
- 	if (retval != null) return retval;
-@@ -40,7 +295,9 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+@@ -34,13 +507,30 @@ function createNodeFromLoroObj(schema, obj, mapping) {
+ 		const attributes = getLoroMapAttributes(obj);
+ 		const children = getLoroMapChildren(obj);
+ 		const nodeName = obj.get("nodeName");
+-		if (nodeName == null || typeof nodeName !== "string") throw new Error("Invalid nodeName");
++		// CardMirror patch: a list entry with no node name is a HOLLOW SLOT,
++		// not a node. Loro's undo of a list move makes one when a partner has
++		// since deleted the moved item: the item goes back to its old place
++		// with nothing in it (loro-crdt 1.13.9; tests/collab/hollow-entry
++		// .test.ts keeps a canary). Upstream threw here, which failed the
++		// WHOLE document build: a peer already in the room kept a stale
++		// editor, and a peer joining got an empty one whose first edit then
++		// overwrote the room. Skip the slot instead (every caller drops a
++		// null child); the next local write removes it from the list, and
++		// the undo guard removes it at once on the machine that made it.
++		// The ROOT with no name is still an error: that is not a room.
++		if (nodeName == null || typeof nodeName !== "string") {
++			if (String(obj.id).startsWith("cid:root-")) throw new Error("Invalid nodeName");
++			mapping.delete(obj.id);
++			return null;
++		}
+ 		const mappedChildren = children.toArray().flatMap((child) => createNodeFromLoroObj(schema, child, mapping)).filter((n) => n !== null);
+ 		try {
  			retval = schema.node(nodeName, attributes.toJSON(), mappedChildren);
  			WEAK_NODE_TO_LORO_CONTAINER_MAPPING.set(retval, obj.id);
  		} catch (e) {
@@ -1471,7 +2166,7 @@ index e41095d..3ea475a 100644
  		}
  	} else if (obj instanceof LoroText) {
  		retval = [];
-@@ -82,23 +339,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
+@@ -82,23 +572,87 @@ function createLoroText(parentList, pos, nodes, mapping) {
  function updateLoroText(obj, nodes, mapping) {
  	mapping.set(obj.id, nodes);
  	let str = obj.toString();
@@ -1567,7 +2262,7 @@ index e41095d..3ea475a 100644
  	return pattrs;
  }
  function valueToAttrs(value) {
-@@ -106,11 +427,52 @@ function valueToAttrs(value) {
+@@ -106,11 +660,52 @@ function valueToAttrs(value) {
  	return null;
  }
  function eqLoroTextNodes(obj, nodes) {
@@ -1624,7 +2319,7 @@ index e41095d..3ea475a 100644
  }
  /**
  * Whether the loro object is equal to the node.
-@@ -124,16 +486,57 @@ function eqLoroObjNode(obj, node) {
+@@ -124,16 +719,57 @@ function eqLoroObjNode(obj, node) {
  	}
  	return obj instanceof LoroText && Array.isArray(node) && eqLoroTextNodes(obj, node);
  }
@@ -1672,8 +2367,7 @@ index e41095d..3ea475a 100644
 +	const keys = new Set([...Object.keys(av), ...Object.keys(bv)]);
 +	for (const key of keys) {
 +		if (!cardmirrorCanonicalAttrsEqual(av[key] ?? null, bv[key] ?? null)) return false;
- 	}
--	return eq;
++	}
 +	return true;
 +}
 +function cardmirrorCanonicalizeAttrs(attrs) {
@@ -1681,7 +2375,8 @@ index e41095d..3ea475a 100644
 +	for (const key of Object.keys(attrs ?? {})) {
 +		const v = attrs[key];
 +		if (v !== null && v !== undefined) out[key] = v;
-+	}
+ 	}
+-	return eq;
 +	return out;
 +}
 +// PATCHED (cardmirror): canonical equality — the old form counted
@@ -1691,7 +2386,7 @@ index e41095d..3ea475a 100644
  }
  function eqNodeName(obj, node) {
  	return !Array.isArray(node) && obj.get("nodeName") === node.type.name;
-@@ -155,6 +558,11 @@ function eqMappedNode(mapped, node) {
+@@ -155,6 +791,11 @@ function eqMappedNode(mapped, node) {
  	return false;
  }
  function normalizeNodeContent(node) {
@@ -1703,7 +2398,7 @@ index e41095d..3ea475a 100644
  	const res = [];
  	let textNodes = null;
  	node.content.forEach((node, _offset, _i) => {
-@@ -225,13 +633,382 @@ function updateLoroMapAttributes(obj, node, _mapping) {
+@@ -225,13 +866,397 @@ function updateLoroMapAttributes(obj, node, _mapping) {
  	for (const [key, value] of Object.entries(pAttrs)) {
  		if (value !== null) {
  			if (!equalityDeep(attrs.get(key), value)) attrs.set(key, value);
@@ -1906,11 +2601,26 @@ index e41095d..3ea475a 100644
 +	const cur = [];
 +	for (let i = 0; i < loroSpan; i++) if (used.has(i)) cur.push(i);
 +	const target = matchOf.filter((i) => i >= 0);
++	{
++		// Count the moves the loop below will make, so an oversize
++		// reorder is known before its first move (cardmirrorPlanMoves).
++		const sim = cur.slice();
++		let planned = 0;
++		for (let t = 0; t < target.length; t++) {
++			if (sim[t] === target[t]) continue;
++			const k = sim.indexOf(target[t], t + 1);
++			if (k < 0) continue;
++			planned++;
++			sim.splice(k, 1);
++			sim.splice(t, 0, target[t]);
++		}
++		if (planned > 1) cardmirrorPlanMoves(planned);
++	}
 +	for (let t = 0; t < target.length; t++) {
 +		if (cur[t] === target[t]) continue;
 +		const k = cur.indexOf(target[t], t + 1);
 +		if (k < 0) continue; // impossible (target is a permutation of cur); never corrupt
-+		loroChildren.move(left + k, left + t);
++		cardmirrorMove(loroChildren, left + k, left + t);
 +		cur.splice(k, 1);
 +		cur.splice(t, 0, target[t]);
 +	}
@@ -2089,7 +2799,7 @@ index e41095d..3ea475a 100644
  }
  function updateLoroMapChildren(obj, node, mapping) {
  	const loroChildren = getLoroMapChildren(obj);
-@@ -257,13 +1034,35 @@ function updateLoroMapChildren(obj, node, mapping) {
+@@ -257,13 +1282,36 @@ function updateLoroMapChildren(obj, node, mapping) {
  			if (!Array.isArray(rightNode)) updateLoroMap(rightLoro, rightNode, mapping);
  		} else break;
  	}
@@ -2099,7 +2809,8 @@ index e41095d..3ea475a 100644
 +		const moves = cardmirrorDetectReorder(loroChildren, nodeChildren, left, right, loroChildLength, nodeChildLength, mapping);
 +		if (moves != null) {
 +			const movable = typeof loroChildren.move === "function";
-+			for (const m of moves) if (movable) loroChildren.move(m.from, m.to);
++			if (movable && moves.length > 1) cardmirrorPlanMoves(moves.length);
++			for (const m of moves) if (movable) cardmirrorMove(loroChildren, m.from, m.to);
 +			else {
 +				// Plain list: rebuild ONLY the moved child (new identity);
 +				// passed-over children keep theirs, which is the loss fix.
@@ -2126,7 +2837,7 @@ index e41095d..3ea475a 100644
  			left += 1;
  		} else {
  			let updateLeft = leftLoro instanceof LoroMap && eqNodeName(leftLoro, leftNode);
-@@ -421,27 +1220,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
+@@ -421,27 +1469,29 @@ function createDecorations(state, store, _plugin, createSelection, createCursor)
  	for (const [peer, cursor] of Object.entries(all)) {
  		if (peer === thisPeer) continue;
  		if (!cursor.anchor || !cursor.focus) continue;
@@ -2175,7 +2886,7 @@ index e41095d..3ea475a 100644
  	}
  	return DecorationSet.create(state.doc, d);
  }
-@@ -505,7 +1306,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
+@@ -505,7 +1555,7 @@ function cursorToAbsolutePosition(cursor, doc, mapping) {
  	}
  	while (loroNode != null) {
  		const children = loroNode.get(CHILDREN_KEY);
@@ -2184,24 +2895,26 @@ index e41095d..3ea475a 100644
  			const childIds = children.toArray();
  			for (const iter of childIds) {
  				if (iter.id === targetChildId) break;
-@@ -572,7 +1373,15 @@ const LoroSyncPlugin = (props) => {
+@@ -572,7 +1622,17 @@ const LoroSyncPlugin = (props) => {
  				else state.changedBy = "local";
  				switch (meta?.type) {
  					case "doc-changed":
 -						if (!undoState?.isUndoing.current) updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
 +						if (!undoState?.isUndoing.current) {
 +							cardmirrorExactEdits = meta.cmExact || null;
++							cardmirrorCommitOrigin = meta.cmOrigin || null;
 +							if (!cardmirrorExactEdits) cardmirrorTextSyncStats.diffBatches++;
 +							try {
 +								updateLoroToPmState(state.doc, state.mapping, newEditorState, props.containerId);
 +							} finally {
 +								cardmirrorExactEdits = null;
++								cardmirrorCommitOrigin = null;
 +							}
 +						}
  						break;
  					case "update-state":
  						state = {
-@@ -586,11 +1395,37 @@ const LoroSyncPlugin = (props) => {
+@@ -586,11 +1646,37 @@ const LoroSyncPlugin = (props) => {
  						break;
  					default: break;
  				}
@@ -2236,11 +2949,26 @@ index e41095d..3ea475a 100644
  		},
  		appendTransaction: (transactions, _oldEditorState, newEditorState) => {
 -			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed" });
-+			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc) });
++			if (transactions.some((tr) => tr.docChanged)) return newEditorState.tr.setMeta(loroSyncPluginKey, { type: "doc-changed", cmExact: cardmirrorExactTextEdits(transactions, newEditorState.doc), cmOrigin: transactions.map((tr) => tr.getMeta('cmCommitOrigin')).find(Boolean) || null });
  			return null;
  		},
  		view: (view) => {
-@@ -641,6 +1476,50 @@ function init(view) {
+@@ -629,6 +1715,14 @@ function init(view) {
+ 	} else {
+ 		const schema = view.state.schema;
+ 		const node = createNodeFromLoroObj(schema, innerDoc, mapping);
++		// CardMirror patch: see cardmirrorUnreadableRooms.
++		const probe = cardmirrorTextProbe(innerDoc);
++		if (probe !== null && !(node != null && !Array.isArray(node) && node.textContent.includes(probe))) {
++			cardmirrorUnreadableRooms.add(state.doc);
++			docSubscription?.();
++			console.error("[cardmirror] could not render the shared document; this editor will not write to it");
++			return;
++		}
+ 		const tr = view.state.tr.replace(0, view.state.doc.content.size, new Slice(Fragment.from(node), 0, 0));
+ 		tr.setMeta(loroSyncPluginKey, {
+ 			type: "update-state",
+@@ -641,22 +1735,176 @@ function init(view) {
  		view.dispatch(tr);
  	}
  }
@@ -2288,10 +3016,37 @@ index e41095d..3ea475a 100644
 +	if (built.childCount !== actual.childCount) return;
 +	for (let i = 0; i < built.childCount; i++) cardmirrorRemapRendered(built.child(i), actual.child(i), mapping);
 +}
++// PATCHED (cardmirror): an import BURST renders once. CollabSession imports a
++// burst of relay frames one import() at a time (see importLive: importBatch's
++// checkout clears the UndoManager). Inside a hold each frame's event only
++// invalidates its containers; closing the hold renders the burst's net diff
++// through updateNodeOnLoroEvent — one transaction, as importBatch gave.
++const CARDMIRROR_IMPORT_HOLDS = new WeakMap();
++globalThis.__CM_HOLD_IMPORTS__ = (doc, run) => {
++	if (CARDMIRROR_IMPORT_HOLDS.has(doc)) return run();
++	const hold = { from: doc.frontiers(), views: new Set() };
++	CARDMIRROR_IMPORT_HOLDS.set(doc, hold);
++	try {
++		return run();
++	} finally {
++		CARDMIRROR_IMPORT_HOLDS.delete(doc);
++		if (hold.views.size > 0) {
++			const events = doc.diff(hold.from, doc.frontiers(), false).map(([target, diff]) => ({ target, diff }));
++			for (const view of hold.views) updateNodeOnLoroEvent(view, { by: "import", events });
++		}
++	}
++};
  function updateNodeOnLoroEvent(view, event) {
  	if (view.isDestroyed) return;
  	const state = loroSyncPluginKey.getState(view.state);
-@@ -649,14 +1528,77 @@ function updateNodeOnLoroEvent(view, event) {
+ 	state.changedBy = event.by;
+ 	if (event.by === "local" && event.origin !== "undo") return;
++	const cardmirrorHold = CARDMIRROR_IMPORT_HOLDS.get(state.doc);
++	if (cardmirrorHold && event.by === "import") {
++		clearChangedNodes(state.doc, event, state.mapping);
++		cardmirrorHold.views.add(view);
++		return;
++	}
  	const mapping = state.mapping;
  	clearChangedNodes(state.doc, event, mapping);
  	const node = createNodeFromLoroObj(view.state.schema, state.containerId ? state.doc.getContainerById(state.containerId) : state.doc.getMap(ROOT_DOC_KEY), mapping);
@@ -2310,7 +3065,28 @@ index e41095d..3ea475a 100644
 +	// the changed span, so tr.mapping is real and everything downstream
 +	// tracks remote edits exactly like local ones.
 +	let tr = view.state.tr;
-+	{
++	// CardMirror patch: EXACT steps. The app's builder (collab/remote-steps.ts)
++	// aligns children by container identity and uses this event's text
++	// deltas, so a batch touching two distant places is two small steps,
++	// not one replace spanning everything between them. It verifies its
++	// own result and returns null when it cannot reproduce `node` exactly;
++	// the bounded replace below remains the fallback.
++	let cardmirrorExactTr = null;
++	if (typeof globalThis.__CM_REMOTE_STEPS__ === "function") {
++		try {
++			cardmirrorExactTr = globalThis.__CM_REMOTE_STEPS__({
++				fresh: () => view.state.tr,
++				next: node,
++				keyOf: (n) => WEAK_NODE_TO_LORO_CONTAINER_MAPPING.get(n),
++				doc: state.doc,
++				event
++			});
++		} catch (e) {
++			cardmirrorExactTr = null;
++		}
++	}
++	if (cardmirrorExactTr) tr = cardmirrorExactTr;
++	else {
 +		const prevDoc = view.state.doc;
 +		const nextNode = node;
 +		const diffStart = prevDoc.content.findDiffStart(nextNode.content);
@@ -2375,7 +3151,7 @@ index e41095d..3ea475a 100644
  }
  /**
  * Update ProseMirror selection based on the given Loro cursors.
-@@ -847,7 +1789,14 @@ const LoroUndoPlugin = (props) => {
+@@ -847,7 +2095,14 @@ const LoroUndoPlugin = (props) => {
  				if (!undoState || !loroState) return state;
  				const canUndo = undoState.undoManager.canUndo();
  				const canRedo = undoState.undoManager.canRedo();
@@ -2391,3 +3167,34 @@ index e41095d..3ea475a 100644
  					const { anchor, focus } = convertPmSelectionToCursors(oldEditorState.doc, oldEditorState.selection, loroState);
  					lastSelection = {
  						anchor: anchor ?? null,
+@@ -880,7 +2135,7 @@ const LoroUndoPlugin = (props) => {
+ 				if (selection.anchor) cursors.push(selection.anchor);
+ 				if (selection.focus) cursors.push(selection.focus);
+ 				return {
+-					value: null,
++					value: cardmirrorUndoGroup,
+ 					cursors
+ 				};
+ 			});
+@@ -914,7 +2169,7 @@ const undo = (state, dispatch) => {
+ 	setTimeout(() => {
+ 		undoState.isUndoing.current = false;
+ 	}, 0);
+-	return undoState.undoManager.undo();
++	return cardmirrorUndoStep(undoState.undoManager);
+ };
+ const redo = (state, dispatch) => {
+ 	const undoState = loroUndoPluginKey.getState(state);
+@@ -924,9 +2179,9 @@ const redo = (state, dispatch) => {
+ 	setTimeout(() => {
+ 		undoState.isUndoing.current = false;
+ 	}, 0);
+-	return undoState.undoManager.redo();
++	return cardmirrorRedoStep(undoState.undoManager);
+ };
+ 
+ //#endregion
+-export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, LoroCursorPlugin, LoroEphemeralCursorPlugin, LoroSyncPlugin, LoroUndoPlugin, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
++export { ATTRIBUTES_KEY, CHILDREN_KEY, CursorAwareness, CursorEphemeralStore, LoroCursorPlugin, LoroEphemeralCursorPlugin, LoroSyncPlugin, LoroUndoPlugin, NODE_NAME_KEY, ROOT_DOC_KEY, canRedo, canUndo, cardmirrorRedoStep, cardmirrorRegisterMoveBatchHooks, cardmirrorRegisterUndoStepHook, cardmirrorUndoStep, createNodeFromLoroObj, loroSyncPluginKey, loroUndoPluginKey, redo, undo, updateLoroToPmState };
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file

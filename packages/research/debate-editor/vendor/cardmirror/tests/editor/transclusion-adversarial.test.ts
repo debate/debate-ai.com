@@ -7,7 +7,7 @@
  * cycles, very deep reference chains and structural nesting (stack depth), and
  * clipboard slices that cut through a zone.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

@@ -33,6 +33,16 @@ export interface QuickCard {
   tags: string[];
   /** `Slice.toJSON()` of the captured content. */
   contentJson: unknown;
+  /** The user's own note about the card (Manage Quick Cards). Not part
+   *  of what is inserted, and not searched. */
+  note?: string;
+  /** A quick card FROM A FILE: instead of holding its own content, the
+   *  card points at a header in a file, and inserting it inserts
+   *  whatever is under that header NOW (quick-card-link.ts). The card
+   *  is then a name and tags for a block you keep editing in its file.
+   *  `contentJson` is the last copy read — what search and the manager
+   *  show, and the fallback when the file cannot be read. */
+  link?: QuickCardLink;
   // ── Denormalized search keys (rebuilt whenever name/tags/content
   //    change). Kept on the record so the matcher never has to walk
   //    the slice JSON per keystroke. ──
@@ -45,6 +55,37 @@ export interface QuickCard {
   /** Epoch ms. */
   createdAt: number;
   updatedAt: number;
+}
+
+/** Longest note kept on a quick card. */
+export const QUICK_CARD_NOTE_MAX_LENGTH = 4000;
+/** A note as stored: trailing whitespace dropped, capped (the same rule
+ *  as a note on a received item). */
+export function cleanQuickCardNote(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/\s+$/, '').slice(0, QUICK_CARD_NOTE_MAX_LENGTH) : '';
+}
+
+/** Where a quick card from a file gets its content. */
+export interface QuickCardLink {
+  /** The file's absolute path. */
+  path: string;
+  /** The file's name, for display. */
+  fileName: string;
+  /** The header's stable id in the file (.cmir; a raw Word file's ids
+   *  change on every read, so those are found by text and type). */
+  headingId: string;
+  /** The header's own text when the link was made (the fallback way to
+   *  find it, and what the manager shows). */
+  headingText: string;
+  /** Its kind: pocket / hat / block / tag / analytic. */
+  headingType: string;
+  /** The file as it was when `contentJson` was last read from it: its
+   *  last-edited time and size, and when the read happened. While the
+   *  file still has this time and size the stored copy IS the file's
+   *  content and is used as-is; any difference means read the file
+   *  first (quick-card-link.ts `storedCopyIsCurrent`). Absent = never
+   *  trust the copy. */
+  fileStamp?: { mtimeMs: number; size: number; readAt: number };
 }
 
 type Listener = (cards: QuickCard[]) => void;
@@ -112,6 +153,10 @@ export function buildQuickCard(input: {
   plainText: string;
   sourceName: string;
   createdAt?: number;
+  /** The user's note; blank means none. */
+  note?: string;
+  /** For a quick card from a file. */
+  link?: QuickCardLink;
 }): QuickCard {
   const now = Date.now();
   // De-dup tags by normalized form, keeping first display casing.
@@ -125,7 +170,10 @@ export function buildQuickCard(input: {
     }
   }
   const name = input.name.trim();
+  const note = cleanQuickCardNote(input.note);
   return {
+    ...(note ? { note } : {}),
+    ...(input.link ? { link: { ...input.link } } : {}),
     id: input.id ?? crypto.randomUUID(),
     name,
     tags,
@@ -190,9 +238,26 @@ class QuickCardsStore {
     if (electron) {
       await electron.quickCardsUpsert(card);
     } else {
-      void webLibrary.save(this.cards);
+      await this.webMutate((cur) => [...cur.filter((c) => c.id !== card.id), card]);
     }
     this.fire();
+  }
+
+  /** Web write: read-apply-write under a Web Lock, so two tabs mutating
+   *  back to back can't clobber each other's whole-library writes (the
+   *  BroadcastChannel resync alone left a millisecond race, audit 15).
+   *  The in-memory list adopts the merged result. */
+  private async webMutate(apply: (current: QuickCard[]) => QuickCard[]): Promise<void> {
+    const run = async (): Promise<void> => {
+      const current = sanitizeCards(await webLibrary.load());
+      this.cards = apply(current);
+      await webLibrary.save(this.cards);
+    };
+    if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
+      await navigator.locks.request('pmd-quick-cards', run);
+    } else {
+      await run();
+    }
   }
 
   /** Bulk add-or-replace (import). One write / one broadcast. */
@@ -203,7 +268,7 @@ class QuickCardsStore {
     if (electron) {
       await electron.quickCardsBulkUpsert(cards);
     } else {
-      void webLibrary.save(this.cards);
+      await this.webMutate((cur) => [...cur.filter((c) => !incoming.has(c.id)), ...cards]);
     }
     this.fire();
   }
@@ -214,7 +279,7 @@ class QuickCardsStore {
     if (electron) {
       await electron.quickCardsRemove(id);
     } else {
-      void webLibrary.save(this.cards);
+      await this.webMutate((cur) => cur.filter((c) => c.id !== id));
     }
     this.fire();
   }
@@ -225,7 +290,7 @@ class QuickCardsStore {
     if (electron) {
       await electron.quickCardsClear();
     } else {
-      void webLibrary.save(this.cards);
+      await this.webMutate(() => []);
     }
     this.fire();
   }
@@ -256,12 +321,25 @@ function sanitizeCards(raw: QuickCard[] | null): QuickCard[] {
 async function loadWebCards(): Promise<QuickCard[]> {
   const stored = sanitizeCards(await webLibrary.load());
   if (stored.length > 0) return stored;
+  // Migrate from localStorage ONCE. Without the marker an emptied library
+  // (every card deleted) looked like "never migrated" and the old cards
+  // came back on the next load (audit item 28).
+  if (legacyMigrated()) return [];
   const legacy = readLegacyLocalCards();
   if (legacy.length > 0) {
     void webLibrary.save(legacy); // persist into IndexedDB from here on
     // localStorage is left intact as a safe fallback.
   }
+  markLegacyMigrated();
   return legacy;
+}
+
+const MIGRATED_KEY = `${STORAGE_KEY}:migrated-to-idb`;
+function legacyMigrated(): boolean {
+  try { return localStorage.getItem(MIGRATED_KEY) === '1'; } catch { return false; }
+}
+function markLegacyMigrated(): void {
+  try { localStorage.setItem(MIGRATED_KEY, '1'); } catch { /* storage unavailable: re-check next load */ }
 }
 
 /** Legacy localStorage backend — read only for migration, never written. */

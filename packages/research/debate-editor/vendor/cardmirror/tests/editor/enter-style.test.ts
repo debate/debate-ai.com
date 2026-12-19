@@ -7,7 +7,7 @@
  * including the card-split semantics inherited from setTag/setHeading.
  */
 
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Command, Transaction } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';

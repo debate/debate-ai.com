@@ -19,7 +19,7 @@
  * card/block skeletons: the RENDERED numbers must survive export → import.
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { type Node as PMNode } from 'prosemirror-model';

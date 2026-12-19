@@ -4,7 +4,7 @@
  * hand-rolled hi/lo implementation must match a reference bit-for-bit
  * or every derived key is wrong.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { sha512 } from '../../src/ooxml/sha512.js';
 
 const hex = (u: Uint8Array): string => [...u].map((b) => b.toString(16).padStart(2, '0')).join('');

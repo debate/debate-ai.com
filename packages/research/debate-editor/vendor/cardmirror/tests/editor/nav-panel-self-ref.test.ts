@@ -5,7 +5,7 @@
  * read-only "windowed" rows (with the transclusion rail), alongside the real
  * source section.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { type Node as PMNode } from 'prosemirror-model';

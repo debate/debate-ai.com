@@ -9,6 +9,7 @@
  */
 
 import { RIBBON_COMMAND_IDS, type RibbonCommandId } from './ribbon-commands.js';
+import { WINDOW_PLACE_COMMAND_IDS } from './window-placement-commands.js';
 
 export interface RibbonGroup {
   title: string;
@@ -20,6 +21,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
     title: 'File',
     commands: [
       'newDocument',
+      'newWindow',
       'openFile',
       'save',
       'saveAs',
@@ -53,7 +55,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'sendToStarred',
       'sendToRecipient',
       'insertReceivedAtCursor',
-      'insertReceivedAtEnd', 'previewReceived',
+      'insertReceivedAtEnd', 'previewReceived', 'openInbox', 'openArchive',
     ],
   },
   {
@@ -63,6 +65,8 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'collabJoinSession',
       'collabCopyShareCode',
       'collabCopyInviteLink',
+      'collabCopyViewCode',
+      'collabCopyViewLink',
       'collabInviteStarred',
       'collabEndSession',
       'recoverPreviousVersion',
@@ -70,7 +74,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
   },
   {
     title: 'Quick Cards',
-    commands: ['addQuickCard', 'manageQuickCards'],
+    commands: ['addQuickCard', 'addQuickCardFromFile', 'manageQuickCards'],
   },
   {
     title: 'Structural styles',
@@ -134,6 +138,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'regrow',
       'copyPreviousCite',
       'insertShortCite',
+      'extractCard',
       'convertCardsToReadMode',
       'createReference',
       'extractUndertag',
@@ -191,7 +196,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
     // commands, settings, and files — so it lives in its own group
     // rather than under Quick Cards.
     title: 'Search',
-    commands: ['openQuickCardSearch'],
+    commands: ['openQuickCardSearch', 'refreshFileSearchIndex'],
   },
   {
     title: 'View',
@@ -203,14 +208,59 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'setNavDepth2',
       'setNavDepth3',
       'setNavDepth4',
+
+      'alphabetizeSelectedHeadings',
+
+
+      'aiCitePromptDefault',
+
+
+      'aiCitePromptPreset1',
+
+
+      'aiCitePromptPreset2',
+
+
+      'aiCitePromptPreset3',
+
+
+      'aiCitePromptPreset4',
+
+
+      'aiCitePromptPreset5',
+
+
+      'aiCitePromptPreset6',
+
+
+      'aiCitePromptPreset7',
+
+
+      'aiCitePromptPreset8',
+
+
+      'aiCitePromptPreset9',
+
+
+      'aiCitePromptPreset10',
       'toggleMorphMode',
       'wordCountSelection',
       'openSettings',
       'cycleTheme',
-      'minimizeWindow',
       'openShortcutsReference',
       'startUiTour',
+      'openDownfile',
+      'checkForUpdates',
+      'toggleRoundMode',
+      'exportRoundModeLog',
     ],
+  },
+  {
+    // The OS window itself: minimize, switch, and the Move / Snap set
+    // (no ribbon buttons, no default keys — palette, keybindings
+    // editor, custom buttons and voice reach them).
+    title: 'Window',
+    commands: ['minimizeWindow', 'switchWindow', ...WINDOW_PLACE_COMMAND_IDS],
   },
   {
     title: 'Timer',
@@ -268,6 +318,7 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'aiAskAboutSelection',
       'aiCreateCite',
       'reformatAllCites',
+      'unloadLocalCiteModel',
       'translate',
       'repairText',
       'repairFormatting',
@@ -288,10 +339,6 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
   {
     title: 'Voice',
     commands: ['toggleVoice', 'calibrateVoice'],
-  },
-  {
-    title: 'Card cutter',
-    commands: ['openCardCutter', 'addCutterContext', 'openCutterGuidance'],
   },
   {
     title: 'Reading',

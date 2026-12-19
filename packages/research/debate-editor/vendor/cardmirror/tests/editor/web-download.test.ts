@@ -6,7 +6,7 @@
  * numbers in every name, plus .blockmap/.yml update-metadata siblings that
  * must never be picked.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import {
   pickInstallerAsset,
   detectInstallerTarget,

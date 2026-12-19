@@ -5,7 +5,7 @@
  * the user's custom condense-with-warning delimiter.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { compileShrinkProtections } from '../../src/editor/ribbon-commands.js';
 
 function sources(regexes: readonly RegExp[]): string[] {

@@ -17,7 +17,7 @@
  *   4. UNSEEN case: confirm inheritance in final state + absence of both
  *      mark op and causal dependency.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { LoroDoc, VersionVector } from 'loro-crdt';
 
 function mkDoc(peer: number): LoroDoc {

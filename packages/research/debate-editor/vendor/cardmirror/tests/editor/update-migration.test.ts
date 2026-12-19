@@ -10,7 +10,7 @@
  * respect a user who turns the toggle off after the migration.
  */
 
-import { describe, it, expect, beforeEach } from 'vite-plus/test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   settings,
   SETTINGS_DEFAULTS,

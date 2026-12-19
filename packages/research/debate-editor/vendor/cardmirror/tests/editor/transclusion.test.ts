@@ -3,7 +3,7 @@
  * hashing + edit detection, id-rewrite, portable paths, detach, schema
  * round-trip. Pure (no DOM / no Electron).
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { Fragment, Node as PMNode } from 'prosemirror-model';
 import { schema } from '../../src/schema/index.js';
 import {

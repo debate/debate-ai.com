@@ -8,7 +8,7 @@
  * the routing-id derivation byte-for-byte. Node ≥22 has WebCrypto
  * X25519, so both implementations run in this process.
  */
-import { describe, it, expect, beforeAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll } from 'vitest';
 import 'fake-indexeddb/auto';
 import * as os from 'node:os';
 import * as path from 'node:path';

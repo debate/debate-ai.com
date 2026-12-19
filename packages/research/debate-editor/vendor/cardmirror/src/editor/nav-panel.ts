@@ -10,15 +10,17 @@
  * find-hit decorations.
  */
 
+import { normalizeForMatch } from './word-break.js';
 import type { EditorView } from 'prosemirror-view';
 import { serializeRangesForClipboard } from './clipboard-slice.js';
 import { type Node as PMNode } from 'prosemirror-model';
-import { NodeSelection, TextSelection } from 'prosemirror-state';
+import { NodeSelection, TextSelection, type Transaction } from 'prosemirror-state';
 import { type Mappable } from 'prosemirror-transform';
 import { settings, SETTINGS_DEFAULTS } from './settings.js';
 import { CLIPBOARD_BUSY_MESSAGE, writeClipboardHtml } from './clipboard-write.js';
 import { isCutInPlaceDoc, markCutInPlace } from './cut-in-place.js';
 import { showToast } from './toast.js';
+import { isAnyOverlayOpen } from './overlay-stack.js';
 import { setManualShadowSelection } from './similar-selection-plugin.js';
 import {
   insertSelfRef,
@@ -27,8 +29,9 @@ import {
 } from './self-transclusion-commands.js';
 import { registerOpenContextMenu, clearOpenContextMenu } from './context-menu-registry.js';
 import { dragController, type DragItem, type DragSurface } from './drag-controller.js';
+import { alphabetizeSlots, type SectionSlot } from './alphabetize-headings.js';
 import { isTransclusionNode, zoneIdentity } from './transclusion.js';
-import { isSelfRef, resolveSelfProjection } from './self-transclusion.js';
+import { isSelfRef, resolveSelfProjection, typesHoldingSelfRef } from './self-transclusion.js';
 import { transclusionDivergenceKey } from './transclusion-divergence-plugin.js';
 
 /** Outline entries including the content projected by intra-doc live windows
@@ -39,8 +42,9 @@ import { transclusionDivergenceKey } from './transclusion-divergence-plugin.js';
 function collectOutlineWithWindows(doc: PMNode): HeadingEntry[] {
   const base = collectHeadings(doc);
   const projected: HeadingEntry[] = [];
+  const holders = typesHoldingSelfRef(doc.type.schema);
   doc.descendants((node, pos) => {
-    if (!isSelfRef(node)) return true;
+    if (!isSelfRef(node)) return holders.has(node.type);
     const proj = resolveSelfProjection(doc, String(node.attrs['source_heading_id'] ?? ''));
     if (proj.missing || proj.content.size === 0) return false;
     const wrapped = doc.type.create(null, proj.content);
@@ -73,18 +77,21 @@ import {
   computeHeadingRange,
   zoneRangeForEntry,
   headingInsertPos,
+  trHeadingIds,
+  trMayAddHeadings,
   TYPE_LABEL,
   type HeadingEntry,
 } from './headings.js';
 import { setIcon } from './icons';
 import { isMobileShellActive } from './mobile-plugin.js';
 import { createNumberGlyph, numberingDisplaySig } from './numbering-plugin.js';
-import { computeNumbering } from './numbering.js';
+import { computeNumbering, type NumberLabel } from './numbering.js';
 import { isRightClickContextMenu } from './context-menu-gate.js';
 
 /** Minimum nav-pane width — must fit the 4 level buttons + the
- *  close (×) button + row padding; anything narrower clips the ×. */
-const NAV_WIDTH_MIN = 180;
+ *  search and close (×) buttons + row padding; anything narrower clips
+ *  the ×. */
+const NAV_WIDTH_MIN = 210;
 const NAV_WIDTH_MAX = 800;
 
 /** Max gap between two plain clicks on the same nav entry to count as a
@@ -199,6 +206,8 @@ export function installNavResizeHandle(host: HTMLElement): HTMLElement {
 export class NavigationPanel {
   private root: HTMLElement;
   private view: EditorView | null = null;
+  /** Removes the editor scroll listener behind `navFollowScroll`. */
+  private detachScrollFollow: (() => void) | null = null;
   private readonly readOnly: boolean = false;
   private listEl: HTMLOListElement;
   private emptyEl: HTMLElement;
@@ -255,6 +264,13 @@ export class NavigationPanel {
 
   // ---- Drag-and-drop state ----
   private liEntries: Map<HTMLLIElement, HeadingEntry> = new Map();
+  /** Everything the last list build rendered, as one string, plus the
+   *  entry index behind each rendered row (render order). `update()`
+   *  skips the DOM rebuild when the key is unchanged — typing in a card
+   *  body changes no row, and the rebuild cost ~22ms per pause on a
+   *  9,600-heading file. */
+  private lastRenderKey: string | null = null;
+  private renderedEntryIdx: number[] = [];
   private dragStartX = 0;
   private dragStartY = 0;
   private dragStartLi: HTMLLIElement | null = null;
@@ -330,6 +346,83 @@ export class NavigationPanel {
     return this.localMaxLevel;
   }
 
+  // ---- Search tab ----
+  /** True while the search bar is open. The outline itself stays — the
+   *  query filters/highlights its rows in place. */
+  private searchMode = false;
+  private searchRenderTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Whether the rows now in the DOM are search results (set by render). */
+  private renderedSearchResults = false;
+  /** Whether the user's last click landed in this pane. Escape closes an
+   *  open search then, wherever typing focus went afterwards (clicking a
+   *  result hands focus to the editor). */
+  private lastPointerInPane = false;
+  private readonly boundTrackPointer = (e: PointerEvent): void => {
+    this.lastPointerInPane = e.target instanceof Node && this.root.contains(e.target);
+  };
+  /** The claim on Escape ends the moment the user does anything outside
+   *  the pane: types in the document (or presses any shortcut there), or
+   *  focus moves into something else — a dialog, the find bar, a palette. */
+  private readonly boundReleaseOnKey = (e: KeyboardEvent): void => {
+    if (!this.lastPointerInPane || e.key === 'Escape') return;
+    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+    if (e.target instanceof Node && this.root.contains(e.target)) return;
+    this.lastPointerInPane = false;
+  };
+  private readonly boundReleaseOnFocus = (e: FocusEvent): void => {
+    if (!this.lastPointerInPane) return;
+    const to = e.target;
+    if (!(to instanceof Node) || this.root.contains(to)) return;
+    // Clicking a result puts typing focus in this pane's editor: that is
+    // part of the click, not the user moving on.
+    if (this.view && this.view.dom.contains(to)) return;
+    this.lastPointerInPane = false;
+  };
+  private readonly boundSearchEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !this.searchMode || !this.lastPointerInPane) return;
+    if (e.defaultPrevented || e.isComposing) return;
+    // Anything with its own claim on Escape goes first: a dialog, this
+    // pane's context menu, a drag in flight, another text field (the find
+    // bar). The search box handles its own Escape.
+    if (isAnyOverlayOpen() || openContextMenuEl || dragController.isActive()) return;
+    // Not every dialog registers with the overlay stack (Clean, Bulk
+    // convert, the benchmark…), but every one of them is a `pmd-*-overlay`
+    // element: stand down while any is showing. This listener is on the
+    // capture phase and would otherwise run before theirs.
+    if (anyModalOverlayShowing()) return;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      !this.root.contains(active) &&
+      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')
+    ) {
+      return;
+    }
+    if (active === this.searchInput) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.setSearchMode(false);
+    this.view?.focus();
+  };
+  private searchQuery = '';
+  private searchInput: HTMLInputElement;
+  private searchBtn: HTMLButtonElement;
+  private searchBar: HTMLElement;
+  private searchLevelSelect: HTMLSelectElement;
+  private searchHideBox: HTMLInputElement;
+  private searchContentBox: HTMLInputElement;
+  private searchStatusEl: HTMLElement;
+  private closeBtn: HTMLButtonElement;
+  private closeLabel = '';
+  /** Rendered match rows in order (skeleton rows excluded) — the
+   *  arrow-key stops. */
+  private searchHitRows: HTMLLIElement[] = [];
+  /** Keyboard-highlighted match, indexing `searchHitRows`. */
+  private searchActiveIndex = 0;
+  /** Last search computation, reused while the doc, query and options are
+   *  unchanged (content search walks the whole doc). */
+  private searchCache: { key: string; doc: PMNode; result: SearchResult } | null = null;
+
   constructor(
     parent: HTMLElement,
     opts?: {
@@ -365,6 +458,20 @@ export class NavigationPanel {
     }
     header.appendChild(levelGroup);
 
+    const actions = document.createElement('div');
+    actions.className = 'pmd-nav-header-actions';
+    header.appendChild(actions);
+
+    this.searchBtn = document.createElement('button');
+    this.searchBtn.type = 'button';
+    this.searchBtn.className = 'pmd-nav-close pmd-nav-search-btn';
+    setIcon(this.searchBtn, 'search');
+    this.searchBtn.title = 'Search headings';
+    this.searchBtn.setAttribute('aria-label', 'Search headings');
+    this.searchBtn.setAttribute('aria-pressed', 'false');
+    this.searchBtn.addEventListener('click', () => this.setSearchMode(!this.searchMode));
+    actions.appendChild(this.searchBtn);
+
     // Close × in the top-right — mirrors the ribbon's nav-pane
     // toggle but lives where the user is already looking when
     // they want to dismiss the outline.
@@ -374,14 +481,92 @@ export class NavigationPanel {
     setIcon(closeBtn, 'close');
     // In multi-pane mode the × closes just this document's outline
     // section (via `onClose`); in single-doc it hides the whole pane.
-    const closeLabel = this.onClose ? "Hide this document's outline" : 'Hide navigation pane';
-    closeBtn.title = closeLabel;
-    closeBtn.setAttribute('aria-label', closeLabel);
+    // While the Search tab is open the × closes the search instead.
+    this.closeLabel = this.onClose ? "Hide this document's outline" : 'Hide navigation pane';
+    this.closeBtn = closeBtn;
+    closeBtn.title = this.closeLabel;
+    closeBtn.setAttribute('aria-label', this.closeLabel);
     closeBtn.addEventListener('click', () => {
-      if (this.onClose) this.onClose();
+      if (this.searchMode) this.setSearchMode(false);
+      else if (this.onClose) this.onClose();
       else settings.set('navPaneVisible', false);
     });
-    header.appendChild(closeBtn);
+    actions.appendChild(closeBtn);
+
+    // Search bar (Word's "Search document" box), shown under the level
+    // buttons while the magnifier is on. Inside the header so it stays
+    // pinned with it in the multi-pane rail.
+    this.searchBar = document.createElement('div');
+    this.searchBar.className = 'pmd-nav-search-bar';
+    this.searchInput = document.createElement('input');
+    this.searchInput.type = 'search';
+    this.searchInput.className = 'pmd-nav-search-input';
+    this.searchInput.placeholder = 'Search headings';
+    this.searchInput.setAttribute('aria-label', 'Search headings');
+    this.searchInput.spellcheck = false;
+    this.searchInput.addEventListener('input', () => {
+      this.searchQuery = this.searchInput.value;
+      this.searchActiveIndex = 0;
+      // Each render rebuilds the whole list (and a one-letter query on a
+      // long file matches thousands of rows): wait for a pause in typing.
+      if (this.searchRenderTimer !== null) clearTimeout(this.searchRenderTimer);
+      this.searchRenderTimer = setTimeout(() => {
+        this.searchRenderTimer = null;
+        this.renderForSearch();
+      }, SEARCH_INPUT_DEBOUNCE_MS);
+    });
+    this.searchInput.addEventListener('keydown', (e) => this.onSearchKeyDown(e));
+    this.searchBar.appendChild(this.searchInput);
+
+    const optionsRow = document.createElement('div');
+    optionsRow.className = 'pmd-nav-search-options';
+    this.searchLevelSelect = document.createElement('select');
+    this.searchLevelSelect.className = 'pmd-nav-search-level';
+    this.searchLevelSelect.title = 'Which heading level to search';
+    this.searchLevelSelect.setAttribute('aria-label', 'Heading level to search');
+    for (const [value, text] of [
+      [1, 'Pocket'],
+      [2, 'Hat'],
+      [3, 'Block'],
+      [4, 'Tag'],
+      [0, 'All'],
+    ] as const) {
+      const o = document.createElement('option');
+      o.value = String(value);
+      o.textContent = text;
+      this.searchLevelSelect.appendChild(o);
+    }
+    this.searchLevelSelect.addEventListener('change', () =>
+      settings.set('navSearchLevel', Number(this.searchLevelSelect.value)),
+    );
+    optionsRow.appendChild(this.searchLevelSelect);
+    const makeBox = (text: string, title: string, onChange: (on: boolean) => void) => {
+      const label = document.createElement('label');
+      label.className = 'pmd-nav-search-option';
+      label.title = title;
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.addEventListener('change', () => onChange(box.checked));
+      label.append(box, text);
+      optionsRow.appendChild(label);
+      return box;
+    };
+    this.searchHideBox = makeBox(
+      'Hide non-matches',
+      'Hide outline entries that are neither a match nor above one',
+      (on) => settings.set('navSearchHideNonMatches', on),
+    );
+    this.searchContentBox = makeBox(
+      'Search content',
+      'Also match headings whose text underneath contains the search',
+      (on) => settings.set('navSearchContent', on),
+    );
+    this.searchBar.appendChild(optionsRow);
+    this.searchStatusEl = document.createElement('div');
+    this.searchStatusEl.className = 'pmd-nav-search-status';
+    this.searchBar.appendChild(this.searchStatusEl);
+    header.appendChild(this.searchBar);
+    this.syncSearchControls();
 
     this.root.appendChild(header);
     this.updateLevelButtonsActive();
@@ -407,6 +592,7 @@ export class NavigationPanel {
     this.emptyEl.textContent = 'No headings.';
     this.root.appendChild(this.emptyEl);
 
+
     this.installResizeHandle();
 
     // Re-render only when a setting the outline depends on changes —
@@ -420,16 +606,27 @@ export class NavigationPanel {
     // Card numbering bakes into the rows, so any display-affecting
     // numbering setting re-renders too — same signature the editor's
     // NUMBERING_REFRESH subscribers diff.
+    let lastNavLongHeadings = settings.get('navLongHeadings');
     let lastNumberingSig = numberingDisplaySig();
+    let lastSearchSig = searchOptionsSig();
     this.unsubscribeSettings = settings.subscribe((s) => {
       // `navWidth` deliberately NOT applied here — per-window (see the
       // module-init comment above applyNavWidthCss).
       const numberingSig = numberingDisplaySig();
+      const searchSig = searchOptionsSig();
+      if (searchSig !== lastSearchSig) {
+        lastSearchSig = searchSig;
+        this.syncSearchControls();
+        if (this.searchMode) this.renderForSearch();
+      }
       if (
         this.currentDoc &&
-        (s.showCitePreview !== lastShowCitePreview || numberingSig !== lastNumberingSig)
+        (s.showCitePreview !== lastShowCitePreview ||
+          s.navLongHeadings !== lastNavLongHeadings ||
+          numberingSig !== lastNumberingSig)
       ) {
         lastShowCitePreview = s.showCitePreview;
+        lastNavLongHeadings = s.navLongHeadings;
         lastNumberingSig = numberingSig;
         this.render(this.currentDoc);
       }
@@ -460,6 +657,7 @@ export class NavigationPanel {
     // anyway.
     this.applyMaxLevelToCollapseState();
     this.render(this.currentDoc);
+    this.installScrollFollow(view);
 
     // Register as a drop-target surface and subscribe to drag events
     // so we render indicators regardless of which surface initiated
@@ -473,6 +671,10 @@ export class NavigationPanel {
       if (event === 'begin') {
         const session = dragController.getSession();
         if (session) this.renderDropIndicators(session.items[0]!.level);
+      } else if (event === 'refresh') {
+        // A doc change landed mid-drag: slots carry doc positions, so
+        // rebuild them from the (remapped) rows.
+        this.restoreDragChrome();
       } else if (event === 'end') {
         this.removeDropIndicators();
       } else if (event === 'move') {
@@ -506,7 +708,11 @@ export class NavigationPanel {
    */
   destroy(): void {
     this.destroyed = true;
+    this.removeSearchEscapeListeners();
+    if (this.searchRenderTimer !== null) clearTimeout(this.searchRenderTimer);
     this.cancelLongPress();
+    this.detachScrollFollow?.();
+    this.detachScrollFollow = null;
     this.unsubscribeSettings?.();
     this.unsubscribeSettings = null;
     this.unsubscribeDrag?.();
@@ -569,7 +775,10 @@ export class NavigationPanel {
   }
 
   private dragSurfaceImpl: DragSurface = {
-    hitTest: (clientX, clientY) => this.hitTestDropIndicators(clientX, clientY),
+    hitTest: (clientX, clientY) =>
+      dragController.getSession()?.absorbOnly || this.searchResultsShown()
+        ? null
+        : this.hitTestDropIndicators(clientX, clientY),
     highlight: (el) => this.highlightDropIndicator(el),
   };
 
@@ -658,7 +867,8 @@ export class NavigationPanel {
   update(doc: PMNode): void {
     if (this.destroyed) return; // a late debounced call must not re-pin the doc
     this.currentDoc = doc;
-    this.render(doc);
+    this.renderList(doc, true);
+    if (dragController.isActive()) this.restoreDragChrome();
   }
 
   /** Map the cached heading positions forward through a doc change so they stay
@@ -745,18 +955,25 @@ export class NavigationPanel {
    * `lastSeenIds`, so an intervening render (a flushed debounce, a
    * settings repaint) makes the new headings look already-seen and
    * this becomes a silent no-op.
+   *
+   * `render: false` folds without painting, for a caller that already
+   * has a debounced `update()` queued (see `foldSyncedHeadings`).
+   * `only` limits the fold to those ids (null = every new heading).
    */
-  applyMaxLevelToNewHeadings(): void {
+  applyMaxLevelToNewHeadings(
+    opts: { render?: boolean; only?: ReadonlySet<string> | null } = {},
+  ): void {
     const view = this.view;
     if (!view) return;
     const doc = view.state.doc;
     this.currentDoc = doc;
     const maxLevel = this.maxLevel;
-    const entries = collectHeadings(doc);
+    const entries = collectHeadings(doc, { skipCite: true }); // cite unused here
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]!;
       if (entry.id == null) continue;
       if (this.lastSeenIds.has(entry.id)) continue; // not new
+      if (opts.only && !opts.only.has(entry.id)) continue;
       const next = entries[i + 1];
       const hasChildren = next != null && next.level > entry.level;
       if (!hasChildren) continue;
@@ -764,7 +981,29 @@ export class NavigationPanel {
         this.collapsed.add(entry.id);
       }
     }
+    if (opts.render === false) {
+      // Mark them seen now, as the skipped render would have, so a second
+      // call before the queued render doesn't treat them as new again.
+      for (const entry of entries) if (entry.id != null) this.lastSeenIds.add(entry.id);
+      return;
+    }
     this.render(doc);
+  }
+
+  /** Fold the headings a sync-origin transaction (a partner's edit, a
+   *  joined session's fill) brought in to this pane's depth. Called from
+   *  dispatchTransaction, which also queues the debounced `update()` — so
+   *  this only folds, never paints: rendering here too rebuilt the whole
+   *  outline synchronously for every received batch, then again in the
+   *  debounced update. A transaction that can't have added a heading (a
+   *  partner's typing) skips even the heading walk.
+   *
+   *  Only the headings `tr` itself carried fold: the user's own paste
+   *  since the last render is unseen too (renders wait for a pause in
+   *  the edits), so a partner's batch can land in between. */
+  foldSyncedHeadings(tr: Transaction): void {
+    if (!trMayAddHeadings(tr)) return;
+    this.applyMaxLevelToNewHeadings({ render: false, only: trHeadingIds(tr) });
   }
 
   /** Positions (in `doc`) of the live zones the divergence plugin has flagged.
@@ -785,6 +1024,52 @@ export class NavigationPanel {
   }
 
   private render(doc: PMNode): void {
+    this.renderList(doc);
+    // The rebuild clears the list — drop slots and the dragged rows' grey
+    // included. A rebuild mid-drag is routine in a shared document (every
+    // partner edit), and it left the drag hit-testing detached slots, so
+    // headers could not be dropped anywhere. Put the drag chrome back.
+    if (dragController.isActive()) this.restoreDragChrome();
+  }
+
+  /** Re-render this panel's drop slots and re-grey the rows being dragged
+   *  (no-op for a read-only panel, which is never a drop surface). */
+  private restoreDragChrome(): void {
+    const session = dragController.getSession();
+    if (!session || this.readOnly || !this.unregisterSurface) return;
+    this.renderDropIndicators(session.items[0]!.level);
+    this.markDraggingRows();
+  }
+
+  /** Grey every row the active drag carries: its headings by id, a live
+   *  view's window rows, and every row of a dragged live zone. */
+  private markDraggingRows(): void {
+    const session = dragController.getSession();
+    if (!session || session.view !== this.view) return;
+    const ids = new Set(
+      session.items.map((it) => it.id).filter((id): id is string => id != null),
+    );
+    const doc = session.view.state.doc;
+    const unitStarts = new Set(
+      session.items
+        .filter((it) => {
+          const n = doc.nodeAt(it.from);
+          return !!n && (isTransclusionNode(n) || isSelfRef(n));
+        })
+        .map((it) => it.from),
+    );
+    for (const [li, entry] of this.liEntries) {
+      if (
+        (entry.id != null && ids.has(entry.id)) ||
+        (entry.windowed === true && unitStarts.has(entry.pos)) ||
+        (entry.zonePos != null && unitStarts.has(entry.zonePos))
+      ) {
+        li.classList.add('pmd-nav-item-dragging');
+      }
+    }
+  }
+
+  private renderList(doc: PMNode, skipIfUnchanged = false): void {
     const entries = collectOutlineWithWindows(doc);
 
     // Refresh the `lastSeenIds` set so `applyMaxLevelToNewHeadings`
@@ -814,10 +1099,66 @@ export class NavigationPanel {
     // display toggle. O(top-level children) — cheap next to the DOM
     // rebuild below.
     const numberLabels = settings.get('showCardNumbering') ? computeNumbering(doc).cards : null;
+    // Per-entry card number label. Windowed (live-view projection) rows
+    // carry the mirrored card's REAL position precomputed at projection
+    // time — computeNumbering keys a live view's cards by those positions
+    // (host-contextual, the same numbers the editor renders in the
+    // window), so projected rows number like everything else. Only the
+    // wrapper's FIRST heading row carries a label, matching the editor,
+    // which decorates the tag line. A heading at `pos` is its wrapper's
+    // first child exactly when a wrapper starts at `pos - 1`, so look that
+    // key up directly: `doc.resolve` scans the top-level children
+    // linearly, ~85ms for every tag of a 9,600-section file.
+    const labels: (NumberLabel | undefined)[] = entries.map((entry) => {
+      if (!numberLabels || (entry.type !== 'tag' && entry.type !== 'analytic')) return undefined;
+      const cardPos = entry.windowed ? (entry.windowCardPos ?? null) : entry.pos - 1;
+      return cardPos != null ? numberLabels.get(cardPos) : undefined;
+    });
 
-    // Clear and re-build. For doc sizes we care about (max ~600 headings
-    // in the example corpus) this is fine; if profiling shows it's hot,
-    // diff against the previous render.
+    // Search: matches (and their ancestors, `keep`) are revealed even under
+    // a collapsed parent or past the level filter; "Hide non-matches"
+    // shows ONLY those rows.
+    const search = this.currentSearch(doc, entries);
+    const hideNonMatches = search != null && settings.get('navSearchHideNonMatches');
+
+    // Everything the rows below read, minus positions (an edit shifts
+    // every later heading's pos without changing any row). Zones are
+    // keyed by ordinal for the same reason.
+    const showCite = settings.get('showCitePreview');
+    const parts: string[] = [
+      `${[...this.collapsed].join(',')}|${this.selectedWindowPos}|${showCite}|${hideNonMatches}|${this.searchActiveIndex}`,
+    ];
+    let zoneOrd = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i]!;
+      if (e.zonePos != null && entries[i - 1]?.zonePos !== e.zonePos) zoneOrd++;
+      parts.push(
+        `${e.type}\u0001${e.level}\u0001${e.id}\u0001${e.text}\u0001${e.cite}\u0001${e.zonePos == null ? '' : zoneOrd}` +
+          `\u0001${e.windowed ? 1 : 0}\u0001${labels[i] ? `${labels[i]!.kind}:${labels[i]!.text}` : ''}\u0001${hitEntryIndices.has(i) ? 1 : 0}` +
+          `\u0001${e.zonePos != null && divergedZones.has(e.zonePos) ? 1 : 0}` +
+          `\u0001${search?.matchAt.get(i) ?? ''}\u0001${search?.keep.has(i) ? 1 : 0}`,
+      );
+    }
+    const key = parts.join('\u0002');
+    if (skipIfUnchanged && key === this.lastRenderKey) {
+      // Same rows: refresh the rendered entries in place (pos, zonePos,
+      // windowCardPos shift with edits; the row listeners hold these
+      // same objects) instead of rebuilding.
+      const rows = [...this.liEntries];
+      for (let r = 0; r < rows.length; r++) {
+        const [li, old] = rows[r]!;
+        Object.assign(old, entries[this.renderedEntryIdx[r]!]);
+        // Usually already current (remapPositions runs per edit); an
+        // attribute write invalidates style even when the value is equal.
+        const p = String(old.pos);
+        if (li.dataset['pos'] !== p) li.dataset['pos'] = p;
+      }
+      return;
+    }
+    this.lastRenderKey = key;
+    this.renderedEntryIdx = [];
+
+    // Clear and re-build.
     this.listEl.innerHTML = '';
     this.liEntries.clear();
     this.collapsibleIds.clear();
@@ -831,17 +1172,31 @@ export class NavigationPanel {
     this.emptyEl.style.display = 'none';
     this.listEl.style.display = '';
 
+    this.renderedSearchResults = search != null;
+    this.searchHitRows = [];
+    this.searchStatusEl.textContent = !search
+      ? ''
+      : search.matchAt.size === 0
+        ? 'No matches'
+        : `${search.matchAt.size} ${search.matchAt.size === 1 ? 'match' : 'matches'}`;
+    if (search && this.searchActiveIndex >= search.matchAt.size) this.searchActiveIndex = 0;
+
     // Skip-tracking: when we encounter a collapsed heading, we hide
     // every following entry whose level is deeper than it, until we
     // hit one at the same or shallower level.
     let skipBelowLevel: number | null = null;
+    // Middle truncation needs the label split into a shrinking head and
+    // a fixed tail (see fillNavLabel). Not on mobile, whose outline
+    // clamps to three lines instead.
+    const splitTail = settings.get('navLongHeadings') === 'middle' && !isMobileShellActive();
 
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]!;
 
+      let shownByOutline = true;
       if (skipBelowLevel != null) {
-        if (entry.level > skipBelowLevel) continue;
-        skipBelowLevel = null;
+        if (entry.level > skipBelowLevel) shownByOutline = false;
+        else skipBelowLevel = null;
       }
 
       const next = entries[i + 1];
@@ -849,6 +1204,11 @@ export class NavigationPanel {
       const hasChildren = !entry.windowed && next != null && next.level > entry.level;
       const collapsed = entry.id != null && this.collapsed.has(entry.id);
       if (hasChildren && entry.id != null) this.collapsibleIds.add(entry.id);
+      if (shownByOutline && hasChildren && collapsed) skipBelowLevel = entry.level;
+
+      const kept = search != null && search.keep.has(i);
+      if (hideNonMatches ? !kept : !(shownByOutline || kept)) continue;
+      const matchAt = search?.matchAt.get(i);
 
       const li = document.createElement('li');
       li.className = `pmd-nav-item pmd-nav-level-${entry.level} pmd-nav-type-${entry.type}`;
@@ -902,28 +1262,13 @@ export class NavigationPanel {
       li.appendChild(chevron);
 
       // Card number glyph — the editor's computed label for this row's
-      // wrapping card/analytic_unit. Only the wrapper's FIRST heading
-      // row carries it (parentOffset 0), matching the editor, which
-      // decorates the tag line — an in-card analytic under a numbered
-      // tag stays bare. Windowed (live-view projection) rows carry the
-      // mirrored card's REAL position precomputed at projection time —
-      // computeNumbering keys a live view's cards by those positions
-      // (host-contextual, the same numbers the editor renders in the
-      // window), so projected rows number like everything else.
-      if (numberLabels && (entry.type === 'tag' || entry.type === 'analytic')) {
-        let cardPos: number | null = null;
-        if (entry.windowed) {
-          cardPos = entry.windowCardPos ?? null;
-        } else {
-          const $pos = doc.resolve(entry.pos);
-          if ($pos.parentOffset === 0) cardPos = $pos.before();
-        }
-        const numLabel = cardPos != null ? numberLabels.get(cardPos) : undefined;
-        if (numLabel) {
-          const glyph = createNumberGlyph(numLabel);
-          glyph.classList.add('pmd-nav-card-number');
-          li.appendChild(glyph);
-        }
+      // wrapping card/analytic_unit (an in-card analytic under a
+      // numbered tag stays bare; see `labels` above).
+      const numLabel = labels[i];
+      if (numLabel) {
+        const glyph = createNumberGlyph(numLabel);
+        glyph.classList.add('pmd-nav-card-number');
+        li.appendChild(glyph);
       }
 
       const label = document.createElement('span');
@@ -933,7 +1278,26 @@ export class NavigationPanel {
       // that holds an empty row at full height, yet still collapses to
       // zero width — yielding a squashed row. Normalize to truly empty
       // so the CSS fallback applies.
-      label.textContent = entry.text.trim() === '' ? '' : entry.text;
+      const labelText = entry.text.trim() === '' ? '' : entry.text;
+      let labelRange: { from: number; to: number } | null = null;
+      if (matchAt != null) {
+        li.classList.add('pmd-nav-search-hit');
+        this.searchHitRows.push(li);
+        const text = entry.text;
+        const qLen = normalizeForSearch(this.searchQuery.trim()).length;
+        const range = matchAt >= 0 ? searchMatchRange(text, matchAt, qLen) : null;
+        if (range) {
+          labelRange = range;
+        } else if (matchAt < 0) {
+          // Matched in the text under the heading, not its own text.
+          li.classList.add('pmd-nav-search-content-hit');
+          const dot = document.createElement('span');
+          dot.className = 'pmd-nav-search-content-dot';
+          dot.title = 'Match in the text under this heading';
+          li.appendChild(dot);
+        }
+      }
+      fillNavLabel(label, labelText, labelRange, splitTail && NAV_LONG_HEADING_TYPES.has(entry.type));
       li.appendChild(label);
 
       if (entry.cite && settings.get('showCitePreview')) {
@@ -967,12 +1331,10 @@ export class NavigationPanel {
       }
 
       this.liEntries.set(li, entry);
+      this.renderedEntryIdx.push(i);
       this.listEl.appendChild(li);
-
-      if (hasChildren && collapsed) {
-        skipBelowLevel = entry.level;
-      }
     }
+    this.syncSearchActiveRow(false);
   }
 
   /** Run the same skip/stack logic the render loop uses, but
@@ -1051,6 +1413,228 @@ export class NavigationPanel {
       this.collapsed.add(entry.id);
     }
     if (this.currentDoc) this.render(this.currentDoc);
+  }
+
+  // ---------------------------------------------- Search tab ----
+
+  /** True while the outline is showing SEARCH RESULTS: the bar is open
+   *  with something typed. Result rows are for finding and collecting, not
+   *  for editing the outline: a click jumps, Cmd/Shift-click selects (among
+   *  the rows shown), the arrows fold, and a drag can only end on the
+   *  dropzone or the Send pill. Rearranging, Cut and Delete wait for the
+   *  search to be cleared — the rows are not neighbours in the document,
+   *  so "between these two" is not a place, and a range across them would
+   *  take headings the user cannot see. */
+  private searchResultsShown(): boolean {
+    return this.searchMode && normalizeForSearch(this.searchQuery.trim()) !== '';
+  }
+
+  /** Re-render for a search change (typing, opening, closing, options) and
+   *  put the selection and the caret highlight back on rows that exist. */
+  private renderForSearch(): void {
+    if (!this.currentDoc) return;
+    // Results → full outline (search closed or cleared): everything the
+    // search hid comes back above the row the user was on, so the same
+    // scroll offset would show somewhere else entirely. Keep that row
+    // where it sits on screen.
+    const anchor = this.renderedSearchResults ? this.captureScrollAnchor() : null;
+    this.render(this.currentDoc);
+    if (anchor && !this.renderedSearchResults) this.restoreScrollAnchor(anchor);
+    this.pruneSelectionToShownRows();
+    // A deliberate multi-selection of results stands; otherwise the single
+    // highlight follows the caret, as after any other re-render.
+    if (this.selectedIds.size <= 1) this.resyncCaretHighlight();
+  }
+
+  /** The element that scrolls the outline: the list itself in the
+   *  single-window layout, the section body in the three-pane rail. */
+  private navScroller(): HTMLElement {
+    const list = this.listEl;
+    return list.scrollHeight > list.clientHeight
+      ? list
+      : (list.closest<HTMLElement>('.pmd-multi-nav-body') ?? list);
+  }
+
+  /** The row to hold in place across a re-render, and where it is on
+   *  screen: the selected row, else the keyboard-active match, else the
+   *  first row in view. */
+  private captureScrollAnchor(): { id: string | null; pos: number; top: number } | null {
+    const view = this.navScroller().getBoundingClientRect();
+    const rows = [...this.liEntries.keys()];
+    const inView = (li: HTMLLIElement): boolean => {
+      const r = li.getBoundingClientRect();
+      return r.bottom > view.top && r.top < view.bottom;
+    };
+    const li =
+      rows.find((r) => r.classList.contains('pmd-nav-item-selected') && inView(r)) ??
+      rows.find((r) => r.classList.contains('pmd-nav-search-active') && inView(r)) ??
+      rows.find((r) => r.classList.contains('pmd-nav-item-selected')) ??
+      rows.find(inView);
+    const entry = li && this.liEntries.get(li);
+    if (!li || !entry) return null;
+    return { id: entry.id, pos: entry.pos, top: li.getBoundingClientRect().top };
+  }
+
+  /** Scroll so the anchor row is back at its captured screen position. If
+   *  the row is no longer rendered (a match the level filter hides once the
+   *  search is closed), the nearest rendered row above it stands in. */
+  private restoreScrollAnchor(anchor: { id: string | null; pos: number; top: number }): void {
+    let target: HTMLLIElement | null = null;
+    let nearest: { li: HTMLLIElement; pos: number } | null = null;
+    for (const [li, entry] of this.liEntries) {
+      if (anchor.id != null && entry.id === anchor.id) {
+        target = li;
+        break;
+      }
+      if (entry.pos <= anchor.pos && (!nearest || entry.pos >= nearest.pos)) nearest = { li, pos: entry.pos };
+    }
+    const li = target ?? nearest?.li;
+    if (!li) return;
+    const scroller = this.navScroller();
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const next = scroller.scrollTop + (li.getBoundingClientRect().top - anchor.top);
+    scroller.scrollTop = Math.max(0, Math.min(next, max));
+  }
+
+  /** Drop selected ids whose rows are not shown — a selection must never
+   *  carry a heading the search has hidden into a drag or a Copy. */
+  private pruneSelectionToShownRows(): void {
+    if (!this.searchResultsShown() || this.selectedIds.size === 0) return;
+    const shown = new Set<string>();
+    for (const entry of this.liEntries.values()) if (entry.id != null) shown.add(entry.id);
+    let changed = false;
+    for (const id of [...this.selectedIds]) {
+      if (!shown.has(id)) {
+        this.selectedIds.delete(id);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (this.selectedIds.size === 0) {
+      this.selectionAnchorId = null;
+      this.selectionLevel = null;
+    } else if (this.selectionAnchorId && !this.selectedIds.has(this.selectionAnchorId)) {
+      this.selectionAnchorId = this.selectedIds.values().next().value ?? null;
+    }
+    this.applySelectionClasses();
+  }
+
+  /** Open (true) or close (false) the search bar. Opening focuses and
+   *  selects the field so typing replaces the last query; the query
+   *  survives closing, like Word's pane, but only applies while open. */
+  setSearchMode(on: boolean): void {
+    if (on === this.searchMode) {
+      if (on) this.focusSearchInput();
+      return;
+    }
+    this.searchMode = on;
+    // Pane-wide Escape, only while the search is open. Capture phase: the
+    // editor's own Escape handling must not see a press that closed this.
+    if (on) {
+      this.lastPointerInPane = true; // opened from this pane's button
+      document.addEventListener('pointerdown', this.boundTrackPointer, true);
+      document.addEventListener('keydown', this.boundSearchEscape, true);
+      document.addEventListener('keydown', this.boundReleaseOnKey, true);
+      document.addEventListener('focusin', this.boundReleaseOnFocus, true);
+    } else {
+      this.removeSearchEscapeListeners();
+    }
+    this.root.classList.toggle('pmd-nav-searching', on);
+    this.searchBtn.classList.toggle('pmd-nav-search-btn-active', on);
+    this.searchBtn.setAttribute('aria-pressed', String(on));
+    const label = on ? 'Close search' : this.closeLabel;
+    this.closeBtn.title = label;
+    this.closeBtn.setAttribute('aria-label', label);
+    this.searchActiveIndex = 0;
+    this.flushSearchRender();
+    this.renderForSearch();
+    if (on) this.focusSearchInput();
+    // Closing from the × or the magnifier: typing goes back to the editor.
+    else if (this.root.contains(document.activeElement)) this.view?.focus();
+  }
+
+  private removeSearchEscapeListeners(): void {
+    document.removeEventListener('pointerdown', this.boundTrackPointer, true);
+    document.removeEventListener('keydown', this.boundSearchEscape, true);
+    document.removeEventListener('keydown', this.boundReleaseOnKey, true);
+    document.removeEventListener('focusin', this.boundReleaseOnFocus, true);
+  }
+
+  /** Apply a pending (debounced) query now. */
+  private flushSearchRender(): void {
+    if (this.searchRenderTimer === null) return;
+    clearTimeout(this.searchRenderTimer);
+    this.searchRenderTimer = null;
+  }
+
+  private focusSearchInput(): void {
+    this.searchInput.focus();
+    this.searchInput.select();
+  }
+
+  /** Mirror the persisted search options into the bar's controls. */
+  private syncSearchControls(): void {
+    this.searchLevelSelect.value = String(settings.get('navSearchLevel'));
+    this.searchHideBox.checked = settings.get('navSearchHideNonMatches');
+    this.searchContentBox.checked = settings.get('navSearchContent');
+  }
+
+  private onSearchKeyDown(e: KeyboardEvent): void {
+    if (e.isComposing) return;
+    // Arrows / Enter act on the results for what is typed NOW.
+    if (this.searchRenderTimer !== null && e.key !== 'Escape') {
+      this.flushSearchRender();
+      this.renderForSearch();
+    }
+    const hits = this.searchHitRows;
+    if (e.key === 'Escape') {
+      // Escape closes the search outright (the query is kept for the next
+      // open, selected, so typing replaces it).
+      e.preventDefault();
+      e.stopPropagation();
+      this.setSearchMode(false);
+      this.view?.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (hits.length === 0) return;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      this.searchActiveIndex = (this.searchActiveIndex + step + hits.length) % hits.length;
+      this.syncSearchActiveRow(true);
+      // Preview: scroll the editor to the highlighted heading but keep
+      // typing focus in the field (Word's pane does the same).
+      const entry = this.liEntries.get(hits[this.searchActiveIndex]!);
+      if (entry) this.jumpTo(entry, { focus: false });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const li = hits[this.searchActiveIndex] ?? hits[0];
+      const entry = li && this.liEntries.get(li);
+      if (entry) this.jumpTo(entry);
+    }
+  }
+
+  /** Light the keyboard-active match row (skeleton rows are skipped). */
+  private syncSearchActiveRow(scroll: boolean): void {
+    this.searchHitRows.forEach((li, i) => {
+      const active = i === this.searchActiveIndex;
+      li.classList.toggle('pmd-nav-search-active', active);
+      if (active && scroll) li.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  /** The active search over `entries`, or null when the bar is closed or
+   *  the query is empty. Cached per doc + query + options. */
+  private currentSearch(doc: PMNode, entries: HeadingEntry[]): SearchResult | null {
+    const query = normalizeForSearch(this.searchQuery.trim());
+    if (!this.searchMode || !query) return null;
+    const level = settings.get('navSearchLevel');
+    const content = settings.get('navSearchContent');
+    const key = `${level}|${content}|${query}`;
+    if (this.searchCache && this.searchCache.doc === doc && this.searchCache.key === key) {
+      return this.searchCache.result;
+    }
+    const result = computeSearch(doc, entries, query, level, content);
+    this.searchCache = { key, doc, result };
+    return result;
   }
 
   // ---------------------------------------------- Drag-and-drop ----
@@ -1259,6 +1843,20 @@ export class NavigationPanel {
       if (entry.pos > pos) continue;
       if (best === null || entry.pos > best.pos) best = entry;
     }
+    // Search results: the nearest row above the caret is no longer
+    // necessarily a heading the caret is INSIDE (its real heading may be
+    // hidden). Light a row only when it truly contains the caret.
+    if (best !== null && this.searchResultsShown() && this.view) {
+      const range = computeHeadingRange(this.view.state.doc, best);
+      if (!range || pos < range.from || pos > range.to) {
+        // Leave a deliberate multi-selection of results alone.
+        if (opts?.preserveMultiSelect === true && this.selectedIds.size > 1) {
+          if (hadWindow) this.applySelectionClasses();
+          return;
+        }
+        best = null;
+      }
+    }
     if (best === null) {
       this.clearSelection();
       if (hadWindow) this.applySelectionClasses();
@@ -1291,6 +1889,64 @@ export class NavigationPanel {
     }
   }
 
+  /**
+   * `navFollowScroll`: on editor scroll, light the section at the top of
+   * the viewport, as if the caret were there. A caret move re-lights the
+   * caret's own section through the usual `setCaretHeading` path.
+   * Skipped mid-drag and while a Shift/Ctrl multi-select stands, so
+   * scrolling never throws away a deliberate selection.
+   */
+  private installScrollFollow(view: EditorView): void {
+    this.detachScrollFollow?.();
+    this.detachScrollFollow = null;
+    // Scroll doesn't bubble, so catch it in the capture phase. Resolving
+    // the scroller up front would break in multi-pane, which mounts the
+    // editor after `attach` and moves it between slots.
+    let scroller: Element | null = null;
+    let frame = 0;
+    const sync = (): void => {
+      frame = 0;
+      if (this.view !== view || !settings.get('navFollowScroll')) return;
+      if (dragController.isActive() || this.selectedIds.size > 1) return;
+      const dom = view.dom.getBoundingClientRect();
+      const box = scroller?.getBoundingClientRect();
+      const top = Math.max(box?.top ?? 0, dom.top);
+      const bottom = Math.min(box?.bottom ?? window.innerHeight, dom.bottom);
+      // The caret wins while it's on screen: the scroll may be the editor
+      // keeping the caret in view (typing, arrowing past the bottom), and
+      // the section at the top of the window isn't the one being edited.
+      const { state } = view;
+      const caret = view.coordsAtPos(state.selection.head);
+      if (caret.bottom > top && caret.top < bottom) {
+        this.setCaretHeading(state.selection.from, selfRefSelectionPos(state));
+      } else {
+        // A few px down so a heading `scrollToHeadingId` aligned to the
+        // top edge counts as on screen.
+        const hit = view.posAtCoords({ left: dom.left + dom.width / 2, top: top + 8 });
+        if (!hit) return;
+        this.setCaretHeading(hit.pos);
+      }
+      // Pane scrolling stays `navFollowCursor`'s call: `setCaretHeading`
+      // already brings the lit row into view when that is on, and a user
+      // who turned it off asked the pane to hold still.
+    };
+    const onScroll = (e: Event): void => {
+      const t = e.target;
+      if (t instanceof Element) {
+        if (!t.contains(view.dom)) return;
+        scroller = t;
+      } else {
+        scroller = null; // document / viewport scroll
+      }
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.detachScrollFollow = () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }
+
   private handleShiftClick(entry: HeadingEntry): void {
     if (entry.id == null) return;
     if (!this.currentDoc) {
@@ -1301,7 +1957,12 @@ export class NavigationPanel {
       this.selectSingle(entry);
       return;
     }
-    const all = collectHeadings(this.currentDoc);
+    // Search results: the range runs over the rows SHOWN. The document
+    // order would sweep in every heading the search hid between the two
+    // clicks, and a drag or Copy would then carry blocks the user can't see.
+    const all = this.searchResultsShown()
+      ? [...this.liEntries.values()]
+      : collectHeadings(this.currentDoc);
     const aIdx = all.findIndex((e) => e.id === this.selectionAnchorId);
     const bIdx = all.findIndex((e) => e.id === entry.id);
     if (aIdx < 0 || bIdx < 0) {
@@ -1477,7 +2138,13 @@ export class NavigationPanel {
       // Read the modifier off the pointerup event so the user's final
       // intent at release time is what matters (Ctrl/Option held →
       // copy; otherwise → move).
+      const absorbOnly = dragController.getSession()?.absorbOnly === true;
       committed = dragController.commit({ copy: isCopyModifier(e) });
+      // Released over a document or an outline while showing search
+      // results: say why nothing moved.
+      if (!committed && absorbOnly) {
+        showToast('Clear the search to rearrange headings. Search results can go to the dropzone or Send.');
+      }
     } else if (this.dragStartEntry) {
       // No drag occurred. Finalize the click action:
       // - Plain click on a multi-selected entry (deferred): single-select
@@ -1573,7 +2240,7 @@ export class NavigationPanel {
         ),
       };
       this.createPickupPill([item]);
-      dragController.begin({ view: this.view, items: [item] });
+      dragController.begin({ view: this.view, items: [item], absorbOnly: this.searchResultsShown() });
       // Grey every window row of this live view so the whole projection reads as
       // the drag source.
       for (const [li, entry] of this.liEntries) {
@@ -1605,7 +2272,9 @@ export class NavigationPanel {
     }
 
     const items: DragItem[] = [];
-    for (const e of entriesToDrag) {
+    for (const entry of entriesToDrag) {
+      const e = this.liveEntry(entry); // the row may predate the last edits
+      if (!e) continue;
       // Dragging a transcluded heading moves the WHOLE zone as one unit (with a
       // visual indicator); other nav ops act on the single heading.
       const range =
@@ -1627,7 +2296,7 @@ export class NavigationPanel {
     // rendered by their respective subscriptions reacting to the
     // controller's 'begin' event.
     this.createPickupPill(items);
-    dragController.begin({ view: this.view, items });
+    dragController.begin({ view: this.view, items, absorbOnly: this.searchResultsShown() });
 
     // Mark all dragged source <li>s. If the drag is a whole live zone, grey the
     // ENTIRE transcluded run (every entry with the zone's pos), not just the
@@ -1717,6 +2386,10 @@ export class NavigationPanel {
   private renderDropIndicators(draggedLevel: number): void {
     this.removeDropIndicators();
     if (!this.view) return;
+    // No slots for a drag that may only be absorbed, and none in a panel
+    // showing search results (for ANY drag, including one from another
+    // pane): its rows are not neighbours in the document.
+    if (dragController.getSession()?.absorbOnly || this.searchResultsShown()) return;
     const doc = this.view.state.doc;
 
     // An empty outline hides `listEl` in favor of the "No headings."
@@ -2136,7 +2809,21 @@ export class NavigationPanel {
     // menu acts on ALL selected rows; on any other row → just that one.
     const n = this.contextTargets(entry).length;
     const what = n > 1 ? `${n} headings` : 'heading';
-    const items: ContextMenuItem[] = [
+    // Search results: only what leaves the document as it is.
+    const items: ContextMenuItem[] = this.searchResultsShown()
+      ? [
+          {
+            kind: 'item',
+            label: `Select ${what} and contents`,
+            action: () => this.selectHeadingAndContents(entry),
+          },
+          {
+            kind: 'item',
+            label: `Copy ${what} and contents`,
+            action: () => { void this.copyHeadingAndContents(entry); },
+          },
+        ]
+      : [
       {
         kind: 'item',
         label: `Select ${what} and contents`,
@@ -2157,6 +2844,18 @@ export class NavigationPanel {
         label: `Delete ${what} and contents`,
         action: () => this.deleteHeadingAndContents(entry),
       },
+      // Only meaningful for a multi-selection: sorts the selected sections
+      // into the slots they occupy (see `alphabetizeSelection`).
+      ...(n > 1
+        ? ([
+            { kind: 'separator' },
+            {
+              kind: 'item',
+              label: `Alphabetize ${what}`,
+              action: () => void this.alphabetizeSelection(),
+            },
+          ] as ContextMenuItem[])
+        : []),
       // Creators — deliberately NOT multi-select aware: a live view or
       // linked copy mirrors ONE section, so these always act on the
       // clicked row alone, whatever the selection is.
@@ -2234,7 +2933,25 @@ export class NavigationPanel {
     entry: HeadingEntry,
   ): { from: number; to: number; useNodeSelection: boolean } | null {
     if (!this.view) return null;
-    return computeHeadingRange(this.view.state.doc, entry);
+    const live = this.liveEntry(entry);
+    return live ? computeHeadingRange(this.view.state.doc, live) : null;
+  }
+
+  /** `entry` as it stands in the live doc, or null once its heading is
+   *  gone. A rendered row's entry is only remapped (`remapPositions`)
+   *  until the debounced rebuild, so after a heading is deleted or moved
+   *  (a partner's edit) its row's `pos` points at whatever followed —
+   *  and Delete / Cut / drag would act on that section instead. Trust
+   *  `pos` only while the heading there still carries the row's id;
+   *  otherwise find the id again. Zone rows always re-read, since
+   *  `zonePos` is never remapped. Window rows (no id) pass through. */
+  private liveEntry(entry: HeadingEntry): HeadingEntry | null {
+    if (!this.view || entry.id == null || entry.windowed) return entry;
+    const doc = this.view.state.doc;
+    if (entry.zonePos == null && entry.pos <= doc.content.size) {
+      if (doc.nodeAt(entry.pos)?.attrs['id'] === entry.id) return entry;
+    }
+    return collectHeadings(doc, { skipCite: true }).find((h) => h.id === entry.id) ?? null;
   }
 
   /** The entries a context-menu action should act on: the whole
@@ -2363,6 +3080,29 @@ export class NavigationPanel {
   /** Delete the heading subtree(s) — all targets in ONE transaction
    *  (one undo step), applied back-to-front so earlier positions never
    *  need remapping. Undo via Cmd+Z. */
+  /**
+   * Alphabetize the multi-selected headings: their sections are sorted by
+   * heading text and written back into the slots the selection occupies
+   * (alphabetize-headings.ts) — unselected headings never move, and a
+   * discontinuous selection stays discontinuous. Needs two or more real
+   * (non-windowed) selected headings; the selection survives, now in its
+   * new order. Returns whether anything changed.
+   */
+  alphabetizeSelection(): boolean {
+    if (!this.view || this.selectedIds.size < 2) return false;
+    const doc = this.view.state.doc;
+    const slots: SectionSlot[] = [];
+    for (const e of collectHeadings(doc)) {
+      if (e.id == null || e.windowed || !this.selectedIds.has(e.id)) continue;
+      const range = computeHeadingRange(doc, e);
+      if (range) slots.push({ from: range.from, to: range.to, text: e.text });
+    }
+    const tr = this.view.state.tr;
+    if (!alphabetizeSlots(tr, slots)) return false;
+    this.view.dispatch(tr.scrollIntoView());
+    return true;
+  }
+
   private deleteHeadingAndContents(entry: HeadingEntry): void {
     if (!this.view) return;
     const ranges = this.headingRanges(this.contextTargets(entry));
@@ -2450,8 +3190,9 @@ export class NavigationPanel {
    * `data-id` attr (per their toDOM); scrolling targets that element,
    * falling back to `domAtPos` when it isn't in the rendered DOM.
    */
-  private jumpTo(entry: HeadingEntry): void {
+  private jumpTo(entry: HeadingEntry, opts?: { focus?: boolean }): void {
     if (!this.view) return;
+    const focus = opts?.focus !== false;
 
     // A windowed (projected) row is backed by the `self_ref` atom at entry.pos —
     // there's no real heading node inside. Select the atom and scroll to its OWN
@@ -2462,7 +3203,7 @@ export class NavigationPanel {
         this.view.dispatch(
           this.view.state.tr.setSelection(NodeSelection.create(this.view.state.doc, entry.pos)),
         );
-        this.view.focus();
+        if (focus) this.view.focus();
       } catch {
         /* stale position — still try to scroll */
       }
@@ -2481,7 +3222,7 @@ export class NavigationPanel {
         TextSelection.create(this.view.state.doc, entry.pos + 1),
       );
       this.view.dispatch(tr);
-      this.view.focus();
+      if (focus) this.view.focus();
     } catch {
       // Fall through to scroll-only behavior if the position is stale.
     }
@@ -2500,6 +3241,194 @@ export class NavigationPanel {
 }
 
 // ---------------------------------------------- Context menu plumbing
+
+/** A nav search: entry index → offset of the match in the heading's own
+ *  text (-1 when it matched only in the text under it), plus `keep` —
+ *  every match and all its ancestors (the clickable skeleton). */
+interface SearchResult {
+  matchAt: Map<number, number>;
+  keep: Set<number>;
+}
+
+/** Is any modal overlay on screen? Every dialog's backdrop carries a class
+ *  ending in `-overlay` (`pmd-settings-overlay`, `pmd-route-overlay`,
+ *  `pmd-bulk-overlay`, …), whether or not it uses the overlay stack. */
+/** How many non-blank characters of a heading stay visible at the end
+ *  of a row that cuts out the middle. */
+export const NAV_LABEL_TAIL_CHARS = 7;
+
+/** The rows the `navLongHeadings` setting applies to: the section
+ *  headings. Tags and analytics always cut off at the end. */
+const NAV_LONG_HEADING_TYPES: ReadonlySet<string> = new Set(['pocket', 'hat', 'block']);
+
+/** Where the tail of a middle-truncated label starts: the shortest
+ *  suffix of `text` holding `NAV_LABEL_TAIL_CHARS` non-blank characters
+ *  (spaces inside it and after it ride along but do not count). 0 when
+ *  the heading has no more than that, so there is nothing to cut. */
+export function navLabelTailStart(text: string): number {
+  let seen = 0;
+  let i = text.length;
+  while (i > 0) {
+    // Step back one character, a surrogate pair as one.
+    const low = text.charCodeAt(i - 1);
+    const pair = i > 1 && low >= 0xdc00 && low <= 0xdfff;
+    const from = pair ? i - 2 : i - 1;
+    if (/\S/.test(text.slice(from, i)) && ++seen === NAV_LABEL_TAIL_CHARS) return from;
+    i = from;
+  }
+  return 0;
+}
+
+/** Fill a nav row's label with `text`, wrapping `match` (a find hit) in
+ *  a `<mark>`.
+ *
+ *  With `splitTail`, a heading longer than the tail is laid out as two
+ *  spans: a head that shrinks and ends in an ellipsis, and a tail of the
+ *  last `NAV_LABEL_TAIL_CHARS` non-blank characters that never shrinks. CSS
+ *  (`html.pmd-nav-long-middle`) does the truncation, so a heading that
+ *  fits shows whole and nothing is measured here. The label's
+ *  `textContent` is the heading either way. */
+export function fillNavLabel(
+  label: HTMLElement,
+  text: string,
+  match: { from: number; to: number } | null,
+  splitTail: boolean,
+): void {
+  const piece = (from: number, to: number): (string | HTMLElement)[] => {
+    if (to <= from) return [];
+    if (!match || match.to <= from || match.from >= to) return [text.slice(from, to)];
+    const a = Math.max(from, match.from);
+    const b = Math.min(to, match.to);
+    const mark = document.createElement('mark');
+    mark.className = 'pmd-nav-search-match';
+    mark.textContent = text.slice(a, b);
+    const out: (string | HTMLElement)[] = [];
+    if (a > from) out.push(text.slice(from, a));
+    out.push(mark);
+    if (b < to) out.push(text.slice(b, to));
+    return out;
+  };
+  const cut = splitTail ? navLabelTailStart(text) : 0;
+  if (cut <= 0) {
+    label.replaceChildren(...piece(0, text.length));
+    return;
+  }
+  const head = document.createElement('span');
+  head.className = 'pmd-nav-label-head';
+  head.append(...piece(0, cut));
+  const tail = document.createElement('span');
+  tail.className = 'pmd-nav-label-tail';
+  tail.append(...piece(cut, text.length));
+  label.replaceChildren(head, tail);
+}
+
+function anyModalOverlayShowing(): boolean {
+  for (const el of document.querySelectorAll<HTMLElement>('[class$="-overlay"], [class*="-overlay "]')) {
+    if (el.hidden) continue;
+    if (getComputedStyle(el).display === 'none') continue;
+    return true;
+  }
+  return false;
+}
+
+/** Pause in typing before the outline re-renders for a search. */
+const SEARCH_INPUT_DEBOUNCE_MS = 90;
+
+function searchOptionsSig(): string {
+  return [
+    settings.get('navSearchLevel'),
+    settings.get('navSearchHideNonMatches'),
+    settings.get('navSearchContent'),
+  ].join('|');
+}
+
+/** Match `query` (already normalized) against the outline. `level` limits
+ *  the searched headings to one outline level (0 = every level). With
+ *  `content`, a non-heading paragraph — or a heading outside the searched
+ *  level — that contains the query credits the nearest searched heading
+ *  above it. */
+function computeSearch(
+  doc: PMNode,
+  entries: HeadingEntry[],
+  query: string,
+  level: number,
+  content: boolean,
+): SearchResult {
+  const searched = (e: HeadingEntry): boolean => level === 0 || e.level === level;
+  const matchAt = new Map<number, number>();
+  entries.forEach((e, i) => {
+    if (!searched(e)) return;
+    const at = normalizeForSearch(e.text).indexOf(query);
+    if (at >= 0) matchAt.set(i, at);
+  });
+
+  if (content) {
+    // Text credits the nearest searched heading ABOVE it that actually
+    // CONTAINS it: a heading's section ends at the next heading of its
+    // level or shallower, searched or not. (Crediting the nearest searched
+    // heading regardless lit the last Block of one Hat for text sitting
+    // under the NEXT Hat.)
+    const real = entries.map((e, i) => ({ e, i })).filter(({ e }) => !e.windowed);
+    let next = 0;
+    let owner: { i: number; level: number } | null = null;
+    doc.descendants((node, pos) => {
+      if (!node.isTextblock) return true;
+      let ownText = false;
+      while (next < real.length && real[next]!.e.pos <= pos) {
+        const { e, i } = real[next]!;
+        if (owner && e.level <= owner.level) owner = null;
+        if (searched(e)) {
+          owner = { i, level: e.level };
+          // A searched heading's own text was matched above.
+          if (e.pos === pos) ownText = true;
+        }
+        next++;
+      }
+      // (A heading OUTSIDE the searched level — a tag under a searched
+      // block — is content of the heading that contains it.)
+      if (ownText || !owner) return false;
+      if (!matchAt.has(owner.i) && normalizeForSearch(node.textContent).includes(query)) {
+        matchAt.set(owner.i, -1);
+      }
+      return false;
+    });
+  }
+
+  const keep = new Set<number>();
+  const stack: number[] = [];
+  entries.forEach((e, i) => {
+    while (stack.length > 0 && entries[stack[stack.length - 1]!]!.level >= e.level) stack.pop();
+    if (matchAt.has(i)) {
+      keep.add(i);
+      for (const a of stack) keep.add(a);
+    }
+    stack.push(i);
+  });
+  return { matchAt, keep };
+}
+
+/** Search key: case-insensitive, and with the SAME typography folding
+ *  as the find bar (`normalizeForMatch`): curly and straight quotes
+ *  match each other, every kind of dash matches a hyphen, and `...`
+ *  matches `…`. Offsets into the result are NOT offsets into `text`
+ *  (the ellipsis collapse and the rare case fold change length) — use
+ *  `searchMatchRange` to mark a match in the original. */
+function normalizeForSearch(text: string): string {
+  return normalizeForMatch(text.toLowerCase()).text;
+}
+
+/** Where a match at `at` (an offset into `normalizeForSearch(text)`),
+ *  `length` normalized characters long, sits in `text` itself. Null
+ *  when lower-casing changed the text's length, so offsets cannot be
+ *  carried back (the row is still a hit; it just is not marked). */
+export function searchMatchRange(text: string, at: number, length: number): { from: number; to: number } | null {
+  const lower = text.toLowerCase();
+  if (lower.length !== text.length) return null;
+  const { map } = normalizeForMatch(lower);
+  const from = map[at];
+  const to = map[at + length];
+  return from === undefined || to === undefined ? null : { from, to };
+}
 
 interface ContextMenuItemBase {
   kind: 'item';

@@ -7,7 +7,7 @@
 // carry back to the real text) with an edge-punctuation-trim retry —
 // and NO fallback: a cite whose tokens genuinely aren't present stays
 // unmarked body text, loudly (the apply path toasts via the meta).
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

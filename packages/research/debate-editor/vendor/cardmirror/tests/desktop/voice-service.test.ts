@@ -5,7 +5,7 @@
  * commands, transcribe on release), long-speech rejection, and the
  * sleep / wake phrases.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { VoiceService, PAD_MS } from '../../apps/desktop/src/voice/service';
 import { SAMPLE_RATE, VAD_WINDOW, type VadHandle, type VoiceEngine, type SpeechSegment } from '../../apps/desktop/src/voice/engine';
 import type { VoiceEvent } from '../../apps/desktop/src/voice/types';
