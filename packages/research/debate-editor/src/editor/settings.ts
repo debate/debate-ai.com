@@ -2087,7 +2087,7 @@ const DEFAULTS: Settings = {
   maxTextWidthPx: 0,
   maxTextWidthAlign: 'center',
   displayColors: { ...DEFAULT_DISPLAY_COLORS },
-  bodyFont: 'Times New Roman',
+  bodyFont: 'Georgia',
   uiFont: '',
   ribbonTooltipMode: 'both',
   showDropzonePill: false,

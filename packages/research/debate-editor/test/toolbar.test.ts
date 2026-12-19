@@ -130,6 +130,8 @@ describe("toolbar strip", () => {
       expect(fontEls[i - 1]!.compareDocumentPosition(fontEls[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     expect(rows[0]!.querySelector("#font-family-select")?.textContent).toContain("Georgia");
+    expect(rows[0]!.querySelector<HTMLSelectElement>("#font-family-select")?.value).toBe("Georgia");
+    expect(rows[0]!.querySelector<HTMLInputElement>("#font-size-input")?.value).toBe("11");
     expect(rows[0]!.querySelector("#shading-btn")).toBeNull();
     expect(rows[0]!.querySelector("#font-size-up-btn")).toBeNull();
     expect(rows[1]!.getAttribute("aria-label")).toBe("Paragraph");
@@ -230,6 +232,14 @@ describe("labeled Lucide command buttons", () => {
       (el) => el.textContent,
     );
     expect(homeLabels.slice(0, 5)).toEqual(["Paperless", "Standard", "Paste", "Formatting", "Advanced"]);
+    const searchGroup = host.querySelector("[data-ribbon-panel='home'] .ribbon-group-search")!;
+    expect(searchGroup.querySelector(".ribbon-group-label")?.textContent).toBe("");
+    expect([...searchGroup.querySelectorAll(".ribbon-search-caption")].map((el) => el.textContent)).toEqual([
+      "Show Quality",
+      "File Search",
+    ]);
+    expect(searchGroup.querySelector("#show-quality-btn")?.textContent).not.toContain("Show Quality");
+    expect(searchGroup.querySelector("#find-btn")?.classList.contains("ribbon-file-search-btn")).toBe(true);
     expect(host.querySelector("#tubs-btn")).not.toBeNull();
     expect(host.querySelector("#warrants-btn")).not.toBeNull();
     expect(host.querySelector("#page-header-btn")).not.toBeNull();
@@ -324,6 +334,8 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-btn-label\s*\{/);
     expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*3\.6rem/);
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{[^}]*width:\s*1\.75rem/);
+    expect(css).toMatch(/\.ribbon-file-search-btn\[[^{]*\{[^}]*border:\s*0/);
+    expect(css).not.toMatch(/\.ribbon-file-search \.ribbon-cmd-btn\[[^{]*\{[^}]*min-width:\s*7\.25rem/);
     expect(css).toMatch(/\.ribbon-split-stack\s*\{[^}]*flex-direction:\s*column/);
     expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
     expect(css).toMatch(/\.ribbon-flyout\s*\{/);

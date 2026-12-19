@@ -1049,30 +1049,53 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   min-height: 0.625rem;
 }
 
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-group-controls {
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+#ribbon.dec-ribbon .ribbon-search-caption {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #333;
+  text-align: left;
+  white-space: nowrap;
+}
+
 #ribbon.dec-ribbon .ribbon-quality-stack,
 #ribbon.dec-ribbon .ribbon-file-search {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.2rem;
-  min-width: 7.25rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-stack {
+  min-width: 6.4rem;
 }
 
 #ribbon.dec-ribbon .ribbon-quality-select[data-slot="button"][data-slot="button"] {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.35rem;
   width: 100%;
-  min-height: 1.55rem;
-  height: 1.55rem;
-  padding: 0 0.4rem;
+  min-height: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
   border: 1px solid #c5c5c5;
   border-radius: 2px;
   background: #fff;
   box-shadow: none;
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-value {
+  flex: 1 1 auto;
 }
 
 #ribbon.dec-ribbon .ribbon-quality-select .pmd-icon {
@@ -1100,16 +1123,37 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   gap: 0.2rem;
 }
 
-#ribbon.dec-ribbon .ribbon-quality-stars .pmd-icon {
+#ribbon.dec-ribbon .ribbon-quality-stars .ribbon-verbatim-icon {
   width: 0.85rem;
   height: 0.85rem;
-  color: #d4a017;
 }
 
-#ribbon.dec-ribbon .ribbon-file-search .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
-  min-width: 7.25rem;
-  border: 1px solid #c5c5c5;
-  background: #fff;
+#ribbon.dec-ribbon .ribbon-file-search {
+  align-items: center;
+  min-width: 3.6rem;
+}
+
+#ribbon.dec-ribbon .ribbon-file-search .ribbon-file-search-btn[data-slot="button"][data-slot="button"] {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#ribbon.dec-ribbon .ribbon-file-search .ribbon-file-search-btn .ribbon-verbatim-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-file-search .ribbon-btn-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 
 #ribbon.dec-ribbon #cite-btn.formatting-panel-cite .ribbon-btn-label {

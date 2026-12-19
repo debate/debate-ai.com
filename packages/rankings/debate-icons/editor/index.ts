@@ -16,6 +16,7 @@ export { default as IconDebateFsimilar } from "./icon-debate-fsimilar.png";
 export { default as IconDebateFsmallall } from "./icon-debate-fsmallall.png";
 export { default as IconDebateFsmallallmore } from "./icon-debate-fsmallallmore.png";
 export { default as IconDebateFtoggle } from "./icon-debate-ftoggle.png";
+export { default as IconDebateFilesearch } from "./icon-debate-filesearch.png";
 export { default as IconDebateReturns } from "./icon-debate-returns.png";
 export { default as IconDebateS1ar } from "./icon-debate-s1ar.png";
 export { default as IconDebateS1nc } from "./icon-debate-s1nc.png";
