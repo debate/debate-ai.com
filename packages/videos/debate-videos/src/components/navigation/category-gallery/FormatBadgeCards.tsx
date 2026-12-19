@@ -4,8 +4,9 @@
  * open the lecture library's category bar and sit at the top of every
  * division page (`/videos/college`, `/videos/policy`, `/videos/pf`,
  * `/videos/ld`), the open one drawn selected. The Hall of Fame trophy card
- * sits in the same bordered card frame before College Policy. Styles hidden
- * in results preferences are omitted from the row.
+ * sits in the same bordered card frame before College Policy and opens
+ * Greatest of All Time 300 (`{@link GOAT_CATEGORY_PLAYLIST_HREF}`). Styles
+ * hidden in results preferences are omitted from the row.
  */
 
 "use client";
@@ -17,9 +18,19 @@ import { DIVISION_CONFIG, type Division } from "@debate-ai/rankings/src/leaderbo
 import { cn } from "../../../ui/lib/utils";
 import type { DebateStyle } from "../../../types/videos";
 import { useVideoResultsPreferences } from "../../../hooks/useVideoResultsPreferences";
+import { GREATEST_OF_ALL_TIME_ID } from "../../../data/premade-playlists";
+import { videoPlaylistLibraryPath } from "../../../state/videoPlaylists";
 import { VIDEO_GOAT_LINK } from "../sidebar-nav/sidebar-video-links";
 import { GoatTrophyButton } from "./GoatTrophyButton";
 import { NewVideoCountBadge } from "./NewVideoCountBadge";
+
+/**
+ * Where the Hall of Fame / GOAT trophy card in the video categories opens:
+ * My Playlists on Greatest of All Time 300, not the `/videos/goat` collection.
+ * Built from the playlist helpers so the query stays in step with other
+ * playlist links.
+ */
+export const GOAT_CATEGORY_PLAYLIST_HREF = videoPlaylistLibraryPath(GREATEST_OF_ALL_TIME_ID);
 
 /** One of the main round collections shown as a card at the top of the bar. */
 export interface MainFormatBadge {
@@ -87,12 +98,12 @@ export function FormatBadgeCards({ counts, newCounts, activeId }: FormatBadgeCar
   );
 }
 
-/** Hall of Fame card: same frame as the format badges; opens `/videos/goat`. */
+/** Hall of Fame card: same frame as the format badges; opens Greatest of All Time 300. */
 function GoatTrophyBadgeCard({ count, newCount }: { count?: number; newCount?: number }) {
   return (
     <li className="list-none">
       <Link
-        href={VIDEO_GOAT_LINK.href}
+        href={GOAT_CATEGORY_PLAYLIST_HREF}
         scroll={false}
         prefetch={false}
         aria-label={VIDEO_GOAT_LINK.title}

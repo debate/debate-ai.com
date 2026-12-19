@@ -29,7 +29,7 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, className, "aria-label": ariaLabel }, children as never),
 }));
 
-const { FormatBadgeCards, FORMAT_BADGE_CARD_CLASS } = await import(
+const { FormatBadgeCards, FORMAT_BADGE_CARD_CLASS, GOAT_CATEGORY_PLAYLIST_HREF } = await import(
   "../src/components/navigation/category-gallery/FormatBadgeCards"
 );
 const { VIDEO_GOAT_LINK } = await import(
@@ -37,15 +37,20 @@ const { VIDEO_GOAT_LINK } = await import(
 );
 
 describe("Hall of Fame trophy before College Policy badge", () => {
-  it("links the Hall of Fame card to /videos/goat before College Policy", () => {
+  it("links the Hall of Fame card to Greatest of All Time 300 before College Policy", () => {
     const html = renderToStaticMarkup(createElement(FormatBadgeCards, {}));
-    const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
+    const goat = html.indexOf(`href="${GOAT_CATEGORY_PLAYLIST_HREF}"`);
     const college = html.indexOf('href="/videos/college"');
+    expect(GOAT_CATEGORY_PLAYLIST_HREF).toBe(
+      "/videos/favorites?playlist=greatest-of-all-time-300",
+    );
+    // The collection route stays; only this category card opens the playlist.
     expect(VIDEO_GOAT_LINK.href).toBe("/videos/goat");
     expect(VIDEO_GOAT_LINK.title).toBe("Hall of Fame");
     expect(goat).toBeGreaterThan(-1);
     expect(college).toBeGreaterThan(-1);
     expect(goat).toBeLessThan(college);
+    expect(html).not.toContain('href="/videos/goat"');
     expect(html).toContain(`aria-label="${VIDEO_GOAT_LINK.title}"`);
     expect(html).toContain('alt="Greatest of All-Time trophy"');
     expect(html).toContain("goat-trophy-fx");
@@ -65,7 +70,7 @@ describe("Hall of Fame trophy before College Policy badge", () => {
     expect(html).not.toContain("rounded-full focus:outline-none");
     // Badge trophy keeps h-24; inline-block makes those dimensions stick.
     expect(html).toContain("inline-block h-24 w-24");
-    const goat = html.indexOf(`href="${VIDEO_GOAT_LINK.href}"`);
+    const goat = html.indexOf(`href="${GOAT_CATEGORY_PLAYLIST_HREF}"`);
     const goatLabel = html.indexOf(">Hall of Fame<");
     const college = html.indexOf('href="/videos/college"');
     expect(goatLabel).toBeGreaterThan(goat);
