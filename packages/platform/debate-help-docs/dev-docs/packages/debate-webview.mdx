@@ -255,6 +255,10 @@ Known gaps:
   through. `debate-round`'s `roundWorkspaceActions`
   (`utils/round-workspace-actions.ts`) shows that slot only while a flow is
   open and the ebb Flow tab isn't active.
+- `/debate` also passes `personalFilesPanel` as My Personal Documents with
+  `openInPlace`. A click opens the file in `personalFileView`
+  (`ReasonEditorScreen` `embedded`) and leaves the round URL, so FIAT keeps
+  its sidebar. Tests: `test/components/round/viewer-debate-flow-page.test.tsx`.
 - A bundle link names every collection, kind and table in the query string;
   Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
   more collections would want a server-side tool key instead.

@@ -36,6 +36,7 @@ import {
 } from "../../lib/reason-docs/file-manager-data"
 import type { ReasonDocument } from "../types"
 import type { TopicStarterItem } from "../topic-starters/TopicStarterTree"
+import { DeleteFileDialog, type DeleteFileTarget } from "./DeleteFileDialog"
 
 export interface FileManagerHandlers {
   onOpenDocument: (id: number) => void
@@ -89,6 +90,11 @@ export default function FileManagerView({ documents, topics, onDone, ...handlers
   handlersRef.current = handlers
   const onDoneRef = useRef(onDone)
   onDoneRef.current = onDone
+  const documentsRef = useRef(documents)
+  documentsRef.current = documents
+  const [pendingDelete, setPendingDelete] = useState<DeleteFileTarget[] | null>(null)
+  const setPendingDeleteRef = useRef(setPendingDelete)
+  setPendingDeleteRef.current = setPendingDelete
 
   const init = useCallback((api: IApi) => {
     const refOf = (path: string): FileManagerRef | undefined => refsRef.current.get(path)
@@ -152,7 +158,14 @@ export default function FileManagerView({ documents, topics, onDone, ...handlers
     api.intercept("delete-files", ({ ids }: { ids: string[] }) => {
       const owned = ids.map(refOf).filter((ref): ref is FileManagerRef => ref?.kind === "document")
       if (owned.length < ids.length) toast.error(READ_ONLY)
-      owned.forEach((ref) => handlersRef.current.onDelete(ref.id))
+      if (owned.length > 0) {
+        setPendingDeleteRef.current(
+          owned.map((ref) => {
+            const row = documentsRef.current.find((doc) => doc.id === ref.id)
+            return { id: ref.id, title: row?.title ?? "", isFolder: ref.isFolder }
+          }),
+        )
+      }
       return false
     })
 
@@ -194,6 +207,14 @@ export default function FileManagerView({ documents, topics, onDone, ...handlers
       <Theme>
         <Filemanager data={data} mode="table" init={init} />
       </Theme>
+      <DeleteFileDialog
+        targets={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          pendingDelete?.forEach((target) => handlers.onDelete(target.id))
+          setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

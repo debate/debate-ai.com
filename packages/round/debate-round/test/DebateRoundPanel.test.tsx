@@ -12,6 +12,7 @@
  * featured-round doc fetch are mocked.
  */
 
+import { createElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const cap = vi.hoisted(() => ({ props: {} as Record<string, any>, renders: {} as Record<string, number> }))
@@ -416,6 +417,20 @@ describe("DebateFlowPage — flow view", () => {
     await run(() => P().FlowMainContent.onUpdateLeftSpeech("left"))
     await run(() => P().FlowMainContent.onUpdateRightSpeech("right"))
     expect(useFlowStore.getState().flows[0].speechDocs).toEqual({ "1AC": "left", "1NC": "right" })
+  })
+
+  it("shows a personal file in the main column and returns to the flow when a tab is picked", async () => {
+    seed([makeFlow(1, { roundId: 9 })], [makeRound(9, { flowIds: [1] })])
+    const onPersonalFileClose = vi.fn()
+    await renderPage({
+      personalFileView: createElement("div", { "data-testid": "opened-personal-file" }, "Case.docx"),
+      onPersonalFileClose,
+    })
+    expect(document.querySelector('[data-testid="fiat-personal-file"]')?.textContent).toContain("Case.docx")
+    expect(P().FlowMainContent).toBeUndefined()
+
+    await run(() => P().FlowPageSidebar.onSelectFlow(0))
+    expect(onPersonalFileClose).toHaveBeenCalled()
   })
 
   it("switches to the pinned ebb tab, hands it a queued tool action, and clears it once handled", async () => {

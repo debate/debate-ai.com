@@ -1,9 +1,11 @@
 /** @vitest-environment jsdom */
 import { renderToStaticMarkup } from "react-dom/server"
+import { act } from "react"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { toolDataExportHref } from "../../../src/lib/tools/tool-data-export"
 import { publishToolSyncSnapshot, resetToolSyncSnapshot } from "../../../src/lib/tools/tool-sync-store"
+import { cleanup, mount } from "../../helpers/dom"
 
 const flow = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }))
 
@@ -14,8 +16,17 @@ vi.mock("@debate-ai/round", () => ({
   },
 }))
 vi.mock("@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels", () => ({
-  ReasonDocsSidebarPanels: ({ sections }: { sections?: string[] }) => (
-    <i data-docs-panels={(sections ?? []).join(",")} />
+  ReasonDocsSidebarPanels: ({
+    sections,
+    openInPlace,
+  }: {
+    sections?: string[]
+    openInPlace?: boolean
+  }) => <i data-docs-panels={(sections ?? []).join(",")} data-open-in-place={openInPlace ? "1" : "0"} />,
+}))
+vi.mock("@debate-ai/reason-docs/editor/ReasonEditorScreen", () => ({
+  ReasonEditorScreen: ({ embedded }: { embedded?: boolean }) => (
+    <i data-reason-editor={embedded ? "embedded" : "page"} />
   ),
 }))
 vi.mock("../../../src/lib/hooks/useSession", () => ({
@@ -27,7 +38,10 @@ vi.mock("../../../src/components/round/DebatePageLoading", () => ({
 
 import { ViewerDebateFlowPage } from "../../../src/components/round/ViewerDebateFlowPage"
 
-afterEach(() => resetToolSyncSnapshot())
+afterEach(() => {
+  cleanup()
+  resetToolSyncSnapshot()
+})
 
 const signIn = () => publishToolSyncSnapshot({ enabled: true, reconciled: true, results: [], resync: () => {} })
 
@@ -50,9 +64,23 @@ describe("ViewerDebateFlowPage", () => {
     renderToStaticMarkup(<ViewerDebateFlowPage />)
     expect(flow.props?.viewerEmail).toBe("ada@example.com")
     expect(flow.props?.viewerName).toBe("Ada")
-    const panel = flow.props?.personalFilesPanel as { props: { sections: string[] } }
+    const panel = flow.props?.personalFilesPanel as { props: { sections: string[]; openInPlace?: boolean } }
     expect(renderToStaticMarkup(panel as never)).toContain('data-docs-panels="files"')
+    expect(renderToStaticMarkup(panel as never)).toContain('data-open-in-place="1"')
+    expect(flow.props?.personalFileView).toBeUndefined()
+    expect(typeof flow.props?.onPersonalFileClose).toBe("function")
     expect(renderToStaticMarkup(flow.props?.loadingFallback as never)).toContain("data-debate-loading")
+  })
+
+  it("opens a personal file in the round's main column instead of leaving FIAT", () => {
+    mount(<ViewerDebateFlowPage />)
+    const panel = flow.props?.personalFilesPanel as { props: { onOpenedInPlace?: () => void } }
+    act(() => panel.props.onOpenedInPlace?.())
+    const view = renderToStaticMarkup(flow.props?.personalFileView as never)
+    expect(view).toContain("Back to round")
+    expect(view).toContain('data-reason-editor="embedded"')
+    act(() => (flow.props?.onPersonalFileClose as () => void)())
+    expect(flow.props?.personalFileView).toBeUndefined()
   })
 
   it("puts the round workspace's account Download in the start screen header while signed in", () => {

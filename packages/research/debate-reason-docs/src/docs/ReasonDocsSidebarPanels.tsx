@@ -26,6 +26,11 @@
  * the selection travels in the URL and not only in provider state, and
  * `lib/reason-docs/doc-path.ts` for how the file's own name becomes that URL.
  *
+ * The live round sidebar (`/debate`) passes `openInPlace`: the same click
+ * opens the file in the provider, but the address stays on the round so FIAT
+ * keeps its own sidebar. Routing off `/debate` would swap that column for the
+ * shared site sidebar.
+ *
  * Files also arrive here: the Upload button and a drop onto the tree import
  * `.docx` (and `.cmir`, and plain text) as Debate Editor native files, so a card
  * document dropped in the sidebar is one click from opening in Debate Editor with
@@ -407,9 +412,23 @@ export interface ReasonDocsSidebarPanelsProps {
    * nothing by the nav tree under it.
    */
   fill?: boolean
+  /**
+   * Open the file without leaving this page. The live round (`/debate`) sets
+   * this so a click stays in FIAT: the provider still opens the file, and
+   * `onOpenedInPlace` tells the host to show it in the round's main column.
+   */
+  openInPlace?: boolean
+  /** Fired after an in-place open, including New document and Upload. */
+  onOpenedInPlace?: () => void
 }
 
-export function ReasonDocsSidebarPanels({ className, fill = false, sections }: ReasonDocsSidebarPanelsProps) {
+export function ReasonDocsSidebarPanels({
+  className,
+  fill = false,
+  sections,
+  openInPlace = false,
+  onOpenedInPlace,
+}: ReasonDocsSidebarPanelsProps) {
   const showEvidence = !sections || sections.includes("evidence")
   const showTopics = !sections || sections.includes("topics")
   const showFiles = !sections || sections.includes("files")
@@ -611,8 +630,12 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
   /** A new document has no id until the POST resolves, so its hop carries no
    *  selection — `createDocument` opens the created file itself. */
   const goToBlankEditor = useCallback(() => {
+    if (openInPlace) {
+      onOpenedInPlace?.()
+      return
+    }
     if (!onEditorRoute) router.push(REASON_EDITOR_ROUTE)
-  }, [onEditorRoute, router])
+  }, [openInPlace, onOpenedInPlace, onEditorRoute, router])
 
   /**
    * Carries a selection into the editor's main column, as a URL the editor
@@ -643,6 +666,12 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
       // own URL rewrite into a replaceState/navigation ping-pong that walks
       // files until the main thread freezes.
       if (onEditorRoute) return
+      // Stay on `/debate`: a hop to `/<username>/…` leaves FIAT and mounts
+      // the shared site sidebar around Debate Editor.
+      if (openInPlace) {
+        onOpenedInPlace?.()
+        return
+      }
       // `extraItems` covers a file whose row hasn't reached state yet — a
       // just-uploaded one — so its link is its name rather than its id.
       const href = editorHrefForSelection(
@@ -653,7 +682,7 @@ export function ReasonDocsSidebarPanels({ className, fill = false, sections }: R
       )
       router.push(href)
     },
-    [onEditorRoute, router, documents, topicItems, topicCode, username],
+    [onEditorRoute, openInPlace, onOpenedInPlace, router, documents, topicItems, topicCode, username],
   )
 
   /**

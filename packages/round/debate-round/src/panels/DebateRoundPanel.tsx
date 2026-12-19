@@ -91,6 +91,15 @@ export interface DebateFlowPageProps {
    *  (toggled in its "Sidebar sections" menu). */
   personalFilesPanel?: ReactNode
   /**
+   * A personal file opened from that tree, shown in the main column in place
+   * of the flow. Debate Editor is a page-level singleton, so this replaces
+   * the speech editors rather than sitting beside them. Omitted, the round
+   * stays on the flow.
+   */
+  personalFileView?: ReactNode
+  /** Called when the reader returns to the flow (picks a tab, a speech, ebb). */
+  onPersonalFileClose?: () => void
+  /**
    * Full-viewport UI shown until stored flows/rounds have hydrated (and while
    * a full-debate deep link is still opening). The web app passes its random
    * loading animation; when omitted, a simple spinner is used.
@@ -112,6 +121,8 @@ export function DebateFlowPage({
   viewerEmail,
   viewerName,
   personalFilesPanel,
+  personalFileView,
+  onPersonalFileClose,
   loadingFallback,
 }: DebateFlowPageProps = {}) {
   // ============================================================================
@@ -195,6 +206,7 @@ export function DebateFlowPage({
     if (firstFlowIndex === -1) return
     setFlows(newFlows)
     setSelected(firstFlowIndex)
+    onPersonalFileClose?.()
     setEbbActive(false)
   }
 
@@ -272,7 +284,8 @@ export function DebateFlowPage({
    *
    * @param action - The tool action to run once the ebb tab is mounted.
    */
-const handleEbbToolAction = (action: EbbFlowToolAction) => {
+  const handleEbbToolAction = (action: EbbFlowToolAction) => {
+    onPersonalFileClose?.()
     setEbbActive(true)
     setEbbPendingAction(action)
   }
@@ -334,6 +347,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
    * @param index - Index of the flow to select
    */
   const handleSelectFlow = (index: number) => {
+    onPersonalFileClose?.()
     setEbbActive(false)
     setSelected(index)
   }
@@ -397,6 +411,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
 
     const updatedFlows = [...flows, flow]
     setFlows(updatedFlows)
+    onPersonalFileClose?.()
     setEbbActive(false)
     setSelected(flow.id)
   }
@@ -461,6 +476,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
    * @param speech - Name of the speech whose document should be shown
    */
   const handleOpenSpeechPanel = (speech: string) => {
+    onPersonalFileClose?.()
     if (state.speechPanelOpen && state.selectedSpeech === speech) {
       state.setSpeechPanelOpen(false)
     } else {
@@ -570,6 +586,7 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
 
   /** Make a speech clicked in the sidebar's round group the active one. */
   const handleSelectSpeech = (speechName: string) => {
+    onPersonalFileClose?.()
     const side = splitHandlers.showSpeech(speechName, showBothPanes)
     if (side) setActiveSplitSide(side)
   }
@@ -704,7 +721,11 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
    * — it owns its own document tree, grid, and dialogs, so none of the
    * flow-specific split/speech-panel machinery below applies to it.
    */
-  const mainContentArea = ebbActive ? (
+  const mainContentArea = personalFileView ? (
+    <div className="h-full p-2" data-testid="fiat-personal-file">
+      <div className="h-full w-full rounded-lg border border-border overflow-hidden">{personalFileView}</div>
+    </div>
+  ) : ebbActive ? (
     <div className="h-full p-2">
       <div className="h-full w-full rounded-lg border border-border overflow-hidden">
         <EbbFlowEmbed
@@ -861,7 +882,10 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
                 onOpenHistory={handleOpenHistory}
                 onEditRound={handleEditRound}
                 ebbActive={ebbActive}
-                onSelectEbb={() => setEbbActive(true)}
+                onSelectEbb={() => {
+                  onPersonalFileClose?.()
+                  setEbbActive(true)
+                }}
                 onEbbToolAction={handleEbbToolAction}
                 timerState={timerState}
                 selectedSpeech={selectedSpeech}
@@ -907,7 +931,10 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
                   onOpenHistory={handleOpenHistory}
                   onEditRound={handleEditRound}
                   ebbActive={ebbActive}
-                  onSelectEbb={() => setEbbActive(true)}
+                  onSelectEbb={() => {
+                    onPersonalFileClose?.()
+                    setEbbActive(true)
+                  }}
                   onEbbToolAction={handleEbbToolAction}
                   onCloseMobileMenu={() => state.setMobileMenuOpen(false)}
                   timerState={timerState}
@@ -941,7 +968,10 @@ const handleEbbToolAction = (action: EbbFlowToolAction) => {
         onOpenChange={state.setHistoryDialogOpen}
         onEditRound={handleEditRound}
         onCreateRound={() => handleEditRound()}
-        onFlowOpened={() => setEbbActive(false)}
+        onFlowOpened={() => {
+          onPersonalFileClose?.()
+          setEbbActive(false)
+        }}
       />
 
       <RoundEditorDialog

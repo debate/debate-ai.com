@@ -44,7 +44,7 @@ import FileManagerView, { type FileManagerViewProps } from "../../src/docs/file-
 import { FileManagerDialog } from "../../src/docs/file-manager/FileManagerDialog"
 import type { ReasonDocument } from "../../src/docs/types"
 import type { TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree"
-import { cleanup, flush, installDomShims, mount } from "../helpers/dom"
+import { bodyText, button, cleanup, click, flush, installDomShims, mount } from "../helpers/dom"
 
 beforeAll(installDomShims)
 afterEach(() => {
@@ -154,6 +154,12 @@ describe("FileManagerView", () => {
     expect(toast.error).toHaveBeenCalled()
 
     expect(fire("intercept", "delete-files", { ids: ["/Case", "/Topic Starters/Energy/Solar"] })).toBe(false)
+    expect(h.onDelete).not.toHaveBeenCalled()
+    expect(bodyText()).toContain("Delete “Case”?")
+    click(button("Cancel"))
+    expect(h.onDelete).not.toHaveBeenCalled()
+    fire("intercept", "delete-files", { ids: ["/Case"] })
+    click(button("Delete"))
     expect(h.onDelete).toHaveBeenCalledTimes(1)
     expect(h.onDelete).toHaveBeenCalledWith(1)
   })
