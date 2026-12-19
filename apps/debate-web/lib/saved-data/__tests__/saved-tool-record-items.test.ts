@@ -843,8 +843,28 @@ describe("toolRecordItemHref", () => {
     );
   });
 
+  it("opens a judge profile on the Judges tab with its roster row outlined", () => {
+    const profile = { judgeId: "Jane Smith", roundsJudged: 4 };
+    expect(href("judgeProfiles", profile, "Jane Smith")).toBe("/research?section=judges&judge=Jane%20Smith");
+    // The record's own judge id (trimmed) wins; the row's client id is the fallback.
+    expect(href("judgeProfiles", { ...profile, judgeId: " O'Neil & Co/2 " }, "Jane Smith")).toBe(
+      "/research?section=judges&judge=O'Neil%20%26%20Co%2F2",
+    );
+    expect(href("judgeProfiles", { ...profile, judgeId: undefined }, " Jane Smith ")).toBe(
+      "/research?section=judges&judge=Jane%20Smith",
+    );
+    expect(href("judgeProfiles", "not json", "j-1")).toBe("/research?section=judges&judge=j-1");
+    // No usable judge id anywhere → the tool page.
+    for (const judgeId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("judgeProfiles", { ...profile, judgeId }, ""), String(judgeId)).toBe("/tool");
+    }
+    expect(href("judgeProfiles", { ...profile, judgeId: "x".repeat(200) }, "")).toBe(
+      `/research?section=judges&judge=${"x".repeat(200)}`,
+    );
+  });
+
   it("opens the tool page for every other collection", () => {
-    expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
+    expect(href("judgeRoundRecords", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
     expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
     expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");

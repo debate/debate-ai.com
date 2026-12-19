@@ -61,6 +61,32 @@ filter" note. Once it is approved or rejected the outline moves to its row in
 the main list, without scrolling again. Tests: the "a material waiting for
 review" cases in `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
+## Judge profile deep links
+
+`state/judgeProfileLinks.ts` (browser-free, so the app's server-side saved-data
+list imports it) builds `/research?section=judges&judge=<judgeId>` — the
+Research Workspace's Judge Profiles tab, which mounts only this panel, so no
+hub anchor (`buildJudgeProfileOpenHref`; `parseJudgeProfileLinkId` accepts a
+trimmed id up to `JUDGE_PROFILE_ID_MAX` (200) characters with no control
+characters). Settings → Saved data → **Judge Profiles** → **Manage** uses it
+for every profile (`LINKED_RECORD_COLLECTIONS.judgeProfiles` in
+`apps/debate-web`, from the record's `judgeId`, else the row's client id).
+
+This package doesn't read the URL: `PrepSectionPanels` (`debate-webview`)
+passes `?judge=` to `JudgeProfilesPanel` as `linkedJudgeId`, as the Coaching
+page does `?material=` for `CoachMaterialsPanel`. The panel waits on
+`getToolRecordPullStatus("judgeProfiles")` (`useSyncExternalStore`): the
+judge's roster row is outlined, marked `aria-current` / `data-linked` and
+scrolled into view once — also when it arrives with the account pull (the
+panel already refreshes on the `storage` event the pull fires) — and a judge
+that isn't on this device gets a `role="status"` note, worded by whether the
+account was checked. Tests: `test/JudgeProfilesPanel.deep-link.test.tsx`.
+
+Known gaps: only the roster row is linked — logged judged rounds
+(`judgeRoundRecords`) still open the tab; the Coach Workspace's copy of the
+panel takes no link; profiles aren't shared between accounts, so a teammate
+opening the link sees the "not here" note.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

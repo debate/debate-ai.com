@@ -1,31 +1,35 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3137 merged. This run: open an opponent team profile from Manage on its roster row.
+PRs #3034–#3141 merged. This run: open a judge profile from Manage on its roster row.
 
 ## In Progress
 
-- [ ] **Open an opponent team profile from Manage, outlined in the Opponent Team Profiles roster** —
-      branch `claude/gifted-babbage-2m3af7`, PR #3141 (started 2026-12-19). Manage's **Opponent Team Profiles** rows open
-      the whole Opponents tab, not the team.
-  - Goal: a Manage row (and any shared link) lands on that team's roster row.
-  - Scope: new `state/opponentTeamProfileLinks.ts` (`buildOpponentTeamProfileOpenHref`,
-    `parseOpponentTeamLinkId`) in `debate-round`; `?opponent=<teamId>` outline in `OpponentTeamProfilesPanel`
-    (existing `useLinkedItem` / `useToolRecordPullStatus`); `LINKED_RECORD_COLLECTIONS.opponentTeamProfiles`.
-  - Non-goals: linking logged scouted rounds (`opponentRoundRecords`); a Copy-link button; judge profiles
-    (follow-up below).
-  - Acceptance: `/research?section=opponents&opponent=<teamId>` from the record's `teamId`, else the row's
-    client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the roster row is outlined, marked
-    `aria-current` and scrolled to once, also when it arrives with the account pull; pending/missing teams say so.
-  - [x] Link helpers + panel deep link + Vitest (`OpponentTeamProfilesPanel.deep-link.test.tsx`)
-  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
+- [ ] **Open a judge profile from Manage, outlined in the Judge Profiles roster** —
+      branch `claude/gifted-babbage-9ix87g` (started 2026-12-19). Manage's **Judge Profiles** rows open the whole
+      Judges tab, not the judge.
+  - Goal: a Manage row (and any shared link) lands on that judge's roster row.
+  - Scope: new `state/judgeProfileLinks.ts` (`buildJudgeProfileOpenHref`, `parseJudgeProfileLinkId`) in
+    `debate-speech-writer`; a `linkedJudgeId` prop on `JudgeProfilesPanel` (the package stays free of
+    `next/navigation`; `PrepSectionPanels` passes `?judge=`), waiting on the `judgeProfiles` tool-record pull;
+    `LINKED_RECORD_COLLECTIONS.judgeProfiles`.
+  - Non-goals: linking logged judged rounds (`judgeRoundRecords`); the Coach Workspace's copy of the panel; a
+    Copy-link button.
+  - Acceptance: `/research?section=judges&judge=<judgeId>` from the record's `judgeId`, else the row's client id
+    (trimmed, ≤ 200 chars, no control chars; else the tool page); the roster row is outlined, marked
+    `aria-current` and scrolled to once, also when it arrives with the account pull; pending/missing judges say so.
+  - [x] Link helpers + panel prop + Vitest (`JudgeProfilesPanel.deep-link.test.tsx`)
+  - [x] `PrepSectionPanels` passes `?judge=` + Vitest (`prep-panels-judge-link.test.tsx`)
+  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`, `settings-saved-data-tools-route.test.ts`)
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
-        `dev-docs/packages/debate-round.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,210 tests); `bun run build` passed
-  - [x] PR #3141 opened; move to Completed once merged.
+        `dev-docs/packages/debate-speech-writer.mdx`
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,233 tests); `bun run build` passed
+  - [ ] PR opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Open an opponent team profile from Manage, outlined in the Opponent Team Profiles roster** (PR #3141,
+      merged 2026-12-19) — `/research?section=opponents&opponent=<teamId>`.
 - [x] **Outline a Flow Edit Log entry without a usable flow on the Coach Workspace's Flow stage** (PR #3137, merged
       2026-12-19) — `?flowEdit=<id>#panel-flow-edit-log`.
 - [x] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel**
@@ -91,9 +95,9 @@ PRs #3034–#3137 merged. This run: open an opponent team profile from Manage on
 
 ## Follow-ups (Ideas)
 
-- **Open a judge profile from Manage on its Judge Profiles row** — same `?judge=<judgeId>` pattern in
-  `debate-speech-writer`'s `JudgeProfilesPanel` (`/research?section=judges`); follows the opponent profile link.
-
+- **Open a logged judged round or scouted opponent round from Manage** — `judgeRoundRecords` and
+  `opponentRoundRecords` rows still open their tab; outline the round in the panel's "Logged rounds" list
+  (same `?judge=` / `?opponent=` pattern with a round id).
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
