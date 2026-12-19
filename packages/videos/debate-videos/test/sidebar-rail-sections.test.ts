@@ -67,6 +67,17 @@ describe("getSidebarRailApps", () => {
     expect(debate.title).toBe("Live Debate");
   });
 
+  it("labels the /tournament rail app Tournament, keeps its href, and uses a compact label", () => {
+    const tournament = apps.find((app) => app.href === "/tournament")!;
+    expect(tournament.href).toBe("/tournament");
+    expect(tournament.shortTitle).toBe("Tournament");
+    expect(tournament.title).toBe("Tournaments");
+    expect(tournament.compactLabel).toBe(true);
+    expect(
+      apps.filter((app) => app.compactLabel).map((app) => app.href),
+    ).toEqual(["/tournament"]);
+  });
+
   it("prefers colored Debate app icons where a dock/tile asset maps", () => {
     const byHref = (href: string) => apps.find((app) => app.href === href)!;
     expect(byHref("/videos/rounds").icon).toBe(IconRoundsYoutube);
