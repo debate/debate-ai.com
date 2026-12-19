@@ -774,7 +774,7 @@ index 57c9f08..9b8c747 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index f8d221f..608f9f0 100644
+index f8d221f..969d05c 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -36,6 +36,7 @@ import { nativeBytesToDocx } from './native-to-docx.js';
@@ -1227,12 +1227,21 @@ index f8d221f..608f9f0 100644
 +  applyCite: 'Create Cite',
 +  applyUnderline: 'Underline',
 +  applyEmphasis: 'Emphasis',
-+  clearToNormal: 'Clear',
++  clearToNormal: 'Normal',
 +};
 +const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
    setPocket: 'Pocket',
    setHat: 'Hat',
    setBlock: 'Block',
+@@ -3411,7 +3569,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
+   applyCite: 'Cite',
+   applyUnderline: 'Underline',
+   applyEmphasis: 'Emphasis',
+-  clearToNormal: 'Clear',
++  clearToNormal: 'Normal',
+ };
+ // Right-clicking a style button selects every instance of that style in
+ // the document as a shadow selection (same display + bulk-operation
 @@ -3487,7 +3645,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {

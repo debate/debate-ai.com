@@ -15,15 +15,15 @@
  */
 
 .dec-cardmirror-root {
-  /* One toolbar: command menus, then tabs, then two or three button
-     rows. #app / the nav pane offset themselves by this token, so it
-     has to match the painted ribbon, including a wrapped Home row. */
-  --ribbon-height: 15rem;
+  /* One toolbar: command menus, then tabs, then a single group row.
+     #app / the nav pane offset themselves by this token, so it has to
+     match the painted ribbon. Home no longer wraps File onto a second row. */
+  --ribbon-height: 9.5rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
-  --dec-chrome-bg: #f3f4f6;
-  --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
+  --dec-chrome-bg: #f3f3f3;
+  --dec-chrome-border: #d0d0d0;
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
-  --dec-chrome-icon-size: 2rem;
+  --dec-chrome-icon-size: 1.75rem;
   --dec-ribbon-label-size: 0.6875rem;
 }
 
@@ -92,7 +92,7 @@
 }
 
 /* Menus and tabs share one header row so the toolbar stays a single
-   chrome band above the two or three button rows. */
+   chrome band above one group row. */
 #ribbon.dec-ribbon .ribbon-command-menus {
   display: flex;
   align-items: center;
@@ -192,12 +192,12 @@
 
 #ribbon.dec-ribbon .ribbon-tab-panel {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
   align-content: flex-start;
-  gap: 0.15rem 0;
-  width: 100%;
-  min-width: 0;
+  gap: 0;
+  width: max-content;
+  min-width: 100%;
 }
 
 #ribbon.dec-ribbon .ribbon-tab-panel[hidden] {
@@ -212,8 +212,8 @@
   align-items: stretch;
   justify-content: space-between;
   gap: 0.125rem;
-  padding-inline: 0.3rem;
-  border-right: 1px solid var(--dec-chrome-border);
+  padding-inline: 0.25rem;
+  border-right: 1px solid #c8c8c8;
   /* Keep each group's natural width. The strip already scrolls
      horizontally; shrinking groups made neighboring labels collide. */
   flex: 0 0 auto;
@@ -273,10 +273,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   align-items: center;
   justify-content: flex-start;
   gap: 0.15rem;
-  min-width: 3.5rem;
-  min-height: 3.85rem;
+  min-width: 3.15rem;
+  min-height: 3.6rem;
   height: auto;
-  padding: 0.25rem 0.3rem 0.15rem;
+  padding: 0.15rem 0.2rem 0.1rem;
   border: 1px solid transparent;
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: transparent;
@@ -308,8 +308,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-verbatim-icon {
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
   object-fit: contain;
   image-rendering: auto;
   flex-shrink: 0;
@@ -326,8 +326,13 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-glyph {
-  width: 2rem;
-  height: 2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-verbatim-icon {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 /* Icon, then the Highlight label, then the color caret — same stack as
@@ -441,8 +446,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-flyout-icon {
-  width: 2rem;
-  height: 2rem;
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
   margin-top: 0.05rem;
 }
@@ -499,7 +504,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   gap: 0.15rem;
 }
 
-/* File stays on Home after the debate commands, in one button row. */
+/* File stays on Tools so Home is one group row. */
 #ribbon.dec-ribbon #file-stack {
   display: flex;
   flex-wrap: nowrap;
@@ -706,19 +711,12 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   border-left: 0;
 }
 
-/* Screenshot order inside the character-style panel: Create Cite, then
-   Underline and Clear. The engine still finds each button by id. */
-#ribbon.dec-ribbon .ribbon-cite-panel-home > #cite-btn {
+/* Create Cite lives in Paste; Normal and Emphasis stay in the character panel. */
+#ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#normal-btn) {
   order: 1;
 }
-#ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#underline-btn) {
-  order: 2;
-}
-#ribbon.dec-ribbon .ribbon-cite-panel-home > :has(#normal-btn) {
-  order: 3;
-}
 #ribbon.dec-ribbon .ribbon-cite-panel-home > #emphasis-btn {
-  order: 4;
+  order: 2;
 }
 
 #ribbon.dec-ribbon .ribbon-group-font .ribbon-font-size-step.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
@@ -803,7 +801,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   text-decoration-thickness: var(--pmd-underline-size, auto);
 }
 
-#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-underline .ribbon-btn-label {
+#ribbon.dec-ribbon .ribbon-cite-panel.style-preview .formatting-panel-underline .ribbon-btn-label,
+#ribbon.dec-ribbon #underline-btn.formatting-panel-underline .ribbon-btn-label {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
 }
@@ -842,9 +841,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  min-width: 18.5rem;
+  min-width: 16.5rem;
   padding: 0.15rem 0.2rem 0 0.15rem;
-  background: #fdfdfd;
 }
 
 #ribbon.dec-ribbon .ribbon-font-family-select {
@@ -913,11 +911,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard #highlight-btn[data-slot="button"][data-slot="button"] {
-  flex-direction: row;
-  flex-wrap: wrap;
-  width: 1.7rem;
-  min-width: 1.7rem;
-  column-gap: 0;
+  flex-direction: column;
+  width: 1.55rem;
+  min-width: 1.55rem;
+  gap: 0;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard #highlight-bar {
@@ -927,11 +924,6 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 
 #ribbon.dec-ribbon .ribbon-group-standard #fontcolor-bar {
   background: #ff0000;
-}
-
-#ribbon.dec-ribbon .ribbon-group-standard .ribbon-font-size-control .ribbon-color-arrow .pmd-icon {
-  width: 0.7rem;
-  height: 0.7rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-compact-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
@@ -960,11 +952,6 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   height: 1.5rem;
   flex-direction: column;
   gap: 0;
-}
-
-#ribbon.dec-ribbon .ribbon-group-standard #highlight-btn .ribbon-color-glyph {
-  width: 0.7rem;
-  height: 0.7rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-panel {
@@ -1051,9 +1038,90 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   height: 0.7rem;
 }
 
-#ribbon.dec-ribbon:has(#cite-panel.hidden) .ribbon-group-standard :has(#underline-btn),
-#ribbon.dec-ribbon:has(#cite-panel.hidden) .ribbon-group-standard #underline-btn {
+#ribbon.dec-ribbon:has(#cite-panel.hidden) #cite-btn,
+#ribbon.dec-ribbon:has(#cite-panel.hidden) #underline-btn,
+#ribbon.dec-ribbon:has(#cite-panel.hidden) #standard-underline-btn,
+#ribbon.dec-ribbon:has(#cite-panel.hidden) .ribbon-group-marks :has(#underline-btn) {
   display: none;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-group-label {
+  min-height: 0.625rem;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-stack,
+#ribbon.dec-ribbon .ribbon-file-search {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  min-width: 7.25rem;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-select[data-slot="button"][data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.4rem;
+  border: 1px solid #c5c5c5;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-select .pmd-icon {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+/* Hide only the extra caret. Clipping `.ribbon-split` hid the flyout,
+   which is a child of that wrapper. */
+#ribbon.dec-ribbon .ribbon-quality-stack #show-quality-menu-btn[data-slot="button"][data-slot="button"] {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+#ribbon.dec-ribbon .ribbon-quality-stars .pmd-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: #d4a017;
+}
+
+#ribbon.dec-ribbon .ribbon-file-search .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  min-width: 7.25rem;
+  border: 1px solid #c5c5c5;
+  background: #fff;
+}
+
+#ribbon.dec-ribbon #cite-btn.formatting-panel-cite .ribbon-btn-label {
+  font-weight: 700;
+}
+
+:root.pmd-cite-unbold #ribbon.dec-ribbon #cite-btn.formatting-panel-cite .ribbon-btn-label {
+  font-weight: 500;
+}
+
+:root.pmd-cite-underlined #ribbon.dec-ribbon #cite-btn.formatting-panel-cite .ribbon-btn-label {
+  text-decoration: underline;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,9 @@ import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
 import type { DebateHistory } from "@debate-ai/rankings/leaderboard";
 import { getCorpusDBFromContext } from "@/lib/database/context";
 import { readDebateChampions, readDebateTopicYears } from "@/lib/rankings/rankings-catalog-store";
+import { isD1Overloaded } from "@/lib/database/errors";
+import { busyResponse } from "@/lib/api/route-errors";
+import { readEdgeJson, writeEdgeJson } from "@/lib/api/edge-json-cache";
 
 /**
  * Page-level video metadata: library counts for the quick-link cards, the
@@ -31,6 +34,9 @@ function getDebateHistory(
 }
 
 export async function GET(request: NextRequest) {
+  const cached = await readEdgeJson(request.url, 5 * 60_000);
+  if (cached) return cached;
+
   try {
     const { searchParams } = new URL(request.url);
     const style = Number.parseInt(searchParams.get("style") ?? "", 10);
@@ -44,22 +50,30 @@ export async function GET(request: NextRequest) {
       year: searchParams.get("year"),
     };
     const db = await getCorpusDBFromContext();
-    const [meta, suggestions, topics, champions] = await Promise.all([
-      getVideoMeta(),
-      getVideoSuggestions(suggestionScope),
-      readDebateTopicYears(db, "modern"),
-      readDebateChampions(db),
-    ]);
+    // Sequential: four D1 reads in parallel used to stack on the primary.
+    const meta = await getVideoMeta();
+    const suggestions = await getVideoSuggestions(suggestionScope);
+    const topics = await readDebateTopicYears(db, "modern");
+    const champions = await readDebateChampions(db);
     const topicRows = topics ?? [];
     const championRows = champions ?? [];
-    return NextResponse.json({
-      ...meta,
-      suggestions,
-      topics: topicRows,
-      champions: championRows,
-      history: getDebateHistory(topicRows, championRows),
-    });
+    return writeEdgeJson(
+      request.url,
+      {
+        ...meta,
+        suggestions,
+        topics: topicRows,
+        champions: championRows,
+        history: getDebateHistory(topicRows, championRows),
+      },
+      300,
+    );
   } catch (error) {
+    if (isD1Overloaded(error)) {
+      const stale = await readEdgeJson(request.url, 5 * 60_000, true);
+      if (stale) return stale;
+      return busyResponse();
+    }
     console.error("Failed to load video metadata", error);
     return NextResponse.json({ error: "Failed to load video metadata" }, { status: 500 });
   }

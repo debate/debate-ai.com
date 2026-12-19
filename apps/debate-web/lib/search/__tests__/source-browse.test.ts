@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import * as schema from "@/lib/database/schema"
 import { debateCards } from "@/lib/database/schema"
 import { applySchema } from "@/lib/database/__tests__/schema-sql"
+import { createCardFts } from "../card-fts"
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: vi.fn(),
@@ -12,12 +13,14 @@ vi.mock("@/lib/database/context", () => ({
 }))
 
 import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
-import { loadSourceBrowsePage, listFeaturedSourceLinks } from "../source-browse"
+import { loadSourceBrowsePage, listFeaturedSourceLinks, resetSourceBrowseCache } from "../source-browse"
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" })
   await applySchema(client)
-  return drizzle(client, { schema })
+  const db = drizzle(client, { schema })
+  await createCardFts(db)
+  return db
 }
 
 function card(overrides: Partial<typeof debateCards.$inferInsert> = {}) {
@@ -60,6 +63,7 @@ describe("listFeaturedSourceLinks", () => {
 
 describe("loadSourceBrowsePage", () => {
   beforeEach(() => {
+    resetSourceBrowseCache()
     vi.mocked(getDBFromContext).mockReset()
     vi.mocked(getCorpusDBFromContext).mockReset()
   })

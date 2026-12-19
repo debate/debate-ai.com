@@ -21,9 +21,13 @@ import {
   JUDGE_PROFILES_PAGE_HREF,
   JUDGE_PROFILE_ID_MAX,
   JUDGE_PROFILE_LINK_PARAM,
+  JUDGE_ROUND_LINK_PARAM,
   buildJudgeProfileOpenHref,
+  buildJudgeRoundOpenHref,
   parseJudgeProfileLinkId,
+  parseJudgeRoundLinkId,
 } from "../src/state/judgeProfileLinks";
+import type { JudgeRoundRecordEntry } from "../src/state/judgeRoundRecords";
 import * as pkg from "../src/index";
 import { flush, mount, type Mounted } from "./helpers/mount";
 
@@ -173,5 +177,116 @@ describe("JudgeProfilesPanel linkedJudgeId", () => {
     expect(document.querySelector('[aria-current="true"]')).toBeNull();
     expect(linkedNote()).toBeNull();
     expect(scrolled).toEqual([]);
+  });
+});
+
+const loggedRound = (id: string, judgeId = "Smith", tournamentName = "Glenbrooks"): JudgeRoundRecordEntry =>
+  ({
+    id,
+    judgeId,
+    tournamentName,
+    date: "2026-11-14",
+    division: "VPF",
+    winningSide: "aff",
+    affSpeakerPoints: 28.5,
+    negSpeakerPoints: 28,
+    theoryArgumentRaised: false,
+    theoryArgumentWon: false,
+  }) as JudgeRoundRecordEntry;
+
+/** The "Logged rounds" row whose tournament cell (second column) is `tournamentName`. */
+const roundRow = (tournamentName: string) =>
+  [...document.querySelectorAll("tbody tr")].find(
+    (el) => el.querySelectorAll("td")[1]?.textContent === tournamentName && el.querySelectorAll("td").length === 6,
+  ) ?? null;
+
+const roundNote = () =>
+  [...document.querySelectorAll('[role="status"]')].find((el) => el.textContent?.includes("judged round")) ?? null;
+
+async function openRound(linkedJudgeRoundId: string | null | undefined, rounds: JudgeRoundRecordEntry[]) {
+  localStorage.setItem("judgeRoundRecords", JSON.stringify(rounds));
+  localStorage.setItem("judgeProfiles", JSON.stringify([profile("Smith", rounds.length)]));
+  view = await mount(<JudgeProfilesPanel linkedJudgeRoundId={linkedJudgeRoundId} />);
+}
+
+describe("judge round links", () => {
+  it("builds the Judges tab link with the round id encoded", () => {
+    expect(JUDGE_ROUND_LINK_PARAM).toBe("judgeRound");
+    expect(buildJudgeRoundOpenHref("r-1")).toBe("/research?section=judges&judgeRound=r-1");
+    expect(buildJudgeRoundOpenHref("a&b#c")).toBe("/research?section=judges&judgeRound=a%26b%23c");
+  });
+
+  it("accepts the same ids a judge link does", () => {
+    expect(parseJudgeRoundLinkId(" r-1 ")).toBe("r-1");
+    for (const value of [undefined, 7, "", " ", "a\tb", "x".repeat(JUDGE_PROFILE_ID_MAX + 1)]) {
+      expect(parseJudgeRoundLinkId(value), String(value)).toBeNull();
+    }
+  });
+
+  it("is exported from the package entry", () => {
+    expect(pkg.JUDGE_ROUND_LINK_PARAM).toBe(JUDGE_ROUND_LINK_PARAM);
+    expect(pkg.buildJudgeRoundOpenHref).toBe(buildJudgeRoundOpenHref);
+    expect(pkg.parseJudgeRoundLinkId).toBe(parseJudgeRoundLinkId);
+  });
+});
+
+describe("JudgeProfilesPanel linkedJudgeRoundId", () => {
+  it("outlines, marks and scrolls to the linked logged round only", async () => {
+    await openRound(" r-2 ", [loggedRound("r-1", "Smith", "Glenbrooks"), loggedRound("r-2", "Smith", "TOC")]);
+    const linked = roundRow("TOC")!;
+    expect(linked.getAttribute("aria-current")).toBe("true");
+    expect(linked.hasAttribute("data-linked")).toBe(true);
+    expect(linked.className).toContain("ring-2");
+    expect(scrolled).toEqual([linked]);
+    const other = roundRow("Glenbrooks")!;
+    expect(other.hasAttribute("aria-current")).toBe(false);
+    expect(other.className).not.toContain("ring-2");
+    expect(roundNote()).toBeNull();
+  });
+
+  it("ignores a malformed id", async () => {
+    await openRound("a\u0000b", [loggedRound("r-1")]);
+    expect(document.querySelector('[aria-current="true"]')).toBeNull();
+    expect(roundNote()).toBeNull();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("says so when the round isn't on this device and the account wasn't checked", async () => {
+    await openRound("gone", [loggedRound("r-1")]);
+    expect(roundNote()?.textContent).toContain("isn't on this device, and your account couldn't be checked");
+    expect(scrolled).toEqual([]);
+  });
+
+  it("shows the note even with no logged rounds at all", async () => {
+    await openRound("gone", []);
+    expect(roundNote()).not.toBeNull();
+  });
+
+  it("waits for the account pull, then finds a round that arrives with it", async () => {
+    beginToolRecordPull();
+    await openRound("r-9", [loggedRound("r-1")]);
+    expect(roundNote()?.textContent).toContain("Looking for the linked judged round");
+    expect(scrolled).toEqual([]);
+
+    await flush(() => {
+      const merged = JSON.stringify([loggedRound("r-1"), loggedRound("r-9", "Smith", "Harvard")]);
+      localStorage.setItem("judgeRoundRecords", merged);
+      window.dispatchEvent(new StorageEvent("storage", { key: "judgeRoundRecords", newValue: merged }));
+      markToolRecordCollectionPulled("judgeRoundRecords", true);
+    });
+
+    const linked = roundRow("Harvard")!;
+    expect(linked.getAttribute("aria-current")).toBe("true");
+    expect(scrolled).toEqual([linked]);
+    expect(roundNote()).toBeNull();
+  });
+
+  it("says the account was checked when the pull finished without the round", async () => {
+    beginToolRecordPull();
+    await openRound("gone", [loggedRound("r-1")]);
+    await flush(() => {
+      markToolRecordCollectionPulled("judgeRoundRecords", true);
+    });
+    expect(roundNote()?.textContent).toContain("isn't on this device or in your account");
   });
 });

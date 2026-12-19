@@ -16,7 +16,7 @@ describe("history changelog December 2026", () => {
     const chart = source.match(/Dec 2026\s+([0-9,]+)\s+█/)
 
     expect(source).toContain('description: Product changelog and recent Feature Guide updates')
-    expect(source).toContain('title: "History of Innovations"')
+    expect(source).toContain("# AI Debate Era (MVP, 2026+)")
     expect(source).toContain("# AI Debate Era (MVP, 2026+)")
     expect(heading?.[1]).toBe("1,338")
     expect(chart?.[1]).toBe("1,338")

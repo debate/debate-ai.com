@@ -156,6 +156,7 @@ export function buildVideoParams(
   filters: VideoFeedFilters,
   offset: number,
   limit: number,
+  cursor?: string | null,
 ): Record<string, string> {
   const params: Record<string, string> = {};
   if (filters.source && filters.source !== "all") params.source = filters.source;
@@ -184,6 +185,7 @@ export function buildVideoParams(
   if (filters.withFacets) params.facets = "1";
   params.limit = String(limit);
   params.offset = String(offset);
+  if (cursor) params.cursor = cursor;
   return params;
 }
 
@@ -273,6 +275,8 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
   const loadedRef = useRef(0);
   /** Offset the next page is requested from — the server's row count so far. */
   const nextOffsetRef = useRef(0);
+  /** Keyset cursor from the last SQL page; omitted when the server used offset. */
+  const nextCursorRef = useRef<string | null>(null);
   /** Ids already appended, so a shifting server order cannot duplicate rows. */
   const seenIdsRef = useRef<Set<string>>(new Set());
   // Latest filters, so paging can rebuild the request without making the fetch
@@ -289,7 +293,7 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
   const applyPage = useCallback(
     (
       offset: number,
-      page: { videos: VideoType[]; total: number; hasMore: boolean; facets?: VideoFacets },
+      page: { videos: VideoType[]; total: number; hasMore: boolean; facets?: VideoFacets; nextCursor?: string | null },
     ) => {
       // Rows already on screen are dropped rather than appended again: the
       // library is ordered by view count or recency, both of which shift
@@ -309,6 +313,7 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
       // the number of rows kept, so dropping a duplicate never makes the feed
       // ask for the same window again.
       nextOffsetRef.current = offset + page.videos.length;
+      nextCursorRef.current = page.nextCursor ?? null;
 
       setVideos((previous) => {
         const next = offset === 0 ? fresh : [...previous, ...fresh];
@@ -357,7 +362,12 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
         // starts, which is exactly what a filter change should do; the request
         // id guard below makes sure only the newest response updates state.
         const data: VideoFeedResponse = await grab("videos", {
-          ...buildVideoParams(filtersRef.current, offset, pageSize),
+          ...buildVideoParams(
+            filtersRef.current,
+            nextCursorRef.current ? 0 : offset,
+            pageSize,
+            offset === 0 ? null : nextCursorRef.current,
+          ),
           baseURL: "/api/",
         });
         if (requestId !== requestRef.current) return;
@@ -378,6 +388,7 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
           setHasMore(false);
           loadedRef.current = 0;
           nextOffsetRef.current = 0;
+          nextCursorRef.current = null;
           seenIdsRef.current = new Set();
         }
       } finally {
@@ -407,6 +418,7 @@ export function useVideoFeed(filters: VideoFeedFilters): VideoFeed {
     discardStoredVideoIndex();
     loadedRef.current = 0;
     nextOffsetRef.current = 0;
+    nextCursorRef.current = null;
     seenIdsRef.current = new Set();
     void fetchPage(0);
   }, [fetchPage, enabled, reloadToken]);

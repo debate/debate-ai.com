@@ -10,7 +10,7 @@
  * reshaped — only the shim they import through needs to point here.
  *
  * Command chrome: one Word-style ribbon (`ribbon-template.ts`) — command
- * menus, tabbed groups, and two or three button rows in a single toolbar.
+ * menus, tabbed groups, and one row of labeled groups in a single toolbar.
  * `MenuBar` (File / Edit / Insert / …, see `menu-bar-categories.ts`) portals
  * into `#ribbon-command-menus` on the ribbon tab bar when `showToolbar` is
  * set. The ribbon is the icon-driven surface; the menus are the

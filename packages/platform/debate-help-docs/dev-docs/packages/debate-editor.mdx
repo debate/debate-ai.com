@@ -143,18 +143,20 @@ The product embed is one toolbar when `showToolbar` is on:
    `RIBBON_GROUPS` command (including ones with no strip button), portaled
    into `#ribbon-command-menus` on the ribbon header.
 2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Debate /
-   View / Tools) under those menus, then labeled icon groups in
-   `#ribbon-strip`, laid out in two or three button rows. Home leads with large `@debate-ai/icons/editor`
-   glyphs, the label under the icon, and a caret under dropdown commands.
-   The Standard group matches the classic Font menu. The font select
+   View / Tools) under those menus, then one row of labeled icon groups in
+   `#ribbon-strip`. Home leads with `@debate-ai/icons/editor` glyphs, the
+   label under the icon, and a caret under dropdown commands. Paperless
+   is Windows / Speech / Tubs. The Standard group is a compact block in
+   that same row and matches the classic Font menu. The font select
    applies a `font_family` mark, which now paints inline. Align writes
    the paragraph `alignment` attr. Lists store `listKind` / `listLevel`
    on the paragraph and a host plugin paints the markers. Indent and
    outdent change list level or the existing `indent` attr. Line spacing
    writes the paragraph `spacing` attr and paints `line-height`.
    Paragraph opens alignment and indent; Page sets the editor paper size
-   and margins. Font color sits next to Highlight. Shading and the
-   font-size steppers stay on Format.
+   and margins. Font color sits next to Highlight on Standard; shading
+   and the font-size steppers stay on Format. File and Undo / Redo sit
+   on Tools so Home stays one row.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
    commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just
    under the Tools menu. The strip omits Debate Timer and flashcard buttons;

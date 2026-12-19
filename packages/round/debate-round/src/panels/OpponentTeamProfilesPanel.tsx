@@ -80,6 +80,11 @@
  * pending; once it has, a note says the team isn't here and whether the
  * account was checked.
  *
+ * A `?opponentRound=<id>` deep link (`buildOpponentRoundOpenHref`, used by
+ * Manage for each **Opponent round records** row) does the same for one
+ * scouted round in the "Logged rounds" list, waiting on the
+ * `opponentRoundRecords` pull.
+ *
  * @module panels/OpponentTeamProfilesPanel
  */
 
@@ -110,7 +115,7 @@ import {
   TableRow,
 } from "../ui/primitives/table"
 import { buildOpponentTeamProfilesRoster } from "../state/opponentTeamProfiles"
-import { OPPONENT_TEAM_LINK_PARAM } from "../state/opponentTeamProfileLinks"
+import { OPPONENT_ROUND_LINK_PARAM, OPPONENT_TEAM_LINK_PARAM } from "../state/opponentTeamProfileLinks"
 import { useLinkedItem } from "../hooks/useLinkedItem"
 import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import {
@@ -242,6 +247,16 @@ export function OpponentTeamProfilesPanel() {
   const pull = useToolRecordPullStatus("opponentTeamProfiles")
   const teamIdsOnRoster = useMemo(() => (roster === null ? null : roster.map((profile) => profile.teamId)), [roster])
   const linked = useLinkedItem<HTMLTableRowElement>(OPPONENT_TEAM_LINK_PARAM, teamIdsOnRoster, pull !== "pending")
+  const roundPull = useToolRecordPullStatus("opponentRoundRecords")
+  const loggedRoundIds = useMemo(
+    () => (roster === null ? null : records.map((record) => record.id)),
+    [roster, records],
+  )
+  const linkedRound = useLinkedItem<HTMLTableRowElement>(
+    OPPONENT_ROUND_LINK_PARAM,
+    loggedRoundIds,
+    roundPull !== "pending",
+  )
 
   useEffect(() => {
     setRoster(buildOpponentTeamProfilesRoster())
@@ -565,6 +580,18 @@ export function OpponentTeamProfilesPanel() {
               : `There's no scouting profile for ${linked.linkedId} on this device, and your account couldn't be checked (signed out or offline).`}
         </p>
       )}
+      {(linkedRound.pending || linkedRound.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedRound.pending
+            ? "Looking for the linked scouted round in your account…"
+            : roundPull === "checked"
+              ? "The linked scouted round isn't on this device or in your account. It may have been deleted."
+              : "The linked scouted round isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      )}
       {roster.length === 0 ? (
         <EmptyState
           title="No opponent team profiles yet."
@@ -803,8 +830,16 @@ export function OpponentTeamProfilesPanel() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleRecords.map((record) => (
-                  <TableRow key={record.id}>
+                {visibleRecords.map((record) => {
+                  const isLinkedRound = record.id === linkedRound.linkedId
+                  return (
+                  <TableRow
+                    key={record.id}
+                    ref={isLinkedRound ? linkedRound.ref : undefined}
+                    data-linked={isLinkedRound || undefined}
+                    aria-current={isLinkedRound ? "true" : undefined}
+                    className={isLinkedRound ? "bg-primary/5 ring-2 ring-inset ring-primary/30" : undefined}
+                  >
                     <TableCell className="font-medium">{record.teamId}</TableCell>
                     <TableCell>{record.tournamentName}</TableCell>
                     <TableCell>{record.date}</TableCell>
@@ -852,7 +887,8 @@ export function OpponentTeamProfilesPanel() {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))}
+                  )
+                })}
               </TableBody>
             </Table>
           )}

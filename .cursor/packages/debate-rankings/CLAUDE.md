@@ -120,6 +120,10 @@ submodule. Two entry points with different rules:
   and refreshes `data/season-side-win-rates/college/<season>.json`. Query via
   `/api/rankings/college-results-records` and `/api/rankings/season-side-win-rates`.
   Ranking is Extinction.GG Elo (2015-16 on) or win totals for older seasons.
+- Team pages load major-tournament records from `GET /api/rankings/team-records`
+  (`src/team-records.ts`): College Debate Results `GET /teams?q=&year=` for
+  college policy, Tabroom majors (signed-in round results) for high school.
+  One line per major, newest first; Sync re-reads with `refresh=1`.
 - Keep this package below the account sync: nothing here imports
   `debate-search-evidence`'s `account-sync/`; stores that mirror to the account
   (opponent profiles and scouted rounds) live in `debate-round`.

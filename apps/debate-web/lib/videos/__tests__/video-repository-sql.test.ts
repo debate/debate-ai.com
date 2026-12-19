@@ -110,6 +110,7 @@ beforeAll(async () => {
   db = drizzle(await freshSchemaClient(), { schema });
   await seedVideosIntoDb(db);
   await db.update(videos).set({ demoStyle: 3 }).where(eq(videos.videoId, "demoPick001"));
+  repo.resetVideoReadCaches();
 });
 
 describe("getVideoPage on the SQL backend", () => {
@@ -183,11 +184,23 @@ describe("getVideoPage on the SQL backend", () => {
     expect(first.offset).toBe(0);
     expect(first.videos).toHaveLength(4);
     expect(first.hasMore).toBe(true);
+    expect(first.nextCursor).toBeTruthy();
 
     const last = await repo.getVideoPage({ source: "all", limit: fixtureRows.length, offset: 8 });
     expect(last.videos).toHaveLength(fixtureRows.length - 8);
     expect(last.hasMore).toBe(false);
     expect(new Set([...ids(first.videos), ...ids(last.videos)]).size).toBe(first.videos.length + last.videos.length);
+  });
+
+  it("pages by keyset cursor without repeating the first page", async () => {
+    const first = await repo.getVideoPage({ source: "all", limit: 4, offset: 0 });
+    expect(first.nextCursor).toBeTruthy();
+    const second = await repo.getVideoPage({ source: "all", limit: 4, cursor: first.nextCursor });
+    expect(second.backend).toBe("sql");
+    expect(second.videos).toHaveLength(4);
+    expect(ids(second.videos).some((id) => ids(first.videos).includes(id))).toBe(false);
+    const expected = queryVideoRows(fixtureRows, { source: "all", limit: 8, offset: 0 });
+    expect([...ids(first.videos), ...ids(second.videos)]).toEqual(expected.rows.map((row) => row.videoId));
   });
 
   it("handles id lists past D1's bound-parameter limit", async () => {
@@ -402,7 +415,8 @@ describe("getVideoSitemapEntries on the SQL backend", () => {
 
 describe("falling back to the JSON assets", () => {
   it("answers from JSON, with null lastmods, when no database is reachable", async () => {
-    dbAvailable = false;
+      dbAvailable = false;
+    repo.resetVideoReadCaches();
     try {
       const page = await repo.getVideoPage({ source: "all", limit: 50 });
       expect(page.backend).toBe("json");
