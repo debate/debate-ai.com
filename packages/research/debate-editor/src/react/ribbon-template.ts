@@ -27,18 +27,18 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  *
  * The product toolbar is one Microsoft Word-style ribbon: command menus on
  * the first row, a tablist (`#ribbon-tabs`: Home / Insert / Format / Debate /
- * View / Tools) on the next, and labeled icon groups that may use two or
- * three button rows. Menus and tabs share this header so they stay readable.
- * Home follows the classic debate ribbon (Paperless / Standard / Paste /
- * Formatting / Advanced) and reuses the Verbatim glyphs in
- * `@debate-ai/icons/editor`. The Standard group matches the classic
- * Font menu: family and size, indent, and numbering; Bold / Italic /
- * Underline, highlight, font color, align, line spacing, and bullets; then Font /
- * Paragraph / Page / Style.
- * Send / Receive sit on that tab bar (`#ribbon-pairing-dock`), just under
- * the Tools menu. Every control keeps its stable DOM id so the engine's
- * wiring is unchanged; inactive tabpanels stay in the document and are only
- * `hidden`. The React shell (`DebateEditor.tsx`) portals `MenuBar.tsx` into
+ * View / Tools) on the next, and one row of labeled icon groups. Menus and
+ * tabs share this header so they stay readable. Home follows the classic
+ * debate ribbon (Paperless / Standard / Paste / Formatting / Advanced) and
+ * reuses the Verbatim glyphs in `@debate-ai/icons/editor`. The Standard
+ * group is a compact block inside that row: family and size, indent, and
+ * numbering; Bold / Italic / Underline, highlight, font color, spacing,
+ * align, and bullets; then Font / Paragraph / Page / Style. File and
+ * Undo / Redo sit on Tools so Home stays one row. Send / Receive sit on
+ * that tab bar (`#ribbon-pairing-dock`), just under the Tools menu. Every
+ * control keeps its stable DOM id so the engine's wiring is unchanged;
+ * inactive tabpanels stay in the document and are only `hidden`. The React
+ * shell (`DebateEditor.tsx`) portals `MenuBar.tsx` into
  * `#ribbon-command-menus` on the same tab bar when `showToolbar` is set —
  * the browseable command index over every ribbon group (including commands
  * with no strip button) lives inside this one toolbar.
@@ -139,6 +139,11 @@ const HOME_PANEL = tabPanel(
           "speech-flyout",
           "speech-menu-btn",
         ),
+        splitCmd(
+          vcmd("tubs-btn", "tub", "Tubs", 'title="Tubs" aria-label="Tubs" data-ribbon-flyout="tubs-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="tubs-flyout"'),
+          "tubs-flyout",
+          "tubs-menu-btn",
+        ),
       ].join(""),
     ),
     group(
@@ -146,7 +151,7 @@ const HOME_PANEL = tabPanel(
       [
         `<div class="ribbon-standard-menu" role="group" aria-label="Font and style">`,
         `<div class="ribbon-standard-row" role="group" aria-label="Font">`,
-        `<select id="font-family-select" class="ribbon-font-family-select" aria-label="Font" title="Font">${["Times New Roman", "Georgia", "Calibri", "Cambria", "Arial", "Arial Narrow"].map((font) => `<option value="${font}">${font}</option>`).join("")}</select>`,
+        `<select id="font-family-select" class="ribbon-font-family-select" aria-label="Font" title="Font">${["Georgia", "Times New Roman", "Calibri", "Cambria", "Arial", "Arial Narrow"].map((font) => `<option value="${font}"${font === "Georgia" ? " selected" : ""}>${font}</option>`).join("")}</select>`,
         `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
         `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
         `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
@@ -167,22 +172,18 @@ const HOME_PANEL = tabPanel(
         `<div class="ribbon-standard-row" role="group" aria-label="Paragraph">`,
         `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold" aria-pressed="false"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
         `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic" aria-pressed="false"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
-        splitCmd(
-          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-compact-btn" type="button" aria-label="Underline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span><span class="ribbon-btn-label">Underline</span></button>`,
-          "underline-flyout",
-          "underline-menu-btn",
-        ),
+        `<button id="standard-underline-btn" class="ribbon-compact-btn" type="button" title="Underline" aria-label="Underline" aria-pressed="false" data-ribbon-command="applyUnderline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span></button>`,
         `<div class="ribbon-color-control" data-control="highlight">`,
-        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-highlight-ab" aria-hidden="true">ab</span>${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
+        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-highlight-ab" aria-hidden="true">ab</span><span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
         `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `<div class="ribbon-color-control" data-control="fontcolor">`,
         `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
         `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
+        `<div class="ribbon-split-stack"><button id="line-spacing-btn" class="ribbon-compact-btn" type="button" title="Line spacing" aria-label="Line spacing" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout"><span class="pmd-icon pmd-icon-line-spacing" aria-hidden="true"></span></button><div class="ribbon-split"><button id="line-spacing-menu-btn" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="line-spacing-flyout" class="ribbon-flyout" role="menu" hidden><button id="line-spacing-single-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1" role="menuitem"><span class="ribbon-flyout-title">Single</span></button><button id="line-spacing-onehalf-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1.5" role="menuitem"><span class="ribbon-flyout-title">1.5</span></button><button id="line-spacing-double-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:2" role="menuitem"><span class="ribbon-flyout-title">Double</span></button></div></div></div>`,
         `<button id="align-left-btn" class="ribbon-compact-btn" type="button" title="Align left" aria-label="Align left" aria-pressed="true" data-paragraph-action="align:left"><span class="pmd-icon pmd-icon-align-left" aria-hidden="true"></span></button>`,
         `<button id="align-center-btn" class="ribbon-compact-btn" type="button" title="Center" aria-label="Center" aria-pressed="false" data-paragraph-action="align:center"><span class="pmd-icon pmd-icon-align-center" aria-hidden="true"></span></button>`,
-        `<div class="ribbon-split-stack"><button id="line-spacing-btn" class="ribbon-compact-btn" type="button" title="Line spacing" aria-label="Line spacing" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout"><span class="pmd-icon pmd-icon-line-spacing" aria-hidden="true"></span></button><div class="ribbon-split"><button id="line-spacing-menu-btn" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="line-spacing-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="line-spacing-flyout" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="line-spacing-flyout" class="ribbon-flyout" role="menu" hidden><button id="line-spacing-single-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1" role="menuitem"><span class="ribbon-flyout-title">Single</span></button><button id="line-spacing-onehalf-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:1.5" role="menuitem"><span class="ribbon-flyout-title">1.5</span></button><button id="line-spacing-double-cmd" type="button" class="ribbon-flyout-item" data-paragraph-action="spacing:2" role="menuitem"><span class="ribbon-flyout-title">Double</span></button></div></div></div>`,
         paraSplit("bullet-list-btn", "list", "Bullets", "bullet-list-flyout", "bullet-list-menu-btn", [
           ["bullet-disc-cmd", "list:bullet:disc", "Filled bullets"],
           ["bullet-circle-cmd", "list:bullet:circle", "Hollow bullets"],
@@ -190,9 +191,9 @@ const HOME_PANEL = tabPanel(
         ]),
         `</div>`,
         `<div class="ribbon-standard-row ribbon-standard-dialogs" role="group" aria-label="Dialogs">`,
-        `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span></button>`,
-        `<button id="paragraph-dialog-btn" class="ribbon-standard-dialog" type="button" title="Paragraph" aria-label="Paragraph" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-pilcrow" aria-hidden="true"></span><span>Paragraph</span></button>`,
-        `<button id="page-dialog-btn" class="ribbon-standard-dialog" type="button" title="Page" aria-label="Page" data-paragraph-action="page"><span class="pmd-icon pmd-icon-book" aria-hidden="true"></span><span>Page</span></button>`,
+        `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `<button id="paragraph-dialog-btn" class="ribbon-standard-dialog" type="button" title="Paragraph" aria-label="Paragraph" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-pilcrow" aria-hidden="true"></span><span>Paragraph</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `<button id="page-dialog-btn" class="ribbon-standard-dialog" type="button" title="Page" aria-label="Page" data-paragraph-action="page"><span class="pmd-icon pmd-icon-book" aria-hidden="true"></span><span>Page</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         splitCmd(
           `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="ribbon-standard-dialog-glyph">A</span><span>Style</span></button>`,
           "style-flyout",
@@ -225,27 +226,38 @@ const HOME_PANEL = tabPanel(
           'title="Condense selection (F3)" aria-label="Remove Returns"',
         ),
         `</div>`,
+        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Create Cite</span></button>`,
       ].join(""),
     ),
     group(
       "Formatting",
       [
         // Character styles stay in #cite-panel so the "Show character styles"
-        // setting still hides Cite / Emphasis / Clear together. Underline
-        // lives on the Standard group to match the classic Font row.
+        // setting still hides Cite / Emphasis / Clear together. Create Cite
+        // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
+        splitCmd(
+          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}<span class="ribbon-btn-label">Underline</span></button>`,
+          "underline-flyout",
+          "underline-menu-btn",
+        ),
         `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
         splitCmd(
-          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Clear">${verbatimIconImg("normal")}<span class="ribbon-btn-label">Clear</span></button>`,
+          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}<span class="ribbon-btn-label">Normal</span></button>`,
           "normal-flyout",
           "normal-menu-btn",
         ),
-        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Create Cite</span></button>`,
         `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span><span class="ribbon-btn-label">Emphasis</span></button>`,
         `</div>`,
         splitCmd(
           vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
           "heading-flyout",
           "heading-menu-btn",
+        ),
+        vcmd(
+          "formatting-highlight-btn",
+          "highlight",
+          "Highlight",
+          'title="Highlight (F11)" aria-label="Highlight" data-ribbon-command="applyHighlight"',
         ),
       ].join(""),
       "ribbon-group-marks",
@@ -258,36 +270,28 @@ const HOME_PANEL = tabPanel(
           "format-fixes-flyout",
           "format-fixes-menu-btn",
         ),
-        `<div class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        splitCmd(
+          vcmd("warrants-btn", "warrant", "Warrants", 'title="Warrants" aria-label="Warrants" data-ribbon-flyout="warrants-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="warrants-flyout"'),
+          "warrants-flyout",
+          "warrants-menu-btn",
+        ),
+        cmd("page-header-btn", "book", "Page Header", 'title="Page Header" aria-label="Page Header" data-ribbon-command="selectCurrentHeading"'),
+        cmd("update-toc-btn", "list", "Update TOC", 'title="Update TOC" aria-label="Update TOC" data-ribbon-command="toggleNavPane"'),
+      ].join(""),
+    ),
+    group(
+      "",
+      [
+        `<div class="ribbon-quality-stack">`,
+        `<button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span>Show Quality</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        flyout("show-quality-flyout", "show-quality-menu-btn"),
+        `<div class="ribbon-quality-stars" aria-hidden="true"><span class="pmd-icon pmd-icon-star"></span><span class="pmd-icon pmd-icon-star"></span></div>`,
+        `</div>`,
+        `<div class="ribbon-file-search">`,
         cmd("find-btn", "find", "File Search", 'title="Find" aria-label="File Search"'),
         `</div>`,
       ].join(""),
-    ),
-    group(
-      "Clipboard",
-      [
-        `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
-        cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "File",
-      [
-        `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
-        cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
-        cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
-        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
-        cmd(
-          "autosave-btn",
-          "autosave",
-          "Autosave",
-          'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
-        ),
-        `</div>`,
-      ].join(""),
+      "ribbon-group-search",
     ),
   ].join(""),
   false,
@@ -397,7 +401,7 @@ const FORMAT_PANEL = tabPanel(
     ),
     group(
       "Marks",
-      `<p class="ribbon-tools-hint">Bold, Italic, Underline, Cite, Emphasis, and Clear live on the <strong>Home</strong> ribbon.</p>`,
+      `<p class="ribbon-tools-hint">Bold, Italic, Underline, Cite, Emphasis, Highlight, and Clear live on the <strong>Home</strong> ribbon.</p>`,
       "ribbon-group-hint",
     ),
     group(
@@ -517,6 +521,32 @@ const VIEW_PANEL = tabPanel(
 const TOOLS_PANEL = tabPanel(
   "tools",
   [
+    group(
+      "Clipboard",
+      [
+        `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
+        cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+        `</div>`,
+      ].join(""),
+    ),
+    group(
+      "File",
+      [
+        `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
+        cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
+        cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
+        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
+        cmd(
+          "autosave-btn",
+          "autosave",
+          "Autosave",
+          'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
+        ),
+        `</div>`,
+      ].join(""),
+    ),
     group(
       "Menus",
       `<p class="ribbon-tools-hint">Use the <strong>File</strong>, <strong>Speech</strong>, <strong>Card</strong>, and other menus above for every command — including ones without a ribbon button. The command bar (<strong>Insert → Commands</strong>) also searches them.</p>`,

@@ -275,6 +275,91 @@ export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
       },
     ],
   },
+  {
+    triggerId: "tubs-menu-btn",
+    menuId: "tubs-flyout",
+    items: [
+      {
+        id: "tubs-cmd-search-btn",
+        command: "openQuickCardSearch",
+        title: "Quick card search",
+        description: "Search saved quick cards and reuse one in this document.",
+      },
+      {
+        id: "tubs-cmd-manage-btn",
+        command: "manageQuickCards",
+        title: "Manage quick cards",
+        description: "Rename, tag, reorder, or delete saved quick cards.",
+      },
+      {
+        id: "tubs-cmd-add-btn",
+        command: "addQuickCard",
+        title: "Add quick card",
+        description: "Save the selection as a reusable quick card.",
+      },
+      {
+        id: "tubs-cmd-dropzone-btn",
+        command: "sendToDropzone",
+        title: "Send to Dropzone",
+        description: "Send the selection to the team's shared dropzone.",
+        icon: "send",
+      },
+    ],
+  },
+  {
+    triggerId: "warrants-menu-btn",
+    menuId: "warrants-flyout",
+    items: [
+      {
+        id: "warrants-cmd-analytic-btn",
+        command: "setAnalytic",
+        title: "Analytic",
+        description: "Style this paragraph as an analytic, the warrant you wrote yourself.",
+      },
+      {
+        id: "warrants-cmd-undertag-btn",
+        command: "extractUndertag",
+        title: "Extract undertag",
+        description: "Pull the undertag out of the card under the cursor.",
+      },
+      {
+        id: "warrants-cmd-ask-btn",
+        command: "aiAskAboutSelection",
+        title: "Ask AI about selection",
+        description: "Ask the assistant about the selected warrant text.",
+      },
+    ],
+  },
+  {
+    triggerId: "show-quality-menu-btn",
+    menuId: "show-quality-flyout",
+    items: [
+      {
+        id: "quality-cmd-highlight-btn",
+        command: "standardizeHighlight",
+        title: "Standardize highlighting",
+        description: "Make every highlight in the document use the same color.",
+      },
+      {
+        id: "quality-cmd-shading-btn",
+        command: "standardizeShading",
+        title: "Standardize shading",
+        description: "Make every background color in the document match.",
+      },
+      {
+        id: "quality-cmd-lock-btn",
+        command: "lockHighlighting",
+        title: "Lock highlighting",
+        description: "Keep the current highlighting from being overwritten.",
+      },
+      {
+        id: "quality-cmd-convert-btn",
+        command: "highlightToShading",
+        title: "Highlight to shading",
+        description: "Turn highlighting into background shading.",
+      },
+    ],
+  },
 ];
 
 let uninstall: (() => void) | null = null;
@@ -458,12 +543,13 @@ function syncParagraphButtons(): void {
       setPressed("align-left-btn", align === "left");
       setPressed("align-center-btn", align === "center");
       // Standard Bold / Italic / Underline sit outside the formatting-panel
-      // refresh when that panel is hidden, and Bold has no pressed sync of
-      // its own. Mirror the selection so the classic menu can show them on.
+      // refresh. Mirror the selection so the classic menu can show them on.
       const state = view.state;
       setPressed("bold-btn", markActive(state, "bold"));
       setPressed("italic-btn", markActive(state, "italic"));
-      setPressed("underline-btn", markActive(state, "underline_mark") || markActive(state, "underline_direct"));
+      const underlined = markActive(state, "underline_mark") || markActive(state, "underline_direct");
+      setPressed("standard-underline-btn", underlined);
+      setPressed("underline-btn", underlined);
     })
     .catch(() => {});
 }
