@@ -3,7 +3,7 @@
  * frame in front of the College Policy format badge.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 

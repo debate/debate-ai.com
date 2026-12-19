@@ -2,7 +2,7 @@
  * `changedRange` for multi-transaction dispatch — structural + mark steps.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../src/schema/index.js';
 import { changedRange } from '../src/editor/transaction-utils.js';

@@ -32,9 +32,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "dependencies": {
     "html-to-text": "^10.0.1",
@@ -46,8 +46,9 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

@@ -5,7 +5,7 @@
  * in the wild: a 130 MB index whose bulk was long-removed roots).
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { pruneIndexRoots } from '../../apps/desktop/src/cmir-index-prune.js';
 
 function mem(roots: Record<string, number[]>): Map<string, number[]> {

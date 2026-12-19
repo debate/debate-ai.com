@@ -7,7 +7,7 @@
  * gets named, and gets named by something shorter than the whole address.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { accountHandle, accountLabel } from "../../../src/lib/nav/account-label";
 
 describe("accountHandle", () => {

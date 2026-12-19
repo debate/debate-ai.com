@@ -4,7 +4,7 @@
  * plan, and a comparison table built from the tier limits.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describeLimits, limitsFor } from "../../../src/lib/stripe/limits";
 import { PLANS } from "../../../src/lib/stripe/plans";

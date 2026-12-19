@@ -4,7 +4,7 @@
  * falls back on when the model is unreachable, and the bot roster helpers.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createInMemoryDebateStore } from "../src/backend/store";
 import {

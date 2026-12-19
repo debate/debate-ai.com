@@ -5,7 +5,7 @@
  * carries its entry as data attributes, which the References panel reads.
  */
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { CitationCard } from "../../../../packages/platform/debate-help-docs/components/guides/citation-card"
 
 const PROPS = {

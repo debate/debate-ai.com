@@ -4,7 +4,7 @@
  * `readModeCiteLabel`, undertag drop, multi-card selection).
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import type { Mark } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../src/schema/index.js';

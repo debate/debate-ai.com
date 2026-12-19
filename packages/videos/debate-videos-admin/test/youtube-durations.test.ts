@@ -5,7 +5,7 @@
  * as missing rather than as a zero-length video.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const requests: Array<{ path: string; params: Record<string, any> }> = [];
 let nextResponse: any = { items: [] };

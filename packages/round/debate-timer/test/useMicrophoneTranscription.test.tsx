@@ -6,7 +6,7 @@
  * stands in and the tests drive its callbacks the way a browser would.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useMicrophoneTranscription } from "../src/hooks/useMicrophoneTranscription";
 import { flush, mount } from "./helpers/mount";

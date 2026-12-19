@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { JudgeProfile } from "../src/paradigms";
 import { JudgeLookupCard } from "../src/ui/JudgeLookupCard";
 import { render, text, unmountAll } from "./helpers/dom";

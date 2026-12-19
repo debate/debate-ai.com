@@ -4,7 +4,7 @@
  * default docked preference, finding the mount, and when it counts as usable.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   PERSISTENT_VIDEO_PLAYER_DOCK_ID,

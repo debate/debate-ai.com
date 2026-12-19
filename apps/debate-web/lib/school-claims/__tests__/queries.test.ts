@@ -5,7 +5,7 @@
  * and the roster and logo belong to that page.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   SchoolClaimError,
   addSchoolMember,

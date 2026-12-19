@@ -6,7 +6,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RebuttalPlaylistsPanel, drillVideoHref } from "../../src/rebuttal-playlists/ui/RebuttalPlaylistsPanel";
 import type { RebuttalBoardResponse, RebuttalDrill } from "../../src/rebuttal-playlists/types";

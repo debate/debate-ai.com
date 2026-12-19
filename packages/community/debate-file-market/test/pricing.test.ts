@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, dollarsToCents, formatCents, parseSellRequest, validatePriceCents } from "../src/pricing";
 
 describe("money", () => {

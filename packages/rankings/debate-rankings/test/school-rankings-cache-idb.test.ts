@@ -4,7 +4,7 @@
  * stored, writes and opens fail soft, and `refreshSchoolRankings` keeps a
  * known copy when the server is unreachable.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SCHOOL_RANKINGS_SNAPSHOT_VERSION, type SchoolRankingsSnapshot } from "../src/leaderboard/schoolRankingsSnapshot";
 
 const m = vi.hoisted(() => ({ computeSchoolRankingsSnapshot: vi.fn() }));

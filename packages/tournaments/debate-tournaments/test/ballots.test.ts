@@ -3,7 +3,7 @@
  * the `submit_judge_ballot` tool: what a complete ballot is, and that the
  * Tabroom account email has to match the signed-in email.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SUBMIT_JUDGE_BALLOT_TOOL, emailsMatch, validateJudgeBallot } from "../src/ballots";
 
 const ballot = {

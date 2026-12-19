@@ -6,7 +6,7 @@
  * verdicts and non-Error request failures.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SpeechJudgeSection } from "../src/panels/SpeechJudgeSection";
 import { listSpeechJudgeDecisions } from "../src/state/speechJudgeDecisions";
 import { button, buttons } from "./helpers/dom";

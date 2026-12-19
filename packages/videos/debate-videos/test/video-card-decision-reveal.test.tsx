@@ -6,7 +6,7 @@
  */
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { mount, type Mounted } from "./helpers/mount";
 import { VideoCard } from "../src/components/videos/card/VideoCard";
 import { resetRevealedDecisions, revealDecision } from "../src/hooks/useDecisionReveal";

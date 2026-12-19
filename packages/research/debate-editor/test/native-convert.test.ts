@@ -8,7 +8,7 @@
  * apart from the HTML rows imported before this format carried.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, type Node as PMNode } from "prosemirror-model";
 
 import { toDocx } from "../src/export/index";

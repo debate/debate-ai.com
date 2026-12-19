@@ -4,7 +4,7 @@
  * pages load — and a feed that is all one season still fills both columns.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   splitVideoTreeColumns,
   type VideoTreeGroup,

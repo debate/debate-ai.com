@@ -6,7 +6,7 @@
  * storage can't be read or written.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   MAX_PENDING_WORD_COUNT_DELETES,
   PENDING_WORD_COUNT_DELETES_KEY,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { prefersReducedMotion, readAccentHue, FALLBACK_ACCENT_HUE } from "../../src/ui/loaders/loading-animations"
 
 afterEach(() => vi.unstubAllGlobals())

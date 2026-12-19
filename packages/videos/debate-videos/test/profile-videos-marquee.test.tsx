@@ -5,7 +5,7 @@
  * upload's title.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { flush, mount, type Mounted } from "./helpers/mount";
 import { ProfileVideosMarqueeRow, arrowStep, wrapOffset } from "../src/panels/ProfileVideosMarquee";
 import type { VideoType } from "../src/types/videos";

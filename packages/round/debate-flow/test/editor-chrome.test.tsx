@@ -3,7 +3,7 @@
  * The editor's small chrome components: the autosave indicator, the sheet
  * title strip and the new-flow chooser.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const session = vi.hoisted(() => ({
     overwriteFlow: vi.fn(async () => {}),

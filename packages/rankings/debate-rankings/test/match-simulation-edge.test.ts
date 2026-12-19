@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 // rating-offset pulls in generated sync-data JSON; a linear stand-in keeps this a pure-math test.
 vi.mock("../src/rating-offset", () => ({ eloFromSiteRating: (site: number) => 1000 + site * 10 }));

@@ -7,7 +7,7 @@
  * keymap code walks `classifyChar` directly).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   bareUnitAtIndex,
   classifyChar,

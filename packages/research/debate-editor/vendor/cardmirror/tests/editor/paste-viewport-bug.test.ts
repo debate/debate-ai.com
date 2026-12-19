@@ -19,7 +19,7 @@
  * placement.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { Fragment, Slice } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';

@@ -7,7 +7,7 @@
  * against the real localStorage-backed `state/peerReviews`.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { ReviewQueuePanel } from "../src/panels/ReviewQueuePanel";

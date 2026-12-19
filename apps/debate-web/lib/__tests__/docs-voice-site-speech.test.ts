@@ -6,7 +6,7 @@
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   DEFAULT_VOICE_OPTIONS,
   anyPartUsesCloudflare,

@@ -6,7 +6,7 @@
  * snapshots and cross-tab storage refresh, on the real localStorage stores.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { TopicCoverageDashboardPanel } from "../src/panels/TopicCoverageDashboardPanel";

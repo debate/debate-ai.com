@@ -3,7 +3,7 @@
  * @fileoverview Registration seam for MDX docs menus on Shared Cites.
  */
 
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 import { createElement, type ReactNode } from "react"
 import {
   clearSharedCitesPageTools,

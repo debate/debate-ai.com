@@ -4,7 +4,7 @@
  * glyph is written — Word computes it. Each restart run gets a fresh numId (an
  * independent Word counter); a "continue" block keeps the running numId.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { exportDoc } from '../../src/export/index.js';

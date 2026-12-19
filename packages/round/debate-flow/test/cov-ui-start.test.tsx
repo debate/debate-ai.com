@@ -3,7 +3,7 @@
  * Start-screen pieces: `useRecentFlows` (resolves, prunes, tolerates corrupt
  * files) and `MigrationDialog` (prompt, folder choice, move, dismiss).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const fsCtl = vi.hoisted(() => {
     const files = new Map<string, string>();

@@ -3,7 +3,7 @@
  * each weekend, and that the copy of the majors matches the calendar page.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { DEBATE_MAJORS } from "@debate-ai/tournaments/majors";
 import {

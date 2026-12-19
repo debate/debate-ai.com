@@ -513,7 +513,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vp test run",
     "sync-exports": "node ./scripts/sync-package-exports.mjs",
     "build-ndt-history": "bun run src/sync/ndt-school-history-cli.ts",
     "sync-college-participants": "bun run src/sync/college-participants-cli.ts",
@@ -552,6 +552,6 @@
     "@types/react-dom": "^19.3.0",
     "next": "16.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:"
   }
 }

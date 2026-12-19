@@ -6,7 +6,7 @@
  * reached the page's Rounds table and only lectures showed up.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isLecturesOnlyListing, isRoundsListing } from "../src/panels/lectureRouteConfig";
 import { favoritesFeedFilters } from "../src/hooks/useVideoFeed";
 

@@ -2,7 +2,7 @@
  * @fileoverview Admin GET /api/admin/sentry-reports — serves Markdown from R2.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const getAdminAccess = vi.fn();
 const getSentryReportBucket = vi.fn();

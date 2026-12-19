@@ -2,7 +2,7 @@
  * Zod ballot submission / review / error schemas from vendored `@tabroom/types`.
  * These gate every PUT /rest/judges/.../ballots body before ballotRules runs.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   BallotFeedbackSchema,
   DebateBallotSubmissionSchema,

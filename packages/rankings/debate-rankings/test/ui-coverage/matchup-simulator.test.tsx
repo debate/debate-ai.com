@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { RankingDataset, RankingEntry } from "../../src/types"
 import { click, flush, mount, type, type Mounted } from "../helpers/mount"
 

@@ -2,7 +2,7 @@
  * @fileoverview The editable admin Config report: every value has a stable id,
  * names its source, and secrets are reported as set or not set but never returned.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { PLANS } from "@debate-ai/webview/lib/stripe/plans";
 import { TIER_LIMITS } from "@debate-ai/webview/lib/stripe/limits";
 import { APP_NAME, APP_ORIGIN } from "@debate-ai/webview/lib/config/site";

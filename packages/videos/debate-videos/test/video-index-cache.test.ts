@@ -11,7 +11,7 @@
  * render.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import { buildVideoRows } from "../src/data/video-rows";
 import {
   VIDEO_INDEX_FORMAT_VERSION,

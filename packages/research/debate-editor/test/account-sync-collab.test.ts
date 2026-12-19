@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { __resetAccountSyncForTests, setAccountSyncSession } from '../src/editor/collab/account-sync';
 import {
   accountDisplayName,

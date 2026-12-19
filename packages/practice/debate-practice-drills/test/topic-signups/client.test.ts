@@ -2,7 +2,7 @@
  * @fileoverview The Topic Sign-ups browser client: query strings, the
  * signed-out null, POST bodies and error messages.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { TOPIC_SIGNUPS_API, fetchActiveTopics, fetchTopicBoard, postTopicAction } from "../../src/topic-signups/client";
 

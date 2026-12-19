@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ARGUMENT_LIBRARY_LIVE_UPDATE_STORAGE_KEYS,
   BRAINSTORM_BOARD_LIVE_UPDATE_STORAGE_KEYS,

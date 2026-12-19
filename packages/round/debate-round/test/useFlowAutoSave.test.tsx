@@ -6,7 +6,7 @@
  * The saver is a fake; the preference store is real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const saver = vi.hoisted(() => ({
   created: [] as { schedule: any; flush: any; dispose: any }[],

@@ -5,7 +5,7 @@
  * not clobber another's.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { DecorationSet } from 'prosemirror-view';

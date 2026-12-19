@@ -6,7 +6,7 @@
  * are fakes; presence filtering and the local merge are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const client = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn() }))
 vi.mock("../src/flow/flow-presence-client", () => ({

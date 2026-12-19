@@ -7,7 +7,7 @@
  * the AI tips/topics hooks and the dock's "open sidebar" event.
  */
 import { act, useSyncExternalStore } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // A tiny external store standing in for research-agent-ui's ChatProvider, so
 // starting or switching a chat re-renders the workspace like the real one.

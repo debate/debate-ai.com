@@ -3,7 +3,7 @@
  * link, searching when it has none (or it fails), refusing unsafe URLs and
  * wrong articles, the time budget, and request parsing.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { describeReferenceCitation } from "@debate-ai/reading-mode/references";
 import type { ExtractedArticle, QwkSearchClient } from "@/lib/qwksearch/api-client";
 import { parseReferenceArticleQuery, resolveReferenceArticle } from "../resolve";

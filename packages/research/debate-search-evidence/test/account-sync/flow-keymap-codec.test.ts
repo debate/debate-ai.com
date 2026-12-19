@@ -3,7 +3,7 @@
  * `ebb-keymap-settings` store join the account sync.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import { decodeFlowKeymap, encodeFlowKeymap } from "../../src/account-sync/flow-keymap-codec";
 import { readLocalToolRecords, writeLocalToolRecords } from "../../src/account-sync/tool-record-mirror";
 import {

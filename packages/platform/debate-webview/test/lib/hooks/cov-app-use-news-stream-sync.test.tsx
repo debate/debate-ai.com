@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({ fetchSettings: vi.fn(), saveRead: vi.fn(), saveLiked: vi.fn() }));
 vi.mock("@debate-ai/round", async (importOriginal) => ({

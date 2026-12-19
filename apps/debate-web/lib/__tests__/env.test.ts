@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { getCloudflareContext } = vi.hoisted(() => ({
   getCloudflareContext: vi.fn(() => undefined as { env?: Record<string, unknown> } | undefined),

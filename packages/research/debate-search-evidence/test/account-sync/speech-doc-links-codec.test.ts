@@ -4,7 +4,7 @@
  * the shared store read/write helpers.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import { decodeSpeechDocLinks, encodeSpeechDocLinks } from "../../src/account-sync/speech-doc-links-codec";
 import { readLocalToolRecords, writeLocalToolRecords } from "../../src/account-sync/tool-record-mirror";
 import {

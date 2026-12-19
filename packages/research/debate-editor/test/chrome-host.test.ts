@@ -7,7 +7,7 @@
  * and paints across the whole viewport.
  */
 
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach } from "vite-plus/test";
 import { chromeHost } from "../src/editor/chrome-host.js";
 
 afterEach(() => {

@@ -3,7 +3,7 @@
  * @fileoverview Dismissed result New badges and the shared clear-id set.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   VIDEO_CLEARED_NEW_KEY,
   clearAllNewBadgeDismissals,

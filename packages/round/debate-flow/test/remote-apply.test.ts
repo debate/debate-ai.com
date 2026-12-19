@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { seedDoc } from "../src/lib/collab/doc";
 import { rankBetween, seedRank } from "../src/lib/collab/rank";
 import { planRemoteApply, type ApplyContext } from "../src/lib/collab/remoteApply";

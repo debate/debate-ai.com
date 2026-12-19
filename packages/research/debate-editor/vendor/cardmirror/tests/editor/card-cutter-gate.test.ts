@@ -6,7 +6,7 @@
  * The context / guidance commands used to slip through (field report
  * 2026-09-09) — only the launcher was gated.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { settings } from '../../src/editor/settings.js';
 import { isRibbonCommandAvailable, availableRibbonCommandIds } from '../../src/editor/ribbon-availability.js';
 import { RIBBON_GROUPS } from '../../src/editor/ribbon-groups.js';

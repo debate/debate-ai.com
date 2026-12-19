@@ -4,7 +4,7 @@
  * default clock — the parts the protocol suite injects around.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   SegmentedRecorder,

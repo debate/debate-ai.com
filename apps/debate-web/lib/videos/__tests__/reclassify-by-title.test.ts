@@ -9,7 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { freshSchemaClient } from "../../database/__tests__/schema-sql";
 import { planMigration } from "../../database/migration-sql";

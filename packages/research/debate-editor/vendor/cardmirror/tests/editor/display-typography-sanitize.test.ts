@@ -6,7 +6,7 @@
  * 2026-07-16 (default 2.25pt = the 3px the CSS hardcoded before it
  * was a setting).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { SettingsStore } from '../../src/editor/settings.js';
 
 function typographyAfterImport(dt: Record<string, unknown>): {

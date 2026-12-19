@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { currentHref, navigate } from "../../src/host/history"
 import { usePathname, useSearchParams } from "../../src/next/navigation"

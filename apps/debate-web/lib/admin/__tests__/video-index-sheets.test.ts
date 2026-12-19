@@ -2,7 +2,7 @@
  * @fileoverview Video-index → Google Sheets export: grouping by format /
  * feature, row shaping, credentials, and the write path with a fake workbook.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { VIDEO_INDEX_FORMAT_VERSION, videoRowToIndexTuple } from "@debate-ai/videos/src/data/video-index";
 import type { VideoRow } from "@debate-ai/videos/src/data/video-rows";
 import {

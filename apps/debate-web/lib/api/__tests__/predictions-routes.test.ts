@@ -7,7 +7,7 @@
 import { NextRequest } from "next/server";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MAX_OPEN_MARKETS_PER_CREATOR, STARTING_BALANCE } from "@debate-ai/predictions";
 
 import * as schema from "@/lib/database/schema";

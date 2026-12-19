@@ -1,8 +1,8 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 vi.mock('wxt/browser', () => ({ browser: {} }));
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   DOCX_HANDOFF_MESSAGE,

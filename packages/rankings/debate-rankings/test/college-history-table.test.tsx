@@ -5,7 +5,7 @@
  * the win-probability calculator.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { flush, mount, type, type Mounted } from "./helpers/mount";
 import { CollegeHistoryTable } from "../src/leaderboard/CollegeHistoryTable";
 

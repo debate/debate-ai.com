@@ -3,7 +3,7 @@
  * `/api/videos/decision` beyond its shape, and anything unusable reads as
  * unknown ("?") rather than throwing.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { UNKNOWN_DECISION, parseRoundDecision } from "../src/lib/round-decision";
 
 describe("parseRoundDecision", () => {

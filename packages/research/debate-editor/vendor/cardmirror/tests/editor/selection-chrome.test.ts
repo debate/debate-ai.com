@@ -6,7 +6,7 @@
  *   marks  ≡ doc.rangeHasMark per mark type
  *   units  ≡ the old inScopeCardUnits range branch
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';

@@ -5,7 +5,7 @@
  * open/new/close helpers re-arming empty chats instead of fetching them.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, renderHook, type RenderedHook } from "../helpers/render-hook"
 
 type Turn = { content: string }

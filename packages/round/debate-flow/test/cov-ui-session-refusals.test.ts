@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { seedDoc } from "../src/lib/collab/doc";
 import { helloFrom, VERSION_SKEW } from "../src/lib/collab/handshake";

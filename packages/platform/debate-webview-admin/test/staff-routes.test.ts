@@ -3,7 +3,7 @@
  * `moderators` and the user directory, run against a real in-memory database
  * with the real admin allowlist and moderator grants deciding access.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { notifications, session, staffRoles, user } from "@/lib/database/schema";
 import { ADMIN, MODERATOR, access } from "./helpers/access";
 import { freshDb, params, request, type DB } from "./helpers/db";

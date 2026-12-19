@@ -6,7 +6,7 @@
  * mirrors into the account-synced record.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FlowRound } from "../src/lib/model/flow";
 
 type StoreModule = typeof import("../src/lib/store/useFlowStore");

@@ -2,7 +2,7 @@
  * @fileoverview The precomputed Schools table: building the snapshot, its
  * change hash, and the browser cache's revalidation against the server.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings";
 
 const m = vi.hoisted(() => ({ loadRankingDataset: vi.fn() }));

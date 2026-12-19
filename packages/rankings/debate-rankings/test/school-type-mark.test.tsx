@@ -5,7 +5,7 @@
  * colleges, and that unknown schools get nothing.
  */
 
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 import { act } from "react"
 import { SchoolTypeBadge, SchoolTypeMark, looksLikeCollege, schoolTypeLabel } from "../src/leaderboard/SchoolTypeMark"
 import { SchoolWebsiteLink } from "../src/leaderboard/SchoolWebsiteLink"

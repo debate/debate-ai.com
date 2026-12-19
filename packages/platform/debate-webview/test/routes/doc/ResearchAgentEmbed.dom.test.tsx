@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { act } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { mount } from "../../helpers/dom"
 
 vi.mock("@debate-ai/qwksearch/components/base-url", () => ({}))

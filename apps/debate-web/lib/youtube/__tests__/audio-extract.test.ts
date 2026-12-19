@@ -4,7 +4,7 @@
  * caption write-back.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const env: Record<string, string | undefined> = {};
 const getStaffAccess = vi.fn();

@@ -9,7 +9,7 @@
  */
 import { act, useEffect, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { SuggestEditsRoot } from "../components/guides/suggest-edits-context"
 import { SuggestEditsEditor } from "../components/guides/suggest-edits-editor"
 

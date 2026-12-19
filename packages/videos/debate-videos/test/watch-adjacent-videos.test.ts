@@ -3,7 +3,7 @@
  * neighbors first, then the related feed.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { watchAdjacentVideos } from "../src/lib/watch-adjacent-videos";
 import type { VideoType } from "../src/types/videos";
 

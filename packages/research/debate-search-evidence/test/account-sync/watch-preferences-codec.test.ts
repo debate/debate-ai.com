@@ -4,7 +4,7 @@
  * start speech) synced as one record, with a field-by-field merge.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   WATCH_PREFERENCES_RECORD_ID,
   decodeWatchPreferences,

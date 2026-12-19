@@ -2,7 +2,7 @@
  * Guards the port of Go `updateGamificationAfterBotDebate` and
  * `checkAndAwardAutomaticBadges`.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { advanceDailyStreak, computeGamificationAward, currentDisplayStreak, pointsForResult, utcDayKey } from "../src/backend/gamification"
 
 const profile = (over: Partial<{ score: number; badges: string[]; currentStreak: number }> = {}) => ({

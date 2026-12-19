@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SchoolPageData } from "../../src/schools/school-claims";
 import { flush, mount, renderHook, type Mounted } from "../helpers/mount";
 

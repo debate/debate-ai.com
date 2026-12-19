@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { JUDGE_ANCHOR, PROFILE_ANCHOR, judgeLinkTarget } from "../../src/practice-partners/ui/PracticePartnersPanel"
 import { SIDEBAR_TOOL_SECTIONS } from "@debate-ai/videos/src/components/navigation/sidebar-nav/sidebar-tool-sections"
 

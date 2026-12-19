@@ -10,7 +10,7 @@
  * what is waiting, and leaving the page starts it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 import { createElement, act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 

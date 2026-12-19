@@ -3,7 +3,7 @@
  * @fileoverview The Topic Starters sidebar's format/topic pickers and its two
  * dialogs (new folder, organize by argument).
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), pathname: "/vcx27" }));
 vi.mock("next/navigation", () => ({

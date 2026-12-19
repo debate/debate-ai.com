@@ -7,7 +7,7 @@
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const play = vi.fn()
 vi.mock("@debate-ai/videos/sidebar-icon-hover", () => ({

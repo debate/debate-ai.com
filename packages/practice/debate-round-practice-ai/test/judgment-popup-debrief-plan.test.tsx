@@ -5,7 +5,7 @@
  * the user's speeches.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { RoundDebriefInput } from "@debate-ai/speech-writer"
 import type { DebateMessage, JudgmentData, RoundPlan } from "../src/backend/types"
 import { JudgmentPopup } from "../src/ui/JudgmentPopup"

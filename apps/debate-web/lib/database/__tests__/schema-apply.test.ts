@@ -3,7 +3,7 @@
  * write — sequential per-statement applies flaked under CI Vitest load.
  */
 import { createClient } from "@libsql/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { applySchema, schemaStatements } from "./schema-sql";
 

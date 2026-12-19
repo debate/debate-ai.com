@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { getTableConfig } from "drizzle-orm/sqlite-core"
 import { userSettings } from "../schema"
 import { planMissingColumnAdds } from "../ensure-columns"

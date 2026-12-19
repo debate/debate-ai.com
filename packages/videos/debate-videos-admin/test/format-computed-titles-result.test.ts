@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatComputedTitlesProgress } from "../src/lib/format-computed-titles-result";
 
 const base = { done: 1, total: 3, updated: 5, titled: 40, ranked: 12, missingTables: [] as string[], finished: false };

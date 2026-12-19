@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { identifySpeech } from "../src/lib/round-speeches";
 import { standardRoundSpeeches } from "../src/lib/round-formats";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { fetchTabroomJudge, searchTabroomParadigms, tabroomCookie } from "../src/paradigms-server";
 
 const credentials = { token: "secret" };

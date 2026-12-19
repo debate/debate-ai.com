@@ -3,7 +3,7 @@
  * @fileoverview A hire card whose tournament logo is an SVG component rather
  * than an image URL, and a listing naming a state the app no longer knows.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../../src/judge-pool/tournament-logo-map", () => ({
   getTournamentLogo: (name: string) => (name === "Component Cup" ? (props: { className?: string }) => <svg data-logo="cup" className={props.className} /> : null),

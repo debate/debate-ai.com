@@ -7,7 +7,7 @@
  * network-facing state modules, `sonner` and the router are mocked.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flush } from "./helpers/mount";
 import { renderHook, settle } from "./helpers/render-hook";
 

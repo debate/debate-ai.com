@@ -3,7 +3,7 @@
  * @fileoverview The watch and mini-player routes for hosts without the Worker:
  * both resolve the video from the browser-cached library index.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/",

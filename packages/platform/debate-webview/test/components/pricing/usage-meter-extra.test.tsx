@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { bodyText, cleanup, flush, mount } from "../../helpers/dom"
 import { UsageMeter } from "../../../src/components/pricing/UsageMeter"

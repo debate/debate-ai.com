@@ -5,7 +5,7 @@
  * points, no double counting on the Top 20 chart or all-time Schools list.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   buildHsAllTimeSchools,
   buildHsEliteSchools,

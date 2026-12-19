@@ -5,7 +5,7 @@
  * presence, and the activity timeline.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { PrepRoomPanel } from "../src/panels/PrepRoomPanel";
 import { saveEvidenceLibraryEntry } from "@debate-ai/research-evidence/src/state/evidenceLibraryEntries";
 import { saveTrackedArgument } from "@debate-ai/research-evidence/src/state/trackedArguments";

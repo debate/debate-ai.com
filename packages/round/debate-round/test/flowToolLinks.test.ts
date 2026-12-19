@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildCrossLinks, FLOW_TOOL_LINKS } from "../src/round/flow-tool-links";
 
 describe("FLOW_TOOL_LINKS", () => {

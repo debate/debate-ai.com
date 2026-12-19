@@ -3,7 +3,7 @@
  * @fileoverview The dropdown-menu wrappers: checkbox and radio items track
  * their state, labels and shortcuts render, and `inset` indents.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   DropdownMenu,

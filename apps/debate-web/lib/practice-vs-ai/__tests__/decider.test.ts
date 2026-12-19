@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { DECIDER_FLASH_MODEL, DECIDER_PRIMARY_MODEL } from "@/lib/ai/decider"
 import { judgePracticeDebateWithDecider } from "../decider"
 

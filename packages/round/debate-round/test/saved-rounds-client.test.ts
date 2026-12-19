@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { deleteSavedRound, listSavedRoundsUsingFlow, saveRoundToAccount } from "../src/round/saved-rounds-client";
 import type { Round } from "../src/types/flow";
 

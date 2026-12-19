@@ -9,7 +9,7 @@
  * reply.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import type { EditorView } from 'prosemirror-view';
 import { LoroDoc, UndoManager } from 'loro-crdt';
 import { schema } from '../../src/schema/index.js';

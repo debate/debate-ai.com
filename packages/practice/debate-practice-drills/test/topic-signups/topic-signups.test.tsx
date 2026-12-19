@@ -3,7 +3,7 @@
  * no-topic and topic views.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 

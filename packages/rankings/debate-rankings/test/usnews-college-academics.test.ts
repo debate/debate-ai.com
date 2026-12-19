@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { schoolHandle } from "../src/leaderboard/profile/rankingProfileHelpers"
 import { USNEWS_COLLEGE_ACADEMICS, findUsNewsCollegeRank } from "../src/schools/usnews-college-academics"
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 // The sidebar predicates come from the `@debate-ai/videos` barrel, which pulls
 // in the whole package; read them from their module so this stays a unit test.

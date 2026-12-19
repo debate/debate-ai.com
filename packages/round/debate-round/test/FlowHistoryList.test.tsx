@@ -7,7 +7,7 @@
  * `flowHistoryGrouping.test.ts`.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { FlowHistoryList } from "../src/dialogs/FlowHistoryList";

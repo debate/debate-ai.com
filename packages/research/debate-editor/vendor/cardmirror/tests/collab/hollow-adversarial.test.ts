@@ -16,7 +16,7 @@
  * own ldoc is a harness artifact.
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { collabRepairPlugin } from '../../src/editor/collab/collab-repair.js';
 import {

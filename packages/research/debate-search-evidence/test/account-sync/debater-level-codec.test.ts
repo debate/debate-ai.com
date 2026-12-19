@@ -3,7 +3,7 @@
  * account sync, and the "higher XP wins" conflict rule.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   DEBATER_LEVEL_RECORD_ID,
   decodeDebaterLevel,

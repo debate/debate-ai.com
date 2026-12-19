@@ -4,7 +4,7 @@
  * growing in size, gold at 30,000, and carry a lucide icon from gold up.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { mount } from "./helpers/mount";
 
 import {

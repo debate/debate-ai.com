@@ -4,7 +4,7 @@
  * unrecognised plan is never dropped to free.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { describeLimits, DAILY_LIMIT_KEY, limitsFor, TIER_LIMITS, tierForPlan } from "../../../src/lib/stripe/limits";
 import { ACTIVE_STATUSES, checkoutUrl, PLANS, planForPrice } from "../../../src/lib/stripe/plans";
 

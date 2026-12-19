@@ -10,7 +10,7 @@
  * Host detection reads `window.electronAPI` once and caches — each case
  * resets modules and re-imports so it gets a fresh detection.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
 
 function mountCluster(): void {
   document.body.innerHTML = `

@@ -6,7 +6,7 @@
  */
 
 import { createRef, type RefObject } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { useInfiniteScroll } from "../src/hooks/useInfiniteScroll"
 import { useScrolledPast } from "../src/hooks/useScrolledPast"
 import { flush, mount, renderHook } from "./helpers/mount"

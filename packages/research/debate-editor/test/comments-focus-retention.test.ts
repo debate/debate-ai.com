@@ -10,7 +10,7 @@
  * card whose position is already correct is not touched.
  */
 
-import { describe, expect, it, afterEach, beforeAll } from 'vitest';
+import { describe, expect, it, afterEach, beforeAll } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

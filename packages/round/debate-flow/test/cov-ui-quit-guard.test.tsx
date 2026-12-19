@@ -3,7 +3,7 @@
  * `QuitGuard` — answers the shell's `app:flush` request: save the open flow,
  * hang up the collab session, then report whether the exit may proceed.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const desk = vi.hoisted(() => ({ on: true }));
 vi.mock("../src/lib/update/adapter", async (importOriginal) => ({

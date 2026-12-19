@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { countFallaciesByKind, detectFallacies, type FallacyFinding } from "../src/analysis/detect-fallacies";
 
 const kinds = (text: string) => detectFallacies(text).map((f) => f.kind);

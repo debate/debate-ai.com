@@ -2,7 +2,7 @@
  * The fetch ⇄ Express bridge the vendored routers run on, driven by tiny
  * hand-written routers so every request and response helper is pinned down.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { runExpressRouter, type ExpressLikeRouter } from "../src/api/express-adapter";
 
 const run = (router: ExpressLikeRouter, init: RequestInit & { url?: string } = {}, locals?: Record<string, unknown>) =>

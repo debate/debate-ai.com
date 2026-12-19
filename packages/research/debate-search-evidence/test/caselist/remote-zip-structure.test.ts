@@ -5,7 +5,7 @@
  * Archives here are assembled by hand so each field is exactly what the test
  * says it is.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   RemoteZipEntryError,

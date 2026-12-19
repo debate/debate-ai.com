@@ -5,7 +5,7 @@
  * picker, the request/answer/error states, and where `JudgmentPopup` shows it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   COACH_PERSONA_PREFERENCES_STORAGE_KEY,
   getCoachPersonaPreference,

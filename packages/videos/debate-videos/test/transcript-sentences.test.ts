@@ -2,7 +2,7 @@
  * @fileoverview Regrouping display-cut caption cues into readable sentences.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { groupIntoSentences } from "../src/components/videos/transcript/transcriptUtils"
 
 function cue(text: string, start: number, duration = 2) {

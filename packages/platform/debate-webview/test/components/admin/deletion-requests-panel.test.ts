@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { describeDeletionScope, waitingFor } from "../../../src/components/admin/users/DeletionRequestsPanel";
 
 describe("DeletionRequestsPanel helpers", () => {

@@ -6,7 +6,7 @@
  * the slug, gives back a consistent key for the same title.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   parseVideoWatchSlug,
   slugifyVideoTitle,

@@ -1,7 +1,7 @@
 /**
  * Coverage for the @debate-ai/tournaments/types bridge over @debate-ai/tabroom.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { id } from "@debate-ai/tabroom/types/src/utils.js";
 import { parseTabroom, tabroomSchemas } from "../src/types";
 

@@ -3,7 +3,7 @@
  * from the caselist's downloads page, read through the signed-in openCaselist
  * API, and the selection keeps a second run from re-downloading a season dump.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const {
   downloadArchive,

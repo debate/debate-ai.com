@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DIGEST_CRON } from "../digest/schedule";
 import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
 

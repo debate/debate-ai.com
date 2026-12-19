@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { CompletionContext } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const m = vi.hoisted(() => ({
     toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),

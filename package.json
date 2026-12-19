@@ -29,18 +29,19 @@
     "dev:editor": "turbo dev --filter=reason-editor",
     "build:editor": "turbo build --filter=reason-editor",
     "typecheck": "turbo typecheck",
-    "test": "vitest run --config apps/debate-web/vitest.config.ts",
-    "test:watch": "vitest --config apps/debate-web/vitest.config.ts",
-    "coverage": "vitest run --coverage --config apps/debate-web/vitest.config.ts"
+    "test": "vp test run --config apps/debate-web/vitest.config.ts",
+    "test:watch": "vp test --config apps/debate-web/vitest.config.ts",
+    "coverage": "vp test run --coverage --config apps/debate-web/vitest.config.ts"
   },
   "devDependencies": {
     "@vinext/cloudflare": "^1.5.1",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "31.0.1",
     "turbo": "^2.11.17",
     "vinext": "1.4.9",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
@@ -90,6 +91,17 @@
     "@sentry/core": "11.27.0",
     "@sentry/browser": "11.27.0",
     "@sentry/react": "11.27.0",
-    "@sentry/cloudflare": "11.27.0"
+    "@sentry/cloudflare": "11.27.0",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2",
+    "vite-plus": "1.11.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2"
   }
 }

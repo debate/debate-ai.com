@@ -7,7 +7,7 @@
  * what is asserted is what each script would have written to disk.
  */
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** The "disk": file basename → contents, and the names written, in order. */
 const fsMock = vi.hoisted(() => ({ disk: new Map<string, string>(), written: [] as string[] }));

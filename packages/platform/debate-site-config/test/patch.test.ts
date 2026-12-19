@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { applyCodeChangesToSource, applyCodeLocator, parseEditValue } from "../src/patch/apply";
 import { patchTsNumberExport, patchTsStringExport } from "../src/patch/ts-export";
 import { patchTsArrayField, patchTsObjectField, patchTsRecordField } from "../src/patch/ts-object";

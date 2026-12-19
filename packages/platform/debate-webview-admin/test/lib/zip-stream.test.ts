@@ -5,7 +5,7 @@
  * cancels mid-download, and the 4 GiB entry cap.
  */
 import { inflateRawSync } from "node:zlib"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { crc32 } from "../../src/lib/seven-zip"
 import { zipSingleFileStream } from "../../src/lib/zip"

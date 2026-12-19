@@ -4,7 +4,7 @@
  * and its Stripe top-up, the return-from-Stripe toast and balance polling,
  * the table-of-contents preview, and a listing's buy / open-a-copy flow.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ListingDetail, MarketBoardResponse } from "../../src";
 

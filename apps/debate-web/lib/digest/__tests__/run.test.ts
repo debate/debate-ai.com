@@ -7,7 +7,7 @@
  * queries find what was added since the last send.
  */
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { DigestEmailProps } from "@debate-ai/emails";
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";

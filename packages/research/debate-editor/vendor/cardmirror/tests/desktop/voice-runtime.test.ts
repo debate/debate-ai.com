@@ -3,7 +3,7 @@
  * the package naming, the registry-document checks, the on-disk
  * presence rule the worker's NODE_PATH relies on, and the sha512 gate.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';

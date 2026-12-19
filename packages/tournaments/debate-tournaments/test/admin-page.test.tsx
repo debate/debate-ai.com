@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { TournamentAdmin } from "../src/ui/client";
 import { AdminView, TournamentAdminPage } from "../src/ui/pages/TournamentAdminPage";
 import { byText, click, clientWith, contextValue, render, text, unmountAll } from "./helpers/dom";

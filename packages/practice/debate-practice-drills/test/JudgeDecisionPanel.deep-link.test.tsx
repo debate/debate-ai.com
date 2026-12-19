@@ -7,7 +7,7 @@
  * device shows a note instead.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { JudgeDecisionPanel } from "../src/panels/JudgeDecisionPanel";
 import { buildJudgeDecisionOpenHref, type JudgeDecisionRecord } from "../src/state/judgeDecisions";
 import { mount, type Mounted } from "./helpers/mount";

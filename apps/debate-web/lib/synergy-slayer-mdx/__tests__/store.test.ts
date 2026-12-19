@@ -3,7 +3,7 @@
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import * as schema from "@/lib/database/schema";
 import {
   countSynergySlayerMdx,

@@ -4,7 +4,7 @@
  * enabled, what is submitted, and what survives a rejected post.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { NewThreadForm } from "../../../src/forums/ui/NewThreadForm";
 import { MAX_THREAD_TITLE_LENGTH } from "../../../src/forums/types";

@@ -2,7 +2,7 @@
  * Stubs `fetch` so `loadNdtHistory` can resolve without a Worker.
  * Runtime is D1-only; package tests use the seed JSON as the API body.
  */
-import { vi } from "vitest"
+import { vi } from "vite-plus/test"
 import type { NdtSchoolHistory } from "../../src/sync/ndt-school-history"
 import { resetNdtHistoryForTests } from "../../src/leaderboard/profile/ndtHistory"
 import bundled from "../../data/ndt-school-history.json"

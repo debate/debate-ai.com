@@ -2,7 +2,7 @@
  * @fileoverview `/api/admin/authors/short-url-audit` against a stubbed session
  * and snapshot.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { NextRequest } from "next/server";
 
 const getStaffAccess = vi.fn();

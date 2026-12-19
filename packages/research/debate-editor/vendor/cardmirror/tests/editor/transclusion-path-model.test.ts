@@ -2,7 +2,7 @@
  * Path-model helpers: root-relative vs doc-relative ref choice (the shared-
  * Dropbox insight), plus the pure containment/relative primitives.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   chooseSourceRef,
   rootRelative,

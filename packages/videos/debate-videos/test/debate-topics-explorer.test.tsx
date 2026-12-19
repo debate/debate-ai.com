@@ -7,7 +7,7 @@
  * can't be driven through `renderToStaticMarkup`.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { DebateTopicsExplorer, entryMatches, matchesStyleFilter, shortMonth, topicSearchHref, topicSignupHrefFor } from "../src/components/topic-explorer/DebateTopicsExplorer";

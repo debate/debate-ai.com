@@ -5,7 +5,7 @@
  * open runs and saves one, and Regenerate replaces it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SpeechOutcomeResponsesResult } from "@debate-ai/speech-writer/src/prompts/speech-outcome-responses"
 
 const requestMock = vi.fn()

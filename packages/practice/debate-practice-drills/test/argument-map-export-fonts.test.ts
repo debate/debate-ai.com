@@ -6,7 +6,7 @@
  * as `data:` URLs under a size cap, and every failure falls back quietly.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   ARGUMENT_MAP_FALLBACK_FONT_STACK,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { merge } from "../src/lib/collab/merge";
 import { seedRank } from "../src/lib/collab/rank";
 import { ORIGIN_STAMP, type Stamp } from "../src/lib/collab/stamp";

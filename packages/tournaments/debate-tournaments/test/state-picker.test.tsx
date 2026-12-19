@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StatePicker, stateSummary, toggleState } from "../src/ui/pages/StatePicker";
 import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf, unplacedRows, usStateOf } from "../src/ui/us-states";

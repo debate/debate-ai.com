@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { buildNdtAllSeasons } from "../src/leaderboard/profile/ndtAllSeasons";
 import {

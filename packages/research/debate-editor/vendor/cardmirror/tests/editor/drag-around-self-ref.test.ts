@@ -14,7 +14,7 @@
 //      item.
 // The filter must check each step against `tr.docs[i]`, the doc that step
 // actually applies to.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { history, undo } from 'prosemirror-history';

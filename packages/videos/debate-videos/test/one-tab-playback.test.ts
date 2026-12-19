@@ -5,7 +5,7 @@
  * tab pauses the others.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   getPlaybackTabId,

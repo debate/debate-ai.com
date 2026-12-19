@@ -4,7 +4,7 @@
  * details and annotation the reuse check returns for it.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildCardReuseAnnotationContent,

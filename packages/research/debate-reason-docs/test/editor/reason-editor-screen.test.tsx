@@ -4,7 +4,7 @@
  * save-failure line, empty-state messages and read-aloud's next-file hand-off.
  */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hoisted = vi.hoisted(() => ({
   docs: {} as Record<string, unknown>,

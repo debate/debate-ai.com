@@ -3,7 +3,7 @@
  * `/api/videos` fetch that backs the tooltip trophy link.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   loadTeamGoatRound,
   teamGoatCompetitors,

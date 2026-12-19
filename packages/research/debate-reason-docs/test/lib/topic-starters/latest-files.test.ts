@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { latestOutlineFiles, topicFormatOf } from "../../../src/lib/topic-starters/latest-files"
 import type { TopicStarterIndexEntry } from "../../../src/lib/topic-starters/file-index"
 

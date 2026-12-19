@@ -1,7 +1,7 @@
 /**
  * @fileoverview Collecting Extinction appearances for class-year inference.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { RankingEntry } from "../src/index";
 import {
   appearancesFromSeasonEntries,

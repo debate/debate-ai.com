@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { checkoutUrl, planForPrice, PLANS } from "@debate-ai/webview/lib/stripe/plans";
 import { fetchSubscription } from "../store";
 import {

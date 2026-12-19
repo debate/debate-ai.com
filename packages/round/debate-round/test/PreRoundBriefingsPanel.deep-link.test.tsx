@@ -9,7 +9,7 @@
  */
 
 import { createElement } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { RoundPairingRecord } from "../src/state/roundPairings"
 import { buildRoundPairingOpenHref, ROUND_PAIRING_LINK_PARAM } from "../src/state/savedRoundPairings"
 import { cleanup, flush, mount } from "./dom-helpers"

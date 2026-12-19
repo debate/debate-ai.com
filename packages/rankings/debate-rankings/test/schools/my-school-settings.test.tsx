@@ -4,7 +4,7 @@
  * the user's claims with code entry and withdrawal, and the claim form's
  * validation and submit messages.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { MySchoolClaimsResponse, SchoolClaim } from "../../src/schools/school-claims";
 import { click, flush, mount, type, type Mounted } from "../helpers/mount";
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { clearCaselistSessions, createCaselistClient, parseCaselistKey } from "../../src/caselist/caselist-api";
 
 describe("parseCaselistKey", () => {

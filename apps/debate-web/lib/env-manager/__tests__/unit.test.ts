@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildBindings } from "../cloudflare";
 import { redact, tail } from "../redact";
 import { type Plan, effectiveChanges, isBuildTimeVar, isProtected, listVars, planChanges, validateChanges } from "../vars";

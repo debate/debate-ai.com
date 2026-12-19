@@ -5,7 +5,7 @@
  * the failure mode that reaches a debater as an empty bot turn.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   DEFAULT_ANTHROPIC_MODEL,

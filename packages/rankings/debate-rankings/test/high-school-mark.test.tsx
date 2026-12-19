@@ -5,7 +5,7 @@
  * same way.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import bundled from "../data/npdl-rankings.json"
 import { setSchoolArtSetting } from "../src/leaderboard/lib/school-art-settings"
 import { HighSchoolMark } from "../src/leaderboard/profile/HighSchoolMark"

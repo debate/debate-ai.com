@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../src/lib/update/adapter", () => ({ isDesktop: () => true }));
 vi.mock("../src/lib/collab/machineName", () => ({ broadcastName: async () => "Guest box" }));

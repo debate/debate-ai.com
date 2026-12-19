@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   TOPIC_FILE_TYPES,
   TOPIC_FILE_TYPE_STYLES,

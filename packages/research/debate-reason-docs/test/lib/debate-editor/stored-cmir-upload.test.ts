@@ -5,7 +5,7 @@
  * base64 `.cmir`, and back. Uses the real Debate Editor engine.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { base64ToCmir, cmirToBase64, looksLikeNative } from "@debate-ai/editor/engine"
 import {
   DebateEditorImportError,

@@ -4,7 +4,7 @@
  * in a tooltip, and a season keyed "23-24" reads the 2024 topics entry (seasons are keyed by their ending year).
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TopicType, VideoType } from "../src/types/videos";
 import { getSeasonTopicItems, shortTopicName } from "@debate-ai/rankings/src/topics/debate-topics";

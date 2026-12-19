@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import { schema } from '../../src/schema/index.js';
 import { unwrapSingleCellTables } from '../../src/editor/paste-plugin.js';

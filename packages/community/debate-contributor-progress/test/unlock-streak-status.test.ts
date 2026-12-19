@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { AttributedContribution, ContributorStats } from "@debate-ai/research-evidence/src/lib/contribution-leaderboard";
 import type { DailyMissionResult } from "../src/lib/gamified-quests";
 import {

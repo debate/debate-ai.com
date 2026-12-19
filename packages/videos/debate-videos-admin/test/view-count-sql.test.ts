@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   buildViewCountUpdateStatements,
   ROUND_QUEUE_VIEW_COUNT_TARGET,

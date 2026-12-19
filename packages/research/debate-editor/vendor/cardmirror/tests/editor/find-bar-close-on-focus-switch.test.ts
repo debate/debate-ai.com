@@ -7,7 +7,7 @@
 // captured opened view/nav, or the outgoing pane keeps its match decorations
 // and nav hit markers forever (field report 2026-07-24: search in pane A,
 // click into pane B, close find there — A's highlights are stuck).
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema } from '../../src/schema/index.js';

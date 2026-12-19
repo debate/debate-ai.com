@@ -2,7 +2,7 @@
 /**
  * @fileoverview CaselistMarkdown: openCaselist cite text rendered without innerHTML.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { CaselistMarkdown } from "../src/leaderboard/profile/CaselistMarkdown";
 import { mount, type Mounted } from "./helpers/mount";
 

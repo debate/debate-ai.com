@@ -4,7 +4,7 @@
  * the store, and the shortcut recorder (reserved chords, escape, filter,
  * menu-accelerator suspension).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const desk = vi.hoisted(() => ({ on: true }));
 vi.mock("../src/lib/update/adapter", async (importOriginal) => ({

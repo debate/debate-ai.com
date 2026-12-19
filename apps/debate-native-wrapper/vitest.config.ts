@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
 
 // offline/main.tsx mounts the workspace's debate-webview, which
 // scripts/build-offline.mjs bundles from its source folder rather than as a

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { TabroomLoginSection, type UserTabroomLoginStatus } from "../../../src/components/settings/sections/TabroomLoginSection";
 import {

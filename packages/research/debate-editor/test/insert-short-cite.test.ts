@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { schema } from "../src/schema/index";
 import {

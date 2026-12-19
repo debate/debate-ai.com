@@ -4,7 +4,7 @@
  * states, the wallet block for each kind of viewer, the type filter, opening a
  * market, settled markets and the leaderboard.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PredictionMarketsPanel } from "../../src/ui/PredictionMarketsPanel"
 import { bodyText, button, click, cleanup, flush, mount } from "../helpers/dom"
 import type { PredictionBoardResponse, PredictionMarket } from "../../src/types"

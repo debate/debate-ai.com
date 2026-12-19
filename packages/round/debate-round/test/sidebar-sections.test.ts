@@ -4,7 +4,7 @@
  * stored choice and saving it.
  */
 
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 
 import {
   DEFAULT_SIDEBAR_SECTIONS,

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as stub from "../stubs/kysely-adapter";
 
 // vite.config.ts aliases @better-auth/kysely-adapter to lib/stubs/kysely-adapter.ts,

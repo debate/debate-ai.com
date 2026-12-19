@@ -1,5 +1,5 @@
 /** @fileoverview The Files tree's sort orders — folders always first. */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { FILE_SORTS, compareRows, isFileSort, updatedAtMs } from "../../../src/lib/reason-docs/file-sort"
 

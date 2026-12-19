@@ -10,7 +10,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories.js";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups.js";

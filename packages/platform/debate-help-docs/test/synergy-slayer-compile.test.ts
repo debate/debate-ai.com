@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { compileSynergySlayerMdx, mdxRemoteRuntimeEvalSupported } from "../lib/synergy-slayer/compile";
 
 describe("compileSynergySlayerMdx", () => {

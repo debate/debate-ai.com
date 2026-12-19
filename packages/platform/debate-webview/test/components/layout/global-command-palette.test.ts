@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { isPaletteShortcut } from "../../../src/components/layout/command-palette/GlobalCommandPalette"
 
 const key = (init: Partial<Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "code" | "key">>) => ({

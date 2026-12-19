@@ -12,7 +12,7 @@
 
 import { drizzle } from "drizzle-orm/libsql";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { toolDataExportHref } from "@debate-ai/webview/lib/tools/tool-data-export";

@@ -8,7 +8,7 @@
  * with small fakes that record what the component does to them.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { LiveWaveform } from "../src/recorder/live-waveform";
 import { flush, mount } from "./helpers/mount";

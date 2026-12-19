@@ -6,7 +6,7 @@
  * handling, and stopping the mic on unmount.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { useMicrophoneTranscription } from "../src/hooks/useMicrophoneTranscription";

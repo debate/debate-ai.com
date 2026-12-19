@@ -3,7 +3,7 @@
  * @fileoverview The admin-only "Sync" button: who sees it,
  * the three-phase sync (team pages, opponents, files), pacing, failures and Stop.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   CaselistSyncButton,
   resetCaselistSyncAdminCheck,

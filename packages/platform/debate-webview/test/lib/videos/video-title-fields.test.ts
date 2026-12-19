@@ -2,7 +2,7 @@
  * @fileoverview The rule-based half of auto-fill: what common round titles
  * yield without the model, and when the model is still needed.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   channelStyle,
   cleanTeam,

@@ -12,7 +12,7 @@
  * the recovery sidebar from being the first thing a phone user meets.
  */
 
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach } from "vite-plus/test";
 import {
   chromeBoxWidth,
   isNarrowChrome,

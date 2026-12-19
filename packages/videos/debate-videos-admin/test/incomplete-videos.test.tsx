@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { IncompleteVideosPanel, formatAutofillRunProgress } from "../src/components/IncompleteVideosPanel";
 import { fillMissingPatch, missingFields } from "../src/lib/incomplete-videos";

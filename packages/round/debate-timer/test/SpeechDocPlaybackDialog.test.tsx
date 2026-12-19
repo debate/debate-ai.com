@@ -9,7 +9,7 @@
  * assertion about "what is being read at 8s" follows from the data below.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { SpeechDocPlaybackDialog } from "../src/recorder/SpeechDocPlaybackDialog"
 import type { RoundRecordingManifest } from "../src/recorder/round-recording"

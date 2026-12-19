@@ -5,7 +5,7 @@
  * window, and back-to-back utterances with no time gap.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Transaction } from 'prosemirror-state';
 import { history, undo } from 'prosemirror-history';

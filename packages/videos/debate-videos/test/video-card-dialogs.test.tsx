@@ -7,7 +7,7 @@
  * browser's pointer events and layout.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createContext, createElement, useContext, type ReactNode } from "react";
 
 const saveVideoReport = vi.hoisted(() => vi.fn());

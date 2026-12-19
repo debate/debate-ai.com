@@ -6,7 +6,7 @@
  * fetch that falls back to an empty list on failure.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SavedCustomOpponentPersona } from "../src/state/customOpponentPersonaLibrary";
 import { flush } from "./helpers/mount";
 import { renderHook, type RenderedHook } from "./helpers/render-hook";

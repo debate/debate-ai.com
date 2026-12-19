@@ -3,7 +3,7 @@
  * ordered and capped per format, which sections drop out, and when nothing is
  * sent.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DAY_MS, buildDigest, digestPeriodLabel, digestSince } from "../../../src/lib/digest/build";
 import type { DigestFileCandidate, DigestVideoCandidate } from "../../../src/lib/digest/types";
 

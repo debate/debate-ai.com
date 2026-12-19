@@ -3,7 +3,7 @@
  * delete admin accounts, missing users, a removal that races another delete,
  * and an unexpected database failure — against a real in-memory database.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 import { user } from "@/lib/database/schema";
 import { ADMIN, access } from "./helpers/access";

@@ -3,7 +3,7 @@
  * @fileoverview "Sell…" dialog: the free outline preview, price validation,
  * listing and delisting, and the signed-out state.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hoisted = vi.hoisted(() => ({
   sellFile: vi.fn(),

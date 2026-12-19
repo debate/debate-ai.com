@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { getAiAssessment, saveAiAssessment } from "../src/state/aiCardAssessments";
 import type { CardScoringAiAssessment } from "../src/lib/llm-card-scoring-ai";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isEmptyConfigValue, missingRequiredItems, needsFirstRunSetup } from "../src/empty";
 import type { SiteConfigPart } from "../src/types";
 

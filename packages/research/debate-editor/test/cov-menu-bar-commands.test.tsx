@@ -4,7 +4,7 @@
  * ribbon-group sections, every available command in those sections runs
  * through `runRibbon`, and Plugins / Read aloud / empty-host gates behave.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MenuBar } from "../src/react/MenuBar";
 import { MENU_BAR_CATEGORIES, isMenuBarCategoryPopulated } from "../src/react/menu-bar-categories";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups";

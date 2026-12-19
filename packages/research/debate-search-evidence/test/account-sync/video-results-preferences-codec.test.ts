@@ -2,7 +2,7 @@
  * @fileoverview Codec for library results preferences (hidden styles).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   VIDEO_RESULTS_PREFERENCES_RECORD_ID,
   decodeVideoResultsPreferences,

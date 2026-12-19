@@ -34,7 +34,7 @@ const store = new Map<string, string>();
   visibilityState: 'visible',
 };
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { settings } from '../../src/editor/settings.js';
 import { relayClient } from '../../src/editor/collab/collab-relay.js';
 
@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe('one credential resolution per request (2026-09-01 review, T13)', () => {
   it('a request resolves the credential once, not once per header', async () => {
-    const { vi } = await import('vitest');
+    const { vi } = await import('vite-plus/test');
     settings.set('pairingRelayUrl', 'https://relay.example/relay');
     settings.set('pairingRelayToken', 'tok-A');
     const client = relayClient()!;

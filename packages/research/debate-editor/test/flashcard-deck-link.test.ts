@@ -6,7 +6,7 @@
  * Decks section landing on the linked deck.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   FLASHCARD_DECKS_PAGE_HREF,
   FLASHCARD_DECK_LINK_PARAM,

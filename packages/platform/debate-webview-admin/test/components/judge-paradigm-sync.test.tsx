@@ -5,7 +5,7 @@
  * after idle batches, on a batch error, or on Stop), and verifying or
  * revoking a judge claim.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { JudgeParadigmSyncPanel } from "../../src/components/data/JudgeParadigmSyncPanel";
 import { bodyText, button, cleanup, click, flush, installDomShims, mockFetch, mount, type Route } from "../helpers/dom";

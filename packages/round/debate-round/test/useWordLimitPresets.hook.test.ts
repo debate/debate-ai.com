@@ -7,7 +7,7 @@
  * deduped account fetch start fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const fetchUserSettings = vi.fn()
 const saveWordLimitPresetOp = vi.fn()

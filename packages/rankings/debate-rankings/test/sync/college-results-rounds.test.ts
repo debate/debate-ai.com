@@ -3,7 +3,7 @@
  * decision helpers.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import {
   collegeResultsDebaterNames,

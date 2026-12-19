@@ -3,7 +3,7 @@
  * @fileoverview The full "Elim finish rank" modal: tabs per span, the page's
  * own school summary, the school filter and paging.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ElimRankDialog, type ElimRankSpan } from "../src/leaderboard/profile/ElimRankDialog";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";

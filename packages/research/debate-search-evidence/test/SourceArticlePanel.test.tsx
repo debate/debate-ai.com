@@ -6,7 +6,7 @@
  * the title/hostname fallback. The article fetch, renderer and highlight DOM
  * helpers are stubbed.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 const h = vi.hoisted(() => ({

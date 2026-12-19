@@ -7,7 +7,7 @@
  * the AI judge decision, the attempts comparison download, and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PracticeRoundSimulatorPanel } from "../src/panels/PracticeRoundSimulatorPanel";
 import { getAiVersusRound, saveAiVersusRound } from "@debate-ai/round/src/state/aiVersusRounds";
 import { getPracticeRound, listPracticeRounds } from "@debate-ai/round/src/state/practiceRounds";

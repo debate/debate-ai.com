@@ -3,7 +3,7 @@
  * a role command turns the in-scope card set ON if any lacks the role, else OFF;
  * number/sub are mutually exclusive; restart flips the cursor's block or card.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { EditorState, TextSelection, type Command } from 'prosemirror-state';
 import { type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../src/schema/index.js';

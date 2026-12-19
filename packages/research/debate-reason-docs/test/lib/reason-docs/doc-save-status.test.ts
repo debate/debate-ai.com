@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { describeDocSaveStatus } from "../../../src/lib/reason-docs/doc-save-status"
 
 const idle = { isTopicDocument: false, saving: false, unsaved: false, saveFailed: false }

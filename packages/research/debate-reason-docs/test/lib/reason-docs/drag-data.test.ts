@@ -1,5 +1,5 @@
 /** @fileoverview The drag payloads the sidebar's two file areas exchange. */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { DOCUMENT_DRAG_TYPE, TOPIC_DRAG_TYPE, draggedId } from "../../../src/lib/reason-docs/drag-data"
 

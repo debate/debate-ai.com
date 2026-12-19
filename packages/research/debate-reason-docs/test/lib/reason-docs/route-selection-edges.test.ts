@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { PathItem } from "../../../src/lib/reason-docs/doc-path"
 import {
   canonicalEditorUrl,

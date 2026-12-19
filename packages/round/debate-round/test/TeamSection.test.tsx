@@ -9,7 +9,7 @@
  * `UserSettingsPanel.test.tsx`'s fetch-mocking shape.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"

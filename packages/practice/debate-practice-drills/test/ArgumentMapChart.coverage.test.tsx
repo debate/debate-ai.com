@@ -6,7 +6,7 @@
  * buttons' failure messages (no size, non-Error rejections, per-format hint).
  */
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ArgumentTreeNode } from "@debate-ai/round/src/flow/argument-tree";
 import { ARGUMENT_MAP_VIEW_MODES, buildArgumentMap, type ArgumentMapViewMode } from "../src/flow/argument-map";

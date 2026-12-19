@@ -4,7 +4,7 @@
  * fourth slot from the defaults on load — never crash, never stay
  * short (the panel indexes presets[3] unconditionally).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { SettingsStore } from '../../src/editor/settings.js';
 
 function presetsAfterImport(raw: unknown): number[] {

@@ -19,7 +19,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import path from "node:path";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   createCardBatchSender,
   uploadDebateCardShard,

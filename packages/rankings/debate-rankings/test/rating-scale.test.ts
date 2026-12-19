@@ -4,7 +4,7 @@
  * the printed value that only a team at the cap can reach 10.0 with.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   LEGACY_RATING_MAX,
   RATING_DIVISOR,

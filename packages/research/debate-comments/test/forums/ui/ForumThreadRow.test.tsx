@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ForumThreadRow } from "../../../src/forums/ui/ForumThreadRow";
 import type { ForumThreadSummary } from "../../../src/forums/types";

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import type { RoundSpeech } from "../src/lib/round-speeches"
 import type { SpeechOutcomeSimulation } from "../src/lib/speech-outcomes"
 import {

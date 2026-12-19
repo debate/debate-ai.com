@@ -5,7 +5,7 @@
  * isolation.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildVideoRows } from "../src/data/video-rows";
 import {
   VIDEO_INDEX_FORMAT_VERSION,

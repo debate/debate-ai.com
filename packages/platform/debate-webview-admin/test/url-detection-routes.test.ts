@@ -3,7 +3,7 @@
  * reuse-check log purge, run against a real in-memory database. The video
  * queue routes are tested in `@debate-ai/videos-admin`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { detectedUrls, user } from "@/lib/database/schema";
 import { ADMIN, MODERATOR, access } from "./helpers/access";
 import { freshDb, request, type DB } from "./helpers/db";

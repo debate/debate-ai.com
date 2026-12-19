@@ -13,7 +13,7 @@
  * resets the module registry and re-imports the gate with the desired
  * `window.electronAPI` presence already in place.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vite-plus/test';
 
 type WinStub = { electronAPI?: unknown };
 

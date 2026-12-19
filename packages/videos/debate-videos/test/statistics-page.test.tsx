@@ -5,7 +5,7 @@
  * (those open from the video results controls modal).
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { StatisticsPage } from "../src/panels/statistics/StatisticsPage";

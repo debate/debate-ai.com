@@ -4,7 +4,7 @@
  * sections, running a command, and the Read-aloud toggle that follows the
  * reader's state. Send / Receive pills dock in the ribbon strip instead.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MenuBar } from "../src/react/MenuBar";
 import { MENU_BAR_CATEGORIES } from "../src/react/menu-bar-categories";
 import { RIBBON_GROUPS } from "../src/editor/ribbon-groups";

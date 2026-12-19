@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
 import { parseHTML } from "linkedom";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { PatreonAttachment, PatreonManifest, PatreonScraperOptions } from "../../src/patreon/patreon-docx";
 
 const launched = vi.hoisted(() => ({ context: null as unknown, options: null as unknown }));

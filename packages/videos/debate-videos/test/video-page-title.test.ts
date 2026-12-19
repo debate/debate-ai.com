@@ -4,7 +4,7 @@
  * the upload's own title, which a lecture still keeps.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { videoPageTitle } from "../src/lib/video-page-title";
 import type { VideoType } from "../src/types/videos";
 

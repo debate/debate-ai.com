@@ -5,7 +5,7 @@
  * nothing stays private to the reader who ran it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadSharedVideoAi, resetSharedVideoAi } from "../src/state/sharedVideoAi";
 import { writeSpeechSegmentation, writeSpeechSummary } from "../src/state/speechAiCache";
 import { writeCachedSpeechOutcome } from "../src/state/speechOutcomeCache";

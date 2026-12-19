@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { stripArgumentLines } from "../src/lib/video-description"
 
 const DESCRIPTION = "1AC: ISS\n2NR: New Advantages Bad, Space Militarization DA\n\nDecision: Neg (Wegmann-Gatarz)"

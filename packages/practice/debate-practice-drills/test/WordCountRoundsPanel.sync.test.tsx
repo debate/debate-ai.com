@@ -5,7 +5,7 @@
  * with a dismissible notice, and a saved round is sent to the account.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { WordCountRoundRecord } from "@debate-ai/round/src/state/wordCountRounds";
 import { button } from "./helpers/dom";
 import { click, mount, type, type Mounted } from "./helpers/mount";

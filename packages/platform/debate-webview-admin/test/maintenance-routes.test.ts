@@ -6,7 +6,7 @@
  * their own tests in the web app; these check what each route adds on top:
  * who may run it, how it reads its input, and how a failure comes back.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { debateCards } from "@/lib/database/schema";
 import { ADMIN, MODERATOR, access } from "./helpers/access";
 import { freshDb, request, type DB } from "./helpers/db";

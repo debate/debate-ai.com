@@ -4,7 +4,7 @@
  * with nothing due, Space on the still-focused "Review all due" button
  * stacked another "Nothing due right now" session on every press).
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vite-plus/test';
 import { openLearnSession } from '../../src/editor/learn-session-ui.js';
 
 const overlays = () => document.querySelectorAll('.pmd-learn-session-overlay').length;

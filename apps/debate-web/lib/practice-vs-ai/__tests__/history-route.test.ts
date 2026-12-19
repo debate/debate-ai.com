@@ -5,7 +5,7 @@
  * the route; the handler's own checks are covered in the package's
  * `handlers.test.ts`, so the store is a stub here.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 let signedInAs: string | null = "user-1"
 const setSavedDoc = vi.fn()

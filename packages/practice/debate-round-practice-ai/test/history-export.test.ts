@@ -1,5 +1,5 @@
 /** @fileoverview Debate History's Download: one saved round as Markdown. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { DebateVsBotRecord } from "../src/backend";
 import {
   debateHistoryCollectionFilename,

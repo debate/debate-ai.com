@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { HsAllTimeEvent, HsAllTimeTeam } from "../src/leaderboard/profile/hsAllTimeTeams"
 import { tocSchoolKey } from "../src/sync/toc-champions"
 import {

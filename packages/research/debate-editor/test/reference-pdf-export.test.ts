@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildShortcutsReferencePdf } from "../src/editor/reference-pdf-export";
 import type { ShortcutsReferenceGroup } from "../src/editor/reference-export";
 

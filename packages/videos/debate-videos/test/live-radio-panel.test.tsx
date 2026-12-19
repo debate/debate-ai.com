@@ -5,7 +5,7 @@
  * state, and how the strip lists, selects and refreshes streams.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import type { LiveRadioState } from "../src/components/videos/live/useLiveRadio";
 

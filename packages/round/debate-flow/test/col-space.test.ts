@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { gridCol, modelCol, toGridCol, toModelCol } from "../src/lib/grid/colSpace";
 
 describe("toModelCol", () => {

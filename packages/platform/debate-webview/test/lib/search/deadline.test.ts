@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { TIMED_OUT, withinDeadline } from "../../../src/lib/search/deadline";
 
 describe("withinDeadline", () => {

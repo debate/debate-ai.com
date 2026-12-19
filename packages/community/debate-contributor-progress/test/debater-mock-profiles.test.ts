@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeLevelProgress, getChallengeProgress, utcDayKeyFor } from "../src/lib/debater-levels";
 import { buildDebaterMockProfiles } from "../src/lib/debater-mock-profiles";
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { DEMO_TOURN_ID } from "../src/host/demo-account";
 import { liveRoundState } from "../src/ui/live/demo-live";
 import type { PublishedRound, TournamentInvite } from "../src/ui/client";

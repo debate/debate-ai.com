@@ -3,7 +3,7 @@
  * page with a "#N All Time" badge and its last NDT year (’15) in the corner, drawn twice for the loop.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   GoatTopTeamsTickerRow,

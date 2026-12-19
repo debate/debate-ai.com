@@ -14,7 +14,7 @@
  * while open spine nodes are legitimately partial, so both halves are tested.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
 
 import { salvageDoc } from "../src/schema/salvage";

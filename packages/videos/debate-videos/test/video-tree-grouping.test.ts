@@ -11,7 +11,7 @@
  * undated one sits in the `Legacy` season.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import type { VideoType } from "../src/types/videos";
 import { buildVideoSlots } from "../src/components/videos/grid/video-stacks";
 import {

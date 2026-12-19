@@ -7,7 +7,7 @@
  * encoder is the real lamejs.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const moonshine = vi.hoisted(() => ({ generate: vi.fn(async () => " words "), loaded: 0 }))
 vi.mock("@moonshine-ai/moonshine-js", () => ({

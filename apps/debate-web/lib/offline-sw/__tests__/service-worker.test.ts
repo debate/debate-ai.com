@@ -7,7 +7,7 @@
  * globals, and re-imports the module to capture the listeners it registers.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Listener = (event: any) => void;
 

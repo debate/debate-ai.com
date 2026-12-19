@@ -6,7 +6,7 @@
  * whole-deck `PUT` replace is exposed to.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { applyLearnDeckOp, normalizeLearnDeckOpPatch } from '../src/editor/learn-deck-op';
 import type { CustomDeck } from '../src/editor/learn-store';
 

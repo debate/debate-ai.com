@@ -4,7 +4,7 @@
  * impact, and answer/extend grafting.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import {
   FLOW_CHART_KIALO_ROOT_ID,

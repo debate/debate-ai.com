@@ -3,7 +3,7 @@
  * Settings → Privacy → Download your data → Restore from a download: posts a
  * downloaded file to `POST /api/settings/saved-data` and reports the answer.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
 import { PrivacySettingsSection } from "../../../src/components/settings/sections/PrivacySettingsSection"
 import { RESTORE_ENDPOINT, RestoreFromDownload } from "../../../src/components/settings/sections/RestoreFromDownload"

@@ -4,7 +4,7 @@
  * below 10.0 however strong it is.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   BALANCE_MAX_PARTNER_GAP,
   BALANCE_MAX_SIDE_GAP,

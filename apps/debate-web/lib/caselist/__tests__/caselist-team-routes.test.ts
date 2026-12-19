@@ -6,7 +6,7 @@
  * only `<caselist>/<school>/<team>/<file>` paths ever reach the proxy.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({
   stored: null as unknown,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** @fileoverview Debate History's **Open as doc**: save an expanded round to My Files and open it. */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
 
 const client = vi.hoisted(() => ({

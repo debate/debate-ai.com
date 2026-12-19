@@ -3,7 +3,7 @@
  * page: prompt construction, parsing the model's brief, the cards-only
  * fallback, the `/vsbot/prep` handler, and the topic-to-search-query step.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import {
   buildFallbackCaseBrief,
   constructCasePrepPrompt,

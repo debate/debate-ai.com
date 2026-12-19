@@ -4,7 +4,7 @@
  * panel's map views draw.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { ArgumentTreeNode } from "@debate-ai/round/src/flow/argument-tree";
 import {

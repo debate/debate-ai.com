@@ -5,7 +5,7 @@
  * dock back. Falls back to floating when no dock is available.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { click, flush, mount, type Mounted } from "./helpers/mount";

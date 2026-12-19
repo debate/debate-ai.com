@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { extinctionEntries, type CombinedDebateData } from "../src/extinction";
 import { teamDisplayParts } from "../src/team-display";
 import { findTeamRanking } from "../src/team-lookup";

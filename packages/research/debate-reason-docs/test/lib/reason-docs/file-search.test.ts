@@ -2,7 +2,7 @@
  * @fileoverview Ctrl/Cmd-K's file search: names and contents of the sidebar's
  * files, ranked name-first, with a snippet for a contents hit.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { folderPathOf, htmlHeadings, htmlToPlainText, searchFiles, type FileSearchEntry } from "../../../src/lib/reason-docs/file-search"
 

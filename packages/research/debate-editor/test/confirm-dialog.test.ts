@@ -3,7 +3,7 @@
  * In-editor confirm dialog (`showConfirm`) — the window.confirm replacement for
  * transclusion create/update prompts.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { showConfirm } from '../src/editor/confirm-dialog.js';
 
 describe('showConfirm', () => {

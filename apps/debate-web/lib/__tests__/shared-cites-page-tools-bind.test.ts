@@ -3,7 +3,7 @@
  * @fileoverview App bind registers MDX menus for Shared Cites Actions.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 const register = vi.fn()
 

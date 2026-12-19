@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { countFallaciesByKind, detectFallacies } from "../src/analysis/detect-fallacies";
 
 describe("detectFallacies", () => {

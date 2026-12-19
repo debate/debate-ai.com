@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { buildNdtAllSeasons } from "../src/leaderboard/profile/ndtAllSeasons";
 import { buildEliteSchools, eliteAccomplishments, eliteShortName, ELITE_COUNT, ELITE_RANK_SEASONS, ELITE_SEASONS } from "../src/leaderboard/profile/ndtEliteSchools";

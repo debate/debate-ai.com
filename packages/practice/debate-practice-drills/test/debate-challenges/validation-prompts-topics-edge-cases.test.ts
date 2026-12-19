@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { AI_SPEECH_WORDS, aiSpeechPrompt, judgePrompt, parseJudgeReply } from "../../src/debate-challenges/prompts";
 import { buildChallengeTopics, challengeTopicLabel, seasonLabel, topicsForYear } from "../../src/debate-challenges/topics";

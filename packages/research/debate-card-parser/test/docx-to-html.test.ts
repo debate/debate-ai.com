@@ -9,7 +9,7 @@
  */
 
 import JSZip from "jszip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { convertDocxToHTML, styleMap } from "../src/parsers/docx-to-html";
 import { docxToCards, docxToHtml } from "../src/parsers/docx-to-cards";

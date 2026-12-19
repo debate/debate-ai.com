@@ -2,7 +2,7 @@
  * @fileoverview Same-origin QwkSearch API proxy: path mapping, header
  * forwarding, and refusal of traversal / wrong prefixes.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   QWKSEARCH_API_PROXY_BASE,
   QWKSEARCH_API_PROXY_PREFIX,

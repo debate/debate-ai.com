@@ -9,7 +9,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { topicStarterItems } from "../../database/schema";
 import { resetEnsuredColumns } from "../../database/ensure-columns";

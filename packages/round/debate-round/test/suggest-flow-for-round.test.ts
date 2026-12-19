@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { suggestFlowsForRound } from "../src/flow/suggest-flow-for-round";
 
 const flow = (clientId: number, label: string, updatedAt = "2026-10-01T00:00:00Z") => ({

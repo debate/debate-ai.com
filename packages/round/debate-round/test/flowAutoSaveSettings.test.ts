@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DEFAULT_FLOW_AUTO_SAVE_MODE,
   LEGACY_FLOW_AUTO_SAVE_ENABLED_KEY,

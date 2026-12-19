@@ -4,7 +4,7 @@
  * and an organizer filtering the pool and sending a hire request.
  */
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { WeekendPicker } from "../../src/judge-pool/ui/JudgeListingForm";
 import { JudgePoolPanel } from "../../src/judge-pool/ui/JudgePoolPanel";

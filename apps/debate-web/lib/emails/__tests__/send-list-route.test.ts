@@ -4,7 +4,7 @@
  * with each address's result. Rendering and Resend are stubbed.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({
   isAdmin: true,

@@ -15,7 +15,7 @@
 import { createClient, type Client } from "@libsql/client";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
 import * as schema from "@/lib/database/schema";
 import { debateCards } from "@/lib/database/schema";

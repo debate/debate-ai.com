@@ -1,7 +1,7 @@
 /**
  * tiebreakTypes protocol → ballot scoring flags, with stubbed repos + kysely chain.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 function chain(result: unknown) {
   const handler: ProxyHandler<object> = {

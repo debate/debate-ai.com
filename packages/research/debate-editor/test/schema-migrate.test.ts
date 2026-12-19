@@ -9,7 +9,7 @@
  * node*, since `parseNative` skips the dispatch on identity.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, type Node as PMNode } from "prosemirror-model";
 
 import {

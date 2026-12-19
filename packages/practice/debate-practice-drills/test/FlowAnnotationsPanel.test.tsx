@@ -5,7 +5,7 @@
  * jumping back to one, and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useVideoPlayerStore } from "@debate-ai/videos";
 import { FlowAnnotationsPanel } from "../src/panels/FlowAnnotationsPanel";
 import { button } from "./helpers/dom";

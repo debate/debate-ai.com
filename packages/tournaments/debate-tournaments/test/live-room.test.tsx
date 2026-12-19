@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { liveRoomState, type LiveRoomInput } from "../src/ui/live/demo-live";
 import { LiveRoomPanel, LiveStatusCell, ProgressBar, useNow } from "../src/ui/live/LiveRoom";
 import { byText, click, render, settle, text, unmountAll } from "./helpers/dom";

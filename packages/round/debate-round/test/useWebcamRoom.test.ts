@@ -10,7 +10,7 @@
  * on what the hook exposed or what it sent over the socket.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { cleanup, renderHook, run, flush } from "./dom-helpers"
 

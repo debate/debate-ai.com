@@ -7,7 +7,7 @@
  * state with each other.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LearnStore, type CardDef } from '../src/editor/learn-store';
 import { LearnCardsSync } from '../src/editor/learn-cards-sync';
 

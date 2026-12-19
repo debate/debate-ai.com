@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   EMAIL_TEMPLATES,
   EMAIL_TEMPLATES_BY_ID,

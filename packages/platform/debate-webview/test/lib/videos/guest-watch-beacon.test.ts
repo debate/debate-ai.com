@@ -3,7 +3,7 @@
  * never throws on failure.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { reportGuestVideoWatch } from "../../../src/lib/videos/guest-watch-beacon"
 

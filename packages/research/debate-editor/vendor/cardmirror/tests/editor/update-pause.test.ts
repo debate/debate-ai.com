@@ -7,7 +7,7 @@
  * cleanup pass. Sanitize boundary via SettingsStore.replaceAll — the
  * same path as load.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { SettingsStore } from '../../src/editor/settings.js';
 
 function pausedUntilAfterImport(v: unknown): number {

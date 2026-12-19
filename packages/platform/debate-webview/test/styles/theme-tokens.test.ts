@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 const stylesDir = join(dirname(fileURLToPath(import.meta.url)), "../../src/styles")
 const appCss = readFileSync(join(stylesDir, "app.css"), "utf8")

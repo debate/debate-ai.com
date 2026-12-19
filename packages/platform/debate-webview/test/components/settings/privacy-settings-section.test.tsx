@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PrivacySettingsSection } from "../../../src/components/settings/sections/PrivacySettingsSection";
 import { DEFAULT_RECORDING_PRIVACY, RECORDING_RELEASE_VERSION, type RecordingPrivacy } from "../../../src/lib/privacy/recording-release";

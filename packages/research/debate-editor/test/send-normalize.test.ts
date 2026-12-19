@@ -6,7 +6,7 @@
  * the 75% intro carve-out, headings, and loose paragraphs.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../src/schema/index.js';
 import { normalizeSelectionForSend } from '../src/editor/send-normalize.js';

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { resolveTurnstileConfig, TURNSTILE_VERIFY_PATH } from "../config";
 import { handleTurnstileGate, safeRedirectTarget, TURNSTILE_COOKIE_NAME } from "../gate";

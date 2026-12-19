@@ -16,7 +16,7 @@
  * total sharing the row above it.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { buildTrimHead } from '../../src/editor/card-cutter-ui.js';
 
 function identityStub(): HTMLElement {

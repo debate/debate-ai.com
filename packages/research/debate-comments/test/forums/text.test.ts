@@ -3,7 +3,7 @@
  * server uses for excerpts and notifications.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   MAX_MENTIONS_PER_POST,

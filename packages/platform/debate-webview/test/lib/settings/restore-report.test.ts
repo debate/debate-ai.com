@@ -2,7 +2,7 @@
  * Reading and describing `POST /api/settings/saved-data` (Restore) answers
  * for Settings → Privacy → Restore from a download.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import {
   describeRestored,

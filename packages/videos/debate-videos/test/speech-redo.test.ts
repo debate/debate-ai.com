@@ -4,7 +4,7 @@
  * parse, the speech's length and which alternatives get the button.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildRoundSpeeches, type RoundSpeech } from "../src/lib/round-speeches";
 import type { VideoDocument } from "../src/lib/video-documents";
 import {

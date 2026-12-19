@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { closeSearchMenu, openSearchMenu } from '@/src/page-tools/search-menu';
 import { DEFAULT_SEARCH_ENGINE_ID, SEARCH_ENGINES } from '@/src/search/engines';

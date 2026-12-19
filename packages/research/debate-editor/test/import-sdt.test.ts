@@ -2,7 +2,7 @@
  * Block-level content controls (`<w:sdt>`) are unwrapped on import — their
  * inner paragraphs/tables come through instead of being silently dropped.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { schema } from '../src/schema/index.js';
 import { toDocx } from '../src/export/index.js';
 import { fromDocxFull } from '../src/import/index.js';

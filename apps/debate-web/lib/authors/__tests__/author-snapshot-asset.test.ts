@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import snapshot from "../authors-snapshot.json";
 
 let assets: { fetch: (request: Request) => Promise<Response> } | undefined;

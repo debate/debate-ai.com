@@ -15,7 +15,7 @@
  *    resync that marked the whole library missing and logged nothing.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** Requests the mocked client has seen, newest last. */
 const requests: Array<{ path: string; params: Record<string, any> }> = [];

@@ -3,7 +3,7 @@
  * was minted for, and opens for nobody else, after expiry, or once tampered.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MATCH_TOKEN_TTL_SECONDS, openMatchToken, sealMatchToken } from "../../src/practice-partners/match-token";
 
 const SECRET = "test-secret";

@@ -7,7 +7,7 @@
  * two-round transcript comparison (selection, same-round hint, diff rendering,
  * missing-tail rows, download) and cross-tab refresh.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement } from "react";
 import { AiVersusRoundPanel } from "../src/panels/AiVersusRoundPanel";
 import {

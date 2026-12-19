@@ -4,7 +4,7 @@
 // registry, pick the source file to open (first anchor whose doc has a
 // known path). The open/scroll wiring lives in index.ts and isn't unit-
 // testable; this covers the selection rule that gates the button.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { pickCardSource } from '../../src/editor/learn-session-ui.js';
 import type { CardAnchor, DocRegistryEntry } from '../../src/editor/learn-store.js';
 import type { AnchorDescriptor } from '../../src/editor/learn-anchor.js';

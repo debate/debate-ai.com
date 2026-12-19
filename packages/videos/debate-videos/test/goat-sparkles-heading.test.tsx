@@ -3,7 +3,7 @@
  * server, before the particle engine has loaded on the client.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   GOAT_HEADING_TITLE,

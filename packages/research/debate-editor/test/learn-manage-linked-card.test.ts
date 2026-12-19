@@ -6,7 +6,7 @@
  * that is already open.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 vi.mock('../src/index.js', () => ({ readDocIdFromBytes: () => null, stampDocId: (bytes: Uint8Array) => bytes }));
 

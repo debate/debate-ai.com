@@ -3,7 +3,7 @@
  * "any", and freshness breaks ties.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { MATCH_POOL_SIZE, pickPracticeMatch, practiceMatch, rankVolunteers } from "../../src/practice-partners/match";
 import type { PracticePreferences, PracticeVolunteer } from "../../src/practice-partners/types";

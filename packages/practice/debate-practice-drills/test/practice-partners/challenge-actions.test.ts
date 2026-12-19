@@ -4,7 +4,7 @@
  * buttons from them, so every case here is both a permission and a button.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyChallengeAction,

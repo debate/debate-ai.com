@@ -4,7 +4,7 @@
  * notice once, withdraws the notice, and stops on dismissal.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { watchForLateArrival, type LateArrivalWatch } from '../src/editor/link-late-arrival';
 
 function feed(waiting = true) {

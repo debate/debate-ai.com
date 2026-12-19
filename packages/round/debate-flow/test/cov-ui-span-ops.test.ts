@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { modelCol } from "../src/lib/grid/colSpace";
 import { openSpanOps, replaceSpanOps } from "../src/lib/collab/spanOps";

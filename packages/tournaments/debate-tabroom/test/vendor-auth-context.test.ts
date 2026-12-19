@@ -1,7 +1,7 @@
 /**
  * Auth context loaders that grant perms on path params — stubbed repos only.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../src/indexcards/api/repos/permissionRepo.js", () => ({
   default: {

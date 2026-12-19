@@ -2,7 +2,7 @@
  * @fileoverview `sentSpeechFallacySpeeches` — Speech Documents send-log
  * entries shaped for the fallacy-frequency summary.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   SENT_SPEECH_LABEL_SNIPPET_MAX,
   sentSpeechFallacySpeeches,

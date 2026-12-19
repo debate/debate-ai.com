@@ -5,7 +5,7 @@
  * that refuses storage still gets the choice for the page it is on.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 /** A minimal localStorage, since these tests run in the node environment. */
 function installLocalStorage(): Map<string, string> {

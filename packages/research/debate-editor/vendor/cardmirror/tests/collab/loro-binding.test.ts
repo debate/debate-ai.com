@@ -7,7 +7,7 @@
  * these is a semantics change and needs review, not a snapshot update.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { TextSelection } from 'prosemirror-state';
 import { addRowAfter, addColumnAfter, deleteRow } from 'prosemirror-tables';
 import { schema } from '../../src/schema/index.js';

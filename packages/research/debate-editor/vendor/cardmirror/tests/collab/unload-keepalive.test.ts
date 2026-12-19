@@ -9,7 +9,7 @@
  * HTTP server, so the assertion is on the fetch init that reached the
  * client's fetchImpl.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';
 import { startRoomsMock, type RoomsMock } from './_rooms-mock.js';

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { CredentialsSection } from "../../../src/components/admin/env/CredentialsSection";
 import { api, type EnvStatus } from "../../../src/components/admin/env/api";

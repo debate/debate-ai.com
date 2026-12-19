@@ -3,7 +3,7 @@
  * parse/serialize, body paragraph indexing, and text extraction.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   attrs,
   bodyParagraphsInOrder,

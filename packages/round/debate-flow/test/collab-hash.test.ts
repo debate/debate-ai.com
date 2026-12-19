@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { hashText, sheetDigest } from "../src/lib/collab/hash";
 import type { CellMeta } from "../src/lib/model/flow";
 

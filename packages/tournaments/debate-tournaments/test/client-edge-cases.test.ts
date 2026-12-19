@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createTournamentsClient, TournamentsApiError } from "../src/ui/client";
 
 type Handler = (url: URL, init: RequestInit | undefined) => unknown | Response | Promise<unknown | Response>;

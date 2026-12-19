@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { advanceSyncCursor } from "../src/flow/flow-sync-cursor";
 import type { FlowEdit } from "../src/flow/shared-flow-sync";
 

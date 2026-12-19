@@ -5,7 +5,7 @@
  * ballot come back right.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { castTopicAreaVote, getTopicAreaPoll } from "@/lib/topic-area-poll/queries";
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 

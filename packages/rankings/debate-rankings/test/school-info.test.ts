@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { schoolInfo, schoolType, websiteLabel, websiteUrl } from "../src/schools/school-info"
 import { SCHOOL_INFO_ROWS } from "../src/schools/school-info-data"
 

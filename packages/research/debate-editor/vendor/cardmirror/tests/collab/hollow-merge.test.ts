@@ -26,7 +26,7 @@
  * any particular PM-level interleaving to produce it.
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { LoroMap, LoroList, LoroText, type LoroDoc } from 'loro-crdt';
 import { schema } from '../../src/schema/index.js';
 import { collabRepairPlugin } from '../../src/editor/collab/collab-repair.js';

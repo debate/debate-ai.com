@@ -6,7 +6,7 @@
  * replica, presence and move-session state without a real Handsontable.
  */
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GridHot } from "./helpers/cov-grid-hot";
 

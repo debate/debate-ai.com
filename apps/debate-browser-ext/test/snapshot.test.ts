@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const api = vi.hoisted(() => ({
   scripting: undefined as undefined | { executeScript: ReturnType<typeof vi.fn> },

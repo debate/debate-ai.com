@@ -6,7 +6,7 @@
  * the current state at boot (late-opened windows), tracks pushed
  * changes, and forwards clicks to the host's action.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   initUpdateChip,
   renderUpdateChip,

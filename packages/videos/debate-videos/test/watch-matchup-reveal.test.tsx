@@ -8,7 +8,7 @@
  */
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings";
 import { mount, type Mounted } from "./helpers/mount";
 import { WatchMatchupPrediction } from "../src/components/videos/watch/WatchMatchupPrediction";

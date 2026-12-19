@@ -9,7 +9,7 @@
  * 2026-07-26).
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import {
   promptForText,
   promptForChoice,

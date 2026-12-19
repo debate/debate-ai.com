@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { claim, ensureBooted, getEngineModule } from "../src/react/singleton";
 import { readModePlugin } from "../src/editor/read-mode-plugin";
 import { settings } from "../src/editor/settings";

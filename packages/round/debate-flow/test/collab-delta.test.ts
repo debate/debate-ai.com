@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { deltaSince, emptyVector, isEmptyDelta, vectorOf, type Vector } from "../src/lib/collab/delta";
 import { seedDoc, seedSheet } from "../src/lib/collab/doc";
 import { merge } from "../src/lib/collab/merge";

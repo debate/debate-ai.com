@@ -5,7 +5,7 @@
  * modal and swallow number input meant for it.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { homeScreen, type HomeScreenCallbacks } from '../../src/editor/home-screen.js';
 import { pushOverlay, popOverlay } from '../../src/editor/overlay-stack.js';
 

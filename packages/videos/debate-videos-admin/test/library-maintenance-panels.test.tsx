@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 const dialog = vi.hoisted(() => ({ props: null as null | Record<string, any> }));

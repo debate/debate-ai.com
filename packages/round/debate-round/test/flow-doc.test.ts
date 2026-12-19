@@ -5,7 +5,7 @@
  * and the file title.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { FLOW_DOC_TITLE_MAX, escapeHtml, findFlowRound, flowDocHtml, flowDocTitle } from "../src/round/flow-doc"
 import type { Box, Flow, Round } from "../src/types/flow"
 

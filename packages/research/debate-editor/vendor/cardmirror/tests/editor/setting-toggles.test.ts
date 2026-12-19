@@ -6,7 +6,7 @@
  * that every toggle setting is actually a boolean (so a flip is well-defined).
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import {
   SettingsStore,
   SETTING_METADATA,

@@ -3,7 +3,7 @@
  * @fileoverview Render tests for `MarketCard`: outcome rows, settled copy, the
  * bet form with its live quote, and the settle and void controls.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { MarketCard } from "../../src/ui/MarketCard"
 import { bodyText, button, change, cleanup, click, flush, mount, submit } from "../helpers/dom"
 import type { PredictionMarket, PredictionWallet } from "../../src/types"

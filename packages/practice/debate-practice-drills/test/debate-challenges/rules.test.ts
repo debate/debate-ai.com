@@ -3,7 +3,7 @@
  * move, the AI's turns and the judge, and what a missed response window does.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyAiSpeech,

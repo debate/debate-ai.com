@@ -3,7 +3,7 @@
  * QwkSearch: the request check, the response shape, caching headers, and that
  * an unsafe link never leaves the server.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { GET } = await import("@/app/api/reference-article/route");
 

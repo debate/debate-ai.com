@@ -3,7 +3,7 @@
  * item clicks, toggle-close, Escape, outside pointerdown, and tooltip
  * registration for command-bearing rows.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const tips = vi.hoisted(() => ({
   register: vi.fn(),

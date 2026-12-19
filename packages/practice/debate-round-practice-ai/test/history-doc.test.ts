@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** @fileoverview Debate History's Open as doc: one saved round as Debate Editor HTML. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { DebateVsBotRecord } from "../src/backend";
 import { DEBATE_DOC_TITLE_MAX, debateHistoryDocHtml, debateHistoryDocTitle, escapeHtml } from "../src/ui/history-doc";
 

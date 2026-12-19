@@ -5,7 +5,7 @@
  */
 import { drizzle } from "drizzle-orm/libsql";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 import { TABROOM_API } from "@debate-ai/videos-admin/src/lib/hs-results";
 import shirley from "../../../../../packages/videos/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";

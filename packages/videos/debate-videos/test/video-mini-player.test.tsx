@@ -5,7 +5,7 @@
  * desktop-only always-on-top pin, and handing back to the full watch page.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { click, flush, mount, type Mounted } from "./helpers/mount";
 

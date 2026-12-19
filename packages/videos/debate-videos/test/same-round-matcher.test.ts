@@ -3,7 +3,7 @@
  * debate round (re-uploads, part splits, per-speech uploads) and which it must
  * keep apart. Titles and team labels are taken from real library rows.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   findSameRoundPairs,

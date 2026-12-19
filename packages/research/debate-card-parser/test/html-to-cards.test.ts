@@ -7,7 +7,7 @@
  * headings, an h4 tag line per card, a bolded citation paragraph, then body.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   htmlToCards,

@@ -8,7 +8,7 @@
  * sees the shared OpenRouter keys.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 import * as schema from "@/lib/database/schema";

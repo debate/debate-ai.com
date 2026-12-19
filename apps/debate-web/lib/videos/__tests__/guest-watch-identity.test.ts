@@ -4,7 +4,7 @@
  * normalized so dual-stack variants share one guest hash.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveGuestWatchIdentity } from "@/lib/videos/guest-watch-identity";
 

@@ -7,7 +7,7 @@
  * fired by path exactly as the widget would fire it.
  */
 import { act } from "react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
 type Handler = (event: Record<string, unknown>) => unknown
 const svar = vi.hoisted(() => ({

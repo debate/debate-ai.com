@@ -9,7 +9,7 @@
  * queue and nothing visibly synced despite both chips claiming synced.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';
 import { decodeShareCode } from '../../src/editor/collab/collab-crypto.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';

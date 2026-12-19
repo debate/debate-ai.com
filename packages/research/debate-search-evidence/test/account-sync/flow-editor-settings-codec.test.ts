@@ -4,7 +4,7 @@
  * on-device.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import {
   FLOW_EDITOR_SETTINGS_RECORD_ID,
   SYNCED_FLOW_DISPLAY_FIELDS,

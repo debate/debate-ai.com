@@ -3,7 +3,7 @@
  * what a segment resolves back to, and what keeps two same-named files apart.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   UNTITLED_DOC_SLUG,
   docSlugForId,

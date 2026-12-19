@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 type UpdatedListener = (tabId: number, change: { url?: string }, tab: { id: number; url?: string }) => void;
 type RemovedListener = (tabId: number) => void;

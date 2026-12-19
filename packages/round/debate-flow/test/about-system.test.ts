@@ -6,7 +6,7 @@
  * macOS 10.15.7) are read as the floors they are, not as facts.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
     aboutRows,

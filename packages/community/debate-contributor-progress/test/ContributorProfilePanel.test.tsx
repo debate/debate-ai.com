@@ -10,7 +10,7 @@
  * rendered without while the loaded branch already had one.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { act, createElement } from "react";
 
 import { ContributorProfilePanel } from "../src/panels/ContributorProfilePanel";

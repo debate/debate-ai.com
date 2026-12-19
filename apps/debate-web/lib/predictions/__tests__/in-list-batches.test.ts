@@ -5,7 +5,7 @@
  * whole board with a 500 for every signed-in viewer.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { inListBatches } from "@/lib/predictions/queries";
 
 describe("inListBatches", () => {

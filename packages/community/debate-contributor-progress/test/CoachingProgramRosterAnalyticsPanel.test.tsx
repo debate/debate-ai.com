@@ -6,7 +6,7 @@
  * caller-supplied drill reviews and topic sprint notes.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import { CoachingProgramRosterAnalyticsPanel } from "../src/panels/CoachingProgramRosterAnalyticsPanel";

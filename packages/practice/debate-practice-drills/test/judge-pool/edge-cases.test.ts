@@ -2,7 +2,7 @@
  * @fileoverview Judge Pool edge cases: validation type errors and limits, the
  * hire-action rule table, calendar helpers, and tournament logo lookup.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { filterJudgePool } from "../../src/judge-pool/filter";
 import { addDays, isoDay, isUpcomingWeekend, weekendLabel, weekendRangeLabel } from "../../src/judge-pool/season-calendar";

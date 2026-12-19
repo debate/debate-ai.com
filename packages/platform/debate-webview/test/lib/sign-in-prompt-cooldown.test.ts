@@ -7,7 +7,7 @@
  * page.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   PROMPT_COOLDOWN_MS,

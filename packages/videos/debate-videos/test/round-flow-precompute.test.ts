@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { precomputeRoundFlow, ROUND_FLOW_SPEECH_COUNT } from "../src/lib/round-flow-precompute";
 import type { PrecomputeDeps, PrecomputeVideo } from "../src/lib/watch-ai-precompute";
 import { SPEECH_SEGMENTATION_SYSTEM_PROMPT } from "../src/lib/speech-segmentation";

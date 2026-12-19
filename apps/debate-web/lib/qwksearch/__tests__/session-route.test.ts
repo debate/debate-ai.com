@@ -3,7 +3,7 @@
  * when D1 is overloaded while reading the saved connection.
  */
 import { NextRequest } from "next/server"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 let loadConnection: () => Promise<unknown> = async () => null
 

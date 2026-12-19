@@ -7,7 +7,7 @@
  * and a confirmed delete).
  */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DbBackupPanel } from "../../src/components/data/DbBackupPanel";
 import { TopicStarterUpload } from "../../src/components/topic-starters/TopicStarterUpload";

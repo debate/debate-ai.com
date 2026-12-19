@@ -10,7 +10,7 @@
  * the width has to stay inside the min/max the layout is built for.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 

@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import { isDocsPath } from "@debate-ai/webview/lib/layout/frame-navigation"
 import { isDocsRoute } from "@debate-ai/videos/src/components/navigation/sidebar-nav/DocsNavTree"

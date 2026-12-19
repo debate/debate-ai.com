@@ -4,7 +4,7 @@
  * @fileoverview The My Files cache on its real IndexedDB path (no injected
  * backend): rows round-trip, and every failure degrades to "nothing cached".
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ReasonDocument } from "../../../src/docs/types";
 import { createFakeIndexedDb, type FakeIndexedDb } from "../../helpers/fake-indexeddb";
 

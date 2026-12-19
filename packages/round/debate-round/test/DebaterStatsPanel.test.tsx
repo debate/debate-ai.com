@@ -5,7 +5,7 @@
  * Real localStorage store; no mocks.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 import { DebaterStatsPanel, formatWinRate, formatWords } from "../src/panels/DebaterStatsPanel"

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseJudgePanel, planCollegeResultUpdate } from "../src/lib/college-results";
 import {
   TABROOM_API,

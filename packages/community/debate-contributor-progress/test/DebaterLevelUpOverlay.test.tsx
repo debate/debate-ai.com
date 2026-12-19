@@ -16,7 +16,7 @@
  * `ProgressUnlocksPanel.test.tsx` established.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import { MotionGlobalConfig } from "framer-motion";
 

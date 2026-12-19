@@ -13,7 +13,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { readFileSync } from "node:fs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const generate = vi.fn()
 vi.mock("../../../../packages/platform/debate-help-docs/components/guides/docs-ai", () => ({

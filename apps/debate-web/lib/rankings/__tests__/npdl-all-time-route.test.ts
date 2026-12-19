@@ -3,7 +3,7 @@
  * seasons never count, and missing seasons are not filled from JSON.
  */
 import { drizzle } from "drizzle-orm/d1";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { NpdlSeasonRankings } from "@debate-ai/rankings/src/sync/sync-npdl-rankings";
 import * as schema from "../../database/schema";
 import { resetNpdlTablesForTests, saveNpdlSeason } from "../npdl-rankings-store";

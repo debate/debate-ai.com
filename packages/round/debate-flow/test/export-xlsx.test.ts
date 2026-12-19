@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import ExcelJS from "exceljs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { exportFilename, isoDate, MIME_BY_EXT, saveBlob } from "../src/lib/export/download";
 import { applyInfoWorksheet, maybeAddRfdWorksheet } from "../src/lib/export/infoSheet";

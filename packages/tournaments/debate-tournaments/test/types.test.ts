@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TournSchema, parseTabroom, tabroomSchemas } from "../src/types";
 
 const tourn = {

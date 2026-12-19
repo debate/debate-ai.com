@@ -2,7 +2,7 @@
  * @fileoverview The wording behind the source-link status icon on card search
  * results.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { describeSourceUrlStatus } from "../src/lib/source-url-status"
 
 /** 2026-11-04T00:00:00Z in Unix seconds. */

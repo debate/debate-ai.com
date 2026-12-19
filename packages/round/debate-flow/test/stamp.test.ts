@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ORIGIN_STAMP, compareStamps, createClock, type Stamp } from "../src/lib/collab/stamp";
 
 const stamp = (ms: number, counter = 0, actor = "a"): Stamp => ({ ms, counter, actor });

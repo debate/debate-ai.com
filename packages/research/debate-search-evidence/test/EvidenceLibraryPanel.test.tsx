@@ -12,7 +12,7 @@
  * pattern `ArgumentLibraryPanel.test.tsx` established in this package.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { EvidenceLibraryPanel } from "../src/panels/EvidenceLibraryPanel";

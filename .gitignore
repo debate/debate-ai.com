@@ -137,3 +137,4 @@ packages/debate-rankings/.cache/
 # Cloudflare Vite plugin v2 Build Output + generated types
 .cloudflare/
 apps/*/.cloudflare/
+.vitest/

@@ -7,7 +7,7 @@
  */
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 
 import { ToolDataDownloadLink } from "../../../src/components/tools/ToolDataDownloadLink"
 import { ToolPageHeader } from "../../../src/components/tools/ToolPageHeader"

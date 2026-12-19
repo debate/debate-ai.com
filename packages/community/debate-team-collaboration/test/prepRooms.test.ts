@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildPersistedPrepRoom, listPrepRoomTopics } from "../src/state/prepRooms";
 import { saveEvidenceLibraryEntry } from "@debate-ai/research-evidence/src/state/evidenceLibraryEntries";
 import { saveTrackedArgument } from "@debate-ai/research-evidence/src/state/trackedArguments";

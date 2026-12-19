@@ -9,7 +9,7 @@
  * together.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { gridCol } from "../src/lib/grid/colSpace";
 import type { CellChange } from "../src/lib/grid/cellShift";
 import { resetMetaUndo } from "../src/lib/grid/metaUndo";

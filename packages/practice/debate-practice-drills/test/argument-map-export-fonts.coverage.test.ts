@@ -5,7 +5,7 @@
  * font container, and the browser-default environment (computed style,
  * `document.styleSheets`, and `fetch` with its HTTP-error path).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ARGUMENT_MAP_FALLBACK_FONT_STACK,
   buildEmbeddedFontCss,

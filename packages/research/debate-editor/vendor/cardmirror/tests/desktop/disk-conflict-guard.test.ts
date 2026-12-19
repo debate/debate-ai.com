@@ -8,7 +8,7 @@
  * the way Dropbox names its own. Real fs in a temp dir — the module IS
  * the disk layer.
  */
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vite-plus/test';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';

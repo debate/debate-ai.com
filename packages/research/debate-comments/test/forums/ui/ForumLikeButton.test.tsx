@@ -3,7 +3,7 @@
  * @fileoverview Render tests for `ForumLikeButton`: optimistic toggling, the
  * signed-out state, error rollback and the `onChange` callback.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { ForumLikeButton } from "../../../src/forums/ui/ForumLikeButton"
 import { cleanup, click, mount } from "../../helpers/mount"
 

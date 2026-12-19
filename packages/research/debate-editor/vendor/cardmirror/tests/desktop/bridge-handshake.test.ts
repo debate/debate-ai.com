@@ -2,7 +2,7 @@
 // The `electron` import inside bridge-handshake.ts resolves to
 // tests/desktop/_electron-stub.ts via the vitest alias in
 // vitest.config.ts, same as the other desktop-module tests.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import * as http from 'node:http';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';

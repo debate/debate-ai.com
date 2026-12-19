@@ -11,7 +11,7 @@
  * fresh-state oracle (`setQuery` always runs the whole-doc scan).
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema } from '../src/schema/index.js';
 import {

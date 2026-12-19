@@ -4,7 +4,7 @@
  * tournament markets, hosted Tabroom rounds and events, rating markets
  * picked from the rankings, server errors, and cancel.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { NewMarketForm } from "../../src/ui/NewMarketForm";
 import { bodyText, button, change, cleanup, click, flush, mount, submit } from "../helpers/dom";
 

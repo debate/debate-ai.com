@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { fetchSchoolMessages, sendSchoolMessage } from "../../src/schools/school-messages"
 
 const originalFetch = globalThis.fetch

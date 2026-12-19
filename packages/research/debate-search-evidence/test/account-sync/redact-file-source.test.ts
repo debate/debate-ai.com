@@ -5,7 +5,7 @@
  * leaves anything not shaped like a File Sources record alone.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { redactFileSource } from "../../src/account-sync/redact-file-source";
 
 describe("redactFileSource", () => {

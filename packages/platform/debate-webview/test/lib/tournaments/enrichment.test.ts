@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import type { CollegeHistoryEntry, RankingDataset, RankingDatasetId, RankingEntry } from "@debate-ai/rankings"
 
 import { createJudgeParadigmLookup, createTeamRatingLookup } from "../../../src/lib/tournaments/enrichment"

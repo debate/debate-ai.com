@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { OpponentRoundRecord } from "@debate-ai/rankings/src/sync/opponent-team-profile";
 import { buildDebaterStats, RECENT_FORM_WINDOW } from "../src/round/debater-stats";
 
