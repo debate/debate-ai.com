@@ -318,11 +318,17 @@ under Recent too (and again whenever its section is reopened); `/research`
 itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
 leaving the section's tool at the front. Section navigation is
 `TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
-phones), not an in-page `HubSectionNav` strip. Tests:
+phones), not an in-page `HubSectionNav` strip. While that list is the
+secondary column (`teamworkNav` on `AppSidebar`), `CategoryDock` is not
+mounted in the column: the icon rail is the app nav, and a dock above the
+section list would be a second app bar. Expanding the rail swaps the list
+for the library tree and mounts the embedded dock again. The phone bottom
+bar stays the shell's own `CategoryDock`. Tests:
 `test/components/research/research-section-tool.test.ts` (every catalog section
-href maps to a real, starrable section) and `cov-app-research-hub.test.tsx`
+href maps to a real, starrable section), `cov-app-research-hub.test.tsx`
 (star follows the active section; catalog sections are recorded, others are
-not).
+not), and `test/components/layout/app-sidebar-extra.test.tsx` (Teamwork
+section list is mounted without the embedded dock).
 
 Known gaps:
 
