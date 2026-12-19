@@ -6,7 +6,7 @@ PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable
 ## In Progress
 
 - [ ] **Outline a Flow Edit Log entry without a usable flow on the Coach Workspace's Flow stage** —
-      branch `claude/gifted-babbage-opzkfy` (started 2026-12-19). Such entries opened the Flow stage but not the
+      branch `claude/gifted-babbage-opzkfy`, PR #3137 (started 2026-12-19). Such entries opened the Flow stage but not the
       entry itself (follow-up from PR #3136).
   - Goal: every Flow Edit Log Manage row opens somewhere that shows the entry.
   - Scope: `state/flowEditLinks.ts` (`buildFlowEditOpenHref`, `parseFlowEditLinkId`) in `debate-round`;
@@ -21,7 +21,7 @@ PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable
         (`tool-record-tab-links.test.ts`)
   - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-round.mdx`
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,200 tests); `bun run build` passed
-  - [ ] Open PR; move to Completed once merged.
+  - [x] PR #3137 opened; move to Completed once merged.
 
 ## Completed
 
