@@ -85,6 +85,18 @@ describe("engine boot inside the embed markup", () => {
       .filter((b) => !isWired(b))
       .map((b) => b.id || b.getAttribute("aria-label") || b.textContent?.trim());
     expect(unwired).toEqual([]);
+    // applyFormattingPanel writes the visible names at boot. Two-letter
+    // chips (Pk / Tg / …) would mean the Styles grid lost its labels.
+    for (const [id, label] of [
+      ["style-pocket-btn", "Pocket"],
+      ["style-hat-btn", "Hat"],
+      ["style-analytic-btn", "Analytic"],
+      ["style-tag-btn", "Tag"],
+      ["style-block-btn", "Block"],
+      ["style-undertag-btn", "Undertag"],
+    ] as const) {
+      expect(root.querySelector(`#${id}`)?.textContent?.trim(), id).toBe(label);
+    }
 
     // The dropzone shelf finishes loading (IndexedDB plus a peer-tab probe)
     // after the view mounts, then renders into the DOM. Wait for that render
