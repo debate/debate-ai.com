@@ -343,7 +343,8 @@ invite/pairings/results pages (mounted at `/tournament`), the route table, its
 `@tabroom/types` Zod schemas and inferred types (`debate-tournaments/types`, with
 `tabroomSchemas` — every schema keyed by record name — and a non-throwing
 `parseTabroom(schema, data)`), and the D1 schema. Its own `/host` API creates
-tournaments on this site (never on Tabroom) and serves each one's admin web view, and a demo
+tournaments on this site (never on Tabroom), serves each one's admin web view, and lets the
+creator or an admin delete one they run. A demo
 tournament loads itself for anyone to browse as the mock admin `demo.admin`.
 Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see

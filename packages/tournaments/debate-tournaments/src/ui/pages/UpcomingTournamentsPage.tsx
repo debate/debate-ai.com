@@ -43,11 +43,16 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
 export const PREDICTION_MARKETS_HREF = "/practice/predictions";
 export function UpcomingTournamentsPage() {
   const { client, hrefs, Link } = useTournaments();
-  const upcoming = useApi("upcoming", (signal) => client.upcoming(signal));
+  const [reload, setReload] = useState(0);
+  const upcoming = useApi(`upcoming:${reload}`, (signal) => client.upcoming(signal));
   // The tournaments the signed-in user hosts, for the button beside
   // "Host Tournament". A signed-out user's 401 reads as hosting none,
   // so the button simply stays off rather than erroring the page.
-  const hosted = useApi("hosted", (signal) => client.myTournaments(signal));
+  const hosted = useApi(`hosted:${reload}`, (signal) => client.myTournaments(signal));
+  const ownedIds = useMemo(
+    () => new Set(hosted.status === "ready" ? hosted.data.tournaments.map((tourn) => tourn.id) : []),
+    [hosted],
+  );
   const [query, setQuery] = useState("");
   const [majorsOpen, setMajorsOpen] = useState(false);
   const [states, setStates] = useState<string[]>([]);
@@ -58,7 +63,7 @@ export function UpcomingTournamentsPage() {
     circuit && circuits.status === "ready"
       ? circuits.data.find((c) => c.abbr.toUpperCase() === circuit.toUpperCase()) ?? null
       : null;
-  const past = useApi(showResults ? `past:${circuit}:${circuits.status}` : "past:off", (signal) =>
+  const past = useApi(showResults ? `past:${reload}:${circuit}:${circuits.status}` : "past:off", (signal) =>
     showResults && !(circuit && circuits.status === "loading")
       ? circuit && !activeCircuit
         ? Promise.resolve([] as UpcomingTournament[])
@@ -68,7 +73,7 @@ export function UpcomingTournamentsPage() {
   // Tournaments whose results finished in the last RECENT_RESULTS_DAYS days, listed first. The
   // window is in the key so a changed window is never served stale rows.
   // Like the Results list, a circuit is sent upstream by id.
-  const recent = useApi(`recent:${RECENT_RESULTS_DAYS}:${circuit}:${circuits.status}`, (signal) =>
+  const recent = useApi(`recent:${reload}:${RECENT_RESULTS_DAYS}:${circuit}:${circuits.status}`, (signal) =>
     circuit && circuits.status === "loading"
       ? new Promise<UpcomingTournament[]>(() => undefined)
       : circuit && !activeCircuit
@@ -209,6 +214,8 @@ export function UpcomingTournamentsPage() {
             past={showResults}
             hrefs={hrefs}
             Link={Link}
+            ownedIds={ownedIds}
+            onDeleted={() => setReload((n) => n + 1)}
           />
         )}
       </Loaded>
@@ -346,6 +353,8 @@ function UpcomingList({
   past,
   hrefs,
   Link,
+  ownedIds,
+  onDeleted,
 }: {
   tourns: UpcomingTournament[];
   query: string;
@@ -354,6 +363,8 @@ function UpcomingList({
   past: boolean;
   hrefs: ReturnType<typeof useTournaments>["hrefs"];
   Link: ReturnType<typeof useTournaments>["Link"];
+  ownedIds: Set<number>;
+  onDeleted: () => void;
 }) {
   const filtered = useMemo(() => filterTournaments(tourns, { query, states, circuit }), [tourns, query, states, circuit]);
 
@@ -373,7 +384,15 @@ function UpcomingList({
         <TournamentGridHead />
         <tbody>
           {filtered.map((t) => (
-            <UpcomingTournamentRow key={t.id} tourn={t} past={past} hrefs={hrefs} Link={Link} circuitsLabel={circuitsOf(t)} />
+            <UpcomingTournamentRow
+              key={t.id}
+              tourn={t}
+              past={past}
+              hrefs={hrefs}
+              Link={Link}
+              circuitsLabel={circuitsOf(t)}
+              onDeleted={ownedIds.has(t.tournId) ? onDeleted : undefined}
+            />
           ))}
         </tbody>
       </table>

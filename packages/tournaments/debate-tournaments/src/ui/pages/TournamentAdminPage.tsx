@@ -18,6 +18,7 @@ import { ExternalLink, ShieldCheck, UserRound } from "lucide-react";
 import type { TournamentAdmin } from "../client";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { DemoMockEditor } from "./DemoMockEditor";
+import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants, tabsListClass, tabsTriggerClass } from "../primitives";
 import { BackLink, Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
 
@@ -41,12 +42,30 @@ export function TournamentAdminPage({ tournId }: { tournId: number }) {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <BackLink href={hrefs.upcoming()}>All tournaments</BackLink>
-      <Loaded state={state}>{(view) => <AdminView view={latest ?? view} onChanged={refresh} />}</Loaded>
+      <Loaded state={state}>
+        {(view) => (
+          <AdminView
+            view={latest ?? view}
+            onChanged={refresh}
+            onDeleted={() => {
+              window.location.assign(hrefs.upcoming());
+            }}
+          />
+        )}
+      </Loaded>
     </div>
   );
 }
 
-export function AdminView({ view, onChanged }: { view: TournamentAdmin; onChanged?: () => Promise<void> | void }) {
+export function AdminView({
+  view,
+  onChanged,
+  onDeleted,
+}: {
+  view: TournamentAdmin;
+  onChanged?: () => Promise<void> | void;
+  onDeleted?: () => Promise<void> | void;
+}) {
   const { hrefs, Link } = useTournaments();
   const [tab, setTab] = useState<AdminTab>("schedule");
   const { tourn, viewer } = view;
@@ -80,6 +99,13 @@ export function AdminView({ view, onChanged }: { view: TournamentAdmin; onChange
           <Link href={hrefs.results(tourn.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
             Results
           </Link>
+          {!viewer.mock && tourn.id !== DEMO_TOURN_ID ? (
+            <DeleteTournamentButton
+              tournId={tourn.id}
+              name={tourn.name}
+              onDeleted={onDeleted ?? (() => undefined)}
+            />
+          ) : null}
         </div>
       </div>
 

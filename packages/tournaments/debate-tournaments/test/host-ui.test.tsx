@@ -100,6 +100,16 @@ describe("HostTournamentPage", () => {
     await expect(client.myTournaments()).resolves.toEqual({ tournaments: [] });
     expect(calls).toEqual(["/api/tabroom/host/tourns"]);
   });
+
+  it("deletes a hosted tournament through the host API", async () => {
+    const calls: Array<[string, string | undefined]> = [];
+    const client = createTournamentsClient("/api/tabroom", async (url, init) => {
+      calls.push([String(url), init?.method]);
+      return new Response(JSON.stringify({ ok: true, id: 9 }), { status: 200 });
+    });
+    await expect(client.deleteTournament(9)).resolves.toEqual({ ok: true, id: 9 });
+    expect(calls).toEqual([["/api/tabroom/host/tourns/9", "DELETE"]]);
+  });
 });
 
 describe("FramedOverlay", () => {
@@ -227,6 +237,7 @@ describe("the admin view's mock-data editor", () => {
     expect(withClient(client, <AdminView view={view(42)} />)).not.toContain("Tournament setup");
     const owned = { ...view(42), viewer: { username: "olive", name: "Olive", mock: false } };
     expect(withClient(client, <AdminView view={owned} />)).toContain("Tournament setup");
+    expect(withClient(client, <AdminView view={owned} />)).toContain("Delete");
   });
 });
 
