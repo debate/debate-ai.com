@@ -173,7 +173,6 @@ describe("Lucide icon sheet", () => {
       "book",
       "comments",
       "note",
-      "flashcard",
       "ai",
       "emphasis",
       "doc-menu",
@@ -189,7 +188,6 @@ describe("Lucide icon sheet", () => {
     expect(RIBBON_LUCIDE_ICONS.book).toBeDefined();
     expect(RIBBON_LUCIDE_ICONS.comments).toBeDefined();
     expect(RIBBON_LUCIDE_ICONS.note).toBeDefined();
-    expect(RIBBON_LUCIDE_ICONS.flashcard).toBeDefined();
     expect(RIBBON_LUCIDE_ICONS.ai).toBeDefined();
     expect(RIBBON_LUCIDE_ICONS["read-mode"]).not.toBe(RIBBON_LUCIDE_ICONS.book);
     expect(RIBBON_LUCIDE_ICONS.note).not.toBe(RIBBON_LUCIDE_ICONS.flashcard);

@@ -107,6 +107,57 @@ describe("toolbar strip", () => {
       expect(strip.querySelector(`#${id}`), `#${id} should not be in the strip`).toBeNull();
     }
   });
+
+  it("lays the Standard group out as a Font row and a dialog row", () => {
+    const host = ribbon();
+    const standard = host.querySelector(".ribbon-group-standard")!;
+    expect(standard.querySelector(".ribbon-group-label")?.textContent).toBe("Standard");
+    const rows = [...standard.querySelectorAll(".ribbon-standard-row")];
+    expect(rows).toHaveLength(2);
+    // Font row: size combo, then Bold / Italic / Underline / highlight /
+    // font color. Family, align, lists, indent, Paragraph, and Page have
+    // no editor command, so those screenshot controls stay off.
+    expect(rows[0]!.getAttribute("aria-label")).toBe("Font");
+    const fontOrder = [
+      "font-size-input",
+      "font-size-picker-btn",
+      "bold-btn",
+      "italic-btn",
+      "underline-btn",
+      "underline-menu-btn",
+      "highlight-btn",
+      "highlight-picker-btn",
+      "fontcolor-btn",
+      "fontcolor-picker-btn",
+    ];
+    const fontEls = fontOrder.map((id) => rows[0]!.querySelector(`#${id}`));
+    expect(fontEls.every(Boolean)).toBe(true);
+    for (let i = 1; i < fontEls.length; i++) {
+      expect(fontEls[i - 1]!.compareDocumentPosition(fontEls[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(rows[0]!.querySelector("#shading-btn")).toBeNull();
+    expect(rows[0]!.querySelector("#font-size-up-btn")).toBeNull();
+    expect(rows[1]!.querySelector("#font-dialog-btn")).not.toBeNull();
+    expect(rows[1]!.querySelector("#style-dialog-btn")).not.toBeNull();
+    expect(standard.textContent).not.toMatch(/Georgia|Paragraph|Page/);
+    expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
+      "format",
+    );
+    expect(host.querySelector("#font-size-up-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
+      "format",
+    );
+  });
+
+  it("leaves the timer and flashcard controls off the ribbon", () => {
+    // Removed from Home / Insert on purpose; the timer panel and flashcard
+    // commands stay reachable from the menu bar and keyboard shortcuts.
+    const strip = ribbon().querySelector("#ribbon-strip")!;
+    for (const id of ["timer-toggle-btn", "manage-flashcards-btn", "create-flashcard-btn"]) {
+      expect(strip.querySelector(`#${id}`), `#${id} should not be in the strip`).toBeNull();
+    }
+    expect(strip.querySelector("#timer-panel")).not.toBeNull();
+    expect(strip.textContent).not.toMatch(/Debate Timer|Flashcards|New card/);
+  });
 });
 
 describe("labeled Lucide command buttons", () => {
@@ -153,7 +204,7 @@ describe("labeled Lucide command buttons", () => {
     const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
       (el) => el.textContent,
     );
-    expect(homeLabels.slice(0, 5)).toEqual(["Paperless", "Font", "Standard", "Formatting", "Advanced"]);
+    expect(homeLabels.slice(0, 5)).toEqual(["Paperless", "Standard", "Paste", "Formatting", "Advanced"]);
     expect(panelOf("color-panel")).toBe("home");
     expect(panelOf("quickcards-stack")).toBe("insert");
     expect(panelOf("numbering-panel")).toBe("insert");
@@ -161,9 +212,9 @@ describe("labeled Lucide command buttons", () => {
     expect(panelOf("cite-panel")).toBe("home");
     expect(panelOf("speech-stack")).toBe("speech");
     expect(panelOf("view-ops-panel")).toBe("view");
-    expect(panelOf("timer-toggle-btn")).toBe("home");
     expect(panelOf("highlight-btn")).toBe("home");
-    expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
+    expect(panelOf("find-btn")).toBe("home");
+    expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-standard")).not.toBeNull();
   });
 });
 
@@ -190,7 +241,8 @@ describe("style section", () => {
       [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
         (b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`,
       ),
-    ).toEqual(["underline-btn:Underline", "normal-btn:Clear", "cite-btn:Create Cite", "emphasis-btn:Emphasis"]);
+    ).toEqual(["normal-btn:Clear", "cite-btn:Create Cite", "emphasis-btn:Emphasis"]);
+    expect(ribbon().querySelector("#underline-btn")?.closest(".ribbon-group-standard")).not.toBeNull();
   });
 
   it("promotes frequent menu actions onto the ribbon as labeled icons", () => {
@@ -199,13 +251,16 @@ describe("style section", () => {
       ["save-as-btn", "Save as"],
       ["find-btn", "File Search"],
       ["condense-btn", "Remove Returns"],
-      ["bold-btn", "Bold"],
-      ["italic-btn", "Italic"],
       ["send-dropzone-btn", "Dropzone"],
     ] as const) {
       const btn = host.querySelector(`#${id}`)!;
       expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
       expect(btn.querySelector(".ribbon-btn-label")?.textContent).toBe(label);
+    }
+    for (const id of ["bold-btn", "italic-btn"]) {
+      const btn = host.querySelector(`#${id}`)!;
+      expect(btn.querySelector(".pmd-icon"), id).not.toBeNull();
+      expect(btn.closest(".ribbon-group-standard"), id).not.toBeNull();
     }
   });
 
@@ -222,7 +277,7 @@ describe("Word-style ribbon stylesheet", () => {
   const containment = readFileSync(resolve(import.meta.dirname, "../overlay/editor/embed-containment.css"), "utf8");
 
   it("sizes the ribbon for the tab bar plus a large labeled icon row", () => {
-    expect(css).toMatch(/--ribbon-height:\s*7\.5rem/);
+    expect(css).toMatch(/--ribbon-height:\s*15rem/);
     expect(css).toMatch(/--dec-chrome-icon-size:\s*2rem/);
     expect(css).toMatch(/\.ribbon-tabbar\s*\{/);
     expect(css).toMatch(/\.ribbon-tab-panel\s*\{/);
@@ -235,6 +290,8 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
     expect(css).toMatch(/\.ribbon-flyout\s*\{/);
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{/);
+    expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*width:\s*auto/);
+    expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*min-width:\s*max-content/);
   });
 
   it("stacks icon above label on command buttons", () => {

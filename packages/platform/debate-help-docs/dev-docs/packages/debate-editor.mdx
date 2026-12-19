@@ -137,18 +137,28 @@ hides it is the user's choice.
 
 ## Command chrome (Word-style ribbon)
 
-The product embed stacks two surfaces when `showToolbar` is on:
+The product embed is one toolbar when `showToolbar` is on:
 
 1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
-   `RIBBON_GROUPS` command (including ones with no strip button).
+   `RIBBON_GROUPS` command (including ones with no strip button), portaled
+   into `#ribbon-command-menus` on the ribbon header.
 2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Debate /
-   View / Tools) above labeled icon groups in `#ribbon-strip`. Home leads
-   with large `@debate-ai/icons/editor` glyphs, the label under the icon, and
-   a caret under dropdown commands;
+   View / Tools) under those menus, then labeled icon groups in
+   `#ribbon-strip`, laid out in two or three button rows. Home leads with large `@debate-ai/icons/editor`
+   glyphs, the label under the icon, and a caret under dropdown commands.
+   The Standard group is the compact Font / dialog cluster from the
+   classic debate ribbon: size, Bold, Italic, Underline, Highlight,
+   font color, Font, and Style. Shading and the font-size steppers stay
+   on Format so the Home Font row matches that menu. Font family,
+   alignment, lists, indent, Paragraph, and Page have no editor
+   command, so those screenshot controls are omitted.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
    commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just
-   under the Tools menu. Tab panels stay in the DOM (`hidden` only) so engine
-   `getElementById` wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
+   under the Tools menu. The strip omits Debate Timer and flashcard buttons;
+   those commands stay on the menu bar (`timerToggleVisible`,
+   `createFlashcard`, `manageFlashcards`). `#timer-panel` remains in the
+   strip so the timer UI can still open. Tab panels stay in the DOM (`hidden`
+   only) so engine `getElementById` wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
    `overlay/editor/ribbon-shadcn.css`, `overlay/editor/ribbon-pairing-dock.ts`,
    `overlay/editor/ribbon-menus.ts`, `overlay/editor/ribbon-verbatim-icons.ts`.

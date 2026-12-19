@@ -1,36 +1,32 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3061 merged. This run: open a prep note with no usable flow or round on the Prep Notes panel itself.
+PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable flow on the Flow stage.
 
 ## In Progress
 
-- [ ] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel** —
-      branch `claude/gifted-babbage-s5lbu8`, PR #3136 (started 2026-12-19). Such notes (and Prep Notes / Flow Edit Log
-      tool links) opened the bare `/research` hub (`app-schema.md` Known gap).
-  - Goal: every Prep Notes Manage row opens somewhere that shows the note; the two tools' pages open the
-    Coach Workspace stage that mounts them.
-  - Scope: `state/prepNoteLinks.ts` (`buildPrepNoteOpenHref`, `parsePrepNoteLinkId`) in
-    `debate-team-collaboration`; `?prepNote=<id>` outline in `PrepNotesPanel` (copies of `useLinkedItem` /
-    `useToolRecordPullStatus`); `LINKED_RECORD_COLLECTIONS.prepNotes` fallback; catalog `href`s
-    `prepNotes` → `/research?section=workspace&stage=prep`, `flowEdits` → `…&stage=flow`.
-  - Non-goals: an outline for Flow Edit Log entries (a valid one already opens its flow); editing notes from
-    Manage.
-  - Acceptance: flow/round links unchanged; otherwise `?prepNote=<id>#panel-prep-notes` from the record's
-    `id` or client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the panel outlines,
-    marks `aria-current` and scrolls once, also after the account pull; pending/missing notes say so.
-  - [x] Link helpers + panel deep link + Vitest (`PrepNotesPanel.deep-link.test.tsx`)
-  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`); catalog hrefs pinned to `COACH_SECTIONS`
+- [ ] **Outline a Flow Edit Log entry without a usable flow on the Coach Workspace's Flow stage** —
+      branch `claude/gifted-babbage-opzkfy`, PR #3137 (started 2026-12-19). Such entries opened the Flow stage but not the
+      entry itself (follow-up from PR #3136).
+  - Goal: every Flow Edit Log Manage row opens somewhere that shows the entry.
+  - Scope: `state/flowEditLinks.ts` (`buildFlowEditOpenHref`, `parseFlowEditLinkId`) in `debate-round`;
+    `?flowEdit=<id>` outline in `FlowEditLogPanel` (existing `useLinkedItem` / `useToolRecordPullStatus`);
+    `LINKED_RECORD_COLLECTIONS.flowEdits` fallback.
+  - Non-goals: changing the `/debate?flowId=` link for valid entries; editing or deleting entries from Manage.
+  - Acceptance: valid-flow links unchanged; otherwise `?flowEdit=<id>#panel-flow-edit-log` from the record's
+    `id` or client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the panel outlines, marks
+    `aria-current` and scrolls once, also after the account pull; pending/missing entries say so.
+  - [x] Link helpers + panel deep link + Vitest (`FlowEditLogPanel.deep-link.test.tsx`)
+  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`); link pinned to `COACH_SECTIONS`
         (`tool-record-tab-links.test.ts`)
-  - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md` (Known gap narrowed),
-        `dev-docs/packages/debate-team-collaboration.mdx`, package README
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 33,187 passed, 1 failure (the catalog's
-        `flowEdits` href assertion, updated; affected suites re-run: 126 files, 2,154 tests pass);
-        `bun run build` passed; `vp lint` clean on the changed files
-  - [x] PR #3136 opened; move to Completed once merged.
+  - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-round.mdx`
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,200 tests); `bun run build` passed
+  - [x] PR #3137 opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel**
+      (PR #3136, merged 2026-12-19).
 - [x] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage**
       (PR #3061, merged 2026-12-16).
 - [x] **Title Contributor Availability profiles by contributor, skill level and task load** (PR #3059, merged
@@ -91,10 +87,6 @@ PRs #3034–#3061 merged. This run: open a prep note with no usable flow or roun
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
-
-- **Outline a Flow Edit Log entry on the Coach Workspace's Flow stage** — an entry without a usable
-  `flowId` now opens the Flow stage (this run), but not the entry itself; a `?flowEdit=<id>` outline in
-  `FlowEditLogPanel` (`debate-round`) would finish it. Low value: real entries always carry a flow id.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
