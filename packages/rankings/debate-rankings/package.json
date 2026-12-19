@@ -231,6 +231,8 @@
     "./src/leaderboard/profile/StatTile.tsx": "./src/leaderboard/profile/StatTile.tsx",
     "./src/leaderboard/profile/TeamRadarChart": "./src/leaderboard/profile/TeamRadarChart.tsx",
     "./src/leaderboard/profile/TeamRadarChart.tsx": "./src/leaderboard/profile/TeamRadarChart.tsx",
+    "./src/leaderboard/profile/TeamRankingsChart": "./src/leaderboard/profile/TeamRankingsChart.tsx",
+    "./src/leaderboard/profile/TeamRankingsChart.tsx": "./src/leaderboard/profile/TeamRankingsChart.tsx",
     "./src/leaderboard/profile/topSpeakers": "./src/leaderboard/profile/topSpeakers.ts",
     "./src/leaderboard/profile/topSpeakers.ts": "./src/leaderboard/profile/topSpeakers.ts",
     "./src/leaderboard/profile/useNdtAllTimeRanks": "./src/leaderboard/profile/useNdtAllTimeRanks.ts",

@@ -1386,7 +1386,7 @@ _Drizzle export `videos`, `schema.ts:1277`._
 | `admin_edited` | integer | no | `false` | Set by an admin edit (`updateLibraryVideo`) and never cleared. Once set, `buildVideoSeedStatements` skips re-seeding this row's columns from the JSON assets, so a re-run of `db:seed:videos` can't silently overwrite an admin's correction with the asset's stale value. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
-- Indexes: `idx_videos_published_ms` on (published_ms); `idx_videos_availability` on (availability); `idx_videos_view_count` on (view_count); `idx_videos_style` on (style); `idx_videos_season_year` on (season_year); `idx_videos_category_key` on (category_key); `idx_videos_source` on (source); `idx_videos_is_top_pick` on (is_top_pick); `idx_videos_stack_key` on (stack_key)
+- Indexes: `idx_videos_published_ms` on (published_ms); `idx_videos_published_ms_video_id` on (published_ms, video_id); `idx_videos_availability` on (availability); `idx_videos_view_count` on (view_count); `idx_videos_view_count_video_id` on (view_count, video_id); `idx_videos_style` on (style); `idx_videos_season_year` on (season_year); `idx_videos_category_key` on (category_key); `idx_videos_source` on (source); `idx_videos_is_top_pick` on (is_top_pick); `idx_videos_stack_key` on (stack_key)
 
 ### video_durations
 

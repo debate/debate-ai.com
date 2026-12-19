@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getVideoPage } from "@/lib/videos/video-repository";
 import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
+import { isD1Overloaded } from "@/lib/database/errors";
+import { busyResponse } from "@/lib/api/route-errors";
+import { readEdgeJson, writeEdgeJson } from "@/lib/api/edge-json-cache";
 
 /**
  * Paginated video feed.
@@ -33,6 +36,7 @@ import type { VideoQueryParams } from "@debate-ai/videos/src/data/video-query";
  *   out of both the grid and the facet counts)
  * - `sort` — `Views` or `Recency` (default)
  * - `limit` / `offset` — page size (max 200) and page start
+ * - `cursor` — keyset cursor from the previous page's `nextCursor`
  * - `facets` — `1` to include the season/style dropdown counts
  */
 export async function GET(request: NextRequest) {
@@ -78,6 +82,7 @@ export async function GET(request: NextRequest) {
     sort: searchParams.get("sort"),
     limit: Number.isFinite(limitParam) ? limitParam : undefined,
     offset: Number.isFinite(offsetParam) ? offsetParam : 0,
+    cursor: searchParams.get("cursor"),
   };
 
   // The favourites filter sends an explicit id list; an empty list means the
@@ -95,10 +100,24 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  const cacheable = !idsParam && !excludeIdsParam;
+  if (cacheable) {
+    const cached = await readEdgeJson(request.url, 60_000);
+    if (cached) return cached;
+  }
+
   try {
     const page = await getVideoPage(params, searchParams.get("facets") === "1");
+    if (cacheable) return writeEdgeJson(request.url, page);
     return NextResponse.json(page);
   } catch (error) {
+    if (isD1Overloaded(error)) {
+      if (cacheable) {
+        const stale = await readEdgeJson(request.url, 60_000, true);
+        if (stale) return stale;
+      }
+      return busyResponse();
+    }
     console.error("Failed to load videos", error);
     return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });
   }

@@ -128,5 +128,6 @@ describe("GET /api/doc/documents", () => {
     expect(selects.length).toBeGreaterThan(0)
     expect(selects.every((sql) => sql.includes('"user_id" is null'))).toBe(true)
     expect(selects.some((sql) => /"content"/.test(sql))).toBe(false)
+    expect(selects.every((sql) => /limit/i.test(sql))).toBe(true)
   })
 })

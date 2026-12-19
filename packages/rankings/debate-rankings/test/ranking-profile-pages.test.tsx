@@ -378,14 +378,16 @@ describe("TeamProfilePage", () => {
     expect(root.textContent).toContain("Top");
   });
 
-  it("charts the team's saved monthly ratings, and shows no chart without them", async () => {
+  it("charts the team's ranking progress from saved months and the live ranking", async () => {
     const { TeamProfilePage } = await load();
     const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
     const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
     view = await mount(<TeamProfilePage slug={slug} />);
     await flush();
+    const emptyHistory = view.container.querySelector('[data-testid="team-rankings-chart"]');
+    expect(emptyHistory).not.toBeNull();
+    expect(emptyHistory?.textContent).toContain("Current ranking");
     expect(view.container.querySelector('[data-testid="elo-sparkline"]')).toBeNull();
-    expect(view.container.querySelector('section[aria-label="Rating by month"]')).toBeNull();
     await view.unmount();
 
     eloMock.mockResolvedValue({
@@ -393,8 +395,8 @@ describe("TeamProfilePage", () => {
       json: async () => ({
         teams: {
           "harker-kim-lee": [
-            { month: "2026-10", rating: 9, rank: 4 },
-            { month: "2026-11", rating: 9.5, rank: 1 },
+            { month: "2026-10", rating: 90, rank: 4 },
+            { month: "2026-11", rating: 95, rank: 1 },
           ],
         },
       }),
@@ -403,9 +405,19 @@ describe("TeamProfilePage", () => {
     view = await mount(<fresh.TeamProfilePage slug={slug} />);
     await flush();
     expect(eloMock.mock.calls.at(-1)?.[0]).toBe("/api/rankings/elo-history?dataset=hspf&teams=harker-kim-lee");
-    const band = view.container.querySelector('section[aria-label="Rating by month"]');
-    expect(band?.textContent).toContain("2 months");
-    expect(band?.querySelector('[data-testid="elo-sparkline"] path')).not.toBeNull();
+    const chart = view.container.querySelector('[data-testid="team-rankings-chart"]');
+    expect(chart?.textContent).toContain("2 saved months");
+  });
+
+  it("keeps the team page up when the rankings history request fails", async () => {
+    eloMock.mockRejectedValue(new Error("history down"));
+    const { TeamProfilePage } = await load();
+    const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
+    const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
+    view = await mount(<TeamProfilePage slug={slug} />);
+    await flush();
+    expect(view.container.textContent).toContain("Kim");
+    expect(view.container.querySelector('[data-testid="team-rankings-chart"]')?.textContent).toContain("Current ranking");
   });
 
   it("reports a link that matches no team", async () => {
