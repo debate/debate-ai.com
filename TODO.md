@@ -6,7 +6,7 @@ PRs #3034–#3141 merged. This run: open a judge profile from Manage on its rost
 ## In Progress
 
 - [ ] **Open a judge profile from Manage, outlined in the Judge Profiles roster** —
-      branch `claude/gifted-babbage-9ix87g` (started 2026-12-19). Manage's **Judge Profiles** rows open the whole
+      branch `claude/gifted-babbage-9ix87g`, PR #3146 (started 2026-12-19). Manage's **Judge Profiles** rows open the whole
       Judges tab, not the judge.
   - Goal: a Manage row (and any shared link) lands on that judge's roster row.
   - Scope: new `state/judgeProfileLinks.ts` (`buildJudgeProfileOpenHref`, `parseJudgeProfileLinkId`) in
@@ -24,7 +24,7 @@ PRs #3034–#3141 merged. This run: open a judge profile from Manage on its rost
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
         `dev-docs/packages/debate-speech-writer.mdx`
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,233 tests); `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3146 opened; move to Completed once merged.
 
 ## Completed
 
