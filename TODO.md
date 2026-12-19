@@ -1,31 +1,30 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3154 merged. This run: open a scouted opponent round from Manage on its "Logged rounds" row.
+PRs #3034–#3157 merged. This run: open a vulnerability report from Manage on AI Response-Outcome Charts.
 
 ## In Progress
 
-- [ ] **Open a scouted opponent round from Manage, outlined in the Opponent Team Profiles "Logged rounds" list** —
-      branch `claude/gifted-babbage-gxk7lm`, PR #3157 (started 2026-12-19). Manage's **Opponent round records** rows open the
-      whole Opponents tab, not the round.
-  - Goal: a Manage row (and any shared link) lands on that round in "Logged rounds".
-  - Scope: `OPPONENT_ROUND_LINK_PARAM`, `buildOpponentRoundOpenHref`, `parseOpponentRoundLinkId` in
-    `@debate-ai/round`'s `state/opponentTeamProfileLinks.ts`; a second `useLinkedItem` in
-    `OpponentTeamProfilesPanel` waiting on the `opponentRoundRecords` pull; `LINKED_RECORD_COLLECTIONS.opponentRoundRecords`.
-  - Non-goals: own round history (`ownRoundHistory`); sharing rounds between accounts.
-  - Acceptance: `/research?section=opponents&opponentRound=<id>` from the record's `id`, else the row's client id
-    (same checks as a team id; else the tool page); the round row is outlined, `aria-current` and scrolled to once,
-    also when it arrives with the account pull; pending/missing rounds say so, even with no logged rounds.
-  - [x] Link helpers + panel + Vitest (`OpponentTeamProfilesPanel.round-link.test.tsx`)
+- [ ] **Open a vulnerability report from Manage, outlined on AI Response-Outcome Charts** — branch
+      `claude/gifted-babbage-4rvft8` (started 2026-12-19). Manage's **Vulnerability Reports** rows open the bare
+      `/coaching/outcomes` page, though the panel already honours `?outcomeRound=` (used by Outcome charts rows).
+  - Goal: a Manage row lands on that round's chart, outlined and scrolled to.
+  - Scope: `LINKED_RECORD_COLLECTIONS.vulnerabilityReports` → `buildOutcomeChartOpenHref` from
+    `@debate-ai/practice-rounds`; no panel change (its deep link and account-pull wait already exist and are tested).
+  - Non-goals: Practice Round Simulator rows (`practiceRounds`), own round history (PR #3161 in flight).
+  - Acceptance: `/coaching/outcomes?outcomeRound=<roundId>` from the record's `roundId`, else the row's client id
+    (flow-summary id checks: blank, >200 chars or control characters → the tool page).
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
-  - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
-        `dev-docs/packages/debate-round.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage` 33,277 passed, 2 failed —
-        both `help-docs` `history.mdx` tests, failing on master too (follow-up below)
-  - [x] PR #3157 opened; move to Completed once merged.
+  - [x] Docs: `features/ai-coach.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-practice-drills.mdx`
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,300 passed, 0 failed; `bun run build` passed
+  - [ ] PR opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Fix master: `history-december-changelog` / `history-wikipedia-summary` tests** — passing on master as of
+      2026-12-19 (`bun run coverage`: 33,300 passed, 0 failed).
+- [x] **Open a scouted opponent round from Manage, outlined in the Opponent Team Profiles "Logged rounds" list**
+      (PR #3157, merged 2026-12-19) — `/research?section=opponents&opponentRound=<id>`.
 - [x] **Open a logged judged round from Manage, outlined in the Judge Profiles "Logged rounds" list** (PR #3154,
       merged 2026-12-19) — `/research?section=judges&judgeRound=<id>`.
 - [x] **Open a judge profile from Manage, outlined in the Judge Profiles roster** (PR #3146, merged 2026-12-19) —
@@ -97,9 +96,9 @@ PRs #3034–#3154 merged. This run: open a scouted opponent round from Manage on
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `history-december-changelog` / `history-wikipedia-summary` tests** — master's commits
-  `830039e1` / `ff8d1803` cut the `# Changelog` and `## History of U.S Competitive debate` headings from
-  `features/history.mdx`; restore them or update the tests to the new page (owner's call which).
+- **Open a Practice Round Simulator round from Manage** — `practiceRounds` rows (keyed by `roundId`) still open the
+  bare `/practice/versus-ai`. Needs a panel that lists simulator rounds to accept a `?…=<roundId>` deep link
+  (pattern: `useLinkedItem` + `useToolRecordPullStatus`), then a `LINKED_RECORD_COLLECTIONS` entry.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.

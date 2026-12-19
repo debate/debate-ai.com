@@ -64,6 +64,10 @@ counsel-panel assessment (`saved_counsel_panel_assessments`) to
 `apps/debate-web/lib/saved-data/saved-sql-tool-items.ts`. The link names the
 round, not the assessment: the D1 row's `client_id` is the assessment's own
 id, so the Manage list reads the `round_id` column (`sqlToolItemLinkId`).
+Settings → Saved data → **Vulnerability Reports** → **Manage** uses the same
+link for each synced report (`LINKED_RECORD_COLLECTIONS.vulnerabilityReports`
+in `apps/debate-web/lib/saved-data/saved-tool-record-items.ts`), by the
+report's `roundId`, else the row's client id.
 `VulnerabilityChartsPanel` passes its rounds to `hooks/useLinkedItem.ts`,
 then outlines the linked round's card (`data-linked`, `aria-current`) and
 scrolls it into view once. A round with no vulnerability report on this
