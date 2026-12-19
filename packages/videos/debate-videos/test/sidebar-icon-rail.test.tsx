@@ -215,12 +215,12 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const learn = container.querySelector('[data-rail-group="learn"]')!;
     const hrefs = [...learn.querySelectorAll("a[data-rail-hit]")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/news", "/lectures", "/journal", "/docs/debate-basics"]);
+    expect(hrefs).toEqual(["/news", "/lectures", "/journal", "/docs/features"]);
     expect(appLink(container, "Forums").getAttribute("href")).toBe("/news");
     expect(appLink(container, "Lectures").getAttribute("href")).toBe("/lectures");
     expect(appLink(container, "AI Journal").getAttribute("href")).toBe("/journal");
     expect(appLink(container, "Learn to Debate").getAttribute("href")).toBe(
-      "/docs/debate-basics",
+      "/docs/features",
     );
   });
 
