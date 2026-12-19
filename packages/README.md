@@ -223,6 +223,8 @@ Team pages show an inferred class year (Freshman / Sophomore / Junior /
 Senior) in muted gray under each HS or college debater's name from prior
 Extinction.GG seasons (`hs-class-year.ts`, including `collegepolicy`); admins
 bulk-fill guesses from Imports via `/api/admin/hs-class-year-sync`.
+They also list major-tournament records, newest first, from Tabroom and
+College Debate Results (`team-records.ts`, `/api/rankings/team-records`).
 
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
