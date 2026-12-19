@@ -27,6 +27,11 @@ import { PrepNotesPanel, AccountNotificationsPanel, PrepNoteNotificationsPanel }
 import { ContactsPanel, SharedCardsPanel, useContacts, useCardShares } from "debate-team-collaboration"
 ```
 
+`buildPrepNoteOpenHref(id)` (`src/state/prepNoteLinks.ts`) links one prep note on
+the Coach Workspace's Prep stage (`?prepNote=<id>#panel-prep-notes`), where
+`PrepNotesPanel` outlines and scrolls to it; Settings → Saved data → Manage uses it
+for a note with no usable flow or round.
+
 Also home to the account-linked **contacts list** and **shared collab cards**
 (`src/lib/contacts.ts` rules, `src/state/contacts.ts` / `src/state/cardShares.ts`
 clients, the two hooks and panels above) — see

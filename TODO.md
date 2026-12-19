@@ -1,41 +1,38 @@
-# Account data & tool integration (scheduled run, 2026-12-16)
+# Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3059 merged. This run: give synced Favorite References a screen of their own (the References tab).
+PRs #3034–#3061 merged. This run: open a prep note with no usable flow or round on the Prep Notes panel itself.
 
 ## In Progress
 
-- [ ] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage** —
-      branch `claude/gifted-babbage-hkbrge`, PR #3061 (started 2026-12-16). Sources starred from a docs page's References panel
-      are saved to `localStorage` and synced to the account (`docsFavoriteReferences`), but no screen lists them:
-      Manage and Ctrl/Cmd-K opened the bare `/research` hub (the "whose panel no tab mounts" Known gap).
-  - Goal: a reader can see, filter, open, copy and remove their favorite references, and a Manage row opens its
-    favorite outlined.
-  - Scope: `FavoriteReferencesPanel` in `debate-webview`; a `references` tab in `RESEARCH_SECTIONS` (no sample bar
-    or contributor card); `buildFavoriteReferenceOpenHref` / `parseFavoriteReferenceId` in
-    `@debate-ai/reading-mode/favorites`; `LINKED_RECORD_COLLECTIONS.docsFavoriteReferences`; catalog `href`
-    `/research?section=references`.
-  - Non-goals: account-side edits of favorites (Manage stays read-only); sorting or grouping options; starring from
-    the panel itself.
-  - Acceptance: newest-first list with title / authors · year · publication / citation; http(s)-only source links
-    and same-site docs/journal "Starred on" links; filter by every word; Remove updates the store; `?reference=<id>`
-    outlines, marks `aria-current`, scrolls once and stays visible under any filter; unknown id → note; malformed
-    id → ignored (Manage falls back to the tab).
-  - [x] Link helpers + Vitest (`debate-reading-mode/test/favorites.test.ts`)
-  - [x] Panel + Vitest (`debate-webview/test/components/research/favorite-references-panel.test.tsx`)
-  - [x] Tab wiring + hub/tab tests (`research-hub-tabs`, `research-panels-tabs`, `cov-app-research-*`,
-        `tool-record-tab-links`)
-  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
-  - [x] Docs: `features/research.mdx` (Favorite References section), `features/app-ui.mdx`,
-        `dev-docs/database/app-schema.md` (Known gap narrowed), `dev-docs/packages/debate-reading-mode.mdx`,
-        `debate-reading-mode/README.md`
-  - [x] Teamwork sidebar row (`teamwork-sidebar-sections.ts`, pinned to the hub tabs by its test)
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 32,917 passed, 1 failure (the sidebar mirror,
-        fixed above; webview suite re-run: 321 files, 3,206 tests pass); `bun run build` passed
-  - [x] PR #3061 opened; move to Completed once merged.
+- [ ] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel** —
+      branch `claude/gifted-babbage-s5lbu8` (started 2026-12-19). Such notes (and Prep Notes / Flow Edit Log
+      tool links) opened the bare `/research` hub (`app-schema.md` Known gap).
+  - Goal: every Prep Notes Manage row opens somewhere that shows the note; the two tools' pages open the
+    Coach Workspace stage that mounts them.
+  - Scope: `state/prepNoteLinks.ts` (`buildPrepNoteOpenHref`, `parsePrepNoteLinkId`) in
+    `debate-team-collaboration`; `?prepNote=<id>` outline in `PrepNotesPanel` (copies of `useLinkedItem` /
+    `useToolRecordPullStatus`); `LINKED_RECORD_COLLECTIONS.prepNotes` fallback; catalog `href`s
+    `prepNotes` → `/research?section=workspace&stage=prep`, `flowEdits` → `…&stage=flow`.
+  - Non-goals: an outline for Flow Edit Log entries (a valid one already opens its flow); editing notes from
+    Manage.
+  - Acceptance: flow/round links unchanged; otherwise `?prepNote=<id>#panel-prep-notes` from the record's
+    `id` or client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the panel outlines,
+    marks `aria-current` and scrolls once, also after the account pull; pending/missing notes say so.
+  - [x] Link helpers + panel deep link + Vitest (`PrepNotesPanel.deep-link.test.tsx`)
+  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`); catalog hrefs pinned to `COACH_SECTIONS`
+        (`tool-record-tab-links.test.ts`)
+  - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md` (Known gap narrowed),
+        `dev-docs/packages/debate-team-collaboration.mdx`, package README
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 33,187 passed, 1 failure (the catalog's
+        `flowEdits` href assertion, updated; affected suites re-run: 126 files, 2,154 tests pass);
+        `bun run build` passed; `vp lint` clean on the changed files
+  - [ ] PR open; move to Completed once merged.
 
 ## Completed
 
+- [x] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage**
+      (PR #3061, merged 2026-12-16).
 - [x] **Title Contributor Availability profiles by contributor, skill level and task load** (PR #3059, merged
       2026-12-16) — `RECORD_TITLE_BUILDERS.contributorAvailability`, title version 16.
 
@@ -95,9 +92,9 @@ PRs #3034–#3059 merged. This run: give synced Favorite References a screen of 
 
 ## Follow-ups (Ideas)
 
-- **Give prep notes without a flow or round, and Flow Edit Log entries, a page that opens one** — the last
-  collections whose Manage rows open the bare `/research` hub (`app-schema.md` Known gap). Needs a home: the
-  Coach Workspace's Prep stage mounts Prep Notes, so a `?prepNote=<id>` outline there is the likely first slice.
+- **Outline a Flow Edit Log entry on the Coach Workspace's Flow stage** — an entry without a usable
+  `flowId` now opens the Flow stage (this run), but not the entry itself; a `?flowEdit=<id>` outline in
+  `FlowEditLogPanel` (`debate-round`) would finish it. Low value: real entries always carry a flow id.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.

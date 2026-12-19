@@ -177,11 +177,12 @@ describe("the synced collection catalog", () => {
   it("syncs the Flow Edit Log now that its panel has a route", () => {
     // `SharedFlowSyncPanel`/`FlowEditLogPanel` mount at `/coaching` via
     // `CoachHub`, closing the gap `tool-data-sync.mdx` used to note under
-    // "What deliberately does not sync".
+    // "What deliberately does not sync". Its tool page is the Coach
+    // Workspace's Flow stage, which mounts the panel.
     expect(findToolRecordCollection("flowEdits")).toMatchObject({
       storageKey: "flowEdits",
       idField: "id",
-      href: "/research",
+      href: "/research?section=workspace&stage=flow",
     });
   });
 

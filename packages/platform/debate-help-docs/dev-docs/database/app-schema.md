@@ -251,14 +251,22 @@ page flow chart opens its `pageKey` when that is a same-site path (no `//`,
 `/\`, scheme or whitespace); a pinned debate opens `/debate?roundId=<roundId>`,
 a prep note with a `flowId` and a Flow Edit Log entry (`flowEdits`, its
 `flowId`; the client id is the edit's own id, never used) open
-`/debate?flowId=<flowId>`, and a speech
+`/debate?flowId=<flowId>`; a prep note whose `flowId` or `roundId` is
+missing or malformed opens itself on the Coach Workspace's Prep stage,
+`/research?section=workspace&stage=prep&prepNote=<id>#panel-prep-notes`
+(`buildPrepNoteOpenHref` in `@debate-ai/team-collaboration`; the record's `id`,
+else the row's client id — blank, over 200 characters or with control
+characters → the tool page), where `PrepNotesPanel` outlines it, marks it
+`aria-current`, scrolls to it once and says so when it isn't on this device;
+and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
 (a `roundId`, no `flowId`) and a flow summary (`flowSummaries`, its `roundId`
 or the row's client id) open `/summaries?round=<roundId>`
 (`buildFlowSummaryOpenHref`), since that `roundId` is a Practice Rounds id, not
 a `/debate` round; a blank id, one over `SUMMARY_ROUND_ID_MAX` (200) characters
-or one with control characters opens the tool page. A pre-round briefing
+or one with control characters opens the tool page (a prep note's own outline
+on the Prep stage, above, when its note id passes). A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
 with the same id checks. A Debate Versus AI round (`aiVersusRounds`, its
@@ -300,8 +308,9 @@ checklist, brainstorm, task inbox and its verification queue, Favorite Reference
 `resolveToolStorage` drops the query, so those still resolve to `/research`.
 Known gaps: every other collection's records link to the tool's page, not
 to the record itself, since those tools have no URL that opens one record
-(prep notes without a flow or round and the flow edit log still open the
-bare `/research` hub); and a collection whose records have no title field
+(the Prep Notes and Flow Edit Log tool pages are the Coach Workspace's Prep
+and Flow stages, `/research?section=workspace&stage=prep|flow`, pinned to
+`COACH_SECTIONS` by `tool-record-tab-links.test.ts`); and a collection whose records have no title field
 and no builder lists them as `<tool label> · <client_id>`. **Restore from
   export…** reads back the tables marked `restorable` (`RESTORABLE_SQL_TOOLS` in
   `lib/saved-data/saved-data-restore.ts`: briefings, strategies, outcome charts,
