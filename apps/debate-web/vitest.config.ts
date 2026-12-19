@@ -41,7 +41,8 @@ function listNestedPackageRels() {
   for (const domain of readdirSync(packagesRoot, { withFileTypes: true })) {
     if (!domain.isDirectory()) continue;
     const domainPath = path.join(packagesRoot, domain.name);
-    // Domain folders have no package.json; leftover flat packages would.
+    // Domain folders have no package.json; a leftover flat package at
+    // packages/<pkg> would, and must not be registered as a Vitest project.
     if (existsSync(path.join(domainPath, "package.json"))) continue;
     for (const pkg of readdirSync(domainPath, { withFileTypes: true })) {
       if (!pkg.isDirectory() || EXCLUDED_PACKAGE_DIRS.has(pkg.name)) continue;
