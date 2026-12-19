@@ -359,7 +359,7 @@ get created.
 - **Editor documents:** [`documents`](#documents), [`topic_starter_items`](#topic_starter_items)
 - **Flows and rounds:** [`flow_sync_edits`](#flow_sync_edits), [`flow_presence_heartbeats`](#flow_presence_heartbeats), [`saved_flows`](#saved_flows), [`saved_rounds`](#saved_rounds), [`saved_word_count_rounds`](#saved_word_count_rounds), [`saved_tournament_results`](#saved_tournament_results), [`saved_judge_decisions`](#saved_judge_decisions), [`saved_speech_send_log`](#saved_speech_send_log), [`saved_counsel_panel_assessments`](#saved_counsel_panel_assessments), [`saved_round_pairings`](#saved_round_pairings)
 - **User settings and sync:** [`qwksearch_connection`](#qwksearch_connection), [`user_settings`](#user_settings), [`saved_tool_records`](#saved_tool_records)
-- **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers), [`synergy_slayer_mdx`](#synergy_slayer_mdx)
+- **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers), [`synergy_slayer_mdx`](#synergy_slayer_mdx), [`paper_concert_docs`](#paper_concert_docs)
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
@@ -975,6 +975,24 @@ Synergy Slayer journal MDX pages (under `/journal/{critiques,critical-theory,int
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
 - Indexes: `idx_synergy_slayer_mdx_updated` on (updated_at)
+
+### paper_concert_docs
+
+Google Doc sources the admin Paper concert stores and checks for updated text (`/api/admin/paper-concert`). Each row is one journal paper (`critiques`, `critical-theory`). Check scrapes the Doc through QwkSearch and records a SHA-256 of the normalized text; ingest converts changed text into MDX sections and a RefDoc References page in `synergy_slayer_mdx`. Migration `0018_paper_concert_docs.sql`; also created on first use by `lib/paper-concert/store.ts`, which seeds the two built-in URLs.
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | text | no |  | Paper id (`critiques` or `critical-theory`). _(PK)_ |
+| `title` | text | no | `''` | Paper title. |
+| `url` | text | no |  | Stored Google Doc URL. |
+| `paper_slug` | text | no |  | Journal folder under `/journal/`. |
+| `last_text_hash` | text | yes |  | SHA-256 of the last scraped normalized text. |
+| `last_word_count` | integer | no | `0` | Word count of the last successful scrape. |
+| `last_checked_at` | integer | yes |  | When the Doc was last scraped. |
+| `last_published_at` | integer | yes |  | When MDX was last published from this Doc. |
+| `last_status` | text | no | `'idle'` | `idle`, `updated`, `unchanged`, `published`, or `error`. |
+| `last_error` | text | yes |  | Last scrape or convert error. |
+| `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
 ### site_feedback
 

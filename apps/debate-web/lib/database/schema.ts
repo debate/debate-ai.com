@@ -1936,6 +1936,26 @@ export const synergySlayerMdx = sqliteTable(
 
 export type SynergySlayerMdxRow = typeof synergySlayerMdx.$inferSelect;
 
+// Google Doc sources the admin Paper concert stores, hashes, and publishes
+// into synergy_slayer_mdx. Created on first use by `lib/paper-concert/store.ts`.
+export const paperConcertDocs = sqliteTable("paper_concert_docs", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull().default(""),
+  url: text("url").notNull(),
+  paperSlug: text("paper_slug").notNull(),
+  lastTextHash: text("last_text_hash"),
+  lastWordCount: integer("last_word_count").notNull().default(0),
+  lastCheckedAt: integer("last_checked_at", { mode: "timestamp" }),
+  lastPublishedAt: integer("last_published_at", { mode: "timestamp" }),
+  lastStatus: text("last_status").notNull().default("idle"),
+  lastError: text("last_error"),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export type PaperConcertDocRow = typeof paperConcertDocs.$inferSelect;
+
 // Account-linked in-app notifications — backs the Create New Round dialog's
 // "invite a registered user" flow (an invitee with a matching `user` row
 // gets one of these instead of an email, since they can already see it

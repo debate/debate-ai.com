@@ -343,6 +343,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "rebuttal-redo-tables",
   "referral-tables",
   "synergy-slayer-mdx-table",
+  "paper-concert-docs-table",
   "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",
