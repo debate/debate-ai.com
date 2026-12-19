@@ -1,10 +1,11 @@
 /**
  * @fileoverview Which host controls `DebateFlowPage`'s top bar shows.
  *
- * `SpeechControlsTopBar` renders on every screen of `/debate`, including the
- * start screen and the pinned ebb Flow tab. The host's `roundActions` belong to
- * an open round or flow only: the start screen has its own header actions
- * (`startScreenActions`), and ebb is a separate editor with its own store.
+ * `SpeechControlsTopBar` is the host slot for `/debate`. The host's
+ * `roundActions` belong to an open round or flow only: the start screen has
+ * its own header actions (`startScreenActions`), and ebb is a separate editor
+ * with its own store. The bar itself is omitted when it would otherwise be
+ * empty (desktop round with view and recording controls in the sidebar).
  *
  * @module utils/round-workspace-actions
  */

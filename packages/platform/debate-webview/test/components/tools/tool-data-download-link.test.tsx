@@ -135,7 +135,7 @@ describe("ToolDataDownloadLink sizes", () => {
     expect(small.className).not.toContain("h-9")
   })
 
-  it("matches an open round's h-7 top bar controls with size=xs", async () => {
+  it("matches h-7 icon buttons with size=xs", async () => {
     signIn()
     const tiny = await mountLink("xs")
     expect(tiny.className).toContain("h-7")

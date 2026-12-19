@@ -52,4 +52,24 @@ describe("SpeechControlsTopBar showViewControls", () => {
     const html = render(undefined, false);
     expect(html).not.toContain("1AR speech document");
   });
+
+  it("omits the bar when the sidebar already holds the view and recording controls", () => {
+    expect(render(undefined, false)).toBe("");
+  });
+
+  it("still renders a compact bar when the host supplies leading actions", () => {
+    const html = render(<span data-testid="sync-badge">Saved</span>, false);
+    expect(html).toContain("h-7");
+    expect(html).toContain("px-1");
+    expect(html).not.toContain("h-9");
+    expect(html).toContain('data-testid="sync-badge"');
+  });
+
+  it("uses a compact height when the view controls stay in the bar", () => {
+    const html = render();
+    expect(html).toContain("h-7");
+    expect(html).toContain("px-1");
+    expect(html).not.toContain("h-9");
+    expect(html).not.toContain("px-2");
+  });
 });

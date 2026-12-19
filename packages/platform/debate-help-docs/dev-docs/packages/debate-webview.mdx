@@ -250,13 +250,11 @@ Known gaps:
   package. `/debate`'s is on its start screen: `ViewerDebateFlowPage` appends
   `ToolDataDownloadLink` (`size="sm"`, `toolDataExportHref("/debate", "Debate
   FIAT")`) to `DebateFlowPage`'s `startScreenActions` slot, after any the caller
-  passes. An open round or flow gets the same link (`size="xs"`, matching the
-  h-7 controls) in `DebateFlowPage`'s `roundActions` slot, which
-  `SpeechControlsTopBar` renders first. That bar is on every `/debate` screen,
-  so `debate-round`'s `roundWorkspaceActions` (`utils/round-workspace-actions.ts`)
-  shows the slot only while a flow is open and the ebb Flow tab isn't active:
-  the start screen never shows two, and ebb (its own store, not in this file)
-  shows none.
+  passes. An open round or flow does not put that Download in
+  `roundActions` / `SpeechControlsTopBar`. Caller `roundActions` still pass
+  through. `debate-round`'s `roundWorkspaceActions`
+  (`utils/round-workspace-actions.ts`) shows that slot only while a flow is
+  open and the ebb Flow tab isn't active.
 - A bundle link names every collection, kind and table in the query string;
   Prep's is about 1 KB. Fine for browsers and Workers today, but a tool with many
   more collections would want a server-side tool key instead.

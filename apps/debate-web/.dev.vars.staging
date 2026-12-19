@@ -1,3 +1,4 @@
 BETTER_AUTH_URL=https://d.ebate.app
 NEXT_PUBLIC_APP_URL=https://d.ebate.app
-WORKER_NAME=d-ebate-app
+WORKER_NAME_DEV=d-ebate-app
+WORKER_NAME_PROD=debate-ai-com
