@@ -74,7 +74,7 @@
 
 #ribbon.dec-ribbon .ribbon-tabbar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.25rem;
   padding-inline: 0.5rem;
   border-bottom: 1px solid var(--dec-chrome-border);
@@ -435,6 +435,9 @@
   min-width: 2.5rem;
 }
 
+/* Send / Receive sit on the tab bar, just under the Tools menu. JS sets
+   margin-left so the pair tracks the Tools trigger; auto is the fallback
+   when that menu is not on the bar (toolbar-only hosts). */
 #ribbon.dec-ribbon .ribbon-pairing-dock {
   display: flex;
   flex-shrink: 0;

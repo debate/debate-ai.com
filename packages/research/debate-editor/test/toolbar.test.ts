@@ -85,17 +85,18 @@ describe("toolbar strip", () => {
       "numbering-panel",
       "doc-ops-panel",
       "view-ops-panel",
-      "ribbon-pairing-dock",
     ]) {
       expect(strip.querySelector(`#${id}`), `#${id} is missing from the strip`).not.toBeNull();
     }
   });
 
-  it("docks Send/Receive in the ribbon strip, not a separate chrome row", () => {
+  it("docks Send/Receive on the ribbon tab bar, just under the Tools menu", () => {
     const host = ribbon();
     const dock = host.querySelector("#ribbon-pairing-dock");
-    expect(dock?.closest("#ribbon-strip")).not.toBeNull();
+    expect(dock?.closest("#ribbon-tabbar")).not.toBeNull();
+    expect(dock?.closest("#ribbon-strip")).toBeNull();
     expect(dock?.closest("[data-ribbon-panel]")).toBeNull();
+    expect(host.querySelector("#ribbon-strip #ribbon-pairing-dock")).toBeNull();
   });
 
   it("leaves out the Table / image / superscript / subscript / strikethrough group", () => {
