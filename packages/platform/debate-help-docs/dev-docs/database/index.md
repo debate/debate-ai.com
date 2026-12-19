@@ -17,11 +17,12 @@ Locally the same schema runs on SQLite through libSQL / Miniflare. Until Worker 
 [Deploy → Second D1 / corpus cutover](../setup/deploy.md#second-d1--corpus-cutover) and
 `apps/debate-web/lib/database/d1-roles.ts`.
 
-Tables are documented on two pages:
+Tables are documented on three pages:
 
 | Page | What it covers |
 | --- | --- |
 | [App tables](./app-schema.md) | Every table in `apps/debate-web/lib/database/schema.ts`, with columns, types, keys and what each column is for, plus the FTS search index and migration bookkeeping tables |
+| [Tabroom Drizzle schema](./tabroom-drizzle-schema.md) | The Tabroom kysely-codegen tables converted to Drizzle SQLite in `apps/debate-web/lib/database/tabroom-schema.ts`. Catalog only — no Tabroom database connection |
 | [Tabroom tables](./tabroom-schema.md) | The Tabroom tournament tables from `packages/tournaments/debate-tournaments/migrations` (generated / gitignored). Produced by `scripts/sync-upstream.mjs`; edit descriptions in place, they are carried over |
 
 How the tables reach a database is in [Deploy](../setup/deploy.md#create-the-schema).
@@ -31,3 +32,5 @@ How the tables reach a database is in [Deploy](../setup/deploy.md#create-the-sch
 These pages are not regenerated from `schema.ts`. When you add or change a table in `schema.ts`
 or a package migration, update its entry here in the same change. If the table is shared content
 (videos/cards/caselist growth), add it to `CORPUS_TABLES` in `lib/database/d1-roles.ts` as well.
+When the vendored Tabroom kysely types change, regenerate the Drizzle catalog with
+`bun .github/scripts/write-tabroom-drizzle.ts`.
