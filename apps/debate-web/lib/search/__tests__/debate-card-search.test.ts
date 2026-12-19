@@ -6,6 +6,7 @@ import { sourceTypeMatchFragments } from "@debate-ai/research-evidence/src/lib/c
 import * as schema from "@/lib/database/schema";
 import { debateCards } from "@/lib/database/schema";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
+import { createCardFts } from "../card-fts";
 import {
   buildRecentCardOrderBy,
   mapCaselistDocumentToSearchResult,
@@ -121,7 +122,11 @@ function whereSql(input: Parameters<typeof buildCardSearchWhere>[0], db: Awaited
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
   await applySchema(client);
-  return drizzle(client, { schema });
+  const db = drizzle(client, { schema });
+  // Source filters MATCH `debate_cards_fts`; the insert triggers have to
+  // exist before the fixture cards are written.
+  await createCardFts(db);
+  return db;
 }
 
 /** A card row shaped like the imported dump. */
@@ -321,17 +326,19 @@ describe("buildCardSearchWhere", () => {
     ]);
 
     // D1 rejects a statement with more than 100 bound parameters
-    // (`too many SQL variables`). Binding one LIKE per column per fragment
-    // made news ~120 parameters and 500'd GET /source/news. One parameter
-    // per fragment stays under that cap. Depth still has to stay ≤ 100.
+    // (`too many SQL variables`). The source filter binds one FTS MATCH
+    // and inlines URL prefix literals, so news stays well under that cap.
+    // Depth still has to stay ≤ 100.
     for (const sourceType of ["news", "journals"] as const) {
       const { where, params } = whereSql({ sourceType }, db);
       const fragments = sourceTypeMatchFragments(sourceType).map((fragment) => fragment.trim()).filter(Boolean);
-      expect(params).toHaveLength(fragments.length);
+      expect(fragments.length).toBeGreaterThan(0);
       expect(params.length).toBeLessThanOrEqual(100);
+      expect(where.toLowerCase()).toContain("match");
+      expect(where.toLowerCase()).not.toContain("like");
       const depth = sqliteExprDepth(where);
       expect(depth).toBeLessThanOrEqual(100);
-      // Balanced pairing of the LIKE leaves is logarithmic. A flat chain is
+      // Balanced pairing of the leaves is logarithmic. A flat chain is
       // the leaf count itself, which is what failed in production.
       expect(depth).toBeLessThan(16);
     }
