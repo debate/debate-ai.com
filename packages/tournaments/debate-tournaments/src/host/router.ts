@@ -2,7 +2,9 @@
 /**
  * The hosting side of the tournaments API: `POST /host/tourns` to create a
  * tournament from inside this app, `GET /host/tourns` to list the ones the
- * signed-in user owns, `GET /host/tourns/:tournId/admin` for a hosted
+ * signed-in user owns, `DELETE /host/tourns/:tournId` to remove one the
+ * caller created (or that existing admin rules let them run; see
+ * `./delete-tournament`), `GET /host/tourns/:tournId/admin` for a hosted
  * tournament's admin view (see `./admin`), and `POST /host/demo` to load the
  * demo tournament anyone can browse as its mock admin (see `./demo`).
  *
@@ -21,7 +23,9 @@ import Router from "router";
 import type { ExpressLikeRouter } from "../api/express-adapter";
 import type { HostUser, TabroomActor } from "../api/actor";
 import { findPersonByEmail } from "../api/actor";
+import { getTabroomKysely } from "../db/runtime";
 import { canAdminTournament, isDemoTournament, loadTournamentAdmin, mockAdminViewer, type AdminViewer } from "./admin";
+import { canDeleteTournament, deleteHostedTournament, isProtectedTournament } from "./delete-tournament";
 import { ensureDemoTournament, seedDemo } from "./demo";
 import { applyDemoEdit, DemoEditNotFound, demoEditSchema, loadDemoSections } from "./demo-edit";
 import { DEMO_ADMIN, DEMO_TOURN_ID } from "./demo-account";
@@ -55,6 +59,7 @@ function createHostRouter(): ExpressLikeRouter {
     route: (path: string) => {
       get: (handler: HostHandler) => unknown;
       post: (handler: HostHandler) => unknown;
+      delete: (handler: HostHandler) => unknown;
     };
   };
 
@@ -62,6 +67,7 @@ function createHostRouter(): ExpressLikeRouter {
   tourns.get(listMine);
   tourns.post(create);
   routes.route("/tourns/:tournId/admin").get(admin);
+  routes.route("/tourns/:tournId").delete(remove);
   routes.route("/demo").post(demo);
   routes.route("/demo/edit").post(demoEdit);
   routes.route("/demo/reset").post(demoReset);
@@ -136,6 +142,28 @@ const demoReset = async (_req: HostRequest, res: HostResponse) => {
     res.json({ tournId: DEMO_TOURN_ID, seeded: true });
   } catch (error) {
     res.status(500).json({ detail: messageFor(error, "Could not reset the demo tournament.") });
+  }
+};
+
+const remove = async (req: HostRequest, res: HostResponse) => {
+  const tournId = Number(req.params?.tournId);
+  if (!Number.isInteger(tournId) || tournId <= 0) return res.status(404).json({ detail: "No such tournament." });
+  const user = req.hostUser ?? req.user;
+  if (!user?.email) return res.status(401).json({ detail: "Sign in to delete a tournament." });
+  if (isProtectedTournament(tournId)) {
+    return res.status(403).json({ detail: "The demo tournament cannot be deleted." });
+  }
+  try {
+    const person = await findPersonByEmail(user.email);
+    const tourn = await getTabroomKysely().selectFrom("tourn").select(["id"]).where("id", "=", tournId).executeTakeFirst();
+    if (!tourn) return res.status(404).json({ detail: "No such tournament." });
+    if (!person || !(await canDeleteTournament(person.id, tournId))) {
+      return res.status(403).json({ detail: "Only this tournament's creator or an admin can delete it." });
+    }
+    await deleteHostedTournament(tournId);
+    res.json({ ok: true, id: tournId });
+  } catch (error) {
+    res.status(500).json({ detail: messageFor(error, "Could not delete that tournament.") });
   }
 };
 

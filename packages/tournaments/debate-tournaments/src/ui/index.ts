@@ -27,6 +27,7 @@ export {
 export { topFormatOf, topFormatEvents, TOP_FORMATS, type TopFormat } from "./top-formats";
 export { HostTournamentPage } from "./pages/HostTournamentPage";
 export { TournamentAdminPage } from "./pages/TournamentAdminPage";
+export { DeleteTournamentButton, confirmDeleteTournament } from "./DeleteTournamentButton";
 export { TabroomTournamentPage } from "./pages/TabroomTournamentPage";
 export { BallotPage } from "./pages/BallotPage";
 export { TournamentInvitePage } from "./pages/TournamentInvitePage";

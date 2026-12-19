@@ -17,6 +17,7 @@ import {
   type UpcomingTournament,
 } from "../client";
 import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
+import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
 import { TournamentGridDataCells } from "../tournament-grid-cells";
@@ -136,12 +137,15 @@ export function UpcomingTournamentRow({
   hrefs,
   Link,
   circuitsLabel,
+  onDeleted,
 }: {
   tourn: UpcomingTournament;
   past: boolean;
   hrefs: TournamentHrefs;
   Link: LinkLike;
   circuitsLabel: string[];
+  /** When set, this row is a tournament the signed-in user created and can delete. */
+  onDeleted?: () => void | Promise<void>;
 }) {
   const { client } = useTournaments();
   const [open, setOpen] = useState(false);
@@ -163,6 +167,11 @@ export function UpcomingTournamentRow({
         </Link>
       </span>
       {tourn.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
+      {onDeleted ? (
+        <span onClick={(event) => event.stopPropagation()}>
+          <DeleteTournamentButton tournId={tourn.tournId} name={tourn.name} onDeleted={onDeleted} />
+        </span>
+      ) : null}
       {circuitsLabel.map((c) => (
         <Badge key={c} variant="outline">
           {c}

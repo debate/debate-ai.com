@@ -378,7 +378,7 @@ describe("simple endpoints", () => {
       "/a/host/demo/reset": (url, init) => (seen.push([url.pathname, init?.method, undefined]), { tournId: 1, seeded: true }),
       "/a/host/demo/rounds/3/sections": () => ({ sections: [{ id: 1 }] }),
       "/a/host/tourns/1/admin": () => ({ admin: true }),
-      "/a/host/tourns": () => ({ tournaments: [] }),
+      "/a/host/tourns": (_url, init) => (init?.method === "DELETE" ? { ok: true, id: 4 } : { tournaments: [] }),
       "/a/tab/tourns/1/timeslots": () => [{ id: 1 }],
       "/a/tab/tourns/1/categories": () => [{ id: 2 }],
     });
@@ -392,6 +392,7 @@ describe("simple endpoints", () => {
     expect(await client.demoSections(3)).toEqual([{ id: 1 }]);
     expect(await client.admin(1)).toEqual({ admin: true });
     expect(await client.myTournaments()).toEqual({ tournaments: [] });
+    expect(await client.deleteTournament(4)).toEqual({ ok: true, id: 4 });
     expect(await client.setup(1)).toEqual({ timeslots: [{ id: 1 }], categories: [{ id: 2 }] });
   });
 });
