@@ -384,8 +384,7 @@
   background: #ef4444;
 }
 
-/* Style / mark grids: labeled Lucide buttons in a compact wrap. */
-#ribbon.dec-ribbon .ribbon-formatting-panel,
+/* Marks stay a compact wrap of labeled icon buttons. */
 #ribbon.dec-ribbon .ribbon-cite-panel {
   display: flex;
   flex-wrap: wrap;
@@ -394,8 +393,35 @@
   max-width: 16rem;
 }
 
+/* Styles: CardMirror 3×2 labeled grid. Column-major HTML order
+   Pocket / Tag / Hat / Block / Analytic / Undertag paints as:
+     Pocket  Hat    Analytic
+     Tag     Block  Undertag */
 #ribbon.dec-ribbon .ribbon-group-styles .ribbon-formatting-panel {
-  max-width: 12rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(4.25rem, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: 0.15rem 0.2rem;
+  align-content: center;
+  max-width: none;
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-styles .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 4.25rem;
+  height: 1.45rem;
+  min-height: 1.45rem;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 #ribbon.dec-ribbon .ribbon-group-marks .ribbon-cite-panel {
@@ -419,8 +445,9 @@
   align-self: center;
 }
 
-/* Style-preview: draw each label in the style the button applies. */
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-btn .ribbon-btn-label {
+/* Style-preview: draw each style button in the style it applies.
+   Structural buttons are text-only, so the preview lands on the button. */
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-btn {
   font-weight: 700;
 }
 
@@ -430,35 +457,35 @@
   background: color-mix(in oklab, var(--foreground) 18%, var(--background));
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat .ribbon-btn-label {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat {
   text-decoration: underline double;
   text-underline-offset: 2px;
 }
 
-:root.pmd-hat-underline-single #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat .ribbon-btn-label {
+:root.pmd-hat-underline-single #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-hat {
   text-decoration: underline;
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-block .ribbon-btn-label {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-block {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-analytic .ribbon-btn-label {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-analytic {
   color: var(--pmd-color-analytic);
 }
 
-#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
+#ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag {
   color: var(--pmd-color-undertag);
   font-style: normal;
   font-weight: 400;
 }
 
-:root.pmd-undertag-italic #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
+:root.pmd-undertag-italic #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag {
   font-style: italic;
 }
 
-:root.pmd-undertag-bold #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag .ribbon-btn-label {
+:root.pmd-undertag-bold #ribbon.dec-ribbon .ribbon-formatting-panel.style-preview .formatting-panel-undertag {
   font-weight: 700;
 }
 

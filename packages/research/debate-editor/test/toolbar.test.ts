@@ -116,7 +116,6 @@ describe("labeled Lucide command buttons", () => {
       "open-btn",
       "speech-new-btn",
       "qc-search-btn",
-      "style-pocket-btn",
       "cite-btn",
       "read-mode-btn",
       "reference-btn",
@@ -127,10 +126,21 @@ describe("labeled Lucide command buttons", () => {
     }
   });
 
-  it("labels structural styles and marks with full names, not two-letter codes", () => {
+  it("labels structural styles as CardMirror-style name buttons, not two-letter codes", () => {
     const host = ribbon();
-    expect(host.querySelector("#style-pocket-btn .ribbon-btn-label")?.textContent).toBe("Pocket");
-    expect(host.querySelector("#style-hat-btn .ribbon-btn-label")?.textContent).toBe("Hat");
+    for (const [id, label] of [
+      ["style-pocket-btn", "Pocket"],
+      ["style-hat-btn", "Hat"],
+      ["style-analytic-btn", "Analytic"],
+      ["style-tag-btn", "Tag"],
+      ["style-block-btn", "Block"],
+      ["style-undertag-btn", "Undertag"],
+    ] as const) {
+      const btn = host.querySelector(`#${id}`)!;
+      expect(btn.textContent?.trim(), id).toBe(label);
+      expect(btn.querySelector(".pmd-icon"), id).toBeNull();
+      expect(btn.classList.contains("ribbon-cmd-btn"), id).toBe(false);
+    }
     expect(host.querySelector("#cite-btn .ribbon-btn-label")?.textContent).toBe("Cite");
     expect(host.querySelector("#normal-btn .ribbon-btn-label")?.textContent).toBe("Clear");
   });
@@ -152,11 +162,13 @@ describe("labeled Lucide command buttons", () => {
 
 describe("style section", () => {
   const section = () => ribbon().querySelector(".ribbon-group-styles, #formatting-panel")!.closest(".ribbon-tab-panel")!;
+  const styleIds = () =>
+    [...section().querySelectorAll("#formatting-panel button")].map((b) => `${b.id}:${b.textContent?.trim()}`);
   const ids = (panel: string) =>
     [...section().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`);
 
   it("keeps structural styles in document order for the engine", () => {
-    expect(ids("formatting-panel")).toEqual([
+    expect(styleIds()).toEqual([
       "style-pocket-btn:Pocket",
       "style-tag-btn:Tag",
       "style-hat-btn:Hat",
@@ -220,13 +232,19 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*flex-direction:\s*column/);
   });
 
+  it("lays structural styles out as a CardMirror 3×2 labeled grid", () => {
+    expect(css).toMatch(/\.ribbon-group-styles \.ribbon-formatting-panel\s*\{[^}]*display:\s*grid/);
+    expect(css).toMatch(/\.ribbon-group-styles \.ribbon-formatting-panel\s*\{[^}]*grid-template-columns:\s*repeat\(3,/);
+    expect(css).toMatch(/\.ribbon-group-styles \.ribbon-formatting-panel\s*\{[^}]*grid-auto-flow:\s*column/);
+  });
+
   it("draws every label in the style it applies, gated on the preview setting", () => {
     expect(css).toMatch(/\.formatting-panel-pocket\[[^{]*\{[^}]*border-width:\s*2px/);
-    expect(css).toMatch(/\.formatting-panel-hat \.ribbon-btn-label\s*\{[^}]*underline double/);
-    expect(css).toMatch(/\.formatting-panel-block \.ribbon-btn-label\s*\{[^}]*text-decoration:\s*underline/);
-    expect(css).toMatch(/\.formatting-panel-analytic \.ribbon-btn-label\s*\{[^}]*color:\s*var\(--pmd-color-analytic\)/);
-    expect(css).toMatch(/\.formatting-panel-undertag \.ribbon-btn-label\s*\{[^}]*color:\s*var\(--pmd-color-undertag\)/);
-    expect(css).toMatch(/\.pmd-undertag-italic #ribbon[^{]*formatting-panel-undertag[^{]*ribbon-btn-label[^{]*\{[^}]*font-style:\s*italic/);
+    expect(css).toMatch(/\.formatting-panel-hat\s*\{[^}]*underline double/);
+    expect(css).toMatch(/\.formatting-panel-block\s*\{[^}]*text-decoration:\s*underline/);
+    expect(css).toMatch(/\.formatting-panel-analytic\s*\{[^}]*color:\s*var\(--pmd-color-analytic\)/);
+    expect(css).toMatch(/\.formatting-panel-undertag\s*\{[^}]*color:\s*var\(--pmd-color-undertag\)/);
+    expect(css).toMatch(/\.pmd-undertag-italic #ribbon[^{]*formatting-panel-undertag[^{]*\{[^}]*font-style:\s*italic/);
     expect(css).toMatch(/\.formatting-panel-cite \.ribbon-btn-label\s*\{[^}]*font-weight:\s*700/);
     expect(css).toMatch(/\.formatting-panel-underline \.ribbon-btn-label\s*\{[^}]*text-decoration:\s*underline/);
     expect(css).toMatch(/\.formatting-panel-emphasis \.ribbon-btn-label\s*\{[^}]*text-decoration:\s*underline/);

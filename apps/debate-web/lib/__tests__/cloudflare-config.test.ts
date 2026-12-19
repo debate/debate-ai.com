@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { DIGEST_CRON } from "../digest/schedule";
+import { PAIRING_INVITE_CRON } from "../pairing-invites/cron";
 import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
 
 /** Keep in step with `SENTRY_DAILY_REPORT_CRON` in lib/sentry/daily-report.ts. */
@@ -34,6 +35,7 @@ describe("cloudflare.config.ts", () => {
     expect(config).toContain(`schedule: "${YOUTUBE_SCAN_CRON}"`);
     expect(config).toContain(`schedule: "${DIGEST_CRON}"`);
     expect(config).toContain(`schedule: "${SENTRY_DAILY_REPORT_CRON}"`);
+    expect(config).toContain(`schedule: "${PAIRING_INVITE_CRON}"`);
   });
 
   it("binds CF_VERSION_METADATA for Sentry release tagging", () => {
