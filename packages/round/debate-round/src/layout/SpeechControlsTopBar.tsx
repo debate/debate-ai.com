@@ -8,7 +8,10 @@
  * The recording menu moves into the round sidebar, under the selected speech,
  * and the view controls ({@link SpeechViewControls}) move above the sidebar's
  * speech list, whenever the sidebar shows that round (see `LiveRoundGroup`),
- * so they only render here otherwise (no round, or the mobile layout).
+ * so they only render here otherwise (no round, or the mobile layout). On a
+ * desktop round with those controls in the sidebar and no host
+ * `leadingActions`, this bar is omitted so the editor sits flush under the
+ * app chrome.
  * @module layout/SpeechControlsTopBar
  */
 
@@ -82,6 +85,12 @@ export interface SpeechControlsTopBarProps {
 /**
  * Persistent topbar for speech view/layout/recording controls, spanning the
  * full width of the page above the sidebar and main content area.
+ *
+ * Height matches the h-7 icon buttons with no extra vertical padding, so an
+ * open desktop round (view and recording controls already in the sidebar)
+ * does not keep an empty padded strip above the editor. When nothing would
+ * render — no host `leadingActions`, view controls hidden, recording menu
+ * hidden — the bar is omitted entirely.
  */
 export function SpeechControlsTopBar({
   speechName,
@@ -111,8 +120,11 @@ export function SpeechControlsTopBar({
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
   const youtubeSpeech = useYouTubeSpeechAction(speechName)
   const clarityRequest = useClarityRequestAction(speechName)
+  // Desktop rounds park the view and recording controls in the sidebar, so
+  // this bar is empty unless the host still supplies leadingActions.
+  if (!leadingActions && !showViewControls && !showRecordingMenu) return null
   return (
-    <div className="flex items-center justify-end gap-1 w-full h-9 px-2 border-b border-border bg-[var(--background)] shrink-0">
+    <div className="flex items-center justify-end gap-0.5 w-full h-7 px-1 border-b border-border bg-[var(--background)] shrink-0">
       {leadingActions}
 
       {showViewControls && (
