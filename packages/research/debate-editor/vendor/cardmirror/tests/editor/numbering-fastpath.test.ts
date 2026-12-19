@@ -13,7 +13,7 @@
  * Equivalence = same decoration positions and same rendered content (widget
  * keys are position-free: kind + rendered glyph + color mode).
  */
-import { describe, it, expect, beforeEach } from 'vite-plus/test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { history, undo, redo } from 'prosemirror-history';

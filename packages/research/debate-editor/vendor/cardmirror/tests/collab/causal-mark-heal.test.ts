@@ -9,7 +9,7 @@
  * regression net for the property that makes the heal safe at all:
  * verdicts are pure functions of op history, so strips converge.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { addRowAfter, addColumnAfter, deleteRow, deleteColumn } from 'prosemirror-tables';
 import { schema, newHeadingId } from '../../src/schema/index.js';

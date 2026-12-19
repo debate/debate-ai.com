@@ -3,7 +3,7 @@
 // only serves paths the user put in play. See read-scope.ts for the
 // grant sources and the honest threat model (defense against QUIET bulk
 // reads, not a renderer sandbox).
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -14,6 +14,8 @@ import {
   setLibraryRoots,
   grantLegacyRecents,
   isReadAllowed,
+  isWriteAllowed,
+  setWriteFolders,
   resetReadScopeForTests,
 } from '../../apps/desktop/src/read-scope.js';
 
@@ -98,5 +100,32 @@ describe('grantLegacyRecents (one-shot import)', () => {
     const g = await touch(path.join(dir, 'sneaky.cmir'));
     expect(await grantLegacyRecents([g])).toBe(false);
     expect(await isReadAllowed(g)).toBe(false);
+  });
+});
+
+describe('write scope (host:write-file-at-path)', () => {
+  it('refuses everything until a folder is in play', async () => {
+    expect(await isWriteAllowed(path.join(dir, 'out', 'a.cmir'))).toBe(false);
+  });
+  it('allows documents and zips inside a session-picked directory, library root, or speech-doc folder', async () => {
+    grantReadDir(path.join(dir, 'picked'));
+    setLibraryRoots([path.join(dir, 'lib')]);
+    setWriteFolders([path.join(dir, 'speech')]);
+    expect(await isWriteAllowed(path.join(dir, 'picked', 'sub', 'a.cmir'))).toBe(true);
+    expect(await isWriteAllowed(path.join(dir, 'lib', 'b.docx'))).toBe(true);
+    expect(await isWriteAllowed(path.join(dir, 'speech', '1NC.docx'))).toBe(true);
+    expect(await isWriteAllowed(path.join(dir, 'picked', 'bundle.zip'))).toBe(true);
+  });
+  it('refuses other extensions, paths outside the folders, and the folder itself', async () => {
+    grantReadDir(path.join(dir, 'picked'));
+    expect(await isWriteAllowed(path.join(dir, 'picked', 'evil.plist'))).toBe(false);
+    expect(await isWriteAllowed(path.join(dir, 'picked', 'x.sh'))).toBe(false);
+    expect(await isWriteAllowed(path.join(dir, 'elsewhere', 'a.cmir'))).toBe(false);
+    expect(await isWriteAllowed(path.join(dir, 'picked'))).toBe(false);
+    expect(await isWriteAllowed(path.join(dir, 'picked', '..', 'escape.cmir'))).toBe(false);
+  });
+  it('a granted FILE does not open its folder for writing', async () => {
+    grantReadPath(path.join(dir, 'docs', 'open.cmir'));
+    expect(await isWriteAllowed(path.join(dir, 'docs', 'other.cmir'))).toBe(false);
   });
 });

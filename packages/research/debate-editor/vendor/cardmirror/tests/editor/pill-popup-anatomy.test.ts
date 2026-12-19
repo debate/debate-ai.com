@@ -6,7 +6,7 @@
  * accent outline. The CSS contract is pinned by regex (like
  * cloud-pill-runway) and the DOM by mounting the three controllers.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DropzoneController } from '../../src/editor/dropzone-ui.js';

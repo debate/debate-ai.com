@@ -4,7 +4,7 @@
  * or disarms; `card` inserts a fresh card after the current one; `delete`
  * needs a selection; `undo` goes through the editor's own undo path.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Transaction } from 'prosemirror-state';
 import { history } from 'prosemirror-history';

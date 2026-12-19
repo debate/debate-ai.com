@@ -7,7 +7,7 @@
  * source normally and each peer re-derives the same projection — no derived
  * content in the CRDT, no concurrent-re-projection garble.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { isSelfRef } from '../../src/editor/self-transclusion.js';

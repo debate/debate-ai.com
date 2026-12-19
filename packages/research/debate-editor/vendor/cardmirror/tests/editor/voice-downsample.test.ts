@@ -4,7 +4,7 @@
  * AudioContext produced silence on macOS Core Audio).
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { downsampleTo16k } from '../../src/editor/voice/capture.js';
 
 describe('downsampleTo16k', () => {

@@ -7,7 +7,7 @@
  * stands down — otherwise nothing could be typed into its fields (field
  * report 2026-09-05; broken since the 2026-07-27 modal-key sweep).
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { pushOverlay, popOverlay, isAnyOverlayOpen } from '../../src/editor/overlay-stack.js';
 import { installModalKeys } from '../../src/editor/text-prompt.js';
 import { openClodConfigurator } from '../../src/editor/ai/clod-configurator.js';

@@ -24,6 +24,14 @@ describe("menu bar categories", () => {
     expect(isMenuBarCategoryPopulated(MENU_BAR_CATEGORIES.find((c) => c.includesPluginCommands)!)).toBe(true);
   });
 
+  it("places Window and drops the retired Card cutter group", async () => {
+    const { MENU_BAR_CATEGORIES } = await import("../src/react/menu-bar-categories");
+    const placed = MENU_BAR_CATEGORIES.flatMap((c) => c.groupTitles);
+    expect(placed).toContain("Window");
+    expect(placed).not.toContain("Card cutter");
+    expect(MENU_BAR_CATEGORIES.find((c) => c.title === "Panes")?.groupTitles).toContain("Window");
+  });
+
   it("refuses to load when the categories and ribbon groups drift apart", async () => {
     vi.doMock("../src/editor/ribbon-groups", () => ({
       RIBBON_GROUPS: [{ title: "Brand new group", commands: [] }],

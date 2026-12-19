@@ -7,5 +7,5 @@
   "srcDir": "src",
   "overlayDir": "overlay",
   "patch": "patches/debate-ai.patch",
-  "commit": "caf5a5b08e75f3775959a9c7d7c102f4083ac267"
+  "commit": "9b1b73866335de8f19399d864cb475565bd569ed"
 }

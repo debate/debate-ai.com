@@ -2,7 +2,7 @@
 // Renderer half of external-app consent: settings mirror sync, the
 // first-contact prompt (records decisions + replies), and notes
 // (lastSeen stamps, unidentified-caller explanations).
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/editor/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../../src/editor/text-prompt.js', () => ({

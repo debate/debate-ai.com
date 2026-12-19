@@ -8,7 +8,7 @@
  * silently no-opping (their old absolute `depth === 1/2` gates never matched a
  * level deeper). The doc-level behavior is covered by ribbon-commands.test.ts.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import type { Command as PMCommand } from 'prosemirror-state';

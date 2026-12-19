@@ -3,7 +3,7 @@
  * the edit persists across mode switches (only Reset zeroes prep). Covers
  * `setActiveRemainingMs` — the state half of editable prep time.
  */
-import { describe, it, expect, vi } from 'vite-plus/test';
+import { describe, it, expect, vi } from 'vitest';
 import {
   markTimerExpired,
   resetTimer,

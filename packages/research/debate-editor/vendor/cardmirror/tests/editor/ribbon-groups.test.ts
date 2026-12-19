@@ -7,7 +7,7 @@
  * assertion.)
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { RIBBON_GROUPS } from '../../src/editor/ribbon-groups.js';
 import { RIBBON_COMMAND_IDS } from '../../src/editor/ribbon-commands.js';
 

@@ -9,6 +9,10 @@
  */
 
 import type { LearnOp } from '../learn-store.js';
+import type { RoundOp } from '../round-mode/round-store.js';
+import type { MenuRecentsPayload } from '../menu-recents.js';
+import type { UpdateChipState } from '../update-chip.js';
+import type { WindowPlaceRequest } from '../window-placement-commands.js';
 import type { DiskBase, CloudProvider } from './types.js';
 export type ClaimResult = 'fresh' | 'journaled' | 'changed' | 'unknown';
 import type {
@@ -39,6 +43,23 @@ export interface QuickCardIpc {
   sourceName: string;
   createdAt: number;
   updatedAt: number;
+}
+
+/** Inbox mirroring status (main's pairing-mirror.ts, through
+ *  pairing-ipc.ts). `unavailable` says why linking cannot be used. */
+export interface PairingMirrorStatusIpc {
+  state: 'none' | 'pending' | 'active';
+  partnerCode: string;
+  partnerLabel: string;
+  paused: boolean;
+  unavailable: '' | 'off' | 'selfHosted' | 'noAccount';
+}
+export interface PairingMirrorChangeIpc {
+  status: PairingMirrorStatusIpc;
+  event?:
+    | { type: 'linked'; partnerLabel: string }
+    | { type: 'ended'; reason: 'user' | 'partner' | 'account' | 'refusedBusy' | 'refusedAccount' | 'expired' }
+    | { type: 'status' };
 }
 
 /** Cross-machine card sharing IPC shapes. Declared locally (structurally
@@ -101,6 +122,8 @@ export interface PairingSendIpc {
   /** Per-message compatibility floor override (session invites carry the
    *  first invite-aware version; cards keep the config-level floor). */
   minReceiverVersion?: string;
+  /** Optional subject for this send (send-subject.ts). */
+  subject?: string;
 }
 export interface PairingInboxItemIpc {
   id: string;
@@ -110,11 +133,32 @@ export interface PairingInboxItemIpc {
   senderName: string;
   senderCode: string;
   via?: string;
+  /** The sender's subject for this send, when they gave one. */
+  subject?: string;
+  /** The user's private note on this item (Inbox). */
+  note?: string;
+  /** Moved to the Archive. */
+  archived?: boolean;
+  /** The user's own tags on this item (Inbox). */
+  tags?: string[];
   receivedAt: number;
   read: boolean;
 }
 
 /** Verbatim Flow bridge result shapes (mirrors verbatim-flow.ps1). */
+/** One document window in the Switch Window list (`host:list-windows`). */
+export interface WindowListEntry {
+  windowId: number;
+  /** OS title — `${filename} — CardMirror`, or `CardMirror` when untitled. */
+  title: string;
+  /** Filenames of the window's saved docs (untitled docs are omitted). */
+  docNames: string[];
+  isSpeech: boolean;
+  /** The window asking — listed so the palette can mark or skip it. */
+  isOwnWindow: boolean;
+  isMinimized: boolean;
+}
+
 export interface FlowAvailable {
   available: boolean;
   workbook?: string;
@@ -193,12 +237,6 @@ interface ElectronAPI {
   flowPull?(): Promise<FlowResult>;
   flowCreate?(templatePath?: string): Promise<FlowResult>;
   flowStartHost?(): Promise<FlowResult>;
-  /** Card-cutter local plugin (experimental; optional so an older
-   *  preload tolerates its absence). */
-  cardCutterPickFile?(): Promise<string | null>;
-  cardCutterLoad?(
-    enginePath?: string | null,
-  ): Promise<{ ok: boolean; path?: string; error?: string }>;
   /** Plugin manager (GitHub install; optional so an older preload
    *  tolerates its absence). Install is two-phase: inspect stages the
    *  release main-side and returns consent-dialog facts; commit writes
@@ -216,7 +254,10 @@ interface ElectronAPI {
   pluginLoadFile?(filePath: string): Promise<{ ok: boolean; error?: string }>;
   getPathForFile(file: File): string;
   minimizeWindow?(): Promise<void>;
+  listWindows?(): Promise<WindowListEntry[]>;
+  focusWindow?(windowId: number): Promise<boolean>;
   syncLibraryRoots?(roots: string[]): Promise<void>;
+  syncWriteFolders?(folders: string[]): Promise<void>;
   grantLegacyRecents?(paths: string[]): Promise<boolean>;
   readFileAtPath(filePath: string): Promise<{
     name: string;
@@ -264,6 +305,7 @@ interface ElectronAPI {
    *  arrives via the `cardmirror:file-index-port` window message (see
    *  file-search-client.ts). Optional: older shells lack the service. */
   requestFileIndexPort?: () => void;
+  requestDocHostPort?: () => void;
   writeFileAtPath(
     filePath: string,
     bytes: Uint8Array,
@@ -293,6 +335,10 @@ interface ElectronAPI {
   historyClear?(): Promise<void>;
   deleteHistory(roomId: string): Promise<void>;
   pickHistoryFile(): Promise<string | null>;
+  readRoundMode(): Promise<string>;
+  applyRoundOp(op: RoundOp): Promise<string>;
+  readRoundLog(): Promise<string>;
+  onRoundModeChanged(handler: (json: string) => void): () => void;
   readLearnStore(): Promise<string | null>;
   applyLearnOp(op: LearnOp): Promise<string>;
   onLearnStoreChanged(handler: (json: string) => void): () => void;
@@ -301,6 +347,7 @@ interface ElectronAPI {
   isFirstWindow(): Promise<boolean>;
   isAppQuitting?(): boolean;
   arrangeWindows?(opts: { side: 'left' | 'right'; speechPct: number }): Promise<{ speechFound: boolean; arranged: number }>;
+  placeWindow?(req: WindowPlaceRequest): Promise<{ done: boolean }>;
   /** Report this window's workspace mode to main (multi-pane vs
    *  single-pane) so the OS "Open with…" path can reuse a multi-pane
    *  window's slot picker instead of spawning a blank window. */
@@ -328,6 +375,12 @@ interface ElectronAPI {
   /** macOS title-bar proxy icon (draggable document icon). Optional
    *  so a renderer against an older packaged shell skips it. */
   setRepresentedFile?(path: string | null): Promise<void>;
+  /** The page's own title strip (title-bar.ts). Optional so a
+   *  renderer against an older packaged shell skips them. */
+  isFullScreen?(): Promise<boolean>;
+  onFullScreenChanged?(handler: (fullScreen: boolean) => void): () => void;
+  setTitleBarOverlay?(colors: { color: string; symbolColor: string }): Promise<void>;
+  setSystemTitleBar?(on: boolean): Promise<void>;
   /** Cross-window dropzone shelf. List returns current items;
    *  add/remove/clear mutate and broadcast via onDropzoneChanged. */
   dropzoneList(): Promise<
@@ -365,9 +418,15 @@ interface ElectronAPI {
   pairingRegenerateKey?(): Promise<{ ownCode: string }>;
   pairingSend?(payload: PairingSendIpc): Promise<{ ok: number; fail: number; authFail?: number }>;
   pairingInboxList?(): Promise<PairingInboxItemIpc[]>;
-  pairingInboxRemove?(id: string): Promise<void>;
+  pairingInboxRemove?(id: string, localOnly?: boolean): Promise<void>;
   pairingInboxClear?(): Promise<void>;
   pairingInboxMarkAllRead?(): Promise<void>;
+  /** Mark one inbox card read (absent on preloads older than this). */
+  pairingInboxMarkRead?(id: string): Promise<void>;
+  pairingInboxSetNote?(id: string, note: string): Promise<void>;
+  pairingInboxSetArchived?(id: string, archived: boolean): Promise<void>;
+  pairingInboxSetTags?(id: string, tags: string[]): Promise<void>;
+  pairingInboxSetSubject?(id: string, subject: string): Promise<void>;
   /** Baked relay endpoint from the main process (same base + shared
    *  token card sharing uses) — the renderer-side rooms client falls
    *  back to this when no settings/dev override is present. Optional so
@@ -399,6 +458,16 @@ interface ElectronAPI {
   }): Promise<PairingConnectResultIpc>;
   pairingAccountStatus?(): Promise<PairingAccountStatusIpc>;
   pairingDisconnectAccount?(): Promise<PairingAccountStatusIpc>;
+  pairingMirrorStatus?(): Promise<PairingMirrorStatusIpc>;
+  pairingMirrorLink?(code: string): Promise<{ ok: boolean; error?: string }>;
+  pairingMirrorUnlink?(): Promise<PairingMirrorStatusIpc>;
+  onPairingMirrorChanged?(handler: (payload: PairingMirrorChangeIpc) => void): () => void;
+  citeModelInfo?(): Promise<CiteModelInfo>;
+  citeModelDownload?(): Promise<{ ok: boolean; error?: string }>;
+  citeModelDelete?(): Promise<{ ok: boolean; error?: string }>;
+  citeModelChat?(payload: CiteModelChatPayload): Promise<CiteModelChatResult>;
+  citeModelUnload?(): Promise<{ wasLoaded: boolean }>;
+  onCiteModelDownloadProgress?(handler: (p: CiteModelDownloadProgress) => void): () => void;
   onPairingEntitlementChanged?(
     handler: (status: PairingAccountStatusIpc & { evicted?: boolean; lapsed?: boolean }) => void,
   ): () => void;
@@ -419,7 +488,7 @@ interface ElectronAPI {
   openPathCheck(path: string): Promise<{ takenByOther: boolean }>;
   openPathRegister(
     path: string,
-    opts?: { journaledBase?: DiskBase | null },
+    opts?: { journaledBase?: DiskBase | null; inherit?: boolean },
   ): Promise<{ claim: ClaimResult; provider: CloudProvider | null } | null>;
   openPathRelease(path: string): Promise<void>;
   cloudProvider(path: string): Promise<CloudProvider | null>;
@@ -456,6 +525,11 @@ interface ElectronAPI {
    *  PM-keymap strings; pass `null` for commands with no current
    *  binding so the accelerator slot is left blank. */
   setMenuBindings(bindings: Record<string, string | null>): Promise<void>;
+  /** Push recent files + saved sessions for File → Open Recent / Rejoin
+   *  Recent Session (see menu-recents.ts). */
+  setMenuRecents(payload: MenuRecentsPayload): Promise<void>;
+  /** Subscribe to picks from those submenus. Returns an unsubscribe. */
+  onMenuOpenRecent(handler: (pick: { kind: 'file' | 'session'; id: string }) => void): () => void;
   /** Run a manual auto-update check (mirrors Help → Check for
    *  Updates…). Resolves with a status the UI can render. */
   checkForUpdates(): Promise<{
@@ -473,11 +547,9 @@ interface ElectronAPI {
    *  state (null = none), a subscription for changes, and the chip's
    *  click action (ready → restart-install; available → release page).
    *  See main.ts "Update chip" for the model. */
-  getUpdateChipState(): Promise<{ state: 'available' | 'ready'; version: string } | null>;
+  getUpdateChipState(): Promise<UpdateChipState | null>;
   updateChipAction(): Promise<void>;
-  onUpdateChip(
-    handler: (payload: { state: 'available' | 'ready'; version: string } | null) => void,
-  ): () => void;
+  onUpdateChip(handler: (payload: UpdateChipState | null) => void): () => void;
   /** Floating always-on-top timer pop-out window. Optional so a
    *  renderer against an older packaged shell (preload without the
    *  timer API) simply never offers the pop-out button. The opener
@@ -574,6 +646,40 @@ interface ElectronAPI {
   ): () => void;
 }
 
+/** The downloadable local model behind "Use a local model for cites".
+ *  The main process owns the files and the model server; the renderer
+ *  only asks whether it is installed and hands over request bodies. */
+export interface CiteModelInfo {
+  /** False where no model engine is published for this OS/CPU. */
+  supported: boolean;
+  /** A model is on disk and answers, current or not. */
+  present: boolean;
+  /** The one on disk works and this build pins a newer one. */
+  updateAvailable?: boolean;
+  downloading: boolean;
+  /** What a download would still fetch. */
+  sizeMB: number;
+}
+export interface CiteModelDownloadProgress {
+  part: 'engine' | 'adapter' | 'model';
+  pct: number;
+  receivedMB: number;
+  totalMB: number;
+  verifying: boolean;
+}
+export interface CiteModelChatPayload {
+  /** The chat-completions JSON body, already serialized. */
+  body: string;
+  timeoutMs: number;
+}
+export type CiteModelChatResult =
+  | { ok: true; status: number; body: string; retryAfter: string | null }
+  | {
+      ok: false;
+      error: 'timeout' | 'network' | 'bad-request' | 'not-installed' | 'start-failed';
+      message: string;
+    };
+
 function api(): ElectronAPI {
   const x = (window as unknown as { electronAPI?: ElectronAPI }).electronAPI;
   if (!x) throw new Error('ElectronHost selected but window.electronAPI is missing.');
@@ -641,22 +747,6 @@ export class ElectronHost implements Host {
   }
   async flowStartHost(): Promise<FlowResult> {
     return (await api().flowStartHost?.()) ?? { ok: false, error: 'unsupported' };
-  }
-
-  /** Card-cutter local plugin: pick the engine file / load it from disk
-   *  into the renderer. No-ops gracefully on an older preload. */
-  async cardCutterPickFile(): Promise<string | null> {
-    return (await api().cardCutterPickFile?.()) ?? null;
-  }
-  async cardCutterLoad(
-    enginePath?: string | null,
-  ): Promise<{ ok: boolean; path?: string; error?: string }> {
-    return (
-      (await api().cardCutterLoad?.(enginePath ?? null)) ?? {
-        ok: false,
-        error: 'card-cutter loading unsupported by this build',
-      }
-    );
   }
 
   /** Plugin manager (GitHub install). No-ops gracefully on an older
@@ -765,9 +855,25 @@ export class ElectronHost implements Host {
     await api().minimizeWindow?.();
   }
 
+  /** Every document window, most recently focused first. Empty on an
+   *  older preload. */
+  async listWindows(): Promise<WindowListEntry[]> {
+    return (await api().listWindows?.()) ?? [];
+  }
+
+  /** Bring a window to the front; false when it's gone (or on an older
+   *  preload). */
+  async focusWindow(windowId: number): Promise<boolean> {
+    return (await api().focusWindow?.(windowId)) ?? false;
+  }
+
   /** Read-scope plumbing — no-ops gracefully on an older preload. */
   async syncLibraryRoots(roots: string[]): Promise<void> {
     await api().syncLibraryRoots?.(roots);
+  }
+  /** Write-scope plumbing (main's isWriteAllowed) — same graceful no-op. */
+  async syncWriteFolders(folders: string[]): Promise<void> {
+    await api().syncWriteFolders?.(folders);
   }
   async grantLegacyRecents(paths: string[]): Promise<boolean> {
     return (await api().grantLegacyRecents?.(paths)) ?? false;
@@ -889,6 +995,15 @@ export class ElectronHost implements Host {
     return api().listFilesRecursive(dir, ext);
   }
 
+  /** Ask for a port to the document host; false when this build's
+   *  preload has none. */
+  requestDocHostPort(): boolean {
+    const fn = api().requestDocHostPort;
+    if (typeof fn !== 'function') return false;
+    fn();
+    return true;
+  }
+
   /** Kick the file-index-port hand-off. Returns whether the shell
    *  supports the service (older preloads don't — file search then
    *  reads as unavailable, like an empty roots list). */
@@ -980,6 +1095,19 @@ export class ElectronHost implements Host {
     return api().pickHistoryFile();
   }
 
+  readRoundMode(): Promise<string> {
+    return api().readRoundMode();
+  }
+  applyRoundOp(op: RoundOp): Promise<string> {
+    return api().applyRoundOp(op);
+  }
+  readRoundLog(): Promise<string> {
+    return api().readRoundLog();
+  }
+  onRoundModeChanged(handler: (json: string) => void): () => void {
+    return api().onRoundModeChanged(handler);
+  }
+
   async readLearnStore(): Promise<string | null> {
     return api().readLearnStore();
   }
@@ -1014,6 +1142,13 @@ export class ElectronHost implements Host {
   async arrangeWindows(opts: { side: 'left' | 'right'; speechPct: number }): Promise<{ speechFound: boolean; arranged: number } | null> {
     const fn = api().arrangeWindows;
     return fn ? await fn(opts) : null;
+  }
+
+  /** Move / Snap Window: place this OS window on its display. Null on an
+   *  older preload without the channel. */
+  async placeWindow(req: WindowPlaceRequest): Promise<{ done: boolean } | null> {
+    const fn = api().placeWindow;
+    return fn ? await fn(req) : null;
   }
 
   isAppQuitting(): boolean {
@@ -1099,6 +1234,26 @@ export class ElectronHost implements Host {
     await api().setRepresentedFile?.(path);
   }
 
+  async isFullScreen(): Promise<boolean> {
+    return (await api().isFullScreen?.()) === true;
+  }
+
+  onFullScreenChanged(handler: (fullScreen: boolean) => void): () => void {
+    return api().onFullScreenChanged?.(handler) ?? (() => {});
+  }
+
+  /** Windows: colors for the system window buttons over the title
+   *  strip. Main ignores it elsewhere. */
+  async setTitleBarOverlay(colors: { color: string; symbolColor: string }): Promise<void> {
+    await api().setTitleBarOverlay?.(colors);
+  }
+
+  /** Mirror the `systemTitleBar` setting to main, which reads it when
+   *  it creates a window. */
+  async setSystemTitleBar(on: boolean): Promise<void> {
+    await api().setSystemTitleBar?.(on);
+  }
+
   async dropzoneList(): Promise<
     Array<{ id: string; label: string; type: string; sliceJson: unknown; createdAt: number }>
   > {
@@ -1174,8 +1329,40 @@ export class ElectronHost implements Host {
     return (await api().pairingInboxList?.()) ?? [];
   }
 
-  async pairingInboxRemove(id: string): Promise<void> {
-    await api().pairingInboxRemove?.(id);
+  /** `localOnly`: off this machine only, kept on a mirrored partner
+   *  (a session invite the user joined here). */
+  async pairingInboxRemove(id: string, localOnly = false): Promise<void> {
+    await api().pairingInboxRemove?.(id, localOnly);
+  }
+
+  /** Whether this desktop build can mirror its inbox with the member's
+   *  other machine (absent on Lite and on shells older than the feature). */
+  pairingMirrorAvailable(): boolean {
+    return typeof api().pairingMirrorStatus === 'function';
+  }
+
+  async pairingMirrorStatus(): Promise<PairingMirrorStatusIpc> {
+    return (
+      (await api().pairingMirrorStatus?.()) ?? {
+        state: 'none',
+        partnerCode: '',
+        partnerLabel: '',
+        paused: false,
+        unavailable: 'off',
+      }
+    );
+  }
+
+  async pairingMirrorLink(code: string): Promise<{ ok: boolean; error?: string }> {
+    return (await api().pairingMirrorLink?.(code)) ?? { ok: false, error: 'off' };
+  }
+
+  async pairingMirrorUnlink(): Promise<void> {
+    await api().pairingMirrorUnlink?.();
+  }
+
+  onPairingMirrorChanged(handler: (payload: PairingMirrorChangeIpc) => void): () => void {
+    return api().onPairingMirrorChanged?.(handler) ?? (() => {});
   }
 
   async pairingInboxClear(): Promise<void> {
@@ -1184,6 +1371,26 @@ export class ElectronHost implements Host {
 
   async pairingInboxMarkAllRead(): Promise<void> {
     await api().pairingInboxMarkAllRead?.();
+  }
+
+  async pairingInboxMarkRead(id: string): Promise<void> {
+    await api().pairingInboxMarkRead?.(id);
+  }
+
+  async pairingInboxSetNote(id: string, note: string): Promise<void> {
+    await api().pairingInboxSetNote?.(id, note);
+  }
+
+  async pairingInboxSetTags(id: string, tags: string[]): Promise<void> {
+    await api().pairingInboxSetTags?.(id, tags);
+  }
+
+  async pairingInboxSetArchived(id: string, archived: boolean): Promise<void> {
+    await api().pairingInboxSetArchived?.(id, archived);
+  }
+
+  async pairingInboxSetSubject(id: string, subject: string): Promise<void> {
+    await api().pairingInboxSetSubject?.(id, subject);
   }
 
   async collabRelayDefaults(): Promise<{ url: string; token: string; routingCode?: string }> {
@@ -1237,6 +1444,31 @@ export class ElectronHost implements Host {
     );
   }
 
+  /** Whether this desktop build has the local cite model at all
+   *  (absent on Lite and on shells older than the feature). */
+  citeModelAvailable(): boolean {
+    return typeof api().citeModelChat === 'function';
+  }
+
+  /** Stop the model server now. Resolves whether one was running. */
+  async citeModelUnload(): Promise<boolean> {
+    try {
+      return (await api().citeModelUnload?.())?.wasLoaded === true;
+    } catch {
+      return false;
+    }
+  }
+
+  async citeModelChat(payload: CiteModelChatPayload): Promise<CiteModelChatResult> {
+    const call = api().citeModelChat;
+    if (!call) return { ok: false, error: 'not-installed', message: '' };
+    try {
+      return await call(payload);
+    } catch (e) {
+      return { ok: false, error: 'network', message: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
   async pairingDisconnectAccount(): Promise<PairingAccountStatusIpc> {
     return (
       (await api().pairingDisconnectAccount?.()) ?? {
@@ -1281,7 +1513,7 @@ export class ElectronHost implements Host {
 
   async openPathRegister(
     path: string,
-    opts?: { journaledBase?: DiskBase | null },
+    opts?: { journaledBase?: DiskBase | null; inherit?: boolean },
   ): Promise<{ claim: ClaimResult; provider: CloudProvider | null } | null> {
     const fn = api().openPathRegister;
     return (await fn(path, opts)) ?? null;
@@ -1374,6 +1606,15 @@ export class ElectronHost implements Host {
     await api().setMenuBindings(bindings);
   }
 
+  async setMenuRecents(payload: MenuRecentsPayload): Promise<void> {
+    // Older preloads (a running app whose renderer hot-reloaded) lack it.
+    await api().setMenuRecents?.(payload);
+  }
+
+  onMenuOpenRecent(handler: (pick: { kind: 'file' | 'session'; id: string }) => void): () => void {
+    return api().onMenuOpenRecent?.(handler) ?? (() => {});
+  }
+
   async checkForUpdates(): Promise<{
     status: 'latest' | 'updating' | 'error' | 'dev';
     message?: string;
@@ -1385,7 +1626,7 @@ export class ElectronHost implements Host {
     await api().triggerAutoUpdateCheck();
   }
 
-  async getUpdateChipState(): Promise<{ state: 'available' | 'ready'; version: string } | null> {
+  async getUpdateChipState(): Promise<UpdateChipState | null> {
     return api().getUpdateChipState();
   }
 
@@ -1393,9 +1634,7 @@ export class ElectronHost implements Host {
     await api().updateChipAction();
   }
 
-  onUpdateChip(
-    handler: (payload: { state: 'available' | 'ready'; version: string } | null) => void,
-  ): () => void {
+  onUpdateChip(handler: (payload: UpdateChipState | null) => void): () => void {
     // Optional-chained: an older packaged shell (preload without the
     // chip API) just never shows the chip.
     const fn = api().onUpdateChip;

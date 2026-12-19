@@ -2,7 +2,7 @@
  * Outline / cite-extraction helpers.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { collectHeadings } from '../../src/editor/headings.js';
 

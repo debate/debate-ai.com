@@ -4,7 +4,7 @@
  * rendering, editable content + "edited" indicator, outline inclusion, detach /
  * insert transactions, refresh replacement, and the glyph menu.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection, NodeSelection } from 'prosemirror-state';
 import { deleteSelection } from 'prosemirror-commands';
 import { history, undo, redo } from 'prosemirror-history';

@@ -7,7 +7,7 @@ import { schema } from "../src/schema/index";
 const hl = () => schema.marks["highlight"]!.create();
 const cite = () => schema.marks["cite_mark"]!.create();
 const bold = () => schema.marks["bold"]!.create();
-const red = () => schema.marks["font_color"]!.create({ color: "ff0000" });
+const red = () => schema.marks["font_color"]!.create({ color: "FF0000", role: "marker" });
 
 const t = (text: string, marks: Mark[] = []) => schema.text(text, marks);
 const block = (name: string, ...content: PMNode[]) =>

@@ -1,54 +1,77 @@
 /**
- * Idle-callback scheduler with a setTimeout fallback for browsers
+ * Debounced idle scheduler, with a setTimeout fallback for browsers
  * that don't support `requestIdleCallback`.
  *
  * Used by the editor and multi-pane shell to push per-pause "heavy"
  * work (nav rebuild, word count, comments GC, comments column
- * render) to a frame where the browser actually has idle time. That
- * way the burst of O(doc) work doesn't cause a single-frame spike
- * mid-typing the moment the user pauses for 200ms — the browser
- * waits until a frame has spare budget before invoking the callback.
+ * render) out of a typing burst. A finite `delay` is a real quiet
+ * period: the work waits `delay` ms (re-armed by each cancel +
+ * reschedule), then for the next idle frame, capped at another
+ * `delay` ms. requestIdleCallback alone was NOT a debounce — the
+ * browser has an idle frame between nearly any two keystrokes, so
+ * the O(doc) burst ran after every key (~75ms per key on a
+ * 25M-character file).
  *
- * The `timeout` argument caps how long the work can be deferred past
- * the scheduled moment. requestIdleCallback honors it natively; the
- * setTimeout fallback uses it as the run delay.
+ * `delay: Infinity` means no quiet period and NO cap: run only on a
+ * genuinely idle frame, however long that takes. Callers whose work
+ * is a monolithic main-thread block (the palette's file parses) use
+ * it so the work can never be forced into an active typing burst.
+ *
+ * The quiet period can be bounded. A caller that passes the handle it is
+ * replacing (`prev`) keeps that burst's deadline: an edit stream with
+ * no `delay` gap still runs the work `maxWait` ms after its first edit,
+ * plus at most `delay` for the idle frame. A partner's co-edit batches
+ * arrive about every 120ms while they type, so without the bound the
+ * outline, word count and comments could stay stale for as long as
+ * the partner kept typing. Callers null their handle when the work
+ * runs, so the next burst starts a fresh deadline.
+ *
+ * The heavy-update callers pass `prev` only for a burst that includes
+ * a partner's edit. A burst of the user's own typing passes none, so
+ * it waits for a real pause however long it runs: the work is the
+ * dominant cost on a large document and stays off the typing path.
  */
 
-export type IdleHandle =
-  | { kind: 'idle'; id: number }
-  | { kind: 'timeout'; id: ReturnType<typeof setTimeout> };
+export interface IdleHandle {
+  timer: ReturnType<typeof setTimeout> | null;
+  idle: number | null;
+  /** Date.now() by which this burst's quiet wait ends regardless. */
+  deadline: number;
+}
 
 export function scheduleIdle(
   callback: () => void,
-  timeout = 200,
+  delay = 200,
+  prev: IdleHandle | null = null,
+  maxWait = 1000,
 ): IdleHandle {
-  if (typeof requestIdleCallback === 'function') {
-    // `timeout: Infinity` means NO cap: run only on a genuinely idle
-    // frame, however long that takes. Callers whose work is a
-    // monolithic main-thread block (the palette's file parses) use it
-    // so the work can never be forced into an active typing burst.
-    return {
-      kind: 'idle',
-      // The IdleDeadline arg is unused — our heavy callbacks run to
-      // completion regardless of how much budget the browser advertised.
-      id: Number.isFinite(timeout)
-        ? requestIdleCallback(() => callback(), { timeout })
-        : requestIdleCallback(() => callback()),
-    };
+  const now = Date.now();
+  const deadline = prev ? prev.deadline : now + maxWait;
+  const handle: IdleHandle = { timer: null, idle: null, deadline };
+  const hasIdle = typeof requestIdleCallback === 'function';
+  if (!Number.isFinite(delay)) {
+    // The fallback can't observe idleness; 1s approximates "probably
+    // between bursts".
+    if (hasIdle) handle.idle = requestIdleCallback(() => callback());
+    else handle.timer = setTimeout(callback, 1000);
+    return handle;
   }
-  // The fallback can't observe idleness; a capped run-anyway delay is
-  // the only option (1s approximates "probably between bursts" for the
-  // no-cap case).
-  return {
-    kind: 'timeout',
-    id: setTimeout(callback, Number.isFinite(timeout) ? timeout : 1000),
-  };
+  handle.timer = setTimeout(() => {
+    handle.timer = null;
+    // Past the deadline the idle wait shrinks too; each reschedule
+    // would otherwise restart its cap.
+    const left = deadline + delay - Date.now();
+    // The IdleDeadline arg is unused — our heavy callbacks run to
+    // completion regardless of how much budget the browser advertised.
+    if (hasIdle && left > 0) handle.idle = requestIdleCallback(() => callback(), { timeout: Math.min(delay, left) });
+    else callback();
+  }, Math.max(0, Math.min(delay, deadline - now)));
+  return handle;
 }
 
 export function cancelIdle(handle: IdleHandle): void {
-  if (handle.kind === 'idle') {
-    if (typeof cancelIdleCallback === 'function') cancelIdleCallback(handle.id);
-  } else {
-    clearTimeout(handle.id);
-  }
+  if (handle.timer !== null) clearTimeout(handle.timer);
+  if (handle.idle !== null && typeof cancelIdleCallback === 'function') cancelIdleCallback(handle.idle);
+  handle.timer = null;
+  handle.idle = null;
 }

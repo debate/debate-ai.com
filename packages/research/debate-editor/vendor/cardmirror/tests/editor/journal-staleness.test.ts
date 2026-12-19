@@ -4,7 +4,7 @@
  * session and saving it destroys newer work). A legitimate recovery journal —
  * newer than the last on-disk save — must NOT be flagged.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import {
   journalPredatesFile,
   journalStalenessBaseline,

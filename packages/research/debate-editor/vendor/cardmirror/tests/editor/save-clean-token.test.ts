@@ -6,7 +6,7 @@
  * during an autosave write → doc marked clean → close skips the save
  * prompt AND drops the recovery journal → those keystrokes are gone.
  */
-import { describe, it, expect, vi } from 'vite-plus/test';
+import { describe, it, expect, vi } from 'vitest';
 import { captureCleanToken, type CleanTokenTarget } from '../../src/editor/save-clean-token.js';
 
 function target(): CleanTokenTarget & { gen: number; markClean: any; clearJournal: any } {

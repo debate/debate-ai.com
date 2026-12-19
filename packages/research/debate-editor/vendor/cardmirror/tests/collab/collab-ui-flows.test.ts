@@ -9,7 +9,7 @@
  */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema } from '../../src/schema/index.js';
@@ -24,14 +24,14 @@ import {
   collabEndOrLeaveSession,
   collabCaptureSessionHandoff,
 } from '../../src/editor/collab/collab-hooks.js';
-import { loadSessionRecord } from '../../src/editor/collab/collab-store.js';
+import { loadSessionRecord, loadRecentRoom } from '../../src/editor/collab/collab-store.js';
 
 // Sessions are keyed by the owning doc's uid; this test window's one doc.
 const OWNER = 'ui-flows-doc';
 import { settings } from '../../src/editor/settings.js';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';
 import * as collabUi from '../../src/editor/collab/collab-ui.js';
-import { decodeShareCode } from '../../src/editor/collab/collab-crypto.js';
+import { decodeShareCode, viewCodeFromShareCode } from '../../src/editor/collab/collab-crypto.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';
 import { startRoomsMock, type RoomsMock } from './_rooms-mock.js';
 import { settle, sleep, simpleDoc, docText, typeAfter, mkView } from './_loro-helpers.js';
@@ -69,6 +69,23 @@ function clickPromptButton(label: string): void {
   btn.click();
 }
 
+/** Click a prompt button that appears after something asynchronous (a
+ *  refused stream, say): wait for it instead of guessing how long that
+ *  takes. A fixed pause was too short on a slow CI runner once, and the
+ *  test failed with the prompt a moment from showing. */
+async function clickPromptButtonWhenShown(label: string, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      clickPromptButton(label);
+      return;
+    } catch (err) {
+      if (Date.now() >= deadline) throw err;
+      await sleep(25);
+    }
+  }
+}
+
 /** Start a session, clicking through the confirm-on-start dialog (names the
  *  doc; "Start Session" / Cancel). Mirrors how the end flow is driven below. */
 async function startSession(deps: Parameters<typeof collabUi.startSessionFlow>[0]): Promise<void> {
@@ -104,6 +121,38 @@ function mkIndexStyleView(ownerUid = OWNER): EditorView {
 }
 
 describe('collab UI flows through the editor seams', () => {
+  it('a blocked start is refused before anything else — from the command and from an invite alike', async () => {
+    const hostView = mkIndexStyleView('blocked-doc');
+    const deps = {
+      getView: () => hostView,
+      getOwnerUid: () => 'blocked-doc',
+      refreshPlugins: () => {},
+      newSessionDoc: () => true,
+      // What index.ts answers for a document open in more than one view.
+      startBlocked: () => 'This document is open in more than one view.',
+    };
+    const dismiss = async (): Promise<void> => {
+      await settle();
+      const dlg = [...document.querySelectorAll('.pmd-route-overlay')].pop();
+      expect(dlg?.textContent).toContain('more than one view');
+      // No "Start Session" confirm was reached.
+      expect([...(dlg?.querySelectorAll('button') ?? [])].some((b) => b.textContent?.includes('Start Session'))).toBe(false);
+      (dlg!.querySelector('button') as HTMLButtonElement).click();
+    };
+    // The Start Session command.
+    const viaCommand = collabUi.startSessionFlow(deps);
+    await dismiss();
+    await viaCommand;
+    expect(collabUi.activeSession()).toBeNull();
+    // The Send pill's invite, which starts a session first.
+    settings.set('pairingEnabled', true);
+    const viaInvite = collabUi.inviteTargetFlow(deps, { codes: ['partner-code'], label: 'Partner' });
+    await dismiss();
+    await viaInvite;
+    expect(collabUi.activeSession()).toBeNull();
+    hostView.destroy();
+  });
+
   it('start → partner joins → read-mode host still receives edits → end', async () => {
     let hostView = mkIndexStyleView();
     const deps = {
@@ -187,6 +236,10 @@ describe('collab UI flows through the editor seams', () => {
 
     hostView.dispatch(hostView.state.tr.setMeta(PMD_READ_MODE_TOGGLE, false));
 
+    // While the session is live the room is remembered for a later rejoin…
+    const liveRoomId = decodeShareCode(shareCode)!.roomId;
+    expect((await loadRecentRoom(liveRoomId))?.shareCode).toBe(shareCode);
+
     // Host ends the session: partner is notified, seams clear, chip hides.
     // The confirm is an in-app overlay — click it like a user would.
     const endP = collabUi.endSessionFlow(deps);
@@ -194,6 +247,8 @@ describe('collab UI flows through the editor seams', () => {
     clickPromptButton('End Session');
     await endP;
     await sleep(120);
+    // …and an ENDED room is forgotten: its key is of no further use.
+    expect(await loadRecentRoom(liveRoomId)).toBeNull();
     expect(collabUi.activeSession()).toBeNull();
     expect(collabPluginSourceFor(OWNER)).toBeNull();
     expect(chip.hidden).toBe(true);
@@ -638,6 +693,67 @@ describe('collab UI flows through the editor seams', () => {
     }
   }, 20_000);
 
+  it('a room this machine cannot render is refused: nothing mounted, nothing written (2026-12-11)', async () => {
+    // The binding writes the editor back to the room as the whole truth.
+    // A joiner whose editor holds none of the room (it could not build the
+    // document) would delete the room with its first edit. Here every
+    // top-level node carries a type this build has never heard of, as a
+    // newer version's content might.
+    const client = new RoomsClient({ baseUrl: () => mock.url, token: () => mock.token });
+    const { session: rawHost, shareCode } = await CollabSession.host({
+      pmDoc: simpleDoc('contents only a newer build can read'),
+      client,
+      flushMs: 25,
+      minBackoffMs: 20,
+      maxBackoffMs: 60,
+    });
+    const hostView = mkView(rawHost.plugins());
+    await settle();
+    const kids = rawHost.loroDoc.getMap('doc').get('children') as unknown as {
+      length: number;
+      get(i: number): { set(k: string, v: string): void };
+    };
+    rawHost.start();
+    await sleep(80);
+    // After start(), so the session sends it like any other local change.
+    for (let i = 0; i < kids.length; i++) kids.get(i).set('nodeName', 'node_from_a_newer_version');
+    rawHost.loroDoc.commit();
+    await sleep(200);
+    const roomBefore = JSON.stringify(rawHost.loroDoc.getMap('doc').toJSON());
+    expect(roomBefore).toContain('contents only a newer build can read');
+
+    const viewJ = mkIndexStyleView('doc-unreadable');
+    const depsJ = {
+      getView: () => viewJ,
+      getOwnerUid: () => 'doc-unreadable',
+      getViewForUid: (u: string): EditorView | null => (u === 'doc-unreadable' ? viewJ : null),
+      refreshPlugins: () =>
+        viewJ.updateState(viewJ.state.reconfigure({ plugins: buildMiniPlugins('doc-unreadable') })),
+      newSessionDoc: () => true,
+    };
+    const stopSpy = vi.spyOn(CollabSession.prototype, 'stop');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await collabUi.joinSessionWithCode(depsJ, shareCode), 'the join is refused').toBe(false);
+      expect(document.body.textContent).toContain('could not read it');
+      expect(collabPluginSourceFor('doc-unreadable'), 'no session left on the doc').toBeNull();
+      expect(
+        stopSpy.mock.contexts.some((s) => (s as unknown as CollabSession).roomId === rawHost.roomId),
+        'the joiner session is stopped',
+      ).toBe(true);
+      // What would have wiped the room: the refused machine edits its doc.
+      typeAfter(viewJ, 'shared prep doc contents', ' and keeps typing');
+      await sleep(300);
+      expect(JSON.stringify(rawHost.loroDoc.getMap('doc').toJSON()), 'the room is untouched').toBe(roomBefore);
+    } finally {
+      stopSpy.mockRestore();
+      errorSpy.mockRestore();
+      await rawHost.stop();
+      hostView.destroy();
+      viewJ.destroy();
+    }
+  }, 20_000);
+
   it('exposes per-doc copresence for the shell footer, isolated per session', async () => {
     const viewA = mkIndexStyleView('cp-A');
     const viewB = mkIndexStyleView('cp-B');
@@ -791,5 +907,125 @@ describe('collab UI flows through the editor seams', () => {
     clickPromptButton('End Session');
     await end;
     view.destroy();
+  }, 20_000);
+});
+
+describe('spectators through the UI flows (view-only sessions, 2026-10-24)', () => {
+  it('a view code joins as a spectator: no local edits, host sees "1 watching", Stop Watching leaves', async () => {
+    mock.setViewPass('VIEW-PASS');
+    const client = new RoomsClient({ baseUrl: () => mock.url, token: () => mock.token });
+    const { session: rawHost, shareCode } = await CollabSession.host({
+      pmDoc: simpleDoc('watched doc contents'),
+      client,
+      flushMs: 25,
+      minBackoffMs: 20,
+      maxBackoffMs: 60,
+    });
+    const hostView = mkView(rawHost.plugins());
+    await settle();
+    rawHost.start();
+    await sleep(80);
+    const decoded = decodeShareCode(shareCode)!;
+    const viewS = mkIndexStyleView('doc-S');
+    const depsS = {
+      getView: () => viewS,
+      getOwnerUid: () => 'doc-S',
+      getViewForUid: (u: string): EditorView | null => (u === 'doc-S' ? viewS : null),
+      refreshPlugins: () =>
+        viewS.updateState(viewS.state.reconfigure({ plugins: buildMiniPlugins('doc-S') })),
+      newSessionDoc: () => true,
+    };
+    try {
+      const joined = await collabUi.joinSessionWithCode(depsS, viewCodeFromShareCode(shareCode)!);
+      expect(joined).toBe(true);
+      await sleep(250);
+      const cp = collabCopresenceFor('doc-S');
+      expect(cp?.role).toBe('spectator');
+      expect(docText(viewS.state.doc)).toContain('watched doc contents');
+      expect(mock.viewerCount(decoded.roomId)).toBe(1);
+      // The persisted record says spectator, with the view pass as its credential.
+      const rec = await loadSessionRecord(decoded.roomId);
+      expect(rec?.role).toBe('spectator');
+      expect(rec?.guestPass).toBe('VIEW-PASS');
+      // Local typing is refused; the room never hears from this peer.
+      const updates = mock.updateCount(decoded.roomId);
+      typeAfter(viewS, 'watched doc contents', ' NOPE');
+      expect(docText(viewS.state.doc)).not.toContain('NOPE');
+      await sleep(150);
+      expect(mock.updateCount(decoded.roomId)).toBe(updates);
+      // Host edits still arrive.
+      typeAfter(hostView, 'watched doc contents', ' + host edit');
+      await sleep(250);
+      expect(docText(viewS.state.doc)).toContain('+ host edit');
+      // Leaving is "Stop Watching"; the copy stays.
+      const end = collabUi.endSessionFlow(depsS);
+      await settle();
+      clickPromptButton('Stop Watching');
+      await end;
+      await sleep(100);
+      expect(collabPluginSourceFor('doc-S')).toBeNull();
+      expect(docText(viewS.state.doc)).toContain('+ host edit');
+      expect(mock.viewerCount(decoded.roomId)).toBe(0);
+    } finally {
+      mock.setViewPass(null);
+      await rawHost.stop();
+      hostView.destroy();
+      viewS.destroy();
+    }
+  }, 20_000);
+
+  it('a full room offers "watch instead" and the accepted fallback mounts a spectator session', async () => {
+    mock.setViewPass('VIEW-PASS');
+    const client = new RoomsClient({ baseUrl: () => mock.url, token: () => mock.token });
+    const { session: rawHost, shareCode } = await CollabSession.host({
+      pmDoc: simpleDoc('full room, watch me'),
+      client,
+      flushMs: 25,
+      minBackoffMs: 20,
+      maxBackoffMs: 60,
+    });
+    const hostView = mkView(rawHost.plugins());
+    await settle();
+    rawHost.start();
+    await sleep(80);
+    const decoded = decodeShareCode(shareCode)!;
+    const raws: AbortController[] = [];
+    for (let i = 0; i < 9; i++) {
+      const ac = new AbortController();
+      raws.push(ac);
+      void fetch(`${mock.url}/rooms/${decoded.roomId}/stream?sid=rawf${i}`, {
+        headers: { Authorization: `Bearer ${mock.token}` },
+        signal: ac.signal,
+      }).catch(() => {});
+    }
+    await sleep(150);
+    const viewF = mkIndexStyleView('doc-F');
+    const depsF = {
+      getView: () => viewF,
+      getOwnerUid: () => 'doc-F',
+      getViewForUid: (u: string): EditorView | null => (u === 'doc-F' ? viewF : null),
+      refreshPlugins: () =>
+        viewF.updateState(viewF.state.reconfigure({ plugins: buildMiniPlugins('doc-F') })),
+      newSessionDoc: () => true,
+    };
+    try {
+      const joined = await collabUi.joinSessionWithCode(depsF, shareCode);
+      expect(joined).toBe(true); // REST half; the stream 409s with a view pass
+      // The editor session is torn down and the offer comes up once the
+      // stream has been refused.
+      await clickPromptButtonWhenShown('Watch');
+      await sleep(400);
+      expect(collabCopresenceFor('doc-F')?.role).toBe('spectator');
+      expect(mock.viewerCount(decoded.roomId)).toBe(1);
+      expect(docText(viewF.state.doc)).toContain('full room, watch me');
+      expect((await loadSessionRecord(decoded.roomId))?.role).toBe('spectator');
+    } finally {
+      mock.setViewPass(null);
+      for (const ac of raws) ac.abort();
+      await collabEndOrLeaveSession('doc-F').catch(() => {});
+      await rawHost.stop();
+      hostView.destroy();
+      viewF.destroy();
+    }
   }, 20_000);
 });

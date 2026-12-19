@@ -1,5 +1,5 @@
 /**
- * @fileoverview Acts on a `?quickCard=<id>` link (see `quick-card-link.ts`):
+ * @fileoverview Acts on a `?quickCard=<id>` link (see `quick-card-page-link.ts`):
  * once the quick-card library has loaded and merged with the account, opens
  * the Quick Cards manage overlay with that card selected, or — for an id that
  * isn't in this device's library — posts a notice saying so. Either way the
@@ -18,7 +18,7 @@
  * @module editor/quick-card-link-open
  */
 
-import { readLinkedQuickCardId, searchWithoutQuickCardLink } from './quick-card-link.js';
+import { readLinkedQuickCardId, searchWithoutQuickCardLink } from './quick-card-page-link.js';
 import { watchForLateArrival, type LateArrivalWatch } from './link-late-arrival.js';
 
 /** What {@link openLinkedQuickCard} did with a link. */

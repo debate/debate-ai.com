@@ -3,7 +3,7 @@
  * Send pill: the bottom actions row (add contact / start session ↔ the
  * drag zones), hidden-recipient filtering, and the recent-senders drag list.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const promptForText = vi.fn(async (_opts?: unknown) => null as string | null);
 vi.mock('../../src/editor/text-prompt.js', () => ({
@@ -22,8 +22,15 @@ import { Slice, Fragment } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { settings } from '../../src/editor/settings.js';
 import {
+  setCollabInviteLinkGetter,
+  setCollabInviter,
+  setCollabRoleGetter,
+  setCollabSessionEnder,
+  setCollabSessionLeaver,
   setCollabSessionStarter,
   setCollabShareCodeGetter,
+  setCollabViewCodeGetter,
+  setCollabViewLinkGetter,
 } from '../../src/editor/collab/collab-hooks.js';
 import { showToast } from '../../src/editor/toast.js';
 import * as collabGate from '../../src/editor/collab/collab-gate.js';
@@ -52,6 +59,12 @@ afterEach(() => {
   settings.set('pairingEnabled', false);
   setCollabSessionStarter(null);
   setCollabShareCodeGetter(null);
+  setCollabInviteLinkGetter(null);
+  setCollabViewCodeGetter(null);
+  setCollabViewLinkGetter(null);
+  setCollabRoleGetter(null);
+  setCollabSessionEnder(null);
+  setCollabSessionLeaver(null);
   vi.restoreAllMocks();
 });
 
@@ -80,11 +93,101 @@ describe('send pill actions row + hidden recipients', () => {
 
   it('the actions row renders; Start session hides while the collab gate is closed', () => {
     const { root } = mountPill();
-    const actions = root.querySelectorAll('.pmd-send-action');
-    expect(actions.length).toBe(2);
+    const actions = root.querySelectorAll('.pmd-send-action:not(.pmd-pill-settings)');
+    // No session: the original row — Add contact first, then Start session
+    // (the three copy buttons exist but are hidden until a session is live).
+    expect(actions.length).toBe(5);
     expect(actions[0]!.textContent).toContain('Add contact');
+    expect(actions[1]!.textContent).toContain('Start session');
+    expect(root.querySelector('.pmd-send-actions > .pmd-send-action-contact')).toBeTruthy();
+    expect(root.querySelector('.pmd-send-actions-side .pmd-send-action-contact')).toBeNull();
     // No collab starter registered (gate closed) → hidden by class.
     expect(actions[1]!.classList.contains('pmd-send-action-collab-hidden')).toBe(true);
+  });
+
+  it('view actions appear with a live session: view code copies the code, view link needs the pass', () => {
+    vi.spyOn(collabGate, 'collabEnabled').mockReturnValue(true);
+    setCollabSessionStarter(vi.fn());
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { root } = mountPill();
+    const find = (label: string) =>
+      [...root.querySelectorAll('.pmd-send-action')].find((b) => b.textContent === label) as HTMLElement;
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    expect(find('Copy view code').classList.contains('pmd-send-action-collab-hidden')).toBe(true);
+    expect(find('Copy view link').classList.contains('pmd-send-action-collab-hidden')).toBe(true);
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+
+    setCollabShareCodeGetter(() => 'cmshare2.abc');
+    setCollabViewCodeGetter(() => 'cmview1.abc');
+    setCollabViewLinkGetter(() => null); // pass not fetched yet
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    expect(find('Copy view code').classList.contains('pmd-send-action-collab-hidden')).toBe(false);
+    expect(find('Copy view link').classList.contains('pmd-send-action-collab-hidden')).toBe(true);
+    find('Copy view code').click();
+    expect(writeText).toHaveBeenCalledWith('cmview1.abc');
+
+    setCollabViewLinkGetter(() => 'https://cardmirror.app/#join=cmview1.abc&pass=v');
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    expect(find('Copy view link').classList.contains('pmd-send-action-collab-hidden')).toBe(false);
+    find('Copy view link').click();
+    expect(writeText).toHaveBeenLastCalledWith('https://cardmirror.app/#join=cmview1.abc&pass=v');
+    // Grid order: edit row then view row; the side column stacks only now.
+    const gridLabels = [...root.querySelectorAll('.pmd-send-actions-grid .pmd-send-action')].map((b) => b.textContent);
+    expect(gridLabels).toEqual(['Copy edit code', 'Copy edit link', 'Copy view code', 'Copy view link']);
+    expect(root.querySelector('.pmd-send-actions')!.classList.contains('pmd-send-actions-live')).toBe(true);
+    // Live: Add contact sits in the side column under the gear.
+    expect(root.querySelector('.pmd-send-actions-side .pmd-send-action-contact')).toBeTruthy();
+    setCollabShareCodeGetter(() => null);
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click(); // collapse
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click(); // reopen without a session
+    expect(root.querySelector('.pmd-send-actions')!.classList.contains('pmd-send-actions-live')).toBe(false);
+    // …and moves back to lead the row.
+    expect(root.querySelector('.pmd-send-actions')!.firstElementChild!.classList.contains('pmd-send-action-contact')).toBe(true);
+  });
+
+  it('each contact row offers invite-to-collaborate and invite-to-spectate', () => {
+    vi.spyOn(collabGate, 'collabEnabled').mockReturnValue(true);
+    setCollabSessionStarter(vi.fn());
+    const invites: unknown[] = [];
+    setCollabInviter((t) => invites.push(t));
+    settings.set('pairingPartners', [{ code: 'cmk1.aaa', name: 'Awake' }]);
+    const { root } = mountPill();
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    const row = root.querySelector('.pmd-send-target') as HTMLElement;
+    const btns = row.querySelectorAll('.pmd-send-invite-btn');
+    expect(btns.length).toBe(2);
+    expect(btns[1]!.getAttribute('aria-label')).toBe('Invite to spectate');
+    (btns[1] as HTMLElement).click();
+    expect(invites).toEqual([{ codes: ['cmk1.aaa'], label: 'Awake', via: undefined, mode: 'view' }]);
+    setCollabInviter(null);
+  });
+
+  it('Copy link appears only with a live session and copies the invite URL', () => {
+    vi.spyOn(collabGate, 'collabEnabled').mockReturnValue(true);
+    setCollabSessionStarter(vi.fn());
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+
+    // No session: hidden.
+    const { root } = mountPill();
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    const linkBtn = [...root.querySelectorAll('.pmd-send-action')].find((b) => b.textContent === 'Copy edit link') as HTMLElement;
+    expect(linkBtn).toBeTruthy();
+    expect(linkBtn.classList.contains('pmd-send-action-collab-hidden')).toBe(true);
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click(); // collapse
+
+    // Live session: shown; click copies the LINK (not the bare code).
+    const LINK = 'https://cardmirror.app/#join=cmshare2.abc&pass=xyz';
+    setCollabShareCodeGetter(() => 'cmshare2.abc');
+    setCollabInviteLinkGetter(() => LINK);
+    (root.querySelector('.pmd-send-bar') as HTMLElement).click();
+    expect(linkBtn.classList.contains('pmd-send-action-collab-hidden')).toBe(false);
+    linkBtn.click();
+    expect(writeText).toHaveBeenCalledWith(LINK);
+    // Sits right after Copy edit code in the grid.
+    const labels = [...root.querySelectorAll('.pmd-send-action')].map((b) => b.textContent);
+    expect(labels.indexOf('Copy edit link')).toBe(labels.indexOf('Copy edit code') + 1);
   });
 
   it('session action toggles: Copy code with a live session, Start session without', () => {
@@ -101,9 +204,9 @@ describe('send pill actions row + hidden recipients', () => {
 
     const { root } = mountPill();
     (root.querySelector('.pmd-send-bar') as HTMLElement).click();
-    const btn = root.querySelectorAll('.pmd-send-action')[1] as HTMLElement;
+    const btn = [...root.querySelectorAll('.pmd-send-action')].find((b) => b.textContent?.includes('Copy edit code')) as HTMLElement;
     expect(btn.classList.contains('pmd-send-action-collab-hidden')).toBe(false);
-    expect(btn.textContent).toContain('Copy code');
+    expect(btn.textContent).toContain('Copy edit code');
     btn.click();
     expect(writeText).toHaveBeenCalledWith(CODE);
     expect(starter).not.toHaveBeenCalled();
@@ -136,7 +239,7 @@ describe('send pill actions row + hidden recipients', () => {
     const { root } = mountPill();
     // Open click mode and press the button.
     (root.querySelector('.pmd-send-bar') as HTMLElement).click();
-    (root.querySelector('.pmd-send-action') as HTMLElement).click();
+    (root.querySelector('.pmd-send-action-contact') as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 0));
 
     const partners = settings.get('pairingPartners');
@@ -152,7 +255,7 @@ describe('send pill actions row + hidden recipients', () => {
     (root.querySelector('.pmd-send-bar') as HTMLElement).click();
     promptForText.mockResolvedValueOnce('cmk1.someone'); // code accepted
     promptForText.mockResolvedValueOnce(null); // name cancelled
-    (root.querySelector('.pmd-send-action') as HTMLElement).click();
+    (root.querySelector('.pmd-send-action-contact') as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 0));
     expect(settings.get('pairingPartners')).toHaveLength(0);
   });
@@ -163,13 +266,13 @@ describe('send pill actions row + hidden recipients', () => {
     (root.querySelector('.pmd-send-bar') as HTMLElement).click();
 
     promptForText.mockResolvedValueOnce('cmk1.first');
-    (root.querySelector('.pmd-send-action') as HTMLElement).click();
+    (root.querySelector('.pmd-send-action-contact') as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 0));
     expect(settings.get('pairingPartners')).toHaveLength(1);
 
     (root.querySelector('.pmd-send-bar') as HTMLElement).click();
     promptForText.mockResolvedValueOnce('not a code');
-    (root.querySelector('.pmd-send-action') as HTMLElement).click();
+    (root.querySelector('.pmd-send-action-contact') as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 0));
     expect(settings.get('pairingPartners')).toHaveLength(1);
     expect(vi.mocked(showToast).mock.calls.flat().join(' ')).toContain('pairing code');
@@ -316,5 +419,59 @@ describe('drag autoscroll over the send pill (field report 2026-09-04)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('a live session shows small exit buttons: a host gets Leave and End, everyone else just one', () => {
+    vi.spyOn(collabGate, 'collabEnabled').mockReturnValue(true);
+    setCollabSessionStarter(() => {});
+    let role: 'host' | 'participant' | 'spectator' | null = null;
+    setCollabRoleGetter(() => role);
+    setCollabShareCodeGetter(() => (role ? 'cmshare1.room.key' : null));
+    const ended = vi.fn();
+    const left = vi.fn();
+    setCollabSessionEnder(ended);
+    setCollabSessionLeaver(left);
+    const { root } = mountPill();
+    const bar = root.querySelector('.pmd-send-bar') as HTMLElement;
+    const column = (): HTMLElement => root.querySelector('.pmd-send-actions-exit') as HTMLElement;
+    const leave = (): HTMLButtonElement => root.querySelector('.pmd-send-exit-leave') as HTMLButtonElement;
+    const end = (): HTMLButtonElement => root.querySelector('.pmd-send-exit-end') as HTMLButtonElement;
+    const hidden = (el: Element): boolean => el.classList.contains('pmd-send-action-collab-hidden');
+    const reopen = (): void => {
+      if (root.querySelector('.pmd-send-invite-mode')) bar.click();
+      bar.click();
+    };
+
+    // No session: nothing to leave.
+    reopen();
+    expect(hidden(column())).toBe(true);
+
+    role = 'host';
+    reopen();
+    expect(hidden(column())).toBe(false);
+    expect(hidden(end())).toBe(false);
+    expect(leave().title).toBe('Leave the session (it keeps running for the others)');
+    expect(end().title).toBe('End the session for everyone');
+    leave().click();
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(ended).not.toHaveBeenCalled();
+    reopen();
+    end().click();
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.pmd-send-invite-mode'), 'the pill closes on either').toBeNull();
+
+    role = 'participant';
+    reopen();
+    expect(hidden(column())).toBe(false);
+    expect(hidden(end()), 'a guest cannot end the session').toBe(true);
+    expect(leave().title).toBe('Leave the session');
+
+    role = 'spectator';
+    reopen();
+    expect(hidden(end())).toBe(true);
+    expect(leave().title).toBe('Stop watching this session');
+
+    // The exit buttons are not counted among the row's labelled actions.
+    expect(root.querySelectorAll('.pmd-send-action:not(.pmd-pill-settings)').length).toBe(5);
   });
 });

@@ -289,7 +289,7 @@ describe("buildCardSearchWhere", () => {
     await expect(search({ sourceType: "books" })).resolves.toEqual([6]);
   });
 
-  it("filters news cards without a D1 expression-tree that is too deep", async () => {
+  it("filters news cards without exceeding D1 bound-parameter or expression-depth limits", async () => {
     await db.insert(debateCards).values([
       card({
         id: 7,
@@ -303,19 +303,35 @@ describe("buildCardSearchWhere", () => {
         fullcite: "Author, 2021",
         sourceUrl: "https://doi.org/10.1287/isre.2021.0615",
       }),
+      card({
+        id: 9,
+        cite: "Lane 22, The Atlantic",
+        fullcite: "Lane, 2022",
+        sourceUrl: "",
+      }),
+      card({
+        id: 10,
+        cite: "Editor 20",
+        fullcite: "Editor, The Washington Post, 2020",
+        sourceUrl: "",
+      }),
     ]);
-    await expect(search({ sourceType: "news" })).resolves.toEqual([7]);
+    await expect(search({ sourceType: "news" }).then((ids) => [...ids].sort((a, b) => a - b))).resolves.toEqual([
+      7, 9, 10,
+    ]);
 
-    // D1 rejects a left-associative OR chain once it passes depth 100.
-    // News and journals each LIKE every fragment against source_url, cite,
-    // and fullcite (~108–120 terms), which used to 500 GET /source/news.
+    // D1 rejects a statement with more than 100 bound parameters
+    // (`too many SQL variables`). Binding one LIKE per column per fragment
+    // made news ~120 parameters and 500'd GET /source/news. One parameter
+    // per fragment stays under that cap. Depth still has to stay ≤ 100.
     for (const sourceType of ["news", "journals"] as const) {
       const { where, params } = whereSql({ sourceType }, db);
       const fragments = sourceTypeMatchFragments(sourceType).map((fragment) => fragment.trim()).filter(Boolean);
-      expect(params).toHaveLength(fragments.length * 3);
+      expect(params).toHaveLength(fragments.length);
+      expect(params.length).toBeLessThanOrEqual(100);
       const depth = sqliteExprDepth(where);
       expect(depth).toBeLessThanOrEqual(100);
-      // Balanced pairing of ~100 LIKE leaves is logarithmic. A flat chain is
+      // Balanced pairing of the LIKE leaves is logarithmic. A flat chain is
       // the leaf count itself, which is what failed in production.
       expect(depth).toBeLessThan(16);
     }

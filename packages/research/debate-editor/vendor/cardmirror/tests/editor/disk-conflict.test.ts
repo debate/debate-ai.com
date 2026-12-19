@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Disk-conflict state + badge (disk-conflict.ts). */
-import { describe, it, expect, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   noteDocRegistered,
   noteDiskChanged,

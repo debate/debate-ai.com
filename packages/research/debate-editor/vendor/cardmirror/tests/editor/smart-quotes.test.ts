@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import type { Node as PMNode } from 'prosemirror-model';
@@ -81,6 +81,22 @@ describe('smart quotes plugin', () => {
     expect(bodyText(typeAtBodyEnd('hello', '"').view.state.doc)).toBe('hello”'); // letter → close
     expect(bodyText(typeAtBodyEnd('hello', "'").view.state.doc)).toBe('hello’'); // apostrophe
     expect(bodyText(typeAtBodyEnd('em—', '"').view.state.doc)).toBe('em—“'); // em-dash → open
+  });
+
+  it('a digit typed after an opening single quote flips it to an apostrophe', () => {
+    settings.set('smartQuotes', true);
+    expect(bodyText(typeAtBodyEnd('Smith ‘', '2').view.state.doc)).toBe('Smith ’2'); // cite year
+    expect(typeAtBodyEnd('a “', '2').ret).toBe(false); // double quotes untouched
+  });
+
+  it('the digit flip has its own toggle (on by default) under Smart quotes', () => {
+    settings.set('smartQuotes', true);
+    settings.set('smartQuoteDatesAsApostrophes', false);
+    try {
+      expect(typeAtBodyEnd('Smith ‘', '2').ret).toBe(false);
+    } finally {
+      settings.set('smartQuoteDatesAsApostrophes', true);
+    }
   });
 
   it('does nothing when the setting is off', () => {

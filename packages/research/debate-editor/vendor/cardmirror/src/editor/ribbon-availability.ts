@@ -9,21 +9,20 @@
  *   - Verbatim Flow commands work only on the Windows desktop (the COM
  *     bridge is Windows-only); off Windows they'd toast "Windows-only".
  *   - Voice control is desktop-only.
- *   - The opt-in card-cutter commands (all three: cut, context, guidance)
- *     stay invisible until the experiment is enabled.
  *
  * This gates *visibility* only. The keymap still binds every command — the
- * commands themselves self-guard (Flow toasts, the cutter command falls
- * through when off), so a stale user override never does harm. Conflict
+ * commands themselves self-guard (Flow toasts), so a stale user override never does harm. Conflict
  * detection in the keybindings editor likewise scans the full id set, not
  * this filtered one, so a hidden command's binding still blocks reuse.
  */
 
 import { RIBBON_COMMAND_IDS, type AnyCommandId, type RibbonCommandId } from './ribbon-commands.js';
 import { pluginCommandIds } from './plugin-registry.js';
+import { isWindowPlaceCommandId } from './window-placement-commands.js';
 import { settings } from './settings.js';
 import { collabEnabled } from './collab/collab-gate.js';
 import { isLiteBuild } from './lite.js';
+import { roundModeActive } from './round-mode/round-mode.js';
 import { getElectronHost, isWindowsHost } from './host/index.js';
 
 const FLOW_COMMANDS = new Set<RibbonCommandId>([
@@ -46,22 +45,13 @@ const COLLAB_COMMANDS = new Set<RibbonCommandId>([
   'collabEndSession',
 ]);
 
-/** The card-cutter experiment's commands — every one of them, not just the
- *  launcher: the context / guidance commands were listed (and rebindable)
- *  while the experiment was off, a no-op with a visible name. Keep this in
- *  step with the 'Card cutter' ribbon group (a test pins it). */
-const CUTTER_COMMANDS = new Set<RibbonCommandId>([
-  'openCardCutter',
-  'addCutterContext',
-  'openCutterGuidance',
-]);
-
 /** Commands that exist to talk to an AI provider — absent in Lite.
  *  (repairParagraphIntegrity is LOCAL doc repair and stays.) */
 const AI_COMMANDS = new Set<RibbonCommandId>([
   'aiAskAboutSelection',
   'aiCreateCite',
   'reformatAllCites',
+  'unloadLocalCiteModel',
   'translate',
   'repairText',
   'repairFormatting',
@@ -69,6 +59,14 @@ const AI_COMMANDS = new Set<RibbonCommandId>([
 
 export function isRibbonCommandAvailable(id: RibbonCommandId): boolean {
   if (isLiteBuild() && AI_COMMANDS.has(id)) return false;
+  // Round Mode is not in Lite; its log can be exported only while a
+  // round is on (ending the round deletes the log).
+  // Only the desktop app updates itself, and Lite never checks.
+  if (id === 'checkForUpdates') return getElectronHost() !== null && !isLiteBuild();
+  // Downfile opens a window of its own on two files: desktop only.
+  if (id === 'openDownfile') return getElectronHost() !== null;
+  if (id === 'toggleRoundMode') return !isLiteBuild();
+  if (id === 'exportRoundModeLog') return !isLiteBuild() && roundModeActive();
   if (FLOW_COMMANDS.has(id)) return isWindowsHost();
   if (id === 'toggleVoice' || id === 'calibrateVoice') return getElectronHost() !== null;
   // The dev console is Chromium DevTools via the Electron host; on the
@@ -83,11 +81,17 @@ export function isRibbonCommandAvailable(id: RibbonCommandId): boolean {
       (typeof navigator !== 'undefined' && !!navigator.clipboard?.readText)
     );
   }
-  if (CUTTER_COMMANDS.has(id)) return settings.get('cardCutterEnabled') === true;
   // Browsers can't minimize their own window — desktop only.
   if (id === 'minimizeWindow') return getElectronHost() !== null;
+  // Switching between windows is a desktop thing; in the three-pane
+  // workspace (web too) the command drives the slot doc switcher instead.
+  if (id === 'switchWindow') {
+    return getElectronHost() !== null || settings.get('multiDocWorkspace') === true;
+  }
   // Placing windows (or slots by screen share) is a desktop thing.
   if (id === 'arrangeWindows') return getElectronHost() !== null;
+  // Move / Snap Window place this OS window — desktop only, every mode.
+  if (isWindowPlaceCommandId(id)) return getElectronHost() !== null;
   if (id === 'openJournalsFolder') return getElectronHost() !== null;
   // Creating/refreshing a live zone reads other files from disk — desktop only.
   // Detach works on an already-cached zone, so it stays available everywhere.

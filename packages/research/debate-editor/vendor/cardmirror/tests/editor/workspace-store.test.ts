@@ -11,7 +11,7 @@
  * reach for that command.
  */
 
-import { describe, it, expect, beforeEach } from 'vite-plus/test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { settings } from '../../src/editor/settings.js';
 import {
   reportWindowWorkspace,

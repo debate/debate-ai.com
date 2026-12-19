@@ -9,7 +9,7 @@
 // working). A gap between two blocks now JOINS them when the schema
 // allows (the user's evident intent: remove the return), normalizes
 // the caret otherwise, and keeps the original edge-of-doc behavior.
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

@@ -4,7 +4,7 @@
  * The ribbon layer is wrapped (not replaced) so mark words still run the
  * real thing; only the two ids under test are recorded and stubbed.
  */
-import { describe, it, expect, vi } from 'vite-plus/test';
+import { describe, it, expect, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Transaction } from 'prosemirror-state';
 import { history } from 'prosemirror-history';

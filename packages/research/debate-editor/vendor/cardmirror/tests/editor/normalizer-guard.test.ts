@@ -4,7 +4,7 @@
  * cap drops the pass instead of letting a normalizer fight loop forever.
  */
 
-import { describe, it, expect, vi, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import {

@@ -8,7 +8,7 @@
  * `DocRecord.uid`: `collabPluginsFor(targetUid)` returns a session's binding
  * plugins ONLY for its owning doc, and two sessions coexist independently.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Plugin } from 'prosemirror-state';
 import {
   registerCollabPluginSource,

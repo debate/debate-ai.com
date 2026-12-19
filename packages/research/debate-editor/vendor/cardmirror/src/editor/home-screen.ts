@@ -18,10 +18,16 @@
  * load-in-place logic.
  */
 
+import { appVersion } from './install-info.js';
 import {
   listRecents,
   subscribeRecents,
+  listRecentExports,
+  clearRecentExports,
+  subscribeRecentExports,
   clearRecents,
+  forgetRecent,
+  forgetRecentExport,
   type RecentFile,
 } from './recents-store.js';
 import {
@@ -43,12 +49,15 @@ import { collabEnabled } from './collab/collab-gate.js';
 import {
   listSessionRecords,
   deleteSessionRecord,
+  deleteRecentRoom,
   subscribeSessionRecords,
   type PersistedSessionRecord,
 } from './collab/collab-store.js';
 import { endRoomOnRelay } from './collab/collab-relay.js';
 import { promptForRouteChoice } from './text-prompt.js';
 import { showToast } from './toast.js';
+import { buildHomeTips, type HomeTipsHandle } from './home-tips.js';
+import { pickHomeGreeting } from './home-greetings.js';
 
 export interface HomeScreenCallbacks {
   newDoc: () => void;
@@ -70,6 +79,10 @@ export interface HomeScreenCallbacks {
    *  layout); omitted → no tile. Until 2026-09-21 the home screen
    *  reached Settings only through the command bar. */
   openSettings?: () => void;
+  /** Wire the home screen's update button (same states and click
+   *  action as the status-bar update chip, which home covers). Called
+   *  once at mount with the hidden button; omitted → it stays hidden. */
+  mountUpdateChip?: (el: HTMLButtonElement) => void;
   /** Open the .docx style cleaner. Electron-only (recursive folder I/O +
    *  write-to-path), like bulkConvert; omitted on the web edition. */
   clean?: () => void;
@@ -96,9 +109,16 @@ class HomeScreen {
   private workspaceSelfWrite = false;
   private sessionsSection!: HTMLElement;
   private sessionsEl!: HTMLDivElement;
+  /** Recent exports (send / read / marked / custom copies): their own
+   *  section below Sessions, hidden while empty. */
+  private exportsSection!: HTMLElement;
+  private exportsEl!: HTMLDivElement;
   private learnEl!: HTMLDivElement;
   private backBtn!: HTMLButtonElement;
+  private tagline!: HTMLParagraphElement;
+  private greeting: string | null = null;
   private callbacks: HomeScreenCallbacks | null = null;
+  private tips: HomeTipsHandle | null = null;
   private unsubscribe: (() => void) | null = null;
   private visible = false;
   /** Whether the current showing was opened over a live document
@@ -158,11 +178,26 @@ class HomeScreen {
     const title = document.createElement('h1');
     title.className = 'pmd-home-title';
     title.textContent = 'CardMirror';
+    // The version, small and grey, right after the name.
+    const version = document.createElement('span');
+    version.className = 'pmd-home-version';
+    version.textContent = `v${appVersion}`;
+    version.title = `CardMirror version ${appVersion}`;
+    title.appendChild(version);
     header.appendChild(title);
-    const tagline = document.createElement('p');
-    tagline.className = 'pmd-home-tagline';
-    tagline.textContent = 'Open a document to start, or pick up where you left off.';
-    header.appendChild(tagline);
+    this.tagline = document.createElement('p');
+    this.tagline.className = 'pmd-home-tagline';
+    this.greet();
+    header.appendChild(this.tagline);
+    // Update button — the status-bar chip is under the overlay, so an
+    // update would otherwise need a document open to install. Hidden
+    // until the host reports one.
+    const updateBtn = document.createElement('button');
+    updateBtn.type = 'button';
+    updateBtn.className = 'pmd-home-update';
+    updateBtn.hidden = true;
+    header.appendChild(updateBtn);
+    callbacks.mountUpdateChip?.(updateBtn);
     inner.appendChild(header);
 
     // Number-key actions: the 1..N shortcuts (see onKeyDown), in reading
@@ -208,6 +243,11 @@ class HomeScreen {
       this.actionCard('Open…', 'Browse for a .cmir or .docx file.', this.actionRunners[2]!),
     );
     inner.appendChild(actions);
+
+    // Tips: one at a time, under the primary actions. Hides itself when
+    // tips are off or all have been checked off.
+    this.tips = buildHomeTips();
+    inner.appendChild(this.tips.el);
 
     // Last workspace — "pick up where you left off", above Recent
     // because it restores a whole working set in one click where
@@ -275,6 +315,32 @@ class HomeScreen {
     this.sessionsEl.className = 'pmd-home-sessions';
     this.sessionsSection.appendChild(this.sessionsEl);
     inner.appendChild(this.sessionsSection);
+
+    // Recent exports — below Sessions. Copies written from a working
+    // document (send, read, marked, custom) used to take places on the
+    // Recent list; here they stay reachable without displacing the
+    // files being worked on. Hidden entirely while there are none.
+    this.exportsSection = document.createElement('section');
+    this.exportsSection.className = 'pmd-home-exports-section';
+    this.exportsSection.hidden = true;
+    const exportsHeader = document.createElement('div');
+    exportsHeader.className = 'pmd-home-recents-header';
+    const exportsTitle = document.createElement('h2');
+    exportsTitle.className = 'pmd-home-section-title';
+    exportsTitle.textContent = 'Recent exports';
+    exportsHeader.appendChild(exportsTitle);
+    const clearExportsBtn = document.createElement('button');
+    clearExportsBtn.type = 'button';
+    clearExportsBtn.className = 'pmd-home-recents-clear';
+    clearExportsBtn.textContent = 'Clear';
+    clearExportsBtn.title = 'Clear the recent-exports list (the files themselves are not touched)';
+    clearExportsBtn.addEventListener('click', () => clearRecentExports());
+    exportsHeader.appendChild(clearExportsBtn);
+    this.exportsSection.appendChild(exportsHeader);
+    this.exportsEl = document.createElement('div');
+    this.exportsEl.className = 'pmd-home-recents pmd-home-exports';
+    this.exportsSection.appendChild(this.exportsEl);
+    inner.appendChild(this.exportsSection);
 
     // Utilities — below Recent. Each is its own labeled group (heading
     // + button) sitting side by side in a card-width grid. Order:
@@ -380,7 +446,9 @@ class HomeScreen {
     this.renderWorkspace();
     learnStore.subscribe(() => this.renderLearn());
     subscribeSessionRecords(() => void this.renderSessions());
+    subscribeRecentExports(() => this.renderExports());
     this.renderRecents();
+    this.renderExports();
     void this.renderSessions();
     this.renderLearn();
   }
@@ -399,6 +467,7 @@ class HomeScreen {
     this.backBtn.hidden = !this.canReturnToDoc;
     if (this.visible) return;
     this.visible = true;
+    this.greet();
     this.root.hidden = false;
     document.documentElement.classList.add('pmd-home-active');
     document.addEventListener('keydown', this.onKeyDown);
@@ -406,10 +475,17 @@ class HomeScreen {
     // opened a file); re-read. Same for the learn counts (cards may
     // have been created while a doc was open).
     this.renderRecents();
+    this.renderExports();
     this.renderWorkspace();
     void this.renderSessions();
     this.renderLearn();
     this.notifyVisibility(true);
+  }
+
+  /** Put a fresh greeting under the app's name. */
+  private greet(): void {
+    this.greeting = pickHomeGreeting(this.greeting);
+    this.tagline.textContent = this.greeting;
   }
 
   hide(): void {
@@ -440,6 +516,11 @@ class HomeScreen {
     // inputs to conflict with, but still ignore the chord variants so a
     // stray modifier doesn't fire an action unexpectedly.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Left / right arrows step through the tips.
+    if (!e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (this.tips?.step(e.key === 'ArrowRight' ? 1 : -1)) e.preventDefault();
+      return;
+    }
     const idx = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8 }[e.key];
     if (idx === undefined) return;
     const run = this.actionRunners[idx];
@@ -492,8 +573,19 @@ class HomeScreen {
       return;
     }
     for (const r of recents) {
-      this.recentsEl.appendChild(this.recentRow(r));
+      this.recentsEl.appendChild(this.recentRow(r, () => forgetRecent(r)));
     }
+  }
+
+  /** Rebuild the Recent exports section. Rows are the same as Recent's
+   *  (click reopens the file); the section hides while the list is
+   *  empty. */
+  private renderExports(): void {
+    if (!this.exportsSection) return;
+    const exports = listRecentExports();
+    this.exportsSection.hidden = exports.length === 0;
+    this.exportsEl.innerHTML = '';
+    for (const r of exports) this.exportsEl.appendChild(this.recentRow(r, () => forgetRecentExport(r)));
   }
 
   /** Rebuild the Sessions section from the collab store. Hidden when
@@ -520,11 +612,11 @@ class HomeScreen {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'pmd-home-session-open';
-    row.title = 'Resume this collaboration session';
+    row.title = record.role === 'spectator' ? 'Watch this session again' : 'Resume this collaboration session';
 
     const chip = document.createElement('span');
     chip.className = 'pmd-home-recent-format pmd-home-session-role';
-    chip.textContent = record.role === 'host' ? 'HOST' : 'JOINED';
+    chip.textContent = record.role === 'host' ? 'HOST' : record.role === 'spectator' ? 'WATCHING' : 'JOINED';
     row.appendChild(chip);
 
     const name = document.createElement('span');
@@ -560,7 +652,10 @@ class HomeScreen {
       // Participant: purely local — abandoning your copy leaves the room (and
       // everyone in it) untouched.
       if (record.role !== 'host') {
+        // Forget means forget: the remembered room key goes too, or the
+        // session would reappear under "left" in the Join list.
         void deleteSessionRecord(record.roomId);
+        void deleteRecentRoom(record.roomId).catch(() => {});
         return;
       }
       // Host: X should be able to actually END the session. Just deleting the
@@ -597,9 +692,14 @@ class HomeScreen {
             return;
           }
           await deleteSessionRecord(record.roomId);
+          await deleteRecentRoom(record.roomId); // ended: nothing left to rejoin
           showToast('Session ended for everyone');
         } else if (choice === 'forget') {
           await deleteSessionRecord(record.roomId);
+          // And the remembered key: left in place, the Join list offered
+          // the room again as "You hosted", and picking it rejoined as a
+          // plain participant with no way to End.
+          await deleteRecentRoom(record.roomId);
         }
       })();
     });
@@ -820,7 +920,11 @@ class HomeScreen {
     this.workspaceEl.append(row, list);
   }
 
-  private recentRow(recent: RecentFile): HTMLButtonElement {
+  /** One file row: the file itself (click reopens it) and a ✕ that
+   *  takes it off its list. The file on disk is never touched. */
+  private recentRow(recent: RecentFile, forget: () => void): HTMLDivElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'pmd-home-recent-row';
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'pmd-home-recent';
@@ -860,7 +964,17 @@ class HomeScreen {
     if (reopenable) {
       row.addEventListener('click', () => this.callbacks?.openRecent(recent));
     }
-    return row;
+    wrap.appendChild(row);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'pmd-home-session-forget';
+    remove.textContent = '✕';
+    remove.title = 'Remove from this list (the file is not touched)';
+    remove.setAttribute('aria-label', `Remove ${recent.filename} from this list`);
+    remove.addEventListener('click', forget);
+    wrap.appendChild(remove);
+    return wrap;
   }
 }
 

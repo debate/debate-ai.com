@@ -4,7 +4,7 @@
  * to remove (Read Docs keep every heading, so they keep live numbering); the Custom save offers freeze / remove as an
  * exclusive pair.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { settings, SETTING_METADATA } from '../../src/editor/settings.js';
 
 const KEYS = ['sendDocNumbering', 'markedDocNumbering'] as const;

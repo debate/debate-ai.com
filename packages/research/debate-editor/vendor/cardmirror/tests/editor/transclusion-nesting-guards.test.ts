@@ -8,7 +8,7 @@
  *  - creating a live view with the caret inside a linked copy shunts it OUT;
  *  - pasting a linked copy INTO a live zone flattens (never nests).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';

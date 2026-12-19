@@ -9,7 +9,7 @@
  * produced, so neither local reaper fired. These tests drive those cases and
  * assert the peers still converge to an identical, schema-valid doc.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema } from '../../src/schema/index.js';
 import {

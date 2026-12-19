@@ -8,7 +8,7 @@
  * finding here means a NEW door opened. Bigger sweeps:
  * `npx tsx dev/heading-id-fuzz.mts 500 100`.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { runHeadingIdFuzz } from '../../dev/heading-id-fuzz-core.js';
 
 describe('heading-id invariant fuzz (guarded editor)', () => {

@@ -18,7 +18,7 @@
  * fresh clone.
  */
 
-import { describe, expect, it, beforeAll } from 'vite-plus/test';
+import { describe, expect, it, beforeAll } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fromDocx } from '../../src/import/index.js';
 import { toDocx } from '../../src/export/index.js';
