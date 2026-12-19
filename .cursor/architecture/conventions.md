@@ -92,7 +92,8 @@ stay `"private": true`. A new package must be named `@debate-ai/<name>`.
 ## Security and user data
 
 - Never commit secrets, credentials or API keys. Worker secrets go in via
-  `wrangler secret put` (`apps/debate-ai.com/setup-secrets.sh` helps).
+  `wrangler secret put`, or `bun run secrets:upload` for staging
+  `d-ebate-app` and production `debate-ai-com`.
 - **This product's users include minors** — high-school debaters. Team rosters,
   prep notes, speech recordings and round history are personal data. Do not add
   logging that captures speech content, recordings, or identifiable round data,

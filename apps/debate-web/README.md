@@ -69,11 +69,13 @@ bun run test
 
 ## Environment variables
 
-There is no `.env.example` in this directory — [`setup-secrets.sh`](./setup-secrets.sh)
-lists the deployed set, and everything is read through `getEnv()`, which checks
-the Worker environment first and `process.env` second. Local values go in
-`apps/debate-ai.com/.env`; deployed values go behind
-`wrangler secret put <NAME>`.
+There is no `.env.example` in this directory. Everything is read through
+`getEnv()`, which checks the Worker environment first and `process.env` second.
+Local values go in `apps/debate-web/.dev.vars` (gitignored). Deployed values go
+behind `wrangler secret put <NAME>`, or in bulk with `bun run secrets:upload`
+from the repo root. That script targets staging `d-ebate-app` and production
+`debate-ai-com` and never prints secret values;
+`bun run secrets:upload -- --dry-run` lists names only.
 
 `wrangler.jsonc` deliberately defines no `vars` and sets `keep_vars: true`, so
 plaintext variables entered in the Cloudflare dashboard survive each deploy.
@@ -178,10 +180,12 @@ bun run db:migrate:d1
 bun run db:seed:videos:d1                  # optional: seed the video library
 ```
 
-Then the secrets. [`setup-secrets.sh`](./setup-secrets.sh) prints the list; set
-each with `bunx wrangler secret put <NAME>`. At minimum, set
-`BETTER_AUTH_SECRET` and `ADMIN_EMAILS` (or `ADMIN_EMAIL`) — the first has an
-insecure fallback, and without the second nobody can open `/admin`.
+Then the secrets. Put them in `apps/debate-web/.dev.vars` and run
+`bun run secrets:upload` from the repo root (staging `d-ebate-app` and
+production `debate-ai-com`), or set each with
+`bunx wrangler secret put <NAME> --name <worker>`.
+At minimum, set `BETTER_AUTH_SECRET` and `ADMIN_EMAILS` (or `ADMIN_EMAIL`) — the
+first has an insecure fallback, and without the second nobody can open `/admin`.
 
 Ship it:
 
