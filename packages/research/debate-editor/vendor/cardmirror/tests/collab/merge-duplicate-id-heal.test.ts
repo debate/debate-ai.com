@@ -10,7 +10,7 @@
  * old client): its local paste of a copy keeps the id, and the
  * duplicate reaches the leader A as a remote batch.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
 import { collabRepairPlugin, lowestPeerIsLeader, repairStats } from '../../src/editor/collab/collab-repair.js';
 import { createLoroPeers, syncAll, settle, docOf, cardNode, type LoroPeer } from './_loro-helpers.js';

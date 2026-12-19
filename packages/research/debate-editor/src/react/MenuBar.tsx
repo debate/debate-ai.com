@@ -65,8 +65,8 @@ export interface MenuBarProps {
 export function MenuBar({ className }: MenuBarProps): React.JSX.Element {
   const [categories, setCategories] = useState<MenuBarCategory[] | null>(null);
 
-  // Availability is settings-derived (`cardCutterEnabled`, the collab gate,
-  // the bulk-compress gate) and plugins register after boot, so the list is
+  // Availability is settings-derived (the collab gate, the bulk-compress
+  // gate, desktop-only Window commands) and plugins register after boot, so the list is
   // recomputed on a settings change and whenever the bar is pointed at or
   // focused — cheap, and it never shows a category that would open empty.
   const [refreshCategories, setRefreshCategories] = useState<() => void>(() => () => {});

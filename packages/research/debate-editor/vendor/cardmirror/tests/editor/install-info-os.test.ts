@@ -7,7 +7,7 @@
  * platform the web edition's save-path reports come from.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { detectOS } from '../../src/editor/install-info.js';
 
 const UA = {

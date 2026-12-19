@@ -7,7 +7,7 @@
 // `enterBelowSelfRef` gives the bottom edge its one legal meaning: a fresh
 // paragraph BELOW the window, caret inside it. Everywhere else in the mirror
 // the key must stay unhandled (any split would edit the projection).
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

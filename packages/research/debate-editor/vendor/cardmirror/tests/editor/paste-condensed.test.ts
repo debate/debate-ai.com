@@ -4,7 +4,7 @@
  * desktop gating are exercised live; here we drive the shared
  * `pasteTextAndCondense` helper directly.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import type { Node as PMNode } from 'prosemirror-model';

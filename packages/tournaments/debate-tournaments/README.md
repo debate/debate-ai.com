@@ -53,6 +53,10 @@ it:
   `https://api.tabroom.com/v1` (`packages/platform/debate-webview/src/lib/tournaments/tabroom-beta-proxy.ts`).
 - **Tournaments hosted on this site**, through `/api/tabroom/*`.
 
+The upcoming list's circuit menu hides circuits with no tournaments and
+orders the rest by tournament count, most first. Results uses this season's
+circuit counts, because those rows do not carry circuit tags.
+
 For each tournament there are pages for the upcoming list, the invitation,
 pairings, a single round, results and a single result set.
 
@@ -61,7 +65,10 @@ results finished in the last 14 days (published results, and an end date inside
 the window). Each is an expandable row in the video grid's two-tier style: a
 tournament opens onto its PF, LD, Policy and College Policy events (no other
 event is shown), and an event onto its elimination bracket, final places and
-speaker awards in small type. Results load when a row is expanded.
+speaker awards in small type. Results load when a row is expanded. The row
+shows the tournament name and a location column (city/state, or Online / Hybrid
+when the tournament is run that way). Upcoming and Results lists share those
+columns.
 
 **Info & links.** A dropdown beside each tournament's tabs carries its Tabroom
 sidebar: Pages & Uploads, Circuits, Past Years' Editions, Dates & Deadlines,

@@ -16,7 +16,7 @@
  *  - availability queries stay dispatch-free
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState, TextSelection, type Command } from 'prosemirror-state';
 import { addRowAfter } from 'prosemirror-tables';
 import type { Node as PMNode } from 'prosemirror-model';

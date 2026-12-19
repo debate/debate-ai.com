@@ -8,7 +8,7 @@
  * real transclusion NodeView on Loro-bound peers and assert the chrome is gone
  * from the remote peer's DOM after the detach syncs.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema } from '../../src/schema/index.js';
 import { createLoroPeers, syncAll, settle, docOf, para, cardNode, type LoroPeer } from './_loro-helpers.js';

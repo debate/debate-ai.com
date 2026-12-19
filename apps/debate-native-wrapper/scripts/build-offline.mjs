@@ -100,11 +100,6 @@ await build({
       { find: /^next\/link$/, replacement: webui("src/next/link.tsx") },
       { find: /^next\/navigation$/, replacement: webui("src/next/navigation.tsx") },
       { find: /^next\/image$/, replacement: webui("src/next/image.tsx") },
-      // Never shipped; the web app and the extension use the same stub.
-      {
-        find: "@cardcutter/browser",
-        replacement: path.join(repoRoot, "packages/research/debate-editor/src/editor/card-cutter-stub.ts"),
-      },
     ],
   },
   build: {

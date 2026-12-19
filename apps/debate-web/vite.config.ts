@@ -803,18 +803,6 @@ export default defineConfig({
       // outright trying to parse the binary, so always resolve it to our own
       // copy of that shim.
       canvas: path.resolve(appDir, "lib/stubs/canvas.ts"),
-      // @debate-ai/editor's card-cutter-port.ts dynamically imports
-      // `@cardcutter/browser` — the separately-versioned, NOT-shipped
-      // card-cutter engine, present only when checked out as a sibling of
-      // the Debate Editor repo it was ported from. It never is here, so this
-      // always resolves to Debate Editor's own in-repo no-op stub (mirrors
-      // that repo's own vite.config.ts production alias), leaving the
-      // (experimental, console-gated) feature inert rather than a bundler
-      // resolution error.
-      "@cardcutter/browser": path.resolve(
-        appDir,
-        "../../packages/research/debate-editor/src/editor/card-cutter-stub.ts",
-      ),
     },
     dedupe: [
       "react",

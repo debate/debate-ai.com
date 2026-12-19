@@ -4,7 +4,7 @@
  * Pomodoro, wrapping) and that switching a profile applies its saved durations
  * to the live settings + refills the prep clocks.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { settings } from '../../src/editor/settings.js';
 import {
   cycleTimerProfile,

@@ -205,17 +205,43 @@ describe("RecentResultsSection", () => {
     const el = await render(<RecentResultsSection tourns={[tourn()]} state="ready" />, contextValue({ client: clientWith(handler(requested)) }));
     expect(text(el)).toContain("Recent results");
     expect(text(el)).toContain("UCLA Invitational");
+    expect(text(el)).toContain("Los Angeles, CA");
     expect(text(el)).toContain("Nov 20-22");
+    expect(text(el)).not.toContain("All results");
+    expect(el.querySelector("a[aria-label='All results for UCLA Invitational']")).toBeNull();
+    const nameCell = el.querySelector("tr[data-depth='0'] td");
+    expect(nameCell?.querySelector(".lucide-trophy")).toBeNull();
     expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
       "Teams entered",
       "Formats",
       "Date",
-      "Online / hybrid",
     ]);
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
     expect(requested).toEqual([]);
+  });
+
+  it("lists Online or Hybrid in Location instead of a city", async () => {
+    const el = await render(
+      <RecentResultsSection
+        tourns={[
+          tourn({ tournId: 1, name: "Virtual Classic", location: "Austin", state: "TX", online: 20, hybrid: 0, inPerson: 0 }),
+          tourn({ tournId: 2, name: "Hybrid Classic", location: "Chicago", state: "IL", online: 4, hybrid: 1, inPerson: 12 }),
+          tourn({ tournId: 3, name: "City Online Classic", location: "Online", state: "NY" }),
+        ]}
+        state="ready"
+      />,
+      contextValue({ client: clientWith(handler([])) }),
+    );
+    const rows = [...el.querySelectorAll("tr[data-depth='0']")];
+    expect(rows).toHaveLength(3);
+    expect(rows[0].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    expect(rows[0].textContent).not.toContain("Austin");
+    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.textContent).toContain("Hybrid");
+    expect(rows[1].textContent).not.toContain("Chicago");
+    expect(rows[2].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    expect(rows[2].textContent).not.toContain("Online, NY");
   });
 
   it("expands to every top format at once: bracket first, then final places, then speakers last", async () => {

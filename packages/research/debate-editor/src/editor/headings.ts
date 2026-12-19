@@ -7,6 +7,8 @@
  */
 
 import type { Node as PMNode } from 'prosemirror-model';
+import type { Transaction } from 'prosemirror-state';
+import { AddMarkStep, RemoveMarkStep, ReplaceStep, ReplaceAroundStep } from 'prosemirror-transform';
 
 export interface HeadingEntry {
   /** Schema node type name. */
@@ -82,7 +84,7 @@ export function collectHeadings(
   // heading knows its enclosing zone without a per-heading resolve.
   let zonePos: number | null = null;
   let zoneEnd = 0;
-  doc.descendants((node, pos) => {
+  doc.descendants((node, pos, parent) => {
     const type = node.type.name;
     if (pos >= zoneEnd) zonePos = null; // walked past the current zone
     if (type === 'transclusion_ref') {
@@ -99,12 +101,8 @@ export function collectHeadings(
     if (type in TYPE_TO_LEVEL) {
       const level = TYPE_TO_LEVEL[type]!;
       let cite: string | null = null;
-      if (!skipCite && type === 'tag') {
-        const $pos = doc.resolve(pos);
-        const card = $pos.parent;
-        if (card.type.name === 'card') {
-          cite = collectCiteText(card);
-        }
+      if (!skipCite && type === 'tag' && parent?.type.name === 'card') {
+        cite = cardCiteText(parent);
       }
       out.push({
         type,
@@ -116,9 +114,63 @@ export function collectHeadings(
         zonePos,
       });
     }
-    return true;
+    // No textblock holds a heading (headings are textblocks themselves), so
+    // their text runs, most of the doc's nodes, are never visited.
+    return !node.isTextblock;
   });
   return out;
+}
+
+/** A card's cite text, cached per card node. Nodes are immutable and an edit
+ *  keeps every untouched card's identity, so an outline rebuild only re-reads
+ *  the cards that changed (the cite walk is the bulk of `collectHeadings`). */
+const cardCiteCache = new WeakMap<PMNode, string>();
+function cardCiteText(card: PMNode): string {
+  let cite = cardCiteCache.get(card);
+  if (cite === undefined) {
+    cite = collectCiteText(card);
+    cardCiteCache.set(card, cite);
+  }
+  return cite;
+}
+
+/** Could `tr` have brought in a heading (or changed one's id)? False only when
+ *  every step is a mark step or a replace whose slice holds no heading node —
+ *  a partner's typing, formatting, deletions. Same shape as the numbering
+ *  plugin's `isStructuralTr`; any other step kind counts as a maybe. */
+export function trMayAddHeadings(tr: Transaction): boolean {
+  for (const step of tr.steps) {
+    if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) continue;
+    if (step instanceof ReplaceStep || step instanceof ReplaceAroundStep) {
+      let hit = false;
+      step.slice.content.descendants((node) => {
+        if (hit) return false;
+        if (node.type.name in TYPE_TO_LEVEL) hit = true;
+        return !hit && !node.isTextblock;
+      });
+      if (hit) return true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** The ids of the headings `tr`'s replace steps carry in — every heading it
+ *  can have added or re-id'd. Null when a step is neither a mark nor a
+ *  replace step (the `trMayAddHeadings` maybe): it could have touched any. */
+export function trHeadingIds(tr: Transaction): Set<string> | null {
+  const ids = new Set<string>();
+  for (const step of tr.steps) {
+    if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) continue;
+    if (!(step instanceof ReplaceStep || step instanceof ReplaceAroundStep)) return null;
+    step.slice.content.descendants((node) => {
+      const id = node.attrs['id'];
+      if (node.type.name in TYPE_TO_LEVEL && typeof id === 'string' && id) ids.add(id);
+      return !node.isTextblock;
+    });
+  }
+  return ids;
 }
 
 /**

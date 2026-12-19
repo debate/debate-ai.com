@@ -86,8 +86,17 @@ export function UpcomingTournamentsPage() {
   );
   const rows = showResults ? past : upcoming;
   const circuitOptions = useMemo(
-    () => circuitChoices(circuits.status === "ready" ? circuits.data : [], upcoming.status === "ready" ? upcoming.data : []),
-    [circuits, upcoming],
+    () =>
+      circuitChoices(
+        circuits.status === "ready" ? circuits.data : [],
+        // Results rows carry no circuit tags, so that list keeps the season
+        // counts. Upcoming hides circuits with none of the rows on screen.
+        // The demo tournament is kept off the list, so it does not count.
+        showResults || upcoming.status !== "ready"
+          ? null
+          : upcoming.data.filter((t) => t.tournId !== DEMO_TOURN_ID),
+      ),
+    [circuits, upcoming, showResults],
   );
   // The picker offers the states of the list being shown, as narrowed by the
   // search and circuit, so each count says how many rows picking that state adds.
@@ -289,24 +298,45 @@ export function circuitsOf(t: Pick<UpcomingTournament, "circuits">): string[] {
 
 /**
  * The circuit dropdown's choices: this year's active circuits, plus any
- * abbreviation an upcoming row names that the circuits list missed,
- * busiest first and then alphabetical.
+ * abbreviation an upcoming row names that the circuits list missed.
+ * Circuits with no tournaments are left out, and the rest are ordered by
+ * tournament count (most first), then abbreviation.
+ *
+ * Once the upcoming list is loaded, a circuit's count is how many of those
+ * rows name it — picking a circuit with none would empty the list. Until
+ * then, and while Results is showing (those rows carry no circuit tags),
+ * the season `tournCount` from `/rest/circuits/active` is used.
+ * `upcoming: null` means fall back to that season count.
  */
 export function circuitChoices(
   active: ActiveCircuit[],
-  upcoming: Pick<UpcomingTournament, "circuits">[],
+  upcoming: Pick<UpcomingTournament, "circuits">[] | null,
 ): Array<{ abbr: string; name: string }> {
+  const upcomingCounts = new Map<string, { abbr: string; count: number }>();
+  if (upcoming) {
+    for (const t of upcoming) {
+      for (const abbr of circuitsOf(t)) {
+        const key = abbr.toUpperCase();
+        const known = upcomingCounts.get(key);
+        if (known) known.count += 1;
+        else upcomingCounts.set(key, { abbr, count: 1 });
+      }
+    }
+  }
   const counts = new Map<string, { abbr: string; name: string; count: number }>();
-  for (const c of active) counts.set(c.abbr.toUpperCase(), { abbr: c.abbr, name: c.name, count: c.tournCount });
-  for (const t of upcoming) {
-    for (const abbr of circuitsOf(t)) {
-      const key = abbr.toUpperCase();
-      const known = counts.get(key);
-      if (known) known.count += 1;
-      else counts.set(key, { abbr, name: abbr, count: 1 });
+  for (const c of active) {
+    const key = c.abbr.toUpperCase();
+    const season = Number(c.tournCount) || 0;
+    const named = upcomingCounts.get(key)?.count ?? 0;
+    counts.set(key, { abbr: c.abbr, name: c.name, count: upcoming ? named : season });
+  }
+  if (upcoming) {
+    for (const [key, extra] of upcomingCounts) {
+      if (!counts.has(key)) counts.set(key, { abbr: extra.abbr, name: extra.abbr, count: extra.count });
     }
   }
   return [...counts.values()]
+    .filter((c) => c.count > 0)
     .sort((a, b) => b.count - a.count || a.abbr.localeCompare(b.abbr))
     .map(({ abbr, name }) => ({ abbr, name }));
 }

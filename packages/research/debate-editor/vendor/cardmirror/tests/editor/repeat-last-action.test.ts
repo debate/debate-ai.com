@@ -3,7 +3,7 @@
  * Word-style Repeat (repeat-last-action.ts): the recorder remembers the
  * last editing action per view and replays it at the selection.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, PluginKey, TextSelection, type Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Slice, Fragment } from 'prosemirror-model';

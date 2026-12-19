@@ -9,7 +9,7 @@
  * numbering reconstruction from mso-list, and the "no structure found →
  * null" fall-through gate.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { type Node as PMNode } from 'prosemirror-model';
 import { convertWordHtml } from '../../src/import/html-paste.js';
 

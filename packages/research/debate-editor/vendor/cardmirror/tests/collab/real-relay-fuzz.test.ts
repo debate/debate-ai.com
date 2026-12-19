@@ -22,7 +22,7 @@
  * converges to the same doc, and that doc passes schema validation.
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';

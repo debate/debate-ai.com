@@ -24,6 +24,7 @@
     "deploy:prebuilt": "bun run --filter=@debate-ai/web deploy:prebuilt",
     "preview": "bun run --filter=@debate-ai/web preview",
     "deploy:staging": "bun run --filter=@debate-ai/web deploy:staging",
+    "secrets:upload": "bun run --filter=@debate-ai/web secrets:upload",
     "dev:web": "turbo dev --filter=@debate-ai/web",
     "build:web": "turbo build --filter=@debate-ai/web",
     "dev:editor": "turbo dev --filter=reason-editor",

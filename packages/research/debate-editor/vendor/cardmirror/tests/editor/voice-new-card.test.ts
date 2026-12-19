@@ -4,7 +4,7 @@
  * the nav pane and level filter; `newCardNode` seeds a fresh id instead.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { schema } from '../../src/schema/index.js';
 import { newCardNode } from '../../src/editor/voice/dispatch.js';
 

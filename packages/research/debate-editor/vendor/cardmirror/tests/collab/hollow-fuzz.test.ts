@@ -11,7 +11,7 @@
  * (the all-peer write-back completed).
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import type { LoroDoc } from 'loro-crdt';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { collabRepairPlugin } from '../../src/editor/collab/collab-repair.js';

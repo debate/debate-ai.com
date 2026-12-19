@@ -37,7 +37,7 @@ Design notes:
   - The in-process push registry requires a SINGLE worker process (run
     plain `uvicorn`, no --workers).
   - DB-touching handlers are sync `def` on purpose: Starlette runs them
-    in its threadpool, keeping the blocking psycopg2 driver off the
+    in its threadpool, keeping the blocking psycopg driver off the
     event loop (which must stay free to serve SSE streams and accept
     connections). The pool is sized to the threadpool; exhaustion sheds
     as 503. Run uvicorn with `--limit-concurrency` sized WELL ABOVE the
@@ -59,7 +59,10 @@ Rooms design notes:
     session legitimately spans a travel day + tournament weekend with
     long fully-offline gaps.
   - At most MAX_STREAMS_PER_ROOM concurrent streams per room (409 on
-    the next), which is also the participant ceiling.
+    the next), which is also the participant ceiling. A reconnecting
+    session reclaims its own slot (keyed by its `sid`), and no stream
+    outlives MAX_STREAM_LIFETIME_SECONDS, so streams a proxy kept open
+    after the app vanished cannot fill a room.
 
 PRIVACY: the card payload is end-to-end encrypted by the CardMirror
 client. This server stores the bundle OPAQUELY (the `body` column) and
@@ -76,6 +79,9 @@ Env:
   RELAY_CORS_ORIGINS  optional (default "*") — comma-separated allowed
                  origins for browser/PWA collab clients. "*" is safe
                  here (the auth is a bearer header, not a cookie).
+  MAX_STREAM_LIFETIME_SECONDS  optional (default 1800; 0 disables) — the
+                 server closes any one room stream after this long and
+                 the app reconnects.
 
 See README.md for one-command deployment with docker compose.
 """
@@ -90,6 +96,7 @@ import re
 import threading
 import time
 import uuid
+import zlib
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import AsyncIterator, Optional
@@ -110,6 +117,16 @@ logger = logging.getLogger("relay")
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL environment variable is required")
+
+# SQLAlchemy 2.1 made psycopg (3) the default driver for plain
+# `postgresql://` URLs; 2.0 still reads them as psycopg2. Only psycopg
+# is installed (requirements.txt), so name the driver explicitly and the
+# same URL works under either SQLAlchemy. `postgres://` (the Heroku-era
+# spelling some hosts still hand out) is folded in too.
+for _scheme in ("postgresql://", "postgres://"):
+    if DATABASE_URL.startswith(_scheme):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_scheme):]
+        break
 
 # Pool sized to Starlette's sync-handler threadpool (AnyIO default: 40
 # tokens) so worker threads never convoy behind connection checkout. A
@@ -185,6 +202,33 @@ def get_db():
 
 MAX_BYTES = 25 * 1024 * 1024  # decompressed payload cap
 MAX_COMPRESSED_BYTES = 30 * 1024 * 1024  # gzip-bomb guard
+
+
+def gunzip_bounded(raw: bytes, max_bytes: int) -> bytes:
+    """Inflate `raw` but stop as soon as the output would exceed `max_bytes`.
+
+    gzip.decompress() inflates the whole body before any size check runs, so a
+    30 MiB upload could expand toward ~30 GiB (gzip's ~1032:1 ceiling) in
+    process memory first. Streaming through zlib with a running cap bounds the
+    memory a malicious body can take to max_bytes + one chunk.
+    (Security report 2026-10-08.)
+    """
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)  # gzip framing
+    out = bytearray()
+    view = memoryview(raw)
+    step = 256 * 1024
+    for i in range(0, len(view), step):
+        out += d.decompress(view[i:i + step], max_bytes + 1 - len(out))
+        if len(out) > max_bytes:
+            raise ValueError("decompressed payload too large")
+        # Input the decompressor held back because of the output cap means
+        # the body is bigger than allowed; don't keep feeding it.
+        if d.unconsumed_tail:
+            raise ValueError("decompressed payload too large")
+    out += d.flush()
+    if len(out) > max_bytes:
+        raise ValueError("decompressed payload too large")
+    return bytes(out)
 TTL = timedelta(hours=3)
 MAX_PER_POLL = 100
 HEARTBEAT_SECONDS = 25
@@ -195,6 +239,13 @@ MAX_UPDATE_BYTES = 5 * 1024 * 1024        # one appended blob (chunked client-si
 ROOM_CAP_BYTES = 200 * 1024 * 1024        # total stored per room (updates + snapshot)
 MAX_UPDATES_PER_PAGE = 200
 MAX_STREAMS_PER_ROOM = 10                 # participant ceiling, enforced at stream connect
+# How long ONE room stream stays open before the server closes it (the app
+# reconnects and catches up). The reap of last resort for a slot whose client
+# vanished without the server ever seeing the socket close, which happens when
+# a TLS-terminating proxy keeps the upstream connection open after the app
+# drops. A reconnect from the same session reclaims its slot at once (see
+# stream_room), so this only has to age out true orphans. 0 disables.
+MAX_STREAM_LIFETIME_SECONDS = int(os.getenv("MAX_STREAM_LIFETIME_SECONDS", "1800"))
 ROOM_IDLE_GC = timedelta(days=7)          # must exceed travel day + tournament weekend
 
 # routing code → open stream queues (single-worker only; see module doc)
@@ -225,6 +276,12 @@ def _push_to_streams(recipient: str, message: dict) -> None:
 # connect); presence POSTs carrying ?from=<same nonce> skip that queue
 # (no self-echo). No sid = never skipped (old clients unchanged).
 _room_streams: dict[str, dict["asyncio.Queue[dict]", Optional[str]]] = {}
+
+# room id → {sid: that session's live stream queue}. Lets a reconnecting
+# session reclaim its own slot: its previous stream (often one a proxy kept
+# open after the app dropped) is evicted instead of counted a second time.
+# The sid is per session and random, so two sessions never share one.
+_room_stream_owners: dict[str, dict[str, "asyncio.Queue[dict]"]] = {}
 
 
 def _push_to_room(room_id: str, frame: dict, skip_sid: Optional[str] = None) -> None:
@@ -435,7 +492,7 @@ async def _raw_body(request: Request) -> bytes:
 
 
 # Deliberately a sync `def`: Starlette runs it in the threadpool, so the
-# blocking psycopg2 commit never executes on the event loop. Under
+# blocking psycopg commit never executes on the event loop. Under
 # sustained load the loop previously convoyed and stopped reading new
 # connections entirely (permanent accept-path stall at ~200 msg/s,
 # CPU idle); threadpool execution + the pool sizing above removes the
@@ -451,7 +508,9 @@ def post_message(
 
     if "gzip" in (content_encoding or "").lower():
         try:
-            data = gzip.decompress(raw)
+            data = gunzip_bounded(raw, MAX_BYTES)
+        except ValueError:
+            raise HTTPException(413, "payload too large")
         except Exception:
             raise HTTPException(400, "invalid gzip body")
     else:
@@ -581,8 +640,17 @@ def delete_message(msg_id: str, db: Session = Depends(get_db)) -> Response:
 # ── Rooms (collaboration sessions) ───────────────────────────────────
 
 
-def _room_or_error(db: Session, room_id: str) -> RelayRoom:
-    room = db.get(RelayRoom, room_id)
+def _room_or_error(db: Session, room_id: str, *, for_update: bool = False, for_share: bool = False) -> RelayRoom:
+    """Load the room. `for_update` takes the row lock that serializes writers
+    (compaction vs. compaction, compaction vs. the bytes_used updates);
+    `for_share` lets readers see snapshot + tail from one consistent point
+    rather than straddling a compaction commit. (sqlite ignores both.)"""
+    q = db.query(RelayRoom).filter(RelayRoom.id == room_id)
+    if for_update:
+        q = q.with_for_update()
+    elif for_share:
+        q = q.with_for_update(read=True)
+    room = q.one_or_none()
     if room is None:
         raise HTTPException(404, "no such room")
     if room.tombstoned:
@@ -650,7 +718,10 @@ def get_room_updates(
     have_snap: Optional[int] = Query(None, alias="haveSnap", ge=0),
     db: Session = Depends(get_db),
 ) -> Response:
-    _room_or_error(db, room_id)
+    # Share lock on the room row: a compaction committing between the
+    # snapshot read and the tail read would hand the client an old snapshot
+    # plus a tail that starts after the NEW covers — a gap it can't fill.
+    _room_or_error(db, room_id, for_share=True)
     out: dict = {}
     snap = db.get(RelayRoomSnapshot, room_id)
     floor = after
@@ -701,17 +772,29 @@ def post_room_snapshot(
         raise HTTPException(400, "expected {blob, coversThroughSeq}")
     if len(blob) > MAX_UPDATE_BYTES * 8:
         raise HTTPException(413, "snapshot too large")
-    room = _room_or_error(db, room_id)
-    existing = db.get(RelayRoomSnapshot, room_id)
-    if existing is not None and covers <= existing.covers_through_seq:
+    # Row lock: two overlapping compactions (a slow uplink can let the host
+    # start the next before the last lands) otherwise race read-then-write,
+    # and the OLDER one could roll covers_through_seq back after the newer
+    # already deleted its updates — a permanent hole in the log.
+    room = _room_or_error(db, room_id, for_update=True)
+    existing_covers = (
+        db.query(RelayRoomSnapshot.covers_through_seq)
+        .filter(RelayRoomSnapshot.room_id == room_id)
+        .scalar()
+    )
+    if existing_covers is not None and covers <= existing_covers:
         # Stale or duplicate compaction (another client got there first).
         return Response(status_code=204)
-    if existing is None:
+    if existing_covers is None:
         db.add(RelayRoomSnapshot(room_id=room_id, blob=blob, covers_through_seq=covers))
     else:
-        existing.blob = blob
-        existing.covers_through_seq = covers
-        existing.created_at = datetime.utcnow()
+        db.query(RelayRoomSnapshot).filter(
+            RelayRoomSnapshot.room_id == room_id,
+            RelayRoomSnapshot.covers_through_seq < covers,
+        ).update(
+            {"blob": blob, "covers_through_seq": covers, "created_at": datetime.utcnow()},
+            synchronize_session=False,
+        )
     db.query(RelayRoomUpdate).filter(
         RelayRoomUpdate.room_id == room_id, RelayRoomUpdate.id <= covers
     ).delete(synchronize_session=False)
@@ -768,6 +851,22 @@ async def stream_room(
         raise HTTPException(404, "no such room")
     if room.tombstoned:
         raise HTTPException(410, "session ended")
+
+    # A reconnect reclaims its own slot: evict the stream this session
+    # already holds here before the cap check, so a stream the server never
+    # saw close (a proxy holding it open) is not counted against the room.
+    # No awaits between here and the registration below.
+    owners = _room_stream_owners.get(room_id)
+    prev = owners.pop(sid, None) if sid and owners is not None else None
+    if owners is not None and not owners:
+        _room_stream_owners.pop(room_id, None)
+    if prev is not None:
+        _room_streams.get(room_id, {}).pop(prev, None)
+        try:
+            prev.put_nowait({"t": "__evict__"})  # wakes its gen so it returns
+        except asyncio.QueueFull:
+            pass  # its disconnect check or lifetime cap still ends it
+
     open_count = len(_room_streams.get(room_id, {}))
     if open_count >= MAX_STREAMS_PER_ROOM:
         raise HTTPException(409, "room is full")
@@ -777,15 +876,30 @@ async def stream_room(
 
     queue: "asyncio.Queue[dict]" = asyncio.Queue(maxsize=STREAM_QUEUE_MAX)
     _room_streams.setdefault(room_id, {})[queue] = sid
+    if sid:
+        _room_stream_owners.setdefault(room_id, {})[sid] = queue
 
     async def gen() -> AsyncIterator[str]:
+        deadline = (
+            time.monotonic() + MAX_STREAM_LIFETIME_SECONDS
+            if MAX_STREAM_LIFETIME_SECONDS > 0
+            else None
+        )
         try:
             yield f'event: hello\ndata: {{"lastSeq":{last_seq}}}\n\n'
             while True:
                 if await request.is_disconnected():
                     return
+                wait = HEARTBEAT_SECONDS
+                if deadline is not None:
+                    left = deadline - time.monotonic()
+                    if left <= 0:
+                        return  # a live app reconnects and catches up
+                    wait = min(wait, left)
                 try:
-                    frame = await asyncio.wait_for(queue.get(), timeout=HEARTBEAT_SECONDS)
+                    frame = await asyncio.wait_for(queue.get(), timeout=wait)
+                    if frame.get("t") == "__evict__":
+                        return  # a newer stream from the same session replaced us
                     yield f"data: {json.dumps(frame, separators=(',', ':'))}\n\n"
                     if frame.get("t") == "end":
                         return
@@ -797,6 +911,13 @@ async def stream_room(
                 peers.pop(queue, None)
                 if not peers:
                     _room_streams.pop(room_id, None)
+            # Clear the owner entry only if it is still ours: a reconnect
+            # that replaced us has already pointed it at the newer queue.
+            owned = _room_stream_owners.get(room_id)
+            if sid and owned is not None and owned.get(sid) is queue:
+                owned.pop(sid, None)
+                if not owned:
+                    _room_stream_owners.pop(room_id, None)
 
     return StreamingResponse(
         gen(),

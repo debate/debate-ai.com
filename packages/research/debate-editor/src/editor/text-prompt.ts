@@ -21,6 +21,7 @@
  */
 
 import { pushOverlay, popOverlay, isTopOverlay } from './overlay-stack.js';
+import { isBackdropClick } from './backdrop-click.js';
 
 /**
  * Shared modal key wiring (field bug 2026-07-27: Enter confirming the
@@ -193,7 +194,7 @@ export function promptForText(opts: TextPromptOptions): Promise<string | null> {
 
     overlay.appendChild(dialog);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
+      if (isBackdropClick(e, overlay)) {
         cleanup();
         resolve(null);
       }
@@ -241,6 +242,18 @@ export interface ChoicePromptOptions<T extends string> {
   choices: { value: T; label: string; primary?: boolean }[];
   /** Label on the trailing cancel button. Defaults to 'Cancel'. */
   cancelLabel?: string;
+  /** Render `detail` as ordinary inline prose under the message — no
+   *  box, no height cap, never scrolls — for a short explanation of
+   *  the question itself. The default boxed style suits quoted content
+   *  the choice is about (existing alt text), which can be long. */
+  detailInline?: boolean;
+  /** Lay the buttons out from the left, wrapping, with the cancel
+   *  button after the choices — for a prompt with more choices than
+   *  fit a right-aligned row. */
+  buttonsFromLeft?: boolean;
+  /** A warning shown under the detail in the danger color — the one
+   *  consequence the reader must not miss (something will be deleted). */
+  emphasis?: string;
 }
 
 /** Modal that asks the user to pick one of N options. Returns the
@@ -266,9 +279,19 @@ export function promptForChoice<T extends string>(
 
     if (opts.detail) {
       const detail = document.createElement('div');
-      detail.className = 'pmd-choice-prompt-detail';
+      detail.className = opts.detailInline
+        ? 'pmd-choice-prompt-detail-inline'
+        : 'pmd-choice-prompt-detail';
       detail.textContent = opts.detail;
+      if (opts.detailInline) dialog.classList.add('pmd-choice-prompt-prose');
       dialog.appendChild(detail);
+    }
+    if (opts.emphasis) {
+      const warn = document.createElement('div');
+      warn.className = 'pmd-choice-prompt-emphasis';
+      warn.textContent = opts.emphasis;
+      dialog.classList.add('pmd-choice-prompt-prose');
+      dialog.appendChild(warn);
     }
 
     const buttons = document.createElement('div');
@@ -293,7 +316,8 @@ export function promptForChoice<T extends string>(
       cleanup();
       resolve(null);
     });
-    buttons.appendChild(cancelBtn);
+    if (opts.buttonsFromLeft) buttons.classList.add('pmd-text-prompt-buttons-from-left');
+    else buttons.appendChild(cancelBtn);
 
     const primary = opts.choices.find((c) => c.primary) ?? opts.choices[0]!;
     for (const choice of opts.choices) {
@@ -307,12 +331,13 @@ export function promptForChoice<T extends string>(
       });
       buttons.appendChild(btn);
     }
+    if (opts.buttonsFromLeft) buttons.appendChild(cancelBtn);
 
     dialog.appendChild(buttons);
 
     overlay.appendChild(dialog);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
+      if (isBackdropClick(e, overlay)) {
         cleanup();
         resolve(null);
       }
@@ -332,6 +357,152 @@ export function promptForChoice<T extends string>(
       return false;
     });
 
+    document.body.appendChild(overlay);
+    armDialogFocus(dialog, 'dialog', opts.message);
+  });
+}
+
+export interface ChecklistItem {
+  value: string;
+  label: string;
+  /** Optional muted text after the label (tells same-named items apart). */
+  detail?: string;
+}
+export interface ChecklistPromptOptions {
+  message: string;
+  detail?: string;
+  items: ChecklistItem[];
+  /** Which items start ticked. Default: all of them. */
+  initiallyChecked?: (item: ChecklistItem) => boolean;
+  okLabel?: string;
+  cancelLabel?: string;
+}
+
+/** A list of tick-boxes: pick any number of `items`. Resolves the
+ *  ticked values in list order, or null on Cancel / Esc / backdrop
+ *  click. The confirm button is disabled while nothing is ticked;
+ *  "Select all" / "Select none" sit above the list. Enter confirms. */
+export function promptForChecklist(opts: ChecklistPromptOptions): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    const restoreFocus = captureFocusForDialog();
+    const overlayToken = pushOverlay();
+    const overlay = document.createElement('div');
+    overlay.className = 'pmd-route-overlay';
+    const dialog = document.createElement('div');
+    dialog.className = 'pmd-route-dialog pmd-text-prompt-dialog pmd-checklist-dialog';
+
+    const header = document.createElement('div');
+    header.className = 'pmd-route-header';
+    header.textContent = opts.message;
+    dialog.appendChild(header);
+    if (opts.detail) {
+      const detail = document.createElement('div');
+      detail.className = 'pmd-choice-prompt-detail-inline';
+      detail.textContent = opts.detail;
+      dialog.appendChild(detail);
+    }
+
+    const tools = document.createElement('div');
+    tools.className = 'pmd-checklist-tools';
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'pmd-checklist-tool';
+    allBtn.textContent = 'Select all';
+    const noneBtn = document.createElement('button');
+    noneBtn.type = 'button';
+    noneBtn.className = 'pmd-checklist-tool';
+    noneBtn.textContent = 'Select none';
+    const count = document.createElement('span');
+    count.className = 'pmd-checklist-count';
+    tools.append(allBtn, noneBtn, count);
+    dialog.appendChild(tools);
+
+    const list = document.createElement('div');
+    list.className = 'pmd-checklist-list';
+    const boxes: HTMLInputElement[] = [];
+    for (const item of opts.items) {
+      const row = document.createElement('label');
+      row.className = 'pmd-checklist-row';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = opts.initiallyChecked ? opts.initiallyChecked(item) : true;
+      box.value = item.value;
+      const name = document.createElement('span');
+      name.className = 'pmd-checklist-label';
+      name.textContent = item.label;
+      row.append(box, name);
+      if (item.detail) {
+        const extra = document.createElement('span');
+        extra.className = 'pmd-checklist-detail';
+        extra.textContent = item.detail;
+        row.appendChild(extra);
+      }
+      list.appendChild(row);
+      boxes.push(box);
+    }
+    dialog.appendChild(list);
+
+    const buttons = document.createElement('div');
+    buttons.className = 'pmd-text-prompt-buttons';
+    let settled = false;
+    let removeKeys = (): void => {};
+    const finish = (value: string[] | null): void => {
+      if (settled) return;
+      settled = true;
+      popOverlay(overlayToken);
+      overlay.remove();
+      removeKeys();
+      restoreFocus();
+      resolve(value);
+    };
+    const picked = (): string[] => boxes.filter((b) => b.checked).map((b) => b.value);
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'pmd-route-cancel';
+    cancelBtn.textContent = opts.cancelLabel ?? 'Cancel';
+    cancelBtn.addEventListener('click', () => finish(null));
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'pmd-text-prompt-ok';
+    okBtn.textContent = opts.okLabel ?? 'OK';
+    okBtn.addEventListener('click', () => {
+      if (picked().length > 0) finish(picked());
+    });
+    buttons.append(cancelBtn, okBtn);
+    dialog.appendChild(buttons);
+
+    const refresh = (): void => {
+      const n = picked().length;
+      okBtn.disabled = n === 0;
+      count.textContent = `${n} of ${boxes.length} selected`;
+    };
+    list.addEventListener('change', refresh);
+    allBtn.addEventListener('click', () => {
+      for (const b of boxes) b.checked = true;
+      refresh();
+    });
+    noneBtn.addEventListener('click', () => {
+      for (const b of boxes) b.checked = false;
+      refresh();
+    });
+    refresh();
+
+    overlay.appendChild(dialog);
+    overlay.addEventListener('click', (e) => {
+      if (isBackdropClick(e, overlay)) finish(null);
+    });
+    removeKeys = installModalKeys(dialog, overlayToken, (e) => {
+      if (e.key === 'Escape') {
+        finish(null);
+        return true;
+      }
+      if (e.key === 'Enter') {
+        if (picked().length > 0) finish(picked());
+        return true;
+      }
+      return false;
+    });
     document.body.appendChild(overlay);
     armDialogFocus(dialog, 'dialog', opts.message);
   });
@@ -461,7 +632,7 @@ export function promptForRouteChoice<T extends string>(
 
     overlay.appendChild(dialog);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
+      if (isBackdropClick(e, overlay)) {
         cleanup();
         resolve(null);
       }
@@ -549,7 +720,7 @@ export function alertDialog(message: string, opts?: { title?: string }): Promise
 
     overlay.appendChild(dialog);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) done();
+      if (isBackdropClick(e, overlay)) done();
     });
     removeKeys = installModalKeys(dialog, overlayToken, (e) => {
       if (e.key === 'Escape' || e.key === 'Enter') {
@@ -619,7 +790,7 @@ export function confirmDialog(
 
     overlay.appendChild(dialog);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) finish(false);
+      if (isBackdropClick(e, overlay)) finish(false);
     });
     removeKeys = installModalKeys(dialog, overlayToken, (e) => {
       if (e.key === 'Escape') {

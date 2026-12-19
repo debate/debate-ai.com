@@ -51,7 +51,7 @@
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -306,7 +306,53 @@ function writeManifest() {
   write(MANIFEST, `${JSON.stringify({ inputs: inputsKey(), commit: config.commit, files }, null, 2)}\n`);
 }
 
+/** CardMirror's collab binding only typechecks and runs with this dependency patch.
+ *  CI installs with `--ignore-scripts`, so assemble — not patch-package — has to
+ *  apply it. The patch is written for loro-prosemirror 0.4.3 and does not apply
+ *  cleanly to 0.4.4. Bun installs the package behind a symlink, and `patch`
+ *  will not follow that, so the apply targets the real directory. */
+const LORO_PATCH = join(SUBMODULE, "patches", "loro-prosemirror+0.4.3.patch");
+const LORO_MARK = "cardmirrorRegisterUndoStepHook";
+
+function installedLoroDirs() {
+  const dirs = new Set();
+  for (const candidate of [
+    join(PKG, "node_modules", "loro-prosemirror"),
+    join(PKG, "..", "..", "..", "node_modules", "loro-prosemirror"),
+  ]) {
+    if (existsSync(candidate)) dirs.add(realpathSync(candidate));
+  }
+  return [...dirs];
+}
+
+function applyLoroProsemirrorPatch() {
+  if (!existsSync(LORO_PATCH)) return;
+  for (const dir of installedLoroDirs()) {
+    const dts = join(dir, "dist", "index.d.ts");
+    if (!existsSync(dts)) continue;
+    if (readFileSync(dts, "utf8").includes(LORO_MARK)) continue;
+    const version = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version;
+    if (version !== "0.4.3") {
+      fail(
+        `loro-prosemirror@${version} is installed at ${dir}; ` +
+          `${relative(PKG, LORO_PATCH)} applies to 0.4.3. Keep @debate-ai/editor on loro-prosemirror@0.4.3.`,
+      );
+    }
+    const r = spawnSync("patch", ["-p3", "--forward", "--batch", "-d", dir], {
+      input: readFileSync(LORO_PATCH),
+      encoding: "utf8",
+    });
+    if (r.status !== 0 || !readFileSync(dts, "utf8").includes(LORO_MARK)) {
+      fail(`failed to apply ${relative(PKG, LORO_PATCH)} to ${dir}:\n${r.stdout ?? ""}\n${r.stderr ?? ""}`);
+    }
+    log(`patched loro-prosemirror 0.4.3 at ${dir}`);
+  }
+}
+
 function assemble({ force = false, quiet = false } = {}) {
+  // Patch before the src/ early-return: a current tree still needs the
+  // installed binding patched, and typecheck does not assemble on its own.
+  applyLoroProsemirrorPatch();
   if (!submoduleCheckedOut()) {
     if (existsSync(MANIFEST) || flag("--if-available")) {
       log(`${relative(PKG, SUBMODULE)} is missing — keeping the existing src/.`);

@@ -242,14 +242,14 @@ describe('Ctrl+Up / Ctrl+Down with a non-empty selection', () => {
   it('Ctrl+Shift+Down with selection still extends as before (not collapsed)', () => {
     const doc = buildDoc();
     const b1 = findTextStart(doc, 'first body text');
-    const b2 = findTextStart(doc, 'second body text');
     const state = stateWith(doc, b1 + 2, b1 + 6);
     const next = press(state, 'ArrowDown', { ctrl: true, shift: true });
     expect(next).not.toBeNull();
     const sel = next!.selection;
     expect(sel.empty).toBe(false);
     expect(sel.anchor).toBe(b1 + 2);
-    expect(sel.head).toBe(b2);
+    // Stops at the paragraph end so the selection never swallows the break.
+    expect(sel.head).toBe(b1 + 'first body text'.length);
   });
 });
 

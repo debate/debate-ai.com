@@ -1,7 +1,7 @@
 /**
  * Floating "Thinking…" pill shown while an AI request is in flight.
  * Shared by every AI feature that doesn't have its own side-panel
- * placeholder — cite-creator, repair, the card cutter, generate-alt-
+ * placeholder — cite-creator, repair, generate-alt-
  * text, generate-table-from-image, etc.
  *
  * Positioning: the pill hugs the LEFT edge of the editor, vertically
@@ -120,7 +120,7 @@ export class ThinkingTooltip {
   private view: EditorView | null = null;
   private range: TooltipRange = { from: 0, to: 0 };
   /** When set, the pill names the current stage instead of cycling
-   *  generic activities (used by the card cutter). A gerund phrase like
+   *  generic activities. A gerund phrase like
    *  "pruning for redundancy". */
   private stageText: string | null = null;
   private readonly onScroll = (): void => this.reposition();
@@ -241,10 +241,7 @@ export class ThinkingTooltip {
       const vrect = viewport.getBoundingClientRect();
       const bandTop = Math.max(vrect.top, topChromeBottom(), 0) + EDGE;
       const bandBottom = Math.min(vrect.bottom, window.innerHeight) - EDGE;
-      const dz = document.querySelector('.pmd-dropzone-root');
-      const dropFloor = dz
-        ? Math.min(dz.getBoundingClientRect().top - SEL_GAP, bandBottom)
-        : bandBottom;
+      const dropFloor = pillFloor(document.querySelector('.pmd-dropzone-root'), bandBottom);
       const left = rect.left + EDGE;
 
       const items = pills.map((p) => {
@@ -271,7 +268,7 @@ export class ThinkingTooltip {
   }
 
   private currentText(): string {
-    // Stage narration (card cutter, cite reformat) overrides the
+    // Stage narration (cite reformat) overrides the
     // generic activity — composed by the shared persona-aware line so
     // a configured persona name shows here too, not a hardcoded Clod.
     if (this.stageText) {
@@ -284,4 +281,15 @@ export class ThinkingTooltip {
     });
     return personalizeActivity(pickRandomActivity(pool), getAiPersona());
   }
+}
+
+/** The lowest a pill may sit: just above the dropzone shelf, or the
+ *  bottom of the band when there is no shelf on screen. A hidden shelf
+ *  (`display: none`) reports an all-zero rectangle, which read as "the
+ *  shelf is at the very top" and pinned every pill to the top edge. */
+export function pillFloor(dropzone: Element | null, bandBottom: number): number {
+  if (!dropzone) return bandBottom;
+  const r = dropzone.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return bandBottom;
+  return Math.min(r.top - SEL_GAP, bandBottom);
 }

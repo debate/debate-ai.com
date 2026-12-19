@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import { buildMacroKeymap } from '../../src/editor/keyboard-macros.js';

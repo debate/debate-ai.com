@@ -29,7 +29,7 @@ debate-editor/
 `saved_quick_cards` row to `/reason-editor?quickCard=<id>` (the row's
 `client_id`, which is the card's own `id`). `QUICK_CARDS_PAGE_HREF`,
 `QUICK_CARD_LINK_PARAM`, `buildQuickCardOpenHref`, `readLinkedQuickCardId`
-and `searchWithoutQuickCardLink` live in `overlay/editor/quick-card-link.ts`
+and `searchWithoutQuickCardLink` live in `overlay/editor/quick-card-page-link.ts`
 (public subpath `@debate-ai/editor/quick-card-link`, no imports, so the app
 reads it without the engine); `sqlToolItemHref` in `apps/debate-ai.com`
 mirrors it and a test checks they agree.
@@ -148,11 +148,28 @@ The product embed stacks two surfaces when `showToolbar` is on:
    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
    `overlay/editor/ribbon-shadcn.css`.
 
+Format → Styles is a CardMirror 3×2 grid of text buttons. HTML order stays
+column-major (`Pocket`, `Tag`, `Hat`, `Block`, `Analytic`, `Undertag`) so
+the grid paints Pocket / Hat / Analytic over Tag / Block / Undertag.
+`applyFormattingPanel` writes those full names onto the buttons at boot
+(`FORMATTING_PANEL_SHORT_LABEL`); Marks keep their icon + `.ribbon-btn-label`
+markup. The engine has six structural styles, so the Styles group shows
+those six.
+
 ## Tests
 
 ```bash
 bun run test        # or: npx vitest run
 ```
+
+## Outline pane search
+
+The navigation pane (`src/editor/nav-panel.ts`) builds a magnifier and a
+search bar in `#nav-panel`. The query filters and highlights outline rows
+in place: `navSearchLevel` (Pocket / Hat / Block / Tag / All),
+`navSearchHideNonMatches`, and `navSearchContent`. Matching uses the same
+quote / dash / ellipsis folding as the find bar. Tests:
+`test/nav-panel-search.test.ts`.
 
 ## Cross-file heading search (Cardmirror #115)
 

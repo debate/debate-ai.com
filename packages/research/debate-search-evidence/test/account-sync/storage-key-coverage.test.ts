@@ -290,6 +290,9 @@ const DEVICE_LOCAL = new Set([
   "pmd-nav-max-level",
   "pmd-nav-width",
   "pmd-web-guest-name",
+  // Debate Editor notes-box heights (`notes-resize.ts`): a drag preference for this window, like `pmd-nav-width`.
+  "pmd-inbox-notes-height",
+  "pmd-qc-notes-height",
   // Debate Editor (upstream) zoom: the last zoom % picked on this screen, already scoped per account inside the key
   // (`remembered-zoom.ts`). A display choice for this monitor, like `pmd-nav-width`.
   "debate-editor-zoom*",
@@ -347,6 +350,9 @@ const NOT_LOCAL_STORAGE = new Set([
   "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",
+  // D1 schema-guard id for `pairing_debate_invites` (`GUARD_KEY` in
+  // apps/debate-web/lib/pairing-invites/ensure-tables.ts), not a browser store.
+  "pairing-debate-invites",
   // Settings → Saved to your account → More saved work kinds (`REBUTTAL_DRILLS_KEY`, `TOPIC_NOTES_KEY`): the export
   // and route key for rows in the `rebuttal_drills` / `topic_notes` D1 tables, not stores.
   "rebuttalDrills",
@@ -398,6 +404,23 @@ const NOT_LOCAL_STORAGE = new Set([
   "AMPLITUDE_API_KEY",
   "AMPLITUDE_SECRET",
   "AMPLITUDE_SECRET_KEY",
+  // Debate Editor recents (`recents-store.ts`) reads and writes through `read(key)` / `write(items, key)`.
+  // The scan treats every `read("…")` / `write(n, "…")` as that store, including these unrelated calls.
+  // WAV chunk ids written by `encodePcm16Wav` (`kokoro-audio-key.ts`), not browser stores.
+  "RIFF",
+  "WAVE",
+  "fmt ",
+  "data",
+  // REASON editor URL search params (`route-selection.ts`), not stores.
+  "doc",
+  "topic",
+  // Worker / CLI env-var names for the openCaselist session and the video-index sheet, never stored in the browser.
+  "OPENCASELIST_API_KEY",
+  "CASELIST_USERNAME",
+  "CASELIST_PASSWORD",
+  "GOOGLE_SERVICE_ACCOUNT_EMAIL",
+  "GOOGLE_PRIVATE_KEY",
+  "GOOGLE_VIDEO_INDEX_SPREADSHEET_ID",
 ]);
 
 /**
@@ -437,6 +460,8 @@ const EDITOR_ONLY = new Set([
   "pmd-nav-max-level",
   "pmd-nav-width",
   "pmd-web-guest-name",
+  "pmd-inbox-notes-height",
+  "pmd-qc-notes-height",
 ]);
 const EDITOR_SOURCE_DIRS = [join(PACKAGES_DIR, "research", "debate-editor", "src")];
 

@@ -4,7 +4,7 @@
  * (non-bypass) user edits inside a live lease.
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { schema } from '../../src/schema/index.js';

@@ -126,19 +126,7 @@ export interface OutlineEntry {
  *  string compare — exclusions and listings come from the same native
  *  pickers/scans, so their casing and shape agree. */
 export function isPathExcluded(path: string, exclusions: readonly string[]): boolean {
-  for (const raw of exclusions) {
-    const ex = raw.replace(/[\\/]+$/, ''); // tolerate a trailing separator
-    if (!ex) continue;
-    if (path === ex) return true;
-    if (
-      path.length > ex.length &&
-      path.startsWith(ex) &&
-      (path[ex.length] === '/' || path[ex.length] === '\\')
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return exclusions.some((ex) => isAtOrUnder(path, ex));
 }
 
 /** Drop excluded entries from a listing. The ONE choke point for the
@@ -152,6 +140,55 @@ export function filterExcludedFiles(
 ): FileEntry[] {
   if (exclusions.length === 0) return [...files];
   return files.filter((f) => !isPathExcluded(f.path, exclusions));
+}
+
+/** Folder priority sections for the file search (Settings → File search).
+ *  Entries are folders or single files; each covers everything beneath it.
+ *    highest   — matches here list above every other match
+ *    preferred — matches here win ties: above equally good matches
+ *                elsewhere, below better ones */
+export interface FolderPriority {
+  highest: readonly string[];
+  preferred: readonly string[];
+}
+
+/** 0 normal · 1 preferred · 2 highest. */
+export type PriorityLevel = 0 | 1 | 2;
+
+/** True when `path` is `dir` or lives beneath it (separator-aware, both
+ *  `/` and `\`; a trailing separator on `dir` is tolerated). */
+function isAtOrUnder(path: string, dir: string): boolean {
+  const d = dir.replace(/[\\/]+$/, '');
+  if (!d) return false;
+  if (path === d) return true;
+  return (
+    path.length > d.length &&
+    path.startsWith(d) &&
+    (path[d.length] === '/' || path[d.length] === '\\')
+  );
+}
+
+/** The priority section `path` falls in. The deepest (longest) matching
+ *  entry across both sections wins, so a preferred subfolder inside a
+ *  highest-priority folder is just preferred. */
+export function folderPriorityFor(path: string, priority: FolderPriority): PriorityLevel {
+  let level: PriorityLevel = 0;
+  let bestLen = -1;
+  const scan = (dirs: readonly string[], lvl: PriorityLevel): void => {
+    for (const d of dirs) {
+      // Depth is judged on the folder itself: a trailing separator is not
+      // one level deeper (`/A/` in one list must not outrank `/A` in the
+      // other — the same folder; highest, scanned first, keeps the tie).
+      const len = d.replace(/[\\/]+$/, '').length;
+      if (len > bestLen && isAtOrUnder(path, d)) {
+        level = lvl;
+        bestLen = len;
+      }
+    }
+  };
+  scan(priority.highest, 2);
+  scan(priority.preferred, 1);
+  return level;
 }
 
 /** Bare filename from a path/relPath (handles `/` and `\`). */
@@ -211,7 +248,14 @@ export function matchesAllTokens(p: string, s: string, tokens: readonly string[]
  *  Lower is better. Tiers key off the PRIMARY field (a heading's label, a
  *  file's name); a match that only lands in the SECONDARY field (a card's cite,
  *  a file's folder) is the weakest tier, so a primary hit always outranks it.
- *    0 exact · 1 prefix · 2 word-start · 3 substring · 4 secondary-only
+ *    0 exact · 1 prefix · 2 phrase at a word start · 3 phrase ·
+ *    4 word-start · 5 substring · 6 secondary-only
+ *  "Phrase" means the query's words appear together and in order, so
+ *  "nuclear war" in "Escalation to nuclear war" outranks "War with Russia
+ *  goes nuclear", which only holds both words. Single-word queries skip the
+ *  phrase tiers (a one-word "phrase" is just a substring), so they rank
+ *  exactly as before. The phrase is the tokens joined by one space, so a
+ *  label with a double space between the words falls back to the word tiers.
  *  `p` and `s` must already be lowercase — this runs per item per
  *  keystroke over the whole corpus, so callers precompute (files) or
  *  lower in their getter (in-file objects). Tokens contain no
@@ -227,12 +271,13 @@ function matchTier(
   if (!matchesAllTokens(p, s, tokens)) return null;
   if (p === q) return 0;
   if (p.startsWith(q)) return 1;
-  if (tokens.every((tok) => p.includes(tok))) return startsAtWordBoundary(p, t0) ? 2 : 3;
-  return 4;
+  if (tokens.length > 1 && p.includes(q)) return startsAtWordBoundary(p, q) ? 2 : 3;
+  if (tokens.every((tok) => p.includes(tok))) return startsAtWordBoundary(p, t0) ? 4 : 5;
+  return 6;
 }
 
 /** Order-independent multi-token AND-match, ranked by relevance tier
- *  (exact → prefix → word-start → substring → secondary-only), ties broken by
+ *  (exact → prefix → phrase → word-start → substring → secondary-only), ties broken by
  *  `tiebreak`. A stable no-op tiebreak (`() => 0`) preserves input order. An
  *  empty query returns everything, ordered only by the tiebreak.
  *  `primary`/`secondary` getters must return LOWERCASE text (see
@@ -265,7 +310,11 @@ export function searchFiles(
   files: readonly FileEntry[],
   query: string,
   tiebreak: FileTiebreak = 'recency',
+  priority?: FolderPriority,
 ): FileEntry[] {
+  if (priority && (priority.highest.length > 0 || priority.preferred.length > 0)) {
+    return searchFilesByPriority(files, query, tiebreak, priority);
+  }
   // Match the bare name first; the folder (from relPath) is the secondary
   // field, so "neg warming" finds Neg/Warming DA — ranked below a name hit.
   const cmp: (a: FileEntry, b: FileEntry) => number =
@@ -279,6 +328,39 @@ export function searchFiles(
     (f) => f.dirLower,
     cmp,
   );
+}
+
+/** `searchFiles` with folder priority: highest-priority matches first, then
+ *  the rest; within each, by match tier, preferred before normal inside a
+ *  tier, then the tiebreak. An empty query lists highest, preferred, normal.
+ *  Kept separate so the unprioritized path — the common case, run per
+ *  keystroke over the whole corpus — pays nothing for the feature. */
+function searchFilesByPriority(
+  files: readonly FileEntry[],
+  query: string,
+  tiebreak: FileTiebreak,
+  priority: FolderPriority,
+): FileEntry[] {
+  const cmp: (a: FileEntry, b: FileEntry) => number =
+    tiebreak === 'alphabetical'
+      ? (a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+      : (a, b) => b.mtimeMs - a.mtimeMs;
+  const tokens = tokenizeQuery(query);
+  const q = tokens.join(' ');
+  const t0 = tokens[0] ?? '';
+  const matched: Array<{ item: FileEntry; tier: number; level: PriorityLevel }> = [];
+  for (const f of files) {
+    const tier = tokens.length === 0 ? 0 : matchTier(f.nameLower, f.dirLower, tokens, q, t0);
+    if (tier === null) continue;
+    matched.push({ item: f, tier, level: folderPriorityFor(f.path, priority) });
+  }
+  const top = (l: PriorityLevel): number => (l === 2 ? 0 : 1);
+  return matched
+    .sort(
+      (a, b) =>
+        top(a.level) - top(b.level) || a.tier - b.tier || b.level - a.level || cmp(a.item, b.item),
+    )
+    .map((r) => r.item);
 }
 
 export function searchFileObjects(objects: readonly FileObject[], query: string): FileObject[] {

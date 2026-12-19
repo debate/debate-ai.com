@@ -10,7 +10,7 @@
  * itself is platform-generic (it resolves everything before comparing),
  * so this exercises the same boundary everywhere.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import * as path from 'node:path';
 import {
   resolveCmirRef,

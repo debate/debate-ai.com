@@ -5,7 +5,7 @@
  * must never read as "subscription required". Inert while the official
  * relay runs ungated (authFail is always 0 during the beta).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { sendOutcomeToast } from '../../src/editor/pairing/relay-client.js';
 
 describe('sendOutcomeToast', () => {

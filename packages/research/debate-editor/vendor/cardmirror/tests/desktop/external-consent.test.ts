@@ -2,7 +2,7 @@
 // The consent gate's decision + queue core (apps/desktop/src/external-consent.ts).
 // Wire-level behavior (headers, responses, IPC) is covered in
 // fast-paste-bridge.test.ts; this file pins the state machine.
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ConsentGate,
   parseAppId,

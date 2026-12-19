@@ -2,7 +2,7 @@
  * Learn anchor descriptors — build, re-resolve, disambiguate, break.
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { schema } from '../../src/schema/index.js';
 import {
   buildDescriptor,

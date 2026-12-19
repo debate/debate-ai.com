@@ -50,7 +50,7 @@ describe("root web shortcuts", () => {
     expect(scriptFilters(command)).toEqual([webPackageName]);
   });
 
-  it.each(["start", "deploy", "deploy:prebuilt", "preview", "deploy:staging"] as const)(
+  it.each(["start", "deploy", "deploy:prebuilt", "preview", "deploy:staging", "secrets:upload"] as const)(
     "%s forwards to the web app via bun --filter",
     (script) => {
       expect(webScripts[script], `apps/debate-web has no "${script}" script to mirror`).toBeDefined();
@@ -59,6 +59,12 @@ describe("root web shortcuts", () => {
       expect(command).toBe(`bun run --filter=${webPackageName} ${script}`);
     },
   );
+
+  it("uploads Worker secrets through the dual-worker bulk helper", () => {
+    // Staging is `d-ebate-app` and prod is `debate-ai-com`; a bare
+    // `wrangler secret bulk` would follow wrangler.jsonc and miss staging.
+    expect(webScripts["secrets:upload"]).toBe("node lib/cloudflare/upload-secrets.mjs");
+  });
 
   it("keeps deploy:prebuilt on the cf Build Output path (not wrangler)", () => {
     // Workers Builds Deploy command must stay `bun run deploy:prebuilt` (DEB-909).

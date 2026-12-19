@@ -101,14 +101,6 @@ export default defineConfig({
           find: /^@debate-ai\/qwksearch\/lib\/(.*)$/,
           replacement: fileURLToPath(new URL('../../packages/research/debate-qwksearch/src/lib/$1', import.meta.url)),
         },
-        // The separately-versioned card-cutter engine is never shipped; the web
-        // app resolves it to the same in-repo stub (apps/debate-ai.com/vite.config.ts).
-        {
-          find: '@cardcutter/browser',
-          replacement: fileURLToPath(
-            new URL('../../packages/research/debate-editor/src/editor/card-cutter-stub.ts', import.meta.url)
-          ),
-        },
       ],
     },
     build: {

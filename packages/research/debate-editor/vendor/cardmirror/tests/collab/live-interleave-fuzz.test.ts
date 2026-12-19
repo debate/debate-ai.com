@@ -27,7 +27,7 @@
  * insert in the same range is the suspect (seed 23 reproduces it about
  * one run in three).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';

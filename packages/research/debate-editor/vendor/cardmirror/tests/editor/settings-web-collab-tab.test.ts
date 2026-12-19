@@ -5,7 +5,8 @@
  * open — where it surfaces carrying only its non-electronOnly rows
  * (account linking + self-host relay), never the card-sharing set.
  */
-import { describe, it, expect, afterEach, vi } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
+import { vi } from 'vitest';
 
 type WinStub = { electronAPI?: unknown };
 

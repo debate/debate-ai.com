@@ -15,7 +15,7 @@
  */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 function makeStorage(): Storage {
   const m = new Map<string, string>();

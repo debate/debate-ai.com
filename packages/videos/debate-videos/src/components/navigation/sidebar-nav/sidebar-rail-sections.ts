@@ -98,6 +98,12 @@ export interface SidebarRailApp extends SidebarRailLink {
    * column; {@link title} remains the accessible name and tooltip heading.
    */
   shortTitle: string;
+  /**
+   * Draw {@link shortTitle} a step smaller than the other rail labels
+   * and give it a slightly wider box. Tournament is long enough that
+   * the default `text-sm` / `4.5rem` pair would clip the word.
+   */
+  compactLabel?: boolean;
   /** One-line blurb shown with the title in the hover preview tooltip. */
   description: string;
   /** Debate / Research / Learn stack this app belongs to. */
@@ -128,7 +134,10 @@ const RAIL_COLORED_ICONS: Readonly<Partial<Record<string, SidebarIcon>>> = {
 
 /** Short labels and hover blurbs keyed by destination href for the rail apps. */
 const RAIL_APP_META: Readonly<
-  Record<string, { shortTitle: string; description: string }>
+  Record<
+    string,
+    { shortTitle: string; description: string; compactLabel?: boolean }
+  >
 > = {
   "/videos/rounds": {
     shortTitle: "Watch",
@@ -143,8 +152,9 @@ const RAIL_APP_META: Readonly<
     description: "Drills, challenges, partners, and practice vs AI.",
   },
   "/tournament": {
-    shortTitle: "Tourneys",
+    shortTitle: "Tournament",
     description: "Live Tabroom and tournaments hosted here.",
+    compactLabel: true,
   },
   "/rank": {
     shortTitle: "Rank",
@@ -233,6 +243,7 @@ function toRailApp(link: SidebarRailLink, group: SidebarRailAppGroup): SidebarRa
     ...link,
     icon: colored ?? link.icon,
     shortTitle: meta?.shortTitle ?? link.title,
+    compactLabel: meta?.compactLabel,
     description: meta?.description ?? link.title,
     group,
   };

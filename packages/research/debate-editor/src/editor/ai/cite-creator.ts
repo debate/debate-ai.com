@@ -28,7 +28,15 @@ import { Selection, TextSelection } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { schema } from '../../schema/index.js';
 import { settings } from '../settings.js';
-import { aiFailureNotice, aiGateToast, callLlm, LlmError, activeApiKey } from './llm.js';
+import {
+  aiFailureNotice,
+  aiGateToast,
+  callLlm,
+  LlmError,
+  activeApiKey,
+  usesLocalModel,
+} from './llm.js';
+import { cleanLocalCiteInput, finishLocalCiteBlock, resolveLocalCitePrompt } from './local-cite.js';
 import { AiActivity } from './ai-activity.js';
 import { claimRegion } from './edit-coordinator.js';
 import { showToast } from '../toast.js';
@@ -119,6 +127,38 @@ function formatToday(now: Date = new Date()): string {
 export function resolveCitePrompt(template: string, now: Date = new Date()): string {
   const today = formatToday(now);
   return template.split(DATE_PLACEHOLDER).join(today);
+}
+
+/** One cite request, either way it can be answered. On the cloud
+ *  provider the model formats the cite under `systemPrompt`. The local
+ *  model (`adapter-3.lora.gguf`) was trained directly on the compact
+ *  `LOCAL_CITE_PROMPT` and emits the same `[[CITE]]`/`[[TOKENS]]`
+ *  delimited block, so custom user cite prompts stay cloud-only while
+ *  local requests share `parseCiteResponse` plus deterministic URL,
+ *  date, typo, and hallucination checks (see `local-cite.ts`). */
+export async function requestCite(
+  apiKey: string,
+  raw: string,
+  systemPrompt: string,
+): Promise<AiCiteResult> {
+  if (usesLocalModel('cite')) {
+    const reply = await callLlm({
+      apiKey,
+      route: 'cite',
+      system: resolveLocalCitePrompt(),
+      temperature: 0,
+      maxTokens: 600,
+      messages: [{ role: 'user', content: cleanLocalCiteInput(raw) }],
+    });
+    return finishLocalCiteBlock(raw, parseCiteResponse(reply.text));
+  }
+  const reply = await callLlm({
+    apiKey,
+    route: 'cite',
+    system: systemPrompt,
+    messages: [{ role: 'user', content: raw }],
+  });
+  return parseCiteResponse(reply.text);
 }
 
 /** Parse the model's delimited-block reply. The format dodges all
@@ -339,6 +379,12 @@ export function buildCiteTransaction(
   return tr;
 }
 
+/** True when the built cite transaction applied no `cite_mark` at all:
+ *  the reply listed no tokens, or every listed token failed to locate. */
+export function citeLeftUnstyled(result: AiCiteResult, tr: Transaction): boolean {
+  return result.tokens.length === 0 || tr.getMeta(CITE_TOKENS_MARKED_META) === 0;
+}
+
 /** Dispatch the cite transaction onto the live view. */
 export function applyCiteToSelection(
   view: EditorView,
@@ -350,13 +396,16 @@ export function applyCiteToSelection(
   const tr = buildCiteTransaction(view.state, from, to, result);
   if (!tr) return false;
   dispatch(tr);
-  // A cite whose tokens all failed to locate carries no cite_mark, so
-  // it stays an ordinary body paragraph (correctly — cite-ness IS the
-  // mark) and shrink will treat it as body text. That must never be
+  // A cite with no located tokens — the model listed none, or none
+  // could be found in the cite text — carries no cite_mark, so it stays
+  // an ordinary body paragraph (correctly — cite-ness IS the mark) and
+  // reads as body text to shrink and the cite style. That must never be
   // silent: tell the user so they can F8 the author/date themselves.
-  if (result.tokens.length > 0 && tr.getMeta(CITE_TOKENS_MARKED_META) === 0) {
+  if (citeLeftUnstyled(result, tr)) {
     showToast(
-      'Cite created, but the author/date couldn’t be located to style — select them and press F8.',
+      result.tokens.length === 0
+        ? 'Cite created, but the AI named no author/date to style — select them and press F8.'
+        : 'Cite created, but the author/date couldn’t be located to style — select them and press F8.',
       { durationMs: 4000 },
     );
   }
@@ -371,7 +420,7 @@ export function applyCiteToSelection(
  *  with the formatted + marked cite. No-op when AI features are
  *  off, the key isn't set, or the selection is empty. */
 export function runAiCreateCite(view: EditorView): void {
-  if (!aiGateToast()) return;
+  if (!aiGateToast('cite')) return;
   const apiKey = activeApiKey();
   const { state } = view;
   const sel = state.selection;
@@ -403,12 +452,7 @@ export function runAiCreateCite(view: EditorView): void {
 
   void (async () => {
     try {
-      const reply = await callLlm({
-        apiKey,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: raw }],
-      });
-      const parsed = parseCiteResponse(reply.text);
+      const parsed = await requestCite(apiKey, raw, systemPrompt);
       // Apply at the lease's CURRENT (remapped) bounds — edits elsewhere in
       // the doc during the request have shifted them. Null means the range
       // collapsed (its container was removed); surface that as a toast.

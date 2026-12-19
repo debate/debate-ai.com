@@ -81,7 +81,7 @@ function activateMultiSlot() {
 
 /** The singleton stylesheet's current rules text. */
 function sheetText(): string {
-  return document.getElementById("pmd-freq-overrides")?.textContent ?? "";
+  return document.querySelector('[id^="pmd-freq-overrides"]')?.textContent ?? "";
 }
 
 describe("highlight-frequency plugin lifecycle", () => {

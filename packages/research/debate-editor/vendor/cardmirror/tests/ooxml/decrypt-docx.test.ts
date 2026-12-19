@@ -5,7 +5,7 @@
  * Agile descriptor → 100k-spin key derivation → verifier check →
  * package decrypt → a valid .docx the importer can read.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

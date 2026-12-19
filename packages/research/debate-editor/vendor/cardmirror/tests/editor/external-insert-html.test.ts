@@ -13,7 +13,7 @@
  *  - Unusable html returns null so the caller falls back to the text
  *    path — the same rendering an older CardMirror produces.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { DOMSerializer } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';

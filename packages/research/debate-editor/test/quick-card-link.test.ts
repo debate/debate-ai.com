@@ -5,7 +5,7 @@ import {
   buildQuickCardOpenHref,
   readLinkedQuickCardId,
   searchWithoutQuickCardLink,
-} from '../src/editor/quick-card-link';
+} from '../src/editor/quick-card-page-link';
 import {
   MISSING_QUICK_CARD_MESSAGE,
   openLinkedQuickCard,

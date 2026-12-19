@@ -9,7 +9,7 @@
  * the right place (between tag and first `card_body`).
  */
 
-import { describe, expect, it, afterEach } from 'vite-plus/test';
+import { describe, expect, it, afterEach } from 'vitest';
 import { EditorState, TextSelection, Selection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { copyPreviousCite } from '../../src/editor/ribbon-commands.js';

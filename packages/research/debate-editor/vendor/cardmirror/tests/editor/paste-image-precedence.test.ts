@@ -8,7 +8,7 @@
  * the image branch is only for image-only clipboards (screenshots,
  * browser "Copy image" — whose text/html is at most a bare <img>).
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../../src/schema/index.js';
