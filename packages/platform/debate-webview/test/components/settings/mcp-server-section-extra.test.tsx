@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { bodyText, button, cleanup, click, clickAsync, change, flush, installDomShims, mount, submit } from "../../helpers/dom"
 import { McpServerSection } from "../../../src/components/settings/sections/McpServerSection"

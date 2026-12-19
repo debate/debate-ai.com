@@ -11,7 +11,7 @@
  * to every other device on the account).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { CATEGORY_TABS } from "@debate-ai/editor/settings-categories";
 import { SETTING_METADATA } from "@debate-ai/editor/settings";
 

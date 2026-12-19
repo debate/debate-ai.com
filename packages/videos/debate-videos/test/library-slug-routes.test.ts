@@ -9,7 +9,7 @@
  * page instead of falling back to the lectures listing.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PATH_SLUGS, SLUG_MAP, librarySlug } from "../src/panels/lectureRouteConfig";
 
 describe("librarySlug", () => {

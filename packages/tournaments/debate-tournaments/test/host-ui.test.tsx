@@ -3,7 +3,7 @@
  * they produce is pinned without a DOM.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import {

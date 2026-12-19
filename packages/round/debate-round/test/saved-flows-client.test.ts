@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { saveFlowToAccount } from "../src/round/saved-flows-client";
 import type { Flow } from "../src/types/flow";
 

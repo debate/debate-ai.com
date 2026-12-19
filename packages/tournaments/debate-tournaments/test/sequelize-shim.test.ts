@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { bindReplacements, createSequelizeShim, QueryTypes } from "../src/db/sequelize-shim";
 import { createSqliteD1 } from "./helpers/sqlite-d1";
 

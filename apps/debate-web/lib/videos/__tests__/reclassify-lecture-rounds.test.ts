@@ -3,7 +3,7 @@
  * promotes high-confidence tournament titles still filed as lectures.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "../../database/schema";
 import { freshSchemaClient } from "../../database/__tests__/schema-sql";

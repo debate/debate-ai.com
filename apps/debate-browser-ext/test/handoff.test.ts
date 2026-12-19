@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { TOKEN_HASH_KEY, readTokenFromUrl } from '@/src/auth/handoff';
 

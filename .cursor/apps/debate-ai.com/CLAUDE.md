@@ -34,6 +34,10 @@ there when a page moves.
 - **`bun run deploy` migrates production first** (`db:migrate:d1`, then build,
   then `vinext deploy --skip-build`). Know what's in `drizzle/` before running
   it.
+- **Keep the vinext KV data cache.** This app uses ISR / caching, so
+  `vite.config.ts` must keep `vinext({ cache: { data: kvDataAdapter() } })` and
+  `cloudflare.config.ts` / `wrangler.jsonc` must bind `VINEXT_KV_CACHE`.
+  `vinext-cloudflare deploy` fails closed without that adapter.
 - **One Drizzle config**, `drizzle.config.ts`: local SQLite by default, the
   remote D1 over HTTP when `DRIZZLE_TARGET=d1` (`db:push:d1` sets it).
 - **Three tsconfigs**: `tsconfig.json`, `tsconfig.typecheck.json` (what

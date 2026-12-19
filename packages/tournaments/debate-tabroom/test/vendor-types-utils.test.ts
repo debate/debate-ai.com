@@ -1,7 +1,7 @@
 /**
  * Unit coverage for vendored `@tabroom/types` Zod primitives Debate AI re-exports.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   id,
   TwoLetterCode,

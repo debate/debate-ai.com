@@ -4,7 +4,7 @@
  * team is recorded, and the style list keeps rounds in any listed division.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { VideoRow } from "../src/data/video-rows";
 import {
   competitorMatches,

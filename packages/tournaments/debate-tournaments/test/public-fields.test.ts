@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { publicRow, stripPrivateFields, withoutPrivateFields } from "../src/api/public-fields";
 
 describe("public fields", () => {

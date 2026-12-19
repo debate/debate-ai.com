@@ -44,7 +44,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TOOL_RECORD_COLLECTIONS } from "../../src/account-sync/toolRecordCollections";
 
 // packages/research/debate-search-evidence/test/account-sync → packages/
@@ -343,6 +343,7 @@ const NOT_LOCAL_STORAGE = new Set([
   "rebuttal-redo-tables",
   "referral-tables",
   "synergy-slayer-mdx-table",
+  "paper-concert-docs-table",
   "teammate-invites",
   "topic-signup-tables",
   "video-playlist-tables",

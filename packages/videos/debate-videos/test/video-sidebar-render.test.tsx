@@ -12,7 +12,7 @@
  * during render, before any effect or browser API was involved.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ComponentProps, type FunctionComponent } from "react";
 import { GraduationCap } from "lucide-react";

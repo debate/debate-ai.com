@@ -4,7 +4,7 @@
  * value, follows the store until the first edit, and reports whether the save
  * reached the account.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingEntry } from "../../src/types";
 import type { MyRankedTeams } from "../../src/leaderboard/my-ranked-teams/my-ranked-teams";
 import { teamSlug } from "../../src/leaderboard/profile/rankingProfileHelpers";

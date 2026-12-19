@@ -11,7 +11,7 @@
  * controls are back.
  */
 
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vite-plus/test';
 
 // The settings modal calls a long tail of host methods while
 // rendering; only the account-row ones matter here. Everything else

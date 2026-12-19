@@ -3,7 +3,7 @@
  * per video on this device, then a `video_watched` activity event.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   PAID_VIDEO_WATCH_XP_KEY,
   VIDEO_WATCHED_ACTIVITY_KIND,

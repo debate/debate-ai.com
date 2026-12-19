@@ -11,7 +11,7 @@
  * exercised separately to confirm.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Plugin, Transaction } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';

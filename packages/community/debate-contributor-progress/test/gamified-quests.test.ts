@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_STREAK_MILESTONES,
   MAX_STREAK_FREEZES_PER_WINDOW,

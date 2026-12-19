@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { extractSpeechSignposts } from "../src/utils/speech-signposts"
 
 const outline = (content: string) => extractSpeechSignposts(content).map((h) => [h.level, h.text])

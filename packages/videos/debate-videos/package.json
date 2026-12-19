@@ -69,9 +69,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "dependencies": {
     "@debate-ai/comments": "workspace:*",
@@ -119,13 +119,14 @@
     "@breezystack/lamejs": "1.2.7",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "next": "16.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
+    "vitest": "catalog:",
     "@types/d3-drag": "^3.0.7",
     "@types/d3-force": "^3.0.10",
     "@types/d3-selection": "^3.0.14",
-    "@types/d3-zoom": "^3.0.9"
+    "@types/d3-zoom": "^3.0.9",
+    "vite-plus": "catalog:"
   }
 }

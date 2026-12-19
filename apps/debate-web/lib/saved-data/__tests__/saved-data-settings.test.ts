@@ -2,7 +2,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EDITOR_PREFERENCE_KEYS } from "@debate-ai/webview/lib/editor-preferences";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";

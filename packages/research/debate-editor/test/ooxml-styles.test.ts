@@ -8,7 +8,7 @@
  * knew only the modern id would drop all 1,760 of them silently on import.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   CANONICAL_STYLES_XML,

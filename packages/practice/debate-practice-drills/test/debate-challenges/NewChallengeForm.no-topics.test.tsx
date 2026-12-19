@@ -5,7 +5,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { NewChallengeForm } from "../../src/debate-challenges/ui/NewChallengeForm";
 import { button } from "../helpers/dom";

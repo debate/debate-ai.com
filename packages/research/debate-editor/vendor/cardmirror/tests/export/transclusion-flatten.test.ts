@@ -3,7 +3,7 @@
  * transclusion identity (TRANSCLUSION_PLAN.md §10) — the zone is a transparent
  * container. The .cmir path preserves the node (tests/editor/transclusion.test.ts).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Fragment, Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { exportDoc } from '../../src/export/index.js';

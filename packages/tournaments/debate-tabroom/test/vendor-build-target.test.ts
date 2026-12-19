@@ -1,7 +1,7 @@
 /**
  * buildTarget parent-chain coverage with stubbed repos.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../src/indexcards/api/repos/categoryRepo.js", () => ({
   default: { getCategory: async (_db: unknown, id: number) => ({ id, tourn: 1 }) },

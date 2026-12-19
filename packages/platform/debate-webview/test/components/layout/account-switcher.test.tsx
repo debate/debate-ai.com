@@ -6,7 +6,7 @@
  * reloads, that the X signs out just that account, that signing out of the
  * active one reloads into the next, and the five-account limit.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { useEffect } from "react"
 
 const multiSession = vi.hoisted(() => ({

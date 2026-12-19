@@ -5,7 +5,7 @@
  * Schools-tab rank. Format legend badges ("PF Legend") are not shown.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { RankingEntry } from "@debate-ai/rankings";

@@ -2,7 +2,7 @@
  * @fileoverview The revealed decision panel: overall decision, Aff/Neg judges
  * beside it (also under the watch-header team cards), and "?" when unknown.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { WatchDecision } from "../src/components/videos/watch/WatchDecision";

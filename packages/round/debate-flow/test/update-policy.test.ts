@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { decideUpdateAction, isNewerVersion, parseManifest } from "../src/lib/update/policy";
 
 const entry = { signature: "sig", url: "https://example.com/app.tar.gz" };

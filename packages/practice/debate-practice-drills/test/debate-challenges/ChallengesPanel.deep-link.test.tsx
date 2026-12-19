@@ -9,7 +9,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CHALLENGES_BOARD_HREF, CHALLENGE_LINK_PARAM, buildChallengeOpenHref } from "../../src/debate-challenges/links";
 import { summarizeChallenges } from "../../src/debate-challenges/rewards";

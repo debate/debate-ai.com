@@ -1,5 +1,5 @@
 import { APICallError } from "ai"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const env: Record<string, string | undefined> = {}
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }))

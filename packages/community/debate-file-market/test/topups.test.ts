@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TOP_UPS, TOP_UP_PURPOSE, topUpById, topUpCheckoutUrl, topUpForEvent } from "../src/topups";
 
 const LINK = "https://buy.stripe.com/4gMeVf2Oyb6xd4efjAgA802";

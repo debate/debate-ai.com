@@ -2,7 +2,7 @@
  * @fileoverview The Judge Pool browser client: paths, bodies, the signed-out
  * null and the messages a reader sees on failure.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { actOnHireRequest, fetchJudgePool, saveJudgeListing, sendHireRequest } from "../../src/judge-pool/client";
 import { DEFAULT_JUDGE_LISTING } from "../../src/judge-pool/types";

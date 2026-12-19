@@ -4,7 +4,7 @@
  * the job, and how a failure comes back. The jobs themselves are tested in the
  * web app.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ADMIN, MODERATOR, access } from "./helpers/access";
 import { freshDb, request, type DB } from "./helpers/db";
 

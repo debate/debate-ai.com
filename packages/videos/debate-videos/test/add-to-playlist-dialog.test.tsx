@@ -8,7 +8,7 @@
  * leads the menu.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   AddToPlaylistButton,
   AUTOPLAY_NEXT_LABEL,

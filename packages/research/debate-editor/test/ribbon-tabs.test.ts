@@ -2,7 +2,7 @@
  * Word-style ribbon tab switching: panels stay in the DOM; only `hidden` flips.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import {
   RIBBON_TAB_IDS,

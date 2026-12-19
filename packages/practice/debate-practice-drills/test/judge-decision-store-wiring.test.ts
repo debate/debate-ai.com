@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildJudgeDecisionInputFromStores, listJudgeDecisionRoundOptions } from "../src/round/judge-decision-store-wiring";
 import { saveFlowSummary } from "../src/state/flowSummaries";
 import { saveJudgeParadigmSelection } from "../src/state/judgeParadigmSelections";

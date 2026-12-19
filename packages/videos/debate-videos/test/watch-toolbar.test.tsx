@@ -7,7 +7,7 @@
  * the watch page only. Playlist / queue / autoplay share one dropdown.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";

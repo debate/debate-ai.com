@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { teamLookupKey } from "../team-caselist-sync"
 import { planRankedCaselistScrape } from "../ranked-caselist-scrape"

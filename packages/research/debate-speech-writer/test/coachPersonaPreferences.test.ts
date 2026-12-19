@@ -3,7 +3,7 @@
  * @fileoverview Tests for `state/coachPersonaPreferences.ts`: the coaching
  * style each AI coach picker remembers (and the account sync carries).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   COACH_PERSONA_PREFERENCES_STORAGE_KEY,
   getCoachPersonaPreference,

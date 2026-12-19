@@ -6,7 +6,7 @@
  * earlier recording. Browser audio APIs are replaced with small fakes.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const grabMock = vi.hoisted(() => vi.fn());
 vi.mock("grab-url", () => ({ default: grabMock }));

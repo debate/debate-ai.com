@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { PastHighSchoolTeamView } from "../src/leaderboard/profile/PastHighSchoolTeamProfile";
 import { schoolNationals } from "../src/leaderboard/profile/nationalsHistory";
 import { mount, type Mounted } from "./helpers/mount";

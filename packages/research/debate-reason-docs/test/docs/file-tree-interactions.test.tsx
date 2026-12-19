@@ -5,7 +5,7 @@
  * the topic catalogue, the Sell action and untitled rows.
  */
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { FileTree } from "../../src/docs/file-manager/FileTree";
 import type { ReasonDocument } from "../../src/docs/types";

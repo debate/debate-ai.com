@@ -8,7 +8,7 @@
 import { createClient } from "@libsql/client";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ACCOUNT, CF_TOKEN, GH_TOKEN, fakeUpstream } from "./helpers";
 
 let db: ReturnType<typeof drizzle>;

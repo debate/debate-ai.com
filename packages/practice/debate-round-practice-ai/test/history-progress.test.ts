@@ -1,5 +1,5 @@
 /** @fileoverview Debate History's "Your progress" stats: win rate per level, recent form and argument length. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   debateHistoryProgress,
   formatWinRate,

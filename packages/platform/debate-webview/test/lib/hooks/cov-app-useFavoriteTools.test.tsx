@@ -5,7 +5,7 @@
  * same-tab change event that keeps independent hook instances in step.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { MAX_FAVORITE_TOOLS } from "@debate-ai/round"
 import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 

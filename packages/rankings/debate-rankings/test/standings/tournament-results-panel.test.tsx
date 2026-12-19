@@ -4,7 +4,7 @@
  * account's results and uploads this browser's, signed out it stays local and
  * says so, and logging, importing and removing a result reach the account.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act } from "react";
 import { TournamentResultsPanel, buildTournamentResultOpenHref } from "../../src/leaderboard/standings/TournamentResultsPanel";
 import { listTournamentResults, type TournamentResultRecord } from "../../src/state/tournamentResults";

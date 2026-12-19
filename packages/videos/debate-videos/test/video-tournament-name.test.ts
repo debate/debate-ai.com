@@ -8,7 +8,7 @@
  * that upstream strip.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { cleanTournamentName, tournamentHasRR } from "../src/components/videos/grid/video-tree";
 
 describe("cleanTournamentName", () => {

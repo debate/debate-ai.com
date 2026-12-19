@@ -5,7 +5,7 @@
  * inline rename editor.
  */
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { TopicStarterTree, type TopicStarterItem } from "../../src/docs/topic-starters/TopicStarterTree";
 import { allByText, bodyText, change, cleanup, click, installDomShims, keyDown, mount } from "../helpers/dom";

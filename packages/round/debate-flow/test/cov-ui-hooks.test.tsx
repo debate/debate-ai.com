@@ -4,7 +4,7 @@
  * menu bridge, bridge host, invite watch, theme sync, account settings sync,
  * and the settings sync client.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const desk = vi.hoisted(() => ({ on: true }));
 vi.mock("../src/lib/update/adapter", async (importOriginal) => ({

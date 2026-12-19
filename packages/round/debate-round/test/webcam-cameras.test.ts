@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { MEDIA_UNAVAILABLE, captureMedia, listCameras, videoConstraints } from "../src/webcam/useWebcamRoom"
 
 describe("videoConstraints", () => {

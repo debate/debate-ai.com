@@ -9,7 +9,7 @@
  * what it used to do.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { opensElsewhere } from "../src/components/navigation/sidebar-nav/TreeItem";
 
 /** A click event with only the fields `opensElsewhere` reads. */

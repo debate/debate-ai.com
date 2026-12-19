@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 /**
  * Root shortcuts must keep pointing at this app's real package name so
@@ -71,5 +71,37 @@ describe("root web shortcuts", () => {
     expect(command, `root package.json has no "build:all" script`).toBeDefined();
     expect(command).toMatch(/^turbo build /);
     expect(scriptFilters(command)).toEqual(["!@debate-ai/help-docs", "!@debate-ai/flow-ebb"]);
+  });
+
+  it("keeps turbo as the typecheck runner", () => {
+    expect(rootScripts.typecheck).toBe("turbo typecheck");
+  });
+
+  it.each(["test", "test:watch", "coverage"] as const)(
+    "%s runs through Vite+ against the repo Vitest config",
+    (script) => {
+      const command = rootScripts[script];
+      expect(command, `root package.json has no "${script}" script`).toBeDefined();
+      expect(command).toMatch(/^vp test\b/);
+      expect(command).toContain("--config apps/debate-web/vitest.config.ts");
+    },
+  );
+
+  it("keeps Bun as the package manager", () => {
+    const root = readPackageJson("package.json") as PackageJson & {
+      packageManager?: string;
+    };
+    expect(root.packageManager).toBe("bun@1.4.5");
+  });
+
+  it("pins native-wrapper Vite+ versions instead of workspace catalogs", () => {
+    // The wrapper is outside the Bun workspace, so `catalog:` cannot resolve
+    // when CI runs `bun install` from apps/debate-native-wrapper.
+    const wrapper = JSON.parse(
+      readFileSync(path.join(repoRoot, "apps/debate-native-wrapper/package.json"), "utf8"),
+    ) as { devDependencies?: Record<string, string> };
+    expect(wrapper.devDependencies?.["vite-plus"]).toBe("1.11.1");
+    expect(wrapper.devDependencies?.vitest).toBe("5.1.2");
+    expect(wrapper.devDependencies?.["@vitest/coverage-v8"]).toBe("5.1.2");
   });
 });

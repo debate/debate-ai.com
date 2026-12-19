@@ -4,7 +4,7 @@
  * key is out of credit rather than briefly rate-limited.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   AI_KEY_NEEDED_HEADER,
   OWN_AI_KEY_HEADER,

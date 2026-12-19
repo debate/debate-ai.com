@@ -3,7 +3,7 @@
  * arguments) and the provider call — openrouter/free through write-language,
  * the caller's own key first, and the next key tried when one fails.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const env: Record<string, string | undefined> = {};
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));

@@ -2,7 +2,7 @@
  * @fileoverview Error paths and edge cases of the backend handlers, the case
  * prep module and the bot prompt that the happy-path suites don't reach.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { createPracticeVsAiBackend } from "../src/backend/handlers"
 import { createInMemoryDebateStore } from "../src/backend/store"
 import { createStaticModelClient } from "../src/backend/model-client"

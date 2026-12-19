@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { paradigmExcerpt, parseClassicParadigmPage, readJudgeRecord, readParadigmDetails, summarizeJudgeRecord, type JudgeRecordRow } from "../src/paradigms";
 import { fetchTabroomJudge, sanitizeParadigmHtml, searchTabroomParadigms, tabroomCookie } from "../src/paradigms-server";
 

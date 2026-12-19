@@ -5,7 +5,7 @@
  * is open reaches the store without a reload, validated like `/api/settings`.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { flush, mount } from "./helpers/mount";
 

@@ -4,7 +4,7 @@
  * sitting near it (the "sweet spot" where clamped targets collide).
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { packColumn } from '../../src/editor/ai/thinking-tooltip.js';
 
 const BAND_TOP = 100;

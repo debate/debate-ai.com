@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { CaselistOpponentCoveragePanel } from "../../../src/components/admin/data/CaselistOpponentCoveragePanel";
 import { bodyText, button, cleanup, clickAsync, flush, installDomShims, jsonResponse, mount } from "../../helpers/dom";

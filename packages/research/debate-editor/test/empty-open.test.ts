@@ -10,7 +10,7 @@
  *    document matching the canonical blank doc — so every downstream
  *    open path works on them unmodified.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { opensAsBlank, blankDocumentBytes } from '../src/editor/empty-open.js';
 import { makeBlankDoc } from '../src/editor/blank-doc.js';
 import { parseNative } from '../src/native/index.js';

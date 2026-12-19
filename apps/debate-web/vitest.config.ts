@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 // Note: debate-editor's assembled `src/` and debate-tabroom's vendored Tabroom
 // `src/` are included via measuredPackageSources (coverage.include). CardMirror

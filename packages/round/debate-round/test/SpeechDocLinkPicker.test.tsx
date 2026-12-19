@@ -6,7 +6,7 @@
  * (not openable in jsdom) is replaced by a flat stand-in; link storage is real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement, type ReactNode } from "react"
 
 vi.mock("../src/ui/primitives/dropdown-menu", () => ({

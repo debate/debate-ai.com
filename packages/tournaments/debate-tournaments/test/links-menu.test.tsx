@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { TournamentSidebar } from "../src/sidebar";
 import type { TournamentInvite } from "../src/ui/client";
 import { TournamentLinksMenu } from "../src/ui/TournamentLinksMenu";

@@ -4,7 +4,7 @@
  * snapshot of another section of the same doc, refreshable, that resolves from
  * the LIVE doc (no file read) — for create, refresh, and divergence.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { type Node as PMNode } from 'prosemirror-model';

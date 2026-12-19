@@ -1,7 +1,7 @@
 /**
  * entryWins aggregation — including by-ballots mode — with a stubbed query chain.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const rows = [
   {

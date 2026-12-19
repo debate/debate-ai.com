@@ -4,7 +4,7 @@
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/lib/judge-paradigms/tabroom", () => ({
   siteTabroomCredentials: vi.fn(async () => ({ token: "test-token" })),

@@ -2,7 +2,7 @@
  * @fileoverview Win-total ranking fallback when Extinction.GG has no season.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import { rankCollegeResultsByWins } from "../../src/sync/college-results-ranking"
 import type { TournamentRead } from "../../src/sync/head-to-head-history"

@@ -13,7 +13,7 @@
  * loaded list at all.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test"
 import { createElement } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"

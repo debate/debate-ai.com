@@ -4,7 +4,7 @@
  * college season's table, or none) and each team's rank in them.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings"
 import type { VideoType } from "../src/types/videos"
 

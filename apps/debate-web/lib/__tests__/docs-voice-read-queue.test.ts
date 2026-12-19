@@ -4,7 +4,7 @@
  * and Cloudflare race per paragraph, every paragraph is read, and text no
  * engine could voice comes back for the browser's speech.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { VoiceQueue, type VoiceClip } from "../../../../packages/platform/debate-help-docs/components/guides/voice-read-queue"
 
 const blob = (label: string) => new Blob([label], { type: "audio/wav" })

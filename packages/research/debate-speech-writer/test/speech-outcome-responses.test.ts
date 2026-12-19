@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_ROUND_CONTEXT_CHARS,
   OUTCOME_CANDIDATE_COUNT,

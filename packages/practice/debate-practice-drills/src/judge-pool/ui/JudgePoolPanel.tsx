@@ -6,14 +6,16 @@
  *
  * One read (`GET /api/judge-pool`) fills three blocks:
  *
- * 1. **Volunteer as a judge** — the viewer's listing: up to three upcoming
- *    weekends from the circuit calendar, their states, whether they travel,
- *    formats and judge philosophy. Collapsed to a summary once saved.
+ * 1. **Volunteer as a judge** — the viewer's listing form: up to three
+ *    upcoming weekends from the circuit calendar, their states, whether they
+ *    travel, formats and judge philosophy. Collapsed to a summary once saved.
+ *    Signed-out visitors still see the form; saving asks them to sign in.
  * 2. **Hire requests** — requests sent to the viewer as a judge (accept or
  *    decline) and the ones they sent as an organizer (cancel).
  * 3. **Hire a judge** — the pool, filtered by weekend, tournament state and
  *    format. A judge fits a state if they're in it or will travel. "Hire"
- *    opens a short request: tournament, weekend, pay offer, message.
+ *    opens a short request: tournament, weekend, pay offer, message. The pool
+ *    itself stays account-only.
  *
  * Payment isn't taken on the site yet; the panel says so where it matters.
  * Mounted below Practice Partners in the former Prep Workspace's Practice Partners
@@ -54,6 +56,20 @@ export const JUDGE_POOL_ANCHOR = "judge-pool";
 type LoadState = "loading" | "ready" | "signed-out" | "error";
 
 const PAYMENTS_NOTE = "Payment isn't handled on the site yet — agree on pay with the judge once they accept.";
+
+/** Copy used when a signed-out visitor tries to save a listing. Matches the API. */
+const SIGN_IN_TO_VOLUNTEER = "Sign in to volunteer as a judge.";
+
+function SignInPrompt({ children }: { children: string }) {
+  return (
+    <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+      <a href="/login" className="font-medium text-primary hover:underline">
+        Sign in
+      </a>{" "}
+      {children}
+    </p>
+  );
+}
 
 const stateName = (id: string) => US_STATES.find((state) => state.id === id)?.label ?? id;
 
@@ -401,7 +417,7 @@ export function JudgePoolPanel({ className }: { className?: string }) {
   }, [load]);
 
   useEffect(() => {
-    if (loadState !== "ready" || window.location.hash !== `#${JUDGE_POOL_ANCHOR}`) return;
+    if ((loadState !== "ready" && loadState !== "signed-out") || window.location.hash !== `#${JUDGE_POOL_ANCHOR}`) return;
     document.getElementById(JUDGE_POOL_ANCHOR)?.scrollIntoView({ block: "start" });
   }, [loadState]);
 
@@ -422,18 +438,28 @@ export function JudgePoolPanel({ className }: { className?: string }) {
 
   if (loadState === "signed-out") {
     return (
-      <div id={JUDGE_POOL_ANCHOR} className={className}>
+      <div id={JUDGE_POOL_ANCHOR} className={cn("flex scroll-mt-4 flex-col gap-4", className)}>
         <Block
-          title="Judge pool"
+          title="Volunteer as a judge"
           icon={<Scale className="h-4 w-4" />}
-          description="Volunteer to judge tournaments on circuit weekends, or hire a judge for yours."
+          description="Get hired to judge tournaments: pick up to three upcoming circuit weekends, where you are, whether you'll travel, and your judge philosophy."
         >
-          <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-            <a href="/login" className="font-medium text-primary hover:underline">
-              Sign in
-            </a>{" "}
-            to list yourself as a judge or hire one.
-          </p>
+          <SignInPrompt>to list yourself as a judge.</SignInPrompt>
+          <JudgeListingForm
+            initial={null}
+            onSave={async () => {
+              throw new Error(SIGN_IN_TO_VOLUNTEER);
+            }}
+          />
+        </Block>
+
+        <Block
+          title="Hire a judge"
+          icon={<Briefcase className="h-4 w-4" />}
+          description="Judges who want to be hired for a tournament. Filter by your weekend, state and format, read their philosophy, and send a request."
+        >
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">{PAYMENTS_NOTE}</p>
+          <SignInPrompt>to hire a judge.</SignInPrompt>
         </Block>
       </div>
     );

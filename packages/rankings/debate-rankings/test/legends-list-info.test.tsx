@@ -4,7 +4,7 @@
  */
 
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { LegendsListInfo } from "../src/leaderboard/LegendsListInfo"
 import { flush, mount, type Mounted } from "./helpers/mount"

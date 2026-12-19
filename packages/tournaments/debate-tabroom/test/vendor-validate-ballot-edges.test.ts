@@ -2,7 +2,7 @@
  * Edge cases for the pure ballot validator: winner handling, point range /
  * step / tie rules, low-point-win policy, and minimum-word feedback rules.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   countWords,
   entryPoints,

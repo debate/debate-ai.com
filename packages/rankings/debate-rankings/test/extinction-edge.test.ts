@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const csv = vi.hoisted(() => ({ load: vi.fn() }))
 vi.mock("../src/rating-offset", async (importOriginal) => {

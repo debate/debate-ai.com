@@ -1,6 +1,6 @@
 /** Unit tests for `round/speech-rubric` — scoring math and scorecard text. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   RUBRIC_CATEGORIES,

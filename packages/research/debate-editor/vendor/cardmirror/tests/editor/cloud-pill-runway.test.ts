@@ -1,7 +1,7 @@
 /** The cloud pill's bottom runway (style.css): both layouts pad the editor
  *  the pill sits over while the pill is showing, like the left tray. jsdom
  *  does no layout, so this pins the stylesheet. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

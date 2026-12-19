@@ -4,7 +4,7 @@
  * Preview button opens the cards full-size, read-only, with the nav pane,
  * and offers Copy to clipboard / Close — without inserting anything.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import type { Node as PMNode } from 'prosemirror-model';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

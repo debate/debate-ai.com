@@ -3,7 +3,7 @@
  * 2026-09-09) so the rows line up, and the heading ones match the search
  * toolbar's file-object badges.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { typeBadge } from '../../src/editor/dropzone-ui.js';
 import { SESSION_BADGE_LABEL } from '../../src/editor/pairing/receive-pill-ui.js';
 import { FILE_OBJECT_KIND_BADGES } from '../../src/editor/file-search.js';

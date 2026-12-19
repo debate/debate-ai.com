@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   VIDEO_WATCH_PROGRESS_EVENT,
   emitVideoWatchProgress,

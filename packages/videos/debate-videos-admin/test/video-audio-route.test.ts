@@ -5,7 +5,7 @@
  * in for; the route's own job is access, validation, the download headers and
  * mapping the extractor's errors to statuses.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ADMIN, access } from "./helpers/access";
 import { params, request } from "./helpers/db";
 

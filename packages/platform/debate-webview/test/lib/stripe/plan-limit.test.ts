@@ -4,7 +4,7 @@
  * response, and wrapping twice doesn't double-report.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { PLAN_LIMIT_HEADER } from "../../../src/lib/stripe/limits";
 import { planLimitFromResponse, subscribeToPlanLimits, watchPlanLimits } from "../../../src/lib/stripe/plan-limit";
 

@@ -9,7 +9,7 @@
  * encodes, and it is what these pin.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
     BAD_REQUEST,
     bridgeError,

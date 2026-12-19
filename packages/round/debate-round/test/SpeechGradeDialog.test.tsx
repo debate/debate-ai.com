@@ -3,7 +3,7 @@
  * this asserts on `react-dom/server` markup (the dialog itself portals).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { RubricRadar } from "../src/dialogs/SpeechGradeDialog";

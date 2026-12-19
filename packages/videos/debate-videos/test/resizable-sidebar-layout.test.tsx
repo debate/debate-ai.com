@@ -6,7 +6,7 @@
  * with a fake that exposes its imperative panel API and `onResize` callback.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useRef } from "react";
 
 import { click, flush, mount, type Mounted } from "./helpers/mount";

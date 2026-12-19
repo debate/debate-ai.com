@@ -3,7 +3,7 @@
  * channel list and unavailable-video cleanup, run against a real in-memory
  * database.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   staffRoles,
   user,

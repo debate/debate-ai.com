@@ -1,7 +1,7 @@
 /**
  * @fileoverview Unit tests for the Debate program momentum (−9..+9) helpers.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   PROGRAM_MOMENTUM_MIN_YEARS,
   emaSeries,

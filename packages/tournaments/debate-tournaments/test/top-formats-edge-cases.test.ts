@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { pickResultSets, topFormatEvents, topFormatLabel, topFormatOf, TOP_FORMATS } from "../src/ui/top-formats";
 
 const set = (id: number, tag: string | null, label: string | null, createdAt: string | null = null) => ({ id, tag, label, createdAt });

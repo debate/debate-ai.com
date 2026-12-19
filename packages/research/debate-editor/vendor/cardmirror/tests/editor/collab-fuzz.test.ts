@@ -6,7 +6,7 @@
  * The CRDT bindings slot into this harness later; the invariants stay.
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { addRowAfter, addColumnAfter, deleteRow } from 'prosemirror-tables';
 import { schema, newHeadingId } from '../../src/schema/index.js';

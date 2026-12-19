@@ -10,7 +10,7 @@
  * tool catalog and depends on `debate-search-evidence`.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import {
   APP_DOCK_LINKS,

@@ -4,7 +4,7 @@
  * (joining needs no session state), hidden only where collab itself is
  * (web edition / join prompt not wired).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 
 import { ReceivePillController } from '../../src/editor/pairing/receive-pill-ui.js';
 import { settings } from '../../src/editor/settings.js';

@@ -1,7 +1,7 @@
 /**
  * @fileoverview Round title fill: parse → school format → site → Tabroom → college.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 import { TABROOM_RESULTS_API } from "@debate-ai/videos-admin/src/lib/tabroom-results";
 import shirley from "../../../../../videos/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";

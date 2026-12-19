@@ -13,7 +13,7 @@
  * that contract changes.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { writeLocalToolRecords } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
 import type { FlowSummaryRecord } from "../src/state/flowSummaries";

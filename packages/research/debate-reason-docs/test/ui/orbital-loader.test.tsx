@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { OrbitalLoader } from "../../src/ui/loaders/OrbitalLoader"
 import { installDomShims, mount } from "../helpers/dom"
 import { LOADING_ANIMATIONS } from "../../src/ui/loaders/loading-animations"

@@ -6,7 +6,7 @@
  * silent one-shot version taught a user Create Reference "needs
  * five clicks".
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { writeClipboardWithRetry } from '../src/editor/clipboard-write.js';
 
 const failing = (failures: number) => {

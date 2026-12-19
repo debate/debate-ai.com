@@ -7,7 +7,7 @@
  * rejecting, and the daily cron string must stay in step with wrangler.jsonc.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
 
 const resyncYouTubeRounds = vi.fn();
 const resyncVideoViewCounts = vi.fn();

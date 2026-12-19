@@ -9,7 +9,7 @@
  * file outright. Both are pinned here.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, type Node as PMNode } from "prosemirror-model";
 
 import { docToHtml, htmlToDoc, isBlankDoc, parseHtml } from "../src/react/html-bridge";

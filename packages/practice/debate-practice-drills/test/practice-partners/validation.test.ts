@@ -3,7 +3,7 @@
  * against the shared lists, and the proposed-time window.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   parseChallengeId,

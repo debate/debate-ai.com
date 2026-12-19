@@ -3,7 +3,7 @@
  * lockdown rules as the video-document / docs-answer Markdown renderers.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderCardAiAnalysisHtml } from "../src/lib/card-ai-analysis-markdown";
 
 describe("renderCardAiAnalysisHtml", () => {

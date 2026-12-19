@@ -3,7 +3,7 @@
  * selection asks for, which cards answer, in what order, with numbering
  * cleared.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { TextSelection, EditorState } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';

@@ -2,7 +2,7 @@
  * @fileoverview Ctrl/Cmd-K's video rows: how a library tuple reads in the
  * palette, and the one small `/api/videos` page each query asks for.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import type { VideoType } from "@debate-ai/videos"
 
 import { PALETTE_VIDEO_LIMIT, fetchPaletteVideos, toPaletteVideo } from "../../../src/lib/videos/video-palette-search"

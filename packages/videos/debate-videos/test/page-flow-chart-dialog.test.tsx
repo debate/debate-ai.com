@@ -6,7 +6,7 @@
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("../src/components/videos/watch/flow-chart/DebateFlowChartGraph", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/components/videos/watch/flow-chart/DebateFlowChartGraph")>()),

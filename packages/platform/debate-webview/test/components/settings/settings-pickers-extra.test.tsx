@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test"
 import { SOUND_EFFECT_LEVEL_KEY } from "@debate-ai/timer"
 import {
   COACH_PERSONA_PREFERENCES_STORAGE_KEY,

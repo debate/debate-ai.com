@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   COACH_MATERIALS_PANEL_LIVE_UPDATE_STORAGE_KEYS,
   JUDGE_PROFILES_LIVE_UPDATE_STORAGE_KEYS,

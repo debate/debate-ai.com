@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { findNdtSchoolHistory } from "../src/leaderboard/profile/rankingProfileHelpers";
 import { findTeamRanking, schoolLevel, schoolMatchScore } from "../src/team-lookup";
 import type { RankingEntry } from "../src/upstream";

@@ -8,7 +8,7 @@
  * this sidebar and nothing else.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { isCardsWorkspacePath, showsReasonDocsPanels } from "../../../src/lib/reason-docs/sidebar-routes"
 
 describe("showsReasonDocsPanels", () => {

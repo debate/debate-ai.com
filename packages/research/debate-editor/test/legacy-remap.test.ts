@@ -3,7 +3,7 @@
  * protected names, and paragraph/run remaps.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Docx } from '../src/ooxml/docx.js';
 import { OoxmlDoc, W } from '../src/ooxml/style-clean/ooxml-doc.js';
 import { remapLegacyStyles } from '../src/ooxml/style-clean/legacy-remap.js';

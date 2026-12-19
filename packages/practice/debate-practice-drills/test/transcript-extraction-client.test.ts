@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestTranscriptExtraction } from "../src/round/transcript-extraction-client";
 import type { TranscriptExtractionAiInput } from "../src/round/transcript-extraction-ai";
 

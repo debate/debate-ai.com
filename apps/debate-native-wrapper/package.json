@@ -9,8 +9,8 @@
   "scripts": {
     "tauri": "tauri",
     "configure": "node scripts/configure.mjs",
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
+    "test": "vp test run",
+    "coverage": "vp test run --coverage",
     "icons": "node scripts/generate-icons.mjs",
     "build:offline": "bun scripts/build-offline.mjs",
     "predev": "node scripts/configure.mjs",
@@ -39,11 +39,12 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vitest": "^5.1.2"
+    "vitest": "5.1.2",
+    "vite-plus": "1.11.1"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

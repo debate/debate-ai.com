@@ -4,7 +4,7 @@
  * Debate route or outside link (not Spaceship product names).
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   HOMEPAGE_APPS_LINKS,
   HOMEPAGE_BAR,

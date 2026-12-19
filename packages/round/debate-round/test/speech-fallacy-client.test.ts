@@ -1,7 +1,7 @@
 /**
  * @fileoverview Compatibility suite for the Response AI client re-export.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { requestSpeechFallacyAnalysis } from "../src/round/speech-fallacy-client"
 import { DEFAULT_SPEECH_FALLACY_PROMPT } from "../src/round/speech-fallacy-ai"
 

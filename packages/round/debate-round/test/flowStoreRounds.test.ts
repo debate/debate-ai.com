@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { useFlowStore } from "../src/state/store";
 import type { Round } from "../src/types/flow";
 

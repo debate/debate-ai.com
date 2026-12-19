@@ -6,7 +6,7 @@
  * this device shows a note instead.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildSpeechSendOpenHref } from "../../../src/lib/speech-send-log-client";
 import { cleanup, flush, mount } from "../../helpers/dom";
 

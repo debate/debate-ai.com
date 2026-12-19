@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { buildToolRequest, handleMcpRequest, listTools, MAX_TOOL_RESULT_CHARS, type McpTool } from "../server";
 
 const ORIGIN = "https://debate-ai.com";

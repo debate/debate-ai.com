@@ -28,9 +28,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
@@ -54,9 +54,10 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   },
   "updatePins": {
     "radix-ui": "Avoid caret float onto radix publishes with missing transitive tarballs (incidents/2026-12-17-radix-menu-tarball.md).",

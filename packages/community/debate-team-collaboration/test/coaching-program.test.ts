@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { Box } from "@debate-ai/round/src/types/flow";
 import type { QuestContribution, QuestTemplate } from "../src/lib/daily-quests";
 import type { ContributorAvailability } from "@debate-ai/research-evidence/src/lib/research-task-routing";

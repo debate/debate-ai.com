@@ -3,7 +3,7 @@
  * @fileoverview One challenge card: how it names the people in it, status,
  * judge and time lines, the room code with its copy button, and its buttons.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ChallengeCard, formatProposedTime } from "../../src/practice-partners/ui/ChallengeCard";
 import { ANONYMOUS_PRACTICE_PERSON } from "../../src/practice-partners/types";

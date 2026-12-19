@@ -3,7 +3,7 @@
  * @fileoverview Settings → Debate Account subscription block: plan cards with
  * AI request limits, today's usage meter, and the upgrade CTA.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { bodyText, cleanup, mount } from "../../helpers/dom"
 

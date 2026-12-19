@@ -5,7 +5,7 @@
  * reader's marks, with the captions under each mark as its transcript.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { resolveRoundSpeeches, standardRoundSpeeches } from "../src/lib/round-formats";
 import { captionText, withCaptionTranscripts, withSpeechStarts } from "../src/lib/round-speeches";
 import type { VideoDocument } from "../src/lib/video-documents";

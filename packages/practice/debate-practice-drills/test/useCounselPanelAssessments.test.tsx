@@ -6,7 +6,7 @@
  * cross-tab `storage` refresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CounselPanelAiResult } from "../src/flow/response-outcome-ai";
 import {
   MAX_COUNSEL_PANEL_ASSESSMENTS_PER_ROUND,

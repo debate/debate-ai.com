@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { getRoundRecordingShareEmails } from "../src/round/round-recording-share"
 import type { Round } from "../src/types/flow"
 

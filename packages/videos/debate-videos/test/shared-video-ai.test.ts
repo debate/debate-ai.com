@@ -3,7 +3,7 @@
  * like to be saved for every viewer, and how stored rows read back.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   collectSharedVideoAi,
   isOpenVideoAiKind,

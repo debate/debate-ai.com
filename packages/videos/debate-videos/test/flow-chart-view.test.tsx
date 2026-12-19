@@ -6,7 +6,7 @@
  * is stubbed (it has its own suite) and exposes the props it was given.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { act } from "react"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import { flowChartSpeechColumns } from "../src/lib/debate-flow-chart"

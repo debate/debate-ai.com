@@ -2,7 +2,7 @@
  * @fileoverview Topic Sign-ups request validation beyond the basics: topic
  * targets, each action's fields, caps and the error messages.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { cleanUrl, parseTopicAction, parseTopicTarget } from "../../src/topic-signups/validation";
 

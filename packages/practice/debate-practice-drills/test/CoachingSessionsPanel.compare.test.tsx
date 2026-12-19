@@ -6,7 +6,7 @@
  */
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CoachingSessionsPanel } from "../src/panels/CoachingSessionsPanel";
 import { deleteCoachingSession, listCoachingSessions } from "../src/state/coachingSessions";
 import { captureDownloads } from "./helpers/dom";

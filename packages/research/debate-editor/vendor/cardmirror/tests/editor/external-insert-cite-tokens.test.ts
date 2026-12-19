@@ -6,7 +6,7 @@
  * miss mark nothing; later paragraphs (bundled article text) are never
  * marked; other roles ignore the field.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import { buildExternalInsertTransaction } from '../../src/editor/external-insert.js';

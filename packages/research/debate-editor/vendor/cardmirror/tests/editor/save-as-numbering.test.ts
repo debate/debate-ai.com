@@ -4,7 +4,7 @@
  * per-preset setting, Custom save offers freeze / remove as an exclusive
  * pair, and neither ticked keeps the live numbering.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { openSaveAs } from '../../src/editor/save-as-ui.js';
 import { settings } from '../../src/editor/settings.js';
 

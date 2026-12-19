@@ -3,7 +3,7 @@
  * @fileoverview An official camp's info card and its Follow button: the
  * follower lookup, the signed-out guard, and toggling through /api/follows.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

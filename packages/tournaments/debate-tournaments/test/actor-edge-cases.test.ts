@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { actorForHostUser, anonymousActor, findPersonByEmail, findPersonPermissions, permissionActor, type TabroomPerson } from "../src/api/actor";
 import { runWithTabroomDb } from "../src/db/runtime";
 import { applyTabroomSchema, createSqliteD1 } from "./helpers/sqlite-d1";

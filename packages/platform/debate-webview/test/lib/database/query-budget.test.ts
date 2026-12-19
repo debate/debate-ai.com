@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_STATEMENTS_PER_BATCH,
   D1_MAX_QUERIES_PER_INVOCATION,

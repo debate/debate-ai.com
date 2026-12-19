@@ -7,7 +7,7 @@
  */
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ALL_BOTS, DEFAULT_PHASE_TIMINGS, MAX_PHASE_SECONDS } from "../src/ui/bots";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";
 

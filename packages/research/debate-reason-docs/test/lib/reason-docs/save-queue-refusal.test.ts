@@ -7,7 +7,7 @@
  * title edit that rode along with a refused move is still saved.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   DocumentSaveQueue,

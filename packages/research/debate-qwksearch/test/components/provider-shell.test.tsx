@@ -4,7 +4,7 @@
  * opener that routes to `/settings` tabs, `GrabBaseScope`'s scoped grab-url
  * base and the provider stack that waits for the QwkSearch session.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

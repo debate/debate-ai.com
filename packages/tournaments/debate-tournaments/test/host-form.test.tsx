@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { TOURNAMENT_FORMATS } from "../src/host/formats";
 import { HostTournamentPage } from "../src/ui/pages/HostTournamentPage";
 import { byText, click, clientWith, contextValue, render, submit, text, type, unmountAll } from "./helpers/dom";

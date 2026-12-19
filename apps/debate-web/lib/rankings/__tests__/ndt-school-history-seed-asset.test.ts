@@ -2,7 +2,7 @@
  * Production builds load the NDT seed JSON from ASSETS
  * (`/_data/ndt-school-history.json`) so the file is not a Worker module.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let assets: { fetch: (request: Request) => Promise<Response> } | undefined;
 vi.mock("@/lib/database/context", () => ({

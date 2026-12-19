@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vite-plus/test";
 import {
   FEEDBACK_RECORDING_MAX_SECONDS,
   canRecordFeedbackScreen,

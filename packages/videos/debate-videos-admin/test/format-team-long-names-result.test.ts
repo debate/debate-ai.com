@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatTeamLongNamesProgress } from "../src/lib/format-team-long-names-result";
 
 const base = { done: 0, total: 0, updated: 0, unresolved: 0, missingTables: [] as string[], finished: true };

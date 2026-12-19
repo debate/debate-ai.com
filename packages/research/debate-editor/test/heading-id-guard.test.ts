@@ -5,7 +5,7 @@
  * synthesizing a required card/analytic head with a null id — on the
  * offending LOCAL transaction, with a provenance-aware keeper.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { Slice } from 'prosemirror-model';
 import type { Node as PMNode } from 'prosemirror-model';

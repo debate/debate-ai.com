@@ -7,7 +7,7 @@
  * who-broadcasts rule are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const radio = vi.hoisted(() => ({
   fetchLiveRound: vi.fn(),

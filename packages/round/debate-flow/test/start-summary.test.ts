@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildSummary, recentDetail, recentLabel, type RoundSummary } from "../src/lib/start/summary";
 import type { Scouting } from "../src/lib/model/types";
 

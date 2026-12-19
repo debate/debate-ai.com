@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import { DEMO_TOURN_ID } from "../src/host/demo-account";
 import {

@@ -10,7 +10,7 @@
  * the reader's place was lost.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { decodeCursor, encodeCursor } from "../queries";
 

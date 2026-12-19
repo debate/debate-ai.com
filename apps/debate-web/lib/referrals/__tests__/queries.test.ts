@@ -5,7 +5,7 @@
 
 import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql";
 import * as schema from "@/lib/database/schema";

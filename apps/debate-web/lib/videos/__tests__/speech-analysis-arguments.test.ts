@@ -7,7 +7,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const chat = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ai/write-language-chat", () => ({ writeLanguageChat: chat }));

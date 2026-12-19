@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const script = fileURLToPath(
   new URL("../emit-wrangler-from-build-output.mjs", import.meta.url),
@@ -57,6 +57,9 @@ describe("emit-wrangler-from-build-output", () => {
     expect(wrangler.d1_databases?.some((d: { binding: string }) => d.binding === "debate_db")).toBe(
       true,
     );
+    expect(
+      wrangler.kv_namespaces?.some((kv: { binding: string }) => kv.binding === "VINEXT_KV_CACHE"),
+    ).toBe(true);
     expect(
       wrangler.durable_objects?.bindings?.some(
         (b: { name: string; class_name: string }) =>

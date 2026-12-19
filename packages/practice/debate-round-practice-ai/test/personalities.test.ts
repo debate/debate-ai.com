@@ -3,7 +3,7 @@
  * persona the `GetBotPersonality` switch carried survived the conversion,
  * with the ratings and levels the Go source declared.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   BOT_PERSONALITIES,
   DEFAULT_BOT_PERSONALITY,

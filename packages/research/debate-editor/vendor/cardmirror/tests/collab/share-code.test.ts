@@ -14,7 +14,7 @@
  * can still join them.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
 import { encodeShareCode, decodeShareCode } from '../../src/editor/collab/collab-crypto.js';
 import { roomIdFromShareCode } from '../../src/editor/collab/collab-prefetch.js';
 import { MOVABLE_ROOMS_MIN_VERSION } from '../../src/editor/relay-protocol.js';

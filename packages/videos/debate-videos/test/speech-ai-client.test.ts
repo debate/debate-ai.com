@@ -5,7 +5,7 @@
  * request does with a reply it cannot use.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SpeechAiError,
   detectRoundSpeeches,

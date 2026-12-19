@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { configureTabroom, tabroomConfig } from "../src/config";
 import { d1FromLibsql, type LibsqlClientLike } from "../src/db/libsql-d1";
 

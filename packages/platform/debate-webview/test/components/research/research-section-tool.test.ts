@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isValidToolHref } from "@debate-ai/round";
 import { ALL_TOOLS } from "../../../src/routes/tools/tool-groups";
 import { RESEARCH_WORKSPACE_SECTIONS } from "../../../src/components/research/ResearchHub";

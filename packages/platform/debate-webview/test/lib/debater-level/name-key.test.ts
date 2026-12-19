@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { claimNameKeysForDisplayName, foldDebaterNameKey, foldSchoolKey } from "../../../src/lib/debater-level/name-key";
 
 describe("foldDebaterNameKey", () => {

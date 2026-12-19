@@ -1,7 +1,7 @@
 /**
  * Breadcrumb trails for docs pages: folder path plus sibling dropdowns.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { Root } from 'fumadocs-core/page-tree';
 import { getPageBreadcrumbs } from '../lib/fumadocs/page-breadcrumbs';
 

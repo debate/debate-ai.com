@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { findNationalsTeamFinishes, schoolNationals } from "../src/leaderboard/profile/nationalsHistory";
 import { teamHref } from "../src/leaderboard/profile/rankingProfileHelpers";
 import { schoolSeasonKey } from "../src/index";

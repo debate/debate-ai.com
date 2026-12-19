@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { CHAMPIONSHIP_IDS, DEBATE_MAJORS } from "../src/ui/majors/data";
 import { DebateMajorsCalendar } from "../src/ui/majors";
 import { click, render, text, type as typeInto, unmountAll } from "./helpers/dom";

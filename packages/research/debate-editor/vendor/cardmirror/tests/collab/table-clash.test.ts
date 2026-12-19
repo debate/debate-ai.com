@@ -27,7 +27,7 @@
  * through it, exactly as the ribbon does.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { addRowAfter, addColumnAfter } from 'prosemirror-tables';
 import type { Node as PMNode } from 'prosemirror-model';

@@ -1,5 +1,5 @@
 /** @fileoverview `saveRoundAsDoc`: saving one Practice vs AI round to the user's REASON files. */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_DOCS_URL, reasonDocHref, saveRoundAsDoc } from "../src/client";
 
 const reply = (status: number, body: unknown) =>

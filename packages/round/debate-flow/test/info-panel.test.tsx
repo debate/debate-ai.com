@@ -3,7 +3,7 @@
  * The Round Info dialog: scouting fields, the decision toggle and the
  * paste-a-pairing autofill with its overwrite confirmation.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import InfoPanel from "../src/components/flow/InfoPanel";
 import { makeFlowRound } from "../src/lib/model/flow";

@@ -9,7 +9,7 @@
  * disappearing with no retry and no sign anything went wrong.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { DocumentSaveQueue, type DocumentPatch } from "../../../src/lib/reason-docs/save-queue"
 

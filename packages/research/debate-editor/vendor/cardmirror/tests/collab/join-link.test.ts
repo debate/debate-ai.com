@@ -9,7 +9,7 @@
  *  - a guest-pass rooms client authenticates with the pass as its
  *    bearer and sends no routing header
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
 import { buildJoinLink, parseJoinLinkHash } from '../../src/editor/collab/join-link.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';

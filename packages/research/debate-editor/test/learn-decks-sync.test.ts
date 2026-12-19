@@ -6,7 +6,7 @@
  * the module singletons, so tests never share sync state with each other.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LearnStore, type CustomDeck } from '../src/editor/learn-store';
 import { LearnDecksSync } from '../src/editor/learn-decks-sync';
 

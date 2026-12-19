@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   D1_BOOKMARK_COOKIE,
   D1_BOOKMARK_HEADER,

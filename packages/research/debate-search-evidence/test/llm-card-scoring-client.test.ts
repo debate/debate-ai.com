@@ -5,7 +5,7 @@
  * prompt builder and response parser are real.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { requestCardScoringAiAssessment } from "../src/lib/llm-card-scoring-client";
 import { CARD_SCORING_AI_SYSTEM_PROMPT } from "../src/lib/llm-card-scoring-ai";

@@ -6,7 +6,7 @@
  */
 import { drizzle } from "drizzle-orm/d1";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 import type { NpdlSeasonRankings } from "@debate-ai/rankings/src/sync/sync-npdl-rankings";
 import * as schema from "../../database/schema";
 import { resetNpdlTablesForTests } from "../npdl-rankings-store";

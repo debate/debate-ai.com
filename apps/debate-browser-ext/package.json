@@ -11,7 +11,7 @@
     "build:firefox": "NODE_OPTIONS=--max-old-space-size=8192 wxt build -b firefox",
     "zip": "NODE_OPTIONS=--max-old-space-size=8192 wxt zip",
     "typecheck": "wxt prepare && tsc --noEmit",
-    "test": "vitest run",
+    "test": "vp test run",
     "icons": "./scripts/resize-icons.sh",
     "build:app-css": "bun node_modules/@tailwindcss/cli/dist/index.mjs -i src/styles/options-app.css -o public/debate-ai-app.css --minify",
     "predev": "bun run build:app-css",
@@ -51,8 +51,8 @@
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "wxt": "^0.21.5"
+    "wxt": "^0.21.5",
+    "vite-plus": "catalog:"
   },
   "overrides": {
     "@vitejs/plugin-react": "^6.3.0"

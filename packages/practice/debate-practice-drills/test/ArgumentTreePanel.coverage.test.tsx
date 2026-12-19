@@ -9,7 +9,7 @@
  */
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useFlowStore } from "@debate-ai/round/src/state/store";
 import { getArgumentTreeFilterSelection, saveArgumentTreeFilterSelection } from "../src/state/argumentTreeFilters";
 import { ArgumentTreePanel } from "../src/panels/ArgumentTreePanel";

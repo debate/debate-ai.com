@@ -3,7 +3,7 @@
  * pre-ledger totals become the base, and persistence round-trips.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   applyDebaterActivity,
   createDebaterLevelState,

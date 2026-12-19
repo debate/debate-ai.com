@@ -11,7 +11,7 @@
  * exercised, since haku's classless output reaches only the second.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { Node as PMNode } from "prosemirror-model";
 
 import { convertHakuHtml, convertWordHtml } from "../src/import/html-paste";

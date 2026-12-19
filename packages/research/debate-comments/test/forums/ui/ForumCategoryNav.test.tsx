@@ -3,7 +3,7 @@
  * @fileoverview Render tests for `ForumCategoryNav`: category pills and sort
  * buttons call their handlers with the right values.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { ForumCategoryNav } from "../../../src/forums/ui/ForumCategoryNav"
 import { FORUM_CATEGORIES } from "../../../src/forums/types"
 import { cleanup, mount } from "../../helpers/mount"

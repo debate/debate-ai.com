@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestCounselPanelAssessment } from "../src/flow/response-outcome-client";
 import type { CounselPanelAiInput } from "../src/flow/response-outcome-ai";
 

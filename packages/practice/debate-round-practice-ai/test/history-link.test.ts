@@ -1,5 +1,5 @@
 /** @fileoverview The `?debate=<id>` deep link into Debate History. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEBATE_LINK_MAX_OLDER_PAGES,
   buildDebateHistoryHref,

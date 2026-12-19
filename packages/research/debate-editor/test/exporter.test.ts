@@ -12,7 +12,7 @@
  * comments part instead would put a part in the package that nothing declares.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, type Node as PMNode } from "prosemirror-model";
 
 import { exportDoc } from "../src/export/exporter";

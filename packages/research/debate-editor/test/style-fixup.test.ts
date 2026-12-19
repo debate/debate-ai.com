@@ -2,7 +2,7 @@
  * Style-clean XML serialization + dangling style-ref stripping.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Docx } from '../src/ooxml/docx.js';
 import { fixDanglingStyleRefs, serializeXmlDoc } from '../src/ooxml/style-clean/style-fixup.js';
 

@@ -3,7 +3,7 @@
  * Send pill: the bottom actions row (add contact / start session ↔ the
  * drag zones), hidden-recipient filtering, and the recent-senders drag list.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 
 const promptForText = vi.fn(async (_opts?: unknown) => null as string | null);
 vi.mock('../../src/editor/text-prompt.js', () => ({

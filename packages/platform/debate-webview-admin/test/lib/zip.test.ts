@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { buildDataDescriptor, buildEndOfCentralDirectory, buildLocalFileHeader, buildCentralDirectory } from "../../src/lib/zip"
 
 describe("zip builders", () => {

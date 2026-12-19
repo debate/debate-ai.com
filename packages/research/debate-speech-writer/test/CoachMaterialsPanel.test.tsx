@@ -9,7 +9,7 @@
  * test so the sync hook's module-level merge state starts fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { buttonByText, buttonsByText, click, flush, mount, query, type } from "./helpers/mount";

@@ -5,7 +5,7 @@
  * selection asks the video feed for.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   FAVORITES_PLAYLIST_ID,
   MAX_PLAYLIST_NAME_LENGTH,

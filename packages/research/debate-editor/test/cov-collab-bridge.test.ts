@@ -3,7 +3,7 @@
  * The React host's collab bridge: reading the live share, starting and joining
  * sessions through the engine's registered seams, and seeding the display name.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   activeCollabShare,
   anyCollabSessionLive,

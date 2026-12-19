@@ -3,7 +3,7 @@
  * signed-out (401) contract and the error messages a reader would see.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   actOnChallenge,

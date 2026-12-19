@@ -9,7 +9,7 @@
  * id would quietly do the same, which this test catches.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TOOL_RECORD_COLLECTIONS } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { RESEARCH_WORKSPACE_SECTIONS } from "../../../src/components/research/ResearchHub";
 

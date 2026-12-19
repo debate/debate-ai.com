@@ -12,7 +12,7 @@
  * no quota alert) and `useInitialLoad`'s hydration.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const nav = vi.hoisted(() => ({
   pathname: "/",

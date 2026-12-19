@@ -2,7 +2,7 @@
  * @fileoverview The "first pull finished" signal deep-linked panels wait on
  * before calling a record missing (`account-sync/tool-record-pull-state`).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   beginToolRecordPull,
   finishToolRecordPull,

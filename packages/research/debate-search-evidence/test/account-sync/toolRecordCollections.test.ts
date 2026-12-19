@@ -11,7 +11,7 @@
  * one device's copy of a store delete the other's.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   TOOL_RECORD_COLLECTIONS,
   TOOL_RECORD_SECTIONS,

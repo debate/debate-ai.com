@@ -3,7 +3,7 @@
  * the real-round prompt block, and how a plan reaches the bot's prompt.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { buildFallbackCaseBrief, constructCasePrepPrompt } from "../src/backend/case-prep"
 import { createStaticModelClient } from "../src/backend/model-client"
 import { getBotPersonality } from "../src/backend/personalities"

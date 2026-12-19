@@ -4,7 +4,7 @@
  * rename, delete-with-undo, collapse, and the drag-reorder gesture contract
  * (the block a grabbed row carries gathers on release).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const motion = vi.hoisted(() => ({
     onReorder: null as null | ((ids: string[]) => void),

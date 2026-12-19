@@ -7,7 +7,7 @@
  * rather than the app singletons, since this section reads both.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { buildReviewLogSection } from '../src/editor/learn-review-log-ui';
 import { LearnStore } from '../src/editor/learn-store';
 import { LearnReviewLogSync } from '../src/editor/learn-review-log-sync';

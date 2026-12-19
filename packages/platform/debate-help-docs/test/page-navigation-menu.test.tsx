@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { Root } from "fumadocs-core/page-tree";
 import { PageNavigationMenu } from "../components/fumadocs/layout/page-navigation-menu";
 import { getPageNeighbours } from "../lib/fumadocs/page-neighbours";

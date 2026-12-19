@@ -7,7 +7,7 @@
  * under `/videos`.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { buildVideoRows, type VideoTuple } from "@debate-ai/videos/src/data/video-rows";
 import { legacyVideoRouteHref, videoLibraryRouteHref, videoRouteHref, type VideoType } from "@debate-ai/videos";
 

@@ -2,7 +2,7 @@
  * Cross-file heading search (Cardmirror #115) — pure ranking + File menu wiring.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   filterHeadingObjects,
   searchHeadingsAcrossFiles,

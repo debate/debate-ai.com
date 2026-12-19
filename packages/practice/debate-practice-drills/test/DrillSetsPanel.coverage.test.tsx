@@ -5,7 +5,7 @@
  * a review reminder by emptying the date field.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DrillSetsPanel } from "../src/panels/DrillSetsPanel";
 import { getDrillSet, saveDrillSet, type DrillSetRecord } from "../src/state/drillSets";
 import { flush, mount, type Mounted } from "./helpers/mount";

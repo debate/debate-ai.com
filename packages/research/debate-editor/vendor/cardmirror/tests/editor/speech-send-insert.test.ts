@@ -7,7 +7,7 @@
  * lines after the card" — field report, 2026-07-11: a leftover RANGE
  * selection in the speech doc raw-inserted the slice mid-text).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

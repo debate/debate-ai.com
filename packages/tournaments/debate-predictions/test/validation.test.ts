@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { canResolveMarket, manualOutcomes, parseNewBet, parseNewMarket, parseResolve, readStoredSource } from "../src/validation";
 import { describeClose, formatPercent } from "../src/format";
 

@@ -5,7 +5,7 @@
  * produce. The pass must be idempotent and leave valid docs untouched.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema } from '../src/schema/index.js';

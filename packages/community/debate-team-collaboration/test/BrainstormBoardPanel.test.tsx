@@ -6,7 +6,7 @@
  * the session timer.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BrainstormBoardPanel } from "../src/panels/BrainstormBoardPanel";
 import { listBrainstormIdeas } from "../src/state/brainstormIdeas";
 import { saveTrackedArgument } from "@debate-ai/research-evidence/src/state/trackedArguments";

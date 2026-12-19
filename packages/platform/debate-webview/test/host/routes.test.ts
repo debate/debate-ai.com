@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from "node:fs"
 import { join, relative, sep } from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { resolveRoute } from "../../src/host/AppRouter"
 import { APP_ROUTES } from "../../src/routes"

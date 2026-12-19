@@ -5,7 +5,7 @@
  * tails, and slicing a clip out by time.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { id3v2Size, indexMp3Frames, readFrameHeader, sliceMp3 } from "../src/lib/mp3-frames";
 
 const header = (b1: number, b2: number) => new Uint8Array([0xff, b1, b2, 0x00]);

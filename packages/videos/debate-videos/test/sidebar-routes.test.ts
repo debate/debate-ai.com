@@ -4,7 +4,7 @@
  * fact that the tools catalog is no longer one of the dock's own icons.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   APP_DOCK_LINKS,
   LEARNING_LINKS,

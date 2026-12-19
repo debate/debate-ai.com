@@ -5,7 +5,7 @@
  * filter links.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { cn, setStateInURL } from "../src/ui/lib/utils"
 
 describe("cn", () => {

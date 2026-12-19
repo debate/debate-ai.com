@@ -4,7 +4,7 @@
  * what was stored, writes and opens fail soft, and stale checks match the
  * Schools table's age rules.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingDataset } from "../src/index";
 import {
   CURRENT_SEASON_MAX_AGE_MS,

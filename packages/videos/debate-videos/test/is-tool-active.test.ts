@@ -3,7 +3,7 @@
  * a path (e.g. Shared Cites vs a `?searchOutlines=1` deep-link).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isToolActive } from "../src/components/navigation/sidebar-nav/ToolNavTree";
 import type { SidebarToolLink } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";
 

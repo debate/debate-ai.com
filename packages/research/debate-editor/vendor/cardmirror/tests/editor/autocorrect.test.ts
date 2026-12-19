@@ -13,7 +13,7 @@
  *  5. the revert restores the trigger captured at conversion time, immune
  *     to a mid-window settings change.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Plugin } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';

@@ -4,7 +4,7 @@
  * opponent, then the opponent's prep brief and starting the round with it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ALL_BOTS, DEFAULT_PHASE_TIMINGS } from "../src/ui/bots";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";
 

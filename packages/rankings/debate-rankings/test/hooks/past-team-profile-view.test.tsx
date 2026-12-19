@@ -5,7 +5,7 @@
  * view that lists seasons, high school seasons, nationals results and the
  * all-time rank.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CollegeHistoryEntry } from "../../src/index";
 import type { NdtSchoolHistory } from "../../src/sync/ndt-school-history";
 import { flush, mount, renderHook, type Mounted } from "../helpers/mount";

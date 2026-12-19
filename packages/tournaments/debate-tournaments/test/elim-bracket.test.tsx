@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { PublishedRound, RoundSchematic } from "../src/ui/client";
 import { ElimBracket } from "../src/ui/pages/ElimBracket";
 import { buildBracket } from "../src/ui/bracket";

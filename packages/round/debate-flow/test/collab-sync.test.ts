@@ -8,7 +8,7 @@
  * the sender never received, and a high-water vector cannot describe that hole.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { seedDoc } from "../src/lib/collab/doc";
 import { deltaSince, emptyVector, vectorOf } from "../src/lib/collab/delta";
 import { merge } from "../src/lib/collab/merge";

@@ -3,7 +3,7 @@
  * OpenRouter key no longer turns every bot turn into a canned line when
  * another provider's key works.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
 vi.mock("../store", () => ({ createPracticeVsAiStore: vi.fn() }))

@@ -3,7 +3,7 @@
  * (World Schools, Parliamentary) used by the Formats & Rules MDX page.
  */
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { FormatRules, NsdaRulebookCard, RuleCard } from "../components/guides/debate-rules"
 

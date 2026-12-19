@@ -4,7 +4,7 @@
  * and every other failure surfaces the server's message.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { deleteSavedFlow, fetchSavedFlow, listSavedFlows } from "../src/round/saved-flows-client"
 import { fetchSavedRound, listSavedRounds } from "../src/round/saved-rounds-client"
 

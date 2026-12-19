@@ -3,7 +3,7 @@
 // only serves paths the user put in play. See read-scope.ts for the
 // grant sources and the honest threat model (defense against QUIET bulk
 // reads, not a renderer sandbox).
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';

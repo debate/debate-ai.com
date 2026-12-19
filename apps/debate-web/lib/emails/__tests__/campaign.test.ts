@@ -3,7 +3,7 @@
  * unsubscribe link, unsubscribed addresses are skipped, and results come back
  * in recipient order for both transports.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const resendState = vi.hoisted(() => ({
   batches: [] as Array<Array<{ to: string[]; headers: Record<string, string> }>>,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { buildFileManagerData, ownedFolderIdOf, type FileManagerSourceItem } from "../../../src/lib/reason-docs/file-manager-data"
 
 const row = (id: number, title: string, parentId: number | null, isFolder = false, extra: Partial<FileManagerSourceItem> = {}): FileManagerSourceItem =>

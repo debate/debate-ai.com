@@ -6,7 +6,7 @@
  * cleanup. Network clients are fakes; the cursor and local edit store are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const client = vi.hoisted(() => ({ pull: vi.fn(), push: vi.fn() }))
 vi.mock("../src/flow/flow-sync-client", () => ({

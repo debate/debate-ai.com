@@ -11,7 +11,7 @@
  * round unfinished because the viewer skipped the closing credits.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import {
   MIN_TRACKED_SECONDS,
   VIDEO_WATCH_HISTORY_KEY,

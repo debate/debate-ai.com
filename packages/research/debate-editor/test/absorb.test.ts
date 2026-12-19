@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../src/schema/index.js';
 import { absorbedDocChildren, absorbPlugin } from '../src/editor/absorb-plugin.js';

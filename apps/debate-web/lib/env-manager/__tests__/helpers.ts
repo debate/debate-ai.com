@@ -4,7 +4,7 @@
  * assert what was sent (PATCH bodies, dispatches) and what came back.
  */
 
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 export interface Call {
   method: string;

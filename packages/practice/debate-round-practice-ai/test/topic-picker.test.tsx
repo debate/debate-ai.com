@@ -5,7 +5,7 @@
  * and the full picker interaction on the topic step.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { click, flush, mount, type, type Mounted } from "./helpers/mount"
 
 // ─── mock the client ────────────────────────────────────────────────────────

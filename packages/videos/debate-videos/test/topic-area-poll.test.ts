@@ -4,7 +4,7 @@
  * client calls' wire shape.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { TOPIC_AREAS } from "../src/lib/topic-areas/topic-areas";
 import {
   castTopicAreaVote,

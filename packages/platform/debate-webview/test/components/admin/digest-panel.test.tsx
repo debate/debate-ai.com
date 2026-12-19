@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { DigestPanel } from "../../../src/components/admin/users/DigestPanel";
 import { EmailsPanel } from "../../../src/components/admin/users/EmailsPanel";

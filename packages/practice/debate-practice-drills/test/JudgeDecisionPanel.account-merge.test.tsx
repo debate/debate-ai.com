@@ -7,7 +7,7 @@
  * was checked.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JudgeDecisionRecord } from "../src/state/judgeDecisions";
 import type { Mounted } from "./helpers/mount";
 

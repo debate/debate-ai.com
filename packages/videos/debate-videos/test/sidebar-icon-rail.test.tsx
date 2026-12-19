@@ -6,7 +6,7 @@
  */
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type ReactNode } from "react";
 
 import { click, flush, mount, type Mounted } from "./helpers/mount";

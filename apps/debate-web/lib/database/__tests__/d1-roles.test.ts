@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   CORPUS_TABLES,
   D1_APP_DATABASE_NAME,

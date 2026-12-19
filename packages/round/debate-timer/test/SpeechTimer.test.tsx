@@ -6,7 +6,7 @@
  * speech) or fall back to marking the timer done.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SpeechTimer } from "../src/timers/SpeechTimer";
 import type { SpeechTimerState, TimerSpeech } from "../src/types";

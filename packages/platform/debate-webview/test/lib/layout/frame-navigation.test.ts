@@ -3,7 +3,7 @@
  * and which links out of /docs must be a real page load.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 
 import { docsExitTarget, isDocsPath, opensElsewhere } from "../../../src/lib/layout/frame-navigation"
 

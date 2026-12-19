@@ -15,7 +15,7 @@
  * the result.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { buildDeckManageSection } from '../src/editor/learn-deck-manage-ui';
 import { LearnStore } from '../src/editor/learn-store';
 import { LearnDecksSync } from '../src/editor/learn-decks-sync';

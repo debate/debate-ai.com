@@ -11,7 +11,7 @@
  * un-cleaned, silently.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Docx } from "../src/ooxml/docx";
 import { OoxmlDoc, W, getAttr } from "../src/ooxml/style-clean/ooxml-doc";

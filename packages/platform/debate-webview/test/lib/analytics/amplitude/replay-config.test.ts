@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { SESSION_REPLAY_OPTIONS } from "../../../../src/lib/analytics/amplitude/replay-config"
 
 describe("Session Replay options", () => {

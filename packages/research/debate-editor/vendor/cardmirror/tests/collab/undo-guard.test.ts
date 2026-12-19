@@ -4,7 +4,7 @@
  * container a partner has edited since is reversed; unedited ones and
  * text-only steps pass. Deterministic in-memory peers, movable rooms.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';

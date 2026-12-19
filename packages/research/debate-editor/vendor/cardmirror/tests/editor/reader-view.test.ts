@@ -5,7 +5,7 @@
  * Layout/flip mechanics live in the DOM controller and are verified
  * in the dev build.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

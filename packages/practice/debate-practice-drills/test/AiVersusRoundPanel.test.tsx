@@ -6,7 +6,7 @@
  * and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AiVersusRoundPanel } from "../src/panels/AiVersusRoundPanel";
 import { listAiVersusRounds } from "@debate-ai/round/src/state/aiVersusRounds";
 import { button, buttons, captureDownloads } from "./helpers/dom";

@@ -5,7 +5,7 @@
  * under the old per-page key moved in on first read.
  */
 
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import { serializeFlowChart } from "../src/state/flowChartStore"
 import {

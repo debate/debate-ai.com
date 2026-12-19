@@ -9,7 +9,7 @@
  * "just now" hydration mismatch).
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 
 import { formatAbsoluteTime, formatRelativeTime, getInitials, replyToggleLabel } from "../src/format";
 import { MAX_COMMENT_BODY_LENGTH, isCommentResourceType } from "../src/types";

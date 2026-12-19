@@ -7,7 +7,7 @@
  * the AI proxy client and the Radix Select (not openable in jsdom) are stubbed.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 vi.mock("../src/ui/primitives/select", () => import("./helpers/select-mock"));

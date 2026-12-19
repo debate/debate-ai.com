@@ -4,7 +4,7 @@
  * derives the key from the text itself, refuses audio that isn't a plausible
  * mono 16-bit WAV, and keeps the first upload for a key.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { encodePcm16Wav, kokoroAudioCacheKey } from "@debate-ai/editor/kokoro-cache-key"
 
 let signedInAs: string | null = "user-1"

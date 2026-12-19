@@ -3,7 +3,7 @@
  * Collaboration UI: contact picker/list, identity rows, join/rejoin/consent
  * dialogs, session and invite chips, the share button and the share sheet.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const desk = vi.hoisted(() => ({ on: true }));
 vi.mock("../src/lib/update/adapter", async (importOriginal) => ({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { ROOM_ROLE_LABELS, roomBadgeLabel, roomTileLabel } from "../src/webcam/room-labels"
 
 describe("roomTileLabel", () => {

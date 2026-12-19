@@ -1,7 +1,7 @@
 /**
  * Dry-run / early-exit paths for vendored saveBallot — no DB writes.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { saveBallot } from "../src/indexcards/api/services/ballots/saveBallot.js";
 import type { BallotInputs } from "../src/indexcards/api/services/ballots/saveBallot.js";
 

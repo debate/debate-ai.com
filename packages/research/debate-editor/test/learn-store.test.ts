@@ -9,7 +9,7 @@
  * which is checked below against that split rather than against one code path.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   LearnStore,
   hasLearnCardSaveConflict,

@@ -3,7 +3,7 @@
  * while its term list is still being fetched.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("grab-url", () => ({ default: () => new Promise(() => {}) }));

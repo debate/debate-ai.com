@@ -8,7 +8,7 @@
  * this device shows a note instead.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   OPPONENT_PERSONAS_PAGE_HREF,
   OPPONENT_PERSONAS_SECTION_ID,

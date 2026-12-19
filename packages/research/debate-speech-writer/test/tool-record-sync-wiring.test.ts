@@ -10,7 +10,7 @@
  * profile, so one call has to mirror into two collections.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
 import { deleteJudgeProfile, saveJudgeProfile } from "../src/state/judgeProfiles";
 import {

@@ -4,7 +4,7 @@
  * removes only the viewer's row, and a user's follows list newest first.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   FollowLimitError,
   MAX_FOLLOWS_PER_USER,

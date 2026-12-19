@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { oneTapClient } from "better-auth/client/plugins";
 import {
   ONE_TAP_CLIENT_OPTIONS,

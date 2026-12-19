@@ -10,7 +10,7 @@
  * store's own suite; this one is the only panel driven entirely by props.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { TopicSprintPanel } from "../src/panels/TopicSprintPanel";

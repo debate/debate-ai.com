@@ -2,7 +2,7 @@
  * Unit coverage for vendored Tabroom text helpers Debate AI's invite/paradigm
  * paths lean on (`sanitizeHTML`, publish levels, snake_case → camelCase).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   addZero,
   ucfirst,

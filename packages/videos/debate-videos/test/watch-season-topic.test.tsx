@@ -3,7 +3,7 @@
  * big/small year digits, with the resolution on hover.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import {
   getSeasonTopicItems,

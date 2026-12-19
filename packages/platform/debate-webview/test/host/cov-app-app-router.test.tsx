@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, useContext } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AppRouter, resolveRoute } from "../../src/host/AppRouter";
 import { navigate } from "../../src/host/history";

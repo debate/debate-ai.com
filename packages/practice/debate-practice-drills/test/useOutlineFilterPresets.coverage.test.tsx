@@ -5,7 +5,7 @@
  * corrupt-storage fallback, and the signed-in account merge plus best-effort
  * op sync.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flush } from "./helpers/mount";
 import { renderHook, type RenderedHook } from "./helpers/render-hook";
 import { act } from "react";

@@ -5,7 +5,7 @@
  * resize handles.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 const { Timeline } = await import("../src/components/timeline/Timeline");

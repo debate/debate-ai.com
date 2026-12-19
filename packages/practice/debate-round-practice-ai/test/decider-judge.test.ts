@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { createPracticeVsAiBackend } from "../src/backend/handlers"
 import { createInMemoryDebateStore } from "../src/backend/store"
 import { createStaticModelClient } from "../src/backend/model-client"

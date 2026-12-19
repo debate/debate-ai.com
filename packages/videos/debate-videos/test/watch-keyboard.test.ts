@@ -3,7 +3,7 @@
  * @fileoverview When Space should yield to typing on the watch page.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isWatchTextEntryTarget } from "../src/lib/watch-keyboard";
 
 describe("isWatchTextEntryTarget", () => {

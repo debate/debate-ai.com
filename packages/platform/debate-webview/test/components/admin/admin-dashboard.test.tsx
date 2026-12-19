@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AdminDashboard } from "../../../src/components/admin/AdminDashboard";
 import { resetAdminUserCountCache } from "../../../src/lib/admin/use-admin-user-count";
@@ -484,6 +484,7 @@ describe("AdminDashboard", () => {
       "Reference text",
       "Docs edits",
       "Synergy MDX",
+      "Paper concert",
       "Authors URL audit",
       "Authors Shared Cites",
     ]);
@@ -929,6 +930,7 @@ describe("AdminDashboard merged sections", () => {
     ["reference-text", "#cards/reference-text", "Reference text"],
     ["docs-edits", "#cards/docs-edits", "Docs edits"],
     ["synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["paper-concert", "#cards/paper-concert", "Paper concert"],
     ["authors-url-audit", "#cards/authors-url-audit", "Authors URL audit"],
     ["authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["content", "#cards/topic-starters", "Topic starters"],
@@ -936,6 +938,7 @@ describe("AdminDashboard merged sections", () => {
     ["content/reference-text", "#cards/reference-text", "Reference text"],
     ["content/docs-edits", "#cards/docs-edits", "Docs edits"],
     ["content/synergy-mdx", "#cards/synergy-mdx", "Synergy MDX"],
+    ["content/paper-concert", "#cards/paper-concert", "Paper concert"],
     ["content/authors-url-audit", "#cards/authors-url-audit", "Authors URL audit"],
     ["content/authors-shared-cites", "#cards/authors-shared-cites", "Authors Shared Cites"],
     ["cards", "#cards/duplicates", "Duplicates"],

@@ -4,7 +4,7 @@
  * "Prediction markets" buttons: children mount only while open, and the X
  * button, a backdrop click and the dialog's own close (Escape) all close it.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ProfileModal } from "../src/leaderboard/profile/ProfileModal";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
 

@@ -6,7 +6,7 @@
  * drop → reconnect.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { RelayStream } from '../../apps/desktop/src/relay-stream.js';

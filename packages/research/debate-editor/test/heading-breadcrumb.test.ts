@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeBreadcrumbPath, shouldShowBreadcrumb } from "../src/editor/heading-breadcrumb";
 import type { HeadingEntry } from "../src/editor/headings";
 

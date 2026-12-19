@@ -6,10 +6,10 @@
  * tests never share sync state with each other.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { LearnStore, type ReviewLogEntry } from '../src/editor/learn-store';
 import { LearnReviewLogSync } from '../src/editor/learn-review-log-sync';
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 const TODAY = '2026-03-14';
 

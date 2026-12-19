@@ -4,7 +4,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { NdtSchoolHistory } from "@debate-ai/rankings/src/sync/ndt-school-history";
 import * as schema from "../../database/schema";
 import {

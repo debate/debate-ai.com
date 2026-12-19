@@ -7,7 +7,7 @@
  * resize this window, and neither may a late panel construction
  * (multi-pane creates panels per opened doc).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../../src/schema/index.js';

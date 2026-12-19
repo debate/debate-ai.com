@@ -10,7 +10,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   REBUTTAL_DRILL_LINK_PARAM,

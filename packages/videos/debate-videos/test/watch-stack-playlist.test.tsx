@@ -5,7 +5,7 @@
  * current one, and when the playlist is not shown at all.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import type { VideoType } from "../src/types/videos";
 

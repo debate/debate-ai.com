@@ -2,7 +2,7 @@
  * @fileoverview Pure topic-discovery helpers: normalize/dedupe, parse LLM
  * JSON, merge approve into a year payload. Network/LLM calls are stubbed.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics";
 import type { QwkSearchClient } from "@/lib/qwksearch/api-client";
 import {

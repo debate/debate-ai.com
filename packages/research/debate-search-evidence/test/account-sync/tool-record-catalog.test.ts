@@ -10,7 +10,7 @@
  * anywhere. Neither shows up in any tool's own tests.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   TOOL_RECORD_COLLECTIONS,
   toolRecordProblem,

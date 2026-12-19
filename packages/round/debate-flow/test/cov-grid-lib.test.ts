@@ -4,7 +4,7 @@
  * the active-grid registry, the presence and remote bridges, and the plain
  * text input helpers.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const bridge = vi.hoisted(() => ({ jumpToSource: vi.fn(async () => {}) }));
 vi.mock("../src/lib/bridge/commands", () => bridge);

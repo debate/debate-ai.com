@@ -3,7 +3,7 @@
  * PrintView (every sheet as a static table, then the RFD sections) and
  * ResumeFlow (resume the last flow or open a fresh one, with a retry path).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const session = vi.hoisted(() => ({
     resolveResumePath: vi.fn<() => Promise<string | null>>(),

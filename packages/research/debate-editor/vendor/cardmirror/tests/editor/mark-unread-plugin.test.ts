@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { READING_MARKER_COLOR } from '../../src/editor/reading-marker.js';
 import { computeUnreadDecorations } from '../../src/editor/mark-unread-plugin.js';

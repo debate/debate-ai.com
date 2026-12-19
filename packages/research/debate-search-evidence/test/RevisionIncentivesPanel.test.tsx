@@ -7,7 +7,7 @@
  * localStorage-backed revision and evidence stores.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { RevisionIncentivesPanel } from "../src/panels/RevisionIncentivesPanel";

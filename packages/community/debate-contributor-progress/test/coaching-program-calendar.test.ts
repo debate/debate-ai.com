@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { GroupChallenge } from "@debate-ai/team-collaboration/src/lib/group-challenges";
 import type { SprintNote } from "@debate-ai/team-collaboration/src/lib/team-collaboration-mode";
 import {

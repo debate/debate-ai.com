@@ -4,7 +4,7 @@
  * on the same id — and a non-YouTube string must not be mistaken for one.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseYouTubeVideoId } from "../src/lib/youtube-video-id";
 
 describe("parseYouTubeVideoId", () => {

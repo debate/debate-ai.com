@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { recordWorkspaceVisit } from '../src/editor/recent-tools';
 
 const STORAGE_KEY = 'recent-tools';

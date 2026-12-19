@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DIGEST_CRON } from "../digest/schedule";
 import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
 
@@ -38,5 +38,10 @@ describe("cloudflare.config.ts", () => {
 
   it("binds CF_VERSION_METADATA for Sentry release tagging", () => {
     expect(config).toContain("CF_VERSION_METADATA: bindings.versionMetadata()");
+  });
+
+  it("binds VINEXT_KV_CACHE for the vinext ISR data cache in both modes", () => {
+    const matches = config.match(/VINEXT_KV_CACHE:\s*bindings\.kv\(\{\}\)/g) ?? [];
+    expect(matches).toHaveLength(2);
   });
 });

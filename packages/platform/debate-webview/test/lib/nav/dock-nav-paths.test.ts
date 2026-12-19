@@ -2,7 +2,7 @@
  * @fileoverview Pins which paths count as the app dock's own destinations.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { DOCK_NAV_HREFS, dockNavLabel, isDockNavPath } from "../../../src/lib/nav/dock-nav-paths"
 

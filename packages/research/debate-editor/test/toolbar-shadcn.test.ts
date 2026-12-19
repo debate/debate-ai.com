@@ -5,7 +5,7 @@
  * the shadcn tooltip host replace the built-in delayed tooltip.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_BUTTON_INFO } from "../src/editor/ribbon-button-info.js";
 import {

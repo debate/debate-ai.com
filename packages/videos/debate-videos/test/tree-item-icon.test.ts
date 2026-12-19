@@ -9,7 +9,7 @@
  * crashing the whole `/videos` route into the error boundary.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { forwardRef, memo, createElement } from "react";
 import { GraduationCap, Library, Dumbbell } from "lucide-react";
 import {

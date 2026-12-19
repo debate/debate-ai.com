@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { highlightedOnlyHtml } from "../src/round/highlighted-only-html"
 
 const hl = (text: string) => `<span class="pmd-highlight">${text}</span>`

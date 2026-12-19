@@ -6,7 +6,7 @@
  * downloads and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useFlowStore } from "@debate-ai/round/src/state/store";
 import { ArgumentTreePanel } from "../src/panels/ArgumentTreePanel";
 import { button, buttons, captureDownloads } from "./helpers/dom";

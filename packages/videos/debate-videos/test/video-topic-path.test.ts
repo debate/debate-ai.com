@@ -4,7 +4,7 @@
  * Topic Starter in the Debate Editor.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   isVideoRoundPath,
   isVideoTopicCode,

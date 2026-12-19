@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ORGANIZE_BATCH_SIZE, classifyTopicStarters, organizeInputLines, parseOrganizeReply } from "../organize";
 
 const key = { provider: "anthropic" as const, key: "test", own: false };

@@ -6,7 +6,7 @@
  * stripImageVisualMarks at load; comment_range and link survive both.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema } from '../src/schema/index.js';
 import { stripImageVisualMarks, IMAGE_ALLOWED_MARKS } from '../src/schema/migrate.js';

@@ -3,7 +3,7 @@
  * school-logo lookup finding nothing and the icon imports shaped the way a
  * bundler gives them (image objects with a `src`).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@debate-ai/rankings/src/leaderboard/lib/schoolLogos", () => ({ getSchoolLogo: () => null }));
 vi.mock("@debate-ai/icons/schools", async (importOriginal) => {

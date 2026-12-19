@@ -18,7 +18,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { tupleToVideoRow, type VideoRow } from "@debate-ai/videos/src/data/video-rows";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";

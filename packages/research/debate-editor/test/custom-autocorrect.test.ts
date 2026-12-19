@@ -6,7 +6,7 @@
  * start), and runtime priority against the custom dash — including the
  * "--"→"---" entry that motivated the clash design.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { Plugin } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';

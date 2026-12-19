@@ -3,7 +3,7 @@
  * (null) for the reads, everything else non-OK throws the server's message or
  * a call-specific fallback, and the writes PUT/DELETE the right URLs.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   fetchQualificationCutoff,
   fetchQualificationPointsTable,

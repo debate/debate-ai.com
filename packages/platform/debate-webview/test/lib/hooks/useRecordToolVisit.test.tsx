@@ -6,7 +6,7 @@
  * in, and announcing the change to every mounted `useRecentTools`.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 
 const client = vi.hoisted(() => ({

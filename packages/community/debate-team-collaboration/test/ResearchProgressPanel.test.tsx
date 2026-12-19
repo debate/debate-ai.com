@@ -6,7 +6,7 @@
  * download, and setting, updating and clearing a personal goal.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ResearchProgressPanel } from "../src/panels/ResearchProgressPanel";
 import { completeAndRecordResearchTask, listCompletedTaskHistory } from "../src/state/researchProgress";
 import { saveRoutedTaskQueue } from "../src/state/routedTaskQueues";

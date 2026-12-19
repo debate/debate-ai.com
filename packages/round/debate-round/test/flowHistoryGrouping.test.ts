@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { groupFlowHistoryByDate } from "../src/state/flowHistoryGrouping";
 import type { FlowHistory } from "../src/state/store";
 import type { Flow } from "../src/types/flow";

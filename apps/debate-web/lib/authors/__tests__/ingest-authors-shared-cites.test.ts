@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { like } from "drizzle-orm";
 import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
 import snapshot from "../authors-snapshot.json";

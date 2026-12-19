@@ -3,7 +3,7 @@
  * organizer's pool filter.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { filterJudgePool } from "../../src/judge-pool/filter";
 import type { JudgePoolEntry } from "../../src/judge-pool/types";

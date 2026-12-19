@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { cn as uiCn, setStateInURL } from "../../src/ui/lib/utils";
 import { cn as leaderboardCn, setStateInURL as leaderboardSetStateInURL } from "../../src/leaderboard/ui/lib/utils";
 

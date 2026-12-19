@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { applyFontFamily, readLocalFontFamily, resetFontFamilyToTheme, setLocalFontFamily } from "../src/state/fontSettings";
 
 describe("font override vs. the colour theme's font", () => {

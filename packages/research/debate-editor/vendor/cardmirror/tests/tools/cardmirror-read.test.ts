@@ -5,7 +5,7 @@
  * drive the lib with docs built from the real schema and bytes from
  * the real serializer.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { serializeNative } from '../../src/native/index.js';
 import {

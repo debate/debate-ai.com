@@ -3,7 +3,7 @@
  * modify, field validation, slugs, safe Markdown, excerpts, rate limits, RSS.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   POST_CREATE_LIMIT,
   POST_WRITE_LIMIT,

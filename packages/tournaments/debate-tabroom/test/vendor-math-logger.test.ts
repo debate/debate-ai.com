@@ -1,7 +1,7 @@
 /**
  * Vendored Tabroom math helper + Workers logger overlay.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { addDecimals } from "../src/indexcards/api/helpers/math.js";
 import logger, { logDB, setupRequest } from "../src/indexcards/api/helpers/logger.js";
 

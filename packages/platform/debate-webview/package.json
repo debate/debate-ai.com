@@ -1,7 +1,7 @@
 {
   "name": "@debate-ai/webview",
   "version": "0.1.0",
-  "description": "The whole debate-ai.com frontend as a React package \u2014 the app shell, every route, and the components and tools behind them \u2014 mountable in Next.js or, through its next/* shims, in any React host such as the browser extension",
+  "description": "The whole debate-ai.com frontend as a React package — the app shell, every route, and the components and tools behind them — mountable in Next.js or, through its next/* shims, in any React host such as the browser extension",
   "type": "module",
   "author": "vtempest",
   "license": "rights.institute/prosper",
@@ -39,9 +39,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage",
     "build:css": "tailwindcss -i src/styles/app.css -o dist/app.css --minify"
   },
   "dependencies": {
@@ -123,13 +123,14 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "31.0.1",
     "next": "16.5.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "1.5.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependenciesMeta": {
     "next": {

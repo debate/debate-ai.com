@@ -6,7 +6,7 @@
  * flow, capped) and the empty states. Account hooks/markers are stubbed.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 vi.mock("../src/state/useRestoreAccountBaselines", () => ({ useRestoreAccountBaselines: () => {} }))

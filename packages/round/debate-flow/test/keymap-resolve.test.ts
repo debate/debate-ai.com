@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { eventToChord, resolveCommand } from "../src/lib/keymap/resolve";
 import { prettyChord } from "../src/lib/keymap/displayChord";
 import { effectiveKeymap } from "../src/lib/keymap/effective";

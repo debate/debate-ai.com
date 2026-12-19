@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildUnlockCelebrationMessage, getNewlyEarnedBadges } from "../src/lib/unlock-celebration";
 
 describe("getNewlyEarnedBadges", () => {

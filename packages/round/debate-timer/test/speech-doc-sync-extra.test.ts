@@ -5,7 +5,7 @@
  * outline request and the cached outline in localStorage.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   activeOutlineIndex,
   buildSpeechOutlinePrompt,

@@ -2,7 +2,7 @@
  * Unit coverage for vendored Tabroom RFC7807 problem helpers used on every
  * public API error path.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   sendProblem,
   BadRequest,

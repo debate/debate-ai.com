@@ -3,7 +3,7 @@
  * from FIPS-197 (single-block AES-128/256) and NIST SP 800-38A
  * (multi-block CBC chaining).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { aesCbcDecrypt } from '../../src/ooxml/aes.js';
 
 const fromHex = (h: string): Uint8Array => new Uint8Array(h.match(/../g)!.map((x) => parseInt(x, 16)));

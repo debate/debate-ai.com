@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { schema } from "../src/schema";
 import { collectHeadings } from "../src/editor/headings";
 import { collectSectionCards, formatSectionCopy } from "../src/editor/nav-section-copy";

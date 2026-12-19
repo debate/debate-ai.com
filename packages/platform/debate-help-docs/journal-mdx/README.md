@@ -12,3 +12,8 @@ frontmatter-only stubs so Fumadocs keeps the page tree and URLs.
 
 Papers: `critiques`, `critical-theory`, `intrinsicness`, `activism`,
 `collective-consciousness`.
+
+The critiques and critical-theory papers are also kept in sync from their
+Google Docs by **Admin → Paper concert** (`lib/paper-concert/`). The concert
+stores those Doc URLs, detects text updates, scrapes with QwkSearch, and
+publishes MDX sections plus a RefDoc `references` page into `synergy_slayer_mdx`.

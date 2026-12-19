@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ORDER_SIDE, ORDER_TYPE } from "../src/constants";
 import { calculateOrderAmounts } from "../src/orders";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   DEFAULT_PAGE_FLOW_CHART_INSTRUCTIONS,
   buildPageFlowChartPrompt,

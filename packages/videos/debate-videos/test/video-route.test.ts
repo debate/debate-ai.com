@@ -12,7 +12,7 @@
  *   - the matchup segment stays bounded, however many arguments a round has.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   eventSegment,
   parseFormatSegment,

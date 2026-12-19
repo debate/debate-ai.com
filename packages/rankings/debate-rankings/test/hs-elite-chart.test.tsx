@@ -7,7 +7,7 @@
 
 import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 import { eliteDash, ELITE_COLORS, EliteSchoolsBumpChart, type EliteChartCopy } from "../src/leaderboard/profile/NdtEliteSchoolsChart"
 import { buildHsEliteSchools, HS_ELITE_COUNT, schoolEliteUrl } from "../src/school-elite"
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

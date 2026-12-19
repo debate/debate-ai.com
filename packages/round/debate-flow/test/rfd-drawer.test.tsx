@@ -5,7 +5,7 @@
  * swaps in place, the resize handle and closing back to the grid.
  */
 import { EditorView } from "@codemirror/view";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hot = vi.hoisted(() => ({ focusActiveHot: vi.fn() }));
 vi.mock("../src/lib/grid/hotInstance", async (importOriginal) => ({

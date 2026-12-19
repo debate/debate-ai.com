@@ -5,7 +5,7 @@
  * key/value rows round-trip, the version stamp survives a library
  * replacement, and failures degrade to "nothing cached".
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TopicStarterItem } from "../../../src/docs/topic-starters/TopicStarterTree";
 import { createFakeIndexedDb, type FakeIndexedDb } from "../../helpers/fake-indexeddb";
 

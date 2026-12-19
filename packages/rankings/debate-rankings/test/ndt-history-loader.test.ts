@@ -1,7 +1,7 @@
 /**
  * loadNdtHistory reads D1 via the API only — no bundled JSON fallback.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadNdtHistory, resetNdtHistoryForTests } from "../src/leaderboard/profile/ndtHistory";
 
 afterEach(() => {

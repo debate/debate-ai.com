@@ -4,7 +4,7 @@
  * the reader could be deleting text or a widget owns the key.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 // Run effects immediately (and keep their cleanup) so the hook is testable
 // without a renderer, in the node environment.

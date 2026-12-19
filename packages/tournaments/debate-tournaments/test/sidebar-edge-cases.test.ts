@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseTabroomSidebar, sidebarFromInvite, tabroomTournamentLinks } from "../src/sidebar";
 
 const menu = (inner: string) => `<div class="menu">${inner}</div><div id="footer"></div>`;

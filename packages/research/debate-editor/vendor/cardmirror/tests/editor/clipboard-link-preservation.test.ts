@@ -5,7 +5,7 @@
  * always carries flattened content (cross-doc / external safe); a same-doc paste
  * restores the stashed link-bearing original.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { DOMSerializer, DOMParser as PMDOMParser, Fragment, type Node as PMNode } from 'prosemirror-model';

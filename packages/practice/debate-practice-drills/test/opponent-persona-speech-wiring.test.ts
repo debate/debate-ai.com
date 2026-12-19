@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { opponentPersonas } from "@debate-ai/speech-writer/src/opponent/opponent-personas";
 import { saveOpponentPersonaSelection } from "../src/state/opponentPersonaSelections";
 import {

@@ -4,7 +4,7 @@
  * and for a team those followed by its initials.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { schoolSearchNames, teamSearchNames } from "../src/team-lookup";
 
 describe("schoolSearchNames", () => {

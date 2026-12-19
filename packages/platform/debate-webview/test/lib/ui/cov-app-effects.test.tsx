@@ -4,7 +4,7 @@
  * hue-shifting spotlight card, count-up, and their static wrappers.
  */
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AuroraBackdrop, CountUp, Marquee, Pill, Reveal, SpotlightCard, cardHueShift } from "../../../src/lib/ui/features/effects";
 import { cleanup, mount } from "../../helpers/dom";

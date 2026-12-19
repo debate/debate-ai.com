@@ -2,7 +2,7 @@
  * @fileoverview Playlist-name LLM moderation: parse rules and fail-closed path.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   moderatePlaylistName,
   parsePlaylistNameModeration,

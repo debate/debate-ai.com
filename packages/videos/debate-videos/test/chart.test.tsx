@@ -5,7 +5,7 @@
  * context `ChartContainer` provides.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { mount, type Mounted } from "./helpers/mount";
 

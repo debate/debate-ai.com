@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vite-plus/test';
 
 const hostState = vi.hoisted(() => ({ host: {} as Record<string, unknown> }));
 const settingsState = vi.hoisted(() => ({

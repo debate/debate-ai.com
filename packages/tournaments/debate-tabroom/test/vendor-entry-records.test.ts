@@ -2,7 +2,7 @@
  * Unit-covers the post-SQL aggregation in vendored entryRecords by stubbing
  * kysely's sql tagged template.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const executeQueue: Array<{ rows: unknown[] }> = [];
 

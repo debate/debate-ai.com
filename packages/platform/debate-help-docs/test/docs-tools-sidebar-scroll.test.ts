@@ -3,7 +3,7 @@
  *
  * Wheel / touch over the MDX tools sidepane must not scroll the page.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   containSidebarWheel,
   openDocsToolsSidebarPanel,

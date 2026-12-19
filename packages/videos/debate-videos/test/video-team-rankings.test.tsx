@@ -8,7 +8,7 @@
  * Also pins the watch page's search box, which runs a library search.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings";

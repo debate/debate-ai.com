@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** @fileoverview Debate History: the `?debate=` deep link and the fallacy-hints summary. */
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { mount, type Mounted } from "./helpers/mount";
 
 const client = vi.hoisted(() => ({

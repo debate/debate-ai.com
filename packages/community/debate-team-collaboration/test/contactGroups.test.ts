@@ -3,7 +3,7 @@
  * `lib/contacts.ts` and the `/api/contacts/groups` client in
  * `state/contactGroups.ts`.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   MAX_CONTACT_GROUP_NAME_LENGTH,
   normalizeContactGroupName,

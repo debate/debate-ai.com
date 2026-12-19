@@ -4,7 +4,7 @@
  * Results / Tabroom lookup, else unknown — with the 2026 Shirley fixture and
  * a stubbed Tabroom TOC final.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { COLLEGE_RESULTS_API } from "@debate-ai/videos-admin/src/lib/college-results";
 import { TABROOM_API } from "@debate-ai/videos-admin/src/lib/hs-results";
 import shirley from "../../../../../videos/debate-videos-admin/test/fixtures/college-results-shirley-2026.json";

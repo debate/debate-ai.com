@@ -10,7 +10,7 @@
  * set fits without wrapping in the first place.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { Dock, DockIcon, DockItem, DockLabel, dockVariants } from "../../../src/lib/ui/layout/dock";

@@ -5,7 +5,7 @@
  * right column holds the graph built from Tabroom rounds, or says there are none.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingEntry } from "@debate-ai/rankings";
 import { flush, mount, type Mounted } from "./helpers/mount";
 

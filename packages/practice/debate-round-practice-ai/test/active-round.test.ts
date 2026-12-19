@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { StartedDebate } from "../src/ui/BotSelection"
 import { clearActiveRound, readActiveRound, writeActiveRound } from "../src/ui/active-round"
 

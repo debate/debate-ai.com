@@ -4,7 +4,7 @@
  */
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import * as schema from "../../database/schema"
 import type { QwkSearchConnection } from "@debate-ai/qwksearch/lib/connect"
 

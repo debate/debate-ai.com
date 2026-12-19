@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { MonthlyUsersCard } from "../../../src/components/admin/users/MonthlyUsersCard";
 import { fetchAmplitudeConnection, fetchMonthlyUsers } from "../../../src/lib/admin/amplitude-users";

@@ -3,7 +3,7 @@
  * yearly score the school page's "Historical legend" charts from them.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   bestTeamsBySchool,
   combineDebateData,

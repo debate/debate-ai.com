@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { bareCode, groupCode, looksLikeCode } from "../src/lib/collab/codeText";
 import { isForeignSource } from "../src/lib/collab/foreignSource";
 

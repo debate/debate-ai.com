@@ -2,7 +2,7 @@
  * Style-clean template maps — rename / template / combined lookups.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   COMBINED_STYLE_MAP,
   STYLE_RENAME_MAP,

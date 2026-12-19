@@ -1,6 +1,6 @@
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { MobileCardView } from "../src/components/card-viewer/MobileCardView"
 import { CardContentViewer } from "../src/components/card-viewer/CardContentViewer"

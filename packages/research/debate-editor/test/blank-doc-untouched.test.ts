@@ -5,7 +5,7 @@
  * history means the user has worked in the doc.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { history } from 'prosemirror-history';
 import { schema } from '../src/schema/index.js';

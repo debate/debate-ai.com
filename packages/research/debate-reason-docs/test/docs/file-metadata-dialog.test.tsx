@@ -3,7 +3,7 @@
  * @fileoverview "Edit details" dialog: loading a file's publication details,
  * validating the inline "new publisher" form and saving through the market client.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hoisted = vi.hoisted(() => ({
   fetchFileMetadata: vi.fn(),

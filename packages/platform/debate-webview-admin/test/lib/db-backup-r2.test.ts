@@ -7,7 +7,7 @@
  */
 
 import { gunzipSync, inflateRawSync } from "node:zlib"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import * as schema from "@/lib/database/schema"
 import { freshDb, type DB } from "../helpers/db"

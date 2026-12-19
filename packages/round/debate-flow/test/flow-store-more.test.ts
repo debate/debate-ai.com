@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getReplica } from "../src/lib/collab/replica";
 import { makeFlowRound, makeFlowSheet, type FlowRound } from "../src/lib/model/flow";

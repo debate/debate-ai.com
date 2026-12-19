@@ -3,7 +3,7 @@
  * listing and add form, one video's edit/delete, its linked videos and its
  * documents — run against a real in-memory database.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 import { staffRoles, videoDocuments, videoRelations, videos, youtubeVideoExclusions } from "@/lib/database/schema";
 import { ADMIN, MODERATOR, access } from "./helpers/access";

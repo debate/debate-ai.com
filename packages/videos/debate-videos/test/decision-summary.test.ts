@@ -3,7 +3,7 @@
  * decision reads as who won plus the ballot count.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ballotCount, decisionSummary, hasDecision, judgesListedInDecision } from "../src/lib/decision-summary";
 
 describe("hasDecision", () => {

@@ -6,7 +6,7 @@
  * expanding / downloading / copying a caselist file.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingEntry } from "@debate-ai/rankings";
 import { click, flush, mount, type Mounted } from "./helpers/mount";
 

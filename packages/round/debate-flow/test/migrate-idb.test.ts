@@ -3,7 +3,7 @@
  * The one-time sweep of rounds out of ebb's old IndexedDB database, run
  * against a small in-memory stand-in for the IndexedDB request API.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { makeFlowRound } from "../src/lib/model/flow";
 import type { FlowFs } from "../src/lib/persistence/flowFs";

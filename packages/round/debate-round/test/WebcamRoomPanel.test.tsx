@@ -7,7 +7,7 @@
  * are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const room = vi.hoisted(() => ({ state: {} as any, args: [] as any[], recorder: vi.fn() }))

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined , getDBFromContext: async () => { throw new Error("getDBFromContext unused in this test"); },
   getCorpusDBFromContext: async () => { throw new Error("getCorpusDBFromContext unused in this test"); },}))

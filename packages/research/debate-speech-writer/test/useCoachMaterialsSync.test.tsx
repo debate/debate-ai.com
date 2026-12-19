@@ -6,7 +6,7 @@
  * `vi.resetModules()` so the module-level merge promise starts fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import type { UseCoachMaterialsSyncResult } from "../src/hooks/useCoachMaterialsSync";

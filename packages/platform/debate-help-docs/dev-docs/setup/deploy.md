@@ -279,6 +279,11 @@ offline mode silently stops working. The full monorepo turbo build is `bun run b
 `.cloudflare/output`; Wrangler 4.17x+ refuses and asks for `cf deploy` instead. Use
 `bun run deploy:prebuilt` (or `bunx cf deploy --prebuilt` from `apps/debate-web`).
 
+This app uses ISR / `fetch` caching, so `vinext({ cache: { data: kvDataAdapter() } })`
+in `vite.config.ts` must stay wired, with the `VINEXT_KV_CACHE` KV binding in
+`cloudflare.config.ts` and `wrangler.jsonc`. `vinext-cloudflare deploy` fails
+closed without that adapter instead of falling back to a per-isolate memory cache.
+
 **Cloudflare Workers Builds (dashboard).** Build command stays `bun run build` (repo root, or
 the app root if **Root directory** is `apps/debate-web`). Set **Deploy command** to one of:
 
@@ -387,3 +392,6 @@ The Imports card **Cache caselist as CardMirror + index cites**
 - **A user's saved item is missing from a list, or opening it says it is damaged.** Its row's
   `data` column can't be parsed. List routes skip such a row; fix or delete the row in D1.
 - **Offline mode does not work.** The build skipped `build:sw`; use `bun run build`.
+- **`vinext-cloudflare deploy` fails with “no cache adapter is configured”.** Restore
+  `kvDataAdapter()` on `vinext()` in `apps/debate-web/vite.config.ts` and the
+  `VINEXT_KV_CACHE` binding in `cloudflare.config.ts` / `wrangler.jsonc`.

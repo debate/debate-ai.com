@@ -1,7 +1,7 @@
 /**
  * saveBallotFeedback closed / invalid early exits with stubbed panelRepo.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../src/indexcards/api/repos/panelRepo.js", () => ({
   default: {

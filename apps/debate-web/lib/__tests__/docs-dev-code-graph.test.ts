@@ -5,7 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { analyzeFile } from '../../../../packages/platform/debate-help-docs/lib/code-graph/analyze';
 import {
   listCodeGraphPackages,

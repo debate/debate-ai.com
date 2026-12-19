@@ -9,7 +9,7 @@
  * Uses this package's jsdom + `react-dom/client` + `act` harness.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { SubmitEvidenceDialog } from "../src/components/SubmitEvidenceDialog";

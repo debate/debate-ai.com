@@ -5,7 +5,7 @@
  * tear the app down and lose the sidebar and the persistent player).
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   FOOTER_LINKS,

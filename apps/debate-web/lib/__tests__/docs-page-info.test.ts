@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { pageStats } from "../../../../packages/platform/debate-help-docs/lib/fumadocs/page-stats"
 import { pageInfoRows } from "../../../../packages/platform/debate-help-docs/components/guides/page-info"
 

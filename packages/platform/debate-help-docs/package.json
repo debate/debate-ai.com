@@ -76,7 +76,7 @@
   "scripts": {
     "build:api": "node ./lib/fumadocs/generate-api-docs.ts",
     "typecheck": "fumadocs-mdx && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -135,6 +135,7 @@
     "rimraf": "^6.1.5",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

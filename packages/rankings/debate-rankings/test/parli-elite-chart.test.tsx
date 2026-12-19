@@ -5,7 +5,7 @@
  * drawn when the chart is unavailable.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import bundled from "../data/npdl-rankings.json"
 import { ParliEliteSchoolsSection, parliEliteCopy } from "../src/leaderboard/profile/ParliEliteSchoolsChart"
 import { buildNpdlEliteSchools, NPDL_ELITE_PATH, type NpdlEliteResponse } from "../src/sync/npdl-elite"

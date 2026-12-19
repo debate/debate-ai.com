@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { VideoContentDialog } from "../src/components/VideoContentDialog";
 import { VideoEditDialog, emptyLibraryVideo, type LibraryVideo } from "../src/components/VideoEditDialog";

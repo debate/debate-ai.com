@@ -1,6 +1,6 @@
 /** Render test for `RoundAccountMarker` (node env, so `react-dom/server` markup). */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { RoundAccountMarker } from "../src/navigation/RoundAccountMarker";

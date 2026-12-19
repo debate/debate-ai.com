@@ -6,7 +6,7 @@
  * dialog's and the library form's field names are understood.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { queueVideoUpdates } from "@/lib/youtube/queue-video-updates";
 

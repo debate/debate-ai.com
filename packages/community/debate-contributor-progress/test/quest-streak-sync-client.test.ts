@@ -5,7 +5,7 @@
  * results. `fetch` is stubbed per test; no network is touched.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   fetchQuestStreakSync,
