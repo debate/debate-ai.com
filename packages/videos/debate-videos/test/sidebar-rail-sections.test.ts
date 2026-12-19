@@ -155,8 +155,9 @@ describe("isSidebarRailAppActive", () => {
   it("lights AI Journal under /journal and Docs under any help /docs path", () => {
     expect(isSidebarRailAppActive(byHref(RAIL_JOURNAL_HOME_HREF), "/journal")).toBe(true);
     expect(isSidebarRailAppActive(byHref(RAIL_JOURNAL_HOME_HREF), "/journal/critiques")).toBe(true);
-    expect(RAIL_DOCS_HOME_HREF).toBe("/docs/debate-basics");
+    expect(RAIL_DOCS_HOME_HREF).toBe("/docs/features");
     expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs")).toBe(true);
+    expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/features")).toBe(true);
     expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/debate-basics")).toBe(true);
     expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/features/timers")).toBe(true);
     expect(isSidebarRailAppActive(byHref(RAIL_DOCS_HOME_HREF), "/docs/vcx27/neg/cp")).toBe(false);

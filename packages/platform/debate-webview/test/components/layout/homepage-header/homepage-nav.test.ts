@@ -9,8 +9,10 @@ import {
   HOMEPAGE_APPS_LINKS,
   HOMEPAGE_BAR,
   HOMEPAGE_MEGA_CATEGORIES,
+  HOMEPAGE_MEGA_SIDE_IMAGES,
   HOMEPAGE_NAV_HREFS,
 } from "../../../../src/components/layout/homepage-header/homepage-nav"
+import { README_SHOWCASE } from "../../../../src/lib/ui/features/readme-media"
 
 describe("homepage-nav", () => {
   it("lists Research, Learn, Debate, then About without Pricing", () => {
@@ -73,6 +75,21 @@ describe("homepage-nav", () => {
       "/debate",
       "/research/docs",
     ])
+  })
+
+  it("reuses the four homepage workspace Imgur screenshots in the mega side area", () => {
+    expect(HOMEPAGE_MEGA_SIDE_IMAGES.map((image) => image.src)).toEqual(
+      README_SHOWCASE.map((workspace) => workspace.image),
+    )
+    expect(HOMEPAGE_MEGA_SIDE_IMAGES.map((image) => image.src)).toEqual([
+      "https://i.imgur.com/eIQB4Sp.png",
+      "https://i.imgur.com/VbJF0Bx.png",
+      "https://i.imgur.com/6GGd87d.png",
+      "https://i.imgur.com/aTwWxWz.png",
+    ])
+    expect(HOMEPAGE_MEGA_SIDE_IMAGES.map((image) => [image.title, image.href])).toEqual(
+      HOMEPAGE_APPS_LINKS.map((link) => [link.title, link.href]),
+    )
   })
 
   it("uses Debate destinations, not Spaceship product names", () => {
