@@ -75,7 +75,7 @@ export function PracticeSectionPanels({ section }: { section: PracticeSectionId 
   }, [section])
   if (section !== "practice") return null
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="flex flex-col gap-4">
       <HubPanelAnchor anchor={ANCHORS["Practice Partners"]}>
         <PracticePartnersPanel />
       </HubPanelAnchor>

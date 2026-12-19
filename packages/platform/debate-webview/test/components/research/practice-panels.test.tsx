@@ -110,6 +110,9 @@ describe("ResearchHub Practice tab", () => {
     }
     expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
     expect(document.querySelector('[data-teamwork-group="Practice"]')).not.toBeNull()
+    // HubSectionPanel spaces its children with gap-4; the Practice column is
+    // one child, so it has to carry the same gap between the stacked panels.
+    expect(document.getElementById("panel-practice-partners")?.parentElement?.className).toContain("gap-4")
   })
 
   it("opens Practice from an old Coach Workspace Practice-stage link", () => {
