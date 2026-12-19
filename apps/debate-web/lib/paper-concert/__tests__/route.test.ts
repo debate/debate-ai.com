@@ -5,7 +5,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as schema from "@/lib/database/schema";
 import { resetEnsuredSynergySlayerMdxTable } from "@/lib/synergy-slayer-mdx/store";
 import { resetEnsuredPaperConcertTable } from "../store";
