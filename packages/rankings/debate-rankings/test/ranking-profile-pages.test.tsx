@@ -117,6 +117,9 @@ beforeEach(async () => {
     if (String(url).startsWith("/api/rankings/school-seasons")) {
       return { ok: true, json: async () => ({ seasons: [], ranks: null, pending: 0 }) };
     }
+    if (String(url).startsWith("/api/rankings/team-records")) {
+      return { ok: true, json: async () => ({ sources: [], tournaments: [] }) };
+    }
     return { ok: true, json: async () => DOCS };
   });
   eloMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({ ok: true, json: async () => ({ teams: {} }) }));
@@ -145,6 +148,9 @@ beforeEach(async () => {
     // Monthly Elo snapshots: none saved yet unless a test says otherwise.
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
     if (path.startsWith("/api/rankings/class-years")) return classYearsMock(url, init);
+    if (path.startsWith("/api/rankings/team-records")) {
+      return Promise.resolve({ ok: true, json: async () => ({ sources: [], tournaments: [] }) });
+    }
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });
     // The admin-only "Sync" button asks who is viewing: a guest here.
@@ -224,6 +230,9 @@ describe("TeamProfilePage", () => {
             pending: 0,
           }),
         };
+      }
+      if (String(url).startsWith("/api/rankings/team-records")) {
+        return { ok: true, json: async () => ({ sources: [], tournaments: [] }) };
       }
       return { ok: true, json: async () => DOCS };
     });

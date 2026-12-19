@@ -33,6 +33,7 @@ import {
 } from "../ui/primitives/table"
 import { TeamLabel } from "../team-label/TeamLabel"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
+import { ProfileTeamRecords } from "./ProfileTeamRecords"
 import { ProfileVideos } from "./ProfileVideosSlot"
 import { seasonLabel } from "./programStrength"
 import { schoolHref, teamVideoSearch } from "./rankingProfileHelpers"
@@ -172,6 +173,11 @@ export function PastHighSchoolTeamView({
       </div>
       {nationals.length > 0 && <NationalsFinishes rows={nationals} schoolHref={schoolHref(school)} />}
       {team.seasons.length > 0 && <PastHighSchoolSeasonsTable seasons={team.seasons} />}
+      <ProfileTeamRecords
+        dataset={caselistFormats[0]?.datasetId ?? "hscx"}
+        school={school}
+        team={team.name}
+      />
       {/* Round videos above caselist: full debates and one-side disclosures follow. */}
       <ProfileVideos search={search} />
       {caselistFormats.map((format) => (
