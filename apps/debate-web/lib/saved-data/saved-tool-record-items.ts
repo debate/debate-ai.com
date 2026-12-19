@@ -18,7 +18,12 @@ import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/f
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
-import { buildOpponentTeamProfileOpenHref, parseOpponentTeamLinkId } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
+import {
+  buildOpponentRoundOpenHref,
+  buildOpponentTeamProfileOpenHref,
+  parseOpponentRoundLinkId,
+  parseOpponentTeamLinkId,
+} from "@debate-ai/round/src/state/opponentTeamProfileLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -827,6 +832,11 @@ function summaryRoundId(value: unknown): string | null {
  *   the record's `teamId`, else the row's client id (the store keys rows by
  *   it); blank, over 200 characters or with control characters → the tool
  *   page (the tab itself).
+ * - A scouted opponent round (`opponentRoundRecords`, `{ id, teamId, … }`)
+ *   opens on the same tab with that round outlined in its "Logged rounds"
+ *   list, `/research?section=opponents&opponentRound=<id>`
+ *   (`buildOpponentRoundOpenHref`). The round id is the record's `id`, else
+ *   the row's client id, with the same checks as a team id.
  * - A judge profile (`judgeProfiles`, `{ judgeId, roundsJudged, … }`) opens on
  *   the Judge Profiles tab with that judge's roster row outlined,
  *   `/research?section=judges&judge=<judgeId>` (`buildJudgeProfileOpenHref` in
@@ -881,6 +891,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const teamId = parseOpponentTeamLinkId(data.teamId) ?? parseOpponentTeamLinkId(clientId);
     return teamId === null ? null : buildOpponentTeamProfileOpenHref(teamId);
   },
+  opponentRoundRecords: (data, clientId) => {
+    const roundId = parseOpponentRoundLinkId(data.id) ?? parseOpponentRoundLinkId(clientId);
+    return roundId === null ? null : buildOpponentRoundOpenHref(roundId);
+  },
   judgeProfiles: (data, clientId) => {
     const judgeId = parseJudgeProfileLinkId(data.judgeId) ?? parseJudgeProfileLinkId(clientId);
     return judgeId === null ? null : buildJudgeProfileOpenHref(judgeId);
@@ -928,10 +942,10 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
  *   pre-round briefing, a Debate Versus AI round, a speech document link, a
- *   Favorite Reference, an opponent team profile, a judge profile or a logged
- *   judged round opens its round, flow, round summary, briefing card, Versus
- *   AI round, document, outlined favorite, outlined roster row or outlined
- *   logged round
+ *   Favorite Reference, an opponent team profile, a scouted opponent round, a
+ *   judge profile or a logged judged round opens its round, flow, round
+ *   summary, briefing card, Versus AI round, document, outlined favorite,
+ *   outlined roster row or outlined logged round
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

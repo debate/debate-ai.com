@@ -875,6 +875,18 @@ describe("toolRecordItemHref", () => {
     }
   });
 
+  it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {
+    const round = { id: "o-1", teamId: "Westlake AB", tournamentName: "Glenbrooks" };
+    expect(href("opponentRoundRecords", round, "o-1")).toBe("/research?section=opponents&opponentRound=o-1");
+    // The record's own id (trimmed) wins over the row's client id; the client id is the fallback.
+    expect(href("opponentRoundRecords", { ...round, id: " a&b/c " }, "o-1")).toBe("/research?section=opponents&opponentRound=a%26b%2Fc");
+    expect(href("opponentRoundRecords", { ...round, id: undefined }, " o-2 ")).toBe("/research?section=opponents&opponentRound=o-2");
+    expect(href("opponentRoundRecords", "not json", "o-3")).toBe("/research?section=opponents&opponentRound=o-3");
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("opponentRoundRecords", { ...round, id }, ""), String(id)).toBe("/tool");
+    }
+  });
+
   it("opens the tool page for every other collection", () => {
     expect(href("ownRoundHistory", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.

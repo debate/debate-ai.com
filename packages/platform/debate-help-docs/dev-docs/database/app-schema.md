@@ -267,6 +267,10 @@ client id, with the same checks) opens on the Opponent Team Profiles tab,
 `/research?section=opponents&opponent=<teamId>`
 (`buildOpponentTeamProfileOpenHref` in `@debate-ai/round`), where
 `OpponentTeamProfilesPanel` outlines that team's roster row the same way;
+a scouted opponent round (`opponentRoundRecords`, its `id`, else the row's
+client id, with the same checks) opens on that tab with
+`/research?section=opponents&opponentRound=<id>` (`buildOpponentRoundOpenHref`),
+where the panel outlines the round in its "Logged rounds" list;
 a judge profile (`judgeProfiles`, its `judgeId`, else the row's client id,
 with the same checks) opens on the Judge Profiles tab,
 `/research?section=judges&judge=<judgeId>`

@@ -9,6 +9,11 @@
  * `debate-webview`), so the link needs no hub anchor. Settings → Saved data →
  * **Opponent Team Profiles** → **Manage** uses it for each profile.
  *
+ * One scouted opponent round (`state/opponentRoundRecords.ts`, the
+ * `opponentRoundRecords` collection) links the same tab with
+ * {@link OPPONENT_ROUND_LINK_PARAM} instead, and the panel outlines that round
+ * in its "Logged rounds" list.
+ *
  * @module state/opponentTeamProfileLinks
  */
 
@@ -17,6 +22,9 @@ export const OPPONENT_TEAM_PROFILES_PAGE_HREF = "/research?section=opponents";
 
 /** Query param naming the profile (its `teamId`) the roster outlines and scrolls to. */
 export const OPPONENT_TEAM_LINK_PARAM = "opponent";
+
+/** Query param naming the scouted round (its `id`) the "Logged rounds" list outlines. */
+export const OPPONENT_ROUND_LINK_PARAM = "opponentRound";
 
 /** Longest team id a link accepts; team ids are typed-in names and much shorter. */
 export const OPPONENT_TEAM_ID_MAX = 200;
@@ -51,4 +59,24 @@ function hasControlCharacter(value: string): boolean {
  */
 export function buildOpponentTeamProfileOpenHref(teamId: string): string {
   return `${OPPONENT_TEAM_PROFILES_PAGE_HREF}&${OPPONENT_TEAM_LINK_PARAM}=${encodeURIComponent(teamId)}`;
+}
+
+/**
+ * A usable scouted-round id, with the same checks as
+ * {@link parseOpponentTeamLinkId} (round ids are generated and much shorter
+ * than {@link OPPONENT_TEAM_ID_MAX}).
+ *
+ * @returns The trimmed id, or `null` when `value` isn't one.
+ */
+export function parseOpponentRoundLinkId(value: unknown): string | null {
+  return parseOpponentTeamLinkId(value);
+}
+
+/**
+ * Deep link to one scouted opponent round:
+ * `/research?section=opponents&opponentRound=<roundId>`. The account stores a
+ * round as an `opponentRoundRecords` row whose `client_id` is its `id`.
+ */
+export function buildOpponentRoundOpenHref(roundId: string): string {
+  return `${OPPONENT_TEAM_PROFILES_PAGE_HREF}&${OPPONENT_ROUND_LINK_PARAM}=${encodeURIComponent(roundId)}`;
 }
