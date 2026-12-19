@@ -141,13 +141,16 @@ The product embed stacks two surfaces when `showToolbar` is on:
 
 1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
    `RIBBON_GROUPS` command (including ones with no strip button).
-2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Speech /
-   View / Tools) above labeled Lucide icon groups in `#ribbon-strip`. Send /
-   Receive sit on the tab bar (`#ribbon-pairing-dock`), just under the Tools
-   menu. Tab panels stay in the DOM (`hidden` only) so engine `getElementById`
-   wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
+2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Debate /
+   View / Tools) above labeled icon groups in `#ribbon-strip`. Home follows
+   the classic debate ribbon and reuses `@debate-ai/icons/editor` glyphs;
+   flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
+   commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just
+   under the Tools menu. Tab panels stay in the DOM (`hidden` only) so engine
+   `getElementById` wiring is unchanged. Source: `overlay/react/ribbon-template.ts`,
    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
-   `overlay/editor/ribbon-shadcn.css`, `overlay/editor/ribbon-pairing-dock.ts`.
+   `overlay/editor/ribbon-shadcn.css`, `overlay/editor/ribbon-pairing-dock.ts`,
+   `overlay/editor/ribbon-menus.ts`, `overlay/editor/ribbon-verbatim-icons.ts`.
 
 Format → Styles is a CardMirror 3×2 grid of text buttons. HTML order stays
 column-major (`Pocket`, `Tag`, `Hat`, `Block`, `Analytic`, `Undertag`) so

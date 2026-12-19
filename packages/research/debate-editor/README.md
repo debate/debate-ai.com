@@ -230,10 +230,13 @@ forms:
   `debate-editor-cm-adapter` package and exported from `@debate-ai/editor/engine`.
 
 The toolbar is a Microsoft Word-style ribbon: tabs (Home / Insert / Format /
-Speech / View / Tools) with grouped Lucide icon buttons labeled underneath
+Debate / View / Tools) with grouped icon buttons labeled underneath
 (`overlay/react/ribbon-template.ts`, `overlay/editor/ribbon-tabs.ts`,
-`overlay/editor/ribbon-shadcn.css`), with the dropdown `MenuBar` above it for
-every command (including ones with no ribbon button). Debate Editor's settings
+`overlay/editor/ribbon-shadcn.css`). Home uses the classic debate ribbon
+groups and `@debate-ai/icons/editor` glyphs, with flyouts for Paste,
+Underline, Normal, Heading, Format Fixes, Windows, and Speech. The dropdown
+`MenuBar` above it still lists every command (including ones with no ribbon
+button). Debate Editor's settings
 categories are exported for host pages (`@debate-ai/editor/settings-tabs`,
 `@debate-ai/editor/settings-section`) and listed in the site's Settings sidebars.
 

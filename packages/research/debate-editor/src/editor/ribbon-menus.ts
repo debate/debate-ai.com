@@ -1,0 +1,340 @@
+/**
+ * Home-ribbon flyouts (Paste, Underline, Normal, Heading, Format Fixes,
+ * Windows, Speech). Each row calls an existing `runRibbon` command — the
+ * same path as the menu bar and keymap. Unavailable commands (desktop-only,
+ * Lite) are hidden when the menu opens.
+ */
+
+import type { RibbonCommandId } from "./ribbon-commands.js";
+import type { VerbatimIconName } from "./ribbon-verbatim-icons.js";
+
+export interface RibbonFlyoutItem {
+  id: string;
+  command: RibbonCommandId;
+  title: string;
+  description: string;
+  icon?: VerbatimIconName;
+}
+
+export interface RibbonFlyout {
+  /** Chevron / menu button that opens the flyout. */
+  triggerId: string;
+  menuId: string;
+  items: RibbonFlyoutItem[];
+}
+
+/** Catalog of flyouts the Home ribbon exposes. Markup ids must match. */
+export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
+  {
+    triggerId: "paste-menu-btn",
+    menuId: "paste-flyout",
+    items: [
+      {
+        id: "paste-cmd-plain-btn",
+        command: "pasteAsText",
+        title: "Paste Text",
+        description: "Paste the clipboard as unformatted text.",
+      },
+      {
+        id: "paste-cmd-condensed-btn",
+        command: "pasteCondensed",
+        title: "Paste Text without Returns",
+        description: "Paste plain text and merge the line breaks.",
+        icon: "returns",
+      },
+    ],
+  },
+  {
+    triggerId: "underline-menu-btn",
+    menuId: "underline-flyout",
+    items: [
+      {
+        id: "underline-cmd-toggle-btn",
+        command: "applyUnderline",
+        title: "Underline Toggle",
+        description: "Underline the parts of the card you plan to read.",
+        icon: "underlineToggle",
+      },
+      {
+        id: "underline-cmd-shrink-btn",
+        command: "shrink",
+        title: "Small-size All",
+        description: "Shrink unmarked body text so underlined reading text stands out.",
+        icon: "smallAll",
+      },
+      {
+        id: "underline-cmd-smart-btn",
+        command: "smartShrink",
+        title: "Small-size All More",
+        description: "Shrink unmarked paragraphs more deeply than Shrink.",
+        icon: "smallAllMore",
+      },
+    ],
+  },
+  {
+    triggerId: "normal-menu-btn",
+    menuId: "normal-flyout",
+    items: [
+      {
+        id: "normal-cmd-clear-btn",
+        command: "clearToNormal",
+        title: "Normal",
+        description: "Clear card formatting from the selection.",
+        icon: "normal",
+      },
+      {
+        id: "normal-cmd-similar-btn",
+        command: "selectSimilar",
+        title: "Select Similar",
+        description: "Select text whose formatting matches the current selection.",
+        icon: "similar",
+      },
+      {
+        id: "normal-cmd-clear-all-btn",
+        command: "clearToNormal",
+        title: "Clear Formatting",
+        description: "Remove all card formatting from the selection.",
+        icon: "clear",
+      },
+    ],
+  },
+  {
+    triggerId: "heading-menu-btn",
+    menuId: "heading-flyout",
+    items: [
+      {
+        id: "heading-cmd-block-btn",
+        command: "setBlock",
+        title: "Heading",
+        description: "Make this line a Block, a group of cards on one argument.",
+        icon: "heading",
+      },
+      {
+        id: "heading-cmd-hat-btn",
+        command: "setHat",
+        title: "Hat",
+        description: "Make this line a Hat, the heading under a Pocket.",
+        icon: "hat",
+      },
+    ],
+  },
+  {
+    triggerId: "format-fixes-menu-btn",
+    menuId: "format-fixes-flyout",
+    items: [
+      {
+        id: "fixes-cmd-hyperlinks-btn",
+        command: "removeHyperlinks",
+        title: "Remove hyperlinks",
+        description: "Strip links from the document and leave the visible text.",
+      },
+      {
+        id: "fixes-cmd-gaps-btn",
+        command: "fixFormattingGaps",
+        title: "Fix formatting gaps",
+        description: "Close stray spaces inside underlined and highlighted runs.",
+      },
+      {
+        id: "fixes-cmd-integrity-btn",
+        command: "repairParagraphIntegrity",
+        title: "Repair paragraph integrity",
+        description: "Restore paragraph breaks that condensing collapsed.",
+      },
+      {
+        id: "fixes-cmd-short-cite-btn",
+        command: "insertShortCite",
+        title: "Insert short cite",
+        description: "Insert a shortened citation from the card above.",
+        icon: "cite",
+      },
+      {
+        id: "fixes-cmd-clean-btn",
+        command: "cleanDocxStyles",
+        title: "Clean .docx styles",
+        description: "Rewrite the open file onto the editor's template styles.",
+      },
+    ],
+  },
+  {
+    triggerId: "windows-menu-btn",
+    menuId: "windows-flyout",
+    items: [
+      {
+        id: "windows-cmd-read-btn",
+        command: "toggleReadMode",
+        title: "Read Speech",
+        description: "Hide everything but the underlined text, for reading aloud.",
+        icon: "readSpeech",
+      },
+      {
+        id: "windows-cmd-arrange-btn",
+        command: "arrangeWindows",
+        title: "Flow Side-by-Side",
+        description: "Tile the speech document beside this window.",
+        icon: "sideBySide",
+      },
+      {
+        id: "windows-cmd-nav-btn",
+        command: "toggleNavPane",
+        title: "Show / Hide navigation",
+        description: "Show or hide the document outline pane.",
+      },
+      {
+        id: "windows-cmd-comments-btn",
+        command: "toggleCommentsVisible",
+        title: "Show / Hide comments",
+        description: "Show or hide the comments column beside the document.",
+      },
+      {
+        id: "windows-cmd-next-btn",
+        command: "cycleDocNext",
+        title: "Next document",
+        description: "Switch to the next open document in this pane.",
+      },
+      {
+        id: "windows-cmd-prev-btn",
+        command: "cycleDocPrev",
+        title: "Previous document",
+        description: "Switch to the previous open document in this pane.",
+      },
+    ],
+  },
+  {
+    triggerId: "speech-menu-btn",
+    menuId: "speech-flyout",
+    items: [
+      {
+        id: "speech-cmd-new-btn",
+        command: "newSpeechDocument",
+        title: "New speech document",
+        description: "Create a blank document to build your speech in.",
+      },
+      {
+        id: "speech-cmd-mark-btn",
+        command: "markActiveAsSpeech",
+        title: "Mark as speech doc",
+        description: "Mark or unmark the active document as the speech doc.",
+      },
+      {
+        id: "speech-cmd-cursor-btn",
+        command: "sendToSpeechAtCursor",
+        title: "Send to speech at cursor",
+        description: "Copy the selection into the speech document at its cursor.",
+      },
+      {
+        id: "speech-cmd-end-btn",
+        command: "sendToSpeechAtEnd",
+        title: "Send to speech at end",
+        description: "Append the selection to the end of the speech document.",
+      },
+    ],
+  },
+];
+
+let uninstall: (() => void) | null = null;
+
+/** Pin an open flyout to its trigger in viewport coordinates so the
+ *  horizontally scrolling strip cannot clip it. */
+function placeFlyout(menu: HTMLElement, trigger: HTMLElement): void {
+  const rect = trigger.getBoundingClientRect();
+  menu.style.position = "fixed";
+  menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+  const width = menu.offsetWidth || 288;
+  const left = Math.min(rect.left, Math.max(8, window.innerWidth - width - 8));
+  menu.style.left = `${Math.round(Math.max(8, left))}px`;
+}
+
+function closeAll(root: ParentNode): void {
+  for (const menu of root.querySelectorAll<HTMLElement>(".ribbon-flyout")) {
+    menu.hidden = true;
+  }
+  for (const trigger of root.querySelectorAll<HTMLElement>("[data-ribbon-flyout]")) {
+    trigger.setAttribute("aria-expanded", "false");
+  }
+}
+
+/** Wire flyout open/close and `data-ribbon-command` clicks. Idempotent. */
+export function installRibbonMenus(root: ParentNode = document): () => void {
+  uninstall?.();
+  const ribbon = root.querySelector("#ribbon") ?? root;
+  if (!(ribbon instanceof Element) && ribbon !== document) {
+    uninstall = null;
+    return () => {};
+  }
+  // Bind each control: engine-boot treats a button as wired only when
+  // the button or an ancestor below `#ribbon-strip` has a click listener.
+  const controls = [
+    ...ribbon.querySelectorAll<HTMLElement>("[data-ribbon-command], [data-ribbon-flyout]"),
+  ];
+
+  const onClick = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const commandBtn = target.closest<HTMLElement>("[data-ribbon-command]");
+    if (commandBtn && ribbon.contains(commandBtn)) {
+      event.preventDefault();
+      const command = commandBtn.getAttribute("data-ribbon-command");
+      closeAll(root);
+      if (!command) return;
+      void import("./index.js").then((engine) => {
+        engine.runRibbon(command as never);
+      });
+      return;
+    }
+
+    const trigger = target.closest<HTMLElement>("[data-ribbon-flyout]");
+    if (trigger && ribbon.contains(trigger)) {
+      event.preventDefault();
+      const menuId = trigger.getAttribute("data-ribbon-flyout");
+      const menu = menuId ? root.querySelector<HTMLElement>(`#${menuId}`) : null;
+      const open = menu != null && menu.hidden;
+      closeAll(root);
+      if (menu && open) {
+        menu.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        placeFlyout(menu, trigger);
+        void refreshFlyoutAvailability(menu).then(() => placeFlyout(menu, trigger));
+      }
+      return;
+    }
+
+    if (!target.closest(".ribbon-flyout")) closeAll(root);
+  };
+
+  const onKey = (event: Event): void => {
+    if (event instanceof KeyboardEvent && event.key === "Escape") closeAll(root);
+  };
+
+  for (const el of controls) el.addEventListener("click", onClick);
+  const onDocClick = (event: Event): void => {
+    const target = event.target;
+    if (target instanceof Element && ribbon.contains(target)) return;
+    closeAll(root);
+  };
+  document.addEventListener("click", onDocClick);
+  document.addEventListener("keydown", onKey);
+  uninstall = () => {
+    for (const el of controls) el.removeEventListener("click", onClick);
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onKey);
+    closeAll(root);
+    uninstall = null;
+  };
+  return uninstall;
+}
+
+async function refreshFlyoutAvailability(menu: HTMLElement): Promise<void> {
+  const [{ isRibbonCommandAvailable }, { formatKeyForDisplay, primaryKeyFor }] = await Promise.all([
+    import("./ribbon-availability.js"),
+    import("./ribbon-commands.js"),
+  ]);
+  for (const row of menu.querySelectorAll<HTMLElement>("[data-ribbon-command]")) {
+    const command = row.getAttribute("data-ribbon-command") as RibbonCommandId | null;
+    if (!command) continue;
+    const available = isRibbonCommandAvailable(command);
+    row.hidden = !available;
+    const shortcut = row.querySelector(".ribbon-flyout-shortcut");
+    if (shortcut) shortcut.textContent = formatKeyForDisplay(primaryKeyFor(command));
+  }
+}

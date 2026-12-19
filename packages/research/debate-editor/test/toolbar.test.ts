@@ -1,7 +1,7 @@
 /**
  * The editor's command chrome: a Microsoft Word-style ribbon — tablist
- * (Home / Insert / Format / Speech / View / Tools) above labeled Lucide
- * icon groups — with the dropdown menu bar's categories covering every
+ * (Home / Insert / Format / Debate / View / Tools) above labeled icon
+ * groups — with the dropdown menu bar's categories covering every
  * command group.
  *
  * The `RIBBON_GROUPS` exhaustiveness guard is asserted at module load by
@@ -122,7 +122,7 @@ describe("labeled Lucide command buttons", () => {
       "reference-btn",
     ]) {
       const btn = host.querySelector(`#${id}`)!;
-      expect(btn.querySelector(".pmd-icon"), id).not.toBeNull();
+      expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
       expect(btn.querySelector(".ribbon-btn-label")?.textContent?.trim().length, id).toBeGreaterThan(0);
     }
   });
@@ -154,10 +154,12 @@ describe("labeled Lucide command buttons", () => {
     expect(panelOf("quickcards-stack")).toBe("insert");
     expect(panelOf("numbering-panel")).toBe("insert");
     expect(panelOf("formatting-panel")).toBe("format");
-    expect(panelOf("cite-panel")).toBe("format");
+    expect(panelOf("cite-panel")).toBe("home");
     expect(panelOf("speech-stack")).toBe("speech");
     expect(panelOf("view-ops-panel")).toBe("view");
-    expect(panelOf("timer-toggle-btn")).toBe("view");
+    expect(panelOf("timer-toggle-btn")).toBe("home");
+    expect(panelOf("highlight-btn")).toBe("home");
+    expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
   });
 });
 
@@ -166,7 +168,7 @@ describe("style section", () => {
   const styleIds = () =>
     [...section().querySelectorAll("#formatting-panel button")].map((b) => `${b.id}:${b.textContent?.trim()}`);
   const ids = (panel: string) =>
-    [...section().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`);
+    [...ribbon().querySelectorAll(`#${panel} button`)].map((b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`);
 
   it("keeps structural styles in document order for the engine", () => {
     expect(styleIds()).toEqual([
@@ -180,28 +182,25 @@ describe("style section", () => {
   });
 
   it("keeps inline marks in document order for the engine", () => {
-    expect(ids("cite-panel")).toEqual([
-      "bold-btn:Bold",
-      "italic-btn:Italic",
-      "cite-btn:Cite",
-      "underline-btn:Underline",
-      "emphasis-btn:Emphasis",
-      "normal-btn:Clear",
-    ]);
+    expect(
+      [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
+        (b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`,
+      ),
+    ).toEqual(["underline-btn:Underline", "normal-btn:Clear", "cite-btn:Cite", "emphasis-btn:Emphasis"]);
   });
 
   it("promotes frequent menu actions onto the ribbon as labeled icons", () => {
     const host = ribbon();
     for (const [id, label] of [
       ["save-as-btn", "Save as"],
-      ["find-btn", "Find"],
-      ["condense-btn", "Condense"],
+      ["find-btn", "File Search"],
+      ["condense-btn", "Remove Returns"],
       ["bold-btn", "Bold"],
       ["italic-btn", "Italic"],
       ["send-dropzone-btn", "Dropzone"],
     ] as const) {
       const btn = host.querySelector(`#${id}`)!;
-      expect(btn.querySelector(".pmd-icon"), id).not.toBeNull();
+      expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
       expect(btn.querySelector(".ribbon-btn-label")?.textContent).toBe(label);
     }
   });
@@ -219,14 +218,17 @@ describe("Word-style ribbon stylesheet", () => {
   const containment = readFileSync(resolve(import.meta.dirname, "../overlay/editor/embed-containment.css"), "utf8");
 
   it("sizes the ribbon for the tab bar plus a denser labeled icon row", () => {
-    expect(css).toMatch(/--ribbon-height:\s*4\.75rem/);
+    expect(css).toMatch(/--ribbon-height:\s*8rem/);
     expect(css).toMatch(/--dec-chrome-icon-size:\s*0\.875rem/);
     expect(css).toMatch(/\.ribbon-tabbar\s*\{/);
     expect(css).toMatch(/\.ribbon-tab-panel\s*\{/);
+    expect(css).toMatch(/\.ribbon-group\s*\{[^}]*flex:\s*0 0 auto/);
     expect(css).toMatch(/\.ribbon-group-label\s*\{/);
     expect(css).toMatch(/\.ribbon-btn-label\s*\{/);
     expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*2\.15rem/);
     expect(css).toMatch(/\.ribbon-pairing-dock\s*\{/);
+    expect(css).toMatch(/\.ribbon-flyout\s*\{/);
+    expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{/);
   });
 
   it("stacks icon above label on command buttons", () => {
