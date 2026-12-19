@@ -38,8 +38,19 @@ describe("tournament list filters", () => {
       [{ abbr: "NDCA", name: "National Debate Coaches Association", state: null, country: "US", tournCount: 1, ids: { tabroom: 7 } }],
       rows,
     );
-    expect(choices.map((c) => c.abbr)).toEqual(["NDCA", "TOC", "WSDC"]);
-    expect(choices[0].name).toBe("National Debate Coaches Association");
+    expect(choices.map((c) => c.abbr)).toEqual(["TOC", "NDCA", "WSDC"]);
+    expect(choices.find((c) => c.abbr === "NDCA")?.name).toBe("National Debate Coaches Association");
+  });
+
+  it("hides circuits with no tournaments and sorts the rest by tournament count", () => {
+    const active = [
+      { abbr: "EMPTY", name: "Empty Circuit", state: null, country: "US", tournCount: 0, ids: { tabroom: 1 } },
+      { abbr: "NDCA", name: "National Debate Coaches Association", state: null, country: "US", tournCount: 1, ids: { tabroom: 7 } },
+      { abbr: "NSDA", name: "National Speech & Debate Association", state: null, country: "US", tournCount: 80, ids: { tabroom: 9 } },
+    ];
+    expect(circuitChoices(active, rows).map((c) => c.abbr)).toEqual(["TOC", "NDCA", "WSDC"]);
+    expect(circuitChoices(active, null).map((c) => c.abbr)).toEqual(["NSDA", "NDCA"]);
+    expect(circuitChoices(active, []).map((c) => c.abbr)).toEqual([]);
   });
 
   it("accepts live Tabroom circuit arrays and odd values without throwing", () => {

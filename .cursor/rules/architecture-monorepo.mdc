@@ -106,7 +106,7 @@ Root Cloudflare / web boot scripts (`build`, `start`, `deploy`, `preview`,
 `deploy:staging`) and the `dev:web` / `build:web` shortcuts all target
 `@debate-ai/web` (the `apps/debate-web` package) so Workers Builds can run
 from the repo root without `cd`. `build` / `build:web` go through turbo;
-`start` / `deploy` / `preview` / `deploy:staging` use
+`start` / `deploy` / `preview` / `deploy:staging` / `secrets:upload` use
 `bun run --filter=@debate-ai/web …`. The full monorepo turbo build lives at
 `build:all`. `root-scripts.test.ts` in `apps/debate-web/lib/__tests__/` fails
 if those names drift.

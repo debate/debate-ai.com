@@ -11,6 +11,29 @@ dashboard variable, a `vars` entry, or a line in `.dev.vars` locally. Never comm
 
 "Required" below means required for that feature; the app boots with none of them.
 
+## Uploading local `.dev.vars` to staging and prod
+
+The vars file is uploaded to both live Workers:
+staging `d-ebate-app` and production `debate-ai-com`. From the repo root, with
+names and values in the gitignored `apps/debate-web/.dev.vars`:
+
+```bash
+bun run secrets:upload -- --help
+bun run secrets:upload -- --dry-run   # prints names and Worker targets; does not upload
+bun run secrets:upload               # wrangler secret bulk to staging and prod
+bun run secrets:upload -- --name staging
+bun run secrets:upload -- --name prod
+```
+
+The helper is `apps/debate-web/lib/cloudflare/upload-secrets.mjs`. It is
+equivalent to `npx wrangler secret bulk .dev.vars --name debate-ai-com` and the
+same command with `--name d-ebate-app`. `--name staging` and `--name prod` are
+aliases for those scripts. `--dry-run` and `--help` never call Wrangler. The
+script logs secret names only, never values. Typical origin lines in that file
+look like `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, and `WORKER_NAME`; keep
+staging values on the staging host and production values on the production host
+when you upload to one Worker at a time.
+
 ## Editing them from the admin panel
 
 **Admin → Environment** (admins only) edits the production Worker's variables and secrets

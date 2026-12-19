@@ -361,7 +361,10 @@ function RailAppLink({
   // Fisheye scale is a transform on this visual layer only — the hit slot
   // stays a fixed size so neighbours never shove the click target.
   const squircleClass = cn(
-    "pointer-events-none relative mx-auto flex size-[50px] flex-col items-center justify-center gap-0.5",
+    "pointer-events-none relative mx-auto flex flex-col items-center justify-center gap-0.5",
+    // Tournament's longer label needs a wider pill; otherwise the active
+    // primary fill stops at 50px and the white "T" / final "t" sit on the rail.
+    app.compactLabel ? "h-[50px] w-[5.5rem]" : "size-[50px]",
     "rounded-2xl will-change-transform transition-[border-radius,background-color,color,box-shadow,transform] duration-150 ease-out",
     "origin-center motion-reduce:transition-[border-radius,background-color,color,box-shadow]",
     active
@@ -386,7 +389,16 @@ function RailAppLink({
       ) : Glyph ? (
         <Glyph className="size-[22px] shrink-0" aria-hidden="true" />
       ) : null}
-      <span className="max-w-[4.5rem] truncate px-0.5 text-sm font-medium leading-none tracking-tight opacity-90">
+      <span
+        data-rail-label
+        className={cn(
+          "truncate px-0.5 font-medium leading-none tracking-tight opacity-90",
+          // Tournament is longer than the other rail labels: drop a step below
+          // the default `text-sm`, and let the word use the 96px rail instead
+          // of the 4.5rem box that ellipsizes it to "Tournam…".
+          app.compactLabel ? "max-w-[5.5rem] text-xs" : "max-w-[4.5rem] text-sm",
+        )}
+      >
         {app.shortTitle}
       </span>
     </>
@@ -395,8 +407,11 @@ function RailAppLink({
   // Hit area: fixed `iconSize` box. The Link/anchor is the hit target; the
   // squircle inside is visual-only (`pointer-events-none`) so a magnified
   // neighbour cannot swallow this slot's click — same contract as DockIcon.
-  const hitClass =
-    "relative mx-auto flex size-[50px] shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  // Compact Tournament uses a wider hit box so the full label stays clickable.
+  const hitClass = cn(
+    "relative mx-auto flex shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    app.compactLabel ? "h-[50px] w-[5.5rem]" : "size-[50px]",
+  );
 
   const trigger = app.reloadDocument ? (
     <a

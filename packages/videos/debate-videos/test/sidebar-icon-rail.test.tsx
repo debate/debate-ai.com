@@ -152,8 +152,15 @@ describe("SidebarIconRail", () => {
       expect(link.hasAttribute("data-rail-hit")).toBe(true);
       expect(squircle).not.toBeNull();
       expect(squircle.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
-      expect(link.className).toContain("size-[50px]");
-      expect(squircle.className).toContain("size-[50px]");
+      if (app.compactLabel) {
+        expect(link.className).toContain("h-[50px]");
+        expect(link.className).toContain("w-[5.5rem]");
+        expect(squircle.className).toContain("h-[50px]");
+        expect(squircle.className).toContain("w-[5.5rem]");
+      } else {
+        expect(link.className).toContain("size-[50px]");
+        expect(squircle.className).toContain("size-[50px]");
+      }
       expect(link.textContent).toContain(app.shortTitle);
       const colored = link.querySelector("[data-rail-colored-icon]");
       const glyph = link.querySelector("svg");
@@ -246,7 +253,7 @@ describe("SidebarIconRail typography", () => {
   it("uses compact short labels (text-sm) after the fisheye size dial-back", async () => {
     const container = await render({ lectureCount: 3000 });
     const label = container.querySelector(
-      '[data-rail-app="/research"] [data-rail-squircle] span:not([data-rail-count])',
+      '[data-rail-app="/research"] [data-rail-label]',
     )!;
     expect(label.className).toContain("text-sm");
     expect(label.className).not.toContain("text-base");
@@ -276,6 +283,29 @@ describe("SidebarIconRail typography", () => {
     const blurb = tip.querySelectorAll("p")[1];
     expect(title?.className).toContain("text-sm");
     expect(blurb?.className).toContain("text-xs");
+  });
+
+  it("labels the tournament squircle Tournament and draws it smaller than the other rail labels", async () => {
+    const container = await render();
+    const link = appLink(container, "Tournaments");
+    expect(link.getAttribute("href")).toBe("/tournament");
+    expect(link.textContent).toContain("Tournament");
+    expect(link.textContent).not.toContain("Tourneys");
+
+    const tournamentLabel = container.querySelector(
+      '[data-rail-app="/tournament"] [data-rail-label]',
+    )!;
+    expect(tournamentLabel.textContent).toBe("Tournament");
+    expect(tournamentLabel.className).toContain("text-xs");
+    expect(tournamentLabel.className).not.toContain("text-sm");
+    expect(tournamentLabel.className).toContain("max-w-[5.5rem]");
+    expect(tournamentLabel.className).not.toContain("max-w-[4.5rem]");
+
+    const otherLabel = container.querySelector(
+      '[data-rail-app="/debate"] [data-rail-label]',
+    )!;
+    expect(otherLabel.className).toContain("text-sm");
+    expect(otherLabel.className).not.toContain("text-xs");
   });
 });
 

@@ -3336,19 +3336,20 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
   applyEmphasis: 'emphasis-btn',
   clearToNormal: 'normal-btn',
 };
-/** Compact chrome labels for the style / mark buttons. Full style
- *  names stay on aria-label and in toasts via FORMATTING_PANEL_FULL_LABEL. */
+/** Visible labels for the style / mark buttons. The ribbon writes these
+ *  onto each button at boot, so they must be the full style names —
+ *  two-letter chips hid Pocket / Tag / Hat / Block / Analytic / Undertag. */
 const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
-  setPocket: 'Pk',
-  setHat: 'Ht',
-  setBlock: 'Bl',
-  setTag: 'Tg',
-  setAnalytic: 'An',
-  setUndertag: 'Ut',
-  applyCite: 'Ci',
-  applyUnderline: 'Ul',
-  applyEmphasis: 'Em',
-  clearToNormal: 'Cl',
+  setPocket: 'Pocket',
+  setHat: 'Hat',
+  setBlock: 'Block',
+  setTag: 'Tag',
+  setAnalytic: 'Analytic',
+  setUndertag: 'Undertag',
+  applyCite: 'Cite',
+  applyUnderline: 'Underline',
+  applyEmphasis: 'Emphasis',
+  clearToNormal: 'Clear',
 };
 const FORMATTING_PANEL_FULL_LABEL: Record<FormattingPanelId, string> = {
   setPocket: 'Pocket',
@@ -3475,12 +3476,17 @@ function applyFormattingPanel(
     const shortLabel = FORMATTING_PANEL_SHORT_LABEL[id];
     // ' · ' matches the separator used in the status-bar read-time
     // display, so the visual rhythm is consistent across the chrome.
-    btn.textContent =
+    const display =
       mode === 'shortcuts'
         ? (keyDisplay || shortLabel)
         : mode === 'both' && keyDisplay
         ? `${shortLabel} · ${keyDisplay}`
         : shortLabel;
+    // Marks keep their icon + label markup; structural style buttons
+    // are text-only, matching CardMirror's labeled grid.
+    const labelEl = btn.querySelector('.ribbon-btn-label');
+    if (labelEl) labelEl.textContent = display;
+    else btn.textContent = display;
     // Title is managed by the ribbon-tooltip controller (registered
     // for these buttons above) — `reapplyAllRibbonTooltips()` runs
     // from the settings subscriber whenever the relevant inputs
