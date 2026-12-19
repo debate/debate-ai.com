@@ -52,9 +52,7 @@ describe("Verbatim flyout catalog", () => {
 
   it("reuses debate-icons editor glyphs on the Home ribbon", () => {
     const host = mount();
-    expect(host.querySelector("#underline-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(
-      VERBATIM_ICON.underlineToggle,
-    );
+    expect(host.querySelector("#underline-btn .pmd-icon-underline")).not.toBeNull();
     expect(host.querySelector("#normal-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.normal);
     expect(host.querySelector("#heading-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.heading);
     expect(host.querySelector("#cite-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.cite);
@@ -66,7 +64,7 @@ describe("Verbatim flyout catalog", () => {
       "home",
     );
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group")?.querySelector(".ribbon-group-label")?.textContent).toBe(
-      "Formatting",
+      "Standard",
     );
   });
 });
@@ -93,6 +91,16 @@ describe("installRibbonMenus", () => {
     host.querySelector<HTMLButtonElement>("#heading-btn")!.click();
     await vi.waitFor(() => {
       expect(engine.runRibbon).toHaveBeenCalledWith("setBlock");
+    });
+    stop();
+  });
+
+  it("opens the existing font-size picker from the Standard Font button", async () => {
+    const host = mount();
+    const stop = installRibbonMenus(host);
+    host.querySelector<HTMLButtonElement>("#font-dialog-btn")!.click();
+    await vi.waitFor(() => {
+      expect(engine.runRibbon).toHaveBeenCalledWith("openFontSizePicker");
     });
     stop();
   });

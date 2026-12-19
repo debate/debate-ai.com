@@ -67,6 +67,21 @@ function readStoredTab(): RibbonTabId {
  * Wire the tablist. Safe to call once the ribbon markup is in the document.
  * Returns an unsubscriber for tests / hot reload.
  */
+/** Keep #app / the nav pane below the painted ribbon. Home can wrap onto
+ *  a second group row, and the menu strip is its own row, so a fixed
+ *  token otherwise leaves the document under the toolbar. */
+export function syncRibbonHeight(root: ParentNode = document): void {
+  const ribbon =
+    root instanceof Element && root.id === 'ribbon'
+      ? root
+      : root.querySelector('#ribbon');
+  if (!(ribbon instanceof HTMLElement)) return;
+  const height = Math.ceil(ribbon.getBoundingClientRect().height);
+  if (height <= 0) return;
+  const host = ribbon.closest('.dec-cardmirror-root') ?? ribbon;
+  if (host instanceof HTMLElement) host.style.setProperty('--ribbon-height', `${height}px`);
+}
+
 export function initRibbonTabs(root: ParentNode = document): () => void {
   const tablist = root.querySelector('#ribbon-tabs');
   if (!tablist) return () => {};
@@ -105,8 +120,22 @@ export function initRibbonTabs(root: ParentNode = document): () => void {
   tablist.addEventListener('keydown', onKeyDown);
   selectRibbonTab(readStoredTab(), root);
 
+  const ribbon = root.querySelector('#ribbon');
+  const onTabOrResize = (): void => syncRibbonHeight(root);
+  tablist.addEventListener('click', onTabOrResize);
+  window.addEventListener('resize', onTabOrResize);
+  const resizeObserver =
+    ribbon instanceof HTMLElement && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(onTabOrResize)
+      : null;
+  if (ribbon instanceof HTMLElement) resizeObserver?.observe(ribbon);
+  syncRibbonHeight(root);
+
   return () => {
     tablist.removeEventListener('click', onClick);
     tablist.removeEventListener('keydown', onKeyDown);
+    tablist.removeEventListener('click', onTabOrResize);
+    window.removeEventListener('resize', onTabOrResize);
+    resizeObserver?.disconnect();
   };
 }

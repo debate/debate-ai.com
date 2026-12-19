@@ -9,13 +9,13 @@
  * this drops into) so those call sites don't need their own props
  * reshaped — only the shim they import through needs to point here.
  *
- * Command chrome: a Google-Docs-style dropdown `MenuBar` (File / Edit /
- * Insert / …, see `menu-bar-categories.ts`) stacked above a Microsoft
- * Word-style ribbon (`ribbon-template.ts`) — tabbed groups of labeled Lucide
- * icon buttons (Home / Insert / Format / Speech / View / Tools). The two
- * aren't duplicate surfaces for the same job: the ribbon is the
- * always-visible, icon-driven toolbar; the menu bar is the click-to-browse
- * index over every command (including ones with no ribbon button).
+ * Command chrome: one Word-style ribbon (`ribbon-template.ts`) — command
+ * menus, tabbed groups, and two or three button rows in a single toolbar.
+ * `MenuBar` (File / Edit / Insert / …, see `menu-bar-categories.ts`) portals
+ * into `#ribbon-command-menus` on the ribbon tab bar when `showToolbar` is
+ * set. The ribbon is the icon-driven surface; the menus are the
+ * click-to-browse index over every command (including ones with no strip
+ * button).
  *
  * Debate Editor's engine is a page-level singleton (see singleton.ts) — it
  * cannot run two live instances at once. `live` (default true) controls
@@ -26,6 +26,7 @@
  */
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ReadOnlyPreview } from "./ReadOnlyPreview.js";
 import { MenuBar } from "./MenuBar.js";
 import * as singleton from "./singleton.js";
@@ -107,6 +108,7 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
     const hostRef = useRef<HTMLDivElement>(null);
     const key = contentKey ?? title ?? "default";
     const [claimed, setClaimed] = useState(false);
+    const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
     const [bootError, setBootError] = useState<string | null>(null);
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
@@ -248,15 +250,26 @@ export const DebateEditor = forwardRef<LexicalEditorHandle, ReasonEditorProps>(
       [key, content],
     );
 
+    useEffect(() => {
+      if (!claimed || !showToolbar) {
+        setMenuHost(null);
+        return;
+      }
+      setMenuHost(hostRef.current?.querySelector<HTMLElement>("#ribbon-command-menus") ?? null);
+    }, [claimed, showToolbar, key]);
+
     if (!live) {
       return (
         <ReadOnlyPreview content={content} title={title} className={className} onActivate={onActivate} />
       );
     }
 
+    const menuBar = showToolbar ? <MenuBar /> : null;
+
     return (
       <div className={"dec-cardmirror-embed flex h-full w-full flex-col overflow-hidden" + (className ? ` ${className}` : "")}>
-        {showToolbar && <MenuBar />}
+        {menuBar && !menuHost ? menuBar : null}
+        {menuBar && menuHost ? createPortal(menuBar, menuHost) : null}
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <div ref={hostRef} className="dec-cardmirror-viewport h-full w-full" />
           {!claimed && (
