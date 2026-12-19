@@ -64,6 +64,7 @@ const STATIC_PAGES: ReadonlyArray<{ path: string; priority: number; changeFreque
   // Topics & Statistics — formerly `/practice/statistics`.
   { path: "/topics", priority: 0.8, changeFrequency: "weekly" },
   { path: "/docs", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/blog", priority: 0.7, changeFrequency: "weekly" },
   { path: "/authors", priority: 0.6, changeFrequency: "monthly" },
   { path: "/source", priority: 0.6, changeFrequency: "weekly" },
   { path: "/source/books", priority: 0.5, changeFrequency: "weekly" },

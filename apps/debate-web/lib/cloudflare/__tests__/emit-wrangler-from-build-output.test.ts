@@ -58,6 +58,9 @@ describe("emit-wrangler-from-build-output", () => {
       true,
     );
     expect(
+      wrangler.kv_namespaces?.some((kv: { binding: string }) => kv.binding === "VINEXT_KV_CACHE"),
+    ).toBe(true);
+    expect(
       wrangler.durable_objects?.bindings?.some(
         (b: { name: string; class_name: string }) =>
           b.name === "DEBATE_ROOMS" && b.class_name === "DebateRoomSignal",

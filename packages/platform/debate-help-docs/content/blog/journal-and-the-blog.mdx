@@ -1,0 +1,27 @@
+---
+title: The journal stays at /journal
+description: Why Journal of Argument Intelligence papers are not blog posts, and how the two sections share a layout without sharing a collection.
+date: 2026-12-12
+tags: [Journal, Product]
+authors: [debate-ai]
+image: https://opengraph.githubassets.com/2/debate/debate-ai.com
+---
+
+The [Journal of Argument Intelligence](/journal) publishes the Volume 1 papers: critiques, critical theory, intrinsicness, activism, and collective consciousness. Those pages are documentation. They live under `content/docs/journal/` and render with the docs sidebar, search, and citation cards.
+
+This blog is a separate collection at `content/blog/`. A post can point at a paper. It does not replace the paper, and a paper is not filed here as a blog entry.
+
+## What belongs where
+
+| Surface | Address | What it holds |
+| --- | --- | --- |
+| Docs | [`/docs`](/docs) | Feature guides, package notes, debate basics |
+| Journal | [`/journal`](/journal) | Journal of Argument Intelligence papers |
+| Blog | [`/blog`](/blog) | Product posts, announcements, short notes |
+| Developer docs | [`/docs/dev`](/docs/dev) | Setup, schema, internals |
+
+If a Google Doc or other paper sync adds MDX, it should land in the journal or docs collection. The blog stays `/blog`.
+
+## Reading a paper
+
+Open [`/journal`](/journal), pick a paper, and use the docs tools on that page: highlights, citation cards, and the References list. Come back here for product notes.

@@ -142,6 +142,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
+    "@vinext/cloudflare": "^1.5.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mixpanel-browser": "^2.66.0",
     "@types/node": "^26.6.12",

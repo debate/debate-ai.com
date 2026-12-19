@@ -48,6 +48,23 @@ export interface BlogPost {
 export type BlogPageType = InferPageType<typeof blogSource>;
 
 /**
+ * Authors keyed by the `authors` ids in post frontmatter. Unknown ids still
+ * render, as the raw name, so a guest byline does not need an entry here.
+ *
+ * Cover images and avatars go through `next/image`. Hosts used here
+ * (`avatars.githubusercontent.com`, `opengraph.githubassets.com`)
+ * are listed in `apps/debate-web/next.config.mjs` `images.remotePatterns`.
+ */
+export const blogAuthors: Record<string, BlogAuthor> = {
+  'debate-ai': {
+    name: 'Debate AI',
+    title: 'Product',
+    url: 'https://debate-ai.com',
+    image: 'https://avatars.githubusercontent.com/u/20318329',
+  },
+};
+
+/**
  * URL of blog routes, like `getBlogUrl(['tags'], locale)` for the tags page.
  *
  * With i18n, pass your config to it: `createGetUrl('/blog', i18n)`.

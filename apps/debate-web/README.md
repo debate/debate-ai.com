@@ -204,6 +204,10 @@ Three things to know before a deploy surprises you:
   dashboard.
 - **Use `bun run build`, not `vinext build` alone.** Skipping `build:sw`
   ships no service worker, so offline mode silently stops working.
+- **Keep the vinext KV cache adapter.** `vite.config.ts` must pass
+  `cache: { data: kvDataAdapter() }`, and `cloudflare.config.ts` /
+  `wrangler.jsonc` must bind `VINEXT_KV_CACHE`. Without that,
+  `vinext-cloudflare deploy` fails because this app uses ISR / caching.
 - **Cloudflare Email (`EMAIL` binding) needs a dashboard step code cannot do.**
   `wrangler.jsonc` declares `send_email: [{ "name": "EMAIL" }]` for both Workers.
   After deploy, open **Compute → Email Service → Email Sending → Onboard domain**

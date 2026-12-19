@@ -173,6 +173,9 @@ After `vinext build`, Deploy must use `cf deploy --prebuilt` (not bare
 4.17x+ refuses. Workers Builds **Deploy command** should be
 `bun run deploy:prebuilt`.
 
+ISR / data cache uses `kvDataAdapter()` (`VINEXT_KV_CACHE`). `vinext-cloudflare
+deploy` fails if that adapter is missing.
+
 The GitHub deploy path is `.github/workflows/cloudflare-workers-deploy.yml`, on
 every push to `master` that touches `apps/**`. It installs, runs critical smoke,
 builds, applies D1 migrations and then runs `deploy-prebuilt.mjs` (`cf deploy

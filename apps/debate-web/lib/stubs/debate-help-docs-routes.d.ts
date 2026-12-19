@@ -28,3 +28,4 @@ export function GET(request: Request, context: { params: Promise<any> }): Respon
  * `tsconfig.typecheck.json`.
  */
 export function docsPageUrls(): string[]
+export function blogPageUrls(): string[]

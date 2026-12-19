@@ -50,6 +50,12 @@ build, no static export and no `public/docs` copy.
   mounted at `app/docs/dev`. The user docs nav, docs home, and README link to it;
   it is left out of the sitemap, and every page is `noindex`. See
   [`.claude/packages/dev-docs/CLAUDE.md`](.cursor/packages/dev-docs/CLAUDE.md).
+- **`/blog` is a third Fumadocs collection**: posts live in `content/blog/`
+  (`blog` in `source.config.ts`, `blogSource` in `lib/fumadocs/source.tsx`),
+  with list, post, and tag routes under `app/blog`. It uses the same docs
+  chrome and stylesheet as `/docs` and `/journal`, and it is not part of the
+  docs page tree. Journal papers and any Google Doc paper sync stay in the
+  journal or docs collections; they are not blog posts.
 - It publishes both docs tiers **and the package READMEs**. So a package README
   is user-facing documentation here — write it that way, and keep
   `packages/README.md` current when a package's purpose or dependencies change.

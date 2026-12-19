@@ -45,6 +45,8 @@ const EXEMPT_PREFIXES = [
   "/docs/",
   // The Journal of Argument Intelligence is the docs' own pages, served at /journal.
   "/journal/",
+  // The product blog is public reading, same Fumadocs chrome as /docs.
+  "/blog/",
   // Public Shared Cites source browse pages (`/source/nytimes`, `/source/journals`).
   "/source/",
   "/_next/",
@@ -64,6 +66,7 @@ const EXEMPT_PREFIXES = [
 const EXEMPT_PATHS = new Set([
   "/docs",
   "/journal",
+  "/blog",
   "/source",
   "/favicon.ico",
   "/favicon.svg",

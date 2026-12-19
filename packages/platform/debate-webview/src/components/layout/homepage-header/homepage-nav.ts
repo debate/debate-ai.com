@@ -22,6 +22,7 @@ import {
   MessageSquare,
   Newspaper,
   Presentation,
+  Rss,
   Scale,
   Search,
   Share2,
@@ -37,7 +38,7 @@ export interface HomepageNavLink {
   title: string
   description: string
   icon: LucideIcon | typeof SiGithub | typeof SiDiscord
-  /** Full page load for docs / journal routes outside the app shell. */
+  /** Full page load for docs / journal / blog routes outside the app shell. */
   hardNavigate?: boolean
 }
 
@@ -134,7 +135,7 @@ const RESEARCH_LINKS: readonly HomepageNavLink[] = [
 ]
 
 /**
- * Learn: footer Learn column (Introduction, Forums, Lectures, AI Journal,
+ * Learn: footer Learn column (Introduction, Forums, Lectures, AI Journal, Blog,
  * Learn to Debate) plus Formats & Rules / Glossary from the sidebar docs pins.
  */
 const LEARN_LINKS: readonly HomepageNavLink[] = [
@@ -162,6 +163,13 @@ const LEARN_LINKS: readonly HomepageNavLink[] = [
     title: "AI Journal",
     description: "Essays and critiques from the Debate AI journal.",
     icon: Sparkles,
+    hardNavigate: true,
+  },
+  {
+    href: "/blog",
+    title: "Blog",
+    description: "Product notes, announcements, and short posts.",
+    icon: Rss,
     hardNavigate: true,
   },
   {
