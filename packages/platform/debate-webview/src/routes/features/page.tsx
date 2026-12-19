@@ -16,7 +16,8 @@ export default function FeaturesPage() {
     // lectures" pill this page used to float over its hero. It is a page in the
     // app, not a page away from it.
     //
-    // `HomepageHeader` is the Spaceship-style category-rail mega-menu topbar.
+    // `HomepageHeader` is the homepage mega-menu topbar (two-column category
+    // grid plus workspace side screenshots).
     // It mounts here so both hosts that load this page get the same module,
     // but the header itself returns null off `/` — `/practice/features` keeps
     // the ordinary app chrome without a second marketing nav.
