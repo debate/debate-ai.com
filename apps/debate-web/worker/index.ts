@@ -27,6 +27,7 @@ import { DB_BACKUP_CRON, runWeeklyDbBackup } from "../lib/admin/weekly-db-backup
 import { CARD_TEXT_MOVE_CRON, runHourlyCardTextMove } from "../lib/admin/card-text-cron";
 import { ROUND_FLOW_CRON, runHourlyRoundFlow } from "../lib/videos/hourly-round-flow";
 import { RANKED_SCRAPE_CRON, runHourlyRankedScrape } from "../lib/caselist/hourly-ranked-scrape";
+import { PAIRING_INVITE_CRON, runHourlyPairingInvites } from "../lib/pairing-invites/cron";
 import { DIGEST_CRON, runScheduledDigest } from "../lib/digest/cron";
 import { SENTRY_DAILY_REPORT_CRON, runDailySentryReport } from "../lib/sentry/daily-report";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
@@ -367,6 +368,10 @@ const worker = {
   // no flow chart its last four speeches' summaries and its flow chart —
   // see lib/videos/hourly-round-flow.ts.
   //
+  // An hourly cron (PAIRING_INVITE_CRON, at :20) watches published tournament
+  // pairings for every account's registered team name and invites the
+  // participants — see lib/pairing-invites/cron.ts.
+  //
   // A third hourly cron (RANKED_SCRAPE_CRON, at :45) runs the admin Imports
   // card's "Scrape caselists by rank" for the next unsaved ranked teams,
   // opponents' speech docs included — see lib/caselist/hourly-ranked-scrape.ts.
@@ -507,6 +512,15 @@ const worker = {
       ctx.waitUntil(
         runWithPrimaryD1Session(() => runWithContext(env, () => runHourlyRoundFlow())).catch((error) => {
           console.error("Scheduled round flow failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
+    if (event.cron === PAIRING_INVITE_CRON) {
+      ctx.waitUntil(
+        runWithPrimaryD1Session(() => runWithContext(env, () => runHourlyPairingInvites())).catch((error) => {
+          console.error("Scheduled pairing invites failed:", describeError(error), error);
         }),
       );
       return;
