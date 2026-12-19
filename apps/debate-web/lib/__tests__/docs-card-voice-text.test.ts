@@ -7,7 +7,7 @@
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { cardVoiceTexts } from "../../../../packages/platform/debate-help-docs/components/guides/card-voice-text"
 import { spokenCite } from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 

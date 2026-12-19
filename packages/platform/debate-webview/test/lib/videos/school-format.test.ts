@@ -1,7 +1,7 @@
 /**
  * @fileoverview School → debate-format inference from the rankings lists.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   formatsForSchool,
   inferStyleFromSchools,

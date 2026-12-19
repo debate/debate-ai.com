@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import * as workspaceLinks from "../../../../.github/scripts/workspace-links.mjs";
 
 const { exportCandidates, findMissingWorkspaceLinks, findUnresolvableImports } = workspaceLinks as {

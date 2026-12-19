@@ -9,7 +9,7 @@
  * the endpoint the transport authenticated, never the one the hello claims.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
     REFUSED,
     VERSION_SKEW,

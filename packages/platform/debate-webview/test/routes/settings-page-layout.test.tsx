@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("../../src/components/settings/debate-editor/DebateEditorSettingsPanel", () => ({
   DebateEditorSettingsPanel: () => <i data-panel />,

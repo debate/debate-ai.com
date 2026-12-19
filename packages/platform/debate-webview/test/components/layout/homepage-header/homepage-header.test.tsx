@@ -6,7 +6,7 @@
  * `/practice/features`.
  */
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 import { click, cleanup, installDomShims, mount } from "../../../helpers/dom"
 
 const nav = vi.hoisted(() => ({ pathname: "/" as string }))

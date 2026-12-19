@@ -6,7 +6,7 @@
  * localStorage-backed stores with `Date` pinned to a fixed UTC day.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { ContributorAwardsPanel } from "../src/panels/ContributorAwardsPanel";

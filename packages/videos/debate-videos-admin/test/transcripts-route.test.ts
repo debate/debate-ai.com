@@ -3,7 +3,7 @@
  * @fileoverview The admin transcript-scraper route, run against a real
  * in-memory database with the scraper itself stood in for.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ADMIN, MODERATOR, access } from "./helpers/access";
 import { freshDb, request, type DB } from "./helpers/db";
 

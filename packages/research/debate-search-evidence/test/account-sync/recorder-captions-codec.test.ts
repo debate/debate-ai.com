@@ -6,7 +6,7 @@
  * or writes a value the recorder can't read.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   RECORDER_CAPTIONS_RECORD_ID,
   decodeRecorderCaptions,

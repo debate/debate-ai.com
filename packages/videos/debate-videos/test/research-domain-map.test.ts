@@ -4,7 +4,7 @@
  * dropped, and new domains only appear when needed.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { CRITIQUE_RESOLUTIONS } from "../src/lib/critique-resolutions/critique-resolutions"
 import { POLICY_RESOLUTIONS } from "../src/lib/policy-resolutions/policy-resolutions"

@@ -6,7 +6,7 @@
  * the status list, and signing out tears all of it down.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 
 const session = vi.hoisted(() => ({

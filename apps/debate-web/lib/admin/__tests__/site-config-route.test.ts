@@ -2,7 +2,7 @@
  * @fileoverview `/api/admin/site-config`: admins only; GET is the editable
  * report; POST validates changes (full save is covered in site-config-save).
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let isAdmin = true;
 const envValues: Record<string, string> = {};

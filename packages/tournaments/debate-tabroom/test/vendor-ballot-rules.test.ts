@@ -2,7 +2,7 @@
  * Pure ballot-rules helpers from vendored Tabroom — used when Debate AI hosts
  * a tournament and judges fill ballots on Workers.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   isOn,
   ballotRules,

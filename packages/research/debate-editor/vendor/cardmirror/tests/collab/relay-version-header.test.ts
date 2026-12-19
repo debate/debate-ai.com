@@ -9,7 +9,7 @@
  * it is pinned here.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';
 import {
   RELAY_CLIENT_ROUTING_HEADER,

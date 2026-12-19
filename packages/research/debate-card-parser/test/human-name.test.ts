@@ -9,7 +9,7 @@
  * consulted, and a title that swallowed the rest of the name.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { splitMultipleAuthors } from "../src/human-name/author-splitter";
 import { isOrganization } from "../src/human-name/is-organization";

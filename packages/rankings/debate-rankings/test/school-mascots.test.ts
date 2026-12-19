@@ -3,7 +3,7 @@
  * school's long names and nicknames find the same mascot as its short name.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import * as mascotIcons from "@debate-ai/icons/mascots";
 import { getSchoolMascot, SCHOOL_MASCOT_MAP } from "../src/leaderboard/lib/schoolMascots";
 

@@ -6,7 +6,7 @@
  * mark; Esc / Cmd-Z clear it; a partner's delete makes the paste refuse;
  * cross-document paste removes the units from an open source.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vite-plus/test';
 import { EditorState, NodeSelection, TextSelection, type Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

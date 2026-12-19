@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { button, cleanup, flush, mount } from "../../helpers/dom";
 
 type Entry = { id: string; text: string; preview: string; atEnd: boolean; sentAt: number };

@@ -2,7 +2,7 @@
  * High-value upstream Debate Editor helpers Debate AI uses when linking
  * flashcards / live zones to .docx and .cmir files.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Docx } from "../src/ooxml/docx";
 import { gzip, isGzip } from "../src/native/codec";
 import { readDocIdFromBytes, stampDocId } from "../src/docid";

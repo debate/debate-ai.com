@@ -2,7 +2,7 @@
  * @fileoverview The organization page fetchers the extension's `/org` routes
  * use instead of the web app's server-side D1 reads.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   fetchOrganizationHome,

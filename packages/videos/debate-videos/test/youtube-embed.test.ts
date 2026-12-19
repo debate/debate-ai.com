@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { buildEmbedUrl, describePlayerError, isPlayerMessage, pipEmbedUrl, playerOrigin, watchUrl } from "../src/components/videos/player/youtubeEmbed";
 
 /** Stand in for a browser so `buildEmbedUrl` can read an origin. */

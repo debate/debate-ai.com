@@ -4,7 +4,7 @@
  * debaters list, the empty-topic guard, the payload it submits and the
  * error path.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ChallengeForm, localInputToSeconds } from "../../src/practice-partners/ui/ChallengeForm";
 import { bodyText, button, change, cleanup, mount, submit } from "../helpers/panel-dom";

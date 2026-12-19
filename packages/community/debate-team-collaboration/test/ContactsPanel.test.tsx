@@ -6,7 +6,7 @@
  * search, already-known states, and requests by email).
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContactsPanel } from "../src/panels/ContactsPanel";
 import { contact, fakeContacts, user } from "./helpers/contacts";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   VIDEO_HOURS_WATCHED_EVENT,
   VIDEO_WATCHED_EVENT,

@@ -5,7 +5,7 @@
  * parse it, and extract the section. Everything the `host:read-cmir-file`
  * handler does except the Electron IPC transport (boilerplate).
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';

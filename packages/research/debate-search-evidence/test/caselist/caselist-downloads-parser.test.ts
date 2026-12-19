@@ -8,7 +8,7 @@
  * relies on — that archives are identified by their file names, and that the
  * page's many non-archive links are ignored — rather than any markup shape.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   archiveFromUrl,

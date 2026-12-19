@@ -6,7 +6,7 @@
  * the error states. The CSV loader, `grab` and the Next router are mocked.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RankingEntry } from "@debate-ai/rankings";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";
 

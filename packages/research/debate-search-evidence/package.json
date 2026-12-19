@@ -28,9 +28,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage",
     "upload:cards": "bun run src/cli/upload-parquet.ts",
     "download-caselist": "bun run src/caselist/caselist-download-cli.ts",
     "grab-caselist": "bun run src/caselist/caselist-grab-cli.ts",
@@ -75,12 +75,13 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "hyparquet-writer": "^0.18.9",
     "next": "16.5.1",
     "playwright": "^1.66.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   },
   "bin": {
     "debate-cards-upload": "./src/cli/upload-parquet.ts"

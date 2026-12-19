@@ -1,5 +1,5 @@
 /** @fileoverview Debate History's search, result filter, tally and labels. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEBATE_HISTORY_RESULT_OPTIONS,
   debateHistoryCountLabel,

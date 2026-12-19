@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { History, deepClone } from "../src/state/history";
 import type { Box, Flow } from "../src/types/flow";
 

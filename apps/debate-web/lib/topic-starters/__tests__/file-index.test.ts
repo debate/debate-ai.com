@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const bucketState: { bucket: FakeBucket | null } = { bucket: null };
 vi.mock("@/lib/search/card-text-store", () => ({ getCardTextBucket: () => bucketState.bucket }));

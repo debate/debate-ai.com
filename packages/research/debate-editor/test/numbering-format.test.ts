@@ -5,7 +5,7 @@
  * capitalization is its own toggle, and the same digits/letters render with the
  * chosen suffix.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { settings } from '../src/editor/settings.js';
 import { createNumberGlyph, numberingDisplaySig } from '../src/editor/numbering-plugin.js';
 import type { NumberLabel } from '../src/editor/numbering.js';

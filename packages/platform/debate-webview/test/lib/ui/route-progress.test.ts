@@ -4,7 +4,7 @@
  * for a transition that has actually landed.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import {
   nextRouteProgress,

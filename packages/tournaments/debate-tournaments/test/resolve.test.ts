@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createTournamentsClient } from "../src/ui/client";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });

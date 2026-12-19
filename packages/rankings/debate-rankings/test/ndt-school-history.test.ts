@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseNdtSchoolHistory } from "../src/sync/ndt-school-history";
 import { findNdtSchoolHistory } from "../src/leaderboard/profile/rankingProfileHelpers";
 import {

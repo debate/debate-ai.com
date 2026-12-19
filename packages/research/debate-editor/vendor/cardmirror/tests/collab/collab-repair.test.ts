@@ -8,7 +8,7 @@
  * converges through sync.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { addRowAfter, addColumnAfter } from 'prosemirror-tables';
 import { TextSelection } from 'prosemirror-state';
 import { collabRepairPlugin, lowestPeerIsLeader, repairStats } from '../../src/editor/collab/collab-repair.js';

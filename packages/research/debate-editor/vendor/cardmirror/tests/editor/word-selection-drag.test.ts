@@ -12,7 +12,7 @@
  * (the drag listeners only translate mouse coords into exactly these
  * calls), asserting on the live view selection after each move.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../../src/schema/index.js';

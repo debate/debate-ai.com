@@ -7,7 +7,7 @@
  * and school surfaces that draw labels from a row all get it.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ratingBadgeTier } from "../src/rating-tier"
 import { TeamCodeLabel, TeamLabel } from "../src/leaderboard/team-label/TeamLabel"

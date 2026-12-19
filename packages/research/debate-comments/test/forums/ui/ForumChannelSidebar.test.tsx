@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ForumChannelSidebar } from "../../../src/forums/ui/ForumChannelSidebar";
 import { click, cleanup, find, findAll, mount } from "../../helpers/mount";

@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { drizzle } from "drizzle-orm/libsql";
 import { and, eq } from "drizzle-orm";
 import { MAX_TOOL_RECORDS_PER_PUSH } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";

@@ -5,7 +5,7 @@
 
 /** @vitest-environment jsdom */
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("../../../src/lib/auth/client", () => ({
   authClient: { organization: { create: vi.fn(async () => ({ error: null })) } },

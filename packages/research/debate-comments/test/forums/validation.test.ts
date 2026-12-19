@@ -7,7 +7,7 @@
  * nothing to make and must not cost a query.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   DEFAULT_FEED_LIMIT,

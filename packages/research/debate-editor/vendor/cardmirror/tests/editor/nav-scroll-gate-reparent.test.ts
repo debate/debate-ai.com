@@ -10,7 +10,7 @@
  * ever lit anywhere in the affected doc, and drops snapped back, until
  * the doc was closed and reopened (field report 2026-07-17, three-pane).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { NavigationPanel } from '../../src/editor/nav-panel.js';
 
 function scroller(): HTMLDivElement {

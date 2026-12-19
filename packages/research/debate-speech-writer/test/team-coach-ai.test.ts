@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   TEAM_COACH_AI_SYSTEM_PROMPT,
   buildTeamCoachAiSystemPrompt,

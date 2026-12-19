@@ -3,7 +3,7 @@
  * and postings are read, unreadable or empty tournaments are skipped with a
  * reason, flaky requests are retried, and a login adds ballots.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   NPDL_CIRCUIT_ID,
   fetchParliRoundsSeason,

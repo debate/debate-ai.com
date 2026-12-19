@@ -8,7 +8,7 @@
  * writes later dropdown picks back into the URL so a reload restores them.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   FAVORITES_PLAYLIST_ID,
   PLAYLIST_QUERY_PARAM,

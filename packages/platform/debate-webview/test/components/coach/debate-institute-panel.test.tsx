@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DebateInstitutePanel } from "../../../src/components/coach/DebateInstitutePanel";
 import { allByText, bodyText, button, change, click, cleanup, flush, installDomShims, mount, selectOption } from "../../helpers/dom";

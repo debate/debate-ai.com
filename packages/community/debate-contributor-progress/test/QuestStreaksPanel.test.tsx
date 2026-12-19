@@ -6,7 +6,7 @@
  * (the hook's `/api/settings` calls are served by a stubbed `fetch`).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import { QuestStreaksPanel } from "../src/panels/QuestStreaksPanel";

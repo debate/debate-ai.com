@@ -8,7 +8,7 @@
  * fails with a coded reason the admin UI can show rather than a generic
  * error.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DocxImportError } from "@debate-ai/card-parser";
 import { base64ToCmir, parseNative, schema, toDocx } from "@debate-ai/editor/engine";
 

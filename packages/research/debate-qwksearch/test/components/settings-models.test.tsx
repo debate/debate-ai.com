@@ -6,7 +6,7 @@
  * All" connected-models modal and the "Add Provider" flow.
  */
 import { act, useState } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ConfigModelProvider, ModelProviderUISection, UIConfigField } from "../../src/components/lib/config-types";
 

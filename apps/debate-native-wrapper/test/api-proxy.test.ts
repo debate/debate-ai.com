@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const originalFetch = window.fetch;
 // Under jsdom, `Request` is Node's, which (unlike a browser's) won't resolve a

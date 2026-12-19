@@ -6,7 +6,7 @@
  * canonical copy and every window adopts the result. Drives
  * `createLearnMirror` against a fake owner with asynchronous replies.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   LearnStore,
   LEARN_MUTATIONS,

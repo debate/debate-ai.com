@@ -3,7 +3,7 @@
  * the hub's `RESEARCH_WORKSPACE_SECTIONS` (id, label, group, href).
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { RESEARCH_WORKSPACE_SECTIONS } from "../../../src/components/research/ResearchHub"
 import {
   TEAMWORK_SIDEBAR_GROUPS,

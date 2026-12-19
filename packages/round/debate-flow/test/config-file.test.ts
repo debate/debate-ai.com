@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { configFromState, toAppConfig } from "../src/lib/config/configFile";
 import { resolveDebateEditorTextType } from "../src/lib/bridge/debate-editor";
 import { COMMANDS } from "../src/lib/commands/registry";

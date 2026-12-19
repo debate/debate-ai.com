@@ -8,7 +8,7 @@
  * deterministic.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import { DailyQuestsPanel } from "../src/panels/DailyQuestsPanel";

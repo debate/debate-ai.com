@@ -2,7 +2,7 @@
  * @fileoverview Onboarding school/team save, teammate invites, and XP grants.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 

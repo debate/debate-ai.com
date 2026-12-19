@@ -3,7 +3,7 @@
  * validation + coercion, and error handling. Schemas are duck-typed
  * ({ safeParse }) which is exactly what the middleware checks for.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ValidateRequest } from "../src/indexcards/api/middleware/validation.js";
 
 const ok = (data: unknown) => ({ safeParse: vi.fn(() => ({ success: true, data })) });

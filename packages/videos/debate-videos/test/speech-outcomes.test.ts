@@ -4,7 +4,7 @@
  * it sends, the tolerant parse of what comes back, and the swing it charts.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildRoundSpeeches } from "../src/lib/round-speeches";
 import type { VideoDocument } from "../src/lib/video-documents";
 import {

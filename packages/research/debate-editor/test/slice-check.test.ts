@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { Slice } from 'prosemirror-model';
 import { schema, newHeadingId } from '../src/schema/index.js';
 import { checkedSliceFromJSON, sliceJsonIsValid } from '../src/schema/slice-check.js';

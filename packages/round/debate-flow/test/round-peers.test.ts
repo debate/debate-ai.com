@@ -9,7 +9,7 @@
  * forget has to outlive the next reopen or the cut lasts one session.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
     forgetRoundPeer,
     forgetRoundPeers,

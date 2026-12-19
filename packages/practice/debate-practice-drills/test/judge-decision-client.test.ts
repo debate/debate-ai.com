@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestJudgeDecision } from "../src/round/judge-decision-client";
 import type { JudgeDecisionAiInput } from "@debate-ai/round/src/round/judge-decision-ai";
 import { judgeParadigms } from "@debate-ai/speech-writer/src/judge/judge-paradigms";

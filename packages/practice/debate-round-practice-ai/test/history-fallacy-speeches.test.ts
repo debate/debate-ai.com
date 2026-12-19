@@ -1,5 +1,5 @@
 /** @fileoverview `practiceDebateUserSpeeches`: the user's own speeches from saved Practice vs AI rounds. */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { DebateMessage } from "../src/backend"
 import { practiceDebateUserSpeeches } from "../src/ui/history-fallacy-speeches"
 

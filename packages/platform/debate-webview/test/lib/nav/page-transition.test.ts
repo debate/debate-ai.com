@@ -5,7 +5,7 @@
  * don't.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { navigationTargetOf, type NavigationClick } from "../../../src/lib/nav/page-transition"
 

@@ -2,7 +2,7 @@
  * @fileoverview Route integration for D1 timeouts after the pure retry helpers
  * moved into `@debate-ai/webview`.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { D1TimeoutError, isRetryableD1Error } from "@/lib/database/d1-retry";
 import { isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors";
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { DocumentSaveQueue, isRefusal, type DocumentPatch, type SaveRejection, type SendResult } from "../../../src/lib/reason-docs/save-queue"
 

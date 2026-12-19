@@ -3,7 +3,7 @@
  * badge style as Lectures (`formatCount`).
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ComponentProps } from "react";
 import { formatCount } from "@debate-ai/rankings/src/format-count";

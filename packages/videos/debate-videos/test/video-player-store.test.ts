@@ -8,7 +8,7 @@
  * debater who clicks away mid-round loses their place silently.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   sendYouTubeCommand,
   useVideoPlayerStore,

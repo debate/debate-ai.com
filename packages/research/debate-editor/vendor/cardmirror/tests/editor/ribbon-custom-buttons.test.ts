@@ -6,7 +6,7 @@
  * cycle; the ribbon skips unknown commands at render time.)
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import {
   SettingsStore,
   MAX_RIBBON_CUSTOM_BUTTONS,

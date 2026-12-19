@@ -4,7 +4,7 @@
  * a topic's board for signed-out, guest and signed-in readers, and every write
  * (sign up, withdraw, squads, notes) against a mocked API.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() as URLSearchParams | null }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => searchParams.current }));

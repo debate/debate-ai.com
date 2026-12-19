@@ -4,7 +4,7 @@
  * which keys send, and what Cancel throws away.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CommentComposer } from "../src/CommentComposer";
 import { MAX_COMMENT_BODY_LENGTH } from "../src/types";

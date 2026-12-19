@@ -3,7 +3,7 @@
  * @fileoverview Render tests for `FeaturedMarkets`: division picker, top-teams
  * and major-tournament sections, empty states and sorting.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { FeaturedMarkets } from "../../src/ui/FeaturedMarkets"
 import { bodyText, button, cleanup, mount } from "../helpers/dom"
 import type { PredictionMarket, PredictionWallet } from "../../src/types"

@@ -4,7 +4,7 @@
  * name, while a different campus of a system does not borrow its logo.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as schoolIcons from "@debate-ai/icons/schools";

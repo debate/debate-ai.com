@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isValidCoachMaterialRecord } from "../src/state/savedCoachMaterials";
 import type { CoachMaterial } from "../src/coach/team-coach-materials";
 

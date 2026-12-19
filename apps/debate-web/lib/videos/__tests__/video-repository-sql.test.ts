@@ -14,7 +14,7 @@
 
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { videos } from "@/lib/database/schema";

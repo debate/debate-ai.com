@@ -2,7 +2,7 @@
  * @fileoverview Edge cases of the Markdown export (blank/odd fields, escaping,
  * winner labels) and of the browser client's error and search paths.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { DebateVsBotRecord } from "../src/backend"
 import {
   debateHistoryCollectionMarkdown,

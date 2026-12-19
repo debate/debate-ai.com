@@ -1,7 +1,7 @@
 /**
  * Pure RBAC helpers from vendored Tabroom authorization — no DB required.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { checkAccess, createActor, getPerson, requirePerson, requireSiteAdmin, requireAccess } from "../src/indexcards/api/middleware/auth/authorization.js";
 import { resourceKey } from "../src/indexcards/api/middleware/auth/buildTarget.js";
 import type { Target } from "../src/indexcards/api/middleware/auth/buildTarget.js";

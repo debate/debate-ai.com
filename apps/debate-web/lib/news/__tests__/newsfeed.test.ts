@@ -3,7 +3,7 @@
  * three-month grouping).
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 /** Avoid loading caselist → tournaments → missing tabroom submodule in unit tests. */
 vi.mock("@/lib/caselist/full-debates", () => ({ listFullDebates: vi.fn() }))

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 
 import { documents, session, user } from "@/lib/database/schema"
 import { freshDb, type DB } from "../helpers/db"

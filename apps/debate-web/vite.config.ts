@@ -1,6 +1,6 @@
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { defineConfig, parseAst, type Plugin, type Rolldown } from "vite";
+import { defineConfig, parseAst, type Plugin, type Rolldown, lazyPlugins } from "vite-plus";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -762,7 +762,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [
+  plugins: lazyPlugins(() => [
     appStaticFiles(),
     reasonEditorCommonGrammars(),
     stubApi2clientNodeBuiltins(),
@@ -783,7 +783,7 @@ export default defineConfig({
     cloudflare({
       viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
     }),
-  ],
+  ]),
   resolve: {
     alias: {
       "@": appDir,

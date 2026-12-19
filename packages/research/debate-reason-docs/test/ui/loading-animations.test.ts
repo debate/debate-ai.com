@@ -2,7 +2,7 @@
  * @fileoverview Choosing and colouring the loading clips: the clamped random
  * pick, hex and HSL conversion, the accent-hue ramp, and reduced-motion.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   FALLBACK_ACCENT_HUE,

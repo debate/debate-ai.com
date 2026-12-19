@@ -6,7 +6,7 @@
  * moved WITHIN its doc stays a live view; copied cross-doc it's flattened
  * elsewhere (see drag-controller's cross-view path + send-self-ref.test.ts).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';

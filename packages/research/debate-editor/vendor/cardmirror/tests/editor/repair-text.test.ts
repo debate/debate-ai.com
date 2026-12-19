@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

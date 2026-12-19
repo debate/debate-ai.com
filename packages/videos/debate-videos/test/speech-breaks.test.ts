@@ -3,7 +3,7 @@
  * watch page's "Skip breaks" jumps over one.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { RoundSpeech } from "../src/lib/round-speeches";
 import {
   BREAK_LEAD_IN_SECONDS,

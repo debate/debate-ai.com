@@ -4,7 +4,7 @@
  * reply cut off by the token limit).
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DEFAULT_FLOW_CHART_INSTRUCTIONS,
   MAX_FLOW_CHART_NODES,

@@ -9,7 +9,7 @@
  * are covered through `STORAGE_PAGES_OUTSIDE_CATALOG`, so they are checked the
  * same way.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ALL_TOOLS } from "@debate-ai/webview/routes/tools/tool-groups";
 import {
   STORAGE_PAGES_OUTSIDE_CATALOG,

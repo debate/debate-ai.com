@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { liveCells, projectSheet, seedDoc, sheetWidth } from "../src/lib/collab/doc";
 import { applyOp, type OpContext } from "../src/lib/collab/ops";
 import { isRank, seedRank } from "../src/lib/collab/rank";

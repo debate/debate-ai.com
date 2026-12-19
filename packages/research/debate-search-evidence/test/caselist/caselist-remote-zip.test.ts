@@ -6,7 +6,7 @@
  * the tests can prove the archive was never downloaded whole.
  */
 import JSZip from "jszip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { loadRemoteCaselistArchive } from "../../src/caselist/caselist-archive";
 import { openRemoteZip, readRemoteZipEntries } from "../../src/caselist/remote-zip";

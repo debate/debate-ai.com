@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { VideoType } from "@debate-ai/videos"
 import { buildFileNews, buildForumNews, buildOrganizationNews, buildRoundNews } from "../../../src/lib/news/site-news"
 import type { ForumThreadSummary } from "@debate-ai/comments/forums/types"

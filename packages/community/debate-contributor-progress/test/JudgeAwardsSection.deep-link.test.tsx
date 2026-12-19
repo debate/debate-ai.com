@@ -7,7 +7,7 @@
  * debater's awards on this device shows a note instead.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { JudgeAwardsSection } from "../src/panels/JudgeAwardsSection";

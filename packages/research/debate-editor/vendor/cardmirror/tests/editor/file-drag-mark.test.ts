@@ -5,7 +5,7 @@
  * a native drag, dimmed and inert without a file on disk, and otherwise
  * dragstart → host.dragFileOut(path, mark icon), click → reveal.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import {
   DRAG_TITLE,
   FILE_MARK_DATA_URL,

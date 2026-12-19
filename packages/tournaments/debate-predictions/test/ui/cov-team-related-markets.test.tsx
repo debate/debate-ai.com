@@ -3,7 +3,7 @@
  * @fileoverview Render tests for `TeamRelatedMarkets`: loading, error, empty,
  * and populated states of the team-profile markets section.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TeamRelatedMarkets } from "../../src/ui/TeamRelatedMarkets"
 import { bodyText, cleanup, flush, mount } from "../helpers/dom"
 import type { PredictionBoardResponse, PredictionMarket } from "../../src/types"

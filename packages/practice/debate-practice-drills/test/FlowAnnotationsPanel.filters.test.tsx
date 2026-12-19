@@ -9,7 +9,7 @@
  */
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { sendYouTubeCommand, useVideoPlayerStore } from "@debate-ai/videos";
 import { FlowAnnotationsPanel } from "../src/panels/FlowAnnotationsPanel";
 import { listFlowAnnotations, saveFlowAnnotation } from "../src/state/flowAnnotations";

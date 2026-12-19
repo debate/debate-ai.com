@@ -4,7 +4,7 @@
  * without IndexedDB, clip indexing and replacement, the record-video
  * setting) and for uploading a joined round recording to R2.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RoundRecordingManifest } from "../src/recorder/round-recording";
 import { createFakeIndexedDb, type FakeIndexedDb } from "./helpers/fake-indexeddb";
 

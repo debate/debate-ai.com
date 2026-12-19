@@ -1,6 +1,6 @@
 import React, { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 
 import { CardContentViewer } from "../src/components/card-viewer/CardContentViewer"
 import {

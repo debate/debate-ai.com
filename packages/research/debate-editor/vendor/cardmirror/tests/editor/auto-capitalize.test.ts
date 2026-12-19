@@ -8,7 +8,7 @@
  *     card bodies/cites are source excerpts, casing preserved verbatim),
  *     Backspace-revert, window semantics, marks handling.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { Plugin } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { importDoc } from '../../src/import/index.js';
 import { exportDoc } from '../../src/export/index.js';

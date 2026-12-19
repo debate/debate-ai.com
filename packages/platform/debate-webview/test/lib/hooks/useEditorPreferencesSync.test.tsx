@@ -6,7 +6,7 @@
  * signed in, and only the keys whose value differs from what the account holds.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 
 const store = vi.hoisted(() => {

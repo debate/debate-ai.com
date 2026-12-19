@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_REVISION_REWARD_WEIGHTS,
   STALE_EVIDENCE_THRESHOLD_YEARS,

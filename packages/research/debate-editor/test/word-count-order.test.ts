@@ -3,7 +3,7 @@
  * while editing and one in read mode, unknown values falling back to
  * the default so a bad stored value never hides a readout.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import {
   DEFAULT_WORD_COUNT_ORDER,
   WORD_COUNT_ORDERS,

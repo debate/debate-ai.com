@@ -4,7 +4,7 @@
  * results gallery (format cards) as well as from the video feed.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   isFormatsCategoryLabelHidden,
   isResultsLabelHidden,

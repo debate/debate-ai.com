@@ -1,6 +1,6 @@
 /** Render test for `DebateStartPanel`'s host-supplied header slot (node env, `react-dom/server` markup). */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { DebateStartPanel } from "../src/panels/DebateStartPanel";

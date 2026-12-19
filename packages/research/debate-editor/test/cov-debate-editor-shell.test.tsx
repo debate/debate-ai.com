@@ -6,7 +6,7 @@
  */
 import { createRef } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DebateEditor, type LexicalEditorHandle } from "../src/react/DebateEditor";
 import { DebateEditorSettingsSection } from "../src/react/DebateEditorSettingsSection";
 import { ReadOnlyPreview } from "../src/react/ReadOnlyPreview";

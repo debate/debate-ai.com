@@ -7,7 +7,7 @@
  * whose device list and permission outcome each test controls.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MicSelector, useAudioDevices } from "../src/recorder/mic-selector";
 import { click, flush, mount, pointerDown } from "./helpers/mount";

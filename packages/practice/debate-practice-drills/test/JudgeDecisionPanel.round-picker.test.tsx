@@ -7,7 +7,7 @@
  * Speech Transcript Summaries, and a synced write refreshes the list.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getJudgeParadigm } from "@debate-ai/speech-writer/src/judge/judge-paradigms";
 import { JudgeDecisionPanel } from "../src/panels/JudgeDecisionPanel";
 import { saveFlowSummary } from "../src/state/flowSummaries";

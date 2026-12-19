@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { findFlowSpeechDoc } from "../src/round/round-speech-docs"
 
 describe("findFlowSpeechDoc", () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_ARGUMENT_TAGS,
   MAX_ARGUMENT_TAG_LENGTH,

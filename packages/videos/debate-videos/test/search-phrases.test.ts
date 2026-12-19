@@ -4,7 +4,7 @@
  * Also covers merging library keyword/tournament suggestions into that list.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   ALL_PHRASE_SETS,
   buildAutocompletePhrases,

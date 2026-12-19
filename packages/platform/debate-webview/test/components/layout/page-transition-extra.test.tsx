@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { cleanup, installDomShims, mount } from "../../helpers/dom"
 

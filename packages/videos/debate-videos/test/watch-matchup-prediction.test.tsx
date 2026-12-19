@@ -10,7 +10,7 @@
  * lives in the toolbar via WatchMatchupBarProvider.
  */
 
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { RankingDataset, RankingEntry } from "@debate-ai/rankings";

@@ -18,7 +18,7 @@
  *  - the .cmir load chain heals already-infected files the same way
  *  - clean docs pass through untouched (same node, no rebuild)
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema } from '../src/schema/index.js';
 import { dedupeHeadingIds } from '../src/schema/ids.js';

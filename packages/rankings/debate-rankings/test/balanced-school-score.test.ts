@@ -4,7 +4,7 @@
  * under four teams and capped at 99.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   balancedSchoolScore,
   depthScore,

@@ -2,7 +2,7 @@
  * @fileoverview Category labels and passes for the watch page's related list.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   isRelatedVideoCategoryKey,
   relatedCategoriesForVideo,

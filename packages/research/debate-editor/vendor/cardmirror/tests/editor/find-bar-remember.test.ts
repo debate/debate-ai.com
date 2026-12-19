@@ -5,7 +5,7 @@
 // empty when it's off. Regression guard — the DOM input otherwise keeps
 // its value across open/close and surfaces a stale query regardless of
 // the setting.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { FindReplaceBar } from '../../src/editor/find-replace-ui.js';
 import { settings } from '../../src/editor/settings.js';
 

@@ -3,7 +3,7 @@
  * and share codes carry exactly {roomId, key}.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import {
   generateRoomKeyBytes,
   importRoomKey,

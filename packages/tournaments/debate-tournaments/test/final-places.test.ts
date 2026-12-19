@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TOP_ELIM_PLACES_SHOWN, placeNumber, placeOf, topPlacedRows, type PlaceRow } from "../src/ui/final-places";
 
 const row = (place: string | null, rank: number | null, id: number): PlaceRow => ({

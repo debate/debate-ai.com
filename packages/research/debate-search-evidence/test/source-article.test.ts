@@ -2,7 +2,7 @@
  * @fileoverview `fetchSourceArticle`: the qwksearch request shape, API error
  * extraction, and the "not readable" rule for empty, tiny or flagged articles.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const client = vi.hoisted(() => ({ getArticle: vi.fn() }));
 vi.mock("qwksearch-api-client", () => client);

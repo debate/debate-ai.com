@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { filterMentionCandidates, ForumMarkdownEditor, mentionQueryAt } from "../../../src/forums/ui/ForumMarkdownEditor";
 import { forumPostActions } from "../../../src/forums/ui/ForumPostMenu";

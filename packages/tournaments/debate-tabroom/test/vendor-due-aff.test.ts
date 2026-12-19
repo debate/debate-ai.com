@@ -2,7 +2,7 @@
  * Pure elim due-Aff helper from vendored Tabroom — used when pairing and
  * ballots lock sides after earlier meetings.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { dueAff } from "../src/indexcards/api/services/rounds/dueAff.js";
 
 type Meeting = {

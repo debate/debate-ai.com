@@ -6,7 +6,7 @@
  * the targeted entry, per-round Clear, the Send-to-Prep-Notes toggle and
  * guard, and cross-tab refresh.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act } from "react";
 import { FlowSummariesPanel } from "../src/panels/FlowSummariesPanel";
 import { getFlowSummary, saveFlowSummary, type FlowSummaryRecord } from "../src/state/flowSummaries";

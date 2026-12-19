@@ -6,7 +6,7 @@
  */
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test"
 import { SOUND_EFFECT_LEVEL_KEY } from "@debate-ai/timer"
 import { SoundEffectsSection } from "../../../src/components/settings/sections/SoundEffectsSection"
 

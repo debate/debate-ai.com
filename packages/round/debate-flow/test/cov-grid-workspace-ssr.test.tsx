@@ -3,7 +3,7 @@
  * The server build swaps the browser-only grid and RFD drawer for empty
  * stand-ins, so prerendering never pulls Handsontable or CodeMirror in.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.hoisted(() => {
     (import.meta.env as { SSR: boolean }).SSR = true;

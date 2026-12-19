@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MAX_HEADING_LENGTH, outlineFromHtml, sanitizeOutline } from "../src/outline";
 
 describe("outlineFromHtml", () => {

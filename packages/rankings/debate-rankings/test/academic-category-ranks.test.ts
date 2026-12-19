@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { ACADEMIC_CATEGORY_RANKS, findAcademicCategoryRank } from "../src/schools/academic-category-ranks"
 
 describe("academic category ranks", () => {

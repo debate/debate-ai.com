@@ -5,7 +5,7 @@
  * toast is spied so the user-visible messages can be asserted.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const toastFn = vi.hoisted(() => Object.assign(vi.fn(), { warning: vi.fn(), success: vi.fn() }))

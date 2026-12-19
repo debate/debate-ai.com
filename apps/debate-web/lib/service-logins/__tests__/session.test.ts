@@ -5,7 +5,7 @@
  * requests, and backs off after a failed login instead of retrying in a loop.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   ServiceLoginError,
   ServiceSession,

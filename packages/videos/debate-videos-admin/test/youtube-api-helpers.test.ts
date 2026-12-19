@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const requests: Array<{ path: string; params: Record<string, any> }> = [];
 /** Resolves (or rejects) the next request; the last handler repeats. */

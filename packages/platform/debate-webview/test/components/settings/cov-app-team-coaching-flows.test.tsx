@@ -3,7 +3,7 @@
  * @fileoverview Team coaching in Preferences: roster add/remove, assigning to
  * everyone or chosen students, deleting, what a student sees, and failures.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { TeamCoachingSection } from "../../../src/components/settings/sections/TeamCoachingSection";
 import { bodyText, button, change, click, cleanup, flush, installDomShims, mockFetch, mount, toggle, type Route } from "../../helpers/dom";

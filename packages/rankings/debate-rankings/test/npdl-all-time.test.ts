@@ -5,7 +5,7 @@
  * published team ranks.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import bundled from "../data/npdl-rankings.json";
 import { rankAllSchoolStrengths, schoolRankingPoints } from "../src/school-seasons";
 import { buildNpdlAllTime } from "../src/sync/npdl-all-time";

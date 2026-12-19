@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { planMissingColumnAdds, resetEnsuredColumns } from "@/lib/database/ensure-columns";

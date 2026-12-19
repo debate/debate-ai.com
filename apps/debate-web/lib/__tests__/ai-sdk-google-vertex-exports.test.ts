@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // write-language → @ai-sdk/google-vertex imports DecisionGoogleModel from
 // @ai-sdk/google/internal. A root override that pins google below 4.0.141

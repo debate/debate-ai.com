@@ -2,7 +2,7 @@
  * Pure ballotRules helpers for side lock, status, topic, scoring blocks,
  * and setting text — the pieces Debate AI's Workers ballot UI reads directly.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ballotStatus,
   ballotTopic,

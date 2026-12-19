@@ -5,7 +5,7 @@
  * the top-level toolbar keeps seven tools (Appearance after Info) on one
  * nowrap row so zoom cannot wrap Navigation … Appearance.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { act } from "react"

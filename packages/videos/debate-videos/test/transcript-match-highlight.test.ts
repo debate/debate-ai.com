@@ -4,7 +4,7 @@
  * of only filtering to lines that contain it.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { splitOnMatch } from "../src/components/videos/transcript/transcriptUtils"
 
 describe("splitOnMatch", () => {

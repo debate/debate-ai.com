@@ -3,7 +3,7 @@
  * files" is on: tree order, folders descended into, folders never returned.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import { filesInTreeOrder, nextFileAfter } from "../../../src/lib/reason-docs/next-file"
 
 const row = (id: number, title: string, parentId: number | null = null, isFolder = false) => ({

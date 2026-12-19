@@ -3,7 +3,7 @@
  * @fileoverview A research publisher's page: its details and files, the
  * Subscribe button and its wallet checks, and Save a copy once subscribed.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { MarketBoardResponse, PublisherPageResponse } from "../../src";
 

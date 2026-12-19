@@ -4,7 +4,7 @@
  * development — local SQLite allows tens of thousands — so it has to be
  * asserted here rather than discovered by a production 500.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { chunkBoundParams, D1_MAX_BOUND_PARAMS } from "../../../src/lib/database/bound-params";
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => `id-${index}`);

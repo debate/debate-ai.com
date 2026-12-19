@@ -3,7 +3,7 @@
  * @fileoverview The watch toolbar's "Embed HTML…" dialog.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { GetEmbedCodeDialog } from "../src/components/videos/watch/GetEmbedCodeDialog";

@@ -19,7 +19,7 @@
  * rescue dialog.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vite-plus/test';
 import { BrowserHost } from '../../src/editor/host/browser-host.js';
 import { isWriteBlockedError, isFileGoneError } from '../../src/editor/error-surface.js';
 

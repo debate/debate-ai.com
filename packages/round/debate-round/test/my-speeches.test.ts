@@ -1,6 +1,6 @@
 /** Unit tests for `round/my-speeches` — which speeches the viewer gives. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { findViewerSeat, isViewerSpeech, speechSpeakerEmail } from "../src/round/my-speeches";
 import type { Round } from "../src/types/flow";

@@ -2,7 +2,7 @@
  * @fileoverview `/api/videos/round-fill` request parsing and wiring.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const fillRoundTitleForRequest = vi.fn();
 

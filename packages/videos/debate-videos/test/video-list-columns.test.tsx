@@ -17,7 +17,7 @@
  * columns beside it. Lectures, by contrast, are listed flat.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { VideoType } from "../src/types/videos";

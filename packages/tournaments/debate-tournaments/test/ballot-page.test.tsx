@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BallotAccountCheck, StoredJudgeBallot } from "../src/ballots";
 import { BallotPage } from "../src/ui/pages/BallotPage";
 import { click, contextValue, render, settle, submit, text, type as typeInto, unmountAll } from "./helpers/dom";

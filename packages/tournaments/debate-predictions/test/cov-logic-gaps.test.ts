@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatDates } from "../src/presets";
 import { marketsRelatedToTeam } from "../src/related-markets";
 import { settlePayouts } from "../src/settle";

@@ -9,7 +9,7 @@
  * with a bare title.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { ContributionsFeedPanel } from "../src/panels/ContributionsFeedPanel";

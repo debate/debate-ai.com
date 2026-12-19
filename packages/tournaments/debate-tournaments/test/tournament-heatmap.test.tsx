@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { TournamentHeatmap } from "../src/ui/heatmap/TournamentHeatmap";
 import { setCityCoordinatesForTests } from "../src/ui/heatmap/city-coordinates";
 import { click, contextValue, render, text, unmountAll } from "./helpers/dom";

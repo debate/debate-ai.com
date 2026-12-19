@@ -8,7 +8,7 @@
  * and every remote batch that touches it, and each cursor conversion
  * logs "Cannot find the loroNode" (field report 2026-09-05).
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vite-plus/test';
 import { loroSyncPluginKey, LoroUndoPlugin, undo as loroUndo } from 'loro-prosemirror';
 import { UndoManager } from 'loro-crdt';
 import { TextSelection } from 'prosemirror-state';

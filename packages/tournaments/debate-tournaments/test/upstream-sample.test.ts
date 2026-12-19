@@ -5,7 +5,7 @@
  * been generated — run it after every upstream sync.
  */
 import { existsSync } from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { applySqlFile, createSqliteD1, hasTabroomMigration, pkgPath, TABROOM_SCHEMA } from "./helpers/sqlite-d1";
 import { createTournamentsHandler } from "../src/api/handler";
 

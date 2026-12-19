@@ -4,7 +4,7 @@
  * places that keep it while the wide column is hidden.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 vi.mock("../../../src/components/layout/app-sidebar/nav-user", () => ({

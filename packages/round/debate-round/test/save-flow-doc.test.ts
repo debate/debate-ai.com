@@ -5,7 +5,7 @@
  * missing id and a network failure.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { DEFAULT_DOCS_URL, reasonDocHref, saveFlowAsDoc } from "../src/round/save-flow-doc"
 
 const reply = (status: number, body: unknown) =>

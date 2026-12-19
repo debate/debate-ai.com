@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildPersistedCoachingProgramCalendar } from "../src/state/coachingProgramCalendar";
 import { saveCoachingProgram } from "@debate-ai/team-collaboration/src/state/coachingPrograms";
 import { saveGroupChallenge } from "@debate-ai/team-collaboration/src/state/groupChallenges";

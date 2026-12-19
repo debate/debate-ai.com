@@ -3,7 +3,7 @@
  * cite_paragraph when their content is all cite-marked.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { citeClassifierPlugin } from '../../src/editor/cite-classifier-plugin.js';

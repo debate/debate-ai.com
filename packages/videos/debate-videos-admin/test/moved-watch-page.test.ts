@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { movedWatchPagePath } from "../src/lib/moved-watch-page";
 
 const OLD = "/videos/21-22/cpd/ndt/finals/dartmouth-sv-michigan-pr";

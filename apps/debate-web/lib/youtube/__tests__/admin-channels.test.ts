@@ -5,7 +5,7 @@
  * display title (or its name until a resync fills the title in), and the list
  * comes back most videos first.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { freshSchemaDb } from "../../database/__tests__/schema-sql";
 import { videos, youtubeChannels, youtubeRoundVideos } from "../../database/schema";
 import { channelKey, isChannelDefunct, listAdminChannels } from "../admin-channels";

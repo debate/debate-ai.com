@@ -3,7 +3,7 @@
  * FootnoteContent maps the importer attaches to footnote nodes.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { importNotes } from '../src/import/footnotes.js';
 
 const importFootnotes = (xml: string | null, rels: string | null) =>

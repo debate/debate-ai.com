@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { opponentPersonas } from "@debate-ai/speech-writer/src/opponent/opponent-personas";
 import { AI_VERSUS_SPEECH_SYSTEM_PROMPT } from "../src/round/ai-versus-speech-ai";
 import { buildPersonaAiVersusSystemPrompt } from "../src/round/opponent-persona-speech-ai";

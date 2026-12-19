@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildComputedTitle, videoComputedTitle, videoDisplayTitle } from "../src/lib/computed-title";
 import type { VideoType } from "../src/types/videos";

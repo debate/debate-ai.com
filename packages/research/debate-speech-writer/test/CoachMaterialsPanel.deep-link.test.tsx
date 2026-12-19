@@ -8,7 +8,7 @@
  * hook's module-level merge state starts fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { buttonByText, click, flush, mount, query, type } from "./helpers/mount";

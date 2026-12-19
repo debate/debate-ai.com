@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { AttributedContribution } from "@debate-ai/research-evidence/src/lib/contribution-leaderboard";
 import { recordPersistedEndorsement, saveContribution } from "@debate-ai/research-evidence/src/state/contributions";
 import { announceContributorAwards } from "../src/state/contributorAwardAnnouncements";

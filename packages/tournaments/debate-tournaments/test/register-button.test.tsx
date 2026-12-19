@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { TournamentRegisterButton } from "../src/ui/TournamentRegisterButton";
 import { click, render, settle, text, type as typeInto, unmountAll } from "./helpers/dom";
 

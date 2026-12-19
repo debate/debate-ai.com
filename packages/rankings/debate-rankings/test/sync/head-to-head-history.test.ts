@@ -5,7 +5,7 @@
  * API (ballots), the upstream CSVs, team matching, and the season file.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { matchEntryCodes, parliTeamId } from "../../src/leaderboard/network/parliEntryCodes"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import {

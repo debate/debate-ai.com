@@ -4,7 +4,7 @@
  * each round row, and none when the listing does not ask for it.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import type { DebateStyle, VideoType } from "../src/types/videos";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { TOURNAMENT_LOGO_MAP, getTournamentLogo } from "../../src/lib/tournamentLogos"
 
 describe("getTournamentLogo", () => {

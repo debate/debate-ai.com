@@ -7,7 +7,7 @@
  * each test re-imports the hook so its module-level "signed in" flag starts fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { StrategyRecommendationRecord } from "../src/state/strategyRecommendations"
 
 const list = vi.fn()

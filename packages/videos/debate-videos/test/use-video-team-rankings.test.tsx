@@ -6,7 +6,7 @@
  * and that a table which fails to load just leaves teams as their codes.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type ReactNode } from "react";
 import type { CollegeHistoryEntry, RankingDataset, RankingEntry } from "@debate-ai/rankings";
 import type { VideoType } from "../src/types/videos";

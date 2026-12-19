@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseCaselistCites, splitQuote } from "../src/extractors/caselist-cites";
 import { htmlToPlainText, recutQuote } from "../src/extractors/quote-recut";
 

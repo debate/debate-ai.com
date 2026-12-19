@@ -8,7 +8,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let db: ReturnType<typeof drizzle>;
 let admin: { isAdmin: boolean; email: string | null } = { isAdmin: true, email: "admin@example.com" };

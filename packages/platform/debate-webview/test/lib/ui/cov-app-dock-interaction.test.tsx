@@ -5,7 +5,7 @@
  * frame, and DockItem renders an anchor or a keyboard-operable button.
  */
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Dock, DockIcon, DockItem, DockLabel } from "../../../src/lib/ui/layout/dock";
 import { click, cleanup, installDomShims, keyDown, mount } from "../../helpers/dom";

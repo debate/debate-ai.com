@@ -3,7 +3,7 @@
  * Render tests for the overlay's shadcn primitives (menubar, dropdown menu,
  * tooltip, kbd, button) and `ui/lib/utils` — class merging and URL state.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Button, buttonVariants } from "../src/ui/primitives/button";
 import {
   DropdownMenu,

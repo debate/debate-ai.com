@@ -4,7 +4,7 @@
  * from the server and toggle through it, memories load (or fall back to the
  * demo set), filter by text and type, expand, record usage and delete.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

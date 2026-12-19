@@ -7,7 +7,7 @@
  * BOTH modes (reformat-all's "Cite 3 of 12" used to render as
  * "Clod is Cite 3 of 12…").
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { inFlightLine } from '../../src/editor/ai/clod.js';
 
 describe('inFlightLine', () => {

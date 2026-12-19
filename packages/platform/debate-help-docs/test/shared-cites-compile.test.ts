@@ -2,7 +2,7 @@
  * @fileoverview Shared Cites card Markdown compiles through fumadocs mdx-remote
  * (Markdown format) with Synergy-style highlights.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { executeMdxSync } from "@fumadocs/mdx-remote/client"
 import {
   compileSharedCiteMarkdown,

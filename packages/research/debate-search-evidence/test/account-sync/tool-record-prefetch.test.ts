@@ -16,7 +16,7 @@
  * change that no test of the happy path would catch.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import { resetToolRecordWriteBackoff } from "../../src/account-sync/tool-records-client";
 import { listAllToolRecords } from "../../src/account-sync/tool-records-client";
 import {

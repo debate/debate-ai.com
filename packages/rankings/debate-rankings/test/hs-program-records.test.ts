@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { findHsProgramRecord, hsProgramRecords, otherNationalsResults } from "../src/sync/hs-program-records";
 import { tocRecordsBySchool, tocSchoolMatcher } from "../src/sync/toc-champions";
 import { HS_STRENGTH_WEIGHTS, schoolSeasonScores, schoolStrengthTable } from "../src/school-seasons";

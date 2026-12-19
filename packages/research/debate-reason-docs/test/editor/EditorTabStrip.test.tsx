@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 import { EditorTabStrip, type EditorTabStripProps } from "../../src/editor/EditorTabStrip"
 import type { ReasonDocument } from "../../src/docs/types"
 import { allByText, bodyText, button, cleanup, click, installDomShims, keyDown, mount } from "../helpers/dom"

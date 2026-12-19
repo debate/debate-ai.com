@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { debatersKey, fetchTocBidsSheet, matchTocBids, parseTocBidsSheet, schoolSimilarity, type TocBidTeam } from "../../src/sync/sync-toc-bids-sheet"
 
 describe("parseTocBidsSheet edge cases", () => {

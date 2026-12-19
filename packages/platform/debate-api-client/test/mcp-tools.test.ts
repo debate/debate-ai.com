@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { buildMcpToolManifest, type McpToolManifest } from "../scripts/mcp-tools"
 
 const root = fileURLToPath(new URL("..", import.meta.url))

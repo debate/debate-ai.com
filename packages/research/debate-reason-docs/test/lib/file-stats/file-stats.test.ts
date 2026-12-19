@@ -2,7 +2,7 @@
  * @fileoverview The size stats kept for every stored file (quotes, blocks,
  * pages, characters) and the hover text the docs sidebar shows them in.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { cmirToBase64, docxToCmir, schema, serializeNative, toDocx } from "@debate-ai/editor/engine";
 import { readDocxAuthor } from "@debate-ai/card-parser";
 import JSZip from "jszip";

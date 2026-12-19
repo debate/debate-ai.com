@@ -4,7 +4,7 @@
  * "Perfect 10" at 10.0, and the tier always agrees with the printed digits.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ELITE_BRONZE_MIN,
   LEGEND_GOLD_MIN,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { Docx } from '../src/ooxml/docx.js';
 import { OoxmlDoc } from '../src/ooxml/style-clean/ooxml-doc.js';
 import { cleanDocumentBytes } from '../src/ooxml/style-clean/style-cleaner.js';

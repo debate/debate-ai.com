@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 import { DebateRoomSignal, handleRoomSocket } from "../debate-room"
 import { MAX_ROOM_CAMERAS, normalizeRoomId } from "@debate-ai/round/src/webcam/room-protocol"
 

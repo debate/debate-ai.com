@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { countHighlightedWords, pageStats } from "../lib/fumadocs/page-stats"
 
 describe("highlighted words", () => {

@@ -6,7 +6,7 @@
  * and starts the extraction form's Round ID on that round.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FlowSummaryRecord } from "../src/state/flowSummaries";
 import { buildFlowSummaryOpenHref } from "../src/state/flowSummaries";
 import { flush, mount, type Mounted } from "./helpers/mount";

@@ -4,7 +4,7 @@
  * caps, role toggles, philosophy, and the save / error / cancel flow.
  */
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { JudgeListingForm, WeekendPicker } from "../../src/judge-pool/ui/JudgeListingForm";
 import { DEFAULT_JUDGE_LISTING, type JudgeListingInput } from "../../src/judge-pool/types";

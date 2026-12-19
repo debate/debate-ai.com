@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyTabroomSchema, createSqliteD1 } from "./helpers/sqlite-d1";
 import { createTournamentsHandler } from "../src/api/handler";
 import { DEMO_TOURN_ID } from "../src/host/demo-account";

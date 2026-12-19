@@ -5,7 +5,7 @@
  * OpenConnector app directory grouped by category.
  */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { MCPServerConfig, MCPServerUISection, UIConfigField } from "../../src/components/lib/config-types";
 

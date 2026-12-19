@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   AI_VERSUS_ROUND_PANEL_LIVE_UPDATE_STORAGE_KEYS,
   ARGUMENT_TREE_PANEL_LIVE_UPDATE_STORAGE_KEYS,

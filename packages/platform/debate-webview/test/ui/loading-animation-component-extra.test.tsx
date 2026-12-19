@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { LoadingAnimation } from "../../src/ui/loaders/LoadingAnimation"
 import { cleanup, mount } from "../helpers/dom"

@@ -1,7 +1,7 @@
 /**
  * @fileoverview POST /api/shared-cites/compile returns fumadocs compiled JS.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@debate-ai/help-docs/lib/shared-cites/compile", () => ({
   SHARED_CITE_MARKDOWN_MAX_CHARS: 1000,

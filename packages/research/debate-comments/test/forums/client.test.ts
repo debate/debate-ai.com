@@ -7,7 +7,7 @@
  * shown to the reader verbatim rather than replaced by a generic one.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   createForumReply,

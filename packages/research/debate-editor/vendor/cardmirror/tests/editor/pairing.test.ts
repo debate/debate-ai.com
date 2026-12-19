@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { SettingsStore } from '../../src/editor/settings.js';
 import { resolveStarredTarget } from '../../src/editor/pairing/send-to-starred.js';
 import { listRecipientChoices } from '../../src/editor/pairing/send-to-recipient.js';

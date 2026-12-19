@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url"
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
 import { getTableConfig } from "drizzle-orm/sqlite-core"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import * as schema from "../../database/schema"
 import { ensureTableColumns, planMissingColumnAdds, resetEnsuredColumns } from "../../database/ensure-columns"

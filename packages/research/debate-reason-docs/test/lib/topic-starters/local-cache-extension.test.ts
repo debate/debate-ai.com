@@ -3,7 +3,7 @@
  * @fileoverview The extension ping behind "is bulk storage available", and the
  * bulk download's handling of a body without an item list.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   configureTopicStarterCache,
   downloadFullTopicStarterLibrary,

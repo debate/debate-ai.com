@@ -47,7 +47,7 @@ export class FakeMediaRecorder {
 
 export interface MicrophoneFake {
   tracks: FakeTrack[];
-  getUserMedia: ReturnType<typeof import("vitest").vi.fn>;
+  getUserMedia: ReturnType<typeof import("vite-plus/test").vi.fn>;
   restore(): void;
 }
 
@@ -55,7 +55,7 @@ export interface MicrophoneFake {
  * Installs the fake `MediaRecorder` and a `getUserMedia` that resolves with a
  * stream of one track (or rejects when `denied`). `restore` removes both.
  */
-export function installMicrophone(vi: typeof import("vitest").vi, options: { denied?: boolean } = {}): MicrophoneFake {
+export function installMicrophone(vi: typeof import("vite-plus/test").vi, options: { denied?: boolean } = {}): MicrophoneFake {
   FakeMediaRecorder.instances = [];
   FakeMediaRecorder.supported = ["audio/webm"];
   FakeMediaRecorder.chunkSize = 4;

@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 import { FIND_FLAWS_AND_EXTENSIONS_PROMPT, sha256Hex } from "@debate-ai/research-evidence";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";

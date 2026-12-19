@@ -2,7 +2,7 @@
  * @fileoverview Defaults and JSON helpers for the Aff/Neg/Elim admin/CLI job.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import type { TournamentRead } from "../../src/sync/head-to-head-history"
 import {

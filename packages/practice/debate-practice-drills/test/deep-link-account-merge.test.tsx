@@ -9,7 +9,7 @@
  * the load failed).
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { DrillSetRecord } from "../src/state/drillSets";
 import type { SavedCustomOpponentPersona } from "../src/state/customOpponentPersonaLibrary";
 import type { WordCountRoundRecord } from "@debate-ai/round/src/state/wordCountRounds";

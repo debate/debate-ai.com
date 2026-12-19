@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { translateMysqlToSqlite as t } from "../src/db/mysql-compat";
 import { BOOLEAN_COLUMNS } from "../src/db/generated/columns";
 import { fromD1DateTime, normalizeRow, toD1Value, toSqlDateTime } from "../src/db/values";

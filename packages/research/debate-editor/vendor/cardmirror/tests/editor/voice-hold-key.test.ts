@@ -4,7 +4,7 @@
  * swallowed, release of the main key or a needed modifier ends it, a
  * window blur ends it, and other keys pass through.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { installHoldToDictate, releaseEndsHold } from '../../src/editor/voice/hold-key.js';
 
 let uninstall: (() => void) | null = null;

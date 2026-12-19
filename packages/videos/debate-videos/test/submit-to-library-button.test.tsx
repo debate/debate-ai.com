@@ -5,7 +5,7 @@
  * publishing anything itself.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { SubmitToLibraryDialog } from "../src/components/videos/search/SubmitToLibraryDialog";
 import { flush, mount, type, type Mounted } from "./helpers/mount";
 

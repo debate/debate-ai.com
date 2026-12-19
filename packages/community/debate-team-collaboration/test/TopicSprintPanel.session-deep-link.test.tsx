@@ -8,7 +8,7 @@
  * that isn't on this device shows a note once the account merge has finished.
  */
 import { createElement, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SPRINT_SESSIONS_PAGE_HREF,
   SPRINT_SESSION_LINK_PARAM,

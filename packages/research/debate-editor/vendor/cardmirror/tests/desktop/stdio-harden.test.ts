@@ -7,7 +7,7 @@
  * dialog on every refused save, masking the real error. The guard's
  * whole job is: a stream error event must not throw once installed.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EventEmitter } from 'node:events';
 import { swallowStreamErrors } from '../../apps/desktop/src/stdio-harden.js';
 

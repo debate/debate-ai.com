@@ -6,7 +6,7 @@
  * activity ping on first completion, and the cross-tab `storage` refresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { DrillSetRecord } from "../src/state/drillSets";
 import { flush } from "./helpers/mount";
 import { renderHook, type RenderedHook } from "./helpers/render-hook";

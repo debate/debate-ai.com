@@ -3,7 +3,7 @@
  * snapshot fallback — the route answers 503 with null rankings.
  */
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { NPDL_SEASONS } from "@debate-ai/rankings/src/sync/sync-npdl-rankings";
 
 vi.mock("@/lib/database/context", () => ({

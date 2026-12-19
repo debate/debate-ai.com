@@ -3,7 +3,7 @@
  * outline files, picked from the Topic Starters file index.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({ fail: false, items: [] as unknown[] }));
 

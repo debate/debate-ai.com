@@ -3,7 +3,7 @@
  * SQLite schema — one row per user, recount-on-write, batch reads.
  */
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";

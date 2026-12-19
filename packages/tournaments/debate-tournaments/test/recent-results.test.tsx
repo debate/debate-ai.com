@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createTournamentsClient, RECENT_RESULTS_DAYS, resultsCompletedAt, type PublishedRound, type ResultsIndexEvent, type RoundSchematic, type UpcomingTournament } from "../src/ui/client";
 import { RecentResultsSection } from "../src/ui/pages/RecentResults";
 import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";

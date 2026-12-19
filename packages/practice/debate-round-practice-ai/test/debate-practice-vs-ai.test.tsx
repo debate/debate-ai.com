@@ -4,7 +4,7 @@
  * an in-progress round after a reload, and the `?debate=` history deep link.
  * The three child screens are stubbed so this covers only the hand-offs.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { click, mount, type Mounted } from "./helpers/mount"
 
 const started = {

@@ -5,7 +5,7 @@
  * to the AI proxy, and card searches. `fetch` is stubbed per test.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   loadPriorSpeeches,
   requestSpeechOutcomeResponses,

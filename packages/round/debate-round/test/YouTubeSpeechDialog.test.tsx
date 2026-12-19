@@ -7,7 +7,7 @@
  * AI is unavailable).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { YouTubeSpeechDialog } from "../src/dialogs/YouTubeSpeechDialog"
 import { loadSpeechMediaClip } from "@debate-ai/timer/src/recorder/youtube-speech-segments"

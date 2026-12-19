@@ -6,7 +6,7 @@
  */
 
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { mount, type Mounted } from "./helpers/mount";
 import { VideoCard } from "../src/components/videos/card/VideoCard";
 import { HIDDEN_DESCRIPTION_TEXT } from "../src/components/videos/card/HiddenDescription";

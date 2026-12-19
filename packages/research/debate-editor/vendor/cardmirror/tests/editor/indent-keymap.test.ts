@@ -2,7 +2,7 @@
  * Tab / Shift-Tab paragraph indent behavior.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Command } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';

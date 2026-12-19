@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { countSentences, sentenceStarts } from "../lib/sentences"
 
 const A = "Playing games is important for the development of children."

@@ -2,7 +2,7 @@
  * @fileoverview Unit tests for Shared Cites Read aloud text extraction.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseHTML } from "linkedom";
 import { cardVoiceTexts, underlinedCardText } from "../src/lib/card-voice-text";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { FieldEntry, InviteEvent, UpcomingTournament } from "@debate-ai/tournaments/client"
 import {
   currentTournaments,

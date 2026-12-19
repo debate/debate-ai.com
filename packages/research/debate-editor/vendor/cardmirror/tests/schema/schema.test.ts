@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { schema, newHeadingId, bookmarkNameForId, idFromBookmarkName } from '../../src/schema/index.js';
 
 describe('schema', () => {

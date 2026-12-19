@@ -4,7 +4,7 @@
  * dock; the dock reads it back, follows changes, and clears it on unmount.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { CategoryDockProvider, useCategoryDock, useCategoryDockState } from "../src/context/category-dock-context"
 import type { CategoryType } from "../src/types/videos"
 import { mount } from "./helpers/mount"

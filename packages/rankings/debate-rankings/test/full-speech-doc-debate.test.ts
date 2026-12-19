@@ -3,7 +3,7 @@
  * and caselist round-video hrefs — mirrors server `isStoredFullDebate`.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   caselistVideoHref,
   hasCaselistRoundVideo,

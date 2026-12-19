@@ -4,7 +4,7 @@
  * records, inflating the packed stream with the runtime's own
  * `DecompressionStream` and matching the CRC and sizes it recorded.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { GZIP_HEADER, gzipTrailer, SharedDeflate } from "../../../src/lib/admin/deflate"
 import { buildHeader, buildSignatureHeader, crc32, SevenZipWriter } from "../../../src/lib/admin/seven-zip"
 import {

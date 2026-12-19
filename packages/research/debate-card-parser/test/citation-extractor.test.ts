@@ -4,7 +4,7 @@
  * two fields are what a mis-parse actually costs them.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   cleanUrl,

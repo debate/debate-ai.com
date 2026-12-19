@@ -9,7 +9,7 @@
  * smallest fakes that still exercise the hook's real control flow.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useSpeechRecorder } from "../src/hooks/useSpeechRecorder";
 import type { SpeechTimerState } from "../src/types";

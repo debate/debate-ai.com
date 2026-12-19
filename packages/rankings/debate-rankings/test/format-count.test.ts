@@ -6,7 +6,7 @@
  * Now always shows in k format: 300 -> 0.3k, 1300 -> 1.3k, 12000 -> 12k.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 
 import { formatCount } from "../src/format-count";
 

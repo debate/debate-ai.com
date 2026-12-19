@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestAiVersusSpeech } from "../src/round/ai-versus-speech-client";
 import type { AiSpeechRequest } from "@debate-ai/round/src/round/ai-versus-speech-order";
 

@@ -9,7 +9,7 @@
  * *must* keep its full page load. These assertions are about that difference.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactNode } from "react";
 import { FOOTER_LINKS } from "../src/ui/layout/footer-links";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { cardsOf, exportDocxBlob, importDocx, outlineOf, schema } from "../src/index";
 
 /** A small debate doc: pocket > hat > block > one card. */

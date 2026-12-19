@@ -3,7 +3,7 @@
  * the auth client reads the link from /api/qwksearch/session, and the linked
  * key goes to QwkSearch's API (direct or same-origin proxy) — and nowhere else.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 type Seen = { url: string; key: string | null }
 

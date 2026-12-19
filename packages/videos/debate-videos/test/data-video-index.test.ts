@@ -9,7 +9,7 @@
  * cases exist to stop that field going missing again.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   VIDEO_INDEX_SOURCE_SLOT,
   indexTupleToVideoRow,

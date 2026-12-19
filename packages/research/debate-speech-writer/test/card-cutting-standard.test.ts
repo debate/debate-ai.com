@@ -2,7 +2,7 @@
  * @fileoverview Debate Card-Cutting Standard prompt: loaded at assignment
  * start, five-step workflow, task brief, and no personal Master-file path.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   CARD_CUTTING_WORKFLOW_STEPS,
   DEFAULT_CARD_CUTTING_MASTER_FILE_PATH,

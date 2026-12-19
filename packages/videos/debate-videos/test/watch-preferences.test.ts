@@ -5,7 +5,7 @@
  * still honoured until a choice is written again.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DEFAULT_WATCH_PREFERENCES,
   LEGACY_WATCH_PREFERENCE_KEYS,

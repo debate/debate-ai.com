@@ -4,7 +4,7 @@
  * anonymous filter, server-side sorting, paging and a confirmed delete) and
  * the moderators panel (list, invite with its delivery note, remove).
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { ModeratorsPanel } from "../../src/components/users/ModeratorsPanel";
 import { UsersTable } from "../../src/components/users/UsersTable";

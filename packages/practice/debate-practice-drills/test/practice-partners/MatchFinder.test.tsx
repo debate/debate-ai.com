@@ -4,7 +4,7 @@
  * "Find another" excluding what was shown, and sending a request with the
  * match's opaque token.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MatchFinder } from "../../src/practice-partners/ui/MatchFinder";
 import { DEFAULT_PRACTICE_PROFILE, MAX_MATCH_EXCLUDES } from "../../src/practice-partners/types";

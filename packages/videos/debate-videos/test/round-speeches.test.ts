@@ -3,7 +3,7 @@
  * timeline segments built from the result.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildRoundSpeeches, identifySpeech, playingSpeechIndex } from "../src/lib/round-speeches";
 import { parseDocumentSections, type VideoDocument } from "../src/lib/video-documents";
 import { speechTimelineSegments } from "../src/components/videos/watch/WatchSpeechTimeline";

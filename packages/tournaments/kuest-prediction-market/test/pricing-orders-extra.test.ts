@@ -1,7 +1,7 @@
 /**
  * Extra pricing / order / payout edge cases that the base suites leave thin.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ORDER_SIDE, ORDER_TYPE, OUTCOME_INDEX } from "../src/constants";
 import { formatUsdCents, toCents, toMicro } from "../src/formatters";

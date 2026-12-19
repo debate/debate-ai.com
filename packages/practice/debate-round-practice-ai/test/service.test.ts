@@ -2,7 +2,7 @@
  * Guards the port of Go `GenerateBotResponse`/`JudgeDebate` and of the
  * result classification the Go controller did inline.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { createStaticModelClient, cleanModelOutput } from "../src/backend/model-client"
 import {
   extractJudgmentJson,

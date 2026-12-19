@@ -2,7 +2,7 @@
  * @fileoverview Card-cutting qwksearch research: search → open → full text,
  * assignment start loads the standard before research.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const agentSearch = vi.fn();
 const getArticle = vi.fn();

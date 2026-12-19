@@ -2,7 +2,7 @@
  * @fileoverview URL words for the watch page's "By speech" selection.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { findSpeechBySlug, parseSpeechRouteSuffix, speechRouteSuffix, speechSlug } from "../src/lib/speech-url";
 import type { RoundSpeech } from "../src/lib/round-speeches";
 

@@ -6,7 +6,7 @@
  */
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StatTile } from "../src/leaderboard/profile/StatTile";
 import { ProfileCaselistTeam, type CaselistTeamPayload } from "../src/leaderboard/profile/ProfileCaselistTeam";
 import { flush, mount, type Mounted } from "./helpers/mount";

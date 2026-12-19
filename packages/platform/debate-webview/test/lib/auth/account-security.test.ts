@@ -3,7 +3,7 @@
  * page: the same-site callback guard, reading the TOTP secret for manual
  * entry, and turning better-auth errors into sentences.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("../../../src/lib/auth/client", () => ({ authClient: {} }))
 vi.mock("../../../src/host/config", () => ({ getHostConfig: () => ({}) }))

@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   NICHE_2027_PRIVATE_HIGH_SCHOOLS,
   NICHE_2027_PUBLIC_HIGH_SCHOOLS,

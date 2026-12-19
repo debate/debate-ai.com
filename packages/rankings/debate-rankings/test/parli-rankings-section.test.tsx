@@ -4,7 +4,7 @@
  * "not available" with a Try again that reloads past the browser cache.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { ParliRankingsSection } from "../src/leaderboard/ParliRankingsSection"
 import { click, flush, mount, type Mounted } from "./helpers/mount"
 

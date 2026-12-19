@@ -3,7 +3,7 @@
  * (`state/speechJudgeDecisions.ts`): saving with the judged speeches, the
  * cap, deletes, malformed data, the account mirror, and the preview line.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mirror = vi.hoisted(() => ({ save: vi.fn(), delete: vi.fn() }));
 vi.mock("@debate-ai/research-evidence/src/account-sync/tool-record-mirror", () => ({

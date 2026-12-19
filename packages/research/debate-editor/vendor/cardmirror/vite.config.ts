@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vite-plus';
 import { VitePWA } from 'vite-plugin-pwa';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

@@ -2,7 +2,7 @@ import { count, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createClient } from "@libsql/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { AuthorsDataset } from "@debate-ai/help-docs/lib/authors/types";
 import snapshot from "../authors-snapshot.json";
 import { AUTHORS_DDL } from "../authors-ddl";

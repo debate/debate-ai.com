@@ -2,7 +2,7 @@
  * Unit coverage for vendored Tabroom luxon date helpers used on invite pages
  * and tournament lists.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   isSameDay,
   convertTZ,

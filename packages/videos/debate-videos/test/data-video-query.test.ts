@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { tupleToVideoRow, type VideoRow } from "../src/data/video-rows";
 import {
   applyWatchedClearsToNewBadgeCounts,

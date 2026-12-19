@@ -5,7 +5,7 @@
  * transcript into section headings.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { AudioPlayerProvider } from "../src/recorder/audio-player"
 import { SpeechCaptionsTicker } from "../src/recorder/SpeechCaptionsTicker"
 import { spokenTranscriptKey } from "../src/recorder/spoken-words-store"

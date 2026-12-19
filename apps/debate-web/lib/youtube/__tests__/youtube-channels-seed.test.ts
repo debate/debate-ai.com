@@ -8,7 +8,7 @@
  * 3. Re-applying it leaves an admin's edits alone — a paused channel stays
  *    paused, a resolved channel id is kept, and no duplicate rows appear.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { Client } from "@libsql/client";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

@@ -5,7 +5,7 @@
  * proxy, and the bot-check retry before it gives up.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let workerEnv: Record<string, string> | null = null;
 vi.mock("@/lib/database/context", () => ({

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { VideoLibraryTable } from "../src/components/VideoLibraryTable";
 import { VideoReportsPanel } from "../src/components/VideoReportsPanel";

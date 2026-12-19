@@ -3,7 +3,7 @@
  * "Legend" 9.0-9.9, diamond "Perfect 10" at 10.0, nothing below 6.0.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { RatingBadge, RATING_BADGE_CLASS, ratingBadgeTitle } from "../src/leaderboard/RatingBadge";

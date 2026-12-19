@@ -2,7 +2,7 @@
  * @fileoverview Pan/zoom math for the who-debated-whom graph.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { MAX_ZOOM, MIN_ZOOM, clampZoom, wheelZoomFactor, zoomAbout } from "../src/leaderboard/network/networkZoom"
 
 describe("zoomAbout", () => {

@@ -4,7 +4,7 @@
  * reduces to the name the resync looks up — while anything that isn't
  * YouTube is turned away rather than queued for a moderator to puzzle over.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   fetchYouTubeOEmbed,
   isSubmissionKind,

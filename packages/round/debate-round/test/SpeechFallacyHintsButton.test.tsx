@@ -5,7 +5,7 @@
  * and renders top responses/offcases per argument.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { SpeechFallacyHintsButton } from "../src/layout/SpeechFallacyHintsButton"
 import { DEFAULT_RESPONSE_AI_PROMPT } from "../src/round/response-ai"
 import { cleanup, click, flush, mount, typeInto } from "./dom-helpers"

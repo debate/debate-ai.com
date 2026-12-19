@@ -5,7 +5,7 @@
  */
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 import { forgetSchemaGuard } from "@/lib/database/schema-guard"
 import { AURA_DAILY_LIMIT, auraQuota, consumeAuraCall, releaseAuraCall, utcDay } from "@/lib/tts/aura-usage"
 

@@ -6,7 +6,7 @@
  * that a cleared one does not linger in the URL a debater copies.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { cn, setStateInURL } from "../src/ui/lib/utils";
 
 const at = (search = "") => {

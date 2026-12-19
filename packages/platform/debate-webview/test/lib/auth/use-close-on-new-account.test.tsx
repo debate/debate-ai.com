@@ -5,7 +5,7 @@
  * current session and closes it, with a reload, only once a different
  * account signs in.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { reloadPage, useCloseOnNewAccount } from "../../../src/lib/auth/use-close-on-new-account"
 import { cleanup, mount } from "../../helpers/dom"

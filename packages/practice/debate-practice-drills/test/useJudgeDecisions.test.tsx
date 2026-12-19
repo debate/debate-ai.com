@@ -6,7 +6,7 @@
  * refreshes on another tab's `storage` event.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JudgeDecisionRecord } from "../src/state/judgeDecisions";
 import { flush } from "./helpers/mount";
 import { renderHook, type RenderedHook } from "./helpers/render-hook";

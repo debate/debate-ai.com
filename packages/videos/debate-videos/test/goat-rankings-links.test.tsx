@@ -4,7 +4,7 @@
  * rankings of each of the four event tabs.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   GoatRankingsLinks,

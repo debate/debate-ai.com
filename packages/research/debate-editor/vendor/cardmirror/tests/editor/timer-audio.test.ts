@@ -5,7 +5,7 @@
  * rescheduling) with the clock already below a threshold never
  * retro-fires it — and the end beep exists exactly once, at zero.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { computeBeepSchedule } from '../../src/editor/timer-audio.js';
 
 describe('computeBeepSchedule', () => {

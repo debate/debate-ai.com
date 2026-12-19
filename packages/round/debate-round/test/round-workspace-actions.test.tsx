@@ -1,6 +1,6 @@
 /** `roundWorkspaceActions`: the host's top-bar controls show only while a round or flow is open. */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { roundWorkspaceActions } from "../src/utils/round-workspace-actions"

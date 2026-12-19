@@ -9,7 +9,7 @@
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
 import { sql } from "drizzle-orm"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 import type { StoredJudgeBallot } from "@debate-ai/tournaments/ballots"
 
 let workerEnv: Record<string, unknown> | undefined

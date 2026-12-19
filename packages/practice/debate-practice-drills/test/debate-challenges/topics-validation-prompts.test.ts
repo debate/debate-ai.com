@@ -3,7 +3,7 @@
  * AI prompts and judge-reply reader.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { aiSpeechPrompt, judgePrompt, parseJudgeReply } from "../../src/debate-challenges/prompts";
 import { buildChallengeTopics, challengeTopicLabel, challengeTopicsFor, seasonLabel } from "../../src/debate-challenges/topics";

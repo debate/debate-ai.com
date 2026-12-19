@@ -3,7 +3,7 @@
  * whole-number tier digits shaded from gold at tier 9 down to gray at tier 0.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { RatingDigits, ratingTier, ratingTierColor } from "../src/leaderboard/RatingDigits";

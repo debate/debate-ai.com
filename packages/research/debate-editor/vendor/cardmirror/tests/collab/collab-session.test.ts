@@ -7,7 +7,7 @@
  * through the whole stack, and session end.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
 import { schema } from '../../src/schema/index.js';
 import { RoomsClient, RoomsError } from '../../src/editor/collab/room-client.js';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';

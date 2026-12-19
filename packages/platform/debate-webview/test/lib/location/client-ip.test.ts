@@ -4,7 +4,7 @@
  * Normalization collapses IPv4-mapped / cased IPv6 variants before hashing.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   getTrustedClientIp,

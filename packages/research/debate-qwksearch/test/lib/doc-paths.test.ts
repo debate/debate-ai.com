@@ -3,7 +3,7 @@
  * document is recorded at, and the document a path reopens.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   QWKSEARCH_DOCS_ROUTE,
   addressableDocs,

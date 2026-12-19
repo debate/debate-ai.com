@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JudgeProfile } from "../src/paradigms";
 import { TournamentJudgeMenu, splitJudgeSearchName, tabroomJudgeMenuGroups } from "../src/ui/TournamentJudgeMenu";
 import { click, render, settle, text, type as typeInto, unmountAll } from "./helpers/dom";

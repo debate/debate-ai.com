@@ -1,6 +1,6 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
 import * as schema from "@/lib/database/schema";
 import { debateCards } from "@/lib/database/schema";

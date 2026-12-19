@@ -4,7 +4,7 @@
  * schools not ranked then, and the column showing only when a baseline is given.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import {

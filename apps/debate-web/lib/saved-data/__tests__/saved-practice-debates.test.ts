@@ -8,7 +8,7 @@
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";
 import { debateChallenges, judgePoolListings, practiceProfiles, rebuttalDrills, savedDrillSets, topicNotes, user } from "../../database/schema";

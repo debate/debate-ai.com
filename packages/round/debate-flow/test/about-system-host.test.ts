@@ -4,7 +4,7 @@
  * user-agent reconstruction on the web.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SystemInfo } from "../src/lib/system/types";
 
 const adapter = vi.hoisted(() => ({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { handleVideoListingRedirect, videoListingPath } from "../../../src/lib/redirects/video-listing";
 

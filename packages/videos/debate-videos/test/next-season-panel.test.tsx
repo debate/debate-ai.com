@@ -3,7 +3,7 @@
  * the ranked-choice question, before any of that season's resolutions exist.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { NextSeasonPanel, TopicAreasExplorer } from "../src/components/topic-explorer/TopicAreasExplorer";

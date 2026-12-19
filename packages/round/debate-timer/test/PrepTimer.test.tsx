@@ -6,7 +6,7 @@
  * or nudge it with the arrow keys between speeches.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PrepTimer } from "../src/timers/PrepTimer";
 import type { TimerState } from "../src/types";

@@ -5,7 +5,7 @@
  * them), AI scripts, review reminders, and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DrillSetsPanel } from "../src/panels/DrillSetsPanel";
 import { listDrillSets } from "../src/state/drillSets";
 import { button, buttons } from "./helpers/dom";

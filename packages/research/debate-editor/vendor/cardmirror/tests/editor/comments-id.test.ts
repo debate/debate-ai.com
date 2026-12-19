@@ -2,7 +2,7 @@
  * Comment-id allocation: ids must stay within Word's 32-bit `w:id` range
  * and never collide with ids already present in a loaded document.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import {

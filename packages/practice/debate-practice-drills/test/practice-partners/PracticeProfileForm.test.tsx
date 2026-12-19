@@ -3,7 +3,7 @@
  * @fileoverview The practice profile form: role switches, chip toggles, the
  * coaching-details field that appears with the coaching roles, and saving.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ChipGroup, Field, PracticeProfileForm, RoleToggle } from "../../src/practice-partners/ui/PracticeProfileForm";
 import { DEFAULT_PRACTICE_PROFILE } from "../../src/practice-partners/types";

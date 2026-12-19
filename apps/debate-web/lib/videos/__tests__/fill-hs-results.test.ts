@@ -5,7 +5,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { TABROOM_API } from "@debate-ai/videos-admin/src/lib/hs-results";
 import * as schema from "../../database/schema";
 import { applySchema } from "../../database/__tests__/schema-sql";

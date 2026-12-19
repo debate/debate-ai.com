@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createTournamentsHandler } from "../src/api/handler";
 import { DEMO_TOURN_ID } from "../src/host/demo-account";
 import type { D1DatabaseLike } from "../src/db/d1-types";

@@ -10,7 +10,7 @@
  * upload with `instanceof File`, and the form data Node's `Request` parses
  * holds Node's `File`, as it does on Workers, not jsdom's.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import JSZip from "jszip";
 import { debateCardUrlChecks, debateCards, topicStarterItems } from "@/lib/database/schema";
 import { ADMIN, MODERATOR, access } from "./helpers/access";

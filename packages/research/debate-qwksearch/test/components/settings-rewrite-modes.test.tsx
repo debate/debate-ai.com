@@ -3,7 +3,7 @@
  * @fileoverview AI Rewrite Modes settings: lists the saved modes, adds,
  * edits, deletes and resets them, persisting through write-language's store.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

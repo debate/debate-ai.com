@@ -4,7 +4,7 @@
  * digits are seconds, everything before is minutes (so `800` is 8:00, not 800
  * seconds). `MM:SS` is still taken literally.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { parseTimeInput } from '../src/editor/timer-ui.js';
 
 const sec = (n: number) => n * 1000;

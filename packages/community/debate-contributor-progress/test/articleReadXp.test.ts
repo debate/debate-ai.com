@@ -3,7 +3,7 @@
  * paid once per URL on this device, then an `article_read` activity.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ACTIVITY_XP } from "../src/lib/debater-levels";
 import {
   ARTICLE_READ_ACTIVITY_KIND,

@@ -5,7 +5,7 @@
  * and trend labels once a round with several speeches is saved.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { listWordCountRounds } from "@debate-ai/round/src/state/wordCountRounds";
 import { WordCountRoundsPanel } from "../src/panels/WordCountRoundsPanel";
 import { button, buttons } from "./helpers/dom";

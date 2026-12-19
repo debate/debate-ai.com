@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_SEARCH_CACHE_KEY,
   DEFAULT_SEARCH_CACHE_MAX_AGE_MS,

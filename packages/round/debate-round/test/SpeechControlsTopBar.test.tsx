@@ -1,6 +1,6 @@
 /** Render test for `SpeechControlsTopBar`'s host-supplied leading slot (node env, `react-dom/server` markup). */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SpeechControlsTopBar } from "../src/layout/SpeechControlsTopBar";

@@ -3,7 +3,7 @@
  * @fileoverview Result New badge dismiss behaviour and results controls menu.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { click, mount, type Mounted } from "./helpers/mount";
 import { NewVideoBadge } from "../src/components/videos/card/NewVideoBadge";
 import { LibraryResultsControls } from "../src/components/videos/search/LibraryResultsControls";

@@ -7,7 +7,7 @@
  */
 
 import { inflateRawSync } from "node:zlib"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { SharedDeflate } from "../../src/lib/deflate"
 import { buildHeader, buildSignatureHeader, crc32, SevenZipWriter } from "../../src/lib/seven-zip"

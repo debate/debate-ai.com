@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { findFlawsPrompt } from "../src/prompts/quote-to-find-flaws";
 import { judgeDecisionPrompt } from "../src/prompts/judge-decision-options";
 import { speechToFlowPrompt } from "../src/prompts/speech-to-flow";

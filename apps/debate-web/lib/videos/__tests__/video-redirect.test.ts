@@ -4,7 +4,7 @@
  * then `videoRedirectTarget`) over a few real rounds copied from the library.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { buildVideoRows, type VideoTuple } from "@debate-ai/videos/src/data/video-rows";
 import type { VideoType } from "@debate-ai/videos";
 

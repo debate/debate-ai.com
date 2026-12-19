@@ -12,7 +12,7 @@
  * featured-round doc fetch are mocked.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const cap = vi.hoisted(() => ({ props: {} as Record<string, any>, renders: {} as Record<string, number> }))
 

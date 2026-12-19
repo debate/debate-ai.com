@@ -4,7 +4,7 @@
  * reply, and the pause-only fallback when the model can't be asked.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SPEECH_SEGMENTATION_SYSTEM_PROMPT,
   buildSpeechSegmentationPrompt,

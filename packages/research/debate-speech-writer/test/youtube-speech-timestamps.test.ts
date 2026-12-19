@@ -5,7 +5,7 @@
  * speech, in order, without overlaps.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   YOUTUBE_SPEECH_TIMESTAMPS_SYSTEM_PROMPT,

@@ -9,7 +9,7 @@
  * an unknown version costs a re-seed rather than being read leniently.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { seedDoc } from "../src/lib/collab/doc";
 import { SIDECAR_VERSION, parseSidecar, serializeSidecar } from "../src/lib/collab/sidecar";
 import { emptyScouting, type FlowRound } from "../src/lib/model/flow";

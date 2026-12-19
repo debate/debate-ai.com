@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { sanitizeForFilename } from "../src/react/singleton.js";
 
 describe("sanitizeForFilename", () => {

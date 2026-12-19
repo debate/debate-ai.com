@@ -8,7 +8,7 @@ import JSZip from "jszip";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { cardAiAnalyses, debateCards, user, videoIssues, videos } from "../../database/schema";
 import {

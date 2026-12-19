@@ -3,7 +3,7 @@
  * `EbbFlowEmbed` (host mounting, pending tool actions, navigation, key/theme
  * scope) and `QuitGuard` (flush-on-quit handshake with the shell).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const nav = vi.hoisted(() => ({
     navigator: null as null | { openPath: (p: string, o?: { isNew?: boolean }) => void; toStart: () => void },

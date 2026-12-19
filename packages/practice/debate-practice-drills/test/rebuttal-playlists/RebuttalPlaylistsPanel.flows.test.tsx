@@ -8,7 +8,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { drillStatusLine, RebuttalPlaylistsPanel, type RebuttalPlaylistsPanelProps } from "../../src/rebuttal-playlists/ui/RebuttalPlaylistsPanel";
 import { PlaylistProgressChart } from "../../src/rebuttal-playlists/ui/PlaylistProgressChart";

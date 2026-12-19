@@ -10,7 +10,7 @@
  * the tree maths in `tree.test.ts`, the timestamp strings in `format.test.ts`.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 
