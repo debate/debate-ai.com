@@ -202,16 +202,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     description: "Attach a private note to the selected text.",
     command: "addNoteToSelection",
   },
-  "manage-flashcards-btn": {
-    label: "Flashcards",
-    description: "Browse, edit, and study your flashcard decks.",
-    command: "manageFlashcards",
-  },
-  "create-flashcard-btn": {
-    label: "Create flashcard",
-    description: "Turn the selection into a flashcard to study later.",
-    command: "createFlashcard",
-  },
   "ask-ai-btn": {
     label: "Ask AI",
     description: "Ask the AI assistant about the selected text.",
@@ -224,7 +214,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     command: "openShortcutsReference",
   },
   "settings-btn": { label: "Settings", description: "Change how the editor looks and behaves.", command: "openSettings" },
-  "timer-toggle-btn": { label: "Debate Timer", description: "Show or hide the speech and prep timer." },
 
   "windows-btn": { label: "Windows", description: "Open reading, layout, and document-switching commands." },
   "windows-menu-btn": { label: "Windows menu", description: "Open reading, layout, and document-switching commands." },
@@ -237,6 +226,9 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "heading-menu-btn": { label: "Heading options", description: "Apply a Block or Hat heading to the current line." },
   "format-fixes-btn": { label: "Format Fixes", description: "Clean links, gaps, cites, and document styles." },
   "format-fixes-menu-btn": { label: "Format Fixes menu", description: "Clean links, gaps, cites, and document styles." },
+  "font-dialog-btn": { label: "Font", description: "Open the font size list for the selection.", command: "openFontSizePicker" },
+  "style-dialog-btn": { label: "Style", description: "Apply a Pocket, Hat, Block, Tag, Analytic, or Undertag style." },
+  "style-menu-btn": { label: "Style menu", description: "Apply a Pocket, Hat, Block, Tag, Analytic, or Undertag style." },
 
   "paste-cmd-plain-btn": { label: "Paste Text", description: "Paste the clipboard as unformatted text.", command: "pasteAsText" },
   "paste-cmd-condensed-btn": { label: "Paste without Returns", description: "Paste plain text and merge the line breaks.", command: "pasteCondensed" },
@@ -263,4 +255,10 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "speech-cmd-mark-btn": { label: "Mark as speech doc", description: "Mark or unmark the active document as the speech doc.", command: "markActiveAsSpeech" },
   "speech-cmd-cursor-btn": { label: "Send at cursor", description: "Copy the selection into the speech document at its cursor.", command: "sendToSpeechAtCursor" },
   "speech-cmd-end-btn": { label: "Send at end", description: "Append the selection to the end of the speech document.", command: "sendToSpeechAtEnd" },
+  "style-cmd-pocket-btn": { label: "Pocket", description: "Make this line a Pocket, the top-level heading.", command: "setPocket" },
+  "style-cmd-hat-btn": { label: "Hat", description: "Make this line a Hat, the heading under a Pocket.", command: "setHat" },
+  "style-cmd-block-btn": { label: "Block", description: "Make this line a Block, a group of cards on one argument.", command: "setBlock" },
+  "style-cmd-tag-btn": { label: "Tag", description: "Make this line a Tag, the claim a card is read for.", command: "setTag" },
+  "style-cmd-analytic-btn": { label: "Analytic", description: "Style this paragraph as an analytic, an argument you wrote yourself.", command: "setAnalytic" },
+  "style-cmd-undertag-btn": { label: "Undertag", description: "Add a note line directly under a tag.", command: "setUndertag" },
 };
