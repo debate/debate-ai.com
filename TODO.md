@@ -6,7 +6,7 @@ PRs #3034–#3157 merged. This run: open a Practice Round Simulator round from M
 ## In Progress
 
 - [ ] **Open a Practice Round Simulator round from Manage, outlined in the Round simulator section** — branch
-      `claude/gifted-babbage-3qiz1x` (started 2026-12-19). Manage's **Practice Round Simulator** rows open the bare
+      `claude/gifted-babbage-3qiz1x`, PR #3163 (started 2026-12-19). Manage's **Practice Round Simulator** rows open the bare
       `/practice/versus-ai`, and the user has to expand the collapsed section and find the round.
   - Goal: a Manage row (and any shared link) lands on that round's card, outlined and scrolled to.
   - Scope: `PRACTICE_ROUND_LINK_PARAM` (`simRound`), `buildPracticeRoundOpenHref`, `parsePracticeRoundLinkId` in
@@ -21,7 +21,7 @@ PRs #3034–#3157 merged. This run: open a Practice Round Simulator round from M
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs: `features/rounds.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-practice-drills.mdx`
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,310 passed, 0 failed; `bun run build` passed
-  - [x] PR opened; move to Completed once merged.
+  - [x] PR #3163 opened; move to Completed once merged.
 
 ## Completed
 
