@@ -33,7 +33,7 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * Formatting / Advanced) and reuses the Verbatim glyphs in
  * `@debate-ai/icons/editor`. The Standard group matches the classic
  * Font menu: family and size, indent, and numbering; Bold / Italic /
- * Underline, highlight, align, line spacing, and bullets; then Font /
+ * Underline, highlight, font color, align, line spacing, and bullets; then Font /
  * Paragraph / Page / Style.
  * Send / Receive sit on that tab bar (`#ribbon-pairing-dock`), just under
  * the Tools menu. Every control keeps its stable DOM id so the engine's
@@ -165,16 +165,20 @@ const HOME_PANEL = tabPanel(
         ]),
         `</div>`,
         `<div class="ribbon-standard-row" role="group" aria-label="Paragraph">`,
-        `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
-        `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
+        `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold" aria-pressed="false"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
+        `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic" aria-pressed="false"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
         splitCmd(
           `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-compact-btn" type="button" aria-label="Underline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span><span class="ribbon-btn-label">Underline</span></button>`,
           "underline-flyout",
           "underline-menu-btn",
         ),
         `<div class="ribbon-color-control" data-control="highlight">`,
-        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
+        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-highlight-ab" aria-hidden="true">ab</span>${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
         `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `</div>`,
+        `<div class="ribbon-color-control" data-control="fontcolor">`,
+        `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
+        `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `<button id="align-left-btn" class="ribbon-compact-btn" type="button" title="Align left" aria-label="Align left" aria-pressed="true" data-paragraph-action="align:left"><span class="pmd-icon pmd-icon-align-left" aria-hidden="true"></span></button>`,
         `<button id="align-center-btn" class="ribbon-compact-btn" type="button" title="Center" aria-label="Center" aria-pressed="false" data-paragraph-action="align:center"><span class="pmd-icon pmd-icon-align-center" aria-hidden="true"></span></button>`,
@@ -194,7 +198,6 @@ const HOME_PANEL = tabPanel(
           "style-flyout",
           "style-menu-btn",
         ),
-        `<button id="paragraph-launcher-btn" class="ribbon-standard-launcher" type="button" title="Paragraph" aria-label="Paragraph settings" data-paragraph-action="paragraph"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `</div>`,
       ].join(""),
@@ -406,10 +409,6 @@ const FORMAT_PANEL = tabPanel(
         `</div>`,
         `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
         `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
-        `<div class="ribbon-color-control" data-control="fontcolor">`,
-        `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
-        `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
       ].join(""),
     ),
     group(

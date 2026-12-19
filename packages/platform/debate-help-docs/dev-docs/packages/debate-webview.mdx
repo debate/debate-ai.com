@@ -271,7 +271,11 @@ this browser's lists. A tool is starred from its page's header (`ToolPageHeader`
 `FavoriteToolButton`) or from its row in the command palette (below); both lists show in the Ctrl/Cmd-K command palette
 (`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
 `FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
-removed, so the page now opens with the Latest videos marquee. The strip's catalog
+removed, so the page now opens with the Latest videos marquee. `/` also mounts
+`HomepageHeader` (`components/layout/homepage-header/`): Research / Learn /
+Debate megas with a two-column icon grid and the four `README_SHOWCASE` Imgur
+screenshots in the side area (`HOMEPAGE_MEGA_SIDE_IMAGES`). The header returns
+null off `/`. Tests: `test/components/layout/homepage-header/`. The strip's catalog
 pruning moved to the palette: `GlobalCommandPalette` (mounted on every page by
 `AppShell`) calls `useFavoriteTools().pruneUnknown` with the starrable catalog hrefs
 once the list loads and again on every change, so a star whose tool left the catalog
