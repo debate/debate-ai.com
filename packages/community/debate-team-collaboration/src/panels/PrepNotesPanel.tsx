@@ -35,12 +35,20 @@
  * field as before. Closes `prep-notes.mdx`'s Known gaps entry noting the
  * field was free-form with no link to a real identity.
  *
+ * A `?prepNote=<id>` deep link (`buildPrepNoteOpenHref` in
+ * `state/prepNoteLinks.ts`, the link Settings → Saved data → **Prep Notes**
+ * → **Manage** uses for a note it can't open on a flow or a round summary)
+ * outlines that note, marks it `aria-current` and scrolls it into view once —
+ * also when the note only arrives with the account's tool-record pull. An id
+ * that isn't on this device gets a note instead, worded by whether the
+ * account was checked (`hooks/useToolRecordPullStatus.ts`).
+ *
  * @module panels/PrepNotesPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight, MessageSquare } from "lucide-react"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
@@ -69,6 +77,9 @@ import {
   MAX_PREP_NOTE_REPLY_TEXT_LENGTH,
   postPrepNoteReply,
 } from "../state/prepNoteReplies"
+import { PREP_NOTE_LINK_PARAM } from "../state/prepNoteLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 
 const STATUS_LABEL: Record<PrepNoteStatus, string> = {
   "needs-follow-up": "Needs follow-up",
@@ -192,6 +203,12 @@ export function PrepNotesPanel({ signedInContributorId, roundNoteHref }: PrepNot
   const [assigneeDrafts, setAssigneeDrafts] = useState<Record<string, string>>({})
   const [expandedReplyNoteIds, setExpandedReplyNoteIds] = useState<Record<string, boolean>>({})
   const [replyDrafts, setReplyDrafts] = useState<Record<string, ReplyDraft>>({})
+  const pull = useToolRecordPullStatus("prepNotes")
+  const noteIds = useMemo(
+    () => (groups === null ? null : groups.flatMap((group) => group.notes.map((note) => note.id))),
+    [groups],
+  )
+  const linked = useLinkedItem<HTMLDivElement>(PREP_NOTE_LINK_PARAM, noteIds, pull !== "pending")
 
   useEffect(() => {
     setGroups(buildPrepNotesPanelView())
@@ -261,12 +278,29 @@ export function PrepNotesPanel({ signedInContributorId, roundNoteHref }: PrepNot
 
   const totalNotes = groups.reduce((sum, group) => sum + group.notes.length, 0)
 
+  const linkNote =
+    linked.pending || linked.missing ? (
+      <p
+        role="status"
+        className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+      >
+        {linked.pending
+          ? "Looking for the linked prep note in your account…"
+          : pull === "checked"
+            ? "The linked prep note isn't on this device or in your account. It may have been deleted."
+            : "The linked prep note isn't on this device, and your account couldn't be checked (signed out or offline)."}
+      </p>
+    ) : null
+
   if (totalNotes === 0) {
     return (
-      <EmptyState
-        title="No prep notes yet."
-        message="Notes fill in once teammates leave prep notes on flow arguments."
-      />
+      <>
+        {linkNote}
+        <EmptyState
+          title="No prep notes yet."
+          message="Notes fill in once teammates leave prep notes on flow arguments."
+        />
+      </>
     )
   }
 
@@ -275,6 +309,7 @@ export function PrepNotesPanel({ signedInContributorId, roundNoteHref }: PrepNot
       title="Prep Notes"
       description="Live prep notes across every flow, grouped by status. Cycle a note's status, flag it high priority, or assign it to a teammate as a task."
     >
+      {linkNote}
       {groups
         .filter((group) => group.notes.length > 0)
         .map((group) => (
@@ -284,102 +319,112 @@ export function PrepNotesPanel({ signedInContributorId, roundNoteHref }: PrepNot
               <span className="text-muted-foreground font-normal">({group.notes.length})</span>
             </h2>
             <div className="space-y-2">
-              {group.notes.map((note) => (
-                <PanelRow
-                  key={note.id}
-                  title={note.text}
-                  subtitle={
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span>by {note.authorId}</span>
-                      {note.assignedToId && (
-                        <Badge variant="outline" className="whitespace-nowrap">
-                          assigned to {note.assignedToId}
-                        </Badge>
-                      )}
-                    </span>
-                  }
-                  trailing={
-                    <>
-                      {note.priority === "high" && <Badge variant="destructive">High priority</Badge>}
-                      {isBoxAnchoredPrepNote(note) ? (
-                        <Link
-                          href={buildPrepNoteJumpHref(note)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                        >
-                          Jump to argument
-                          <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                      ) : roundNoteHref ? (
-                        <Link
-                          href={roundNoteHref(note.roundId)}
-                          className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline"
-                        >
-                          Round {note.roundId} summary
-                          <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                      ) : (
-                        <Badge variant="outline" className="whitespace-nowrap">
-                          Round {note.roundId}
-                        </Badge>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleTogglePriority(note.id, note.priority)}
-                      >
-                        {note.priority === "high" ? "Unflag" : "Flag high priority"}
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => handleCycleStatus(note.id, note.status)}>
-                        Mark {STATUS_LABEL[nextPrepNoteStatus(note.status)].toLowerCase()}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="gap-1"
-                        onClick={() => handleToggleReplies(note.id)}
-                      >
-                        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                        Replies ({listRepliesForNote(note.id).length})
-                      </Button>
-                    </>
-                  }
-                >
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={assigneeDrafts[note.id] ?? ""}
-                      onChange={(e) =>
-                        setAssigneeDrafts((prev) => ({ ...prev, [note.id]: e.target.value }))
+              {group.notes.map((note) => {
+                const isLinked = note.id === linked.linkedId
+                return (
+                  <div
+                    key={note.id}
+                    ref={isLinked ? linked.ref : undefined}
+                    data-linked={isLinked || undefined}
+                    aria-current={isLinked ? "true" : undefined}
+                  >
+                    <PanelRow
+                      className={isLinked ? "border-primary ring-2 ring-primary/30" : undefined}
+                      title={note.text}
+                      subtitle={
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span>by {note.authorId}</span>
+                          {note.assignedToId && (
+                            <Badge variant="outline" className="whitespace-nowrap">
+                              assigned to {note.assignedToId}
+                            </Badge>
+                          )}
+                        </span>
                       }
-                      placeholder="Assign to…"
-                      className="h-8 max-w-[220px] text-xs"
-                    />
-                    <Button size="sm" variant="outline" onClick={() => handleAssign(note.id)}>
-                      {note.assignedToId ? "Reassign" : "Assign"}
-                    </Button>
-                    {note.assignedToId && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          assignPersistedPrepNote(note.id, null, Date.now())
-                          refresh()
-                        }}
-                      >
-                        Unassign
-                      </Button>
-                    )}
+                      trailing={
+                        <>
+                          {note.priority === "high" && <Badge variant="destructive">High priority</Badge>}
+                          {isBoxAnchoredPrepNote(note) ? (
+                            <Link
+                              href={buildPrepNoteJumpHref(note)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                            >
+                              Jump to argument
+                              <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                          ) : roundNoteHref ? (
+                            <Link
+                              href={roundNoteHref(note.roundId)}
+                              className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline"
+                            >
+                              Round {note.roundId} summary
+                              <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                          ) : (
+                            <Badge variant="outline" className="whitespace-nowrap">
+                              Round {note.roundId}
+                            </Badge>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleTogglePriority(note.id, note.priority)}
+                          >
+                            {note.priority === "high" ? "Unflag" : "Flag high priority"}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleCycleStatus(note.id, note.status)}>
+                            Mark {STATUS_LABEL[nextPrepNoteStatus(note.status)].toLowerCase()}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="gap-1"
+                            onClick={() => handleToggleReplies(note.id)}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                            Replies ({listRepliesForNote(note.id).length})
+                          </Button>
+                        </>
+                      }
+                    >
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={assigneeDrafts[note.id] ?? ""}
+                          onChange={(e) =>
+                            setAssigneeDrafts((prev) => ({ ...prev, [note.id]: e.target.value }))
+                          }
+                          placeholder="Assign to…"
+                          className="h-8 max-w-[220px] text-xs"
+                        />
+                        <Button size="sm" variant="outline" onClick={() => handleAssign(note.id)}>
+                          {note.assignedToId ? "Reassign" : "Assign"}
+                        </Button>
+                        {note.assignedToId && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              assignPersistedPrepNote(note.id, null, Date.now())
+                              refresh()
+                            }}
+                          >
+                            Unassign
+                          </Button>
+                        )}
+                      </div>
+                      {expandedReplyNoteIds[note.id] && (
+                        <PrepNoteReplyThread
+                          noteId={note.id}
+                          draft={replyDraftFor(note.id)}
+                          onDraftChange={(patch) => handleReplyDraftChange(note.id, patch)}
+                          onPost={() => handlePostReply(note.id)}
+                          onDelete={handleDeleteReply}
+                        />
+                      )}
+                    </PanelRow>
                   </div>
-                  {expandedReplyNoteIds[note.id] && (
-                    <PrepNoteReplyThread
-                      noteId={note.id}
-                      draft={replyDraftFor(note.id)}
-                      onDraftChange={(patch) => handleReplyDraftChange(note.id, patch)}
-                      onPost={() => handlePostReply(note.id)}
-                      onDelete={handleDeleteReply}
-                    />
-                  )}
-                </PanelRow>
-              ))}
+                )
+              })}
             </div>
           </div>
         ))}

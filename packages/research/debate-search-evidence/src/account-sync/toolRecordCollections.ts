@@ -444,7 +444,8 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "prepNotes",
     idField: "id",
     label: "Prep Notes",
-    href: "/research",
+    // The Coach Workspace's Prep stage, which mounts the Prep Notes panel.
+    href: "/research?section=workspace&stage=prep",
     section: "Flowing and writing",
   },
   {
@@ -603,7 +604,8 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "flowEdits",
     idField: "id",
     label: "Flow Edit Log",
-    href: "/research",
+    // The Coach Workspace's Flow stage, which mounts the Flow Edit Log panel.
+    href: "/research?section=workspace&stage=flow",
     section: "Coaching",
   },
   // — Practice —

@@ -55,6 +55,25 @@ without it the badge stays plain. The app layer supplies it
 summaries page. Round-wide notes are only created by that page's **Send to
 Prep Notes** action, so the link always names a summaries round.
 
+## Prep note deep links
+
+`state/prepNoteLinks.ts` (browser-free, so the app's server-side saved-data
+list imports it) builds
+`/research?section=workspace&stage=prep&prepNote=<id>#panel-prep-notes` —
+the Coach Workspace's Prep stage and the panel's hub anchor
+(`buildPrepNoteOpenHref`; `parsePrepNoteLinkId` accepts a trimmed id up to
+`PREP_NOTE_ID_MAX` (200) characters with no control characters). Settings →
+Saved data → **Prep Notes** → **Manage** uses it for a note whose flow or
+round id is missing or malformed (`LINKED_RECORD_COLLECTIONS.prepNotes` in
+`apps/debate-web`).
+
+`PrepNotesPanel` reads `?prepNote=` with `hooks/useLinkedItem.ts` and waits on
+`hooks/useToolRecordPullStatus.ts` (copies of `debate-round`'s, since packages
+don't share hooks): the linked note is outlined, marked `aria-current` and
+scrolled into view once — also when it arrives with the account's tool-record
+pull — and an id that isn't on this device gets a `role="status"` note, worded
+by whether the account was checked.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.

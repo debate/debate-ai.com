@@ -692,12 +692,27 @@ describe("toolRecordItemHref", () => {
     // A round-anchored note's roundId is a Practice Rounds id, not a /debate round.
     expect(href("prepNotes", { id: "n2", roundId: "1733500000000", text: "Read the K" }, "n2")).toBe("/summaries?round=1733500000000");
     expect(href("prepNotes", { id: "n4", roundId: "  Quarters / Aff #2 " }, "n4")).toBe("/summaries?round=Quarters%20%2F%20Aff%20%232");
+  });
+
+  it("opens a prep note without a usable flow or round on the Prep stage, outlined", () => {
+    const outlined = (id: string) => `/research?section=workspace&stage=prep&prepNote=${id}#panel-prep-notes`;
     // A malformed flowId never falls through to the round link.
-    expect(href("prepNotes", { id: "n3", flowId: "abc", roundId: "r1" }, "123")).toBe("/tool");
-    expect(href("prepNotes", { id: "n5", roundId: "   " }, "n5")).toBe("/tool");
-    expect(href("prepNotes", { id: "n6", roundId: 42 }, "n6")).toBe("/tool");
-    expect(href("prepNotes", { id: "n7", roundId: "a\nb" }, "n7")).toBe("/tool");
-    expect(href("prepNotes", { id: "n8", roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "n8")).toBe("/tool");
+    expect(href("prepNotes", { id: "n3", flowId: "abc", roundId: "r1" }, "123")).toBe(outlined("n3"));
+    expect(href("prepNotes", { id: "n5", roundId: "   " }, "n5")).toBe(outlined("n5"));
+    expect(href("prepNotes", { id: "n6", roundId: 42 }, "n6")).toBe(outlined("n6"));
+    expect(href("prepNotes", { id: "n7", roundId: "a\nb" }, "n7")).toBe(outlined("n7"));
+    expect(href("prepNotes", { id: "n8", roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "n8")).toBe(outlined("n8"));
+    expect(href("prepNotes", { id: " note 9/x ", text: "No anchor" }, "n9")).toBe(outlined("note%209%2Fx"));
+    // Falls back to the row's client id (the collection's idField is id).
+    expect(href("prepNotes", { text: "No id" }, "n10")).toBe(outlined("n10"));
+    expect(href("prepNotes", "not json", "n11")).toBe(outlined("n11"));
+  });
+
+  it("opens the tool page for a prep note with no usable flow, round or note id", () => {
+    for (const id of [undefined, "", "   ", "a\u0007b", "x".repeat(201), 42]) {
+      expect(href("prepNotes", { id, flowId: "abc" }, ""), String(id)).toBe("/tool");
+    }
+    expect(href("prepNotes", "not json", "  ")).toBe("/tool");
   });
 
   it("opens a flow summary's card on /summaries", () => {

@@ -17,6 +17,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
+import { buildPrepNoteOpenHref, parsePrepNoteLinkId } from "@debate-ai/team-collaboration/src/state/prepNoteLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
@@ -761,7 +762,13 @@ function summaryRoundId(value: unknown): string | null {
  *   that flow. A note attached to a whole round (a `roundId`, no `flowId`)
  *   opens that round's flow summary, `/summaries?round=<roundId>`
  *   (`buildFlowSummaryOpenHref`): its `roundId` comes from Practice Rounds'
- *   flow summaries, not from `/debate`.
+ *   flow summaries, not from `/debate`. A note whose flow or round id is
+ *   missing or malformed opens itself on the Coach Workspace's Prep stage,
+ *   outlined in the Prep Notes panel,
+ *   `/research?section=workspace&stage=prep&prepNote=<id>#panel-prep-notes`
+ *   (`buildPrepNoteOpenHref` in `@debate-ai/team-collaboration`; the record's
+ *   `id`, else the row's client id, blank, over 200 characters or with
+ *   control characters → the tool page).
  * - A Flow Edit Log entry (`flowEdits`, `{ id, flowId, boxPath, authorId,
  *   content, timestampMs }`) opens the flow it proposes an edit to, the same
  *   `/debate?flowId=<flowId>` link. Its `boxPath` is not added: the flow page
@@ -806,12 +813,13 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const roundId = positiveId(data.roundId) ?? positiveId(clientId);
     return roundId === null ? null : `/debate?roundId=${roundId}`;
   },
-  prepNotes: (data) => {
+  prepNotes: (data, clientId) => {
     const flowId = positiveId(data.flowId);
     if (flowId !== null) return `/debate?flowId=${flowId}`;
-    if (data.flowId !== undefined) return null;
-    const roundId = summaryRoundId(data.roundId);
-    return roundId === null ? null : buildFlowSummaryOpenHref(roundId);
+    const roundId = data.flowId === undefined ? summaryRoundId(data.roundId) : null;
+    if (roundId !== null) return buildFlowSummaryOpenHref(roundId);
+    const noteId = parsePrepNoteLinkId(data.id) ?? parsePrepNoteLinkId(clientId);
+    return noteId === null ? null : buildPrepNoteOpenHref(noteId);
   },
   flowEdits: (data) => {
     const flowId = positiveId(data.flowId);
