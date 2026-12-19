@@ -660,6 +660,11 @@ export const userSettings = sqliteTable("user_settings", {
   // pre-fills (packages/rankings/debate-rankings/src/leaderboard/my-ranked-teams). Whole-value
   // replace, like `myTeamProfile` above.
   myRankedTeams: text("my_ranked_teams"),
+  // The Tabroom/tournament entry name this account is registered under
+  // (Settings → Debate Account → Pairing invites). Null/blank means the
+  // pairing watcher does nothing for this user. Nullable so
+  // `ensureTableColumns` can add it to a live D1.
+  registeredTeamName: text("registered_team_name"),
   // When the first-sign-in welcome dialog (`@debate-ai/webview`'s
   // `FirstLoginWelcomeProvider`) was shown and dismissed, or null when the
   // account has never seen it. Read and written only by
@@ -1990,6 +1995,34 @@ export const notifications = sqliteTable(
 );
 
 export type NotificationRow = typeof notifications.$inferSelect;
+
+// Pairings already invited by the registered-team watcher
+// (`lib/pairing-invites`). One row per (watcher, tournament, round, section)
+// so an hourly tick does not re-invite the same published pairing. Created on
+// first use by `ensurePairingInviteTables`.
+export const pairingDebateInvites = sqliteTable(
+  "pairing_debate_invites",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tournId: integer("tourn_id").notNull(),
+    roundId: integer("round_id").notNull(),
+    sectionId: integer("section_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pairingUnique: uniqueIndex("idx_pairing_debate_invites_unique").on(
+      table.userId,
+      table.tournId,
+      table.roundId,
+      table.sectionId,
+    ),
+  }),
+);
 
 // Account-linked drill-set sync — the "sharing the 'Practice tier' status
 // across devices for a signed-in user" follow-up named under the "📚 AI

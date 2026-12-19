@@ -17,6 +17,7 @@ import { TeamCoachingSection } from "./sections/TeamCoachingSection"
 import { MySchoolSettings } from "@debate-ai/rankings/src/schools/ui/MySchoolSettings"
 import { OwnAiKeySection } from "./sections/OwnAiKeySection"
 import { TabroomLoginSection } from "./sections/TabroomLoginSection"
+import { PairingInvitesSection } from "./sections/PairingInvitesSection"
 import { SoundEffectsSection } from "./sections/SoundEffectsSection"
 import { CoachingStylesSection } from "./sections/CoachingStylesSection"
 import { SubscriptionSection } from "./sections/SubscriptionSection"
@@ -78,6 +79,7 @@ const TAB_ALIASES: Record<string, { tab: TabId; anchor: string }> = {
   passkeys: { tab: "account", anchor: "settings-passkeys" },
   "two-factor": { tab: "account", anchor: "settings-two-factor" },
   "coaching-styles": { tab: "account", anchor: "coaching-styles" },
+  "pairing-invites": { tab: "account", anchor: "settings-pairing-invites" },
 }
 // The editor's own General category (workspace, word counts, backup, about
 // this install…), listed first under the Editor heading. Its id stays
@@ -99,7 +101,8 @@ const NOTIFICATIONS_TAB = "notifications"
 // stay "below" that copy), the viewer's own AI provider key
 // (`OwnAiKeySection`, formerly in General), and the team and school they claim
 // (`MyRankedTeamsSettings`, `MySchoolSettings`, formerly in General; still
-// reachable as `?category=my-team` / `my-school`).
+// reachable as `?category=my-team` / `my-school`), and the registered team
+// name that pairing invites listen to (`PairingInvitesSection`).
 const ACCOUNT_TAB = "account"
 /** A research section's tab id: `research-<section key>` (see `researchTabId`). */
 type ResearchTabId = `research-${string}`
@@ -190,7 +193,7 @@ const CATEGORY_DETAILS: Record<string, { icon: ComponentType<{ size?: number }>;
   [ACCOUNT_TAB]: {
     icon: UserCog,
     description:
-      "Debate style, passkeys, two-factor authentication, Tabroom login for ballots, API keys and the MCP server for AI tools, subscription and AI request limits, your own AI provider key, coaching styles, and your team and school claims.",
+      "Debate style, passkeys, two-factor authentication, Tabroom login for ballots, pairing invites for your registered team, API keys and the MCP server for AI tools, subscription and AI request limits, your own AI provider key, coaching styles, and your team and school claims.",
   },
   ...Object.fromEntries(
     DEBATE_EDITOR_SETTINGS_TABS.map((tab) => [tab.id, { icon: DEBATE_EDITOR_TAB_ICONS[tab.id] ?? Settings, description: tab.description }]),
@@ -505,6 +508,9 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
                 </SettingsGroup>
                 <SettingsGroup id="settings-tabroom-group" title="Tabroom">
                   <TabroomLoginSection signedIn={Boolean(user)} />
+                </SettingsGroup>
+                <SettingsGroup id="settings-pairing-invites" title="Pairing invites">
+                  <PairingInvitesSection signedIn={Boolean(user)} />
                 </SettingsGroup>
                 <SettingsGroup id="settings-api" title="API & MCP server">
                   <McpServerSection signedIn={Boolean(user)} />
