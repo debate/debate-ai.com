@@ -82,8 +82,17 @@ panel already refreshes on the `storage` event the pull fires) — and a judge
 that isn't on this device gets a `role="status"` note, worded by whether the
 account was checked. Tests: `test/JudgeProfilesPanel.deep-link.test.tsx`.
 
-Known gaps: only the roster row is linked — logged judged rounds
-(`judgeRoundRecords`) still open the tab; the Coach Workspace's copy of the
+A logged judged round links the same tab with `?judgeRound=<id>`
+(`buildJudgeRoundOpenHref`, `JUDGE_ROUND_LINK_PARAM`, `parseJudgeRoundLinkId`
+with the same checks); Manage uses it for every **Judge round records** row
+(`LINKED_RECORD_COLLECTIONS.judgeRoundRecords`, from the record's `id`, else
+the row's client id). `PrepSectionPanels` passes it as `linkedJudgeRoundId`,
+and the panel outlines that row in "Logged rounds" the same way, waiting on
+`getToolRecordPullStatus("judgeRoundRecords")`; its note sits above the list
+so it shows even with no logged rounds. The judge filter starts empty, so the
+linked row is visible on arrival.
+
+Known gaps: the Coach Workspace's copy of the
 panel takes no link; profiles aren't shared between accounts, so a teammate
 opening the link sees the "not here" note.
 

@@ -61,6 +61,10 @@
  * judge isn't here and whether the account was checked. The prop keeps this
  * package free of `next/navigation`.
  *
+ * A `linkedJudgeRoundId` (`?judgeRound=<id>`, `buildJudgeRoundOpenHref`, used
+ * by Manage for each **Judge round records** row) does the same for one round
+ * in the "Logged rounds" list, waiting on the `judgeRoundRecords` pull.
+ *
  * @module panels/JudgeProfilesPanel
  */
 
@@ -114,7 +118,7 @@ import type { BuiltinJudgeParadigmId } from "../judge/judge-paradigms"
 import { buildJudgePanelComparison } from "../judge/judge-panel-comparison"
 import { JUDGE_ROUND_CSV_TEMPLATE } from "../judge/judge-round-record-csv-import"
 import { isJudgeProfilesLiveUpdateStorageEvent } from "../state/live-update"
-import { parseJudgeProfileLinkId } from "../state/judgeProfileLinks"
+import { parseJudgeProfileLinkId, parseJudgeRoundLinkId } from "../state/judgeProfileLinks"
 
 /** Sentinel for "no paradigm tagged" — a Radix `SelectItem` can't carry an empty value. */
 const NO_PARADIGM = "none"
@@ -172,10 +176,20 @@ export interface JudgeProfilesPanelProps {
    * view once. Blank, over-long or control-character ids are ignored.
    */
   linkedJudgeId?: string | null
+  /**
+   * A logged round id from a `?judgeRound=` deep link
+   * (`buildJudgeRoundOpenHref`): that round's row in "Logged rounds" is
+   * outlined, marked `aria-current` and scrolled into view once. Blank,
+   * over-long or control-character ids are ignored.
+   */
+  linkedJudgeRoundId?: string | null
 }
 
 /** The tool-record collection the roster is synced as. */
 const JUDGE_PROFILES_COLLECTION = "judgeProfiles"
+
+/** The tool-record collection the logged rounds are synced as. */
+const JUDGE_ROUNDS_COLLECTION = "judgeRoundRecords"
 
 /**
  * Renders the Judge Profiles roster: every persisted judge profile ordered
@@ -186,7 +200,7 @@ const JUDGE_PROFILES_COLLECTION = "judgeProfiles"
  * Reads localStorage on mount only (client-side), so it renders a loading
  * state during SSR/hydration rather than throwing.
  */
-export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = {}) {
+export function JudgeProfilesPanel({ linkedJudgeId, linkedJudgeRoundId }: JudgeProfilesPanelProps = {}) {
   const [roster, setRoster] = useState<JudgeProfile[] | null>(null)
   const [records, setRecords] = useState<JudgeRoundRecordEntry[]>([])
   const [draft, setDraft] = useState<RoundDraft>(EMPTY_DRAFT)
@@ -204,6 +218,15 @@ export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = 
   const linkedMissing = linkedId !== null && !linkedFound && roster !== null && pull !== "pending"
   const linkedRef = useRef<HTMLTableRowElement | null>(null)
   const scrolledTo = useRef<string | null>(null)
+  const readRoundPull = useCallback(() => getToolRecordPullStatus(JUDGE_ROUNDS_COLLECTION), [])
+  const roundPull = useSyncExternalStore(subscribeToolRecordPull, readRoundPull, readRoundPull)
+  const linkedRoundId = parseJudgeRoundLinkId(linkedJudgeRoundId)
+  const linkedRoundFound =
+    linkedRoundId !== null && roster !== null && records.some((record) => record.id === linkedRoundId)
+  const linkedRoundPending = linkedRoundId !== null && !linkedRoundFound && roundPull === "pending"
+  const linkedRoundMissing = linkedRoundId !== null && !linkedRoundFound && roster !== null && roundPull !== "pending"
+  const linkedRoundRef = useRef<HTMLTableRowElement | null>(null)
+  const scrolledToRound = useRef<string | null>(null)
 
   // Scrolls the linked judge's row into view once — after it first renders,
   // which can be after the account pull brings the profile in.
@@ -214,6 +237,15 @@ export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = 
     scrolledTo.current = linkedId
     node.scrollIntoView?.({ block: "center" })
   }, [linkedFound, linkedId])
+
+  // Same for the linked logged round, once its row renders.
+  useEffect(() => {
+    if (!linkedRoundFound || !linkedRoundId || scrolledToRound.current === linkedRoundId) return
+    const node = linkedRoundRef.current
+    if (!node) return
+    scrolledToRound.current = linkedRoundId
+    node.scrollIntoView?.({ block: "center" })
+  }, [linkedRoundFound, linkedRoundId])
 
   useEffect(() => {
     setRoster(buildJudgeProfilesRoster())
@@ -713,6 +745,18 @@ export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = 
         </PanelSection>
       )}
 
+      {(linkedRoundPending || linkedRoundMissing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedRoundPending
+            ? "Looking for the linked judged round in your account…"
+            : roundPull === "checked"
+              ? "The linked judged round isn't on this device or in your account. It may have been deleted."
+              : "The linked judged round isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      )}
       {records.length > 0 && (
         <PanelSection
           title="Logged rounds"
@@ -764,8 +808,16 @@ export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleRecords.map((record) => (
-                  <TableRow key={record.id}>
+                {visibleRecords.map((record) => {
+                  const isLinkedRound = record.id === linkedRoundId
+                  return (
+                  <TableRow
+                    key={record.id}
+                    ref={isLinkedRound ? linkedRoundRef : undefined}
+                    data-linked={isLinkedRound || undefined}
+                    aria-current={isLinkedRound ? "true" : undefined}
+                    className={isLinkedRound ? "bg-primary/5 ring-2 ring-inset ring-primary/30" : undefined}
+                  >
                     <TableCell className="font-medium">{record.judgeId}</TableCell>
                     <TableCell>{record.tournamentName}</TableCell>
                     <TableCell>{record.date}</TableCell>
@@ -812,7 +864,8 @@ export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = 
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))}
+                  )
+                })}
               </TableBody>
             </Table>
           )}
