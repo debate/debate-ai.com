@@ -54,7 +54,8 @@ it:
 - **Tournaments hosted on this site**, through `/api/tabroom/*`.
 
 The upcoming list's circuit menu hides circuits with no tournaments and
-orders the rest by tournament count, most first. Results uses this season's
+orders the rest by tournament count, most first. Each menu row shows that
+count after the circuit name, like `Kansas (44)`. Results uses this season's
 circuit counts, because those rows do not carry circuit tags.
 
 For each tournament there are pages for the upcoming list, the invitation,
@@ -65,10 +66,23 @@ results finished in the last 14 days (published results, and an end date inside
 the window). Each is an expandable row in the video grid's two-tier style: a
 tournament opens onto its PF, LD, Policy and College Policy events (no other
 event is shown), and an event onto its elimination bracket, final places and
-speaker awards in small type. Results load when a row is expanded. The row
-shows the tournament name and a location column (city/state, or Online / Hybrid
-when the tournament is run that way). Upcoming and Results lists share those
-columns.
+speaker awards in small type. Results load when a row is expanded. Recent
+results, Upcoming and Results share the same columns: name, location, teams
+entered, LD / PF, Debate, Speech, and date. Upcoming rows classify each
+event abbreviation: LD / PF codes (`LD`, `PF`, and division variants such as
+`VPF`, `3LD`, `C-LD`) go in LD / PF; other debate-family codes (CX / Policy,
+Congress, World Schools, Parli, NDT / CEDA) go in Debate; speech codes
+(`OO`, `DI`, `HI`, `DA`, Duo, Poetry, POI, Extemp, Impromptu, Interp,
+Oratory, …) go in Speech.
+Unclassified codes stay in Debate so they remain visible. Recent-results
+invites supply Tabroom `event.type`, which wins over the abbreviation
+(`speech` → Speech; `debate`, `congress`, `wsdc`, `mock_trial`, `academic` →
+the matching debate column). Past `/rest/tourns` rows omit events and
+school counts, so recent results fills those from each tournament's invite.
+Teams entered on a recent-results row is the sum of invite event entry
+counts, because the invite has no school total. Online rows show Online;
+hybrid rows show Hybrid and then the city, with the mode icon before the
+label.
 
 **Info & links.** A dropdown beside each tournament's tabs carries its Tabroom
 sidebar: Pages & Uploads, Circuits, Past Years' Editions, Dates & Deadlines,

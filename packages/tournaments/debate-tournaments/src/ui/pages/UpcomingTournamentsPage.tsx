@@ -179,7 +179,7 @@ export function UpcomingTournamentsPage() {
               {circuitOptions.length > 0 && <SelectSeparator />}
               {circuitOptions.map((c) => (
                 <SelectItem key={c.abbr} value={c.abbr} title={c.name}>
-                  {c.name && c.name !== c.abbr ? `${c.abbr} — ${c.name}` : c.abbr}
+                  {circuitChoiceLabel(c)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -288,6 +288,12 @@ function circuitLabel(circuit: string, options: { abbr: string }[]): string {
   return options.find((c) => c.abbr.toUpperCase() === circuit.toUpperCase())?.abbr ?? circuit;
 }
 
+/** Dropdown row: circuit name (or abbreviation) and how many tournaments it has. */
+export function circuitChoiceLabel(c: { abbr: string; name: string; count: number }): string {
+  const label = c.name && c.name !== c.abbr ? c.name : c.abbr;
+  return `${label} (${c.count})`;
+}
+
 /**
  * Splits an upcoming row's `circuits` into abbreviations. Live Tabroom returns
  * a string array; hosted/vendored still returns a comma-separated string.
@@ -311,7 +317,7 @@ export function circuitsOf(t: Pick<UpcomingTournament, "circuits">): string[] {
 export function circuitChoices(
   active: ActiveCircuit[],
   upcoming: Pick<UpcomingTournament, "circuits">[] | null,
-): Array<{ abbr: string; name: string }> {
+): Array<{ abbr: string; name: string; count: number }> {
   const upcomingCounts = new Map<string, { abbr: string; count: number }>();
   if (upcoming) {
     for (const t of upcoming) {
@@ -338,7 +344,7 @@ export function circuitChoices(
   return [...counts.values()]
     .filter((c) => c.count > 0)
     .sort((a, b) => b.count - a.count || a.abbr.localeCompare(b.abbr))
-    .map(({ abbr, name }) => ({ abbr, name }));
+    .map(({ abbr, name, count }) => ({ abbr, name, count }));
 }
 
 /**

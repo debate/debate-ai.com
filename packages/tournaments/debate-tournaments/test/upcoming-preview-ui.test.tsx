@@ -89,12 +89,15 @@ describe("upcoming expandable rows", () => {
       "Name",
       "Location",
       "Teams entered",
-      "Formats",
+      "LD / PF",
+      "Debate",
+      "Speech",
       "Date",
     ]);
     expect(text(el)).toContain("Austin, TX");
     expect(text(el)).toContain("40");
-    expect(text(el)).toContain("LD, PF, OO");
+    expect(text(el)).toContain("LD, PF");
+    expect(text(el)).toContain("OO");
     expect(el.querySelector("[data-tournament-mode]")).toBeNull();
     const expand = el.querySelector<HTMLButtonElement>("[data-upcoming-expand]");
     expect(expand).toBeTruthy();
@@ -171,7 +174,7 @@ describe("upcoming expandable rows", () => {
     expect(el.querySelector("[data-upcoming-expand]")).toBeNull();
   });
 
-  it("lists Online or Hybrid in Location instead of a city", async () => {
+  it("lists Online instead of a city, and Hybrid with the city after it", async () => {
     const client = clientWith((path) => {
       if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
       if (path.includes("/rest/circuits/active")) return [];
@@ -232,10 +235,13 @@ describe("upcoming expandable rows", () => {
     await settle(20);
     const rows = [...el.querySelectorAll("[data-upcoming-row]")];
     expect(rows).toHaveLength(3);
-    expect(rows[0].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    const online = rows[0].querySelector("[data-tournament-mode='online']");
+    expect(online?.textContent).toContain("Online");
+    expect(online?.firstElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(rows[0].textContent).not.toContain("Austin");
-    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.textContent).toContain("Hybrid");
-    expect(rows[1].textContent).not.toContain("Chicago");
+    const hybrid = rows[1].querySelector("[data-tournament-mode='hybrid']");
+    expect(hybrid?.textContent).toContain("Hybrid, Chicago, IL");
+    expect(hybrid?.querySelector("svg")).toBeTruthy();
     expect(rows[2].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
     expect(rows[2].textContent).not.toContain("Online, NY");
   });
