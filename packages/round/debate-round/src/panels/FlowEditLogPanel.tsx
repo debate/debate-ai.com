@@ -35,6 +35,14 @@
  * personal dictionary already show — omitted entirely (not a third state)
  * before this collection has ever been baselined against the account.
  *
+ * A `?flowEdit=<id>` deep link (`buildFlowEditOpenHref` in
+ * `state/flowEditLinks.ts`, the link Settings → Saved data → **Flow Edit
+ * Log** → **Manage** uses for an entry whose `flowId` it can't open on
+ * `/debate`) outlines that entry, marks it `aria-current` and scrolls it into
+ * view once — also when the entry only arrives with the account's tool-record
+ * pull. An id that isn't on this device gets a note instead, worded by
+ * whether the account was checked (`hooks/useToolRecordPullStatus.ts`).
+ *
  * @module panels/FlowEditLogPanel
  */
 
@@ -67,6 +75,9 @@ import { useFlowSyncPolling } from "../hooks/useFlowSyncPolling"
 import { useFlowPresencePolling } from "../hooks/useFlowPresencePolling"
 import { buildFlowPresenceSummaryText } from "../flow/flow-presence"
 import { getToolRecordSyncStatus } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
+import { FLOW_EDIT_LINK_PARAM } from "../state/flowEditLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 
 /** The `key` this store is registered under in `TOOL_RECORD_COLLECTIONS`. */
 const FLOW_EDITS_COLLECTION_KEY = "flowEdits"
@@ -103,6 +114,9 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
   const [error, setError] = useState<string | null>(null)
   const [libraryCards, setLibraryCards] = useState<LibraryCard[]>([])
   const [syncEnabled, setSyncEnabled] = useState(false)
+  const pull = useToolRecordPullStatus(FLOW_EDITS_COLLECTION_KEY)
+  const editIds = useMemo(() => (edits === null ? null : edits.map((edit) => edit.id)), [edits])
+  const linked = useLinkedItem<HTMLDivElement>(FLOW_EDIT_LINK_PARAM, editIds, pull !== "pending")
 
   useEffect(() => {
     setEdits(listFlowEdits())
@@ -198,6 +212,20 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
   }
   const flowIds = Array.from(groups.keys()).sort((a, b) => b - a)
 
+  const linkNote =
+    linked.pending || linked.missing ? (
+      <p
+        role="status"
+        className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+      >
+        {linked.pending
+          ? "Looking for the linked flow edit in your account…"
+          : pull === "checked"
+            ? "The linked flow edit isn't on this device or in your account. It may have been cleared."
+            : "The linked flow edit isn't on this device, and your account couldn't be checked (signed out or offline)."}
+      </p>
+    ) : null
+
   return (
     <PanelShell
       title="Flow Edit Log"
@@ -205,6 +233,7 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
       icon={<GitCommitHorizontal className="h-4 w-4" />}
       data-testid="flow-edit-log-panel"
     >
+      {linkNote}
       <PanelSection title="Log an edit">
         <div className="flex flex-wrap gap-3">
           <LabeledField label="Flow ID" className="w-24">
@@ -298,26 +327,34 @@ export function FlowEditLogPanel({ onChange }: FlowEditLogPanelProps = {}) {
                   <div className="flex flex-col gap-2">
                     {flowEdits.map((edit) => {
                       const syncStatus = getToolRecordSyncStatus(FLOW_EDITS_COLLECTION_KEY, edit)
+                      const isLinked = edit.id === linked.linkedId
                       return (
-                        <PanelRow
+                        <div
                           key={edit.id}
-                          leading={edit.boxPath.join(".")}
-                          title={edit.content || "(cleared)"}
-                          subtitle={edit.authorId}
-                          trailing={
-                            <>
-                              {syncStatus !== "unknown" ? (
-                                <Pill
-                                  tone={syncStatus === "synced" ? "positive" : "neutral"}
-                                  className="text-[10px]"
-                                >
-                                  {syncStatus === "synced" ? "Synced" : "Not yet synced"}
-                                </Pill>
-                              ) : null}
-                              <Pill>{new Date(edit.timestampMs).toLocaleTimeString()}</Pill>
-                            </>
-                          }
-                        />
+                          ref={isLinked ? linked.ref : undefined}
+                          data-linked={isLinked || undefined}
+                          aria-current={isLinked ? "true" : undefined}
+                        >
+                          <PanelRow
+                            className={isLinked ? "border-primary ring-2 ring-primary/30" : undefined}
+                            leading={edit.boxPath.join(".")}
+                            title={edit.content || "(cleared)"}
+                            subtitle={edit.authorId}
+                            trailing={
+                              <>
+                                {syncStatus !== "unknown" ? (
+                                  <Pill
+                                    tone={syncStatus === "synced" ? "positive" : "neutral"}
+                                    className="text-[10px]"
+                                  >
+                                    {syncStatus === "synced" ? "Synced" : "Not yet synced"}
+                                  </Pill>
+                                ) : null}
+                                <Pill>{new Date(edit.timestampMs).toLocaleTimeString()}</Pill>
+                              </>
+                            }
+                          />
+                        </div>
                       )
                     })}
                   </div>
