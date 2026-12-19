@@ -5,6 +5,7 @@
  * Lite) are hidden when the menu opens.
  */
 
+import type { EditorState } from "prosemirror-state";
 import type { RibbonCommandId } from "./ribbon-commands.js";
 import type { VerbatimIconName } from "./ribbon-verbatim-icons.js";
 import type { ParagraphAlign } from "./paragraph-format.js";
@@ -432,6 +433,21 @@ function syncFontSelect(): void {
     .catch(() => {});
 }
 
+function markActive(state: EditorState, name: string): boolean {
+  const type = state.schema.marks[name];
+  if (!type) return false;
+  const sel = state.selection;
+  if (sel.empty) {
+    const marks = state.storedMarks ?? sel.$from.marks();
+    return marks.some((mark) => mark.type === type);
+  }
+  return state.doc.rangeHasMark(sel.from, sel.to, type);
+}
+
+function setPressed(id: string, pressed: boolean): void {
+  document.getElementById(id)?.setAttribute("aria-pressed", pressed ? "true" : "false");
+}
+
 function syncParagraphButtons(): void {
   void import("./index.js")
     .then((engine) => {
@@ -439,8 +455,15 @@ function syncParagraphButtons(): void {
       if (!view) return;
       const node = view.state.selection.$from.parent;
       const align = node.attrs["alignment"] === "center" ? "center" : "left";
-      document.getElementById("align-left-btn")?.setAttribute("aria-pressed", align === "left" ? "true" : "false");
-      document.getElementById("align-center-btn")?.setAttribute("aria-pressed", align === "center" ? "true" : "false");
+      setPressed("align-left-btn", align === "left");
+      setPressed("align-center-btn", align === "center");
+      // Standard Bold / Italic / Underline sit outside the formatting-panel
+      // refresh when that panel is hidden, and Bold has no pressed sync of
+      // its own. Mirror the selection so the classic menu can show them on.
+      const state = view.state;
+      setPressed("bold-btn", markActive(state, "bold"));
+      setPressed("italic-btn", markActive(state, "italic"));
+      setPressed("underline-btn", markActive(state, "underline_mark") || markActive(state, "underline_direct"));
     })
     .catch(() => {});
 }

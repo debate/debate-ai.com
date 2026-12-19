@@ -290,6 +290,20 @@ index 1ae34a0..f189a85 100644
  }
  
  interface ConnectResponse {
+diff --git a/src/editor/color-panel.ts b/src/editor/color-panel.ts
+index 4778bf3..2799382 100644
+--- a/src/editor/color-panel.ts
++++ b/src/editor/color-panel.ts
+@@ -478,7 +478,8 @@ function buildFontColorControl(): ColorControlSetup {
+       // No explicit color picked ("Automatic") — show the
+       // theme's default text color so the A is readable in both
+       // light and dark mode. Otherwise show the chosen color.
+-      if (bar) bar.style.background = `#${v ?? '000000'}`;
++      // Word's font-color button shows a red bar until a color is chosen.
++      if (bar) bar.style.background = `#${v ?? 'FF0000'}`;
+       if (glyph) {
+         if (v) {
+           glyph.style.color = `#${v}`;
 diff --git a/src/editor/convert-cards-to-read-mode.ts b/src/editor/convert-cards-to-read-mode.ts
 index 4ec51ff..0c9be48 100644
 --- a/src/editor/convert-cards-to-read-mode.ts
