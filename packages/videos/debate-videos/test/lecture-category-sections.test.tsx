@@ -34,7 +34,7 @@ const { LectureCategoryGridGallery } = await import(
   "../src/components/navigation/category-gallery/LectureCategoryGridGallery"
 );
 
-const { formatBadgeIdForStyle } = await import(
+const { formatBadgeIdForStyle, GOAT_CATEGORY_PLAYLIST_HREF } = await import(
   "../src/components/navigation/category-gallery/FormatBadgeCards"
 );
 
@@ -83,9 +83,9 @@ describe("lecture category sections", () => {
     }
   });
 
-  it("links the GOAT trophy on the rounds gallery to /videos/goat", () => {
+  it("links the GOAT trophy on the rounds gallery to Greatest of All Time 300", () => {
     // `/videos/rounds` renders LectureCategoryGridGallery with scope "rounds",
-    // which mounts FormatBadgeCards; the GOAT card must match VIDEO_GOAT_LINK.
+    // which mounts FormatBadgeCards; the GOAT card opens the playlist.
     const html = renderToStaticMarkup(
       createElement(LectureCategoryGridGallery, {
         categories,
@@ -93,11 +93,13 @@ describe("lecture category sections", () => {
         formatCounts: { topPicks: 253 },
       }),
     );
-    const goat = html.indexOf('href="/videos/goat"');
+    const goatHref = `href="${GOAT_CATEGORY_PLAYLIST_HREF}"`;
+    const goat = html.indexOf(goatHref);
     const college = html.indexOf('href="/videos/college"');
     expect(goat).toBeGreaterThan(-1);
     expect(college).toBeGreaterThan(-1);
     expect(goat).toBeLessThan(college);
+    expect(html).not.toContain('href="/videos/goat"');
     expect(html).toContain('aria-label="Hall of Fame"');
     expect(html).toContain('alt="Greatest of All-Time trophy"');
     expect(html).toContain(">253<");
@@ -253,7 +255,7 @@ describe("lecture category sections", () => {
     // GOAT trophy plus the four format cards.
     expect(html.match(/<li/g)).toHaveLength(5);
     expect(html).not.toContain("aria-current");
-    expect(html.indexOf('href="/videos/goat"')).toBeLessThan(
+    expect(html.indexOf(`href="${GOAT_CATEGORY_PLAYLIST_HREF}"`)).toBeLessThan(
       html.indexOf('href="/videos/college"'),
     );
     expect(html).toContain('aria-label="Hall of Fame"');
@@ -306,7 +308,8 @@ describe("lecture category sections", () => {
         formatNewCounts: { topPicks: 3, college: 12, parli: 1 },
       }),
     );
-    const goat = html.slice(html.indexOf('href="/videos/goat"'), html.indexOf("</a>", html.indexOf('href="/videos/goat"')));
+    const goatStart = html.indexOf(`href="${GOAT_CATEGORY_PLAYLIST_HREF}"`);
+    const goat = html.slice(goatStart, html.indexOf("</a>", goatStart));
     expect(goat).toContain(">256<");
     expect(goat).toContain(">3<");
     expect(goat).toContain("bg-amber-400");
@@ -334,7 +337,8 @@ describe("lecture category sections", () => {
         formatNewCounts: { topPicks: 0 },
       }),
     );
-    const goat = html.slice(html.indexOf('href="/videos/goat"'), html.indexOf("</a>", html.indexOf('href="/videos/goat"')));
+    const goatStart = html.indexOf(`href="${GOAT_CATEGORY_PLAYLIST_HREF}"`);
+    const goat = html.slice(goatStart, html.indexOf("</a>", goatStart));
     expect(goat).toContain(">256<");
     expect(goat).not.toContain("bg-amber-400");
     expect(goat).not.toContain("new in the last 2 weeks");
