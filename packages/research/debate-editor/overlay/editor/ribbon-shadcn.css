@@ -15,11 +15,10 @@
  */
 
 .dec-cardmirror-root {
-  /* Tab bar (~1.5rem) + large Verbatim icon, label, and caret.
-     #app / the nav pane offset themselves by this token, so it has to
-     match the painted ribbon or the first line of the document sits
-     under the strip. Measured content height is ~7.5rem. */
-  --ribbon-height: 7.5rem;
+  /* One toolbar: command menus, then tabs, then two or three button
+     rows. #app / the nav pane offset themselves by this token, so it
+     has to match the painted ribbon, including a wrapped Home row. */
+  --ribbon-height: 15rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
   --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
@@ -82,12 +81,59 @@
 
 #ribbon.dec-ribbon .ribbon-tabbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.15rem 0.25rem;
   padding-inline: 0.5rem;
   border-bottom: 1px solid var(--dec-chrome-border);
   background: color-mix(in oklab, var(--dec-chrome-bg) 88%, var(--foreground));
+  min-height: 1.75rem;
+}
+
+/* Menus keep a full readable row. Sharing the tab row crushed File /
+   Speech / Card labels into the Home / Insert tabs. */
+#ribbon.dec-ribbon .ribbon-command-menus {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+#ribbon.dec-ribbon .ribbon-command-menus .dec-menubar {
+  height: auto;
   min-height: 1.5rem;
+  width: 100%;
+  border-bottom: 0 !important;
+  background: transparent !important;
+  padding-inline: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-command-menus [data-slot="menubar"],
+#ribbon.dec-ribbon .ribbon-command-menus .dec-menubar > div {
+  display: flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* `#ribbon button` is a 1.7rem icon square. Menu labels need their
+   own width or File / Speech / Card collapse into each other. */
+#ribbon.dec-ribbon .ribbon-command-menus button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  width: auto;
+  min-width: max-content;
+  height: auto;
+  min-height: 1.35rem;
+  padding: 0.1rem 0.4rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+#ribbon.dec-ribbon .ribbon-command-menus .dec-menubar-file {
+  background: #2b579a;
+  color: #fff;
 }
 
 #ribbon.dec-ribbon .ribbon-tabs {
@@ -145,9 +191,10 @@
 
 #ribbon.dec-ribbon .ribbon-tab-panel {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: stretch;
-  gap: 0;
+  align-content: flex-start;
+  gap: 0.15rem 0;
   width: 100%;
   min-width: 0;
 }
@@ -444,12 +491,18 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   max-width: none;
 }
 
-/* File and Clipboard stay on Home after the debate commands, in one
-   large-icon row so they match the rest of the strip. */
-#ribbon.dec-ribbon #undo-redo-stack,
-#ribbon.dec-ribbon #file-stack {
+#ribbon.dec-ribbon #undo-redo-stack {
   display: flex;
   flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* File stays on Home after the debate commands, in a two-row grid. */
+#ribbon.dec-ribbon #file-stack {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  grid-auto-flow: row;
   align-items: flex-start;
   gap: 0.15rem;
 }
@@ -532,6 +585,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 #ribbon.dec-ribbon .ribbon-color-control:focus-within {
   outline: 2px solid color-mix(in oklab, var(--primary, #3b82f6) 45%, transparent);
   outline-offset: 1px;
+}
+
+#ribbon.dec-ribbon .ribbon-color-arrow .pmd-icon {
+  width: 0.7rem;
+  height: 0.7rem;
 }
 
 #ribbon.dec-ribbon .ribbon-color-glyph {
@@ -776,6 +834,132 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 
 #ribbon.dec-ribbon .pmd-timer-panel {
   align-self: center;
+}
+
+/* Classic Standard group: Font row, then Font / Style dialogs. */
+#ribbon.dec-ribbon .ribbon-standard-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 11.5rem;
+  padding: 0.1rem 0.15rem 0;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialogs {
+  justify-content: flex-start;
+  gap: 0.35rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-arrow .pmd-icon,
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-flyout-trigger .pmd-icon {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-arrow[data-slot="button"][data-slot="button"],
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-flyout-trigger[data-slot="button"][data-slot="button"] {
+  width: 0.85rem;
+  min-width: 0.85rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-main[data-slot="button"][data-slot="button"] {
+  width: 1.35rem;
+  min-width: 1.35rem;
+  height: 1.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-panel {
+  padding-top: 0;
+  height: auto;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-font-size-control {
+  min-width: 3.1rem;
+  height: 1.5rem;
+  background: #fff;
+  border: 1px solid #c5c5c5;
+  border-radius: 2px;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
+  width: 1.9rem;
+  font-size: 0.75rem;
+  background: transparent;
+}
+
+#ribbon.dec-ribbon .ribbon-compact-btn[data-slot="button"][data-slot="button"],
+#ribbon.dec-ribbon .ribbon-standard-dialog[data-slot="button"][data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.2rem;
+  gap: 0.15rem;
+  background: #fff;
+  border: 1px solid #d0d0d0;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+#ribbon.dec-ribbon .ribbon-compact-btn .pmd-icon,
+#ribbon.dec-ribbon .ribbon-compact-btn .ribbon-verbatim-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-btn-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-split-stack {
+  flex-direction: row;
+  align-items: center;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog-glyph {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog-font {
+  color: #2b579a;
+  text-decoration-color: #2b579a;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog .pmd-icon-list {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog .pmd-icon {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+#ribbon.dec-ribbon:has(#cite-panel.hidden) .ribbon-group-standard :has(#underline-btn),
+#ribbon.dec-ribbon:has(#cite-panel.hidden) .ribbon-group-standard #underline-btn {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

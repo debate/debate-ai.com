@@ -60,7 +60,7 @@ theme the reader picked in the app.
 | `/journal`, `/journal/*` | The Journal of Argument Intelligence (`content/docs/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
 | `/blog`, `/blog/*`, `/blog/tags`, `/blog/tags/*` | Product blog (`content/blog/`). Same docs chrome as `/docs`; a separate collection from the journal |
 | `/docs/welcome` | Landing page: hero, the three task guides, and what the site covers |
-| `/docs/api/docs-search` | Orama search index, downloaded once and queried in the browser by the search dialog |
+| `/docs/api/docs-search` | Full-text search for the docs dialog (`GET ?query=`). The Worker queries the index and returns matching records, so the browser does not download the database |
 | `/docs/llms-full.txt` | Every page as plain text, for LLM consumption |
 | `/docs/llms.mdx/<path>.mdx` | Any page's processed Markdown, behind each page's Copy / Ask AI buttons |
 

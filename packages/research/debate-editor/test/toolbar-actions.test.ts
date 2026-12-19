@@ -89,7 +89,6 @@ const TOGGLE_IDS = [
   "paragraph-integrity-btn",
   "plain-paste-toggle-btn",
   "comments-toggle-btn",
-  "timer-toggle-btn",
 ] as const;
 
 const SPLIT_CONTROLS = [
@@ -169,8 +168,6 @@ describe("tooltip command map", () => {
       "comments-toggle-btn": "toggleCommentsVisible",
       "comments-add-btn": "addCommentToSelection",
       "add-note-btn": "addNoteToSelection",
-      "manage-flashcards-btn": "manageFlashcards",
-      "create-flashcard-btn": "createFlashcard",
       "ask-ai-btn": "aiAskAboutSelection",
       "reference-btn": "openShortcutsReference",
       "settings-btn": "openSettings",
@@ -178,11 +175,13 @@ describe("tooltip command map", () => {
     for (const [id, command] of Object.entries(expected)) {
       expect(RIBBON_BUTTON_INFO[id]?.command, id).toBe(command);
     }
-    // Tag filter and numbering visibility / timer have no ribbon command id.
+    // Tag filter and numbering visibility have no ribbon command id.
     expect(RIBBON_BUTTON_INFO["qc-tagpicker-btn"]?.command).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["num-visibility-btn"]?.command).toBeUndefined();
-    expect(RIBBON_BUTTON_INFO["timer-toggle-btn"]?.command).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["font-size-input"]?.command).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["timer-toggle-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["manage-flashcards-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["create-flashcard-btn"]).toBeUndefined();
   });
 });
 
@@ -319,8 +318,6 @@ describe("strip click wiring in the engine", () => {
       ["readModeBtn", "toggleReadMode"],
       ["readerViewBtn", "toggleReaderView"],
       ["plainPasteToggleBtn", "pasteAsText"],
-      ["createFlashcardBtn", "createFlashcard"],
-      ["manageFlashcardsBtn", "manageFlashcards"],
       ["askAiBtn", "aiAskAboutSelection"],
       ["addNoteBtn", "addNoteToSelection"],
     ];
@@ -356,6 +353,10 @@ describe("strip click wiring in the engine", () => {
     expect(engineSource).toMatch(/qcManageBtn\?\.addEventListener\('click'[\s\S]*?quickCardsManageUI\.open/);
     expect(engineSource).toMatch(/referenceBtn\.addEventListener\('click'[\s\S]*?openReference/);
     expect(engineSource).toMatch(/settingsBtn\.addEventListener\('click'/);
-    expect(engineSource).toMatch(/timerToggleBtn\.addEventListener\('click'[\s\S]*?setTimerVisible/);
+    // Timer and flashcard commands stay wired when those buttons exist, and
+    // the menu bar still runs them when the strip omits the buttons.
+    expect(engineSource).toMatch(/if \(timerToggleBtn\)/);
+    expect(engineSource).toMatch(/if \(createFlashcardBtn\)/);
+    expect(engineSource).toMatch(/if \(manageFlashcardsBtn\)/);
   });
 });
