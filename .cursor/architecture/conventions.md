@@ -4,7 +4,8 @@
 
 - TypeScript throughout, ESM. React for every UI package.
 - Match the surrounding file's style — naming, import order, comment density.
-  There is no repo-wide formatter enforcing it in CI.
+  There is no repo-wide formatter enforcing it in CI. Vite+ includes Oxfmt, but
+  this repo does not run a format gate.
 - **Comments explain why, not what.** The valuable comments here record a
   constraint and its cause: why `keep_vars` must stay in `wrangler.jsonc`, why
   `packages/README.md` is excluded from the Vitest projects, why the web app's
@@ -57,7 +58,8 @@ Scope is the package or surface name without its `debate-` prefix.
 - **Package tests go in `packages/<dir>/test/`.** App tests go in
   `apps/debate-ai.com/lib/**/__tests__/`. Anywhere else and nothing runs them.
 - One Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`
-  — see [monorepo.md](monorepo.md). Don't add another.
+  — see [monorepo.md](monorepo.md). Don't add another. `bun run test` runs
+  that config through `vp test`. Import test helpers from `vite-plus/test`.
 - `bun run typecheck && bun run coverage` is exactly what the Tests workflow
   runs. The Build workflow's non-production dispatch is the Workers build
   dry-run (build + smoke, no migrate/deploy).

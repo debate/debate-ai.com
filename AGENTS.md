@@ -26,11 +26,13 @@ the matching `.cursor/rules/*.mdc` via
 `.github/scripts/sync-cursor-rules-from-claude.mjs`. Do not invent User Rules
 from `~/.claude` here. No project `.mcp.json` is present.
 
-A **Bun + Turborepo monorepo**. One product for competitive debaters (PF, LD,
+A **Bun + Turborepo monorepo**, with [Vite+](https://viteplus.dev) (`vp`) as
+the Vite/Vitest toolchain. One product for competitive debaters (PF, LD,
 Policy) — evidence research, card editing, live round flowing, practice against
 an AI opponent, timers and a video library — shipped as a Next.js app on
 Cloudflare Workers at [debate-ai.com](https://debate-ai.com), plus a browser
-extension and a native wrapper.
+extension and a native wrapper. Turbo still owns the task graph (`dev`,
+`build`, `typecheck`); `vp run` does not read `turbo.json`.
 
 ## Ground rules
 
@@ -55,7 +57,8 @@ extension and a native wrapper.
    [`architecture/monorepo.md`](.claude/architecture/monorepo.md).
 5. **Tests live in each package's `test/` folder**, and there is exactly one
    Vitest config for the whole repo, at `apps/debate-web/vitest.config.ts`.
-   The root is kept free of tool configs on purpose — don't add one.
+   Root `vite.config.ts` is Vite+ lint/fmt config only — don't add a root
+   `vitest.config.ts`.
 6. **Update unit tests in the same change as the code.** Every behaviour
    change or bug fix lands with matching test updates so `bun run test`
    stays green — do not defer broken or missing coverage to a follow-up.
@@ -124,7 +127,7 @@ bun run build                  # @debate-ai/web (Workers Builds from root)
 bun run build:all              # full monorepo turbo build
 bun run start / deploy / preview  # forward to apps/debate-web
 bun run typecheck
-bun run test                   # one Vitest run across every package
+bun run test                   # vp test, one Vitest run across every package
 bun run coverage               # merged coverage/lcov.info
 ```
 
