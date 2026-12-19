@@ -10,6 +10,25 @@ import { BlogPanel } from './panel';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 
+/**
+ * Puts a blog route in the notebook layout's main column. Docs pages get this
+ * from Fumadocs `DocsPage` (`[grid-area:main]` + `#nd-page`); without it the
+ * list, tags, and posts land in the ~89px sidebar track.
+ */
+export function BlogMain({ children, className, ...props }: ComponentProps<'main'>) {
+  return (
+    <main
+      {...props}
+      data-layout-main=""
+      className={cn('grid min-w-0 [grid-area:main]', className)}
+    >
+      <div id="nd-page" className="min-w-0">
+        {children}
+      </div>
+    </main>
+  );
+}
+
 export function BlogCards({
   posts,
   className,
@@ -85,11 +104,11 @@ export function BlogPage({ toc, className, ...props }: BlogPageProps) {
       )}
     />
   );
-  if (!toc) return article;
+  if (!toc) return <BlogMain>{article}</BlogMain>;
 
   return (
     <TOCProvider toc={toc}>
-      {article}
+      <BlogMain>{article}</BlogMain>
       <BlogPanel />
     </TOCProvider>
   );
@@ -279,10 +298,7 @@ export function BlogTagCards({
   return (
     <div
       {...props}
-      className={cn(
-        'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6',
-        className,
-      )}
+      className={cn('flex flex-row flex-wrap gap-2', className)}
     >
       {tags.map((tag) => (
         <Link
@@ -292,7 +308,7 @@ export function BlogTagCards({
         >
           <TagIcon className="size-3.5 shrink-0 text-fd-muted-foreground" />
           <span className="font-medium">{tag.name}</span>
-          <span className="ms-auto text-sm text-fd-muted-foreground">{tag.count}</span>
+          <span className="shrink-0 text-sm text-fd-muted-foreground">{tag.count}</span>
         </Link>
       ))}
     </div>

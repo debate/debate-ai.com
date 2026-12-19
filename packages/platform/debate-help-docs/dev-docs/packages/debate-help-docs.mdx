@@ -8,7 +8,12 @@ description: "Debate AI documentation (Fumadocs), mounted by the web app at /doc
 Package name `debate-help-docs`. The Debate AI documentation site, built on the Fumadocs
 starter template. Publishes the product's feature pages (`content/docs/features/`) as a searchable
 docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate docs
-site at [`/docs/dev`](https://debate-ai.com/docs/dev). The web
+site at [`/docs/dev`](https://debate-ai.com/docs/dev). The product blog is a
+separate Fumadocs collection at [`/blog`](https://debate-ai.com/blog)
+(`content/blog/`), with list, post, and tag routes. Authors are
+`blogAuthors` in `lib/blog.ts`. Cover images and avatars use `next/image`,
+so their hosts are listed in the web app's `images.remotePatterns`. Journal
+papers stay at `/journal`; paper-sync MDX does not go in `content/blog/`. The web
 app mounts its route modules at `app/docs` and compiles its MDX in the app's own Vite build, so it is
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
 Synergy Slayer journal papers are also stored in D1 (`synergy_slayer_mdx`) and compiled at request

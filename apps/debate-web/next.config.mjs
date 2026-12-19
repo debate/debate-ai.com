@@ -156,6 +156,15 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+    // Blog covers and author avatars render with next/image. The hosts below
+    // are the ones `blogAuthors` and the first posts use; local `/…` paths
+    // need no entry.
+    remotePatterns: [
+      { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      { protocol: "https", hostname: "opengraph.githubassets.com" },
+      { protocol: "https", hostname: "github.com" },
+      { protocol: "https", hostname: "i.imgur.com" },
+    ],
   },
   transpilePackages: [
     "react-resizable-panels",

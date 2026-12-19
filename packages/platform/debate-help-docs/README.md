@@ -58,6 +58,7 @@ theme the reader picked in the app.
 | `/docs/packages/*` | One page per workspace package |
 | [`/docs/dev`](https://debate-ai.com/docs/dev) | Developer docs: setup/deploy, database tables, package notes, and feature internals (`dev-docs/`). Separate sidebar and search; linked from the user docs nav and README, left out of the sitemap and `noindex` |
 | `/journal`, `/journal/*` | The Journal of Argument Intelligence (`content/docs/journal/`), served beside the docs in the same layout, sidebar and search. `/docs/journal/*` 308s here |
+| `/blog`, `/blog/*`, `/blog/tags`, `/blog/tags/*` | Product blog (`content/blog/`). Same docs chrome as `/docs`; a separate collection from the journal |
 | `/docs/welcome` | Landing page: hero, the three task guides, and what the site covers |
 | `/docs/api/docs-search` | Orama search index, downloaded once and queried in the browser by the search dialog |
 | `/docs/llms-full.txt` | Every page as plain text, for LLM consumption |
@@ -69,7 +70,7 @@ exhausting the unauthenticated rate limit.
 
 ## Content
 
-All documentation content lives under `content/docs/`, including the Journal under `content/docs/journal/` (filed under `/journal` in the URL tree):
+All documentation content lives under `content/docs/`, including the Journal under `content/docs/journal/` (filed under `/journal` in the URL tree). Product posts live under `content/blog/` and are served at `/blog`:
 
 - `content/docs/features/{training-tools,practice-tools,research-collaboration}.mdx` — task-oriented walkthroughs. The app's tool pages link to these: every page under
   `apps/debate-ai.com/app` that uses `ToolPageHeader` names the guide it belongs to, and each workspace hub

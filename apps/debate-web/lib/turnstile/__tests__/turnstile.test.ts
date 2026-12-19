@@ -160,6 +160,13 @@ describe("decideChallenge", () => {
     expect(decide(pageRequest("/docsearch")).challenge).toBe(true);
   });
 
+  it("never challenges the product blog", () => {
+    for (const path of ["/blog", "/blog/debate-ai-this-season", "/blog/tags"]) {
+      expect(decide(pageRequest(path)).reason, path).toBe("exempt-path");
+    }
+    expect(decide(pageRequest("/blogger")).challenge).toBe(true);
+  });
+
   it("never challenges Shared Cites source browse pages", () => {
     for (const path of ["/source", "/source/nytimes", "/source/journals", "/source/books"]) {
       expect(decide(pageRequest(path)).reason, path).toBe("exempt-path");

@@ -12,7 +12,8 @@
  * @module lib/fumadocs/sitemap-helper
  */
 
-import { source } from './source';
+import { getPosts, getTags } from '../blog';
+import { blogSource, source } from './source';
 
 /**
  * Every docs page's URL, as the Fumadocs source reports it.
@@ -26,4 +27,13 @@ import { source } from './source';
  */
 export function docsPageUrls(): string[] {
   return source.getPages().map((page) => page.url);
+}
+
+/**
+ * Every product-blog URL: the index, the tags index, each post, and each tag
+ * page. Read from `blogSource`, the same loader `/blog` renders from.
+ */
+export function blogPageUrls(): string[] {
+  const posts = getPosts(blogSource.getPages());
+  return ['/blog', '/blog/tags', ...posts.map((post) => post.url), ...getTags(posts).map((tag) => tag.url)];
 }

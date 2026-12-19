@@ -95,7 +95,7 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
     section.href,
     ...section.tools.flatMap((tool) => [tool.href, ...(tool.aliases ?? [])]),
   ]),
-  // `/docs` (and `/journal`) use the docs layout, not the tool sidebar — keep
+  // `/docs` (and `/journal`, `/blog`) use the docs layout, not the tool sidebar — keep
   // only in-app Learning rows (Glossary, Lectures, Homepage).
   ...ALL_LEARNING_LINKS.filter(
     (link) =>
@@ -103,7 +103,9 @@ export const TOOL_SIDEBAR_HREFS: ReadonlySet<string> = new Set<string>([
       !link.reloadDocument &&
       !link.href.startsWith("/docs") &&
       link.href !== "/journal" &&
-      !link.href.startsWith("/journal/"),
+      !link.href.startsWith("/journal/") &&
+      link.href !== "/blog" &&
+      !link.href.startsWith("/blog/"),
   ).flatMap((link) => [link.href, ...(link.aliases ?? [])]),
 ]);
 
