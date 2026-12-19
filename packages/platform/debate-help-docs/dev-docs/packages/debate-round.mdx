@@ -296,9 +296,21 @@ panel already refreshes on the `storage` event the pull fires) — and a team
 that isn't on this device gets a `role="status"` note, worded by whether the
 account was checked. Tests: `test/OpponentTeamProfilesPanel.deep-link.test.tsx`.
 
-Known gaps: only the roster row is linked — logged scouted rounds
-(`opponentRoundRecords`) still open the tab; profiles aren't shared between
-accounts, so a teammate opening the link sees the "not here" note.
+A scouted opponent round links the same tab with `?opponentRound=<id>`
+(`buildOpponentRoundOpenHref`, `OPPONENT_ROUND_LINK_PARAM`,
+`parseOpponentRoundLinkId` with the same checks); Manage uses it for every
+**Opponent round records** row (`LINKED_RECORD_COLLECTIONS.opponentRoundRecords`,
+from the record's `id`, else the row's client id). The panel reads it with a
+second `useLinkedItem`, waiting on `opponentRoundRecords`' own pull, and
+outlines that row in "Logged rounds" the same way; its note sits above the
+roster so it shows even with no logged rounds. The team filter starts empty,
+so the linked row is visible on arrival. Tests:
+`test/OpponentTeamProfilesPanel.round-link.test.tsx`.
+
+Known gaps: round ids embed the team, tournament and date, so a round whose id
+runs past 200 characters still opens the bare tab; profiles and rounds aren't
+shared between accounts, so a teammate opening the link sees the "not here"
+note.
 
 ## Open flow as doc (helpers)
 

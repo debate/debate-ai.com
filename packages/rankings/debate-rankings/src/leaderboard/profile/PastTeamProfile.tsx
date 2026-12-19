@@ -43,6 +43,7 @@ import { useNdtHistory } from "./ndtHistory"
 import { useNdtTeamAllTimeRank } from "./useNdtAllTimeRanks"
 import { schoolHref } from "./rankingProfileHelpers"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
+import { ProfileTeamRecords } from "./ProfileTeamRecords"
 import { findPastTeamProfile, pastTeamVideoSearch, type PastTeamProfile } from "./pastTeamHelpers"
 import { highSchoolIndex, highSchoolPlaceLabel, type NdtHighSchoolResult } from "./ndtAllSeasons"
 import {
@@ -359,6 +360,7 @@ export function PastTeamProfileView({ team }: { team: PastTeamProfile }) {
       <SeasonsTable team={team} />
       <HighSchoolSeasons team={team} />
       <NationalsResults team={team} />
+      <ProfileTeamRecords dataset="cpd" school={team.school} team={team.name} teamCode={team.code} />
       <ProfileVideos search={pastTeamVideoSearch(team)} />
       {/* Past teams are college policy: the NDT/CEDA caselist, every season it covers. */}
       <ProfileCaselistTeam dataset="cpd" school={team.school} team={team.name} />
