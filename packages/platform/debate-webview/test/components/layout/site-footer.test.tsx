@@ -102,10 +102,12 @@ describe("SiteFooter", () => {
       ["Forums", "/news"],
       ["Lectures", "/lectures"],
       ["AI Journal", "/journal"],
+      ["Blog", "/blog"],
       ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
     ]);
     expect(learning).toContain('href="/docs" target="_self"');
     expect(learning).toContain('href="/journal" target="_self"');
+    expect(learning).toContain('href="/blog" target="_self"');
     expect(learning).not.toContain("Homepage");
     expect(learning).not.toContain("Help Guide");
     expect(learning).not.toContain('href="/docs/features/app-ui"');

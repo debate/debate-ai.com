@@ -52,6 +52,7 @@ describe("staticSitemapEntries", () => {
     // `/` is a redirect to `/videos` (app/page.tsx), so the library is the
     // site's front door and is what the sitemap names.
     expect(paths).toContain("/videos");
+    expect(paths).toContain("/blog");
     expect(paths).not.toContain("/");
   });
 

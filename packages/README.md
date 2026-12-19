@@ -130,7 +130,9 @@ bridge, palette, and scoped styles here.
 Package name `debate-help-docs`. The Debate AI documentation site, built on the Fumadocs
 starter template. Publishes the product's feature pages (`content/docs/features/`) as a searchable
 docs site at `/docs`, and the developer docs (`dev-docs/`) as a second, separate docs
-site at [`/docs/dev`](https://debate-ai.com/docs/dev). The web
+site at [`/docs/dev`](https://debate-ai.com/docs/dev). The product blog is a
+separate collection at [`/blog`](https://debate-ai.com/blog) (`content/blog/`),
+with the same docs chrome. The web
 app mounts its route modules at `app/docs` and compiles its MDX in the app's own Vite build, so it is
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
 Depends on `debate-editor` only for its read-aloud voice client (`@debate-ai/editor/read-voice`),

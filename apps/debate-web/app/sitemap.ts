@@ -36,7 +36,7 @@ import { getVideoMeta, getVideoSitemapEntries } from "@/lib/videos/video-reposit
 import { getAuthorSitemapEntries } from "@/lib/authors/author-repository"
 import { getDBFromContext } from "@/lib/database/context"
 import { listOrganizationSitemapEntries } from "@/lib/organizations/blog-queries"
-import { docsPageUrls } from "@debate-ai/help-docs/lib/fumadocs/sitemap-helper"
+import { blogPageUrls, docsPageUrls } from "@debate-ai/help-docs/lib/fumadocs/sitemap-helper"
 
 /** Read the library on each request rather than freezing it at build time. */
 export const dynamic = "force-dynamic"
@@ -55,6 +55,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     docsPages = docsPageUrls()
   } catch (error) {
     console.error("sitemap: docs page list failed", error)
+  }
+
+  // The product blog is its own Fumadocs collection, listed beside the docs.
+  try {
+    docsPages = [...docsPages, ...blogPageUrls()]
+  } catch (error) {
+    console.error("sitemap: blog page list failed", error)
   }
 
   // The authors come from the committed snapshot, kept out of the

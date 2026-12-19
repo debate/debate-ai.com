@@ -40,6 +40,8 @@ describe("isDocsPath", () => {
   it("matches the docs root and everything under it", () => {
     expect(isDocsPath("/docs")).toBe(true)
     expect(isDocsPath("/docs/features/timer")).toBe(true)
+    expect(isDocsPath("/blog")).toBe(true)
+    expect(isDocsPath("/blog/debate-ai-this-season")).toBe(true)
   })
 
   it("does not match a path that only starts with the same letters", () => {
@@ -48,6 +50,7 @@ describe("isDocsPath", () => {
     expect(isDocsPath("/docs/lda27")).toBe(false)
     expect(isDocsPath("/vcx27/neg/cp/aca-expansion-cp-cndi-2026")).toBe(false)
     expect(isDocsPath("/videos")).toBe(false)
+    expect(isDocsPath("/blogger")).toBe(false)
     expect(isDocsPath(null)).toBe(false)
   })
 })

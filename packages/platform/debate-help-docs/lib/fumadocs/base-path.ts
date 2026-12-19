@@ -51,6 +51,17 @@ export function isJournalPath(pathname: string | null | undefined): boolean {
 }
 
 /**
+ * URL prefix of the product blog (`content/blog/`), served by the web app at
+ * `app/blog`. A separate Fumadocs collection from the docs and the journal.
+ */
+export const BLOG_BASE_PATH = '/blog';
+
+/** Whether `pathname` is the blog index, a post, or a tag page. */
+export function isBlogPath(pathname: string | null | undefined): boolean {
+  return pathname === BLOG_BASE_PATH || !!pathname?.startsWith(`${BLOG_BASE_PATH}/`);
+}
+
+/**
  * URL prefix of the developer docs (`dev-docs/`), a separate docs instance
  * inside the same route folder (`app/docs/dev`). Linked from the user docs
  * hubs; left out of the sitemap and `noindex`.

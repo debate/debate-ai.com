@@ -15,6 +15,7 @@ mounts at `/docs`, not a site of its own.
 - `routes/` holds the route modules (layouts, the page, the search and
   `llms` handlers); `apps/debate-ai.com/app/docs/` re-exports them one file per
   route. Add a docs route by adding a module here and a one-line file there.
+  The product blog is the same pattern at `app/blog/` (`routes/blog-*`).
 - The app's Vite build compiles `content/` through `helpDocsMdx()`
   (`vite.mjs`), which writes the generated collections to this package's
   `.source/`. `bun run typecheck` here regenerates `.source/` on its own.
@@ -38,6 +39,15 @@ developer docs: a separate Fumadocs collection and loader (`devSource`,
 `app/docs/dev`. It is unlisted — never link to it from the user docs or the app, and never feed
 `devSource` into the sitemap, search, llms.txt or the docs tree. See
 `.claude/packages/dev-docs/CLAUDE.md`.
+
+## The product blog: `/blog`
+
+`content/blog/` is a third collection (`blog` in `source.config.ts`, `blogSource`).
+The web app mounts `routes/blog-*` at `app/blog` (index, `[slug]`, `tags`,
+`tags/[tag]`). Authors live in `blogAuthors` (`lib/blog.ts`). Keep journal
+papers and Google Doc paper-sync MDX out of this folder: those belong under
+`content/docs/journal/` or the docs collection. `/blog` uses the docs layout
+chrome (`isDocsPath`) and `docs.css`.
 
 ## It has no tests, and nothing will tell you it broke
 

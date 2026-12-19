@@ -50,9 +50,12 @@ export type DocsTreeNode =
 /** The Journal of Argument Intelligence's address: part of the docs site, outside `/docs`. */
 export const JOURNAL_HOME_URL = "/journal";
 
-/** Whether `pathname` is `/docs` or `/journal`, or a page under either. */
+/** The product blog, same Fumadocs chrome as `/docs`, outside `/docs`. */
+export const BLOG_HOME_URL = "/blog";
+
+/** Whether `pathname` is `/docs`, `/journal`, or `/blog`, or a page under one of them. */
 export function isDocsRoute(pathname: string | null | undefined): boolean {
-  return [DOCS_HOME_URL, JOURNAL_HOME_URL].some(
+  return [DOCS_HOME_URL, JOURNAL_HOME_URL, BLOG_HOME_URL].some(
     (home) => pathname === home || (pathname?.startsWith(`${home}/`) ?? false),
   );
 }

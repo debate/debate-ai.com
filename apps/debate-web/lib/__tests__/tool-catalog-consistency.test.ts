@@ -235,8 +235,9 @@ const ROUTES_WITHOUT_A_CATALOG_ENTRY = new Set([
   "/topics",
   // Older Topics & Statistics address; redirects to `/topics`.
   "/practice/statistics",
-  // The blog: a content page, not a tool.
+  // The blog: a content page, not a tool. `/blog/tags` is the tag index.
   "/blog",
+  "/blog/tags",
   // Authors cited in the help docs' References: a content index, not a tool.
   "/authors",
   // Shared Cites outlet/type browse (`/source/nytimes`, `/source/journals`):

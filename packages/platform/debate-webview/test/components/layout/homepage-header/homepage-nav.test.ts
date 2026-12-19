@@ -41,6 +41,7 @@ describe("homepage-nav", () => {
     const learn = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "learn")
     expect(learn?.links.map((l) => l.title)).toContain("Introduction")
     expect(learn?.links.map((l) => l.title)).toContain("AI Journal")
+    expect(learn?.links.map((l) => l.title)).toContain("Blog")
     expect(learn?.links.map((l) => l.title)).toContain("Forums")
     const debate = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "debate")
     expect(debate?.links.map((l) => l.title)).toEqual([
@@ -90,6 +91,7 @@ describe("homepage-nav", () => {
     expect(HOMEPAGE_NAV_HREFS).toContain("/debate")
     expect(HOMEPAGE_NAV_HREFS).toContain("/about")
     expect(HOMEPAGE_NAV_HREFS).toContain("/journal")
+    expect(HOMEPAGE_NAV_HREFS).toContain("/blog")
     expect(HOMEPAGE_NAV_HREFS).toContain("/practice/debates")
   })
 
@@ -97,11 +99,13 @@ describe("homepage-nav", () => {
     const learn = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "learn")
     const docs = learn?.links.find((l) => l.href === "/docs")
     const journal = learn?.links.find((l) => l.href === "/journal")
+    const blog = learn?.links.find((l) => l.href === "/blog")
     expect(docs?.hardNavigate).toBe(true)
     expect(journal?.hardNavigate).toBe(true)
+    expect(blog?.hardNavigate).toBe(true)
     expect(
       learn?.links
-        .filter((l) => l.href.startsWith("/docs") || l.href === "/journal")
+        .filter((l) => l.href.startsWith("/docs") || l.href === "/journal" || l.href === "/blog")
         .every((l) => l.hardNavigate),
     ).toBe(true)
   })

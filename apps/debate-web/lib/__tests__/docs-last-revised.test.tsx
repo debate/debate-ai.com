@@ -108,8 +108,10 @@ describe('docs routes', () => {
   });
 
   it('blog posts show no "Last revised" line after the post', () => {
-    const route = readFileSync(resolve(docsPkg, '../../../apps/debate-web/app/blog/[slug]/page.tsx'), 'utf8');
-    expect(route).not.toMatch(/LastRevised|Last revised/);
+    const appRoute = readFileSync(resolve(docsPkg, '../../../apps/debate-web/app/blog/[slug]/page.tsx'), 'utf8');
+    const moduleRoute = readFileSync(resolve(docsPkg, 'routes/blog-page.tsx'), 'utf8');
+    expect(appRoute).not.toMatch(/LastRevised|Last revised/);
+    expect(moduleRoute).not.toMatch(/LastRevised|Last revised/);
   });
 
   it('source.config.ts enables the lastModified plugin', () => {
