@@ -25,12 +25,14 @@ import { RIBBON_TAB_IDS, RIBBON_TAB_LABELS, type RibbonTabId } from "../editor/r
  *
  * The product toolbar is a Microsoft Word-style ribbon: a tablist
  * (`#ribbon-tabs`: Home / Insert / Format / Speech / View / Tools) above a
- * strip of labeled Lucide icon groups. Every control keeps its stable DOM
- * id so the engine's wiring is unchanged; inactive tabpanels stay in the
- * document and are only `hidden`. The React shell (`DebateEditor.tsx`) stacks
- * `MenuBar.tsx` above this markup when `showToolbar` is set — the browseable
- * command index over every ribbon group (including commands with no strip
- * button), while this ribbon is the always-visible, icon-driven surface.
+ * strip of labeled Lucide icon groups. Send / Receive sit on that tab bar
+ * (`#ribbon-pairing-dock`), just under the Tools menu. Every control keeps
+ * its stable DOM id so the engine's wiring is unchanged; inactive tabpanels
+ * stay in the document and are only `hidden`. The React shell
+ * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
+ * `showToolbar` is set — the browseable command index over every ribbon
+ * group (including commands with no strip button), while this ribbon is
+ * the always-visible, icon-driven surface.
  */
 
 /** Icon-above-label command button used across ribbon groups. */
@@ -403,6 +405,7 @@ const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-tabbar" class="ribbon-tabbar">
     <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon">${tabButtons()}</div>
+    <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
   <div id="ribbon-strip" class="ribbon-strip">
   <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
@@ -419,7 +422,6 @@ const RIBBON_MARKUP = `
       <span class="pmd-doc-name-chip-text" id="doc-name-chip-text"></span>
     </div>
   </div>
-  <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
 </header>
 <div id="nav-panel"></div>

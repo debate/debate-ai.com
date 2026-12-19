@@ -2,7 +2,7 @@
 /**
  * Render tests for `MenuBar`: the category triggers, a menu's lazily loaded
  * sections, running a command, and the Read-aloud toggle that follows the
- * reader's state. Send / Receive pills dock in the ribbon strip instead.
+ * reader's state. Send / Receive pills dock on the ribbon tab bar instead.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MenuBar } from "../src/react/MenuBar";
@@ -58,6 +58,7 @@ describe("MenuBar", () => {
     for (const title of expected) expect(shown).toContain(title);
     expect(shown.indexOf("File")).toBeLessThan(shown.indexOf("Edit"));
     expect(view.container.querySelector(".dec-menubar")?.className).toContain("extra");
+    expect(trigger("Tools")?.getAttribute("data-editor-menu")).toBe("Tools");
   });
 
   it("opens a menu with labelled sections and runs the chosen command", async () => {

@@ -26,8 +26,9 @@
  * hover actions' reader (same voice and speed as a card's Read aloud), and
  * turns into "Stop reading document" while it runs.
  *
- * Send / Receive card-sharing pills live on the ribbon strip (`#ribbon-pairing-dock`,
- * wired by `installRibbonPairingDock` in `singleton.ts`), not in this bar.
+ * Send / Receive card-sharing pills live on the ribbon tab bar
+ * (`#ribbon-pairing-dock`, wired by `installRibbonPairingDock` in
+ * `singleton.ts`) and sit just under the Tools trigger, not in this bar.
  *
  * The strip is a Radix/shadcn Menubar rather than a row of independent
  * dropdowns: with one menu open, pointing at another trigger switches to it,
@@ -143,7 +144,9 @@ function MenuBarCategoryMenu({
 }): React.JSX.Element {
   return (
     <MenubarMenu>
-      <MenubarTrigger className="shrink-0 px-1.5 py-0.5 text-xs">{title}</MenubarTrigger>
+      <MenubarTrigger className="shrink-0 px-1.5 py-0.5 text-xs" data-editor-menu={title}>
+        {title}
+      </MenubarTrigger>
       <MenubarContent className="min-w-[10rem] max-h-[70vh] overflow-y-auto p-0.5">
         {includesReadAloud && <ReadAloudSection />}
         <CategoryContent groupTitles={groupTitles} includesPluginCommands={includesPluginCommands} onRun={onRun} />
