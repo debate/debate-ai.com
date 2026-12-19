@@ -295,3 +295,17 @@ export {
   type TournamentEntryQuery,
   type TournamentEventFormat,
 } from "./tournament-lookup";
+export {
+  formatTeamRecord,
+  isCollegeMajorTournament,
+  isHsMajorTournament,
+  lookupCollegeTeamRecords,
+  lookupTabroomTeamRecords,
+  lookupTeamRecords,
+  teamRecordsSeasonYear,
+  type TeamRecordSource,
+  type TeamRecordSourceStatus,
+  type TeamRecordsQuery,
+  type TeamRecordsResult,
+  type TeamTournamentRecord,
+} from "./team-records";

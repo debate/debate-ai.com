@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getVideoIndex } from "@/lib/videos/video-repository";
+import { isD1Overloaded } from "@/lib/database/errors";
+import { busyResponse } from "@/lib/api/route-errors";
 
 /**
  * The whole video library, or what has changed in it since a given moment.
@@ -34,6 +36,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (isD1Overloaded(error)) return busyResponse();
     console.error("Failed to build video index", error);
     return NextResponse.json({ error: "Failed to build video index" }, { status: 500 });
   }

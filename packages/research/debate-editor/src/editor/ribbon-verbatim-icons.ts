@@ -19,6 +19,9 @@ import {
   IconDebateSbs,
   IconDebateSblock,
   IconDebateSsend,
+  IconDebateStar,
+  IconDebateTub,
+  IconDebateWarrant,
   IconLaptopRead,
 } from "@debate-ai/icons/editor";
 
@@ -43,6 +46,9 @@ export const VERBATIM_ICON = {
   block: iconUrl(IconDebateSblock),
   send: iconUrl(IconDebateSsend),
   readSpeech: iconUrl(IconLaptopRead),
+  tub: iconUrl(IconDebateTub),
+  warrant: iconUrl(IconDebateWarrant),
+  star: iconUrl(IconDebateStar),
 } as const;
 
 export type VerbatimIconName = keyof typeof VERBATIM_ICON;

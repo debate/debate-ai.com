@@ -22,7 +22,12 @@ import {
 
 Video data lives in the app's `videos` SQL table and is served a page at a time by
 `/api/videos`; `src/data/` holds the row conversion and the filter/sort/facet query that
-both the API and the in-browser index run.
+both the API and the in-browser index run. The SQL feed selects the tuple columns
+(not `search_text`), pages with a keyset `cursor` when the client sends one, and
+counts matches with a one-minute cache rather than `COUNT(*)` on every scroll.
+`/api/videos` and `/api/videos/meta` cache common anonymous responses and answer
+503 with `Retry-After` when D1 is overloaded, serving a stale cache entry when one
+is still warm.
 
 ## Watch page preferences
 

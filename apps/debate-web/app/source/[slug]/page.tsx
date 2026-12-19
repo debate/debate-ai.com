@@ -5,6 +5,7 @@ import { Badge } from "@debate-ai/webview/ui/primitives/badge"
 import { buildCardsSearchHref } from "@debate-ai/research-evidence/src/lib/search-query"
 import { absoluteUrl } from "@/lib/seo/site-url"
 import { loadSourceBrowsePage } from "@/lib/search/source-browse"
+import { isD1Overloaded } from "@/lib/database/errors"
 
 /** Live D1 reads; same force-dynamic stance as `/authors`. */
 export const dynamic = "force-dynamic"
@@ -23,7 +24,13 @@ function decodeSlug(slug: string): string {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const slug = decodeSlug((await params).slug)
-  const page = await loadSourceBrowsePage(slug)
+  let page
+  try {
+    page = await loadSourceBrowsePage(slug)
+  } catch (error) {
+    if (isD1Overloaded(error)) return { title: "Sources", robots: { index: false, follow: false } }
+    throw error
+  }
   if (!page) return { title: "Source not found", robots: { index: false, follow: false } }
 
   const { target, total } = page
@@ -40,7 +47,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function SourceBrowsePage({ params }: PageProps) {
   const slug = decodeSlug((await params).slug)
-  const page = await loadSourceBrowsePage(slug)
+  let page
+  try {
+    page = await loadSourceBrowsePage(slug)
+  } catch (error) {
+    if (!isD1Overloaded(error)) throw error
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-12">
+        <h1 className="text-4xl font-semibold">Sources</h1>
+        <p className="mt-4 text-muted-foreground">This source list is busy right now. Try again in a few seconds.</p>
+      </main>
+    )
+  }
   if (!page) notFound()
 
   const { target, cards, journals, total } = page

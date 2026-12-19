@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PastHighSchoolTeamView } from "../src/leaderboard/profile/PastHighSchoolTeamProfile";
 import { schoolNationals } from "../src/leaderboard/profile/nationalsHistory";
 import { mount, type Mounted } from "./helpers/mount";
@@ -9,10 +9,21 @@ describe("PastHighSchoolTeamView", () => {
   afterEach(async () => {
     await mounted?.unmount();
     mounted = null;
+    vi.unstubAllGlobals();
   });
 
   it("shows a nationals-only team's finishes without an empty seasons table", async () => {
     const rows = schoolNationals("St. Mark's School of Texas (TX)").rows.filter((r) => r.competitors.includes("Steven Sklaver"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () =>
+          String(url).startsWith("/api/rankings/team-records")
+            ? { sources: [], tournaments: [] }
+            : { configured: false, found: false, rounds: [], cites: [], documents: [], total: 0 },
+      })),
+    );
     mounted = await mount(
       <PastHighSchoolTeamView
         team={{ schoolKey: "st-mark-s-school-of-texas-tx", name: rows[0].competitors, seasons: [], nationals: rows }}

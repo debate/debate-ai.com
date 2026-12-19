@@ -15,6 +15,9 @@ import { unsortedLectureCondition } from "./unsorted-lecture";
 import { MISCELLANEOUS_CATEGORY } from "@debate-ai/videos/src/data/lecture-classifier";
 import { getCorpusDBFromContext } from "@/lib/database/context";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
+import { isD1Overloaded } from "@/lib/database/errors";
+import { withD1Retry } from "@/lib/database/d1-retry";
+import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
 import {
   canonicalCategoryLabel,
   categoryKeyAliases,
@@ -161,6 +164,7 @@ export async function getVideoSitemapEntries(): Promise<VideoSitemapEntry[]> {
         lastModified: (row.updatedAt as Date | null) ?? null,
       }));
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL sitemap query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }
@@ -184,6 +188,8 @@ export interface VideoPage {
   limit: number;
   /** Whether another page exists after this one. */
   hasMore: boolean;
+  /** Cursor for the next page when this page was served by keyset. */
+  nextCursor?: string | null;
   /** Season/style dropdown counts, omitted unless requested. */
   facets?: VideoFacets;
   backend: VideoBackend;
@@ -236,7 +242,20 @@ async function tryGetDb() {
   // (`computed_title`) has to exist first. Memoized per isolate; a failure
   // is left for the read itself to report.
   await ensureTableColumns(db, videos).catch(() => undefined);
+  await ensureVideoPageIndexes(db).catch(() => undefined);
   return db;
+}
+
+/** Composite indexes cursor pagination walks; created once per isolate if missing. */
+const VIDEO_PAGE_INDEX_DDL = [
+  `CREATE INDEX IF NOT EXISTS "idx_videos_published_ms_video_id" ON "videos" ("published_ms", "video_id")`,
+  `CREATE INDEX IF NOT EXISTS "idx_videos_view_count_video_id" ON "videos" ("view_count", "video_id")`,
+];
+
+function ensureVideoPageIndexes(db: unknown): Promise<void> {
+  return ensureSchemaOnce("videos-page-indexes", async () => {
+    await createMissingSchemaObjects(db, VIDEO_PAGE_INDEX_DDL);
+  });
 }
 
 /**
@@ -253,9 +272,13 @@ async function isTableSeeded(db: any): Promise<boolean> {
   }
   let ready = false;
   try {
-    const [row] = await db.select({ value: count() }).from(videos).limit(1);
-    ready = (row?.value ?? 0) > 0;
-  } catch {
+    // `COUNT(*) … LIMIT 1` still counts every row. One id is enough to know
+    // the table is seeded, and D1 insights showed the count running tens of
+    // thousands of times a day.
+    const [row] = await db.select({ id: videos.videoId }).from(videos).limit(1);
+    ready = Boolean(row?.id);
+  } catch (error) {
+    if (isD1Overloaded(error)) throw error;
     ready = false;
   }
   backendProbe = { ready, checkedAt: now };
@@ -480,6 +503,129 @@ function toTuples(rows: VideoRow[]): VideoTuple[] {
 }
 
 /**
+ * Columns the feed tuple actually reads. `select()` pulled search_text,
+ * availability, results_* and the other admin fields on every page — D1
+ * insights showed those full-row reads as the second-highest rows_read query.
+ */
+const VIDEO_PAGE_COLUMNS = {
+  videoId: videos.videoId,
+  source: videos.source,
+  title: videos.title,
+  publishedAt: videos.publishedAt,
+  publishedMs: videos.publishedMs,
+  channel: videos.channel,
+  viewCount: videos.viewCount,
+  description: videos.description,
+  style: videos.style,
+  category: videos.category,
+  categoryKey: videos.categoryKey,
+  demoStyle: videos.demoStyle,
+  tournament: videos.tournament,
+  roundLevel: videos.roundLevel,
+  affTeam: videos.affTeam,
+  negTeam: videos.negTeam,
+  computedTitle: videos.computedTitle,
+  affWin: videos.affWin,
+  judgeDecision: videos.judgeDecision,
+  arg1ac: videos.arg1ac,
+  arg2nr: videos.arg2nr,
+  isTopPick: videos.isTopPick,
+  speechDocsUrl: videos.speechDocsUrl,
+  seasonYear: videos.seasonYear,
+  stackKey: videos.stackKey,
+  stackPosition: videos.stackPosition,
+};
+
+/** How long a filter's match count stays cached. */
+const VIDEO_COUNT_TTL_MS = 60_000;
+const videoCountCache = new Map<string, { at: number; total: number }>();
+
+/** How long `/api/videos/meta` stays cached on this isolate. */
+const VIDEO_META_TTL_MS = 5 * 60 * 1000;
+const VIDEO_META_STALE_MS = 30 * 60 * 1000;
+let videoMetaCache: { at: number; meta: VideoMeta } | null = null;
+
+/**
+ * Parses a keyset cursor `primary:videoId`.
+ *
+ * @returns The pair, or `null` when the cursor is missing or malformed.
+ */
+function parseVideoCursor(cursor: string | null | undefined): { primary: number; videoId: string } | null {
+  if (!cursor) return null;
+  const split = cursor.indexOf(":");
+  if (split <= 0) return null;
+  const primary = Number(cursor.slice(0, split));
+  const videoId = cursor.slice(split + 1);
+  if (!Number.isFinite(primary) || !videoId) return null;
+  return { primary, videoId };
+}
+
+/** Cursor for the last row of a page, matching the active sort. */
+function encodeVideoCursor(row: { publishedMs: number; viewCount: number; videoId: string }, sort: string | null | undefined): string {
+  const primary = sort === "Views" ? row.viewCount : row.publishedMs;
+  return `${primary}:${row.videoId}`;
+}
+
+/**
+ * Keyset predicate for the next page.
+ *
+ * Recency is `published_ms DESC, video_id ASC`; views is `view_count DESC,
+ * video_id ASC`. The next page is rows strictly after the cursor in that order.
+ */
+function videoCursorCondition(cursor: { primary: number; videoId: string }, sort: string | null | undefined): SQL {
+  if (sort === "Views") {
+    return or(
+      sql`${videos.viewCount} < ${cursor.primary}`,
+      and(eq(videos.viewCount, cursor.primary), sql`${videos.videoId} > ${cursor.videoId}`),
+    ) as SQL;
+  }
+  return or(
+    sql`${videos.publishedMs} < ${cursor.primary}`,
+    and(eq(videos.publishedMs, cursor.primary), sql`${videos.videoId} > ${cursor.videoId}`),
+  ) as SQL;
+}
+
+/** Cached `COUNT(*)` for one filter set. */
+async function cachedVideoCount(db: any, key: string, where: SQL | undefined): Promise<number> {
+  const hit = videoCountCache.get(key);
+  if (hit && Date.now() - hit.at < VIDEO_COUNT_TTL_MS) return hit.total;
+  const totals = await db.select({ value: count() }).from(videos).where(where);
+  const total = totals[0]?.value ?? 0;
+  videoCountCache.set(key, { at: Date.now(), total });
+  return total;
+}
+
+/**
+ * Match count for one feed page.
+ *
+ * The first page still needs a total for the grid header, cached for a minute
+ * so scrolling does not recount the library. Later pages reuse that cache;
+ * on a miss they report a lower bound from `hasMore` instead of another
+ * `COUNT(*)` scan (D1 insights: tens of thousands of those counts a day).
+ */
+async function videoPageTotal(
+  db: any,
+  key: string,
+  where: SQL | undefined,
+  offset: number,
+  rowCount: number,
+  hasMore: boolean,
+  firstPage: boolean,
+): Promise<number> {
+  const hit = videoCountCache.get(key);
+  if (hit && Date.now() - hit.at < VIDEO_COUNT_TTL_MS) return hit.total;
+  if (firstPage) return cachedVideoCount(db, key, where);
+  return offset + rowCount + (hasMore ? 1 : 0);
+}
+
+/** Drops isolate caches between tests. */
+export function resetVideoReadCaches(): void {
+  videoCountCache.clear();
+  videoMetaCache = null;
+  backendProbe = null;
+}
+
+/**
  * Runs the facet queries against SQL.
  *
  * @param db - Drizzle handle.
@@ -490,18 +636,18 @@ async function facetsFromSql(db: any, params: VideoQueryParams): Promise<VideoFa
   const yearConditions = buildConditions(params, { skipSearch: true, skipYear: true });
   const styleConditions = buildConditions(params, { skipSearch: true, skipStyle: true });
 
-  const [yearRows, styleRows] = await Promise.all([
-    db
-      .select({ season: videos.seasonYear, value: count() })
-      .from(videos)
-      .where(whereClause(yearConditions))
-      .groupBy(videos.seasonYear),
-    db
-      .select({ style: styleSql(params).as("style"), value: count() })
-      .from(videos)
-      .where(whereClause(styleConditions))
-      .groupBy(styleSql(params)),
-  ]);
+  // Sequential: two COUNT/GROUP BY scans in parallel double the load on a
+  // database that is already near its 10-second budget.
+  const yearRows = await db
+    .select({ season: videos.seasonYear, value: count() })
+    .from(videos)
+    .where(whereClause(yearConditions))
+    .groupBy(videos.seasonYear);
+  const styleRows = await db
+    .select({ style: styleSql(params).as("style"), value: count() })
+    .from(videos)
+    .where(whereClause(styleConditions))
+    .groupBy(styleSql(params));
 
   const yearCounts: Record<string, number> = {};
   for (const row of yearRows) {
@@ -530,33 +676,58 @@ export async function getVideoPage(
 ): Promise<VideoPage> {
   const limit = clampPageSize(params.limit);
   const offset = Math.max(0, params.offset ?? 0);
+  const cursor = parseVideoCursor(params.cursor);
 
   const db = await tryGetDb();
   if (db && (await isTableSeeded(db))) {
     try {
-      const where = whereClause(buildConditions(params));
+      const conditions = buildConditions(params);
+      if (cursor) conditions.push(videoCursorCondition(cursor, params.sort));
+      const where = whereClause(conditions);
       const orderBy =
         params.sort === "Views"
           ? [desc(videos.viewCount), asc(videos.videoId)]
           : [desc(videos.publishedMs), asc(videos.videoId)];
 
-      const [rows, totals, facets] = await Promise.all([
-        db.select().from(videos).where(where).orderBy(...orderBy).limit(limit).offset(offset),
-        db.select({ value: count() }).from(videos).where(where),
-        includeFacets ? facetsFromSql(db, params) : Promise.resolve(undefined),
-      ]);
-
-      const total = totals[0]?.value ?? 0;
+      // Fetch one extra row so `hasMore` does not need a COUNT. Offset stays
+      // for older clients; a cursor skips the OFFSET scan.
+      const fetched = (await withD1Retry(
+        () =>
+          db
+            .select(VIDEO_PAGE_COLUMNS)
+            .from(videos)
+            .where(where)
+            .orderBy(...orderBy)
+            .limit(limit + 1)
+            .offset(cursor ? 0 : offset),
+        { label: "video page", attempts: 2, timeoutMs: 4000, deadlineMs: 7000 },
+      )) as VideoRow[];
+      const hasMore = fetched.length > limit;
+      const rows = hasMore ? fetched.slice(0, limit) : fetched;
+      const countKey = JSON.stringify({ ...params, limit: undefined, offset: undefined, cursor: undefined });
+      const total = await videoPageTotal(
+        db,
+        countKey,
+        whereClause(buildConditions(params)),
+        offset,
+        rows.length,
+        hasMore,
+        !cursor && offset === 0,
+      );
+      const facets = includeFacets ? await facetsFromSql(db, params) : undefined;
+      const last = rows[rows.length - 1] as { publishedMs: number; viewCount: number; videoId: string } | undefined;
       return {
         videos: toTuples(rows as VideoRow[]),
         total,
         offset,
         limit,
-        hasMore: offset + rows.length < total,
+        hasMore,
+        nextCursor: hasMore && last ? encodeVideoCursor(last, params.sort) : null,
         facets,
         backend: "sql",
       };
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL page query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }
@@ -570,6 +741,7 @@ export async function getVideoPage(
     offset,
     limit,
     hasMore: offset + rows.length < total,
+    nextCursor: null,
     facets: includeFacets ? computeVideoFacets(allRows, params) : undefined,
     backend: "json",
   };
@@ -599,14 +771,12 @@ async function suggestionsFromSql(db: any, params: VideoQueryParams = {}): Promi
 
   const scope = whereClause(scopeConditions);
 
-  const [tournamentRows, keywordRows] = await Promise.all([
-    db
-      .select({ tournament: videos.tournament, value: count() })
-      .from(videos)
-      .where(whereClause([...(scope ? [scope] : []), isNotNull(videos.tournament)]))
-      .groupBy(videos.tournament),
-    db.select(keywordSelect).from(videos),
-  ]);
+  const tournamentRows = await db
+    .select({ tournament: videos.tournament, value: count() })
+    .from(videos)
+    .where(whereClause([...(scope ? [scope] : []), isNotNull(videos.tournament)]))
+    .groupBy(videos.tournament);
+  const keywordRows = await db.select(keywordSelect).from(videos);
 
   const keywordCounts: Record<string, number> = {};
   SUGGESTED_KEYWORDS.forEach((keyword, index) => {
@@ -636,6 +806,7 @@ export async function getVideoSuggestions(params: VideoQueryParams = {}): Promis
     try {
       return await suggestionsFromSql(db, scopedParams);
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL suggestions query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }
@@ -650,6 +821,26 @@ export async function getVideoSuggestions(params: VideoQueryParams = {}): Promis
  * @returns See {@link VideoMeta}.
  */
 export async function getVideoMeta(): Promise<VideoMeta> {
+  if (videoMetaCache && Date.now() - videoMetaCache.at < VIDEO_META_TTL_MS) {
+    return videoMetaCache.meta;
+  }
+  try {
+    const meta = await loadVideoMeta();
+    if (meta.backend === "sql") videoMetaCache = { at: Date.now(), meta };
+    return meta;
+  } catch (error) {
+    if (
+      isD1Overloaded(error) &&
+      videoMetaCache &&
+      Date.now() - videoMetaCache.at < VIDEO_META_STALE_MS
+    ) {
+      return videoMetaCache.meta;
+    }
+    throw error;
+  }
+}
+
+async function loadVideoMeta(): Promise<VideoMeta> {
   const db = await tryGetDb();
   const nowMs = Date.now();
   const newCutoffMs = nowMs - NEW_VIDEO_WINDOW_MS;
@@ -657,60 +848,50 @@ export async function getVideoMeta(): Promise<VideoMeta> {
   const newCountSql = sql<number>`coalesce(sum(case when ${videos.publishedMs} >= ${newCutoffMs} then 1 else 0 end), 0)`;
   if (db && (await isTableSeeded(db))) {
     try {
-      const [
-        [totalRow],
-        sourceRows,
-        styleRows,
-        [lecturesOnlyRow],
-        [topPicksRow],
-        categoryRows,
-        [unsortedRow],
-        [openPublicRow],
-        suggestions,
-      ] = await Promise.all([
-          db.select({ value: count() }).from(videos),
-          db.select({ source: videos.source, value: count() }).from(videos).groupBy(videos.source),
-          db
-            .select({ style: videos.style, value: count(), newValue: newCountSql })
-            .from(videos)
-            .groupBy(videos.style),
-          db.select({ value: count() }).from(videos).where(isNull(videos.style)),
-          db
-            .select({ value: count(), newValue: newCountSql })
-            .from(videos)
-            .where(eq(videos.isTopPick, true)),
-          db
-            .select({
-              key: videos.categoryKey,
-              label: videos.category,
-              value: count(),
-              newValue: newCountSql,
-              maxViews: sql<number>`max(${videos.viewCount})`,
-            })
-            .from(videos)
-            // Rounds count too when they carry a category (ACC tournament
-            // rounds, Congress rounds), matching what `/videos/<category>`
-            // lists.
-            .where(isNotNull(videos.categoryKey))
-            .groupBy(videos.categoryKey, videos.category),
-          db
-            .select({
-              value: count(),
-              newValue: newCountSql,
-              maxViews: sql<number>`max(${videos.viewCount})`,
-            })
-            .from(videos)
-            .where(unsortedLectureCondition()),
-          db
-            .select({
-              value: count(),
-              newValue: newCountSql,
-              maxViews: sql<number>`max(${videos.viewCount})`,
-            })
-            .from(videos)
-            .where(openPublicCondition()),
-          suggestionsFromSql(db),
-        ]);
+      // Sequential: nine COUNT/GROUP BY scans at once is how `/api/videos/meta`
+      // used to pile onto an already busy primary.
+      const [totalRow] = await db.select({ value: count() }).from(videos);
+      const sourceRows = await db.select({ source: videos.source, value: count() }).from(videos).groupBy(videos.source);
+      const styleRows = await db
+        .select({ style: videos.style, value: count(), newValue: newCountSql })
+        .from(videos)
+        .groupBy(videos.style);
+      const [lecturesOnlyRow] = await db.select({ value: count() }).from(videos).where(isNull(videos.style));
+      const [topPicksRow] = await db
+        .select({ value: count(), newValue: newCountSql })
+        .from(videos)
+        .where(eq(videos.isTopPick, true));
+      const categoryRows = await db
+        .select({
+          key: videos.categoryKey,
+          label: videos.category,
+          value: count(),
+          newValue: newCountSql,
+          maxViews: sql<number>`max(${videos.viewCount})`,
+        })
+        .from(videos)
+        // Rounds count too when they carry a category (ACC tournament
+        // rounds, Congress rounds), matching what `/videos/<category>`
+        // lists.
+        .where(isNotNull(videos.categoryKey))
+        .groupBy(videos.categoryKey, videos.category);
+      const [unsortedRow] = await db
+        .select({
+          value: count(),
+          newValue: newCountSql,
+          maxViews: sql<number>`max(${videos.viewCount})`,
+        })
+        .from(videos)
+        .where(unsortedLectureCondition());
+      const [openPublicRow] = await db
+        .select({
+          value: count(),
+          newValue: newCountSql,
+          maxViews: sql<number>`max(${videos.viewCount})`,
+        })
+        .from(videos)
+        .where(openPublicCondition());
+      const suggestions = await suggestionsFromSql(db);
 
       const byStyle: Record<number, number> = {};
       const newByStyle: Record<number, number> = {};
@@ -802,6 +983,7 @@ export async function getVideoMeta(): Promise<VideoMeta> {
         backend: "sql",
       };
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL meta query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }
@@ -875,29 +1057,32 @@ export async function getVideoIndex(since: number | null): Promise<VideoIndexRes
   if (db && (await isTableSeeded(db))) {
     try {
       const changedOnly = since !== null && Number.isFinite(since) && since > 0;
-      const [rows, totals] = await Promise.all([
-        changedOnly
-          ? db
-              .select()
-              .from(videos)
-              // `updated_at` is a second-resolution timestamp column, so the
-              // cursor is floored to whole seconds; a row written in the same
-              // second as the last sync comes back once more rather than
-              // being missed.
-              .where(gt(videos.updatedAt, new Date(Math.floor(since / 1000) * 1000)))
-          : db.select().from(videos),
-        db.select({ value: count() }).from(videos),
-      ]);
+      const rows = changedOnly
+        ? await db
+            .select()
+            .from(videos)
+            // `updated_at` is a second-resolution timestamp column, so the
+            // cursor is floored to whole seconds; a row written in the same
+            // second as the last sync comes back once more rather than
+            // being missed.
+            .where(gt(videos.updatedAt, new Date(Math.floor(since / 1000) * 1000)))
+        : await db.select().from(videos);
+      // A full fetch already has every row; a delta still needs the library
+      // size so the client can detect drift, cached with the other counts.
+      const total = changedOnly
+        ? await cachedVideoCount(db, "library", undefined)
+        : rows.length;
 
       return {
         version: VIDEO_INDEX_FORMAT_VERSION,
         rows: (rows as VideoRow[]).map(videoRowToIndexTuple),
         partial: changedOnly,
-        total: totals[0]?.value ?? 0,
+        total,
         syncedAt,
         backend: "sql",
       };
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL index query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }
@@ -961,6 +1146,7 @@ export async function getVideoStacks(keys: string[]): Promise<VideoStackPage> {
       const rows = await db.select().from(videos).where(inArray(videos.stackKey, wanted));
       return { stacks: collect(rows as VideoRow[]), backend: "sql" };
     } catch (error) {
+      if (isD1Overloaded(error)) throw error;
       console.error("videos: SQL stack query failed, falling back to JSON", error);
       backendProbe = { ready: false, checkedAt: Date.now() };
     }

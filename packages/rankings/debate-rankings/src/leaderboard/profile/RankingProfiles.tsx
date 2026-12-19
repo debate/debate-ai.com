@@ -59,6 +59,7 @@ import { StatTile } from "./StatTile"
 import { SchoolStrengthTiles } from "./ProfileSchoolStrength"
 import { ProfileCaselistDocuments } from "./ProfileCaselistDocuments"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
+import { ProfileTeamRecords } from "./ProfileTeamRecords"
 import { CaselistSyncButton } from "./CaselistSyncButton"
 import { ProfileHistoricalLegend } from "./ProfileHistoricalLegend"
 import { ProfileNdtHeadline } from "./ProfileNdtHistory"
@@ -488,6 +489,13 @@ export function TeamProfilePage({ slug }: { slug: string }) {
           {pastHs.team && pastHs.team.seasons.length > 0 && (
             <PastHighSchoolSeasonsTable seasons={pastHs.team.seasons} />
           )}
+          <ProfileTeamRecords
+            dataset={selected.datasetId}
+            school={first.school}
+            team={first.name}
+            teamCode={first.teamCode}
+            debaters={first.debaters}
+          />
           <ProfileVideos search={teamVideoSearch(entries)} />
           <ProfileCaselistTeam dataset={selected.datasetId} school={first.school} team={first.name} />
         </>
