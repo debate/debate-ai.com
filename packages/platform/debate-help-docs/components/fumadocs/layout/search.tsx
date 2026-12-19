@@ -23,11 +23,11 @@ export default function DefaultSearchDialog(props: SharedProps) {
   const { locale } = useI18n(); // (optional) for i18n
   // The developer docs (/docs/dev) are a separate site with their own index.
   const devDocs = isDevDocsPath(usePathname());
-  // fumadocs-core 16 initializes the static search database (ZBSearch) itself;
-  // the old `initOrama` hook is deprecated and no longer takes an Orama index.
+  // Query the Worker (`GET ?query=`). A static client would download the
+  // full exported database before the first result.
   const { search, setSearch, query } = useDocsSearch({
-    type: 'static',
-    from: devDocs ? withDevBasePath('/api/search') : withBasePath('/api/docs-search'),
+    type: 'fetch',
+    api: devDocs ? withDevBasePath('/api/search') : withBasePath('/api/docs-search'),
     locale,
   });
 
