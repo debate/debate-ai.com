@@ -52,6 +52,42 @@ const spacingAttr = {
   },
 };
 
+/** Paragraph alignment, matching Word's `<w:jc>` values. Null is the
+ *  inherited default. Lives on every textblock the Standard align
+ *  buttons can touch, not only table-cell paragraphs. */
+const alignmentAttr = {
+  alignment: {
+    default: null as 'left' | 'center' | 'right' | 'justify' | null,
+    validate: (v: unknown) =>
+      v === null ||
+      v === 'left' ||
+      v === 'center' ||
+      v === 'right' ||
+      v === 'justify',
+  },
+};
+
+/** List membership painted by the Standard list buttons. Stored on the
+ *  paragraph so card structure stays flat; markers are display-only. */
+const listAttr = {
+  listKind: {
+    default: null as 'bullet' | 'ordered' | 'multilevel' | null,
+    validate: (v: unknown) =>
+      v === null || v === 'bullet' || v === 'ordered' || v === 'multilevel',
+  },
+  listLevel: {
+    default: 0 as number,
+    validate: (v: unknown) =>
+      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 8,
+  },
+  listStyle: {
+    default: null as string | null,
+    validate: (v: unknown) => v === null || typeof v === 'string',
+  },
+};
+
+const paragraphFormatAttr = { ...alignmentAttr, ...listAttr };
+
 const headingAttrs = {
   id: {
     default: null as string | null,
@@ -59,6 +95,7 @@ const headingAttrs = {
   },
   ...indentAttr,
   ...spacingAttr,
+  ...paragraphFormatAttr,
 };
 
 /**
@@ -94,14 +131,6 @@ const blockAttrs = {
   },
 };
 
-/** Convert a paragraph node's `indent` (dxa) to an inline CSS
- *  declaration, or return empty when unindented. */
-function indentToStyle(indent: unknown): string {
-  const n = Number(indent ?? 0);
-  if (!Number.isFinite(n) || n <= 0) return '';
-  return `padding-left: ${n / 15}px`;
-}
-
 /** Read a paragraph's left indent from its rendered HTML — used
  *  by parseDOM for round-trip through our own toDOM and for paste
  *  from sources that wrote padding-left. Returns 0 when absent
@@ -111,7 +140,87 @@ function readIndentFromStyle(dom: HTMLElement): number {
   if (!v) return 0;
   const m = v.match(/^(\d+(?:\.\d+)?)px$/);
   if (!m) return 0;
-  return Math.max(0, Math.round(parseFloat(m[1]!) * 15));
+  let dxa = Math.max(0, Math.round(parseFloat(m[1]!) * 15));
+  // List painting adds a gutter on top of the stored indent. Subtract it
+  // so a paste of our own HTML does not treat the marker gutter as indent.
+  if (dom.getAttribute('data-list-kind')) {
+    const level = Number(dom.getAttribute('data-list-level') ?? 0);
+    const gutterPx = ((Number.isFinite(level) ? level : 0) + 1) * 24;
+    dxa = Math.max(0, dxa - Math.round(gutterPx * 15));
+  }
+  return dxa;
+}
+
+function readAlignment(dom: HTMLElement): 'left' | 'center' | 'right' | 'justify' | null {
+  const align = dom.style.textAlign;
+  return align === 'left' || align === 'center' || align === 'right' || align === 'justify'
+    ? align
+    : null;
+}
+
+function readListKind(dom: HTMLElement): 'bullet' | 'ordered' | 'multilevel' | null {
+  const kind = dom.getAttribute('data-list-kind');
+  return kind === 'bullet' || kind === 'ordered' || kind === 'multilevel' ? kind : null;
+}
+
+function readParagraphFormat(
+  dom: HTMLElement,
+  defaultAlign: 'center' | null = null,
+): {
+  indent: number;
+  alignment: 'left' | 'center' | 'right' | 'justify' | null;
+  listKind: 'bullet' | 'ordered' | 'multilevel' | null;
+  listLevel: number;
+  listStyle: string | null;
+  spacing: Record<string, string> | null;
+} {
+  const level = Number(dom.getAttribute('data-list-level') ?? 0);
+  const alignment = readAlignment(dom);
+  return {
+    indent: readIndentFromStyle(dom),
+    // Pocket / hat / block are centered by the stylesheet. Clipboard HTML
+    // writes that default as inline text-align, which is not an author alignment.
+    alignment: alignment === defaultAlign ? null : alignment,
+    listKind: readListKind(dom),
+    listLevel: Number.isInteger(level) && level >= 0 && level <= 8 ? level : 0,
+    listStyle: dom.getAttribute('data-list-style'),
+    spacing: readLineSpacing(dom),
+  };
+}
+
+function readLineSpacing(dom: HTMLElement): Record<string, string> | null {
+  const raw = dom.style.lineHeight;
+  if (!raw) return null;
+  const multiple = Number(raw);
+  if (!Number.isFinite(multiple) || multiple <= 0) return null;
+  return { 'w:line': String(Math.round(multiple * 240)), 'w:lineRule': 'auto' };
+}
+
+/** Paint indent, alignment, and list markers onto a textblock's DOM attrs. */
+function writeParagraphFormat(attrs: Record<string, string>, node: PMNode): void {
+  const styles: string[] = [];
+  if (attrs['style']) styles.push(attrs['style']);
+  const indent = Number(node.attrs['indent'] ?? 0);
+  const listKind = node.attrs['listKind'] as string | null;
+  const listLevel = Number(node.attrs['listLevel'] ?? 0);
+  let padPx = Number.isFinite(indent) && indent > 0 ? indent / 15 : 0;
+  if (listKind === 'bullet' || listKind === 'ordered' || listKind === 'multilevel') {
+    attrs['data-list-kind'] = listKind;
+    attrs['data-list-level'] = String(listLevel);
+    const listStyle = node.attrs['listStyle'];
+    if (typeof listStyle === 'string' && listStyle) attrs['data-list-style'] = listStyle;
+    padPx += (listLevel + 1) * 24;
+  }
+  if (padPx > 0) styles.push(`padding-left: ${padPx}px`);
+  const align = node.attrs['alignment'] as string | null;
+  if (align === 'left' || align === 'center' || align === 'right' || align === 'justify') {
+    styles.push(`text-align: ${align}`);
+  }
+  const spacing = node.attrs['spacing'] as Record<string, string> | null;
+  const line = spacing && typeof spacing === 'object' ? Number(spacing['w:line']) : NaN;
+  // OOXML auto line spacing is 240 units per single line.
+  if (Number.isFinite(line) && line > 0) styles.push(`line-height: ${line / 240}`);
+  if (styles.length > 0) attrs['style'] = styles.join('; ');
 }
 
 /**
@@ -610,15 +719,14 @@ export const nodes: { [name: string]: NodeSpec } = {
     defining: true,
     parseDOM: [{
       tag: 'h1.pmd-pocket',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom, 'center'),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = {
         class: 'pmd-pocket',
         'data-id': String(node.attrs['id'] ?? ''),
       };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['h1', attrs, 0];
     },
   },
@@ -629,15 +737,14 @@ export const nodes: { [name: string]: NodeSpec } = {
     defining: true,
     parseDOM: [{
       tag: 'h2.pmd-hat',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom, 'center'),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = {
         class: 'pmd-hat',
         'data-id': String(node.attrs['id'] ?? ''),
       };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['h2', attrs, 0];
     },
   },
@@ -649,7 +756,7 @@ export const nodes: { [name: string]: NodeSpec } = {
     parseDOM: [{
       tag: 'h3.pmd-block',
       getAttrs: (dom: HTMLElement) => ({
-        indent: readIndentFromStyle(dom),
+        ...readParagraphFormat(dom, 'center'),
         // Default is restart (true); only a "continue" block carries the attr.
         numRestart: dom.getAttribute('data-num-restart') !== 'false',
       }),
@@ -659,8 +766,7 @@ export const nodes: { [name: string]: NodeSpec } = {
         class: 'pmd-block',
         'data-id': String(node.attrs['id'] ?? ''),
       };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       // Emit only the non-default: a block that CONTINUES the previous count.
       if (node.attrs['numRestart'] === false) attrs['data-num-restart'] = 'false';
       return ['h3', attrs, 0];
@@ -730,15 +836,14 @@ export const nodes: { [name: string]: NodeSpec } = {
     defining: true,
     parseDOM: [{
       tag: 'h4.pmd-tag',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = {
         class: 'pmd-tag',
         'data-id': String(node.attrs['id'] ?? ''),
       };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['h4', attrs, 0];
     },
   },
@@ -746,15 +851,14 @@ export const nodes: { [name: string]: NodeSpec } = {
   /** Cite paragraph. Used inside a card or at the doc level. */
   cite_paragraph: {
     content: 'inline*',
-    attrs: { ...indentAttr, ...spacingAttr },
+    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
     parseDOM: [{
       tag: 'p.pmd-cite-para',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = { class: 'pmd-cite-para' };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['p', attrs, 0];
     },
   },
@@ -762,15 +866,14 @@ export const nodes: { [name: string]: NodeSpec } = {
   /** Card body paragraph — implicit Normal style on export. */
   card_body: {
     content: 'inline*',
-    attrs: { ...indentAttr, ...spacingAttr },
+    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
     parseDOM: [{
       tag: 'p.pmd-card-body',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = { class: 'pmd-card-body' };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['p', attrs, 0];
     },
   },
@@ -787,15 +890,14 @@ export const nodes: { [name: string]: NodeSpec } = {
     defining: true,
     parseDOM: [{
       tag: 'p.pmd-analytic',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = {
         class: 'pmd-analytic',
         'data-id': String(node.attrs['id'] ?? ''),
       };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['p', attrs, 0];
     },
   },
@@ -841,15 +943,14 @@ export const nodes: { [name: string]: NodeSpec } = {
   /** Undertag paragraph (linked to UndertagChar). */
   undertag: {
     content: 'inline*',
-    attrs: { ...indentAttr, ...spacingAttr },
+    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
     parseDOM: [{
       tag: 'p.pmd-undertag',
-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
+      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
     }],
     toDOM: (node) => {
       const attrs: Record<string, string> = { class: 'pmd-undertag' };
-      const style = indentToStyle(node.attrs['indent']);
-      if (style) attrs['style'] = style;
+      writeParagraphFormat(attrs, node);
       return ['p', attrs, 0];
     },
   },
@@ -862,44 +963,19 @@ export const nodes: { [name: string]: NodeSpec } = {
   paragraph: {
     content: 'inline*',
     attrs: {
-      alignment: {
-        default: null as 'left' | 'center' | 'right' | 'justify' | null,
-        validate: (v: unknown) =>
-          v === null ||
-          v === 'left' ||
-          v === 'center' ||
-          v === 'right' ||
-          v === 'justify',
-      },
+      ...paragraphFormatAttr,
       ...indentAttr,
       ...spacingAttr,
     },
     parseDOM: [
       {
         tag: 'p',
-        getAttrs: (dom: HTMLElement) => {
-          const align = dom.style.textAlign || null;
-          return {
-            alignment:
-              align === 'left' ||
-              align === 'center' ||
-              align === 'right' ||
-              align === 'justify'
-                ? align
-                : null,
-            indent: readIndentFromStyle(dom),
-          };
-        },
+        getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
       },
     ],
     toDOM: (node) => {
-      const align = node.attrs['alignment'] as string | null;
-      const indentStyle = indentToStyle(node.attrs['indent']);
-      const styles: string[] = [];
-      if (align) styles.push(`text-align: ${align}`);
-      if (indentStyle) styles.push(indentStyle);
       const attrs: Record<string, string> = {};
-      if (styles.length > 0) attrs['style'] = styles.join('; ');
+      writeParagraphFormat(attrs, node);
       return ['p', attrs, 0];
     },
   },

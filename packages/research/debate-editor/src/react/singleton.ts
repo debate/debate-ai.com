@@ -51,6 +51,7 @@ import { RIBBON_HTML } from './ribbon-template.js';
 import { changeReporterKey, createChangeReporterPlugin, LOAD_META } from './change-reporter.js';
 import { docToHtml, isBlankDoc, parseHtml } from './html-bridge.js';
 import { setHostPluginsProvider } from '../editor/host-plugins.js';
+import { createListMarkerPlugin } from '../editor/list-marker-plugin.js';
 import { postNotice } from '../editor/status-notices.js';
 
 export interface Binding {
@@ -628,7 +629,7 @@ function installOnChangePlugin(view: EditorView): EditorView {
   });
   // The card hover buttons ride the same seam, so they also survive every
   // plugin-stack rebuild.
-  const hostPlugins = [plugin];
+  const hostPlugins = [plugin, createListMarkerPlugin()];
   if (cardActionsModule && cardAiModule) {
     const tts = cardTtsModule;
     hostPlugins.push(

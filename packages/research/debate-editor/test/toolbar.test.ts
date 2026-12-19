@@ -108,38 +108,59 @@ describe("toolbar strip", () => {
     }
   });
 
-  it("lays the Standard group out as a Font row and a dialog row", () => {
+  it("lays the Standard group out as the classic Font, Paragraph, and dialog rows", () => {
     const host = ribbon();
     const standard = host.querySelector(".ribbon-group-standard")!;
     expect(standard.querySelector(".ribbon-group-label")?.textContent).toBe("Standard");
     const rows = [...standard.querySelectorAll(".ribbon-standard-row")];
-    expect(rows).toHaveLength(2);
-    // Font row: size combo, then Bold / Italic / Underline / highlight /
-    // font color. Family, align, lists, indent, Paragraph, and Page have
-    // no editor command, so those screenshot controls stay off.
+    expect(rows).toHaveLength(3);
     expect(rows[0]!.getAttribute("aria-label")).toBe("Font");
     const fontOrder = [
+      "font-family-select",
       "font-size-input",
       "font-size-picker-btn",
-      "bold-btn",
-      "italic-btn",
-      "underline-btn",
-      "underline-menu-btn",
-      "highlight-btn",
-      "highlight-picker-btn",
-      "fontcolor-btn",
-      "fontcolor-picker-btn",
+      "outdent-btn",
+      "indent-btn",
+      "ordered-list-btn",
+      "ordered-list-menu-btn",
     ];
     const fontEls = fontOrder.map((id) => rows[0]!.querySelector(`#${id}`));
     expect(fontEls.every(Boolean)).toBe(true);
     for (let i = 1; i < fontEls.length; i++) {
       expect(fontEls[i - 1]!.compareDocumentPosition(fontEls[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
+    expect(rows[0]!.querySelector("#font-family-select")?.textContent).toContain("Georgia");
     expect(rows[0]!.querySelector("#shading-btn")).toBeNull();
     expect(rows[0]!.querySelector("#font-size-up-btn")).toBeNull();
-    expect(rows[1]!.querySelector("#font-dialog-btn")).not.toBeNull();
-    expect(rows[1]!.querySelector("#style-dialog-btn")).not.toBeNull();
-    expect(standard.textContent).not.toMatch(/Georgia|Paragraph|Page/);
+    expect(rows[0]!.querySelector("#fontcolor-btn")).toBeNull();
+    expect(rows[1]!.getAttribute("aria-label")).toBe("Paragraph");
+    const paragraphOrder = [
+      "bold-btn",
+      "italic-btn",
+      "underline-btn",
+      "underline-menu-btn",
+      "highlight-btn",
+      "highlight-picker-btn",
+      "align-left-btn",
+      "align-center-btn",
+      "line-spacing-btn",
+      "line-spacing-menu-btn",
+      "bullet-list-btn",
+      "bullet-list-menu-btn",
+    ];
+    const paragraphEls = paragraphOrder.map((id) => rows[1]!.querySelector(`#${id}`));
+    expect(paragraphEls.every(Boolean)).toBe(true);
+    for (let i = 1; i < paragraphEls.length; i++) {
+      expect(paragraphEls[i - 1]!.compareDocumentPosition(paragraphEls[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(rows[2]!.querySelector("#font-dialog-btn")).not.toBeNull();
+    expect(rows[2]!.querySelector("#paragraph-dialog-btn")).not.toBeNull();
+    expect(rows[2]!.querySelector("#page-dialog-btn")).not.toBeNull();
+    expect(rows[2]!.querySelector("#style-dialog-btn")).not.toBeNull();
+    expect(rows[2]!.querySelector("#paragraph-launcher-btn")).not.toBeNull();
+    expect(host.querySelector("#fontcolor-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
+      "format",
+    );
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
       "format",
     );
@@ -292,6 +313,9 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{/);
     expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*width:\s*auto/);
     expect(css).toMatch(/\.ribbon-command-menus button\s*\{[^}]*min-width:\s*max-content/);
+    expect(css).toMatch(/\.ribbon-tabbar\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(css).toMatch(/\.ribbon-command-menus\s*\{[^}]*flex:\s*0 1 auto/);
+    expect(css).toMatch(/#file-stack\s*\{[^}]*display:\s*flex/);
   });
 
   it("stacks icon above label on command buttons", () => {

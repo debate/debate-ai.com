@@ -6429,7 +6429,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..7706258 100644
+index 09c1c07..5794257 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -6955,7 +6955,28 @@ index 09c1c07..7706258 100644
    background: var(--pmd-c-surface-alt);
    padding: 0.1rem 0.3rem;
    border-radius: 3px;
-@@ -3679,7 +3871,7 @@ code {
+@@ -3109,6 +3301,20 @@ code {
+   text-align: var(--pmd-align-cite, start);
+ }
+ 
++/* Standard list buttons store membership on the paragraph. The marker
++   text is written by list-marker-plugin as data-list-marker. */
++:is(#editor, .pmd-pane-editor) [data-list-kind] {
++  position: relative;
++}
++:is(#editor, .pmd-pane-editor) [data-list-kind]::before {
++  content: attr(data-list-marker);
++  position: absolute;
++  left: 0.15rem;
++  width: 1.4rem;
++  text-align: right;
++  pointer-events: none;
++}
++
+ /* Accessibility → Maximum text width: cap + center the content column.
+    The var only exists when the setting is on; `none` is the everyday
+    value, and `margin-inline: auto` is inert while the column fills
+@@ -3679,7 +3885,7 @@ code {
     change the glyph. A ligature wholly inside one uniform decoration also
     un-ligates, since CSS targets the whole span, not just its edges.) */
  .pmd-highlight,
@@ -6964,7 +6985,7 @@ index 09c1c07..7706258 100644
  .pmd-underline,
  .pmd-emphasis {
    font-variant-ligatures: none;
-@@ -5802,8 +5994,10 @@ body.pmd-nav-resize-active {
+@@ -5802,8 +6008,10 @@ body.pmd-nav-resize-active {
       boundary, so each scroll surface owns its own pane. */
    overscroll-behavior: contain;
    /* Leave room on the right so the scrollbar doesn't run into the handle. */
@@ -6976,7 +6997,7 @@ index 09c1c07..7706258 100644
    margin: 0;
    padding-top: 0.5rem;
    padding-bottom: 0.5rem;
-@@ -5826,7 +6020,7 @@ body.pmd-nav-resize-active {
+@@ -5826,7 +6034,7 @@ body.pmd-nav-resize-active {
    display: flex;
    align-items: baseline;
    gap: 0.25rem;
@@ -6985,7 +7006,7 @@ index 09c1c07..7706258 100644
    cursor: pointer;
    border-left: 3px solid transparent;
    position: relative;
-@@ -6129,6 +6323,57 @@ body.pmd-nav-resize-active {
+@@ -6129,6 +6337,57 @@ body.pmd-nav-resize-active {
    text-overflow: ellipsis;
  }
  
@@ -7043,7 +7064,7 @@ index 09c1c07..7706258 100644
  /* Long headings (the `navLongHeadings` setting). Pocket, hat and block
     rows only: tags and analytics always cut off at the end. Desktop
     layouts only: the mobile outline clamps to three lines instead.
-@@ -6163,34 +6408,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6163,34 +6422,18 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
    text-overflow: clip;
  }
  
@@ -7088,7 +7109,7 @@ index 09c1c07..7706258 100644
  
  /* Empty headings still occupy a normal line's worth of height. */
  .pmd-nav-label:empty::before {
-@@ -6206,10 +6435,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
+@@ -6206,10 +6449,12 @@ html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-
  }
  
  /* Indent + emphasis per outline level (Word's nav pane convention). */
@@ -7105,7 +7126,7 @@ index 09c1c07..7706258 100644
  
  /* Type-specific color cues — analytic uses the same settings-driven
     color as in the editor surface so changing it propagates everywhere. */
-@@ -6439,6 +6670,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6439,6 +6684,15 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    display: inline;
  }
  
@@ -7121,7 +7142,7 @@ index 09c1c07..7706258 100644
  /* Hide hard-break / trailing-break elements inside card body and cite
     paragraphs in read mode — ProseMirror adds a trailing <br> to empty
     paragraphs for cursor placement; in read mode we want continuous
-@@ -6614,10 +6854,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6614,10 +6868,6 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    border-radius: 8px;
    box-shadow: 0 8px 32px var(--pmd-c-shadow-deep);
    width: 90%;
@@ -7132,7 +7153,7 @@ index 09c1c07..7706258 100644
    max-width: 720px;
    max-height: 80vh;
    display: flex;
-@@ -6625,18 +6861,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6625,18 +6875,37 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    font-family: var(--pmd-ui-font);
  }
  
@@ -7172,7 +7193,7 @@ index 09c1c07..7706258 100644
    font-weight: 600;
  }
  
-@@ -6706,105 +6961,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6706,105 +6975,97 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    color: var(--pmd-c-text-strong);
  }
  
@@ -7336,7 +7357,7 @@ index 09c1c07..7706258 100644
  /* Section headers inside a settings tab (SettingMeta.section).
   * Sized to match .pmd-install-info-heading ("About this install").
   * All settings dividers — between rows and between sections — use the
-@@ -6823,9 +7070,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -6823,9 +7084,11 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    text-transform: uppercase;
    color: var(--pmd-c-text-muted);
  }
@@ -7351,7 +7372,7 @@ index 09c1c07..7706258 100644
  .pmd-settings-search-category + .pmd-settings-section-title {
    margin-top: 0.3rem;
    padding-top: 0;
-@@ -7820,10 +8069,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
+@@ -7820,10 +8083,111 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    cursor: pointer;
  }
  
@@ -7464,7 +7485,7 @@ index 09c1c07..7706258 100644
  /* Word Count modal */
  .pmd-wc-scope {
    margin: 0 0 0.75rem 0;
-@@ -11363,6 +11713,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11363,6 +11727,7 @@ body.pmd-recovery-active.pmd-multi-doc #app {
     Diverge by pulling a selector out, not by re-copying. */
  .pmd-qcs-badge-settings,
  .pmd-qcs-badge-file,
@@ -7472,7 +7493,7 @@ index 09c1c07..7706258 100644
  .pmd-learn-session-remembered:hover,
  .pmd-learn-session-context:hover,
  .pmd-learn-manage-link:hover,
-@@ -11803,6 +12154,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11803,6 +12168,8 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    display: flex;
    align-items: center;
    justify-content: space-between;
@@ -7481,7 +7502,7 @@ index 09c1c07..7706258 100644
    padding: 1rem 1.25rem;
    border-bottom: 1px solid var(--pmd-c-divider);
    flex: 0 0 auto;
-@@ -11814,7 +12167,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11814,7 +12181,26 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    font-weight: 600;
  }
  
@@ -7508,7 +7529,7 @@ index 09c1c07..7706258 100644
  
  .pmd-reference-close:hover {
    color: var(--pmd-c-text);
-@@ -11889,6 +12261,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
+@@ -11889,6 +12275,68 @@ body.pmd-recovery-active.pmd-multi-doc #app {
    color: var(--pmd-c-text);
  }
  
@@ -7577,7 +7598,7 @@ index 09c1c07..7706258 100644
  /* ---------------------------------------------- Tables */
  
  /* columnResizing()'s TableView nodeView replaces our schema toDOM at
-@@ -13438,6 +13872,10 @@ textarea.pmd-text-prompt-input {
+@@ -13438,6 +13886,10 @@ textarea.pmd-text-prompt-input {
    font-size: 0.8rem;
    color: var(--pmd-c-text-muted);
  }
@@ -7588,7 +7609,7 @@ index 09c1c07..7706258 100644
  .pmd-learn-manage-new {
    margin-left: auto;
    background: transparent;
-@@ -13627,6 +14065,257 @@ textarea.pmd-text-prompt-input {
+@@ -13627,6 +14079,257 @@ textarea.pmd-text-prompt-input {
    border-color: var(--pmd-c-error);
  }
  
@@ -7846,7 +7867,7 @@ index 09c1c07..7706258 100644
  /* ---- Multi-pane: typography parity ----
   *
   * The single-doc editor scopes typography-flag rules to `#editor.X`.
-@@ -14261,9 +14950,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14261,9 +14964,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
   * skip animation events entirely. Properties listed cover all the
   * motion the editor ships: CSS `transition` / `animation`, plus
   * `scroll-behavior` (so smooth scroll snaps instead of animating). */
@@ -7860,7 +7881,7 @@ index 09c1c07..7706258 100644
    animation-duration: 0.01ms !important;
    animation-iteration-count: 1 !important;
    transition-duration: 0.01ms !important;
-@@ -14271,9 +14961,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
+@@ -14271,9 +14975,10 @@ body.pmd-timer-popout-page .pmd-timer-display {
  }
  
  @media (prefers-reduced-motion: reduce) {
@@ -7874,7 +7895,7 @@ index 09c1c07..7706258 100644
      animation-duration: 0.01ms !important;
      animation-iteration-count: 1 !important;
      transition-duration: 0.01ms !important;
-@@ -14642,6 +15333,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
+@@ -14642,6 +15347,10 @@ body.pmd-mobile:not(.pmd-multi-doc) #app {
    font-size: 1.15rem;
    cursor: pointer;
    border-radius: 6px;
@@ -7885,7 +7906,7 @@ index 09c1c07..7706258 100644
  }
  .pmd-mappbar-btn:active {
    background: var(--pmd-c-hover);
-@@ -16103,6 +16798,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
+@@ -16103,6 +16812,17 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
    user-select: none;
  }
  
@@ -7903,7 +7924,7 @@ index 09c1c07..7706258 100644
  /* Small corner chip shown while the benchmark drives the (visible) editor. */
  .pmd-bench-chip {
    position: fixed;
-@@ -18590,3 +19296,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
+@@ -18590,3 +19310,72 @@ html.pmd-downfile #ribbon #home-btn { display: none !important; }
    color: var(--pmd-c-text-faint);
    border-color: var(--pmd-c-divider);
  }
@@ -8161,11 +8182,206 @@ index e7bc777..b142567 100644
 +// former `@debate-ai/editor-cm-adapter` package (see `web-docx.ts`).
 +export { DOCX_MIME_TYPE, importDocx, exportDocxBlob, outlineOf, cardsOf } from './web-docx.js';
 +export type { OutlineKind, OutlineItem, CardText } from './web-docx.js';
+diff --git a/src/schema/marks.ts b/src/schema/marks.ts
+index dafe6d2..78dc58b 100644
+--- a/src/schema/marks.ts
++++ b/src/schema/marks.ts
+@@ -506,11 +506,10 @@ export const marks: { [name: string]: MarkSpec } = {
+   /**
+    * Per-run font family override. Round-trips to OOXML `<w:rFonts>`
+    * (importer reads w:ascii / w:hAnsi / w:cs; exporter emits all three
+-   * to the same value). Intentionally NOT rendered in the editor — the
+-   * mark is data-only, with a span wrapper carrying a `data-font-family`
+-   * attribute. The body font (settings.bodyFont) governs how the editor
+-   * renders. Round-trip preserves the user's per-run font overrides
+-   * verbatim regardless.
++   * to the same value). The span keeps `data-font-family` for the
++   * round-trip and paints that family inline so the Standard font menu
++   * can change the selection. Runs with no mark still follow
++   * settings.bodyFont.
+    */
+   font_family: {
+     inclusive: true,
+@@ -528,13 +527,12 @@ export const marks: { [name: string]: MarkSpec } = {
+         }),
+       },
+     ],
+-    toDOM: (mark) => [
+-      'span',
+-      {
+-        'data-font-family': String(mark.attrs['name'] ?? ''),
+-      },
+-      0,
+-    ],
++    toDOM: (mark) => {
++      const name = String(mark.attrs['name'] ?? '').replace(/["\\]/g, '');
++      const attrs: Record<string, string> = { 'data-font-family': name };
++      if (name) attrs['style'] = `font-family: "${name}"`;
++      return ['span', attrs, 0];
++    },
+   },
+ 
+   /**
 diff --git a/src/schema/nodes.ts b/src/schema/nodes.ts
-index be9ac03..2296d02 100644
+index be9ac03..d972364 100644
 --- a/src/schema/nodes.ts
 +++ b/src/schema/nodes.ts
-@@ -352,6 +352,16 @@ export const nodes: { [name: string]: NodeSpec } = {
+@@ -52,6 +52,42 @@ const spacingAttr = {
+   },
+ };
+ 
++/** Paragraph alignment, matching Word's `<w:jc>` values. Null is the
++ *  inherited default. Lives on every textblock the Standard align
++ *  buttons can touch, not only table-cell paragraphs. */
++const alignmentAttr = {
++  alignment: {
++    default: null as 'left' | 'center' | 'right' | 'justify' | null,
++    validate: (v: unknown) =>
++      v === null ||
++      v === 'left' ||
++      v === 'center' ||
++      v === 'right' ||
++      v === 'justify',
++  },
++};
++
++/** List membership painted by the Standard list buttons. Stored on the
++ *  paragraph so card structure stays flat; markers are display-only. */
++const listAttr = {
++  listKind: {
++    default: null as 'bullet' | 'ordered' | 'multilevel' | null,
++    validate: (v: unknown) =>
++      v === null || v === 'bullet' || v === 'ordered' || v === 'multilevel',
++  },
++  listLevel: {
++    default: 0 as number,
++    validate: (v: unknown) =>
++      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 8,
++  },
++  listStyle: {
++    default: null as string | null,
++    validate: (v: unknown) => v === null || typeof v === 'string',
++  },
++};
++
++const paragraphFormatAttr = { ...alignmentAttr, ...listAttr };
++
+ const headingAttrs = {
+   id: {
+     default: null as string | null,
+@@ -59,6 +95,7 @@ const headingAttrs = {
+   },
+   ...indentAttr,
+   ...spacingAttr,
++  ...paragraphFormatAttr,
+ };
+ 
+ /**
+@@ -94,14 +131,6 @@ const blockAttrs = {
+   },
+ };
+ 
+-/** Convert a paragraph node's `indent` (dxa) to an inline CSS
+- *  declaration, or return empty when unindented. */
+-function indentToStyle(indent: unknown): string {
+-  const n = Number(indent ?? 0);
+-  if (!Number.isFinite(n) || n <= 0) return '';
+-  return `padding-left: ${n / 15}px`;
+-}
+-
+ /** Read a paragraph's left indent from its rendered HTML — used
+  *  by parseDOM for round-trip through our own toDOM and for paste
+  *  from sources that wrote padding-left. Returns 0 when absent
+@@ -111,7 +140,87 @@ function readIndentFromStyle(dom: HTMLElement): number {
+   if (!v) return 0;
+   const m = v.match(/^(\d+(?:\.\d+)?)px$/);
+   if (!m) return 0;
+-  return Math.max(0, Math.round(parseFloat(m[1]!) * 15));
++  let dxa = Math.max(0, Math.round(parseFloat(m[1]!) * 15));
++  // List painting adds a gutter on top of the stored indent. Subtract it
++  // so a paste of our own HTML does not treat the marker gutter as indent.
++  if (dom.getAttribute('data-list-kind')) {
++    const level = Number(dom.getAttribute('data-list-level') ?? 0);
++    const gutterPx = ((Number.isFinite(level) ? level : 0) + 1) * 24;
++    dxa = Math.max(0, dxa - Math.round(gutterPx * 15));
++  }
++  return dxa;
++}
++
++function readAlignment(dom: HTMLElement): 'left' | 'center' | 'right' | 'justify' | null {
++  const align = dom.style.textAlign;
++  return align === 'left' || align === 'center' || align === 'right' || align === 'justify'
++    ? align
++    : null;
++}
++
++function readListKind(dom: HTMLElement): 'bullet' | 'ordered' | 'multilevel' | null {
++  const kind = dom.getAttribute('data-list-kind');
++  return kind === 'bullet' || kind === 'ordered' || kind === 'multilevel' ? kind : null;
++}
++
++function readParagraphFormat(
++  dom: HTMLElement,
++  defaultAlign: 'center' | null = null,
++): {
++  indent: number;
++  alignment: 'left' | 'center' | 'right' | 'justify' | null;
++  listKind: 'bullet' | 'ordered' | 'multilevel' | null;
++  listLevel: number;
++  listStyle: string | null;
++  spacing: Record<string, string> | null;
++} {
++  const level = Number(dom.getAttribute('data-list-level') ?? 0);
++  const alignment = readAlignment(dom);
++  return {
++    indent: readIndentFromStyle(dom),
++    // Pocket / hat / block are centered by the stylesheet. Clipboard HTML
++    // writes that default as inline text-align, which is not an author alignment.
++    alignment: alignment === defaultAlign ? null : alignment,
++    listKind: readListKind(dom),
++    listLevel: Number.isInteger(level) && level >= 0 && level <= 8 ? level : 0,
++    listStyle: dom.getAttribute('data-list-style'),
++    spacing: readLineSpacing(dom),
++  };
++}
++
++function readLineSpacing(dom: HTMLElement): Record<string, string> | null {
++  const raw = dom.style.lineHeight;
++  if (!raw) return null;
++  const multiple = Number(raw);
++  if (!Number.isFinite(multiple) || multiple <= 0) return null;
++  return { 'w:line': String(Math.round(multiple * 240)), 'w:lineRule': 'auto' };
++}
++
++/** Paint indent, alignment, and list markers onto a textblock's DOM attrs. */
++function writeParagraphFormat(attrs: Record<string, string>, node: PMNode): void {
++  const styles: string[] = [];
++  if (attrs['style']) styles.push(attrs['style']);
++  const indent = Number(node.attrs['indent'] ?? 0);
++  const listKind = node.attrs['listKind'] as string | null;
++  const listLevel = Number(node.attrs['listLevel'] ?? 0);
++  let padPx = Number.isFinite(indent) && indent > 0 ? indent / 15 : 0;
++  if (listKind === 'bullet' || listKind === 'ordered' || listKind === 'multilevel') {
++    attrs['data-list-kind'] = listKind;
++    attrs['data-list-level'] = String(listLevel);
++    const listStyle = node.attrs['listStyle'];
++    if (typeof listStyle === 'string' && listStyle) attrs['data-list-style'] = listStyle;
++    padPx += (listLevel + 1) * 24;
++  }
++  if (padPx > 0) styles.push(`padding-left: ${padPx}px`);
++  const align = node.attrs['alignment'] as string | null;
++  if (align === 'left' || align === 'center' || align === 'right' || align === 'justify') {
++    styles.push(`text-align: ${align}`);
++  }
++  const spacing = node.attrs['spacing'] as Record<string, string> | null;
++  const line = spacing && typeof spacing === 'object' ? Number(spacing['w:line']) : NaN;
++  // OOXML auto line spacing is 240 units per single line.
++  if (Number.isFinite(line) && line > 0) styles.push(`line-height: ${line / 240}`);
++  if (styles.length > 0) attrs['style'] = styles.join('; ');
+ }
+ 
+ /**
+@@ -352,6 +461,16 @@ export const nodes: { [name: string]: NodeSpec } = {
      },
      parseDOM: [
        {
@@ -8182,3 +8398,199 @@ index be9ac03..2296d02 100644
          tag: 'sup.pmd-footnote-ref',
          getAttrs: (dom: HTMLElement) => {
            const kind = dom.getAttribute('data-kind') === 'endnote' ? 'endnote' : 'footnote';
+@@ -600,15 +719,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+     defining: true,
+     parseDOM: [{
+       tag: 'h1.pmd-pocket',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom, 'center'),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = {
+         class: 'pmd-pocket',
+         'data-id': String(node.attrs['id'] ?? ''),
+       };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['h1', attrs, 0];
+     },
+   },
+@@ -619,15 +737,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+     defining: true,
+     parseDOM: [{
+       tag: 'h2.pmd-hat',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom, 'center'),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = {
+         class: 'pmd-hat',
+         'data-id': String(node.attrs['id'] ?? ''),
+       };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['h2', attrs, 0];
+     },
+   },
+@@ -639,7 +756,7 @@ export const nodes: { [name: string]: NodeSpec } = {
+     parseDOM: [{
+       tag: 'h3.pmd-block',
+       getAttrs: (dom: HTMLElement) => ({
+-        indent: readIndentFromStyle(dom),
++        ...readParagraphFormat(dom, 'center'),
+         // Default is restart (true); only a "continue" block carries the attr.
+         numRestart: dom.getAttribute('data-num-restart') !== 'false',
+       }),
+@@ -649,8 +766,7 @@ export const nodes: { [name: string]: NodeSpec } = {
+         class: 'pmd-block',
+         'data-id': String(node.attrs['id'] ?? ''),
+       };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       // Emit only the non-default: a block that CONTINUES the previous count.
+       if (node.attrs['numRestart'] === false) attrs['data-num-restart'] = 'false';
+       return ['h3', attrs, 0];
+@@ -720,15 +836,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+     defining: true,
+     parseDOM: [{
+       tag: 'h4.pmd-tag',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = {
+         class: 'pmd-tag',
+         'data-id': String(node.attrs['id'] ?? ''),
+       };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['h4', attrs, 0];
+     },
+   },
+@@ -736,15 +851,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+   /** Cite paragraph. Used inside a card or at the doc level. */
+   cite_paragraph: {
+     content: 'inline*',
+-    attrs: { ...indentAttr, ...spacingAttr },
++    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
+     parseDOM: [{
+       tag: 'p.pmd-cite-para',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = { class: 'pmd-cite-para' };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['p', attrs, 0];
+     },
+   },
+@@ -752,15 +866,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+   /** Card body paragraph — implicit Normal style on export. */
+   card_body: {
+     content: 'inline*',
+-    attrs: { ...indentAttr, ...spacingAttr },
++    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
+     parseDOM: [{
+       tag: 'p.pmd-card-body',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = { class: 'pmd-card-body' };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['p', attrs, 0];
+     },
+   },
+@@ -777,15 +890,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+     defining: true,
+     parseDOM: [{
+       tag: 'p.pmd-analytic',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = {
+         class: 'pmd-analytic',
+         'data-id': String(node.attrs['id'] ?? ''),
+       };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['p', attrs, 0];
+     },
+   },
+@@ -831,15 +943,14 @@ export const nodes: { [name: string]: NodeSpec } = {
+   /** Undertag paragraph (linked to UndertagChar). */
+   undertag: {
+     content: 'inline*',
+-    attrs: { ...indentAttr, ...spacingAttr },
++    attrs: { ...indentAttr, ...spacingAttr, ...paragraphFormatAttr },
+     parseDOM: [{
+       tag: 'p.pmd-undertag',
+-      getAttrs: (dom: HTMLElement) => ({ indent: readIndentFromStyle(dom) }),
++      getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+     }],
+     toDOM: (node) => {
+       const attrs: Record<string, string> = { class: 'pmd-undertag' };
+-      const style = indentToStyle(node.attrs['indent']);
+-      if (style) attrs['style'] = style;
++      writeParagraphFormat(attrs, node);
+       return ['p', attrs, 0];
+     },
+   },
+@@ -852,44 +963,19 @@ export const nodes: { [name: string]: NodeSpec } = {
+   paragraph: {
+     content: 'inline*',
+     attrs: {
+-      alignment: {
+-        default: null as 'left' | 'center' | 'right' | 'justify' | null,
+-        validate: (v: unknown) =>
+-          v === null ||
+-          v === 'left' ||
+-          v === 'center' ||
+-          v === 'right' ||
+-          v === 'justify',
+-      },
++      ...paragraphFormatAttr,
+       ...indentAttr,
+       ...spacingAttr,
+     },
+     parseDOM: [
+       {
+         tag: 'p',
+-        getAttrs: (dom: HTMLElement) => {
+-          const align = dom.style.textAlign || null;
+-          return {
+-            alignment:
+-              align === 'left' ||
+-              align === 'center' ||
+-              align === 'right' ||
+-              align === 'justify'
+-                ? align
+-                : null,
+-            indent: readIndentFromStyle(dom),
+-          };
+-        },
++        getAttrs: (dom: HTMLElement) => readParagraphFormat(dom),
+       },
+     ],
+     toDOM: (node) => {
+-      const align = node.attrs['alignment'] as string | null;
+-      const indentStyle = indentToStyle(node.attrs['indent']);
+-      const styles: string[] = [];
+-      if (align) styles.push(`text-align: ${align}`);
+-      if (indentStyle) styles.push(indentStyle);
+       const attrs: Record<string, string> = {};
+-      if (styles.length > 0) attrs['style'] = styles.join('; ');
++      writeParagraphFormat(attrs, node);
+       return ['p', attrs, 0];
+     },
+   },

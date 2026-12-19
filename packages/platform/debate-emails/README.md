@@ -10,6 +10,7 @@ Debate AI's transactional emails, written with [React Email](https://react.email
 | `round-invite` | Someone invited you to a debate round | `POST /api/rounds/invite` |
 | `coach-features` | What coaches get: managing a research team, coaching programs and more | nothing yet |
 | `school-setup-prep-drills` | Claim a school page and start Practice Drills from a flowed round | nothing yet |
+| `topic-announcement` | Announces a debate topic (name, season or year, link to `/topics`) | nothing yet |
 | `digest` | Every month: tip rounds (top 5) and top files (latest 2) per format, plus rankings and tools | the monthly cron (`apps/debate-web/lib/digest/`) |
 
 ```ts
@@ -23,6 +24,18 @@ const { subject, html, text } = await renderEmail("round-invite", {
   baseUrl: new URL(request.url).origin,
 });
 await resend.emails.send({ from, to, subject, html, text });
+```
+
+A topic announcement uses the same renderer. Placeholders are `topic`,
+`season` (season or year) and `link` (defaults to `/topics`):
+
+```ts
+const announcement = await renderEmail("topic-announcement", {
+  topic: "National Health Insurance",
+  season: "2026–27",
+  link: "/topics",
+  baseUrl: new URL(request.url).origin,
+});
 ```
 
 Pass `baseUrl` (the request's origin) so links and the logo point at the

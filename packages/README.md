@@ -97,11 +97,11 @@ Use it to pull upstream editor commits (`bun run up`), then refresh
 
 Package name `@debate-ai/emails`. The site's transactional emails as React Email
 (`@react-email/components`) templates: welcome, file collaboration invite (Debate Editor
-card shares), debate round invite and the coach feature tour. `renderEmail(id, props)`
-returns `{ subject, html, text }` and runs on Cloudflare Workers (`@react-email/render`'s
-`workerd` build). Each template carries sample data that the admin Emails section previews.
-Depends on no other `debate-*` package; used by `apps/debate-web` (`/api/rounds/invite`,
-`/api/card-shares`, `/api/admin/emails`).
+card shares), debate round invite, topic announcement, and the coach feature tour.
+`renderEmail(id, props)` returns `{ subject, html, text }` and runs on Cloudflare Workers
+(`@react-email/render`'s `workerd` build). Each template carries sample data that the admin
+Emails section previews. Depends on no other `debate-*` package; used by `apps/debate-web`
+(`/api/rounds/invite`, `/api/card-shares`, `/api/admin/emails`).
 
 ## debate-file-market
 

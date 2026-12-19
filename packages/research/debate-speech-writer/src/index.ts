@@ -67,6 +67,14 @@ export {
 } from "./state/judgeProfiles";
 
 export {
+  JUDGE_PROFILES_PAGE_HREF,
+  JUDGE_PROFILE_LINK_PARAM,
+  JUDGE_PROFILE_ID_MAX,
+  buildJudgeProfileOpenHref,
+  parseJudgeProfileLinkId,
+} from "./state/judgeProfileLinks";
+
+export {
   bulkImportJudgeRoundRecords,
   deleteJudgeRoundRecord,
   listJudgeRoundRecords,
@@ -79,7 +87,7 @@ export type { JudgeRoundCsvImportResult, JudgeRoundRecordEntry } from "./state/j
 export { JUDGE_ROUND_CSV_TEMPLATE, parseJudgeRoundRecordsCsv } from "./judge/judge-round-record-csv-import";
 export type { JudgeRoundCsvEntry, JudgeRoundCsvParseResult } from "./judge/judge-round-record-csv-import";
 
-export { JudgeProfilesPanel } from "./panels/JudgeProfilesPanel";
+export { JudgeProfilesPanel, type JudgeProfilesPanelProps } from "./panels/JudgeProfilesPanel";
 
 export {
   opponentPersonas,

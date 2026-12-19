@@ -11,6 +11,10 @@ import { digestSubject } from "../src/templates/DigestEmail";
 import { fileInviteSubject } from "../src/templates/FileInviteEmail";
 import { roundInviteLabel, roundInviteSubject } from "../src/templates/RoundInviteEmail";
 import { schoolSetupPrepDrillsSubject } from "../src/templates/SchoolSetupPrepDrillsEmail";
+import {
+  topicAnnouncementSeason,
+  topicAnnouncementSubject,
+} from "../src/templates/TopicAnnouncementEmail";
 import { welcomeSubject } from "../src/templates/WelcomeEmail";
 
 describe("template registry", () => {
@@ -43,6 +47,7 @@ describe("template registry", () => {
     ["digest", true],
     ["coach-features", true],
     ["school-setup-prep-drills", true],
+    ["topic-announcement", true],
     ["welcome-digest", true],
   ])("isEmailTemplateId(%j) is %s", (value, expected) => {
     expect(isEmailTemplateId(value)).toBe(expected);
@@ -53,6 +58,15 @@ describe("subjects", () => {
   it("welcome ignores its props", () => {
     expect(welcomeSubject()).toBe("Welcome to Debate AI");
     expect(welcomeSubject({ baseUrl: "https://x.test" })).toBe("Welcome to Debate AI");
+  });
+
+  it("topic announcement includes the season when one is given", () => {
+    expect(topicAnnouncementSubject({ topic: "Housing" })).toBe("New debate topic: Housing");
+    expect(topicAnnouncementSubject({ topic: " Housing ", season: " 2026–27 " })).toBe(
+      "New 2026–27 debate topic: Housing",
+    );
+    expect(topicAnnouncementSeason({ topic: "Housing", season: "  " })).toBe("");
+    expect(topicAnnouncementSeason({ topic: "Housing" })).toBe("");
   });
 
   it("school setup subject ignores name and school", () => {
@@ -117,6 +131,24 @@ describe("rendering edge cases", () => {
     expect(email.html).not.toContain("<img src=x");
     expect(email.html).not.toContain("<i>");
     expect(email.text).toContain("a & b");
+  });
+
+  it("topic announcement falls back to /topics when link is missing, null or empty", async () => {
+    for (const link of [undefined, null, ""]) {
+      const email = await renderEmail("topic-announcement", { topic: "Housing", link });
+      expect(email.html).toContain('href="https://d.ebate.app/topics"');
+    }
+  });
+
+  it("topic announcement honours a custom topic-page path", async () => {
+    const email = await renderEmail("topic-announcement", {
+      topic: "Housing",
+      season: "2027",
+      link: "/topics?year=2027",
+      baseUrl: "https://staging.example.com",
+    });
+    expect(email.html).toContain('href="https://staging.example.com/topics?year=2027"');
+    expect(email.text).toContain("The 2027 topic is out");
   });
 
   it("round invite falls back to /debate when link is missing, null or empty", async () => {

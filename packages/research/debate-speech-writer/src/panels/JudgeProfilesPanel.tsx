@@ -51,12 +51,26 @@
  * cross-tab live-update mechanism" Known gap noted in `shared-flow-sync.md`,
  * for this panel.
  *
+ * A `linkedJudgeId` (the Research Workspace's Judge Profiles tab passes the
+ * `?judge=<judgeId>` deep link — `buildJudgeProfileOpenHref` in
+ * `state/judgeProfileLinks.ts`, used by Settings → Saved data → **Judge
+ * Profiles** → **Manage**) outlines that judge's roster row, marks it
+ * `aria-current` and scrolls it into view once. Until the shared tool-record
+ * sync has pulled `judgeProfiles` (`getToolRecordPullStatus`), a judge that
+ * isn't on this device yet reads as pending; once it has, a note says the
+ * judge isn't here and whether the account was checked. The prop keeps this
+ * package free of `next/navigation`.
+ *
  * @module panels/JudgeProfilesPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import {
+  getToolRecordPullStatus,
+  subscribeToolRecordPull,
+} from "@debate-ai/research-evidence/src/account-sync/tool-record-pull-state"
 import { EmptyState, PanelSection, PanelShell } from "@debate-ai/research-evidence/src/ui/panels/panel-shell"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
@@ -100,6 +114,7 @@ import type { BuiltinJudgeParadigmId } from "../judge/judge-paradigms"
 import { buildJudgePanelComparison } from "../judge/judge-panel-comparison"
 import { JUDGE_ROUND_CSV_TEMPLATE } from "../judge/judge-round-record-csv-import"
 import { isJudgeProfilesLiveUpdateStorageEvent } from "../state/live-update"
+import { parseJudgeProfileLinkId } from "../state/judgeProfileLinks"
 
 /** Sentinel for "no paradigm tagged" — a Radix `SelectItem` can't carry an empty value. */
 const NO_PARADIGM = "none"
@@ -149,6 +164,19 @@ function draftFromRecord(record: JudgeRoundRecordEntry): RoundDraft {
   }
 }
 
+/** Props for {@link JudgeProfilesPanel}. */
+export interface JudgeProfilesPanelProps {
+  /**
+   * A judge id from a `?judge=` deep link (`buildJudgeProfileOpenHref`): that
+   * judge's roster row is outlined, marked `aria-current` and scrolled into
+   * view once. Blank, over-long or control-character ids are ignored.
+   */
+  linkedJudgeId?: string | null
+}
+
+/** The tool-record collection the roster is synced as. */
+const JUDGE_PROFILES_COLLECTION = "judgeProfiles"
+
 /**
  * Renders the Judge Profiles roster: every persisted judge profile ordered
  * by rounds judged descending, with side-vote bias, average speaker points,
@@ -158,7 +186,7 @@ function draftFromRecord(record: JudgeRoundRecordEntry): RoundDraft {
  * Reads localStorage on mount only (client-side), so it renders a loading
  * state during SSR/hydration rather than throwing.
  */
-export function JudgeProfilesPanel() {
+export function JudgeProfilesPanel({ linkedJudgeId }: JudgeProfilesPanelProps = {}) {
   const [roster, setRoster] = useState<JudgeProfile[] | null>(null)
   const [records, setRecords] = useState<JudgeRoundRecordEntry[]>([])
   const [draft, setDraft] = useState<RoundDraft>(EMPTY_DRAFT)
@@ -168,6 +196,24 @@ export function JudgeProfilesPanel() {
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [bulkCsv, setBulkCsv] = useState("")
   const [bulkStatus, setBulkStatus] = useState<string | null>(null)
+  const readPull = useCallback(() => getToolRecordPullStatus(JUDGE_PROFILES_COLLECTION), [])
+  const pull = useSyncExternalStore(subscribeToolRecordPull, readPull, readPull)
+  const linkedId = parseJudgeProfileLinkId(linkedJudgeId)
+  const linkedFound = linkedId !== null && roster !== null && roster.some((profile) => profile.judgeId === linkedId)
+  const linkedPending = linkedId !== null && !linkedFound && pull === "pending"
+  const linkedMissing = linkedId !== null && !linkedFound && roster !== null && pull !== "pending"
+  const linkedRef = useRef<HTMLTableRowElement | null>(null)
+  const scrolledTo = useRef<string | null>(null)
+
+  // Scrolls the linked judge's row into view once — after it first renders,
+  // which can be after the account pull brings the profile in.
+  useEffect(() => {
+    if (!linkedFound || !linkedId || scrolledTo.current === linkedId) return
+    const node = linkedRef.current
+    if (!node) return
+    scrolledTo.current = linkedId
+    node.scrollIntoView?.({ block: "center" })
+  }, [linkedFound, linkedId])
 
   useEffect(() => {
     setRoster(buildJudgeProfilesRoster())
@@ -492,6 +538,18 @@ export function JudgeProfilesPanel() {
         </Button>
       </PanelSection>
 
+      {(linkedPending || linkedMissing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedPending
+            ? `Looking for ${linkedId}'s judge profile in your account…`
+            : pull === "checked"
+              ? `There's no judge profile for ${linkedId} on this device or in your account. It may have been deleted.`
+              : `There's no judge profile for ${linkedId} on this device, and your account couldn't be checked (signed out or offline).`}
+        </p>
+      )}
       {roster.length === 0 ? (
         <EmptyState title="No judge profiles yet." message="Log a judged round above to build one." />
       ) : (
@@ -511,53 +569,62 @@ export function JudgeProfilesPanel() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {roster.map((profile) => (
-              <TableRow key={profile.judgeId}>
-                <TableCell>
-                  <input
-                    type="checkbox"
-                    checked={compareIds.includes(profile.judgeId)}
-                    onChange={() => toggleCompare(profile.judgeId)}
-                    aria-label={`Add ${profile.judgeId} to panel comparison`}
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{profile.judgeId}</TableCell>
-                <TableCell className="text-right">{profile.roundsJudged}</TableCell>
-                <TableCell>
-                  Aff {profile.sideBias.affWins}-{profile.sideBias.negWins} Neg
-                  {profile.sideBias.hasNotableSideBias && (
-                    <Badge variant="outline" className="ml-2">
-                      notable bias
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">
-                  {profile.roundsJudged > 0 ? profile.avgSpeakerPoints.overall : "—"}
-                </TableCell>
-                <TableCell className="capitalize text-muted-foreground">
-                  {profile.speedTolerance ?? "unknown"}
-                </TableCell>
-                <TableCell className="capitalize text-muted-foreground">
-                  {profile.theoryReceptiveness ?? "unknown"}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {profile.mostCommonParadigm ? (
-                    <>
-                      {profile.mostCommonParadigm}
-                      <Badge
-                        variant="outline"
-                        className="ml-2"
-                        title="Share of paradigm-tagged rounds that carried this paradigm"
-                      >
-                        {Math.round((profile.mostCommonParadigmConfidence ?? 0) * 100)}% confidence
+            {roster.map((profile) => {
+              const isLinked = profile.judgeId === linkedId
+              return (
+                <TableRow
+                  key={profile.judgeId}
+                  ref={isLinked ? linkedRef : undefined}
+                  data-linked={isLinked || undefined}
+                  aria-current={isLinked ? "true" : undefined}
+                  className={isLinked ? "bg-primary/5 ring-2 ring-inset ring-primary/30" : undefined}
+                >
+                  <TableCell>
+                    <input
+                      type="checkbox"
+                      checked={compareIds.includes(profile.judgeId)}
+                      onChange={() => toggleCompare(profile.judgeId)}
+                      aria-label={`Add ${profile.judgeId} to panel comparison`}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium">{profile.judgeId}</TableCell>
+                  <TableCell className="text-right">{profile.roundsJudged}</TableCell>
+                  <TableCell>
+                    Aff {profile.sideBias.affWins}-{profile.sideBias.negWins} Neg
+                    {profile.sideBias.hasNotableSideBias && (
+                      <Badge variant="outline" className="ml-2">
+                        notable bias
                       </Badge>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {profile.roundsJudged > 0 ? profile.avgSpeakerPoints.overall : "—"}
+                  </TableCell>
+                  <TableCell className="capitalize text-muted-foreground">
+                    {profile.speedTolerance ?? "unknown"}
+                  </TableCell>
+                  <TableCell className="capitalize text-muted-foreground">
+                    {profile.theoryReceptiveness ?? "unknown"}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {profile.mostCommonParadigm ? (
+                      <>
+                        {profile.mostCommonParadigm}
+                        <Badge
+                          variant="outline"
+                          className="ml-2"
+                          title="Share of paradigm-tagged rounds that carried this paradigm"
+                        >
+                          {Math.round((profile.mostCommonParadigmConfidence ?? 0) * 100)}% confidence
+                        </Badge>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       )}
