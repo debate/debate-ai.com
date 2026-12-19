@@ -1,15 +1,10 @@
 /**
  * @fileoverview Index of the card-editor toolbar icons. Each export is the
- * PNG asset URL.
+ * PNG asset URL. Only files that ship in this folder are listed — a missing
+ * png would break any consumer that imports this barrel.
  */
 
 export { default as IconDebateCite } from "./icon-debate-cite.png";
-export { default as IconDebateCitereq } from "./icon-debate-citereq.png";
-export { default as IconDebateExp } from "./icon-debate-exp.png";
-export { default as IconDebateExpadd } from "./icon-debate-expadd.png";
-export { default as IconDebateExpcreate } from "./icon-debate-expcreate.png";
-export { default as IconDebateExppk } from "./icon-debate-exppk.png";
-export { default as IconDebateExprefresh } from "./icon-debate-exprefresh.png";
 export { default as IconDebateFbox } from "./icon-debate-fbox.png";
 export { default as IconDebateFclear } from "./icon-debate-fclear.png";
 export { default as IconDebateFhat } from "./icon-debate-fhat.png";
@@ -39,4 +34,4 @@ export { default as IconDebateStar } from "./icon-debate-star.png";
 export { default as IconDebateTub } from "./icon-debate-tub.png";
 export { default as IconDebateWarrant } from "./icon-debate-warrant.png";
 export { default as IconDebateXblanks } from "./icon-debate-xblanks.png";
-export { default as IconDebateXlinks } from "./icon-debate-xlinks.png";
+export { default as IconLaptopRead } from "./icon-laptop-read.png";

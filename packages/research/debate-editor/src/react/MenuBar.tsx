@@ -104,7 +104,7 @@ export function MenuBar({ className }: MenuBarProps): React.JSX.Element {
   return (
     <div
       className={
-        "dec-menubar relative z-[225] flex items-center gap-0.5 border-b border-border px-1.5 h-8 shrink-0" +
+        "dec-menubar relative z-[225] flex items-center gap-0.5 border-b border-border px-1.5 h-7 shrink-0" +
         (className ? ` ${className}` : "")
       }
     >
@@ -144,7 +144,14 @@ function MenuBarCategoryMenu({
 }): React.JSX.Element {
   return (
     <MenubarMenu>
-      <MenubarTrigger className="shrink-0 px-1.5 py-0.5 text-xs" data-editor-menu={title}>
+      <MenubarTrigger
+        className={
+          title === "File"
+            ? "dec-menubar-file shrink-0 rounded-sm bg-[#2b579a] px-2 py-0.5 text-xs font-semibold text-white"
+            : "shrink-0 px-1.5 py-0.5 text-xs"
+        }
+        data-editor-menu={title}
+      >
         {title}
       </MenubarTrigger>
       <MenubarContent className="min-w-[10rem] max-h-[70vh] overflow-y-auto p-0.5">

@@ -1,6 +1,8 @@
 import { buttonVariants } from "../ui/primitives/button";
 import { cn } from "../ui/lib/utils";
 import { RIBBON_TAB_IDS, RIBBON_TAB_LABELS, type RibbonTabId } from "../editor/ribbon-tabs.js";
+import { RIBBON_FLYOUTS } from "../editor/ribbon-menus.js";
+import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbatim-icons.js";
 
 /**
  * The DOM markup `src/editor/index.ts` expects to already exist when it's
@@ -24,11 +26,13 @@ import { RIBBON_TAB_IDS, RIBBON_TAB_LABELS, type RibbonTabId } from "../editor/r
  * an embedded product surface.
  *
  * The product toolbar is a Microsoft Word-style ribbon: a tablist
- * (`#ribbon-tabs`: Home / Insert / Format / Speech / View / Tools) above a
- * strip of labeled Lucide icon groups. Send / Receive sit on that tab bar
- * (`#ribbon-pairing-dock`), just under the Tools menu. Every control keeps
- * its stable DOM id so the engine's wiring is unchanged; inactive tabpanels
- * stay in the document and are only `hidden`. The React shell
+ * (`#ribbon-tabs`: Home / Insert / Format / Debate / View / Tools) above a
+ * strip of labeled icon groups. Home follows the classic debate ribbon
+ * (Paperless / Font / Standard / Formatting / Advanced) and reuses the
+ * Verbatim glyphs in `@debate-ai/icons/editor`. Send / Receive sit on that
+ * tab bar (`#ribbon-pairing-dock`), just under the Tools menu. Every control
+ * keeps its stable DOM id so the engine's wiring is unchanged; inactive
+ * tabpanels stay in the document and are only `hidden`. The React shell
  * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
  * `showToolbar` is set — the browseable command index over every ribbon
  * group (including commands with no strip button), while this ribbon is
@@ -59,6 +63,32 @@ function group(label: string, controls: string, extraClass = ""): string {
   return `<div class="ribbon-group${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}"><div class="ribbon-group-controls">${controls}</div><div class="ribbon-group-label">${label}</div></div>`;
 }
 
+function vcmd(
+  id: string,
+  icon: VerbatimIconName,
+  label: string,
+  attrs = "",
+  extraClass = "ribbon-cmd-btn",
+): string {
+  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}>${verbatimIconImg(icon)}<span class="ribbon-btn-label">${label}</span></button>`;
+}
+
+function flyout(menuId: string, triggerId: string): string {
+  const spec = RIBBON_FLYOUTS.find((f) => f.menuId === menuId);
+  if (!spec) return "";
+  const rows = spec.items
+    .map((item) => {
+      const icon = item.icon ? verbatimIconImg(item.icon, "ribbon-flyout-icon") : `<span class="ribbon-flyout-icon ribbon-flyout-icon-empty" aria-hidden="true"></span>`;
+      return `<button id="${item.id}" type="button" class="ribbon-flyout-item" data-ribbon-command="${item.command}" role="menuitem">${icon}<span class="ribbon-flyout-copy"><span class="ribbon-flyout-title">${item.title}</span><span class="ribbon-flyout-desc">${item.description}</span></span><span class="ribbon-flyout-shortcut"></span></button>`;
+    })
+    .join("");
+  return `<div class="ribbon-split"><button id="${triggerId}" type="button" class="ribbon-flyout-trigger" data-ribbon-flyout="${menuId}" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}" title="More"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button><div id="${menuId}" class="ribbon-flyout" role="menu" hidden>${rows}</div></div>`;
+}
+
+function splitCmd(main: string, menuId: string, triggerId: string): string {
+  return `<div class="ribbon-split-stack">${main}${flyout(menuId, triggerId)}</div>`;
+}
+
 function tabPanel(id: RibbonTabId, groups: string, hidden: boolean): string {
   return `<div role="tabpanel" id="ribbon-panel-${id}" data-ribbon-panel="${id}" class="ribbon-tab-panel" aria-labelledby="ribbon-tab-${id}"${hidden ? " hidden" : ""}>${groups}</div>`;
 }
@@ -80,13 +110,6 @@ const HOME_PANEL = tabPanel(
         cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
         cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
         `</div>`,
-        cmd(
-          "plain-paste-toggle-btn",
-          "paste-text",
-          "Paste text",
-          'aria-pressed="false" title="Paste Text (F2) — paste the clipboard as unformatted text"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
       ].join(""),
     ),
     group(
@@ -107,27 +130,26 @@ const HOME_PANEL = tabPanel(
       ].join(""),
     ),
     group(
-      "Edit",
+      "Paperless",
       [
-        `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("find-btn", "find", "Find", 'title="Find" aria-label="Find"'),
-        cmd(
-          "condense-btn",
-          "condense",
-          "Condense",
-          'title="Condense selection (F3)" aria-label="Condense"',
+        splitCmd(
+          vcmd("windows-btn", "sideBySide", "Windows", 'title="Windows" aria-label="Windows" data-ribbon-flyout="windows-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="windows-flyout"'),
+          "windows-flyout",
+          "windows-menu-btn",
         ),
-        `</div>`,
+        splitCmd(
+          vcmd("speech-home-btn", "send", "Speech", 'title="Speech" aria-label="Speech" data-ribbon-flyout="speech-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="speech-flyout"'),
+          "speech-flyout",
+          "speech-menu-btn",
+        ),
       ].join(""),
     ),
     group(
       "Font",
       [
+        cmd("bold-btn", "bold", "Bold", 'title="Bold" aria-label="Bold"'),
+        cmd("italic-btn", "italic", "Italic", 'title="Italic" aria-label="Italic"'),
         `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
-        `<div class="ribbon-color-control" data-control="highlight">`,
-        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)"><span class="ribbon-color-glyph pmd-icon pmd-icon-highlight" aria-hidden="true"></span><span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
-        `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
         `<div class="ribbon-color-control" data-control="shading">`,
         `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
         `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
@@ -145,6 +167,83 @@ const HOME_PANEL = tabPanel(
         `</div>`,
       ].join(""),
       "ribbon-group-font",
+    ),
+    group(
+      "Standard",
+      [
+        splitCmd(
+          cmd(
+            "plain-paste-toggle-btn",
+            "paste-text",
+            "Paste Text",
+            'aria-pressed="false" title="Paste Text (F2) — paste the clipboard as unformatted text"',
+            "ribbon-doc-ops-btn ribbon-cmd-btn",
+          ),
+          "paste-flyout",
+          "paste-menu-btn",
+        ),
+        `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        vcmd(
+          "condense-btn",
+          "returns",
+          "Remove Returns",
+          'title="Condense selection (F3)" aria-label="Remove Returns"',
+        ),
+        `</div>`,
+      ].join(""),
+    ),
+    group(
+      "Formatting",
+      [
+        // Character styles stay in #cite-panel so the "Show character styles"
+        // setting still hides Underline / Cite / Emphasis / Clear together.
+        `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
+        splitCmd(
+          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}<span class="ribbon-btn-label">Underline</span></button>`,
+          "underline-flyout",
+          "underline-menu-btn",
+        ),
+        splitCmd(
+          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Clear">${verbatimIconImg("normal")}<span class="ribbon-btn-label">Clear</span></button>`,
+          "normal-flyout",
+          "normal-menu-btn",
+        ),
+        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Cite</span></button>`,
+        `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span><span class="ribbon-btn-label">Emphasis</span></button>`,
+        `</div>`,
+        splitCmd(
+          vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
+          "heading-flyout",
+          "heading-menu-btn",
+        ),
+        `<div class="ribbon-highlight-stack">`,
+        `<div class="ribbon-color-control" data-control="highlight">`,
+        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
+        `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `</div>`,
+        `<span class="ribbon-btn-label">Highlight</span>`,
+        `</div>`,
+      ].join(""),
+      "ribbon-group-marks",
+    ),
+    group(
+      "Advanced",
+      [
+        splitCmd(
+          cmd("format-fixes-btn", "settings", "Format Fixes", 'title="Format Fixes" aria-label="Format Fixes" data-ribbon-flyout="format-fixes-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="format-fixes-flyout"'),
+          "format-fixes-flyout",
+          "format-fixes-menu-btn",
+        ),
+        cmd(
+          "timer-toggle-btn",
+          "timer",
+          "Debate Timer",
+          'aria-pressed="false" title="Show / hide the timer panel" aria-label="Toggle timer panel"',
+        ),
+        `<div class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        cmd("find-btn", "find", "File Search", 'title="Find" aria-label="File Search"'),
+        `</div>`,
+      ].join(""),
     ),
   ].join(""),
   false,
@@ -268,17 +367,8 @@ const FORMAT_PANEL = tabPanel(
     ),
     group(
       "Marks",
-      [
-        `<div id="cite-panel" class="ribbon-cite-panel" role="group" aria-label="Inline marks">`,
-        cmd("bold-btn", "bold", "Bold", 'title="Bold" aria-label="Bold"'),
-        cmd("italic-btn", "italic", "Italic", 'title="Italic" aria-label="Italic"'),
-        styleCmd("cite-btn", "cite", "cite", "Cite"),
-        styleCmd("underline-btn", "underline", "underline", "Underline"),
-        styleCmd("emphasis-btn", "emphasis", "emphasis", "Emphasis"),
-        styleCmd("normal-btn", "normal", "clear", "Clear"),
-        `</div>`,
-      ].join(""),
-      "ribbon-group-marks",
+      `<p class="ribbon-tools-hint">Bold, Italic, Underline, Cite, Emphasis, and Clear live on the <strong>Home</strong> ribbon.</p>`,
+      "ribbon-group-hint",
     ),
     group(
       "Document",
@@ -376,12 +466,6 @@ const VIEW_PANEL = tabPanel(
         `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
         cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
         cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
-        cmd(
-          "timer-toggle-btn",
-          "timer",
-          "Timer",
-          'aria-pressed="false" title="Show / hide the timer panel" aria-label="Toggle timer panel"',
-        ),
         `</div></div>`,
       ].join(""),
     ),
@@ -511,6 +595,13 @@ function buttonClasses(classes: string): string {
       buttonVariants({ variant: "ghost", size: "sm" }),
       "h-6 rounded-none border-0 border-b-2 border-transparent px-2 text-xs font-medium shadow-none",
     );
+  if (has("ribbon-flyout-item"))
+    return cn(
+      buttonVariants({ variant: "ghost", size: "sm" }),
+      "h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left shadow-none",
+    );
+  if (has("ribbon-flyout-trigger"))
+    return cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-auto w-4 rounded-md px-0 text-xs shadow-none");
   return outline("icon-sm", "size-6 text-[0.95rem]");
 }
 

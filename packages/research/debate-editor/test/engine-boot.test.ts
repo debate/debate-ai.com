@@ -63,6 +63,8 @@ describe("engine boot inside the embed markup", () => {
     document.body.appendChild(root);
 
     const engine = await import("../src/editor/index");
+    const { installRibbonMenus } = await import("../src/editor/ribbon-menus");
+    installRibbonMenus(root);
     const start = Date.now();
     while (!engine.getActiveView() && Date.now() - start < 20_000) {
       await new Promise((resolve) => setTimeout(resolve, 30));

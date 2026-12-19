@@ -15,8 +15,11 @@
  */
 
 .dec-cardmirror-root {
-  /* Tab bar (~1.75rem) + labeled icon row (~3.5rem) + padding. */
-  --ribbon-height: 4.75rem;
+  /* Tab bar (~1.5rem) + labeled Verbatim icon row (~5.5rem) + padding.
+     #app / the nav pane offset themselves by this token, so it has to
+     match the painted ribbon or the first line of the document sits
+     under the strip. */
+  --ribbon-height: 8rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
   --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
@@ -35,6 +38,11 @@
 .dec-menubar [data-slot="menubar-trigger"] {
   font-weight: 500;
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
+}
+
+.dec-menubar .dec-menubar-file[data-slot="menubar-trigger"] {
+  background: #2b579a;
+  color: #fff;
 }
 
 #ribbon.dec-ribbon {
@@ -125,6 +133,7 @@
   padding-block: 0.2rem;
   padding-inline: 0.4rem;
   min-height: 3rem;
+  overflow-x: auto;
 }
 
 #ribbon.dec-ribbon .ribbon-tab-panels {
@@ -157,7 +166,10 @@
   gap: 0.125rem;
   padding-inline: 0.3rem;
   border-right: 1px solid var(--dec-chrome-border);
-  min-width: 0;
+  /* Keep each group's natural width. The strip already scrolls
+     horizontally; shrinking groups made neighboring labels collide. */
+  flex: 0 0 auto;
+  min-width: max-content;
 }
 
 #ribbon.dec-ribbon .ribbon-group:last-child {
@@ -184,6 +196,11 @@
 }
 
 #ribbon.dec-ribbon .ribbon-group-custom:has(#custom-ribbon-panel[hidden]) {
+  display: none;
+}
+
+/* Undo/redo stay off until the setting turns them on. */
+html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) {
   display: none;
 }
 
@@ -237,10 +254,158 @@
   letter-spacing: 0.01em;
   line-height: 1.15;
   white-space: nowrap;
-  max-width: 4.5rem;
+  max-width: 4.75rem;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
+}
+
+#ribbon.dec-ribbon .ribbon-verbatim-icon {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  image-rendering: auto;
+  flex-shrink: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  padding: 0.15rem 0.2rem 0;
+}
+
+#ribbon.dec-ribbon .ribbon-highlight-stack .ribbon-color-glyph {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-split-stack {
+  display: inline-flex;
+  align-items: stretch;
+  position: relative;
+}
+
+#ribbon.dec-ribbon .ribbon-split {
+  display: inline-flex;
+  align-items: stretch;
+  position: relative;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-trigger[data-slot="button"][data-slot="button"] {
+  min-width: 0.85rem;
+  padding: 0 0.1rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout {
+  /* Fixed so `.ribbon-strip { overflow-y: hidden }` cannot clip the menu.
+     installRibbonMenus writes top/left from the trigger's viewport box. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  min-width: 18rem;
+  max-width: 24rem;
+  padding: 0.25rem;
+  border: 1px solid var(--dec-chrome-border);
+  border-radius: 0.35rem;
+  background: var(--background, #fff);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+
+#ribbon.dec-ribbon .ribbon-flyout[hidden] {
+  display: none !important;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-item[data-slot="button"][data-slot="button"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.45rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-item[hidden] {
+  display: none !important;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-item:hover[data-slot="button"][data-slot="button"] {
+  background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-icon-empty {
+  display: inline-block;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-desc {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: color-mix(in oklab, var(--foreground) 62%, transparent);
+  white-space: normal;
+}
+
+#ribbon.dec-ribbon .ribbon-flyout-shortcut {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  padding-top: 0.1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-marks .ribbon-group-controls {
+  flex-wrap: nowrap;
+}
+
+#ribbon.dec-ribbon #file-stack .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  min-width: 3.15rem;
+}
+
+#ribbon.dec-ribbon #file-stack .ribbon-btn-label {
+  max-width: none;
+}
+
+/* Two rows so Home still fits File Search at a laptop width. */
+#ribbon.dec-ribbon #undo-redo-stack,
+#ribbon.dec-ribbon #file-stack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 0.1rem 0.15rem;
 }
 
 #ribbon.dec-ribbon .ribbon-button-stack-labeled,
@@ -387,10 +552,10 @@
 /* Marks stay a compact wrap of labeled icon buttons. */
 #ribbon.dec-ribbon .ribbon-cite-panel {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.15rem;
   align-content: flex-start;
-  max-width: 16rem;
+  max-width: none;
 }
 
 /* Styles: CardMirror 3×2 labeled grid. Column-major HTML order
@@ -424,11 +589,23 @@
   line-height: 1;
 }
 
-#ribbon.dec-ribbon .ribbon-group-marks .ribbon-cite-panel {
-  max-width: 14rem;
+#ribbon.dec-ribbon .ribbon-group-marks .ribbon-cite-panel,
+#ribbon.dec-ribbon .ribbon-cite-panel-home {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  max-width: none;
   padding-left: 0;
   margin-left: 0;
   border-left: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-font .ribbon-font-size-step.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  min-width: 2.75rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-font {
+  padding-inline-end: 0.45rem;
 }
 
 #ribbon.dec-ribbon .formatting-panel-btn.ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
