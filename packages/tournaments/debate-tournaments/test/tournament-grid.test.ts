@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  debateColumnOf,
   formatKindOf,
   formatsOffered,
   formatsOfferedLabel,
   teamsEnteredLabel,
+  tournamentFormatColumns,
   tournamentFormatsLabel,
   tournamentGridMode,
   tournamentLocation,
@@ -22,9 +24,9 @@ describe("tournamentLocation", () => {
 });
 
 describe("tournamentLocationLabel", () => {
-  it("lists Online or Hybrid instead of a city, and keeps city/state otherwise", () => {
+  it("lists Online instead of a city, and Hybrid with the city after it", () => {
     expect(tournamentLocationLabel({ location: "Austin", state: "TX", online: 62, hybrid: 0, inPerson: 0 })).toBe("Online");
-    expect(tournamentLocationLabel({ location: "Chicago", state: "IL", online: 0, hybrid: 2, inPerson: 17 })).toBe("Hybrid");
+    expect(tournamentLocationLabel({ location: "Chicago", state: "IL", online: 0, hybrid: 2, inPerson: 17 })).toBe("Hybrid, Chicago, IL");
     expect(tournamentLocationLabel({ location: "Austin", state: "TX", online: 0, hybrid: 0, inPerson: 18 })).toBe("Austin, TX");
     expect(tournamentLocationLabel({ location: "Austin", state: "TX" })).toBe("Austin, TX");
     expect(tournamentLocationLabel({ location: null, state: null })).toBe("");
@@ -34,7 +36,7 @@ describe("tournamentLocationLabel", () => {
     expect(tournamentGridMode({ location: "Online", online: 0, hybrid: 0, inPerson: 1 })).toBe("online");
     expect(tournamentGridMode({ location: "Hybrid" })).toBe("hybrid");
     expect(tournamentLocationLabel({ location: "Online", state: "NY" })).toBe("Online");
-    expect(tournamentLocationLabel({ location: "Hybrid", state: "CA" })).toBe("Hybrid");
+    expect(tournamentLocationLabel({ location: "Hybrid", state: "CA" })).toBe("Hybrid, CA");
     expect(tournamentLocationLabel({ location: "Online Campus", state: "NY" })).toBe("Online Campus, NY");
   });
 });
@@ -52,28 +54,73 @@ describe("teamsEnteredLabel", () => {
   });
 });
 
-describe("formatKindOf / formatsOffered", () => {
+describe("formatKindOf / tournamentFormatColumns", () => {
   it("classifies debate and speech abbreviations, including division suffixes", () => {
     expect(formatKindOf("LD")).toBe("debate");
     expect(formatKindOf("LD-N")).toBe("debate");
     expect(formatKindOf("VPF")).toBe("debate");
+    expect(formatKindOf("BPF")).toBe("debate");
     expect(formatKindOf("OPLD")).toBe("debate");
     expect(formatKindOf("CX-V")).toBe("debate");
     expect(formatKindOf("Cong")).toBe("debate");
+    expect(formatKindOf("CON")).toBe("debate");
     expect(formatKindOf("WSD")).toBe("debate");
+    expect(formatKindOf("3LD")).toBe("debate");
+    expect(formatKindOf("C-LD")).toBe("debate");
     expect(formatKindOf("OO")).toBe("speech");
     expect(formatKindOf("DIB")).toBe("speech");
     expect(formatKindOf("DuoB")).toBe("speech");
     expect(formatKindOf("ExtB")).toBe("speech");
     expect(formatKindOf("POIA")).toBe("speech");
+    expect(formatKindOf("A.DI")).toBe("speech");
+    expect(formatKindOf("A.DA")).toBe("speech");
+    expect(formatKindOf("B.POE")).toBe("speech");
+    expect(formatKindOf("B.POI")).toBe("speech");
+    expect(formatKindOf("BPOI")).toBe("speech");
+    expect(formatKindOf("ADI")).toBe("speech");
+    expect(formatKindOf("USX")).toBe("speech");
+    expect(formatKindOf("INFO")).toBe("speech");
+  });
+
+  it("prefers Tabroom event.type when the invite supplies it", () => {
+    expect(formatKindOf("Weird", "speech")).toBe("speech");
+    expect(formatKindOf("Weird", "debate")).toBe("debate");
+    expect(formatKindOf("Weird", "congress")).toBe("debate");
+  });
+
+  it("puts LD and PF in the first debate column and other debate codes in the second", () => {
+    expect(debateColumnOf("LD")).toBe("ldpf");
+    expect(debateColumnOf("NPF")).toBe("ldpf");
+    expect(debateColumnOf("BPF")).toBe("ldpf");
+    expect(debateColumnOf("CX")).toBe("other");
+    expect(debateColumnOf("WSD")).toBe("other");
+    expect(tournamentFormatColumns({ events: ["OO", "LD", "DI", "PF", "CX", "CON"] })).toEqual({
+      ldpf: ["LD", "PF"],
+      debate: ["CX", "CON"],
+      speech: ["OO", "DI"],
+    });
+    expect(tournamentFormatColumns({ events: ["Cong", "DecB", "LD-N", "DIB", "PF-V", "WSD"] })).toEqual({
+      ldpf: ["LD-N", "PF-V"],
+      debate: ["Cong", "WSD"],
+      speech: ["DecB", "DIB"],
+    });
+    expect(
+      tournamentFormatColumns({
+        events: ["A.DX", "A.DI", "A.DA", "A.OO", "B.POE", "B.POI", "CONG", "LD", "PF", "CX", "WSD"],
+      }),
+    ).toEqual({
+      ldpf: ["LD", "PF"],
+      debate: ["CONG", "CX", "WSD"],
+      speech: ["A.DX", "A.DI", "A.DA", "A.OO", "B.POE", "B.POI"],
+    });
   });
 
   it("lists debate formats before speech, preserving order inside each bucket", () => {
     expect(formatsOffered(["OO", "LD", "DI", "PF", "CX"])).toEqual(["LD", "PF", "CX", "OO", "DI"]);
     expect(formatsOffered(["Cong", "DecB", "LD-N", "DIB", "PF-V", "WSD"])).toEqual([
-      "Cong",
       "LD-N",
       "PF-V",
+      "Cong",
       "WSD",
       "DecB",
       "DIB",
@@ -86,6 +133,11 @@ describe("formatKindOf / formatsOffered", () => {
       "debate, congress, speech",
     );
     expect(tournamentFormatsLabel({ events: ["PF", "OO"], eventTypes: ["speech", "debate"] })).toBe("PF, OO");
+    expect(tournamentFormatColumns({ events: null, eventTypes: ["speech", "debate", "congress"] })).toEqual({
+      ldpf: ["debate"],
+      debate: ["congress"],
+      speech: ["speech"],
+    });
   });
 });
 

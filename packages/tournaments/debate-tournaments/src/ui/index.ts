@@ -11,16 +11,21 @@ export {
 export { RecentResultsSection } from "./pages/RecentResults";
 export {
   TOURNAMENT_GRID_COLUMNS,
+  debateColumnOf,
   formatsOffered,
   formatsOfferedLabel,
+  formatColumnLabel,
   formatKindOf,
   teamsEnteredLabel,
+  tournamentFormatColumns,
   tournamentFormatsLabel,
   tournamentGridMode,
   tournamentLocation,
   tournamentLocationLabel,
   tournamentModeLabel,
   tournamentModeOf,
+  type DebateColumn,
+  type FormatColumns,
   type FormatKind,
   type TournamentMode,
 } from "./tournament-grid";

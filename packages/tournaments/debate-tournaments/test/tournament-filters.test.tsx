@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import { TournamentsApp } from "../src/ui";
 import { createTournamentsClient, csvParts, csvText, pastDates, shortRangeDates, type UpcomingCsvField } from "../src/ui/client";
-import { circuitChoices, circuitsOf, filterTournaments } from "../src/ui/pages/UpcomingTournamentsPage";
+import { circuitChoiceLabel, circuitChoices, circuitsOf, filterTournaments } from "../src/ui/pages/UpcomingTournamentsPage";
 
 const row = (name: string, state: string | null, circuits: UpcomingCsvField, events: UpcomingCsvField = null) => ({
   name,
@@ -40,6 +40,7 @@ describe("tournament list filters", () => {
     );
     expect(choices.map((c) => c.abbr)).toEqual(["TOC", "NDCA", "WSDC"]);
     expect(choices.find((c) => c.abbr === "NDCA")?.name).toBe("National Debate Coaches Association");
+    expect(choices.map((c) => circuitChoiceLabel(c))).toEqual(["TOC (2)", "National Debate Coaches Association (1)", "WSDC (1)"]);
   });
 
   it("hides circuits with no tournaments and sorts the rest by tournament count", () => {
@@ -49,8 +50,17 @@ describe("tournament list filters", () => {
       { abbr: "NSDA", name: "National Speech & Debate Association", state: null, country: "US", tournCount: 80, ids: { tabroom: 9 } },
     ];
     expect(circuitChoices(active, rows).map((c) => c.abbr)).toEqual(["TOC", "NDCA", "WSDC"]);
-    expect(circuitChoices(active, null).map((c) => c.abbr)).toEqual(["NSDA", "NDCA"]);
+    expect(circuitChoices(active, null).map((c) => [c.abbr, c.count])).toEqual([
+      ["NSDA", 80],
+      ["NDCA", 1],
+    ]);
+    expect(circuitChoices(active, null).map((c) => circuitChoiceLabel(c))).toEqual([
+      "National Speech & Debate Association (80)",
+      "National Debate Coaches Association (1)",
+    ]);
     expect(circuitChoices(active, []).map((c) => c.abbr)).toEqual([]);
+    expect(circuitChoices(active, rows).every((c) => c.count > 0)).toBe(true);
+    expect(circuitChoices(active, null).map((c) => circuitChoiceLabel(c)).join(" ")).not.toContain("(0)");
   });
 
   it("accepts live Tabroom circuit arrays and odd values without throwing", () => {

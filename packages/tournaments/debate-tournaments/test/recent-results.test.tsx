@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { createTournamentsClient, RECENT_RESULTS_DAYS, resultsCompletedAt, type PublishedRound, type ResultsIndexEvent, type RoundSchematic, type UpcomingTournament } from "../src/ui/client";
+import { createTournamentsClient, recentRowFromInvite, RECENT_RESULTS_DAYS, resultsCompletedAt, type PublishedRound, type ResultsIndexEvent, type RoundSchematic, type UpcomingTournament } from "../src/ui/client";
 import { RecentResultsSection } from "../src/ui/pages/RecentResults";
 import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
 import { pickResultSets, topFormatEvents, topFormatOf } from "../src/ui/top-formats";
@@ -128,6 +128,42 @@ describe("recentResults client", () => {
     expect(resultsCompletedAt({ start: "2026-11-25 14:00:00", end: "" })).toBe(Date.parse("2026-11-25T14:00:00Z"));
     expect(resultsCompletedAt({ start: "", end: "" })).toBeNaN();
   });
+
+  it("fills teams, events and site modes from the invite", async () => {
+    const client = createTournamentsClient("/api/tabroom", async (url) => {
+      const path = String(url);
+      if (path.includes("/rest/tourns?")) {
+        return new Response(JSON.stringify([row(9, "2026-11-20 14:00:00", "2026-11-22 23:00:00")]), { status: 200 });
+      }
+      if (path.includes("/rest/tourns/9/invite")) {
+        return new Response(
+          JSON.stringify({
+            id: 9,
+            name: "T9",
+            city: "Chicago",
+            state: "IL",
+            hybrid: 2,
+            inPerson: 8,
+            Events: [
+              { id: 1, abbr: "LD", name: "LD", type: "debate", metadata: { entryCount: 20 } },
+              { id: 2, abbr: "OO", name: "OO", type: "speech", metadata: { entryCount: 12 } },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("[]", { status: 200 });
+    });
+    const [filled] = await client.recentResults({ now: NOW });
+    expect(filled.schoolCount).toBe(32);
+    expect(filled.events).toBe("LD, OO");
+    expect(filled.listedEvents).toEqual([
+      { abbr: "LD", type: "debate" },
+      { abbr: "OO", type: "speech" },
+    ]);
+    expect(filled.hybrid).toBe(2);
+    expect(recentRowFromInvite(filled, { Events: [] } as never)).toEqual(filled);
+  });
 });
 
 const schematics = elims as unknown as RoundSchematic[];
@@ -145,6 +181,14 @@ const tourn = (over: Partial<UpcomingTournament> = {}): UpcomingTournament => ({
   end: "2026-11-22 23:00:00",
   fullDates: "Nov 20, 2026 – Nov 22, 2026",
   source: "hosted",
+  schoolCount: 48,
+  events: "OPLD, PF, NDT, CONG",
+  listedEvents: [
+    { abbr: "OPLD", type: "debate" },
+    { abbr: "PF", type: "debate" },
+    { abbr: "NDT", type: "debate" },
+    { abbr: "CONG", type: "congress" },
+  ],
   ...over,
 });
 
@@ -206,6 +250,9 @@ describe("RecentResultsSection", () => {
     expect(text(el)).toContain("Recent results");
     expect(text(el)).toContain("UCLA Invitational");
     expect(text(el)).toContain("Los Angeles, CA");
+    expect(text(el)).toContain("48");
+    expect(text(el)).toContain("OPLD, PF");
+    expect(text(el)).toContain("NDT, CONG");
     expect(text(el)).toContain("Nov 20-22");
     expect(text(el)).not.toContain("All results");
     expect(el.querySelector("a[aria-label='All results for UCLA Invitational']")).toBeNull();
@@ -215,14 +262,16 @@ describe("RecentResultsSection", () => {
       "Name",
       "Location",
       "Teams entered",
-      "Formats",
+      "LD / PF",
+      "Debate",
+      "Speech",
       "Date",
     ]);
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
     expect(requested).toEqual([]);
   });
 
-  it("lists Online or Hybrid in Location instead of a city", async () => {
+  it("lists Online instead of a city, and Hybrid with the city after it", async () => {
     const el = await render(
       <RecentResultsSection
         tourns={[
@@ -236,10 +285,12 @@ describe("RecentResultsSection", () => {
     );
     const rows = [...el.querySelectorAll("tr[data-depth='0']")];
     expect(rows).toHaveLength(3);
-    expect(rows[0].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    const online = rows[0].querySelector("[data-tournament-mode='online']");
+    expect(online?.textContent).toContain("Online");
+    expect(online?.querySelector("svg")).toBeTruthy();
     expect(rows[0].textContent).not.toContain("Austin");
-    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.textContent).toContain("Hybrid");
-    expect(rows[1].textContent).not.toContain("Chicago");
+    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.textContent).toContain("Hybrid, Chicago, IL");
     expect(rows[2].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
     expect(rows[2].textContent).not.toContain("Online, NY");
   });

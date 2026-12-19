@@ -41,6 +41,12 @@ export interface UpcomingTournament {
   events?: UpcomingCsvField;
   eventTypes?: UpcomingCsvField;
   /**
+   * Per-event abbreviations and Tabroom types, when a row was filled from an
+   * invite. Recent-results rows use this so LD/PF, debate and speech columns
+   * can follow `event.type` instead of guessing from the abbreviation alone.
+   */
+  listedEvents?: Array<{ abbr: string; type?: string | null }>;
+  /**
    * Legacy free-text mode string some hosted rows still send. Live Tabroom
    * uses the site counts below instead.
    */
@@ -101,6 +107,9 @@ export interface TournamentInvite {
   end: string | null;
   reg_start: string | null;
   reg_end: string | null;
+  online?: number | boolean | null;
+  hybrid?: number | boolean | null;
+  inPerson?: number | boolean | null;
   Files: Array<{ id: number; label: string | null; filename: string | null; tag: string | null }>;
   /** `special: "main"` marks the invitation's front page, the rest are its sidebar pages. */
   Webpages: Array<{ id: number; title: string | null; content: string | null; slug?: string | null; special?: string | null }>;
@@ -465,6 +474,37 @@ export interface PastTournamentsOptions {
   signal?: AbortSignal;
 }
 
+/** How many invite reads recent results runs at once while filling grid columns. */
+const RECENT_INVITE_CONCURRENCY = 6;
+
+/**
+ * Copy invite events, entry counts and site modes onto a past-results row.
+ * `schoolCount` is the sum of event entry counts: the invite has no school
+ * total, and that sum is the public size the invite does expose.
+ */
+export function recentRowFromInvite(row: UpcomingTournament, invite: TournamentInvite | null | undefined): UpcomingTournament {
+  const events = Array.isArray(invite?.Events) ? invite.Events.filter((event) => event?.abbr?.trim()) : [];
+  if (events.length === 0) return row;
+  const listedEvents = events.map((event) => ({ abbr: event.abbr.trim(), type: event.type ?? null }));
+  const types = [...new Set(listedEvents.map((event) => event.type).filter((type): type is string => Boolean(type)))];
+  const entries = events.reduce((sum, event) => {
+    const n = Number(event.metadata?.entryCount);
+    return sum + (Number.isFinite(n) && n > 0 ? n : 0);
+  }, 0);
+  return {
+    ...row,
+    events: listedEvents.map((event) => event.abbr).join(", "),
+    eventTypes: types.join(", ") || row.eventTypes,
+    listedEvents,
+    schoolCount: entries > 0 ? entries : row.schoolCount,
+    online: invite?.online ?? row.online,
+    hybrid: invite?.hybrid ?? row.hybrid,
+    inPerson: invite?.inPerson ?? row.inPerson,
+    location: row.location || invite?.city || row.location,
+    state: row.state || invite?.state || row.state,
+  };
+}
+
 /** Rows per page when listing past tournaments (upstream's maximum). */
 const PAST_PAGE_SIZE = 500;
 /** Pages read per source for the Results list. */
@@ -654,12 +694,41 @@ export function createTournamentsClient(
   async function recentResults({ days = RECENT_RESULTS_DAYS, now = new Date(), ...rest }: PastTournamentsOptions = {}): Promise<UpcomingTournament[]> {
     const rows = await pastTournaments({ ...rest, now, days: days + RECENT_RESULTS_START_PAD_DAYS });
     const cutoff = now.getTime() - days * 86_400_000;
-    return rows
+    const recent = rows
       .filter((t) => {
         const done = resultsCompletedAt(t);
         return !Number.isNaN(done) && done >= cutoff && done <= now.getTime();
       })
       .sort((a, b) => resultsCompletedAt(b) - resultsCompletedAt(a));
+    return fillRecentResultRows(recent, rest.signal);
+  }
+
+  /**
+   * Past `/rest/tourns` rows omit events, school counts and site modes. Recent
+   * results fills those from each tournament's invite so the grid can show
+   * teams entered and the LD/PF, debate and speech columns.
+   */
+  async function fillRecentResultRows(rows: UpcomingTournament[], signal?: AbortSignal): Promise<UpcomingTournament[]> {
+    const filled = rows.slice();
+    let next = 0;
+    const workers = Array.from({ length: Math.min(RECENT_INVITE_CONCURRENCY, filled.length) }, async () => {
+      while (next < filled.length) {
+        const index = next++;
+        filled[index] = await fillRecentResultRow(filled[index], signal);
+      }
+    });
+    await Promise.all(workers);
+    return filled;
+  }
+
+  async function fillRecentResultRow(row: UpcomingTournament, signal?: AbortSignal): Promise<UpcomingTournament> {
+    try {
+      const found = await invite(row.tournId, signal);
+      return recentRowFromInvite(row, found);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return row;
+    }
   }
 
   /** This school year's active circuits from every source, merged by abbreviation, busiest first. */
