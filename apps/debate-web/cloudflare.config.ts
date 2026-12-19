@@ -72,6 +72,10 @@ export default defineConfig((ctx) => {
 							id: "f38559f6-f76d-42bd-8db0-910e39e75267",
 						}),
 						DB_BACKUPS_KV: bindings.kv({}),
+						// vinext ISR / data cache (`kvDataAdapter()` in vite.config.ts).
+						// No id: cf provisions the namespace on first deploy, same as
+						// DB_BACKUPS_KV. Both Vite modes must declare it.
+						VINEXT_KV_CACHE: bindings.kv({}),
 						DB_BACKUPS: bindings.r2({ name: "debate-ai-db-backups" }),
 						ROUND_RECORDINGS: bindings.r2({ name: "debate-ai-round-recordings" }),
 						SPEECH_AUDIO: bindings.r2({ name: "debate-ai-com-speech-audio" }),
@@ -134,6 +138,10 @@ export default defineConfig((ctx) => {
 							id: "f38559f6-f76d-42bd-8db0-910e39e75267",
 						}),
 						DB_BACKUPS_KV: bindings.kv({}),
+						// vinext ISR / data cache (`kvDataAdapter()` in vite.config.ts).
+						// No id: cf provisions the namespace on first deploy, same as
+						// DB_BACKUPS_KV. Both Vite modes must declare it.
+						VINEXT_KV_CACHE: bindings.kv({}),
 						DB_BACKUPS: bindings.r2({ name: "debate-ai-db-backups" }),
 						ROUND_RECORDINGS: bindings.r2({ name: "debate-ai-round-recordings" }),
 						SPEECH_AUDIO: bindings.r2({ name: "debate-ai-com-speech-audio" }),
