@@ -229,6 +229,50 @@ export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
       },
     ],
   },
+  {
+    triggerId: "style-menu-btn",
+    menuId: "style-flyout",
+    items: [
+      {
+        id: "style-cmd-pocket-btn",
+        command: "setPocket",
+        title: "Pocket",
+        description: "Make this line a Pocket, the top-level heading.",
+      },
+      {
+        id: "style-cmd-hat-btn",
+        command: "setHat",
+        title: "Hat",
+        description: "Make this line a Hat, the heading under a Pocket.",
+        icon: "hat",
+      },
+      {
+        id: "style-cmd-block-btn",
+        command: "setBlock",
+        title: "Block",
+        description: "Make this line a Block, a group of cards on one argument.",
+        icon: "heading",
+      },
+      {
+        id: "style-cmd-tag-btn",
+        command: "setTag",
+        title: "Tag",
+        description: "Make this line a Tag, the claim a card is read for.",
+      },
+      {
+        id: "style-cmd-analytic-btn",
+        command: "setAnalytic",
+        title: "Analytic",
+        description: "Style this paragraph as an analytic, an argument you wrote yourself.",
+      },
+      {
+        id: "style-cmd-undertag-btn",
+        command: "setUndertag",
+        title: "Undertag",
+        description: "Add a note line directly under a tag.",
+      },
+    ],
+  },
 ];
 
 let uninstall: (() => void) | null = null;

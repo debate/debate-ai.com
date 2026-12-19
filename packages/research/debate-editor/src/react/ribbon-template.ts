@@ -25,18 +25,22 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * "Debate Editor on GitHub") are dropped: they're optional and don't belong in
  * an embedded product surface.
  *
- * The product toolbar is a Microsoft Word-style ribbon: a tablist
- * (`#ribbon-tabs`: Home / Insert / Format / Debate / View / Tools) above a
- * strip of labeled icon groups. Home follows the classic debate ribbon
- * (Paperless / Font / Standard / Formatting / Advanced) and reuses the
- * Verbatim glyphs in `@debate-ai/icons/editor`. Send / Receive sit on that
- * tab bar (`#ribbon-pairing-dock`), just under the Tools menu. Every control
- * keeps its stable DOM id so the engine's wiring is unchanged; inactive
- * tabpanels stay in the document and are only `hidden`. The React shell
- * (`DebateEditor.tsx`) stacks `MenuBar.tsx` above this markup when
- * `showToolbar` is set — the browseable command index over every ribbon
- * group (including commands with no strip button), while this ribbon is
- * the always-visible, icon-driven surface.
+ * The product toolbar is one Microsoft Word-style ribbon: command menus on
+ * the first row, a tablist (`#ribbon-tabs`: Home / Insert / Format / Debate /
+ * View / Tools) on the next, and labeled icon groups that may use two or
+ * three button rows. Menus and tabs share this header so they stay readable.
+ * Home follows the classic debate ribbon (Paperless / Standard / Paste /
+ * Formatting / Advanced) and reuses the Verbatim glyphs in
+ * `@debate-ai/icons/editor`. The Standard group is the Font row and
+ * Font / Style dialogs from the classic menu, wired only to commands
+ * the engine already has.
+ * Send / Receive sit on that tab bar (`#ribbon-pairing-dock`), just under
+ * the Tools menu. Every control keeps its stable DOM id so the engine's
+ * wiring is unchanged; inactive tabpanels stay in the document and are only
+ * `hidden`. The React shell (`DebateEditor.tsx`) portals `MenuBar.tsx` into
+ * `#ribbon-command-menus` on the same tab bar when `showToolbar` is set —
+ * the browseable command index over every ribbon group (including commands
+ * with no strip button) lives inside this one toolbar.
  */
 
 /** Icon-above-label command button used across ribbon groups. */
@@ -119,31 +123,46 @@ const HOME_PANEL = tabPanel(
       ].join(""),
     ),
     group(
-      "Font",
+      "Standard",
       [
-        cmd("bold-btn", "bold", "Bold", 'title="Bold" aria-label="Bold"'),
-        cmd("italic-btn", "italic", "Italic", 'title="Italic" aria-label="Italic"'),
+        `<div class="ribbon-standard-menu" role="group" aria-label="Font and style">`,
+        `<div class="ribbon-standard-row" role="group" aria-label="Font">`,
         `<div id="color-panel" class="ribbon-color-panel" role="group" aria-label="Colors">`,
-        `<div class="ribbon-color-control" data-control="shading">`,
-        `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
-        `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
+        `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
+        `<button id="font-size-picker-btn" class="ribbon-color-arrow" type="button" title="Font size" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `</div>`,
+        `</div>`,
+        `<button id="bold-btn" class="ribbon-compact-btn" type="button" title="Bold" aria-label="Bold"><span class="pmd-icon pmd-icon-bold" aria-hidden="true"></span></button>`,
+        `<button id="italic-btn" class="ribbon-compact-btn" type="button" title="Italic" aria-label="Italic"><span class="pmd-icon pmd-icon-italic" aria-hidden="true"></span></button>`,
+        splitCmd(
+          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-compact-btn" type="button" aria-label="Underline"><span class="pmd-icon pmd-icon-underline" aria-hidden="true"></span><span class="ribbon-btn-label">Underline</span></button>`,
+          "underline-flyout",
+          "underline-menu-btn",
+        ),
+        `<div class="ribbon-color-control" data-control="highlight">`,
+        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
+        `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
         `<div class="ribbon-color-control" data-control="fontcolor">`,
         `<button id="fontcolor-btn" class="ribbon-color-main" type="button" title="Font color"><span class="ribbon-color-glyph" id="fontcolor-glyph">A</span><span class="ribbon-color-bar" id="fontcolor-bar"></span></button>`,
         `<button id="fontcolor-picker-btn" class="ribbon-color-arrow" type="button" title="Font color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
-        `<div class="ribbon-color-control ribbon-font-size-control" data-control="fontsize">`,
-        `<input id="font-size-input" class="ribbon-font-size-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="Font size at cursor" title="Font size — Enter to apply" />`,
-        `<button id="font-size-picker-btn" class="ribbon-color-arrow" type="button" title="Font size" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
         `</div>`,
-        `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
-        `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
+        `<div class="ribbon-standard-row ribbon-standard-dialogs" role="group" aria-label="Dialogs">`,
+        `<button id="font-dialog-btn" class="ribbon-standard-dialog" type="button" title="Font size" aria-label="Font" data-ribbon-command="openFontSizePicker"><span class="ribbon-standard-dialog-glyph ribbon-standard-dialog-font">A</span><span>Font</span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        splitCmd(
+          `<button id="style-dialog-btn" class="ribbon-standard-dialog" type="button" title="Style" aria-label="Style" data-ribbon-flyout="style-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="style-flyout"><span class="pmd-icon pmd-icon-list" aria-hidden="true"></span><span>Style</span></button>`,
+          "style-flyout",
+          "style-menu-btn",
+        ),
+        `</div>`,
         `</div>`,
       ].join(""),
-      "ribbon-group-font",
+      "ribbon-group-font ribbon-group-standard",
     ),
     group(
-      "Standard",
+      "Paste",
       [
         splitCmd(
           cmd(
@@ -170,13 +189,9 @@ const HOME_PANEL = tabPanel(
       "Formatting",
       [
         // Character styles stay in #cite-panel so the "Show character styles"
-        // setting still hides Underline / Cite / Emphasis / Clear together.
+        // setting still hides Cite / Emphasis / Clear together. Underline
+        // lives on the Standard group to match the classic Font row.
         `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
-        splitCmd(
-          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}<span class="ribbon-btn-label">Underline</span></button>`,
-          "underline-flyout",
-          "underline-menu-btn",
-        ),
         splitCmd(
           `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Clear">${verbatimIconImg("normal")}<span class="ribbon-btn-label">Clear</span></button>`,
           "normal-flyout",
@@ -190,13 +205,6 @@ const HOME_PANEL = tabPanel(
           "heading-flyout",
           "heading-menu-btn",
         ),
-        `<div class="ribbon-highlight-stack">`,
-        `<div class="ribbon-color-control" data-control="highlight">`,
-        `<button id="highlight-btn" class="ribbon-color-main" type="button" title="Highlight (F11)">${verbatimIconImg("highlight", "ribbon-color-glyph")}<span class="ribbon-color-bar" id="highlight-bar"></span></button>`,
-        `<button id="highlight-picker-btn" class="ribbon-color-arrow" type="button" title="Highlight color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
-        `<span class="ribbon-btn-label">Highlight</span>`,
-        `</div>`,
       ].join(""),
       "ribbon-group-marks",
     ),
@@ -207,12 +215,6 @@ const HOME_PANEL = tabPanel(
           cmd("format-fixes-btn", "settings", "Format Fixes", 'title="Format Fixes" aria-label="Format Fixes" data-ribbon-flyout="format-fixes-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="format-fixes-flyout"'),
           "format-fixes-flyout",
           "format-fixes-menu-btn",
-        ),
-        cmd(
-          "timer-toggle-btn",
-          "timer",
-          "Debate Timer",
-          'aria-pressed="false" title="Show / hide the timer panel" aria-label="Toggle timer panel"',
         ),
         `<div class="ribbon-button-stack ribbon-button-stack-labeled">`,
         cmd("find-btn", "find", "File Search", 'title="Find" aria-label="File Search"'),
@@ -289,20 +291,6 @@ const INSERT_PANEL = tabPanel(
           "ribbon-doc-ops-btn ribbon-cmd-btn",
         ),
         cmd(
-          "manage-flashcards-btn",
-          "manage",
-          "Flashcards",
-          'title="Manage flashcards" aria-label="Manage flashcards"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "create-flashcard-btn",
-          "flashcard",
-          "New card",
-          'title="Create flashcard from selection" aria-label="Create flashcard from selection"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
           "ask-ai-btn",
           "ai",
           "Ask AI",
@@ -369,6 +357,17 @@ const FORMAT_PANEL = tabPanel(
       "Marks",
       `<p class="ribbon-tools-hint">Bold, Italic, Underline, Cite, Emphasis, and Clear live on the <strong>Home</strong> ribbon.</p>`,
       "ribbon-group-hint",
+    ),
+    group(
+      "Size and shading",
+      [
+        `<div class="ribbon-color-control" data-control="shading">`,
+        `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
+        `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+        `</div>`,
+        `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
+        `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
+      ].join(""),
     ),
     group(
       "Document",
@@ -488,6 +487,7 @@ const TOOLS_PANEL = tabPanel(
 const RIBBON_MARKUP = `
 <header id="ribbon" class="dec-ribbon">
   <div id="ribbon-tabbar" class="ribbon-tabbar">
+    <div id="ribbon-command-menus" class="ribbon-command-menus"></div>
     <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon">${tabButtons()}</div>
     <div id="ribbon-pairing-dock" class="ribbon-pairing-dock" role="group" aria-label="Send and receive cards"></div>
   </div>
@@ -581,6 +581,8 @@ function buttonClasses(classes: string): string {
     return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
   if (has("ribbon-cmd-btn"))
     return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
+  if (has("ribbon-compact-btn") || has("ribbon-standard-dialog"))
+    return outline("sm", "h-6 w-auto min-w-6 px-1 text-xs");
   if (has("formatting-panel-btn")) return outline("sm", "h-full w-full min-w-[4.25rem] px-1.5 text-xs font-semibold");
   if (has("ribbon-numbering-btn")) return outline("sm", "w-auto min-w-6 px-1 text-xs tabular-nums");
   if (has("ribbon-doc-menu-btn")) return outline("sm", "gap-0.5 px-1 text-xs");

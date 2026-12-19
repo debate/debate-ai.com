@@ -8,6 +8,7 @@ import {
   RIBBON_TAB_IDS,
   initRibbonTabs,
   selectRibbonTab,
+  syncRibbonHeight,
 } from "../src/editor/ribbon-tabs.js";
 
 function mountRibbon(): HTMLElement {
@@ -70,5 +71,15 @@ describe("initRibbonTabs", () => {
     selectRibbonTab("view", host);
     expect(host.querySelector('[data-ribbon-panel="view"]')?.hasAttribute("hidden")).toBe(false);
     expect(host.querySelector('[data-ribbon-tab="view"]')?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("writes the painted ribbon height onto the editor root", () => {
+    const host = mountRibbon();
+    host.classList.add("dec-cardmirror-root");
+    const ribbon = host.querySelector<HTMLElement>("#ribbon")!;
+    ribbon.getBoundingClientRect = () =>
+      ({ height: 188, width: 800, top: 0, left: 0, bottom: 188, right: 800, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    syncRibbonHeight(host);
+    expect(host.style.getPropertyValue("--ribbon-height")).toBe("188px");
   });
 });
