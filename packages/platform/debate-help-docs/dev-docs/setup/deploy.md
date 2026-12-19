@@ -250,7 +250,11 @@ Follow [A fresh database](#a-fresh-database) with `--remote`.
 ### 4. Set secrets
 
 Secrets go in with `bunx wrangler secret put <NAME>` (add `--env production` if you deploy that
-environment). Non-secret settings can be plaintext variables in the dashboard. At minimum set
+environment), or in bulk from a local `.dev.vars` with `bun run secrets:upload` from the repo
+root. That script uploads to both Workers — staging `d-ebate-app` and production
+`debate-ai-com` — and never prints values; `bun run secrets:upload -- --dry-run` lists names
+only. Non-secret
+settings can be plaintext variables in the dashboard. At minimum set
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your origin), and `ADMIN_EMAILS` if you need admins
 beyond `vars.ADMIN_EMAIL`. See [Environment variables](./environment-variables.md) for the rest.
 
