@@ -14,6 +14,11 @@ import {
   type TeammateInviteEmailProps,
 } from "./templates/TeammateInviteEmail";
 import {
+  TopicAnnouncementEmail,
+  topicAnnouncementSubject,
+  type TopicAnnouncementEmailProps,
+} from "./templates/TopicAnnouncementEmail";
+import {
   WelcomeDigestEmail,
   welcomeDigestSubject,
   type WelcomeDigestEmailProps,
@@ -29,6 +34,7 @@ export interface EmailTemplateProps {
   "teammate-invite": TeammateInviteEmailProps;
   "coach-features": CoachFeaturesEmailProps;
   "school-setup-prep-drills": SchoolSetupPrepDrillsEmailProps;
+  "topic-announcement": TopicAnnouncementEmailProps;
   digest: DigestEmailProps;
 }
 
@@ -119,6 +125,16 @@ const schoolSetupPrepDrills: EmailTemplate<"school-setup-prep-drills"> = {
   sampleProps: SchoolSetupPrepDrillsEmail.PreviewProps,
 };
 
+const topicAnnouncement: EmailTemplate<"topic-announcement"> = {
+  id: "topic-announcement",
+  name: "Topic announcement",
+  description: "Announces a newly released debate topic and links back to the topic page.",
+  sentFrom: null,
+  subject: topicAnnouncementSubject,
+  element: (props) => <TopicAnnouncementEmail {...props} />,
+  sampleProps: TopicAnnouncementEmail.PreviewProps,
+};
+
 const digest: EmailTemplate<"digest"> = {
   id: "digest",
   name: "Monthly digest",
@@ -138,6 +154,7 @@ export const EMAIL_TEMPLATES = [
   teammateInvite,
   coachFeatures,
   schoolSetupPrepDrills,
+  topicAnnouncement,
   digest,
 ] as const;
 
@@ -149,6 +166,7 @@ export const EMAIL_TEMPLATES_BY_ID: { [Id in EmailTemplateId]: EmailTemplate<Id>
   "teammate-invite": teammateInvite,
   "coach-features": coachFeatures,
   "school-setup-prep-drills": schoolSetupPrepDrills,
+  "topic-announcement": topicAnnouncement,
   digest,
 };
 

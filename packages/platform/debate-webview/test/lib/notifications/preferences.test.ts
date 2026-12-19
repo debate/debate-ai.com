@@ -34,6 +34,7 @@ describe("notification categories", () => {
     expect(categoryForEmailKind("welcome-digest")).toBeNull();
     expect(categoryForEmailKind("coach-features")).toBeNull();
     expect(categoryForEmailKind("school-setup-prep-drills")).toBeNull();
+    expect(categoryForEmailKind("topic-announcement")).toBeNull();
     expect(categoryForEmailKind("campaign")).toBeNull();
     expect(categoryForNoticeType("announcement")).toBeNull();
     expect(categoryForEmailKind("digest")).toBe("digest");
