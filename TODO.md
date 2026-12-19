@@ -6,7 +6,7 @@ PRs #3034–#3146 merged. This run: open a logged judged round from Manage on it
 ## In Progress
 
 - [ ] **Open a logged judged round from Manage, outlined in the Judge Profiles "Logged rounds" list** —
-      branch `claude/gifted-babbage-uaot5a`, PR pending (started 2026-12-19). Manage's **Judge round records** rows
+      branch `claude/gifted-babbage-uaot5a`, PR #3154 (started 2026-12-19). Manage's **Judge round records** rows
       open the whole Judges tab, not the round.
   - Goal: a Manage row (and any shared link) lands on that round in "Logged rounds".
   - Scope: `JUDGE_ROUND_LINK_PARAM`, `buildJudgeRoundOpenHref`, `parseJudgeRoundLinkId` in
@@ -22,8 +22,9 @@ PRs #3034–#3146 merged. This run: open a logged judged round from Manage on it
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
         `dev-docs/packages/debate-speech-writer.mdx`
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
-  - [ ] Open PR; move to Completed once merged.
+  - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage` 33,255 passed, 2 failed —
+        both `help-docs` `history.mdx` tests, failing on master too (follow-up below)
+  - [x] PR #3154 opened; move to Completed once merged.
 
 ## Completed
 
@@ -95,6 +96,10 @@ PRs #3034–#3146 merged. This run: open a logged judged round from Manage on it
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: `history-december-changelog` / `history-wikipedia-summary` tests** — master's commits
+  `830039e1` / `ff8d1803` cut the `# Changelog` and `## History of U.S Competitive debate` headings from
+  `features/history.mdx`; restore them or update the tests to the new page (owner's call which).
 
 - **Open a scouted opponent round from Manage** — `opponentRoundRecords` rows still open the Opponent Team
   Profiles tab; outline the round in that panel's logged-rounds list (same pattern as `?judgeRound=`, in
