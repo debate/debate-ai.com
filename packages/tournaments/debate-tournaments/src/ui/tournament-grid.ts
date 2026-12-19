@@ -1,6 +1,7 @@
 /**
  * Shared column helpers for the upcoming and results tournament grids:
- * location, teams entered, debate-then-speech formats, dates, and online/hybrid.
+ * location (or Online / Hybrid), teams entered, debate-then-speech formats,
+ * and dates.
  *
  * Live Tabroom's `/pages/invite/upcoming` sends `schoolCount`, `events`,
  * `eventTypes`, and site counts (`online` / `hybrid` / `inPerson`). Past rows
@@ -10,8 +11,8 @@
 
 import { csvParts, type UpcomingCsvField, type UpcomingTournament } from "./client";
 
-/** Columns in the upcoming / results tables (name + five data cells). */
-export const TOURNAMENT_GRID_COLUMNS = 6;
+/** Columns in the upcoming / results tables (name + four data cells). */
+export const TOURNAMENT_GRID_COLUMNS = 5;
 
 /** A site-count field from Tabroom: number of sites of that kind, or a boolean-ish flag. */
 function siteCount(value: unknown): number {
@@ -25,6 +26,18 @@ function siteCount(value: unknown): number {
  */
 export function tournamentLocation(t: Pick<UpcomingTournament, "location" | "state">): string {
   return [t.location, t.state].filter(Boolean).join(", ");
+}
+
+/**
+ * Location column text: Online or Hybrid when the tournament is run that way,
+ * otherwise city/state. Online and hybrid replace the city even when a venue
+ * is also listed.
+ */
+export function tournamentLocationLabel(
+  t: Pick<UpcomingTournament, "location" | "state" | "online" | "hybrid" | "inPerson" | "modes">,
+): string {
+  const mode = tournamentGridMode(t);
+  return mode ? tournamentModeLabel(mode) : tournamentLocation(t);
 }
 
 /**
@@ -121,9 +134,9 @@ export function tournamentFormatsLabel(t: Pick<UpcomingTournament, "events" | "e
 export type TournamentMode = "online" | "hybrid";
 
 /**
- * Online / hybrid label for the grid. Uses Tabroom site counts when present
- * (`online` / `hybrid` / `inPerson`), then a legacy `modes` string. Pure
- * in-person tournaments return null so the cell stays blank.
+ * Online / hybrid mode for the location column. Uses Tabroom site counts when
+ * present (`online` / `hybrid` / `inPerson`), then a legacy `modes` string.
+ * Pure in-person tournaments return null so the cell keeps the city/state.
  */
 export function tournamentModeOf(
   t: Pick<UpcomingTournament, "online" | "hybrid" | "inPerson" | "modes">,
@@ -141,4 +154,20 @@ export function tournamentModeOf(
 
 export function tournamentModeLabel(mode: TournamentMode): string {
   return mode === "online" ? "Online" : "Hybrid";
+}
+
+/**
+ * Mode shown in the location column. Past `/rest/tourns` rows omit site
+ * counts, and some Tabroom rows put the city as "Online" or "Hybrid" even
+ * when the counts say in-person, so those location values count too.
+ */
+export function tournamentGridMode(
+  t: Pick<UpcomingTournament, "location" | "online" | "hybrid" | "inPerson" | "modes">,
+): TournamentMode | null {
+  const counted = tournamentModeOf(t);
+  if (counted) return counted;
+  const place = (t.location ?? "").trim().toLowerCase();
+  if (place === "hybrid") return "hybrid";
+  if (place === "online" || place === "virtual") return "online";
+  return null;
 }

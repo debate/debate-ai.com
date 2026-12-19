@@ -80,23 +80,12 @@ export function RecentResultsSection({
 }
 
 function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
-  const { hrefs, Link } = useTournaments();
   return (
     <ExpandableGroupRow
       depth={0}
       kind="tournament"
       label={tourn.name}
-      icon={Trophy}
-      heading={
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-semibold text-foreground">{tourn.name}</span>
-          <span onClick={(event) => event.stopPropagation()}>
-            <Link href={hrefs.results(tourn.tournId)} className="text-xs font-normal text-primary hover:underline" aria-label={`All results for ${tourn.name}`}>
-              All results
-            </Link>
-          </span>
-        </span>
-      }
+      heading={<span className="truncate text-sm font-semibold text-foreground">{tourn.name}</span>}
       cells={<TournamentGridDataCells tourn={tourn} dates={shortRangeDates(tourn.start, tourn.end) || tourn.dates || ""} />}
     >
       <TournamentFormatRows tournId={tourn.tournId} />

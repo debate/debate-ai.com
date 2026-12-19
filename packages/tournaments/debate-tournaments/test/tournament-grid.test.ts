@@ -5,7 +5,9 @@ import {
   formatsOfferedLabel,
   teamsEnteredLabel,
   tournamentFormatsLabel,
+  tournamentGridMode,
   tournamentLocation,
+  tournamentLocationLabel,
   tournamentModeLabel,
   tournamentModeOf,
 } from "../src/ui/tournament-grid";
@@ -16,6 +18,24 @@ describe("tournamentLocation", () => {
     expect(tournamentLocation({ location: "Austin", state: null })).toBe("Austin");
     expect(tournamentLocation({ location: null, state: "TX" })).toBe("TX");
     expect(tournamentLocation({ location: null, state: null })).toBe("");
+  });
+});
+
+describe("tournamentLocationLabel", () => {
+  it("lists Online or Hybrid instead of a city, and keeps city/state otherwise", () => {
+    expect(tournamentLocationLabel({ location: "Austin", state: "TX", online: 62, hybrid: 0, inPerson: 0 })).toBe("Online");
+    expect(tournamentLocationLabel({ location: "Chicago", state: "IL", online: 0, hybrid: 2, inPerson: 17 })).toBe("Hybrid");
+    expect(tournamentLocationLabel({ location: "Austin", state: "TX", online: 0, hybrid: 0, inPerson: 18 })).toBe("Austin, TX");
+    expect(tournamentLocationLabel({ location: "Austin", state: "TX" })).toBe("Austin, TX");
+    expect(tournamentLocationLabel({ location: null, state: null })).toBe("");
+  });
+
+  it("treats a city of Online or Hybrid as that mode when site counts are missing", () => {
+    expect(tournamentGridMode({ location: "Online", online: 0, hybrid: 0, inPerson: 1 })).toBe("online");
+    expect(tournamentGridMode({ location: "Hybrid" })).toBe("hybrid");
+    expect(tournamentLocationLabel({ location: "Online", state: "NY" })).toBe("Online");
+    expect(tournamentLocationLabel({ location: "Hybrid", state: "CA" })).toBe("Hybrid");
+    expect(tournamentLocationLabel({ location: "Online Campus", state: "NY" })).toBe("Online Campus, NY");
   });
 });
 
