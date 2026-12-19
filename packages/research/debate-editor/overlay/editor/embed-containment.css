@@ -94,9 +94,9 @@ html:not(:has(.dec-cardmirror-embed)) body > [class*=" pmd-"] {
   display: none !important;
 }
 
-/* Send / Receive pills docked in `#ribbon-pairing-dock` on the ribbon strip
- * (moved from the bottom-left `.pmd-pill-tray` by `installRibbonPairingDock`).
- * Sized to match the denser ribbon row; popups drop down from the pill. */
+/* Send / Receive pills docked in `#ribbon-pairing-dock` on the ribbon tab
+ * bar, just under the Tools menu (moved from the bottom-left `.pmd-pill-tray`
+ * by `installRibbonPairingDock`). Sized to the tab row; popups drop down. */
 #ribbon .ribbon-pairing-dock > .pmd-pill {
   position: relative;
 }
