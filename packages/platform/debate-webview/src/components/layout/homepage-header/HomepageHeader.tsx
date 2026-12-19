@@ -4,12 +4,13 @@
  * @fileoverview Spaceship lf-mega-menu–style marketing topbar for the Debate
  * homepage (`/`) only.
  *
- * Logo, desktop Research / Learn / Debate megas (title + description links +
- * optional Apps column), About, Log in (guests only), and a mobile drawer with
- * category → panel drill-in. Tokens follow the app theme (`background`,
- * `foreground`, `muted-foreground`, `border`, `primary`, `accent`) so light and
- * dark modes stay readable. Destinations come from {@link ./homepage-nav}
- * (Research / Learn / Debate + Apps).
+ * Logo, desktop Research / Learn / Debate megas (muted column label, two-column
+ * icon + title + description grid, workspace screenshots on the side), About,
+ * Log in (guests only), and a mobile drawer with category → panel drill-in.
+ * Tokens follow the app theme (`background`, `foreground`, `muted-foreground`,
+ * `border`, `primary`, `accent`) so light and dark modes stay readable.
+ * Destinations come from {@link ./homepage-nav} (Research / Learn / Debate +
+ * Apps). Open panels use a 200ms ease-out translate/scale.
  *
  * Mounted from the features page; returns null on every route except `/` so
  * `/practice/features` and the rest of the app keep their existing chrome.
@@ -37,13 +38,16 @@ import { cn } from "../../../ui/lib/utils"
 import { Button } from "../../../ui/primitives/button"
 import { LoginDialog } from "../auth/LoginDialog"
 import {
-  HOMEPAGE_APPS_LINKS,
   HOMEPAGE_BAR,
   HOMEPAGE_MEGA_CATEGORIES,
+  HOMEPAGE_MEGA_SIDE_IMAGES,
   type HomepageBarItem,
   type HomepageMegaCategory,
   type HomepageNavLink,
 } from "./homepage-nav"
+
+const MEGA_PANEL_CLASS =
+  "homepage-mega-panel border border-border bg-background shadow-lg dark:shadow-black/40"
 
 const TRIGGER_CLASS =
   "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[open=true]:bg-accent data-[open=true]:text-foreground"
@@ -98,20 +102,58 @@ function IconLinkRow({
       hardNavigate={link.hardNavigate}
       onNavigate={onNavigate}
       className={cn(
-        "group flex gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        compact && "p-2",
+        "group -mx-2 flex flex-col gap-2 rounded-md py-2.5 pr-2 pl-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        compact && "py-2",
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-foreground dark:bg-muted/30">
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-foreground">{link.title}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-          {link.description}
+      <span className="flex items-center gap-1.5">
+        <Icon
+          aria-hidden
+          className="size-5 shrink-0 text-foreground transition-colors"
+        />
+        <span className="text-sm text-muted-foreground transition-colors group-hover:text-foreground">
+          {link.title}
         </span>
       </span>
+      <span className="text-sm text-pretty text-muted-foreground transition-colors">
+        {link.description}
+      </span>
     </NavHref>
+  )
+}
+
+function MegaSideImages({ onNavigate }: { onNavigate: () => void }) {
+  return (
+    <aside
+      className="flex flex-col gap-3 border-border lg:border-l lg:pl-6"
+      data-testid="homepage-mega-apps"
+      aria-label="Apps"
+    >
+      <p className="text-sm text-muted-foreground">Apps</p>
+      <div
+        className="grid grid-cols-2 gap-3"
+        data-testid="homepage-mega-side-images"
+      >
+        {HOMEPAGE_MEGA_SIDE_IMAGES.map((image) => (
+          <NavHref
+            key={image.src}
+            href={image.href}
+            onNavigate={onNavigate}
+            className="group flex flex-col gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image.src}
+              alt={image.alt}
+              className="aspect-square w-full rounded-md object-cover object-top ring-1 ring-border transition-opacity group-hover:opacity-90"
+            />
+            <span className="text-xs text-muted-foreground transition-colors group-hover:text-foreground">
+              {image.title}
+            </span>
+          </NavHref>
+        ))}
+      </div>
+    </aside>
   )
 }
 
@@ -127,38 +169,28 @@ function CategoryPanel({
   return (
     <div
       className={cn(
-        "grid min-h-0 flex-1 gap-4",
-        showApps && "lg:grid-cols-[minmax(0,1.35fr)_minmax(12rem,0.65fr)]",
+        "grid min-h-0 flex-1 gap-8",
+        showApps && "lg:grid-cols-[minmax(0,1fr)_minmax(12rem,14rem)]",
       )}
       data-testid={`homepage-mega-panel-${category.id}`}
     >
-      <div className="min-w-0">
-        <div className="mb-3 border-b border-border pb-3">
-          <h3 className="text-base font-semibold tracking-tight text-foreground">
-            {category.label}
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">{category.description}</p>
-        </div>
-        <div className="grid gap-0.5 sm:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-8">
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid={`homepage-mega-label-${category.id}`}
+        >
+          {category.label}
+        </p>
+        <div
+          className="-my-2.5 grid max-w-[60rem] grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-6 sm:pr-4"
+          data-testid={`homepage-mega-grid-${category.id}`}
+        >
           {category.links.map((link) => (
             <IconLinkRow key={link.href + link.title} link={link} onNavigate={onNavigate} />
           ))}
         </div>
       </div>
-      {showApps ? (
-        <aside
-          className="flex flex-col gap-1 rounded-xl border border-border bg-muted/25 p-3 dark:bg-muted/15"
-          data-testid="homepage-mega-apps"
-          aria-label="Apps"
-        >
-          <h4 className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Apps
-          </h4>
-          {HOMEPAGE_APPS_LINKS.map((link) => (
-            <IconLinkRow key={link.href + link.title} link={link} onNavigate={onNavigate} compact />
-          ))}
-        </aside>
-      ) : null}
+      {showApps ? <MegaSideImages onNavigate={onNavigate} /> : null}
     </div>
   )
 }
@@ -180,12 +212,14 @@ function CategoryMegaMenu({
 
   return (
     <div
-      className="absolute left-1/2 top-full z-50 mt-2 w-[min(100vw-1.5rem,40rem)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-background p-4 shadow-lg dark:shadow-black/40 sm:p-5"
+      className="absolute left-1/2 top-full z-50 mt-2 w-[min(100vw-1.5rem,56rem)] -translate-x-1/2"
       data-testid={`homepage-mega-${category.id}`}
       role="region"
       aria-label={category.label}
     >
-      <CategoryPanel category={category} onNavigate={onNavigate} showApps />
+      <div className={cn(MEGA_PANEL_CLASS, "overflow-hidden rounded-xl p-5 sm:p-6")}>
+        <CategoryPanel category={category} onNavigate={onNavigate} showApps />
+      </div>
     </div>
   )
 }
@@ -200,15 +234,17 @@ function AboutPanel({
   if (!item.links) return null
   return (
     <div
-      className="absolute right-0 top-full z-50 mt-2 w-[min(100vw-2rem,22rem)] rounded-xl border border-border bg-background p-4 shadow-lg dark:shadow-black/40"
+      className="absolute right-0 top-full z-50 mt-2 w-[min(100vw-2rem,22rem)]"
       data-testid={`homepage-mega-${item.id}`}
       role="region"
       aria-label="About"
     >
-      <div className="flex flex-col gap-0.5">
-        {item.links.map((link) => (
-          <IconLinkRow key={link.href + link.title} link={link} onNavigate={onNavigate} compact />
-        ))}
+      <div className={cn(MEGA_PANEL_CLASS, "rounded-xl p-4")}>
+        <div className="flex flex-col gap-0.5">
+          {item.links.map((link) => (
+            <IconLinkRow key={link.href + link.title} link={link} onNavigate={onNavigate} compact />
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview HomepageHeader: renders only on `/`, opens Research / Learn /
- * Debate mega panels with Apps column, opens LoginDialog from Log in when
- * logged out, hides Log in when signed in, and stays hidden on
- * `/practice/features`.
+ * Debate mega panels with a two-column link grid and workspace side images,
+ * opens LoginDialog from Log in when logged out, hides Log in when signed in,
+ * and stays hidden on `/practice/features`.
  */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
@@ -49,6 +49,7 @@ vi.mock("../../../../src/components/layout/auth/LoginDialog", () => ({
 }))
 
 import { HomepageHeader } from "../../../../src/components/layout/homepage-header/HomepageHeader"
+import { README_SHOWCASE } from "../../../../src/lib/ui/features/readme-media"
 
 beforeAll(() => installDomShims())
 
@@ -95,6 +96,42 @@ describe("HomepageHeader", () => {
     expect(researchPanel.textContent).toContain("Teamwork")
     expect(mega.querySelector('a[href="/research/agents"]')).toBeTruthy()
     expect(mega.querySelector('a[href="/research"]')).toBeTruthy()
+  })
+
+  it("styles the open mega panel like a two-column label grid with side images", () => {
+    nav.pathname = "/"
+    mount(<HomepageHeader />)
+    click(document.querySelector("[data-testid=homepage-nav-research]")!)
+    const mega = document.querySelector("[data-testid=homepage-mega-research]")!
+    const panel = mega.querySelector(".homepage-mega-panel")
+    expect(panel).toBeTruthy()
+    expect(document.querySelector("[data-testid=homepage-mega-label-research]")?.textContent).toBe(
+      "Research",
+    )
+    const grid = document.querySelector("[data-testid=homepage-mega-grid-research]")!
+    expect(grid.className).toContain("sm:grid-cols-2")
+    expect(grid.className).toContain("sm:gap-x-12")
+    const researchers = mega.querySelector('a[href="/research/agents"]')!
+    expect(researchers.querySelector("svg")).toBeTruthy()
+    expect(researchers.textContent).toContain("Researchers")
+    expect(researchers.textContent).toContain(
+      "AI research agents for cutting and organizing evidence.",
+    )
+    const title = researchers.querySelector(".group-hover\\:text-foreground")
+    expect(title).toBeTruthy()
+    const side = document.querySelector("[data-testid=homepage-mega-side-images]")!
+    const srcs = [...side.querySelectorAll("img")].map((img) => img.getAttribute("src"))
+    expect(srcs).toEqual(README_SHOWCASE.map((workspace) => workspace.image))
+    expect(srcs).toEqual([
+      "https://i.imgur.com/eIQB4Sp.png",
+      "https://i.imgur.com/VbJF0Bx.png",
+      "https://i.imgur.com/6GGd87d.png",
+      "https://i.imgur.com/aTwWxWz.png",
+    ])
+    expect(mega.querySelector('a[href="/videos"]')).toBeTruthy()
+    expect(mega.querySelector('a[href="/research/cards"]')).toBeTruthy()
+    expect(mega.querySelector('a[href="/debate"]')).toBeTruthy()
+    expect(mega.querySelector('a[href="/research/docs"]')).toBeTruthy()
   })
 
   it("opens Learn and Debate panels from their topbar triggers", () => {
