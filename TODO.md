@@ -6,7 +6,7 @@ PRs #3034–#3061 merged. This run: open a prep note with no usable flow or roun
 ## In Progress
 
 - [ ] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel** —
-      branch `claude/gifted-babbage-s5lbu8` (started 2026-12-19). Such notes (and Prep Notes / Flow Edit Log
+      branch `claude/gifted-babbage-s5lbu8`, PR #3136 (started 2026-12-19). Such notes (and Prep Notes / Flow Edit Log
       tool links) opened the bare `/research` hub (`app-schema.md` Known gap).
   - Goal: every Prep Notes Manage row opens somewhere that shows the note; the two tools' pages open the
     Coach Workspace stage that mounts them.
@@ -27,7 +27,7 @@ PRs #3034–#3061 merged. This run: open a prep note with no usable flow or roun
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` — 33,187 passed, 1 failure (the catalog's
         `flowEdits` href assertion, updated; affected suites re-run: 126 files, 2,154 tests pass);
         `bun run build` passed; `vp lint` clean on the changed files
-  - [ ] PR open; move to Completed once merged.
+  - [x] PR #3136 opened; move to Completed once merged.
 
 ## Completed
 
