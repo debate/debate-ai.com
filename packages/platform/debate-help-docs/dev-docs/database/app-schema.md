@@ -262,6 +262,11 @@ missing or malformed opens itself on the Coach Workspace's Prep stage,
 else the row's client id — blank, over 200 characters or with control
 characters → the tool page), where `PrepNotesPanel` outlines it, marks it
 `aria-current`, scrolls to it once and says so when it isn't on this device;
+an opponent team profile (`opponentTeamProfiles`, its `teamId`, else the row's
+client id, with the same checks) opens on the Opponent Team Profiles tab,
+`/research?section=opponents&opponent=<teamId>`
+(`buildOpponentTeamProfileOpenHref` in `@debate-ai/round`), where
+`OpponentTeamProfilesPanel` outlines that team's roster row the same way;
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note

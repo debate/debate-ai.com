@@ -823,6 +823,26 @@ describe("toolRecordItemHref", () => {
     expect(href("docsFavoriteReferences", "not json", "")).toBe("/tool");
   });
 
+  it("opens an opponent team profile on the Opponents tab with its roster row outlined", () => {
+    const profile = { teamId: "Westlake AB", roundsRecorded: 8, record: { wins: 5, losses: 3 } };
+    expect(href("opponentTeamProfiles", profile, "Westlake AB")).toBe("/research?section=opponents&opponent=Westlake%20AB");
+    // The record's own team id (trimmed) wins; the row's client id is the fallback.
+    expect(href("opponentTeamProfiles", { ...profile, teamId: " Lex & CD/1 " }, "Westlake AB")).toBe(
+      "/research?section=opponents&opponent=Lex%20%26%20CD%2F1",
+    );
+    expect(href("opponentTeamProfiles", { ...profile, teamId: undefined }, " Westlake AB ")).toBe(
+      "/research?section=opponents&opponent=Westlake%20AB",
+    );
+    expect(href("opponentTeamProfiles", "not json", "t-1")).toBe("/research?section=opponents&opponent=t-1");
+    // No usable team id anywhere → the tool page.
+    for (const teamId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("opponentTeamProfiles", { ...profile, teamId }, ""), String(teamId)).toBe("/tool");
+    }
+    expect(href("opponentTeamProfiles", { ...profile, teamId: "x".repeat(200) }, "")).toBe(
+      `/research?section=opponents&opponent=${"x".repeat(200)}`,
+    );
+  });
+
   it("opens the tool page for every other collection", () => {
     expect(href("judgeProfiles", { judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "j1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
