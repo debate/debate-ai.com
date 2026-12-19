@@ -70,8 +70,11 @@ export {
   JUDGE_PROFILES_PAGE_HREF,
   JUDGE_PROFILE_LINK_PARAM,
   JUDGE_PROFILE_ID_MAX,
+  JUDGE_ROUND_LINK_PARAM,
   buildJudgeProfileOpenHref,
+  buildJudgeRoundOpenHref,
   parseJudgeProfileLinkId,
+  parseJudgeRoundLinkId,
 } from "./state/judgeProfileLinks";
 
 export {
