@@ -81,22 +81,23 @@
 
 #ribbon.dec-ribbon .ribbon-tabbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.15rem 0.25rem;
   padding-inline: 0.5rem;
   border-bottom: 1px solid var(--dec-chrome-border);
   background: color-mix(in oklab, var(--dec-chrome-bg) 88%, var(--foreground));
   min-height: 1.75rem;
+  overflow-x: auto;
 }
 
-/* Menus keep a full readable row. Sharing the tab row crushed File /
-   Speech / Card labels into the Home / Insert tabs. */
+/* Menus and tabs share one header row so the toolbar stays a single
+   chrome band above the two or three button rows. */
 #ribbon.dec-ribbon .ribbon-command-menus {
   display: flex;
   align-items: center;
   min-width: 0;
-  flex: 1 1 100%;
+  flex: 0 1 auto;
 }
 
 #ribbon.dec-ribbon .ribbon-command-menus .dec-menubar {
@@ -498,11 +499,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   gap: 0.15rem;
 }
 
-/* File stays on Home after the debate commands, in a two-row grid. */
+/* File stays on Home after the debate commands, in one button row. */
 #ribbon.dec-ribbon #file-stack {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  grid-auto-flow: row;
+  display: flex;
+  flex-wrap: nowrap;
   align-items: flex-start;
   gap: 0.15rem;
 }
@@ -836,13 +836,47 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   align-self: center;
 }
 
-/* Classic Standard group: Font row, then Font / Style dialogs. */
+/* Classic Standard group: Font row, paragraph row, then dialogs. */
 #ribbon.dec-ribbon .ribbon-standard-menu {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  min-width: 11.5rem;
-  padding: 0.1rem 0.15rem 0;
+  min-width: 16.5rem;
+  padding: 0.1rem 0.9rem 0 0.15rem;
+}
+
+#ribbon.dec-ribbon .ribbon-font-family-select {
+  height: 1.5rem;
+  max-width: 8.5rem;
+  min-width: 7.2rem;
+  border: 1px solid #c5c5c5;
+  border-radius: 2px;
+  background: #fff;
+  font-size: 0.75rem;
+  padding: 0 0.2rem;
+}
+
+.ribbon-format-dialog {
+  position: fixed;
+  z-index: 40;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 16rem;
+  padding: 0.8rem 1rem;
+  background: #fff;
+  border: 1px solid #c5c5c5;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.ribbon-format-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
 
 #ribbon.dec-ribbon .ribbon-standard-row {
@@ -855,6 +889,43 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 #ribbon.dec-ribbon .ribbon-standard-dialogs {
   justify-content: flex-start;
   gap: 0.35rem;
+}
+
+/* Later flyout-trigger rules size every caret; hide the Style caret after those. */
+#ribbon.dec-ribbon .ribbon-group-standard #style-menu-btn[data-slot="button"][data-slot="button"] {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-launcher[data-slot="button"][data-slot="button"] {
+  position: absolute;
+  right: 0.05rem;
+  bottom: 1.15rem;
+  width: 0.55rem;
+  min-width: 0.55rem;
+  height: 0.55rem;
+  min-height: 0.55rem;
+  padding: 0;
+  border: 1px solid #8a8a8a;
+  border-radius: 1px;
+  background: #f7f7f7;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-launcher .pmd-icon {
+  width: 0.4rem;
+  height: 0.4rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-compact-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
+  background: #ffe08a;
+  border-color: #d4a017;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-arrow .pmd-icon,

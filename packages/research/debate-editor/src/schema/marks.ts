@@ -506,11 +506,10 @@ export const marks: { [name: string]: MarkSpec } = {
   /**
    * Per-run font family override. Round-trips to OOXML `<w:rFonts>`
    * (importer reads w:ascii / w:hAnsi / w:cs; exporter emits all three
-   * to the same value). Intentionally NOT rendered in the editor — the
-   * mark is data-only, with a span wrapper carrying a `data-font-family`
-   * attribute. The body font (settings.bodyFont) governs how the editor
-   * renders. Round-trip preserves the user's per-run font overrides
-   * verbatim regardless.
+   * to the same value). The span keeps `data-font-family` for the
+   * round-trip and paints that family inline so the Standard font menu
+   * can change the selection. Runs with no mark still follow
+   * settings.bodyFont.
    */
   font_family: {
     inclusive: true,
@@ -528,13 +527,12 @@ export const marks: { [name: string]: MarkSpec } = {
         }),
       },
     ],
-    toDOM: (mark) => [
-      'span',
-      {
-        'data-font-family': String(mark.attrs['name'] ?? ''),
-      },
-      0,
-    ],
+    toDOM: (mark) => {
+      const name = String(mark.attrs['name'] ?? '').replace(/["\\]/g, '');
+      const attrs: Record<string, string> = { 'data-font-family': name };
+      if (name) attrs['style'] = `font-family: "${name}"`;
+      return ['span', attrs, 0];
+    },
   },
 
   /**

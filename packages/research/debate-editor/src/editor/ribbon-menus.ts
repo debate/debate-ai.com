@@ -7,6 +7,7 @@
 
 import type { RibbonCommandId } from "./ribbon-commands.js";
 import type { VerbatimIconName } from "./ribbon-verbatim-icons.js";
+import type { ParagraphAlign } from "./paragraph-format.js";
 
 export interface RibbonFlyoutItem {
   id: string;
@@ -308,12 +309,21 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
   // Bind each control: engine-boot treats a button as wired only when
   // the button or an ancestor below `#ribbon-strip` has a click listener.
   const controls = [
-    ...ribbon.querySelectorAll<HTMLElement>("[data-ribbon-command], [data-ribbon-flyout]"),
+    ...ribbon.querySelectorAll<HTMLElement>("[data-ribbon-command], [data-ribbon-flyout], [data-paragraph-action]"),
   ];
 
   const onClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+
+    const paragraphBtn = target.closest<HTMLElement>("[data-paragraph-action]");
+    if (paragraphBtn && ribbon.contains(paragraphBtn)) {
+      event.preventDefault();
+      const action = paragraphBtn.getAttribute("data-paragraph-action");
+      closeAll(root);
+      if (action) void runParagraphAction(action);
+      return;
+    }
 
     const commandBtn = target.closest<HTMLElement>("[data-ribbon-command]");
     if (commandBtn && ribbon.contains(commandBtn)) {
@@ -351,6 +361,7 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
   };
 
   for (const el of controls) el.addEventListener("click", onClick);
+  const stopFormat = installStandardFormatControls(ribbon instanceof Element ? ribbon : document.body);
   const onDocClick = (event: Event): void => {
     const target = event.target;
     if (target instanceof Element && ribbon.contains(target)) return;
@@ -363,9 +374,106 @@ export function installRibbonMenus(root: ParentNode = document): () => void {
     document.removeEventListener("click", onDocClick);
     document.removeEventListener("keydown", onKey);
     closeAll(root);
+    stopFormat();
     uninstall = null;
   };
   return uninstall;
+}
+
+async function runParagraphAction(action: string): Promise<void> {
+  const [{ getActiveView }, format] = await Promise.all([
+    import("./index.js"),
+    import("./paragraph-format.js"),
+  ]);
+  const view = getActiveView?.();
+  if (!view) return;
+  const run = (command: import("prosemirror-state").Command): void => {
+    command(view.state, view.dispatch.bind(view), view);
+    view.focus();
+  };
+  if (action === "paragraph") {
+    format.openParagraphDialog(run, view.state);
+    return;
+  }
+  if (action === "page") {
+    format.openPageDialog();
+    return;
+  }
+  if (action === "indent") run(format.indentSelection());
+  else if (action === "outdent") run(format.outdentSelection());
+  else if (action.startsWith("align:")) run(format.setParagraphAlign(action.slice(6) as ParagraphAlign));
+  else if (action.startsWith("spacing:")) run(format.setLineSpacing(Number(action.slice(8))));
+  else if (action.startsWith("list:")) {
+    const [, kind, style] = action.split(":");
+    if (kind === "bullet" || kind === "ordered" || kind === "multilevel") {
+      run(format.toggleList(kind, style || null));
+    }
+  }
+  syncFontSelect();
+  syncParagraphButtons();
+}
+
+/** Bumped on every font-menu sync so a slow read cannot overwrite a newer choice. */
+let fontSync = 0;
+
+function syncFontSelect(): void {
+  const select = document.querySelector<HTMLSelectElement>("#font-family-select");
+  if (!select) return;
+  const ticket = ++fontSync;
+  void Promise.all([import("./index.js"), import("./settings.js"), import("./paragraph-format.js")])
+    .then(([engine, settingsMod, format]) => {
+      if (ticket !== fontSync) return;
+      const view = engine.getActiveView?.();
+      if (!view) return;
+      const bodyFont = String(settingsMod.settings.get("bodyFont") || "Times New Roman");
+      const current = format.fontFamilyAtSelection(view.state, bodyFont);
+      if ([...select.options].some((option) => option.value === current)) select.value = current;
+    })
+    .catch(() => {});
+}
+
+function syncParagraphButtons(): void {
+  void import("./index.js")
+    .then((engine) => {
+      const view = engine.getActiveView?.();
+      if (!view) return;
+      const node = view.state.selection.$from.parent;
+      const align = node.attrs["alignment"] === "center" ? "center" : "left";
+      document.getElementById("align-left-btn")?.setAttribute("aria-pressed", align === "left" ? "true" : "false");
+      document.getElementById("align-center-btn")?.setAttribute("aria-pressed", align === "center" ? "true" : "false");
+    })
+    .catch(() => {});
+}
+
+function installStandardFormatControls(ribbon: Element): () => void {
+  const select = ribbon.querySelector<HTMLSelectElement>("#font-family-select");
+  const onFont = (): void => {
+    if (!select) return;
+    const value = select.value;
+    // Drop any in-flight sync that still sees the previous body font.
+    fontSync += 1;
+    void Promise.all([import("./index.js"), import("./paragraph-format.js")])
+      .then(([engine, format]) => {
+        const view = engine.getActiveView?.();
+        if (!view) return;
+        format.setFontFamily(value)(view.state, view.dispatch.bind(view), view);
+        view.focus();
+        syncFontSelect();
+      })
+      .catch(() => {});
+  };
+  const onSelection = (): void => {
+    syncFontSelect();
+    syncParagraphButtons();
+  };
+  select?.addEventListener("change", onFont);
+  document.addEventListener("selectionchange", onSelection);
+  syncFontSelect();
+  syncParagraphButtons();
+  return () => {
+    select?.removeEventListener("change", onFont);
+    document.removeEventListener("selectionchange", onSelection);
+  };
 }
 
 async function refreshFlyoutAvailability(menu: HTMLElement): Promise<void> {
