@@ -13,6 +13,10 @@ app mounts its route modules at `app/docs` and compiles its MDX in the app's own
 served at [debate-ai.com/docs](https://debate-ai.com/docs) rather than deployed on its own.
 Synergy Slayer journal papers are also stored in D1 (`synergy_slayer_mdx`) and compiled at request
 time with `@fumadocs/mdx-remote` (`lib/synergy-slayer/`), managed from **Admin → Synergy MDX**.
+**Admin → Paper concert** (`/api/admin/paper-concert`) stores the Google Doc URLs for the
+critiques and critical-theory papers, checks for updated text, scrapes each Doc through
+QwkSearch `GET /api/doc/article`, converts the body into journal MDX sections, and writes
+References as a separate RefDoc page.
 Extracted References authors (`lib/authors/`) feed `/authors` and the **Admin → Authors URL audit**
 tab (`lib/authors/short-url-audit.ts`: short links such as TinyURL / Bitly / shorturl.ly / linx.ly,
 books vs has-URL vs no-URL, plus find-query links); the web app validates and resolves missing URLs
