@@ -8,7 +8,7 @@
  *  - it flattens a nested zone in the refreshed section to plain content;
  *  - `deepZoneIdentities` sees nested zone identities at any depth.
  */
-import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Fragment, Node as PMNode } from 'prosemirror-model';

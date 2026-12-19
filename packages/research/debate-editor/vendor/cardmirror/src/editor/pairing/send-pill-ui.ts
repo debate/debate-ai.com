@@ -12,6 +12,7 @@
  * button otherwise.
  */
 
+import { promptSendCustom, promptSendSubject } from './send-custom-ui.js';
 import { Fragment, Slice } from 'prosemirror-model';
 import { flattenSelfRefsInSlice } from '../self-transclusion.js';
 import type { EditorView } from 'prosemirror-view';
@@ -21,14 +22,22 @@ import {
   type DragSurface,
 } from '../drag-controller.js';
 import { deriveDropzoneLabel } from '../dropzone-store.js';
+import { bundleSendItems, type CapturedItem } from './send-bundle.js';
 import { schema, newHeadingId } from '../../schema/index.js';
 import { settings, type PairingGroup } from '../settings.js';
 import { showToast } from '../toast.js';
 import { relayClient, sendOutcomeToast, type SendItem } from './relay-client.js';
 import { collabEnabled } from '../collab/collab-gate.js';
+import { collabSettingsAvailable, collabSettingsButton } from './collab-settings-button.js';
 import {
+  collabActiveInviteLink,
+  collabActiveRole,
   collabActiveShareCode,
+  collabActiveViewCode,
+  collabActiveViewLink,
   collabInviter,
+  collabSessionEnder,
+  collabSessionLeaver,
   collabSessionStarter,
 } from '../collab/collab-hooks.js';
 import { promptForText } from '../text-prompt.js';
@@ -38,6 +47,15 @@ import { setIcon } from '../icons';
 
 interface SendPillMountOptions {
   parent: HTMLElement;
+}
+
+/** Where the recent-senders flyout's left edge goes, in window
+ *  coordinates: at `wanted` (just right of the Send panel) when it fits,
+ *  otherwise slid left so its right edge is `margin` inside the window —
+ *  but never past the window's left edge. Its width is not changed. */
+export function recentFlyoutLeft(wanted: number, width: number, windowWidth: number, margin = 8): number {
+  const latest = windowWidth - margin - width;
+  return Math.max(margin, Math.min(wanted, latest));
 }
 
 interface SendTarget {
@@ -76,37 +94,23 @@ const RECENT_ICON =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
 
 /** Two-people glyph for the per-contact "invite to collaborate" button. */
+/** Eye glyph for the spectator ("view") actions. */
+/** Door-with-arrow glyph: leave the session. */
+const LEAVE_SESSION_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
+/** Circled-cross glyph: end the session for everyone. */
+const END_SESSION_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/></svg>';
+
+const VIEW_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+/** Chain-link glyph for "Copy link" (the session's invite URL). */
+const COPY_LINK_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
 const COLLAB_INVITE_ICON =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 
-interface CapturedItem {
-  slice: Slice;
-  type: string;
-  label: string;
-}
-
-/** A multi-selection ships as ONE item the receiver grabs atomically —
- *  the slices concatenate into a single slice (they arrive in document
- *  order from the drag session), so the wire format is unchanged and
- *  any receiver build, old or new, inserts the whole set in one go.
- *  Only closed node-level slices bundle; a drag carrying an open text
- *  fragment falls back to per-item sends (concatenating open slices
- *  would splice unrelated textblocks together). Exported for tests. */
-export function bundleSendItems(items: CapturedItem[]): SendItem[] {
-  if (items.length <= 1 || items.some((i) => i.slice.openStart !== 0 || i.slice.openEnd !== 0)) {
-    return items.map((i) => ({ label: i.label, type: i.type, sliceJson: i.slice.toJSON() }));
-  }
-  let content = Fragment.empty;
-  for (const i of items) content = content.append(i.slice.content);
-  const first = items[0]!;
-  return [
-    {
-      label: `${first.label} + ${items.length - 1} more`,
-      type: first.type,
-      sliceJson: new Slice(content, 0, 0).toJSON(),
-    },
-  ];
-}
+export { bundleSendItems };
 
 /** Edge-band autoscroll: how far a scrollable list should move this
  *  frame for a pointer at `pointerY` over `rect`. Zero outside the top
@@ -155,9 +159,30 @@ export class SendPillController {
   /** The always-rendered bottom actions row (click buttons / drag zones). */
   private addContactEl: HTMLButtonElement | null = null;
   private startSessionEl: HTMLButtonElement | null = null;
+  /** "Copy edit link": the focused doc's session invite URL. Click-open
+   *  only, and only while that doc has a live session (no drag-mode role). */
+  private copyLinkEl: HTMLButtonElement | null = null;
+  /** "Copy view code" / "Copy view link": the spectator twins. Same
+   *  visibility rules; the link additionally needs the room's view pass. */
+  private viewCodeEl: HTMLButtonElement | null = null;
+  private viewLinkEl: HTMLButtonElement | null = null;
+  /** The whole bottom area; `pmd-send-actions-live` while the 2×2 copy
+   *  grid is showing — only then does Add contact move into the side
+   *  column (icon-only, under the gear). Otherwise the row is the
+   *  original three: Add contact · Start session · gear. */
+  private actionsEl: HTMLElement | null = null;
+  private sideEl: HTMLElement | null = null;
+  /** The live session's exit column, between the copy grid and the
+   *  gear: Leave over End. A host sees both; a guest or spectator has
+   *  only one way out, so only Leave (which then fills the column). */
+  private exitEl: HTMLElement | null = null;
+  private leaveSessionEl: HTMLButtonElement | null = null;
+  private endSessionEl: HTMLButtonElement | null = null;
   /** Drag-only recent-senders sub-list + its rows (subset of targets). */
   private recentSection: HTMLDivElement | null = null;
   private recentRows = new Set<HTMLElement>();
+  /** Each row's subject pencil → its row. */
+  private subjectPencils = new Map<HTMLElement, HTMLElement>();
 
   mount(opts: SendPillMountOptions): void {
     this.root = document.createElement('div');
@@ -222,6 +247,17 @@ export class SendPillController {
         // Hovering the pill: it becomes the winning surface (dy 0). Once
         // expanded, resolve which target row the pointer is over.
         if (this.expanded) {
+          // The pencil sits inside its row, so it is checked first.
+          const pencil = this.subjectPencilAt(clientX, clientY);
+          const pencilTarget = pencil ? this.targets.get(this.subjectPencils.get(pencil)!) : undefined;
+          if (pencil && pencilTarget) {
+            return {
+              el: pencil,
+              insertPos: 0,
+              dy: 0,
+              absorb: (items) => void this.sendItemsWithSubject(items, pencilTarget),
+            };
+          }
           const targetEl = this.targetRowAt(clientX, clientY);
           if (targetEl) {
             const target = this.targets.get(targetEl);
@@ -238,7 +274,9 @@ export class SendPillController {
           // as the click buttons). Send-by-code captures the slices at
           // drop time, THEN prompts — the doc can change while the
           // prompt is open.
+          const underFlyout = this.overRecentFlyout(clientX, clientY);
           if (
+            !underFlyout &&
             this.addContactEl &&
             pointInRect(this.addContactEl.getBoundingClientRect(), clientX, clientY)
           ) {
@@ -268,13 +306,19 @@ export class SendPillController {
         // falling through to the controller's "insert into the doc" path.
         return { el: this.bar, insertPos: 0, dy: 0, absorb: () => {} };
       },
-      highlight: (el) => {
-        if (el === null) {
+      highlight: (hit) => {
+        if (hit === null) {
           this.collapse();
           return;
         }
         this.expand();
         this.clearRowHighlight();
+        // Over a pencil: everything below treats it as its row (so the
+        // row lights up and the flyout logic holds), and the pencil
+        // itself lights up on top of that.
+        const pencilRow = hit instanceof HTMLElement ? this.subjectPencils.get(hit) : undefined;
+        const el = pencilRow ?? hit;
+        if (pencilRow) (hit as HTMLElement).classList.add('pmd-send-target-subject-hot');
         // Sticky reveal: hovering the zone (or any flyout row) shows the
         // flyout; crossing bar/gap space on the way over KEEPS it shown
         // (the old hide-on-anything-else made it vanish the moment the
@@ -362,6 +406,7 @@ export class SendPillController {
     this.panel.innerHTML = '';
     this.targets.clear();
     this.recentRows.clear();
+    this.subjectPencils.clear();
 
     // Hidden recipients stay OUT of the pill (that is what hiding is)
     // but remain reachable elsewhere: group sends still fan out to
@@ -421,23 +466,29 @@ export class SendPillController {
     }
     this.root.appendChild(this.recentSection);
 
-    // The actions row — the pill's own bottom row, in BOTH modes: on a
-    // click-open these are buttons (add a contact / start a session);
-    // during a drag the same two footprints are drop zones (send by
-    // code / send to a recent sender), so the two modalities stay
-    // spatially consistent.
+    // The actions area — the pill's own bottom, in BOTH modes. On a
+    // click-open it is a 2×2 grid of session actions (Start session /
+    // Copy edit code · Copy edit link / Copy view code · Copy view link)
+    // with a side column holding the settings gear over an icon-only Add
+    // contact. During a drag only two footprints remain and become drop
+    // zones (send by code on the left, recent senders on the right); the
+    // CSS reflows to that two-zone row so the drag modality keeps its
+    // old shape.
     const actions = document.createElement('div');
     actions.className = 'pmd-send-actions';
-    this.addContactEl = this.actionButton(
-      ADD_CONTACT_ICON,
-      'Add contact',
-      'Add a contact by pairing code',
-      () => {
-        this.collapse();
-        void this.addContactFlow();
-      },
-    );
-    actions.appendChild(this.addContactEl);
+    this.actionsEl = actions;
+    const grid = document.createElement('div');
+    grid.className = 'pmd-send-actions-grid';
+    const side = document.createElement('div');
+    side.className = 'pmd-send-actions-side';
+    this.sideEl = side;
+    const copyTo = (text: string | null, okMsg: string, failMsg: string): void => {
+      if (text === null) return;
+      void navigator.clipboard?.writeText(text).then(
+        () => showToast(okMsg),
+        () => showToast(failMsg),
+      );
+    };
     const canInvite = collabEnabled() && collabSessionStarter() !== null;
     this.startSessionEl = this.actionButton(
       COLLAB_INVITE_ICON,
@@ -451,18 +502,75 @@ export class SendPillController {
         // session" dead end.
         const live = collabActiveShareCode();
         if (live !== null) {
-          void navigator.clipboard?.writeText(live).then(
-            () => showToast('Session code copied — paste it to a teammate'),
-            () => showToast('Could not copy the session code'),
-          );
+          copyTo(live, 'Edit code copied — paste it to a teammate', 'Could not copy the edit code');
           return;
         }
         collabSessionStarter()?.();
       },
     );
     this.startSessionEl.classList.toggle('pmd-send-action-collab-hidden', !canInvite);
+    grid.appendChild(this.startSessionEl);
+    // The three copy actions exist only while the focused doc has a live
+    // session, and only on a click-open (`pmd-send-action-link` hides
+    // them in drag mode, like the gear) so a drag never sees them as
+    // zones. Edit = co-editing seat; view = spectator (sees every edit
+    // live, cannot change anything).
+    this.copyLinkEl = this.actionButton(COPY_LINK_ICON, 'Copy edit link', 'Copy this session’s invite link (co-editing)', () => {
+      this.collapse();
+      copyTo(collabActiveInviteLink(), 'Edit link copied — whoever opens it co-edits', 'Could not copy the edit link');
+    });
+    this.copyLinkEl.classList.add('pmd-send-action-link');
+    grid.appendChild(this.copyLinkEl);
+    this.viewCodeEl = this.actionButton(VIEW_ICON, 'Copy view code', 'Copy this session’s view code (watch only, no editing)', () => {
+      this.collapse();
+      copyTo(collabActiveViewCode(), 'View code copied — whoever joins with it watches, without editing', 'Could not copy the view code');
+    });
+    this.viewCodeEl.classList.add('pmd-send-action-link');
+    grid.appendChild(this.viewCodeEl);
+    this.viewLinkEl = this.actionButton(COPY_LINK_ICON, 'Copy view link', 'Copy this session’s view link (watch only, no editing)', () => {
+      this.collapse();
+      copyTo(collabActiveViewLink(), 'View link copied — whoever opens it watches, without editing', 'Could not copy the view link');
+    });
+    this.viewLinkEl.classList.add('pmd-send-action-link');
+    grid.appendChild(this.viewLinkEl);
+    actions.appendChild(grid);
+    // Exit column: the only ways out of a session were commands. Leave
+    // sits beside Copy edit link, End beside Copy view link. Both run the
+    // existing flows (each asks before doing anything). Like the gear they
+    // are click-open only: a drag's row is drop zones.
+    const exit = document.createElement('div');
+    exit.className = 'pmd-send-actions-exit';
+    this.exitEl = exit;
+    this.leaveSessionEl = this.exitButton(LEAVE_SESSION_ICON, 'pmd-send-exit-leave', () => {
+      this.collapse();
+      collabSessionLeaver()?.();
+    });
+    this.endSessionEl = this.exitButton(END_SESSION_ICON, 'pmd-send-exit-end', () => {
+      this.collapse();
+      collabSessionEnder()?.();
+    });
+    exit.append(this.leaveSessionEl, this.endSessionEl);
+    actions.appendChild(exit);
+    // Side column: the gear (click-open only; CSS hides it while the row
+    // is a drag's drop zones) over Add contact, which is icon-only on a
+    // click-open (glyph + tooltip say enough) and the labelled "Send by
+    // code" zone during a drag.
+    if (collabSettingsAvailable()) {
+      side.appendChild(collabSettingsButton('pmd-send-action', () => this.collapse()));
+    }
+    this.addContactEl = this.actionButton(
+      ADD_CONTACT_ICON,
+      'Add contact',
+      'Add a contact by pairing code',
+      () => {
+        this.collapse();
+        void this.addContactFlow();
+      },
+    );
+    this.addContactEl.classList.add('pmd-send-action-contact');
+    side.appendChild(this.addContactEl);
+    actions.appendChild(side);
     this.refreshSessionAction();
-    actions.appendChild(this.startSessionEl);
     this.panel.appendChild(actions);
   }
 
@@ -474,11 +582,67 @@ export class SendPillController {
     if (!this.startSessionEl) return;
     const live = collabActiveShareCode() !== null;
     (this.startSessionEl.lastChild as HTMLElement).textContent = live
-      ? 'Copy code'
+      ? 'Copy edit code'
       : 'Start session';
     this.startSessionEl.title = live
-      ? 'Copy this session’s share code for a teammate to join'
+      ? 'Copy this session’s edit code for a teammate to join and co-edit'
       : 'Start a collaboration session on this document';
+    this.copyLinkEl?.classList.toggle('pmd-send-action-collab-hidden', collabActiveInviteLink() === null);
+    this.viewCodeEl?.classList.toggle('pmd-send-action-collab-hidden', collabActiveViewCode() === null);
+    this.viewLinkEl?.classList.toggle('pmd-send-action-collab-hidden', collabActiveViewLink() === null);
+    // Exit buttons follow the focused doc's role. Only a host can end a
+    // session for everyone, and only a host has a "leave" that differs
+    // from ending it; everyone else gets the one button.
+    const role = live ? collabActiveRole() : null;
+    const canExit = role !== null && collabSessionEnder() !== null && collabSessionLeaver() !== null;
+    this.exitEl?.classList.toggle('pmd-send-action-collab-hidden', !canExit);
+    this.endSessionEl?.classList.toggle('pmd-send-action-collab-hidden', role !== 'host');
+    if (this.leaveSessionEl) {
+      const label =
+        role === 'host'
+          ? 'Leave the session (it keeps running for the others)'
+          : role === 'spectator'
+            ? 'Stop watching this session'
+            : 'Leave the session';
+      this.leaveSessionEl.title = label;
+      this.leaveSessionEl.setAttribute('aria-label', label);
+    }
+    // With a live session the copy grid takes the room, so Add contact
+    // shrinks to its glyph under the gear. Without one the row is exactly
+    // what it was before spectators: Add contact · Start session · gear
+    // (field finds 2026-10-24: the stacked column first stretched Start
+    // session, then halved it).
+    this.actionsEl?.classList.toggle('pmd-send-actions-live', live);
+    if (this.actionsEl && this.sideEl && this.addContactEl) {
+      if (live) {
+        if (this.addContactEl.parentElement !== this.sideEl) this.sideEl.appendChild(this.addContactEl);
+      } else if (this.addContactEl.parentElement !== this.actionsEl || this.actionsEl.firstChild !== this.addContactEl) {
+        this.actionsEl.insertBefore(this.addContactEl, this.actionsEl.firstChild);
+      }
+    }
+  }
+
+  /** A small icon-only button in the exit column (square, like the
+   *  gear; `pmd-pill-settings` gives it that shape and hides it during a
+   *  drag). */
+  private exitButton(iconSvg: string, className: string, onClick: () => void): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `pmd-send-action pmd-pill-settings pmd-send-exit ${className}`;
+    const icon = document.createElement('span');
+    icon.className = 'pmd-send-action-icon';
+    icon.innerHTML = iconSvg;
+    btn.appendChild(icon);
+    if (className === 'pmd-send-exit-end') {
+      btn.title = 'End the session for everyone';
+      btn.setAttribute('aria-label', 'End the session for everyone');
+    }
+    btn.addEventListener('click', (e) => {
+      if (!this.inviteMode) return;
+      e.stopPropagation();
+      onClick();
+    });
+    return btn;
   }
 
   /** One action-row entry: icon + label. Click behavior is live only in
@@ -546,31 +710,24 @@ export class SendPillController {
     showToast(`Added ${name || `…${code.slice(-6)}`} to recipients`);
   }
 
-  /** Drag-drop on "send by code": capture the slices FIRST (the doc can
-   *  change while the prompt is open), then ask for the code and send —
-   *  a one-off send, no contact saved. */
+  /** Drag-drop on "Send custom": capture the slices FIRST (the doc can
+   *  change while the dialog is open), then ask who and with what
+   *  subject (send-custom-ui.ts) and send. A pasted code is a one-off:
+   *  no contact is saved. One subject covers the whole send, so it goes
+   *  on every item when the send could not be bundled into one. */
   private async sendItemsByCode(items: SendItem[]): Promise<void> {
-    const raw = await promptForText({
-      message: 'Send by pairing code',
-      detail: 'Paste the pairing code to send this to (cmk1.…). One-off — this does not save a contact.',
-      placeholder: 'cmk1.…',
-    });
-    if (raw == null) return;
-    const code = normalizePairingCode(raw);
-    if (!looksLikePairingCode(code)) {
-      showToast('That does not look like a pairing code');
-      return;
-    }
+    const choice = await promptSendCustom(items);
+    if (!choice) return;
     let ok = 0;
     let fail = 0;
     let authFail = 0;
     for (const si of items) {
-      const res = await relayClient.send([code], si);
+      const res = await relayClient.send(choice.codes, si, choice.subject ? { subject: choice.subject } : undefined);
       ok += res.ok;
       fail += res.fail;
       authFail += res.authFail;
     }
-    showToast(sendOutcomeToast(`…${code.slice(-6)}`, { ok, fail, authFail }));
+    showToast(sendOutcomeToast(choice.toastLabel, { ok, fail, authFail }));
   }
 
   /** Append the per-contact "invite to collaborate" button. Hidden by CSS
@@ -579,18 +736,23 @@ export class SendPillController {
   private addInviteButton(row: HTMLElement): void {
     const target = this.targets.get(row);
     if (!target) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'pmd-send-invite-btn';
-    btn.title = 'Invite to collaborate';
-    btn.setAttribute('aria-label', 'Invite to collaborate');
-    btn.innerHTML = COLLAB_INVITE_ICON;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.collapse();
-      collabInviter()?.({ codes: target.codes, label: target.label, via: target.via });
-    });
-    row.appendChild(btn);
+    const mk = (icon: string, label: string, mode: 'edit' | 'view'): HTMLButtonElement => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pmd-send-invite-btn' + (mode === 'view' ? ' pmd-send-invite-btn-view' : '');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = icon;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.collapse();
+        collabInviter()?.({ codes: target.codes, label: target.label, via: target.via, mode });
+      });
+      return btn;
+    };
+    row.appendChild(mk(COLLAB_INVITE_ICON, 'Invite to collaborate', 'edit'));
+    // Spectate: they see every edit live and cannot change anything.
+    row.appendChild(mk(VIEW_ICON, 'Invite to spectate', 'view'));
   }
 
   private sectionLabel(text: string): HTMLElement {
@@ -623,12 +785,72 @@ export class SendPillController {
     name.textContent = label;
     name.title = label;
     row.appendChild(name);
+    // Pencil — shown only while a card is being dragged over the pill
+    // (CSS). Dropping ON it sends to this row's recipients like a drop
+    // on the row, but asks for a subject first. Pushed to the row's far
+    // end, after whatever a group or click-mode adds.
+    const pencil = document.createElement('span');
+    pencil.className = 'pmd-send-target-subject';
+    pencil.title = 'Drop here to add a subject before sending';
+    pencil.setAttribute('aria-hidden', 'true');
+    setIcon(pencil, 'edit');
+    row.appendChild(pencil);
+    this.subjectPencils.set(pencil, row);
     this.targets.set(row, { codes, label: toastLabel, via });
     return row;
   }
 
+  /** The pencil under the pointer, if any (same top-layer rule as rows). */
+  private subjectPencilAt(x: number, y: number): HTMLElement | null {
+    const inFlyout = this.overRecentFlyout(x, y);
+    for (const [pencil, row] of this.subjectPencils) {
+      if (inFlyout !== this.recentRows.has(row)) continue;
+      if (pointInRect(pencil.getBoundingClientRect(), x, y)) return pencil;
+    }
+    return null;
+  }
+
+  /** A drop on a row's pencil: capture the slices FIRST (the doc can
+   *  change while the dialog is open), ask for the subject, then send
+   *  exactly as a drop on the row would. Cancel sends nothing. */
+  private async sendItemsWithSubject(items: DragItem[], target: SendTarget): Promise<void> {
+    if (target.codes.length === 0) {
+      showToast('That group has no recipients yet');
+      return;
+    }
+    const sendItems = this.captureSendItems(items);
+    if (sendItems.length === 0) return;
+    const subject = await promptSendSubject(sendItems, { label: target.label, via: target.via });
+    if (subject === null) return;
+    let ok = 0;
+    let fail = 0;
+    let authFail = 0;
+    for (const si of sendItems) {
+      const res = await relayClient.send(target.codes, si, { via: target.via, ...(subject ? { subject } : {}) });
+      ok += res.ok;
+      fail += res.fail;
+      authFail += res.authFail;
+    }
+    showToast(sendOutcomeToast(target.label, { ok, fail, authFail }));
+  }
+
+  /** Whether the pointer is over the recent-senders flyout. The flyout
+   *  is drawn ABOVE the panel where the two overlap (a narrow window),
+   *  so there it — not the panel row or zone underneath — is what the
+   *  pointer is on. */
+  private overRecentFlyout(x: number, y: number): boolean {
+    return (
+      !!this.recentSection &&
+      !this.recentSection.hidden &&
+      pointInRect(this.recentSection.getBoundingClientRect(), x, y)
+    );
+  }
+
   private targetRowAt(x: number, y: number): HTMLElement | null {
+    const inFlyout = this.overRecentFlyout(x, y);
     for (const el of this.targets.keys()) {
+      // What is on top wins: over the flyout only its rows count.
+      if (inFlyout !== this.recentRows.has(el)) continue;
       if (pointInRect(el.getBoundingClientRect(), x, y)) return el;
     }
     return null;
@@ -637,6 +859,7 @@ export class SendPillController {
   private clearRowHighlight(): void {
     this.bar.classList.remove('pmd-send-bar-hot');
     for (const el of this.targets.keys()) el.classList.remove('pmd-send-target-hot');
+    for (const pencil of this.subjectPencils.keys()) pencil.classList.remove('pmd-send-target-subject-hot');
     this.addContactEl?.classList.remove('pmd-send-action-hot');
     this.startSessionEl?.classList.remove('pmd-send-action-hot');
   }
@@ -654,6 +877,17 @@ export class SendPillController {
       const panelRect = this.panel.getBoundingClientRect();
       this.recentSection.style.left = `${panelRect.right - baseRect.left + 6}px`;
       this.recentSection.style.bottom = `${baseRect.bottom - panelRect.bottom}px`;
+      // Shown before measuring: a hidden element has no width.
+      this.recentSection.hidden = false;
+      // In a narrow window "beside the panel" is past the window's edge.
+      // The flyout is its own surface (and draws above the panel), so
+      // rather than squeeze it, slide it back over the panel until it
+      // fits — keeping its width.
+      this.recentSection.style.left = `${recentFlyoutLeft(
+        panelRect.right + 6,
+        this.recentSection.getBoundingClientRect().width,
+        window.innerWidth,
+      ) - baseRect.left}px`;
     }
     this.recentSection.hidden = !visible;
   }
@@ -664,9 +898,9 @@ export class SendPillController {
    *  does. */
   private applyDragZoneLabels(drag: boolean): void {
     if (this.addContactEl) {
-      (this.addContactEl.lastChild as HTMLElement).textContent = drag ? 'Send by code' : 'Add contact';
+      (this.addContactEl.lastChild as HTMLElement).textContent = drag ? 'Send custom' : 'Add contact';
       this.addContactEl.title = drag
-        ? 'Drop here to send by pairing code (one-off)'
+        ? 'Drop here to choose recipients, add a subject, or send by pairing code'
         : 'Add a contact by pairing code';
     }
     if (this.startSessionEl) {

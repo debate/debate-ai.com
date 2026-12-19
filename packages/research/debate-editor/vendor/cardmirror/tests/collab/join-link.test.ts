@@ -9,7 +9,7 @@
  *  - a guest-pass rooms client authenticates with the pass as its
  *    bearer and sends no routing header
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buildJoinLink, parseJoinLinkHash } from '../../src/editor/collab/join-link.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';
@@ -27,6 +27,15 @@ afterAll(async () => {
 describe('join links', () => {
   const CODE = 'cmshare2.abc-DEF_123';
   const PASS = 'eyJh.eyJi.c2ln';
+
+  it('a view (spectator) code rides the same fragment and parses', () => {
+    const link = buildJoinLink({ shareCode: 'cmview1.abc-DEF_123', guestPass: PASS });
+    expect(link).toContain('#join=cmview1.abc-DEF_123&pass=');
+    const parts = parseJoinLinkHash(new URL(link).hash)!;
+    expect(parts.shareCode).toBe('cmview1.abc-DEF_123');
+    expect(parts.guestPass).toBe(PASS);
+    expect(parseJoinLinkHash('#join=cmnope.x')).toBeNull();
+  });
 
   it('builds and parses round-trip, pass included', () => {
     const link = buildJoinLink({ shareCode: CODE, guestPass: PASS });

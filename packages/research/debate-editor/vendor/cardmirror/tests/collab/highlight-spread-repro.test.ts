@@ -27,7 +27,7 @@
  * visible even when assertions are loose.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
 import { LoroUndoPlugin, undo as loroUndo, redo as loroRedo } from 'loro-prosemirror';
 import { schema } from '../../src/schema/index.js';

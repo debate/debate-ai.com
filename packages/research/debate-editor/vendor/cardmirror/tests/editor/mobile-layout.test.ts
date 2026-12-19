@@ -4,7 +4,7 @@
  * native hosts never get the mobile shell regardless of the setting.
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import {
   resolveMobileLayout,
   mobileDensity,

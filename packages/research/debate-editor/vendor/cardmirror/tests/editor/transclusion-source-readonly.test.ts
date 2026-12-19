@@ -10,7 +10,7 @@
  * the source read-only; the only source write in the app is the Word-anchor
  * bookmark at zone-creation time (consent-gated), which none of these do.
  */
-import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';

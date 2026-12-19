@@ -7,7 +7,7 @@
  * squashed the row. The panel therefore normalizes whitespace-only
  * label text to truly empty so the CSS fallback applies.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../../src/schema/index.js';

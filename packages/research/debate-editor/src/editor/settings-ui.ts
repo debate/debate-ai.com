@@ -51,13 +51,18 @@ import {
   type StyleAlignments,
   type StyleAlignment,
   applyNumberingSeparator,
+  MAX_CITE_PROMPT_PRESETS,
 } from './settings.js';
+import { buildAppThemePicker } from './app-theme-picker.js';
 import { CATEGORY_TABS, visibleCategoryTabs, type SettingsTarget } from './settings-categories.js';
 import { buildUserDictionarySection } from './user-dictionary-ui.js';
+import { compileSettingsQuery } from './settings-search.js';
 import { generateGroupId, normalizePairingCode } from './pairing/pairing-ids.js';
+import { exportContacts, importContacts } from './pairing/contacts-ui.js';
 import { inboxStore, recentSenders } from './pairing/inbox-store.js';
 import { regenerateOwnCode } from './pairing/pairing-wiring.js';
 import { isFontAvailable } from './font-detect.js';
+import { attachCustomFontInput, buildOtherFontOption } from './custom-font-input.js';
 import { repointFolderRoot } from './folder-list-repoint.js';
 import {
   WORD_HIGHLIGHT_COLORS,
@@ -68,6 +73,8 @@ import {
 import { buildKeybindingsEditor } from './keybindings-editor.js';
 import { TRANSLATION_LANGUAGES } from './translate.js';
 import { getHost, getElectronHost, isWindowsHost } from './host/index.js';
+import type { PairingMirrorStatusIpc } from './host/electron-host.js';
+import { PAIRING_MIRROR_ERRORS, pairingMirrorEndedText, pairingMirrorStatusText } from './pairing/mirror-text.js';
 import { pushOverlay, popOverlay } from './overlay-stack.js';
 import {
   installModalKeys,
@@ -93,6 +100,22 @@ import {
   renderSpeechFilename,
   SPEECH_DOC_FORMAT,
 } from './speech-filename.js';
+import { isBackdropClick } from './backdrop-click.js';
+import { HOME_TIPS_AUDIENCES } from './home-tips.js';
+import { buildRoundModeSection } from './round-mode/round-mode-ui.js';
+import { checkForUpdatesNow } from './update-check.js';
+import {
+  PICKUP_CHORD_PRESETS,
+  explicitPickupChord,
+  isCustomPickupChord,
+  normalizePickupChord,
+  pickupChordKey,
+  pickupChordLabel,
+  pickupChordTokens,
+  pickupKeyLabel,
+  pickupTokenLabel,
+  type PickupChordToken,
+} from './pickup-chord.js';
 
 /**
  * Body fonts for the font dropdowns, grouped into `<optgroup>`s.
@@ -215,6 +238,69 @@ function setPathCell(el: HTMLElement, text: string): void {
 // settings-categories.ts so the command palette (main chunk) can use
 // them without pulling this lazily-loaded module in with them.
 
+const METADATA_BY_KEY = new Map<string, SettingMeta>(SETTING_METADATA.map((m) => [m.key, m]));
+
+/** Hide the children of one settings panel that don't match a search, and
+ *  the section headings left with nothing under them. Setting rows match on
+ *  their label / section / aliases (same fields as the command palette's
+ *  settings search); the non-setting blocks (About this install, Back up
+ *  settings, …) match on their headings. Every item also matches on its tab
+ *  name, so "appearance" lists that whole tab. Returns whether anything in
+ *  the panel matched, and shows / hides the panel to match. */
+function filterPanelForSearch(
+  panel: HTMLElement,
+  matches: (haystack: string) => boolean,
+): boolean {
+  const tabLabel = panel.dataset['tabLabel'] ?? '';
+  let anyVisible = false;
+  let sectionTitle: HTMLElement | null = null;
+  let sectionHasMatch = false;
+  const closeSection = (): void => {
+    sectionTitle?.classList.toggle('pmd-settings-search-miss', !sectionHasMatch);
+  };
+  for (const child of Array.from(panel.children) as HTMLElement[]) {
+    if (child.classList.contains('pmd-settings-search-category')) continue;
+    if (child.classList.contains('pmd-settings-section-title')) {
+      closeSection();
+      sectionTitle = child;
+      sectionHasMatch = false;
+      continue;
+    }
+    let haystack: string;
+    const meta = child.dataset['settingKey']
+      ? METADATA_BY_KEY.get(child.dataset['settingKey'])
+      : undefined;
+    if (meta) {
+      haystack = [meta.label, meta.section ?? '', ...(meta.aliases ?? []), tabLabel].join(' ');
+    } else if (child.classList.contains('pmd-settings-empty')) {
+      haystack = ''; // "No settings in this section yet." — never a result
+    } else {
+      // A block that carries its own heading (About this install,
+      // Performance benchmark, Crash dumps) is its own section, not a
+      // member of whichever setting section happens to precede it.
+      if (child.querySelector('.pmd-settings-section-title, .pmd-install-info-heading')) {
+        closeSection();
+        sectionTitle = null;
+        sectionHasMatch = false;
+      }
+      const titles = child.querySelectorAll(
+        '.pmd-settings-section-title, .pmd-settings-row-title, .pmd-install-info-heading',
+      );
+      const titleText = Array.from(titles, (t) => t.textContent ?? '').join(' ');
+      haystack = `${titleText || child.textContent || ''} ${tabLabel}`;
+    }
+    const hit = haystack !== '' && matches(haystack);
+    child.classList.toggle('pmd-settings-search-miss', !hit);
+    if (hit) {
+      sectionHasMatch = true;
+      anyVisible = true;
+    }
+  }
+  closeSection();
+  panel.hidden = !anyVisible;
+  return anyVisible;
+}
+
 /** The settings dialog. `open()` takes a deep-link target: a tab to
  *  activate and optionally a setting row — or a named non-setting
  *  section (e.g. "About this install") via its `data-anchor` — to
@@ -244,6 +330,12 @@ class SettingsModal {
    *  instance (across opens) so reopening lands you back where you
    *  were, but resets if the page reloads. */
   private activeCategory: SettingsCategory = 'general';
+  /** ResizeObserver for the tab strip, used to show / hide the
+   *  scroll-arrow buttons when the tabs overflow horizontally.
+   *  Disconnected on close() and on each new render(). */
+  private tabsResizeObserver: ResizeObserver | null = null;
+  /** Header search box; rebuilt (and so cleared) by each render(). */
+  private searchInput: HTMLInputElement | null = null;
 
   constructor() {
     this.overlay = document.createElement('div');
@@ -256,7 +348,7 @@ class SettingsModal {
 
     // Click outside the dialog → close.
     this.overlay.addEventListener('click', (e) => {
-      if (e.target === this.overlay) this.close();
+      if (isBackdropClick(e, this.overlay)) this.close();
     });
 
     document.body.appendChild(this.overlay);
@@ -275,13 +367,29 @@ class SettingsModal {
       // AI cite-prompt editor) is stacked on top.
       this.removeModalKeys = installModalKeys(this.dialog, token, (e) => {
         if (e.key === 'Escape') {
+          // First Escape clears an active search; the next one closes.
+          if (this.searchInput?.value) {
+            this.searchInput.value = '';
+            this.applySearch('');
+            this.searchInput.focus();
+            return true;
+          }
           this.close();
+          return true;
+        }
+        if (e.key === 'f' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+          this.searchInput?.focus();
+          this.searchInput?.select();
           return true;
         }
         return false;
       });
     }
     armDialogFocus(this.dialog, 'dialog', 'Settings');
+    // A plain open lands in the search box so the user can just type; a
+    // deep-link open keeps focus on the dialog so the target row is what
+    // they're looking at.
+    if (!target) this.searchInput?.focus();
     // Subscribe so toggling any "parent" setting (AI master switch,
     // multi-doc, etc.) greys / un-greys the dependent rows live
     // without needing a re-open.
@@ -367,12 +475,28 @@ class SettingsModal {
     // is replaced.
     flushRowCleanups();
     this.dialog.innerHTML = '';
+    // The dialog element outlives a render (it is reused across opens) but
+    // the search box does not: a rebuild starts with an empty query, so the
+    // searching layout (tab strip hidden, per-tab headings shown) must go
+    // with it. Left on, closing mid-search and reopening showed one tab
+    // with no tab strip.
+    this.dialog.classList.remove('pmd-settings-searching');
 
     const header = document.createElement('header');
     header.className = 'pmd-settings-header';
     const title = document.createElement('h2');
     title.textContent = 'Settings';
     header.appendChild(title);
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'pmd-settings-search';
+    search.placeholder = 'Search settings';
+    search.setAttribute('aria-label', 'Search settings');
+    search.spellcheck = false;
+    search.autocomplete = 'off';
+    search.addEventListener('input', () => this.applySearch(search.value));
+    header.appendChild(search);
+    this.searchInput = search;
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'pmd-settings-close';
@@ -430,10 +554,17 @@ class SettingsModal {
       const panel = document.createElement('div');
       panel.className = 'pmd-settings-list pmd-settings-panel';
       panel.setAttribute('role', 'tabpanel');
+      panel.dataset['tabLabel'] = label;
       const panelTitle = document.createElement('h1');
       panelTitle.className = 'pmd-settings-panel-title';
       panelTitle.textContent = label;
       panel.appendChild(panelTitle);
+      // Tab name above this panel's matches while searching (CSS keeps it
+      // hidden otherwise — the tab strip already says which tab you're on).
+      const searchHeading = document.createElement('h3');
+      searchHeading.className = 'pmd-settings-search-category';
+      searchHeading.textContent = label;
+      panel.appendChild(searchHeading);
       // General's actual setting rows moved to the app's /settings page (see
       // `buildEmbeddedSettingsPanel`) — this tab keeps only its non-setting
       // diagnostic sections (crash dumps / backup / doc links, plus
@@ -480,6 +611,8 @@ class SettingsModal {
           panel.appendChild(buildBenchmarkSection(() => this.close()));
           panel.appendChild(buildInstallInfoSection());
         }
+        const roundMode = buildRoundModeSection();
+        if (roundMode) panel.appendChild(roundMode);
         const crashDumps = buildCrashDumpsSection();
         if (crashDumps) panel.appendChild(crashDumps);
         panel.appendChild(this.buildSettingsBackupSection());
@@ -521,6 +654,12 @@ class SettingsModal {
       panels[id] = panel;
     }
 
+    const searchEmpty = document.createElement('p');
+    searchEmpty.className = 'pmd-settings-empty pmd-settings-search-empty';
+    searchEmpty.textContent = 'No settings match your search.';
+    searchEmpty.hidden = true;
+    this.dialog.appendChild(searchEmpty);
+
     // Wire sidebar nav selection logic.
     const applyActive = (): void => {
       for (const { id } of visibleCategoryTabs()) {
@@ -540,7 +679,32 @@ class SettingsModal {
       applyActive();
     };
     applyActive();
+
+    this.applySearch = (query: string) => {
+      const searching = query.trim().length > 0;
+      this.dialog.classList.toggle('pmd-settings-searching', searching);
+      if (!searching) {
+        for (const el of this.dialog.querySelectorAll('.pmd-settings-search-miss')) {
+          el.classList.remove('pmd-settings-search-miss');
+        }
+        searchEmpty.hidden = true;
+        applyActive();
+        return;
+      }
+      const matches = compileSettingsQuery(query);
+      let anyPanel = false;
+      for (const { id } of visibleCategoryTabs()) {
+        const panel = panels[id];
+        if (panel) anyPanel = filterPanelForSearch(panel, matches) || anyPanel;
+      }
+      searchEmpty.hidden = anyPanel;
+    };
   }
+
+  /** Filter the dialog to rows matching `query` across every tab (blank
+   *  restores the normal tabbed view). Reassigned each `render()` to close
+   *  over the just-built panels. */
+  private applySearch: (query: string) => void = () => {};
 
   /** Export / Import settings — pinned at the bottom of General. */
   private buildSettingsBackupSection(): HTMLElement {
@@ -752,24 +916,11 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       row.appendChild(text);
       row.appendChild(buildMobileLayoutEditor());
       return row;
-    } else if (meta.kind === 'cardCutterReadTime') {
-      row.appendChild(text);
-      row.appendChild(buildCardCutterReadTimeRadio());
-      return row;
-    } else if (meta.kind === 'cardCutterDisable') {
-      row.appendChild(text);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pmd-settings-btn';
-      btn.textContent = 'Disable card cutter';
-      btn.addEventListener('click', () => settings.set('cardCutterEnabled', false));
-      row.appendChild(btn);
-      return row;
     } else if (meta.kind === 'number') {
       // Inline: the numeric input sits on the right of the label, like
       // toggles / text inputs. Falls through to `row.appendChild(label)`
       // so the description stays width-limited inside the flex row.
-      label.appendChild(buildNumberEditor(meta.key as keyof Settings, meta.min));
+      label.appendChild(buildNumberEditor(meta.key as keyof Settings, meta.min, meta.max, meta.step));
     } else if (meta.kind === 'defaultZoomPct') {
       row.appendChild(text);
       row.appendChild(buildDefaultZoomEditor());
@@ -793,6 +944,10 @@ function renderEntry(meta: SettingMeta): HTMLElement {
     } else if (meta.kind === 'voiceModel') {
       row.appendChild(text);
       row.appendChild(buildVoiceModelEditor());
+      return row;
+    } else if (meta.kind === 'citeModel') {
+      row.appendChild(text);
+      row.appendChild(buildCiteModelEditor());
       return row;
     } else if (meta.kind === 'voiceHoldKey') {
       row.appendChild(text);
@@ -886,6 +1041,10 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       row.appendChild(text);
       row.appendChild(buildThemeEditor());
       return row;
+    } else if (meta.kind === 'appTheme') {
+      row.appendChild(text);
+      row.appendChild(buildAppThemeEditor());
+      return row;
     } else if (meta.kind === 'iconSet') {
       row.appendChild(text);
       row.appendChild(buildIconSetEditor());
@@ -918,6 +1077,10 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       row.appendChild(text);
       row.appendChild(buildTimerPositionEditor());
       return row;
+    } else if (meta.kind === 'navLongHeadings') {
+      row.appendChild(text);
+      row.appendChild(buildNavLongHeadingsEditor());
+      return row;
     } else if (meta.kind === 'enterAfterStyle') {
       row.appendChild(text);
       row.appendChild(buildEnterAfterStyleEditor());
@@ -929,6 +1092,14 @@ function renderEntry(meta: SettingMeta): HTMLElement {
     } else if (meta.kind === 'arrangeSpeechSide') {
       row.appendChild(text);
       row.appendChild(buildArrangeSpeechSideEditor());
+      return row;
+    } else if (meta.kind === 'homeTips') {
+      row.appendChild(text);
+      row.appendChild(buildHomeTipsEditor());
+      return row;
+    } else if (meta.kind === 'pickupChord') {
+      row.appendChild(text);
+      row.appendChild(buildPickupChordEditor());
       return row;
     } else if (meta.kind === 'colorOverrides') {
       row.appendChild(text);
@@ -991,7 +1162,18 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       // and the list fills in invisibly (its panel starts hidden).
       const slot = document.createElement('div');
       row.appendChild(slot);
-      requestAnimationFrame(() => slot.appendChild(buildKeybindingsEditor()));
+      // The drag-keys row belongs between the list and the macros, both
+      // of which this editor owns, so it is moved in from the panel.
+      let dragKeysRow: HTMLElement | null = null;
+      const beforeMacros = (): HTMLElement | null => {
+        dragKeysRow ??=
+          row.parentElement?.querySelector<HTMLElement>(
+            ':scope > .pmd-settings-row[data-setting-key="editorPickupChord"]',
+          ) ?? null;
+        dragKeysRow?.classList.add('pmd-settings-row-nested');
+        return dragKeysRow;
+      };
+      requestAnimationFrame(() => slot.appendChild(buildKeybindingsEditor({ beforeMacros })));
       return row;
     } else if (meta.kind === 'ribbonCustomButtons') {
       row.appendChild(text);
@@ -1245,47 +1427,6 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       row.appendChild(text);
       row.appendChild(wrap);
       return row;
-    } else if (meta.kind === 'cardCutterEnginePath') {
-      // Like `folder`, but picks a FILE (the engine bundle) via the
-      // native file dialog. electronOnly, so the host is always present.
-      const wrap = document.createElement('div');
-      wrap.className = 'pmd-settings-folder';
-      const pathEl = document.createElement('span');
-      pathEl.className = 'pmd-settings-folder-path';
-      const refreshPath = (): void => {
-        const value = settings.get(meta.key) as string;
-        setPathCell(pathEl, value || '(default location)');
-        pathEl.classList.toggle('pmd-settings-folder-empty', !value);
-      };
-      refreshPath();
-      const browseBtn = document.createElement('button');
-      browseBtn.type = 'button';
-      browseBtn.className = 'pmd-settings-btn';
-      browseBtn.textContent = 'Browse…';
-      browseBtn.addEventListener('click', () => {
-        void (async (): Promise<void> => {
-          const electron = getElectronHost();
-          if (!electron?.cardCutterPickFile) return;
-          const picked = await electron.cardCutterPickFile();
-          if (picked == null) return;
-          settings.set(meta.key, picked as never);
-          refreshPath();
-        })();
-      });
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'pmd-settings-btn';
-      clearBtn.textContent = 'Clear';
-      clearBtn.addEventListener('click', () => {
-        settings.set(meta.key, '' as never);
-        refreshPath();
-      });
-      wrap.appendChild(pathEl);
-      wrap.appendChild(browseBtn);
-      wrap.appendChild(clearBtn);
-      row.appendChild(text);
-      row.appendChild(wrap);
-      return row;
     } else if (meta.kind === 'text' || meta.kind === 'password') {
       // Plain string input. Used for comment author / initials,
       // Anthropic API key, etc. Password kind masks the value.
@@ -1301,17 +1442,9 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       });
       label.appendChild(input);
     } else if (meta.kind === 'aiCitePrompt') {
-      // A button only — the prompt editor opens in its own modal
-      // because the prompt is long enough that an inline textarea
-      // would shove the rest of the settings dialog off-screen.
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pmd-settings-btn';
-      btn.textContent = 'Edit prompt';
-      btn.addEventListener('click', () => {
-        void import('./ai/edit-prompt-modal.js').then((m) => m.openCitePromptEditor());
-      });
-      label.appendChild(btn);
+      row.appendChild(text);
+      row.appendChild(buildCitePromptPresetEditor());
+      return row;
     } else if (meta.kind === 'pairingOwnCode') {
       row.appendChild(text);
       row.appendChild(buildPairingOwnCodeEditor());
@@ -1323,6 +1456,10 @@ function renderEntry(meta: SettingMeta): HTMLElement {
       const accountSync = buildAccountSyncEditor();
       row.appendChild(accountSync.el);
       registerRowCleanup(row, accountSync.cleanup);
+      return row;
+    } else if (meta.kind === 'pairingMirror') {
+      row.appendChild(text);
+      row.appendChild(buildPairingMirrorEditor(row));
       return row;
     } else if (meta.kind === 'pairingPartners') {
       row.appendChild(text);
@@ -1740,6 +1877,101 @@ function buildColorsEditor(): HTMLElement {
   return wrap;
 }
 
+/**
+ * The AI cite-creator prompt row: a picker over the built-in default
+ * and the saved presets, plus Edit / New / Delete. Editing happens in
+ * the prompt modal (the prompt is long enough that an inline textarea
+ * would shove the rest of the settings dialog off-screen); the picker
+ * switches the prompt in use, the same thing the "Use Prompt Preset N"
+ * commands do. Re-renders on any settings change so a switch made from
+ * a command shows up here.
+ */
+function buildCitePromptPresetEditor(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-cite-preset-editor';
+
+  const select = document.createElement('select');
+  select.className = 'pmd-cite-preset-select';
+  select.setAttribute('aria-label', 'Cite-creator prompt in use');
+  wrap.appendChild(select);
+
+  const mkBtn = (label: string): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pmd-settings-btn';
+    b.textContent = label;
+    wrap.appendChild(b);
+    return b;
+  };
+  const editBtn = mkBtn('Edit');
+  const newBtn = mkBtn('New preset');
+  const delBtn = mkBtn('Delete');
+  let armedDelete: ReturnType<typeof setTimeout> | null = null;
+  const disarmDelete = (): void => {
+    if (armedDelete) clearTimeout(armedDelete);
+    armedDelete = null;
+    delBtn.textContent = 'Delete';
+    delBtn.classList.remove('pmd-settings-btn-danger');
+  };
+
+  const refresh = (): void => {
+    const presets = settings.get('aiCitePromptPresets');
+    const active = settings.get('aiCitePromptActive');
+    select.replaceChildren();
+    const builtIn = document.createElement('option');
+    builtIn.value = '-1';
+    builtIn.textContent = 'Built-in default';
+    select.appendChild(builtIn);
+    presets.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `${i + 1}. ${p.name}`;
+      select.appendChild(opt);
+    });
+    select.value = String(active);
+    editBtn.disabled = active < 0;
+    delBtn.disabled = active < 0;
+    const full = presets.length >= MAX_CITE_PROMPT_PRESETS;
+    newBtn.disabled = full;
+    newBtn.title = full ? `Up to ${MAX_CITE_PROMPT_PRESETS} presets` : 'Save the current prompt as a new preset';
+    disarmDelete();
+  };
+
+  select.addEventListener('change', () => {
+    void import('./ai/cite-prompt-presets.js').then((m) => m.activateCitePromptPreset(Number(select.value)));
+  });
+  editBtn.addEventListener('click', () => {
+    const active = settings.get('aiCitePromptActive');
+    if (active < 0) return;
+    void import('./ai/edit-prompt-modal.js').then((m) => m.openCitePromptEditor({ preset: active }));
+  });
+  newBtn.addEventListener('click', () => {
+    void import('./ai/edit-prompt-modal.js').then((m) => m.openCitePromptEditor({ preset: null }));
+  });
+  // Two clicks to delete: the first arms the button for a few seconds,
+  // the second deletes — a long prompt shouldn't vanish on a slip.
+  delBtn.addEventListener('click', () => {
+    const active = settings.get('aiCitePromptActive');
+    if (active < 0) return;
+    if (!armedDelete) {
+      delBtn.textContent = 'Delete?';
+      delBtn.classList.add('pmd-settings-btn-danger');
+      armedDelete = setTimeout(disarmDelete, 4000);
+      return;
+    }
+    disarmDelete();
+    void import('./ai/cite-prompt-presets.js').then((m) => m.deleteCitePromptPreset(active));
+  });
+
+  refresh();
+  const unsubscribe = settings.subscribe(refresh);
+  registerRowCleanup(wrap, () => {
+    disarmDelete();
+    unsubscribe();
+  });
+  return wrap;
+}
+
 /** Read-only "About this install" diagnostic block. Lives at the
  *  bottom of Settings → General so a user filing a bug report can
  *  grab their version + platform + UA in one place. The actions
@@ -1855,6 +2087,8 @@ function buildInstallInfoSection(): HTMLElement {
     updatesBtn.type = 'button';
     updatesBtn.className = 'pmd-install-info-btn';
     updatesBtn.textContent = 'Check for updates';
+    // The search palette's "update" result scrolls here.
+    updatesBtn.dataset['anchor'] = 'check-for-updates';
     updatesBtn.addEventListener('click', () => {
       updatesBtn.disabled = true;
       updatesBtn.textContent = 'Checking…';
@@ -1862,28 +2096,8 @@ function buildInstallInfoSection(): HTMLElement {
         updatesBtn.disabled = false;
         updatesBtn.textContent = 'Check for updates';
       };
-      // .catch handles the case where the main process is older
-      // than the renderer (dev hot-reload of the renderer without
-      // restarting Electron leaves no IPC handler registered, so
-      // `invoke` rejects). Without it the button would stay in
-      // the disabled "Checking…" state forever.
-      electronHost.checkForUpdates().then((result) => {
-        restore();
-        if (result.status === 'latest') {
-          showToast("You're on the latest version.");
-        } else if (result.status === 'updating') {
-          // All platforms stage in the background now (mac via the
-          // swap updater); the chip appears when it's ready.
-          showToast('Update available — downloading in the background; watch for the status-bar chip.');
-        } else if (result.status === 'dev') {
-          showToast('Update checks are only active in packaged builds.');
-        } else {
-          showToast(`Update check failed: ${result.message ?? 'unknown error'}`);
-        }
-      }).catch((err: unknown) => {
-        restore();
-        showToast(`Update check failed: ${err instanceof Error ? err.message : String(err)}`);
-      });
+      // The same check the Check for CardMirror Updates command runs.
+      void checkForUpdatesNow().then(restore);
     });
     actions.appendChild(updatesBtn);
     // Order (user spec, 2026-08-18): auto-check checkbox, then the
@@ -2037,6 +2251,8 @@ function buildDocLinksSection(): HTMLElement {
 function buildBenchmarkSection(closeDialog: () => void): HTMLElement {
   const section = document.createElement('section');
   section.className = 'pmd-settings-benchmark';
+  // The search palette's "benchmark" result scrolls here.
+  section.dataset['anchor'] = 'performance-benchmark';
 
   const title = document.createElement('h3');
   title.className = 'pmd-settings-section-title';
@@ -2100,14 +2316,6 @@ function buildBodyFontEditor(): HTMLElement {
       if (font === current) opt.selected = true;
       return opt;
     }
-    // If the user's current selection isn't in any group (e.g., a
-    // saved-but-unavailable bundled font, or a name the user typed
-    // by hand), show it as a stand-alone option above the groups so
-    // it's still visible and re-selectable.
-    const currentInGroups = FONT_GROUPS.some((g) => g.fonts.includes(current));
-    if (!currentInGroups) {
-      select.appendChild(buildOption(current));
-    }
     for (const group of FONT_GROUPS) {
       const available = group.fonts.filter(isFontAvailable);
       if (available.length === 0) continue;
@@ -2116,18 +2324,23 @@ function buildBodyFontEditor(): HTMLElement {
       for (const font of available) og.appendChild(buildOption(font));
       select.appendChild(og);
     }
+    // A font the list does not offer (a name typed by hand, or a saved
+    // font this machine lacks) lives under "Other font...": the picker
+    // sits on that entry and the text box beside it holds the name.
+    const other = buildOtherFontOption();
+    const listed = [...select.options].some((o) => o.value === current);
+    if (custom.otherActive() || !listed) other.selected = true;
+    select.appendChild(other);
   }
 
+  const custom = attachCustomFontInput(wrap, select, 'bodyFont');
   populate();
-
-  select.addEventListener('change', () => {
-    settings.set('bodyFont', select.value);
-  });
-
-  wrap.appendChild(select);
+  custom.sync();
 
   const unsubscribe = settings.subscribe(() => {
-    if (select.value !== settings.get('bodyFont')) populate();
+    if (custom.inSync()) return;
+    populate();
+    custom.sync();
   });
   registerRowCleanup(wrap, () => unsubscribe());
 
@@ -2169,10 +2382,6 @@ function buildUiFontEditor(): HTMLElement {
       if (font === current) opt.selected = true;
       return opt;
     }
-    const currentInGroups = FONT_GROUPS.some((g) => g.fonts.includes(current));
-    if (current !== '' && !currentInGroups) {
-      select.appendChild(buildOption(current));
-    }
     for (const group of FONT_GROUPS) {
       const available = group.fonts.filter(isFontAvailable);
       if (available.length === 0) continue;
@@ -2181,18 +2390,22 @@ function buildUiFontEditor(): HTMLElement {
       for (const font of available) og.appendChild(buildOption(font));
       select.appendChild(og);
     }
+    // As in the body-font picker: an unlisted font shows as "Other
+    // font..." with its name in the text box.
+    const other = buildOtherFontOption();
+    const listed = [...select.options].some((o) => o.value === current);
+    if (custom.otherActive() || !listed) other.selected = true;
+    select.appendChild(other);
   }
 
+  const custom = attachCustomFontInput(wrap, select, 'uiFont');
   populate();
-
-  select.addEventListener('change', () => {
-    settings.set('uiFont', select.value);
-  });
-
-  wrap.appendChild(select);
+  custom.sync();
 
   const unsubscribe = settings.subscribe(() => {
-    if (select.value !== settings.get('uiFont')) populate();
+    if (custom.inSync()) return;
+    populate();
+    custom.sync();
   });
   registerRowCleanup(wrap, () => unsubscribe());
 
@@ -2633,6 +2846,119 @@ function buildReadersEditor(): HTMLElement {
   return wrap;
 }
 
+/** Blog-account row: account linking, required for card sharing and
+ *  co-editing on the official relay (gating flipped on server-side
+ *  2026-08-17). Paste-a-connect-code UI with the seat-limit
+ *  confirm flow: a 409 names the oldest seat and carries a fresh
+ *  retryCode (codes are single-use), so the confirm retry never bounces
+ *  the user back to the blog page. The row waits for the main process
+ *  to report the flow available, so an older main (or the web edition,
+ *  which has no pairing IPC at all) leaves it hidden. */
+/** The inbox-mirroring row: paste the other machine's code to link, or
+ *  see and end the current link. Desktop only (the link, its key and
+ *  every decision live in the main process). */
+function buildPairingMirrorEditor(row: HTMLElement): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-pairing-account';
+  const electron = getElectronHost();
+  if (!electron?.pairingMirrorAvailable()) {
+    row.style.display = 'none';
+    return wrap;
+  }
+
+  const controls = document.createElement('div');
+  controls.className = 'pmd-pairing-account-controls';
+  const chip = document.createElement('div');
+  chip.className = 'pmd-pairing-account-connected';
+  controls.appendChild(chip);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'pmd-settings-text';
+  input.placeholder = 'paste the other machine\u2019s pairing code';
+  input.spellcheck = false;
+  controls.appendChild(input);
+  const linkBtn = document.createElement('button');
+  linkBtn.type = 'button';
+  linkBtn.className = 'pmd-settings-btn';
+  linkBtn.textContent = 'Link';
+  controls.appendChild(linkBtn);
+  const unlinkBtn = document.createElement('button');
+  unlinkBtn.type = 'button';
+  unlinkBtn.className = 'pmd-settings-btn';
+  controls.appendChild(unlinkBtn);
+  wrap.appendChild(controls);
+
+  const message = document.createElement('div');
+  message.className = 'pmd-pairing-account-message';
+  wrap.appendChild(message);
+
+  function render(st: PairingMirrorStatusIpc | null | undefined): void {
+    // A host that answers nothing (a shell older than the feature behind
+    // a newer page) has no mirroring to show.
+    if (!st || typeof st.state !== 'string') {
+      row.style.display = 'none';
+      return;
+    }
+    const linked = st.state !== 'none';
+    input.hidden = linked;
+    linkBtn.hidden = linked;
+    unlinkBtn.hidden = !linked;
+    unlinkBtn.textContent = st.state === 'pending' ? 'Cancel' : 'Unlink';
+    chip.replaceChildren();
+    chip.classList.toggle('pmd-pairing-account-notlinked', st.state !== 'active');
+    const glyph = document.createElement('span');
+    glyph.className =
+      st.state === 'active' ? 'pmd-pairing-account-check' : 'pmd-pairing-account-check pmd-pairing-account-cross';
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = st.state === 'active' ? '\u2713' : st.state === 'pending' ? '\u2026' : '\u2715';
+    chip.append(glyph, document.createTextNode(pairingMirrorStatusText(st)));
+    const blocked = !linked && st.unavailable ? (PAIRING_MIRROR_ERRORS[st.unavailable] ?? '') : '';
+    input.disabled = blocked !== '';
+    linkBtn.disabled = blocked !== '';
+    if (blocked) message.textContent = blocked;
+    else if (Object.values(PAIRING_MIRROR_ERRORS).includes(message.textContent ?? '') && linked) message.textContent = '';
+  }
+
+  async function link(): Promise<void> {
+    const code = input.value.trim();
+    if (!code || !electron) return;
+    linkBtn.disabled = true;
+    message.textContent = 'Checking\u2026';
+    try {
+      const res = await electron.pairingMirrorLink(code);
+      if (res.ok) {
+        input.value = '';
+        message.textContent = '';
+      } else {
+        message.textContent = PAIRING_MIRROR_ERRORS[res.error ?? ''] ?? `Couldn\u2019t link (${res.error}).`;
+      }
+      render(await electron.pairingMirrorStatus());
+    } finally {
+      linkBtn.disabled = false;
+    }
+  }
+
+  linkBtn.addEventListener('click', () => void link());
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') void link();
+  });
+  unlinkBtn.addEventListener('click', () => {
+    message.textContent = '';
+    void electron.pairingMirrorUnlink();
+  });
+
+  void electron.pairingMirrorStatus().then(render, () => {
+    row.style.display = 'none';
+  });
+  const off = electron.onPairingMirrorChanged(({ status, event }) => {
+    if (event?.type === 'ended' && event.reason !== 'user') message.textContent = pairingMirrorEndedText(event.reason);
+    else if (event?.type === 'linked') message.textContent = '';
+    render(status);
+  });
+  registerRowCleanup(wrap, off);
+  return wrap;
+}
+
 function buildPairingOwnCodeEditor(): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'pmd-pairing-owncode';
@@ -2765,7 +3091,25 @@ function buildPairingPartnersEditor(): HTMLElement {
   addBtn.type = 'button';
   addBtn.className = 'pmd-readers-add';
   addBtn.textContent = '+ Add recipient';
-  wrap.appendChild(addBtn);
+
+  // Contacts on their own, without the rest of the settings: for handing
+  // your recipients to a teammate or moving them to another machine.
+  const exportBtn = document.createElement('button');
+  exportBtn.type = 'button';
+  exportBtn.className = 'pmd-readers-add';
+  exportBtn.textContent = 'Export contacts…';
+  exportBtn.title = 'Save some or all of your recipients to a file';
+  exportBtn.addEventListener('click', () => void exportContacts());
+  const importBtn = document.createElement('button');
+  importBtn.type = 'button';
+  importBtn.className = 'pmd-readers-add';
+  importBtn.textContent = 'Import contacts…';
+  importBtn.title = 'Add the recipients in a contacts file that you do not already have';
+  importBtn.addEventListener('click', () => void importContacts());
+  const actions = document.createElement('div');
+  actions.className = 'pmd-pairing-actions';
+  actions.append(addBtn, exportBtn, importBtn);
+  wrap.appendChild(actions);
 
   const commit = (partners: PairingPartner[]): void => {
     settings.set('pairingPartners', partners);
@@ -3959,15 +4303,16 @@ function buildDefaultZoomEditor(): HTMLElement {
   return input;
 }
 
-function buildNumberEditor(key: keyof Settings, min = 0): HTMLElement {
+function buildNumberEditor(key: keyof Settings, min = 0, max = Infinity, step = 1): HTMLElement {
   const input = document.createElement('input');
   input.type = 'number';
   input.className = 'pmd-line-height-input';
   input.min = String(min);
-  input.step = '1';
+  if (Number.isFinite(max)) input.max = String(max);
+  input.step = String(step);
   input.value = String(settings.get(key));
   input.addEventListener('change', () => {
-    const v = Math.max(min, Math.round(parseFloat(input.value)));
+    const v = Math.min(max, Math.max(min, Math.round(parseFloat(input.value))));
     if (!Number.isFinite(v)) {
       input.value = String(settings.get(key));
       return;
@@ -4148,6 +4493,104 @@ function buildVoiceModelEditor(): HTMLElement {
       void api.voiceDeleteModel().then((res) => {
         if (!res.ok) status.textContent = `Delete failed: ${res.error ?? 'unknown'}`;
         void refresh();
+      });
+    });
+  });
+  return wrap;
+}
+
+/** Download / delete row for the local cite model. Same shape as the
+ *  voice model row: status line, one action button, live progress. */
+function buildCiteModelEditor(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-multi-doc-layout-mode-editor';
+  const api = (window as unknown as {
+    electronAPI?: {
+      citeModelInfo?(): Promise<{
+        supported: boolean;
+        present: boolean;
+        updateAvailable?: boolean;
+        downloading: boolean;
+        sizeMB: number;
+      }>;
+      citeModelDownload(): Promise<{ ok: boolean; error?: string }>;
+      citeModelDelete(): Promise<{ ok: boolean; error?: string }>;
+      onCiteModelDownloadProgress(
+        h: (p: { part: 'engine' | 'adapter' | 'model'; pct: number; receivedMB: number; totalMB: number; verifying: boolean }) => void,
+      ): () => void;
+    };
+  }).electronAPI;
+  const status = document.createElement('div');
+  status.className = 'pmd-voice-model-status';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pmd-voice-model-download';
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'pmd-voice-model-delete';
+  deleteButton.textContent = 'Delete model';
+  deleteButton.style.display = 'none';
+  wrap.append(status, button, deleteButton);
+  const sizeLabel = (mb: number): string => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`);
+  const refresh = async (): Promise<void> => {
+    if (!api?.citeModelInfo) {
+      status.textContent = 'Desktop only.';
+      button.style.display = 'none';
+      return;
+    }
+    const info = await api.citeModelInfo();
+    deleteButton.style.display = 'none';
+    if (!info.supported) {
+      status.textContent = 'Not available for this kind of computer.';
+      button.style.display = 'none';
+    } else if (info.present && info.updateAvailable) {
+      status.textContent = info.downloading
+        ? 'Downloading the update… The model you have keeps working meanwhile.'
+        : 'A newer local cite model is available. The one you have keeps working until you download it.';
+      button.style.display = info.downloading ? 'none' : '';
+      button.textContent = `Download update (~${sizeLabel(info.sizeMB)})`;
+      deleteButton.style.display = info.downloading ? 'none' : '';
+    } else if (info.present) {
+      status.textContent = 'Local cite model downloaded ✓';
+      button.style.display = 'none';
+      deleteButton.style.display = '';
+    } else {
+      status.textContent = info.downloading ? 'Downloading…' : 'Local cite model not downloaded.';
+      button.style.display = info.downloading ? 'none' : '';
+      button.textContent = `Download local cite model (~${sizeLabel(info.sizeMB)})`;
+    }
+  };
+  void refresh();
+  button.addEventListener('click', () => {
+    if (!api) return;
+    button.style.display = 'none';
+    status.textContent = 'Starting download…';
+    const unsub = api.onCiteModelDownloadProgress((p) => {
+      const what = p.part === 'engine' ? 'model engine' : p.part === 'adapter' ? 'cite tuning' : 'model';
+      status.textContent = p.verifying
+        ? `Checking ${what}…`
+        : `Downloading ${what}… ${p.pct}% (${p.receivedMB} of ${p.totalMB} MB)`;
+    });
+    void api.citeModelDownload().then((res) => {
+      unsub();
+      void refresh().then(() => {
+        if (!res.ok) status.textContent = `Download failed: ${res.error ?? 'unknown'} Click to resume.`;
+      });
+    });
+  });
+  deleteButton.addEventListener('click', () => {
+    if (!api) return;
+    void confirmDialog(
+      "Delete the local cite model? The cite tools will fail with \"Use a local model for cites\" on until you download it again.",
+      { okLabel: 'Delete' },
+    ).then((go) => {
+      if (!go) return;
+      deleteButton.style.display = 'none';
+      status.textContent = 'Deleting…';
+      void api.citeModelDelete().then((res) => {
+        void refresh().then(() => {
+          if (!res.ok) status.textContent = `Delete failed: ${res.error ?? 'unknown'}`;
+        });
       });
     });
   });
@@ -4520,6 +4963,24 @@ function buildThemeEditor(): HTMLElement {
   return wrap;
 }
 
+/** The "Theme colors" picker, bound to the `appTheme` setting. */
+function buildAppThemeEditor(): HTMLElement {
+  const picker = buildAppThemePicker({
+    get: () => settings.get('appTheme'),
+    set: (theme) => settings.set('appTheme', theme),
+    subscribe: (listener) => {
+      let last = settings.get('appTheme');
+      return settings.subscribe((s) => {
+        if (s.appTheme === last) return;
+        last = s.appTheme;
+        listener();
+      });
+    },
+  });
+  registerRowCleanup(picker.el, picker.destroy);
+  return picker.el;
+}
+
 /** Profile picker for the built-in timer. Each profile carries
  *  its own saved durations (see `timerProfiles` in settings);
  *  picking a profile loads that profile's saved
@@ -4797,6 +5258,166 @@ function buildArrangeSpeechSideEditor(): HTMLElement {
   return wrap;
 }
 
+/** Who the home-screen tips are for (or off), and a way to bring back
+ *  the tips that were checked off. */
+function buildHomeTipsEditor(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-home-tips-setting';
+  const choices = document.createElement('div');
+  choices.className = 'pmd-theme-editor';
+  for (const a of HOME_TIPS_AUDIENCES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pmd-theme-editor-btn';
+    btn.textContent = a.label;
+    btn.title = a.description;
+    btn.dataset['value'] = a.value;
+    btn.addEventListener('click', () => settings.set('homeTips', a.value));
+    choices.appendChild(btn);
+  }
+  const restore = document.createElement('button');
+  restore.type = 'button';
+  restore.className = 'pmd-home-tips-restore';
+  restore.addEventListener('click', () => settings.set('homeTipsDismissed', []));
+  wrap.append(choices, restore);
+  function refresh(): void {
+    const cur = settings.get('homeTips');
+    for (const btn of choices.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
+      btn.setAttribute('aria-pressed', btn.dataset['value'] === cur ? 'true' : 'false');
+    }
+    const n = settings.get('homeTipsDismissed').length;
+    restore.disabled = n === 0;
+    restore.textContent = n === 0 ? 'Bring back checked-off tips' : `Bring back checked-off tips (${n})`;
+    restore.title =
+      n === 0
+        ? 'No tips have been checked off.'
+        : 'Show the tips you checked off as known again.';
+  }
+  refresh();
+  const unsub = settings.subscribe(refresh);
+  registerRowCleanup(wrap, () => unsub());
+  return wrap;
+}
+
+/** The keys held to drag off the page: three named chords, or Custom,
+ *  which opens a checkbox per modifier key. */
+function buildPickupChordEditor(): HTMLElement {
+  const mac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform ?? '');
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-pickup-chord';
+  const choices = document.createElement('div');
+  choices.className = 'pmd-theme-editor';
+  wrap.appendChild(choices);
+  const CUSTOM = 'custom';
+  const addChoice = (value: string, label: string, pick: () => void): void => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pmd-theme-editor-btn';
+    btn.textContent = label;
+    btn.dataset['value'] = value;
+    btn.addEventListener('click', pick);
+    choices.appendChild(btn);
+  };
+  for (const chord of PICKUP_CHORD_PRESETS) {
+    addChoice(chord, pickupChordLabel(chord, mac), () => settings.set('editorPickupChord', chord));
+  }
+  addChoice(CUSTOM, 'Custom', () => {
+    const cur = settings.get('editorPickupChord');
+    if (!isCustomPickupChord(cur)) settings.set('editorPickupChord', explicitPickupChord(cur, mac));
+  });
+
+  const custom = document.createElement('div');
+  custom.className = 'pmd-pickup-chord-custom';
+  const keys = document.createElement('div');
+  keys.className = 'pmd-pickup-chord-keys';
+  const tokens: PickupChordToken[] = mac ? ['meta', 'shift', 'alt', 'ctrl'] : ['ctrl', 'shift', 'alt', 'meta'];
+  const boxes = new Map<PickupChordToken, HTMLInputElement>();
+  for (const token of tokens) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.addEventListener('change', () => {
+      const held: string[] = tokens.filter((t) => boxes.get(t)!.checked);
+      // A chord needs a modifier; the last one stays ticked.
+      if (held.length === 0) {
+        box.checked = true;
+        return;
+      }
+      const key = pickupChordKey(settings.get('editorPickupChord'));
+      if (key) held.push(`key:${key}`);
+      settings.set('editorPickupChord', normalizePickupChord(held.join('+')));
+    });
+    boxes.set(token, box);
+    label.append(box, document.createTextNode(` ${pickupTokenLabel(token, mac)}`));
+    keys.appendChild(label);
+  }
+  // Optional extra key, recorded by pressing it.
+  const keyRow = document.createElement('div');
+  keyRow.className = 'pmd-pickup-chord-key';
+  const keyBtn = document.createElement('button');
+  keyBtn.type = 'button';
+  keyBtn.className = 'pmd-pickup-chord-key-btn';
+  const clearKey = document.createElement('button');
+  clearKey.type = 'button';
+  clearKey.className = 'pmd-pickup-chord-key-clear';
+  clearKey.textContent = 'Remove';
+  keyRow.append(document.createTextNode('Plus this key: '), keyBtn, clearKey);
+  const setKey = (code: string | null): void => {
+    const held: string[] = pickupChordTokens(settings.get('editorPickupChord'));
+    if (code) held.push(`key:${code}`);
+    settings.set('editorPickupChord', normalizePickupChord(held.join('+')));
+  };
+  let stopCapture: (() => void) | null = null;
+  keyBtn.addEventListener('click', () => {
+    if (stopCapture) return;
+    keyBtn.textContent = 'Press a key… (Esc cancels)';
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') return;
+      e.preventDefault();
+      e.stopPropagation();
+      stopCapture?.();
+      if (e.key !== 'Escape') setKey(e.code);
+      refresh();
+    };
+    document.addEventListener('keydown', onKey, true);
+    stopCapture = () => {
+      document.removeEventListener('keydown', onKey, true);
+      stopCapture = null;
+    };
+  });
+  clearKey.addEventListener('click', () => setKey(null));
+  registerRowCleanup(keyRow, () => stopCapture?.());
+
+  const warning = document.createElement('p');
+  warning.className = 'pmd-pickup-chord-warning';
+  warning.textContent =
+    'Take care: while these keys are held, clicks on the page pick things up instead of doing what they normally do, and an extra key stops typing or running its shortcut while the checked keys are down. Some combinations already mean something else — Shift-click extends a selection, ' +
+    (mac
+      ? 'Cmd-click adds a selection or opens a link, Control-click opens the right-click menu.'
+      : 'Ctrl-click adds a selection or opens a link, Alt-click erases with a color brush.');
+  custom.append(keys, keyRow, warning);
+  wrap.appendChild(custom);
+
+  function refresh(): void {
+    const cur = settings.get('editorPickupChord');
+    const isCustom = isCustomPickupChord(cur);
+    for (const btn of choices.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
+      const on = isCustom ? btn.dataset['value'] === CUSTOM : btn.dataset['value'] === cur;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    custom.hidden = !isCustom;
+    const held = new Set(pickupChordTokens(cur));
+    for (const [token, box] of boxes) box.checked = held.has(token);
+    const key = pickupChordKey(cur);
+    if (!stopCapture) keyBtn.textContent = key ? pickupKeyLabel(key) : 'None — click to set';
+    clearKey.hidden = !key;
+  }
+  refresh();
+  const unsub = settings.subscribe(refresh);
+  registerRowCleanup(wrap, () => unsub());
+  return wrap;
+}
+
 function buildTimerPositionEditor(): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'pmd-theme-editor';
@@ -4815,6 +5436,37 @@ function buildTimerPositionEditor(): HTMLElement {
   }
   function refresh(): void {
     const cur = settings.get('timerPosition');
+    for (const btn of wrap.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
+      btn.setAttribute('aria-pressed', btn.dataset['value'] === cur ? 'true' : 'false');
+    }
+  }
+  refresh();
+  const unsub = settings.subscribe(refresh);
+  registerRowCleanup(wrap, () => unsub());
+  return wrap;
+}
+
+/** Three-button segmented control for what a nav pane row does with a
+ *  heading too long for its width. */
+function buildNavLongHeadingsEditor(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-theme-editor';
+  const options: { value: Settings['navLongHeadings']; label: string }[] = [
+    { value: 'end', label: 'Cut off the end' },
+    { value: 'middle', label: 'Cut off the middle' },
+    { value: 'wrap', label: 'Wrap' },
+  ];
+  for (const o of options) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pmd-theme-editor-btn';
+    btn.textContent = o.label;
+    btn.dataset['value'] = o.value;
+    btn.addEventListener('click', () => settings.set('navLongHeadings', o.value));
+    wrap.appendChild(btn);
+  }
+  function refresh(): void {
+    const cur = settings.get('navLongHeadings');
     for (const btn of wrap.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
       btn.setAttribute('aria-pressed', btn.dataset['value'] === cur ? 'true' : 'false');
     }
@@ -5127,7 +5779,7 @@ function buildColorOverridesEditor(): HTMLElement {
   resetAll.type = 'button';
   resetAll.className = 'pmd-color-overrides-reset-all';
   resetAll.textContent = '↺ Reset all overrides';
-  resetAll.title = 'Drop every override and fall back to defaults';
+  resetAll.title = 'Drop every override and fall back to your theme colors, or the defaults if you have none';
   resetAll.addEventListener('click', () => {
     settings.set('customColorOverrides', {});
     // The document-text rows are backed by displayColors, not the
@@ -5279,7 +5931,7 @@ function buildColorOverridesEditor(): HTMLElement {
     reset.type = 'button';
     reset.className = 'pmd-color-override-reset';
     setIcon(reset, 'reset');
-    reset.title = 'Reset to default';
+    reset.title = 'Reset to what your theme gives this color';
 
     function refresh(): void {
       if (dcKey) {
@@ -5294,7 +5946,8 @@ function buildColorOverridesEditor(): HTMLElement {
       const value = currentValue(tok.name);
       const { r, g, b, a } = parseToRgbaParts(value);
       swatch.style.background = value;
-      hex.textContent = value;
+      // A token style.css leaves unset (the underline-line overrides) has no value until picked.
+      hex.textContent = value || 'follows text';
       input.value = toHex(r, g, b);
       alpha.value = String(a);
       // Keep the button in the layout always so the row doesn't
@@ -5343,14 +5996,20 @@ function buildColorOverridesEditor(): HTMLElement {
     // style, so re-running all ~37 rows on every settings change
     // would dominate settings lag on large docs; the customizable
     // tokens are independent base colors, so editing one never
-    // changes another's effective value.
+    // changes another's effective value. The exceptions are the app
+    // theme and the light/dark mode, which change what every row
+    // without an override falls back to.
     const tokenValue = (s: ReturnType<typeof settings.all>): unknown =>
       dcKey ? s.displayColors[dcKey] : s.customColorOverrides[tok.name];
     let lastBacking = tokenValue(settings.all());
+    let lastTheme = settings.get('appTheme');
+    let lastMode = settings.get('theme');
     const unsub = settings.subscribe((s) => {
       const cur = tokenValue(s);
-      if (cur !== lastBacking) {
+      if (cur !== lastBacking || s.appTheme !== lastTheme || s.theme !== lastMode) {
         lastBacking = cur;
+        lastTheme = s.appTheme;
+        lastMode = s.theme;
         refresh();
       }
     });
@@ -5825,44 +6484,6 @@ function buildFileSearchTiebreakEditor(): HTMLElement {
     labelText.className = 'pmd-multi-doc-layout-mode-row-label';
     labelText.textContent = o.label;
     row.appendChild(labelText);
-    wrap.appendChild(row);
-  }
-  return wrap;
-}
-
-/** Radio for the default read length — the same five options as the
- *  cut panel's chips (0 = Efficient / no limit), with the word counts
- *  computed at the user's reader WPM so the labels match what the
- *  panel will show. */
-function buildCardCutterReadTimeRadio(): HTMLElement {
-  const wrap = document.createElement('div');
-  wrap.className = 'pmd-heading-mode-editor';
-  const readers = settings.get('readers');
-  const wpm = readers[0]?.wpm && readers[0].wpm > 0 ? readers[0].wpm : 350;
-  const options: [number, string][] = [
-    [0, 'Efficient — no limit (default)'],
-    ...[8, 12, 20, 30].map(
-      (sec): [number, string] => [sec, `\u2264 ${sec}s \u00b7 ~${Math.round((sec * wpm) / 60)} words`],
-    ),
-  ];
-  const groupName = `pmd-cardCutterReadTimeSec-${Math.random().toString(36).slice(2, 8)}`;
-  const current = settings.get('cardCutterReadTimeSec');
-  for (const [value, label] of options) {
-    const row = document.createElement('label');
-    row.className = 'pmd-heading-mode-row';
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.name = groupName;
-    input.value = String(value);
-    input.checked = current === value;
-    input.addEventListener('change', () => {
-      if (input.checked) settings.set('cardCutterReadTimeSec', value);
-    });
-    row.appendChild(input);
-    const span = document.createElement('span');
-    span.className = 'pmd-heading-mode-row-label';
-    span.textContent = label;
-    row.appendChild(span);
     wrap.appendChild(row);
   }
   return wrap;

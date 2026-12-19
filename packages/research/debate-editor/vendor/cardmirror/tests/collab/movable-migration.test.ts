@@ -12,7 +12,7 @@
  * decline cleanly instead of joining containers they cannot read.
  */
 
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { LoroList, LoroMap, LoroMovableList, type LoroDoc } from 'loro-crdt';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';

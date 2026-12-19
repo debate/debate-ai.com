@@ -4,7 +4,7 @@
  * backup per day, and sets an unreadable file aside instead of
  * overwriting it (field report 2026-09-05).
  */
-import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

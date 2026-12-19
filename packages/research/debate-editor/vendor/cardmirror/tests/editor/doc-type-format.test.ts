@@ -3,7 +3,7 @@
  * Doc format / Marked Cards format follow the new-document default unless
  * pinned; only the one-keystroke commands read them.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { settings, effectiveDocTypeFormat, SETTING_METADATA } from '../../src/editor/settings.js';

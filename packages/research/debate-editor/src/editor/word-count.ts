@@ -18,6 +18,14 @@
  * Shading (the D2D2D2 protected-highlight via `HighlightToBackgroundColor`)
  * is excluded — that text is reference-style and not read aloud.
  *
+ * A word is counted once even when a formatting change falls inside it
+ * (an underline ending mid-word, a highlight colour changing, a word half
+ * cite-styled): the pieces are separate text runs, but when both are read
+ * aloud they are one spoken word. It is counted in the first piece's
+ * bucket. A piece that is not read aloud breaks the join, so partial-word
+ * highlighting (`*U*nited *S*tates`) still counts each highlighted
+ * fragment; so do block boundaries and hard breaks.
+ *
  * Readers (settings `ReaderConfig`) carry a required `wpm` and an
  * optional `tagWpm`: with `tagWpm` set, `body` words read at `wpm` and
  * `other` words at `tagWpm`; left blank, `wpm` covers everything —
@@ -46,21 +54,66 @@ export interface ReaderRates {
  * tag/analytic/cite. When `from`/`to` are omitted, counts the whole doc.
  */
 export function countReadAloudSplit(doc: PMNode, from?: number, to?: number): ReadAloudCounts {
-  const lo = from ?? 0;
-  const hi = to ?? doc.content.size;
+  if (from === undefined && to === undefined) return countWholeDoc(doc);
+  return countRange(doc, from ?? 0, to ?? doc.content.size);
+}
+
+/** Per-top-level-child counts. PM nodes are immutable and an edit
+ *  reuses every untouched child, so a whole-doc recount after a
+ *  keystroke re-walks only the edited child (~40ms -> <1ms on a
+ *  25M-character file). */
+const childCounts = new WeakMap<PMNode, ReadAloudCounts>();
+
+function countWholeDoc(doc: PMNode): ReadAloudCounts {
+  // A textblock's children are text runs whose bucket depends on this
+  // node, so count it directly (also covers callers passing one child).
+  if (doc.inlineContent) return countRange(doc, 0, doc.content.size);
+  const counts: ReadAloudCounts = { body: 0, other: 0 };
+  doc.forEach((child) => {
+    let c = childCounts.get(child);
+    if (!c) {
+      c = countRange(child, 0, child.content.size);
+      childCounts.set(child, c);
+    }
+    counts.body += c.body;
+    counts.other += c.other;
+  });
+  return counts;
+}
+
+function countRange(doc: PMNode, lo: number, hi: number): ReadAloudCounts {
   const counts: ReadAloudCounts = { body: 0, other: 0 };
   if (lo >= hi) return counts;
+  // A formatting change inside a word splits it across two text runs;
+  // when both pieces are read aloud it is still one word. Track whether
+  // the previous run was counted and whether it ended mid-word. An
+  // unread run in between clears that, so in "*U*nited *S*tates" (only
+  // U and S highlighted) U and S still count as two words.
+  let prevCounted = false;
+  let prevEndsMidWord = false;
   doc.nodesBetween(lo, hi, (node, pos, parent) => {
-    if (!node.isText) return true;
+    if (!node.isText) {
+      prevCounted = false; // new block, hard break, etc.: words never join across it
+      return true;
+    }
     if (!parent) return false;
     const bucket = readAloudBucket(node, parent);
-    if (!bucket) return false;
+    if (!bucket) {
+      prevCounted = false; // an unread piece breaks any word join
+      return false;
+    }
     const text = node.text ?? '';
     // Slice the text to the [lo, hi] window.
     const start = Math.max(0, lo - pos);
     const end = Math.min(text.length, hi - pos);
     if (end <= start) return false;
-    counts[bucket] += countWords(text.slice(start, end));
+    const slice = text.slice(start, end);
+    const words = countWords(slice);
+    // Continuing the previous run's word: that word is already counted there.
+    const continuesWord = prevCounted && prevEndsMidWord && !/^\s/.test(slice);
+    counts[bucket] += continuesWord && words > 0 ? words - 1 : words;
+    prevCounted = words > 0;
+    prevEndsMidWord = !/\s$/.test(slice);
     return false;
   });
   return counts;

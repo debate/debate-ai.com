@@ -455,15 +455,6 @@ describe("AI threads and notes", () => {
     store.setNoteAnchor("gone", null);
     expect(persisted).toHaveLength(0);
   });
-
-  it("separates the two kinds of cutter note a file carries", () => {
-    const { store } = makeStore();
-    store.addNote(note("n1", "doc-1", { kind: "cutter-section" } as never));
-    store.addNote(note("n2", "doc-1", { kind: "cutter-guidance" } as never));
-    store.addNote(note("n3", "doc-1"));
-    expect(store.cutterSectionNotes("doc-1").map((n) => n.noteId)).toEqual(["n1"]);
-    expect(store.cutterGuidanceNote("doc-1")!.noteId).toBe("n2");
-  });
 });
 
 describe("decks", () => {

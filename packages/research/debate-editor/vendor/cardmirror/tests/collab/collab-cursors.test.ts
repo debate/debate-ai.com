@@ -8,7 +8,7 @@
  * partner's store, lease ads render/clear/remap as 0x02 frames.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { TextSelection } from 'prosemirror-state';
 import { CollabSession } from '../../src/editor/collab/collab-session.js';
 import { RoomsClient } from '../../src/editor/collab/room-client.js';

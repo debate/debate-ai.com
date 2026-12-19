@@ -14,14 +14,15 @@
 
 import type { EditorView } from 'prosemirror-view';
 import { TextSelection, NodeSelection, type EditorState, type Transaction } from 'prosemirror-state';
-import { Slice, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
+import { Fragment, Slice, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
 import { closeHistory } from 'prosemirror-history';
 import { schema, newHeadingId } from '../schema/index.js';
 import { rewriteHeadingIds } from './drag-controller.js';
-import { nearestValidInsertPos } from './insert-position.js';
+import { insertAtCursorPos } from './insert-position.js';
 import { flattenZonesInSlice, enclosingZonePos } from './transclusion.js';
 import { flattenSelfRefsInSlice, isSelfRef } from './self-transclusion.js';
 import { normalizeSelectionForSend } from './send-normalize.js';
+import { getSimilarSelectionState } from './similar-selection-plugin.js';
 import { getSpeechDocResolver } from './speech-doc-registry.js';
 import { getElectronHost } from './host/index.js';
 import { alertDialog } from './text-prompt.js';
@@ -109,23 +110,64 @@ export function resolveSendRange(view: EditorView): SendRange | null {
   if (sel instanceof NodeSelection && isSelfRef(sel.node)) {
     return { from: sel.from, to: sel.from + sel.node.nodeSize };
   }
-  if (!sel.empty) {
-    // A selection INSIDE a live zone (isolating, so it can't cross the boundary)
-    // sends the whole transcluded cards it overlaps — as a cached copy (the slice
-    // carries no zone node, so no live link travels). The general normalizer only
-    // sees top-level doc children and would miss it, returning null.
-    const zonePos = enclosingZonePos(doc, sel.from);
-    if (zonePos !== null && zonePos === enclosingZonePos(doc, sel.to)) {
-      return zoneChildSendRange(doc, zonePos, sel.from, sel.to);
-    }
-    // Normalize an arbitrary selection to a run of whole top-level nodes that
-    // leads with a structural unit, so whatever is sent can always be placed
-    // cleanly on receipt (never splitting a card). Returns null when nothing
-    // structural is selected.
-    return normalizeSelectionForSend(doc, sel.from, sel.to);
-  }
+  if (!sel.empty) return spanSendRange(doc, sel.from, sel.to);
   // Empty selection: the cursor's enclosing structure (card / heading + section).
   return enclosingStructureRange(doc, sel.$from);
+}
+
+/** Send range for one explicit span `[from, to)` of a selection. */
+function spanSendRange(doc: PMNode, from: number, to: number): SendRange | null {
+  // A selection INSIDE a live zone (isolating, so it can't cross the boundary)
+  // sends the whole transcluded cards it overlaps — as a cached copy (the slice
+  // carries no zone node, so no live link travels). The general normalizer only
+  // sees top-level doc children and would miss it, returning null.
+  const zonePos = enclosingZonePos(doc, from);
+  if (zonePos !== null && zonePos === enclosingZonePos(doc, to)) {
+    return zoneChildSendRange(doc, zonePos, from, to);
+  }
+  // Normalize an arbitrary selection to a run of whole top-level nodes that
+  // leads with a structural unit, so whatever is sent can always be placed
+  // cleanly on receipt (never splitting a card). Returns null when nothing
+  // structural is selected.
+  return normalizeSelectionForSend(doc, from, to);
+}
+
+/** Ranges for a discontinuous (shadow) selection — a scattered nav-pane
+ *  ⌘-click set, the manual Ctrl/Cmd selection, Select Similar — in doc
+ *  order, each normalized like a plain selection, overlaps merged. Empty
+ *  when there's no shadow selection (or the real selection is non-empty,
+ *  which wins, as in `getOperatingRanges`). A shadow set parks the caret
+ *  in the gap before its first range, where the cursor fallback finds no
+ *  enclosing structure — so without this the send silently did nothing. */
+function shadowSendRanges(view: EditorView): SendRange[] {
+  const state = view.state;
+  if (!state.selection.empty) return [];
+  const matches = getSimilarSelectionState(state).matches;
+  if (matches.length === 0) return [];
+  const ranges = matches
+    .map((m) => spanSendRange(state.doc, m.from, m.to))
+    .filter((r): r is SendRange => r !== null)
+    .sort((a, b) => a.from - b.from);
+  const merged: SendRange[] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r.from <= last.to) last.to = Math.max(last.to, r.to);
+    else merged.push({ ...r });
+  }
+  return merged;
+}
+
+/** One slice holding every range's content back to back. Each range is a
+ *  run of whole nodes, so the per-range slices are closed and concatenate
+ *  cleanly. Live views are materialized per range, as in a single send. */
+function concatSendSlices(doc: PMNode, ranges: SendRange[]): Slice {
+  const nodes: PMNode[] = [];
+  for (const r of ranges) {
+    flattenSelfRefsInSlice(doc.slice(r.from, r.to), doc, newHeadingId).content.forEach((n) =>
+      nodes.push(n),
+    );
+  }
+  return new Slice(Fragment.fromArray(nodes), 0, 0);
 }
 
 /** Range covering the whole transcluded cards (zone children) that overlap
@@ -188,6 +230,8 @@ export function buildDeleteStructureTr(state: EditorState): Transaction | null {
  *  Returns `null` if the cursor isn't inside a structure that has
  *  natural send semantics (e.g., empty doc). */
 export function resolveSendSlice(view: EditorView): Slice | null {
+  const shadow = shadowSendRanges(view);
+  if (shadow.length > 0) return concatSendSlices(view.state.doc, shadow);
   const range = resolveSendRange(view);
   if (!range) return null;
   // Materialize any Live View here (source doc is in hand) so it travels as
@@ -201,6 +245,9 @@ export function resolveSendSlice(view: EditorView): Slice | null {
  *  left untouched (its enclosing-structure send is unambiguous). Returns null
  *  when there's nothing structural to send. */
 export function takeSendSlice(view: EditorView): Slice | null {
+  // A discontinuous selection sends all its pieces; it stays on screen as-is.
+  const shadow = shadowSendRanges(view);
+  if (shadow.length > 0) return concatSendSlices(view.state.doc, shadow);
   const hadSelection = !view.state.selection.empty;
   const range = resolveSendRange(view);
   if (!range) return null;
@@ -221,6 +268,65 @@ export function takeSendSlice(view: EditorView): Slice | null {
     }
   }
   return slice;
+}
+
+/** Outline rank of a top-level node, for splitting a send into pieces:
+ *  1 = pocket, 2 = hat, 3 = block, 4 = a card / analytic. Null for
+ *  anything that never leads a piece (loose paragraphs, tables). */
+function sendPieceRank(node: PMNode): number | null {
+  switch (node.type.name) {
+    case 'pocket':
+      return 1;
+    case 'hat':
+      return 2;
+    case 'block':
+      return 3;
+    case 'card':
+    case 'analytic_unit':
+    case 'analytic':
+      return 4;
+    default:
+      return null;
+  }
+}
+
+/** Split a closed, node-level send slice into the units a nav-pane
+ *  multi-drag would have produced: each heading with its section, each
+ *  loose card on its own. A new piece starts at every node ranked equal
+ *  to or shallower than the current piece's lead, so a block keeps the
+ *  cards under it and two sibling blocks come apart. An open slice (a
+ *  text fragment) is returned whole. */
+export function splitSendSlice(slice: Slice): Slice[] {
+  if (slice.openStart !== 0 || slice.openEnd !== 0) return [slice];
+  const pieces: PMNode[][] = [];
+  let lead = Infinity;
+  slice.content.forEach((node) => {
+    const rank = sendPieceRank(node);
+    const current = pieces[pieces.length - 1];
+    if (!current || (rank !== null && rank <= lead)) {
+      pieces.push([node]);
+      lead = rank ?? Infinity;
+    } else {
+      current.push(node);
+    }
+  });
+  if (pieces.length <= 1) return [slice];
+  return pieces.map((nodes) => new Slice(Fragment.fromArray(nodes), 0, 0));
+}
+
+/** `takeSendSlice`, delivered as separate pieces for a destination that
+ *  lists what it holds (the dropzone shelf, a recipient's inbox label).
+ *  Each range of a discontinuous selection is split on its own, so a
+ *  piece never straddles two scattered ranges. Null when there is
+ *  nothing structural to send. */
+export function takeSendPieces(view: EditorView): Slice[] | null {
+  const shadow = shadowSendRanges(view);
+  if (shadow.length > 0) {
+    const doc = view.state.doc;
+    return shadow.flatMap((r) => splitSendSlice(concatSendSlices(doc, [r])));
+  }
+  const slice = takeSendSlice(view);
+  return slice ? splitSendSlice(slice) : null;
 }
 
 /** Insert a slice into the speech view at-cursor or at-end. Handles
@@ -304,7 +410,7 @@ export function insertSpeechSlice(
           // to a doc-level gap, card content inside the enclosing card — so it
           // lands as a clean sibling instead of splitting the cursor's card,
           // exactly where a drag-and-drop would drop it.
-          liveFrom = liveTo = nearestValidInsertPos(
+          liveFrom = liveTo = insertAtCursorPos(
             liveState.doc,
             liveState.selection.from,
             rewritten.content,
@@ -317,7 +423,7 @@ export function insertSpeechSlice(
           // card — every split half must lead with a `tag` (schema), so
           // ProseMirror synthesized empty ones: the field report's "2-3 blank
           // tag lines after the card" (2026-07-11).
-          liveFrom = liveTo = nearestValidInsertPos(
+          liveFrom = liveTo = insertAtCursorPos(
             liveState.doc,
             liveState.selection.from,
             rewritten.content,
@@ -378,7 +484,38 @@ export function sendToSpeech(
   }
   const slice = takeSendSlice(sourceView);
   if (!slice) return;
+  deliverSpeechSlice(speechUid, slice, atEnd, sourceView, afterInsert);
+}
 
+/** Whether a speech document is designated right now (the "Send to
+ *  speech" buttons in the Inbox and Manage Quick Cards are live only
+ *  then). */
+export function hasSpeechDoc(): boolean {
+  return getSpeechDocResolver().getSpeechUid() !== null;
+}
+
+/** Send a slice that does not come from a document's selection — a
+ *  received card in the Inbox, a quick card in the manager — to the
+ *  speech document. False when there is no speech document. */
+export function sendSliceToSpeech(slice: Slice, atEnd: boolean): boolean {
+  const speechUid = getSpeechDocResolver().getSpeechUid();
+  if (!speechUid) return false;
+  deliverSpeechSlice(speechUid, slice, atEnd, null);
+  return true;
+}
+
+/** Route `slice` to the speech document `speechUid`: insert it if the
+ *  document is in this window, else hand it to the window (or tab) that
+ *  has it. `sourceView` is the document the slice was taken from, if
+ *  any. */
+function deliverSpeechSlice(
+  speechUid: string,
+  slice: Slice,
+  atEnd: boolean,
+  sourceView: EditorView | null,
+  afterInsert?: AfterInsertHook,
+): void {
+  const resolver = getSpeechDocResolver();
   const localView = resolver.viewForUid(speechUid);
   if (localView) {
     // Same-window path. No-op if the user is sending FROM the speech
@@ -393,7 +530,7 @@ export function sendToSpeech(
   const electron = getElectronHost();
   if (!electron) {
     // Web multi-tab: broadcast the slice to whichever tab owns the speech doc.
-    sendSpeechSliceCrossTab(speechUid, slice.toJSON(), atEnd, sourceView);
+    sendSpeechSliceCrossTab(speechUid, slice.toJSON(), atEnd);
     return;
   }
   const sliceJson = slice.toJSON();
@@ -424,7 +561,6 @@ function sendSpeechSliceCrossTab(
   uid: string,
   sliceJson: unknown,
   atEnd: boolean,
-  sourceView: EditorView,
 ): void {
   if (!speechChannel) {
     void alertDialog("This browser can't reach the speech document in another tab.");

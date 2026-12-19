@@ -5,7 +5,7 @@
  * The flatten also corrects the slice's open depths so pasted headings keep their
  * formatting.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { Fragment, Node as PMNode, Slice } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

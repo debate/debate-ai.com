@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Context menus open on a right-click only (context-menu-gate.ts). */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { isRightClickContextMenu } from '../../src/editor/context-menu-gate.js';
 
 const ev = (init: MouseEventInit) => new MouseEvent('contextmenu', init);

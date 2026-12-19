@@ -9,7 +9,7 @@
  * box-decoration-break:clone, 26/22pt h1/h2 case headings. This is the
  * shared pipeline's pure visual-rules path (no class dictionary).
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { type Node as PMNode } from 'prosemirror-model';
 import { convertHakuHtml } from '../../src/import/html-paste.js';
 

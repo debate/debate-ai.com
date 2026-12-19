@@ -6,7 +6,7 @@
  * runs are kept as before. Either way the word count does not move: the
  * counter is mark-based and never consults the setting.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

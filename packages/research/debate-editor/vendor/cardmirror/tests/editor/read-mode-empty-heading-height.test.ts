@@ -8,7 +8,7 @@
  * hide rule exists, and a LATER rule restores the break inside every
  * heading block class.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

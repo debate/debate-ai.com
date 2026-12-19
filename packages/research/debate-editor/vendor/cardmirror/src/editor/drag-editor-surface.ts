@@ -8,8 +8,8 @@
  * Indicator rendering is driven by subscription to the drag controller
  * — no need for the source surface to call us directly.
  *
- * Phase 3b (text→nav): when the user holds the pickup modifier
- * (Ctrl+Alt+Shift on Linux/Win, Cmd+Option+Shift on Mac), the editor
+ * Phase 3b (text→nav): when the user holds the pickup chord (the
+ * `editorPickupChord` setting; Mod+Shift+Alt by default), the editor
  * enters "pickup mode": the cursor changes to grab; hovering shows a
  * dashed-outline overlay around the smallest enclosing recognized
  * container under the pointer (Card / Block / Hat / Pocket / Analytic-
@@ -24,6 +24,7 @@ import { dragController, type DragItem, type DragSurface } from './drag-controll
 import { isTransclusionNode } from './transclusion.js';
 import { isSelfRef } from './self-transclusion.js';
 import { settings } from './settings.js';
+import { pickupChordHeld, pickupChordKey, pickupModifiersHeld } from './pickup-chord.js';
 import { scheduleIdle, cancelIdle, type IdleHandle } from './idle-scheduler.js';
 
 interface IndicatorRecord {
@@ -46,6 +47,8 @@ export class EditorDragSurface implements DragSurface {
 
   // Phase 3b state.
   private pickupModifierHeld = false;
+  /** The chord's extra key (when it has one) is down. */
+  private chordKeyDown = false;
   private hovered: HoveredContainer | null = null;
   private highlightBox: HTMLElement | null = null;
   private dragOriginatedHere = false;
@@ -136,13 +139,17 @@ export class EditorDragSurface implements DragSurface {
 
     this.unregisterSurface = dragController.registerSurface(this);
     this.unsubscribeDrag = dragController.subscribe((event) => {
-      if (event === 'begin') {
+      if (event === 'begin' || event === 'refresh') {
+        // 'refresh': a doc change landed mid-drag (a partner's edit in
+        // a shared document) — slots carry doc positions, so rebuild.
         // Eager render at drag start, not lazily on first hitTest:
         // lazy rendering leaves cross-pane drop targets (multi-doc
         // mode) without indicators when the pointer enters them. The
         // layout-batched renderIndicators keeps the cost moderate.
         const session = dragController.getSession();
-        if (session) this.renderIndicators(session.items[0]!.level);
+        // An absorb-only drag (nav search results) has no in-document slots.
+        if (session?.absorbOnly) this.removeIndicators();
+        else if (session) this.renderIndicators(session.items[0]!.level);
       } else if (event === 'end') {
         this.removeIndicators();
         this.dragOriginatedHere = false;
@@ -152,8 +159,10 @@ export class EditorDragSurface implements DragSurface {
       }
     });
 
-    document.addEventListener('keydown', this.boundOnKey);
-    document.addEventListener('keyup', this.boundOnKey);
+    // Capture phase: a chord with an extra key must be claimed before
+    // the editor types that key or a shortcut on it fires.
+    document.addEventListener('keydown', this.boundOnKey, true);
+    document.addEventListener('keyup', this.boundOnKey, true);
     document.addEventListener('mousemove', this.boundOnGlobalMove);
     window.addEventListener('blur', this.boundOnBlur);
     hostEl.addEventListener('pointermove', this.boundOnHostMove);
@@ -187,8 +196,8 @@ export class EditorDragSurface implements DragSurface {
       this.unsubscribeDrag();
       this.unsubscribeDrag = null;
     }
-    document.removeEventListener('keydown', this.boundOnKey);
-    document.removeEventListener('keyup', this.boundOnKey);
+    document.removeEventListener('keydown', this.boundOnKey, true);
+    document.removeEventListener('keyup', this.boundOnKey, true);
     document.removeEventListener('mousemove', this.boundOnGlobalMove);
     window.removeEventListener('blur', this.boundOnBlur);
     if (this.host) {
@@ -560,10 +569,32 @@ export class EditorDragSurface implements DragSurface {
   }
 
   private isPickupModifierEvent(e: KeyboardEvent): boolean {
-    return e.shiftKey && e.altKey && (e.ctrlKey || e.metaKey);
+    const chord = settings.get('editorPickupChord');
+    const key = pickupChordKey(chord);
+    if (key && e.code === key && this.claimsChordKey(chord, e)) {
+      // Not stopImmediatePropagation: every editor's surface listens here.
+      e.preventDefault();
+      e.stopPropagation();
+      this.chordKeyDown = e.type === 'keydown';
+    }
+    return pickupChordHeld(chord, e, this.chordKeyDown);
+  }
+
+  /** Whether this press of the chord's extra key belongs to the chord
+   *  rather than to typing. Once claimed, the key stays claimed until it
+   *  comes up, so letting go of the modifiers first types nothing. */
+  private claimsChordKey(chord: string, e: KeyboardEvent): boolean {
+    if (this.chordKeyDown) return true;
+    if (e.type !== 'keydown' || !settings.get('dragInteractions')) return false;
+    const t = e.target;
+    if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) {
+      return false;
+    }
+    return pickupModifiersHeld(chord, e);
   }
 
   private onBlur(): void {
+    this.chordKeyDown = false;
     if (!this.pickupModifierHeld) return;
     this.pickupModifierHeld = false;
     this.removeHighlight();

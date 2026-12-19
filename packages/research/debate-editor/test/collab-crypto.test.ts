@@ -69,13 +69,13 @@ describe("share codes", () => {
     const code = encodeShareCode(ROOM, key);
     expect(code.startsWith("cmshare1.")).toBe(true);
     expect(code).not.toMatch(/[+/=]/);
-    expect(decodeShareCode(`  ${code}  `)).toEqual({ roomId: ROOM, keyBytes: key });
+    expect(decodeShareCode(`  ${code}  `)).toEqual({ roomId: ROOM, keyBytes: key, view: false });
   });
 
   it("round-trips a v2 code carrying a dotted minimum version", () => {
     const code = encodeShareCode(ROOM, key, "1.2.3-beta.4");
     expect(code.startsWith("cmshare2.")).toBe(true);
-    expect(decodeShareCode(code)).toEqual({ roomId: ROOM, keyBytes: key, minVersion: "1.2.3-beta.4" });
+    expect(decodeShareCode(code)).toEqual({ roomId: ROOM, keyBytes: key, minVersion: "1.2.3-beta.4", view: false });
   });
 
   it.each([

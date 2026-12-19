@@ -46,6 +46,23 @@ interface QuickCardIpc {
   updatedAt: number;
 }
 
+/** Inbox mirroring status (main's pairing-mirror.ts, through
+ *  pairing-ipc.ts). `unavailable` says why linking cannot be used. */
+interface PairingMirrorStatusIpc {
+  state: 'none' | 'pending' | 'active';
+  partnerCode: string;
+  partnerLabel: string;
+  paused: boolean;
+  unavailable: '' | 'off' | 'selfHosted' | 'noAccount';
+}
+interface PairingMirrorChangeIpc {
+  status: PairingMirrorStatusIpc;
+  event?:
+    | { type: 'linked'; partnerLabel: string }
+    | { type: 'ended'; reason: 'user' | 'partner' | 'account' | 'refusedBusy' | 'refusedAccount' | 'expired' }
+    | { type: 'status' };
+}
+
 interface PairingAccountStatusIpc {
   enabled: boolean;
   connected: boolean;
@@ -76,6 +93,8 @@ interface PairingSendIpc {
   recipientCodes: string[];
   item: { label: string; type: string; sliceJson: unknown };
   via?: string;
+  minReceiverVersion?: string;
+  subject?: string;
 }
 interface PairingInboxItemIpc {
   id: string;
@@ -85,6 +104,10 @@ interface PairingInboxItemIpc {
   senderName: string;
   senderCode: string;
   via?: string;
+  subject?: string;
+  note?: string;
+  archived?: boolean;
+  tags?: string[];
   receivedAt: number;
   read: boolean;
 }
@@ -218,6 +241,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
    *  scoped `readFileAtPath` keeps serving them. */
   syncLibraryRoots: (roots: string[]): Promise<void> =>
     ipcRenderer.invoke('host:sync-library-roots', roots),
+  /** Write-scope plumbing: the folders `writeFileAtPath` may write into
+   *  without a dialog (the speech-doc auto-save folder). */
+  syncWriteFolders: (folders: string[]): Promise<void> =>
+    ipcRenderer.invoke('host:sync-write-folders', folders),
   grantLegacyRecents: (paths: string[]): Promise<boolean> =>
     ipcRenderer.invoke('host:grant-legacy-recents', paths),
   readFileAtPath: (filePath: string) =>
@@ -326,6 +353,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   requestFileIndexPort: () => {
     ipcRenderer.send('host:file-index-port');
   },
+  /** Ask main for a MessagePort to the document host (documents shown
+   *  in more than one window). Arrives as the
+   *  `cardmirror:doc-host-port` window message, with the view's name. */
+  requestDocHostPort: () => {
+    ipcRenderer.send('host:doc-host-port');
+  },
   writeFileAtPath: (
     filePath: string,
     bytes: Uint8Array,
@@ -401,6 +434,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
    *  copy under `app.getPath('userData')/learn-store.json`; windows send
    *  operations and receive the resulting blob (their own reply, or a
    *  broadcast for another window's change). */
+  /** Round Mode ledger: the main process owns the state and the log
+   *  (round-mode-owner.ts); windows send operations and follow changes. */
+  readRoundMode: () => ipcRenderer.invoke('host:read-round-mode') as Promise<string>,
+  applyRoundOp: (op: unknown) => ipcRenderer.invoke('host:round-op', op) as Promise<string>,
+  readRoundLog: () => ipcRenderer.invoke('host:read-round-log') as Promise<string>,
+  onRoundModeChanged: (handler: (json: string) => void): (() => void) => {
+    const listener = (_e: unknown, json: string): void => handler(json);
+    ipcRenderer.on('host:round-mode-changed', listener);
+    return () => ipcRenderer.removeListener('host:round-mode-changed', listener);
+  },
   readLearnStore: () => ipcRenderer.invoke('host:read-learn-store') as Promise<string>,
   applyLearnOp: (op: unknown) => ipcRenderer.invoke('host:learn-op', op) as Promise<string>,
   onLearnStoreChanged: (handler: (json: string) => void): (() => void) => {
@@ -454,6 +497,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
    *  found and how many windows moved. */
   arrangeWindows: (opts: { side: 'left' | 'right'; speechPct: number }) =>
     ipcRenderer.invoke('host:arrange-windows', opts) as Promise<{ speechFound: boolean; arranged: number }>,
+
+  /** Move / Snap Window: place THIS window on its display. `place` names
+   *  a fixed target (or maximize / restore); `move` is the Win+Arrow-
+   *  style step whose effect depends on where the window sits now.
+   *  Resolves with whether anything happened. */
+  placeWindow: (req: unknown) =>
+    ipcRenderer.invoke('host:place-window', req) as Promise<{ done: boolean }>,
 
   /** Synchronous — asked from `pagehide`, where nothing can be
    *  awaited: is the app quitting, as opposed to this one window
@@ -547,7 +597,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       name: string;
       handle: string;
     }>,
-  openPathRegister: (path: string, opts?: { journaledBase?: { mtimeMs: number; size: number; contentHash?: string } | null }) =>
+  openPathRegister: (path: string, opts?: { journaledBase?: { mtimeMs: number; size: number; contentHash?: string } | null; inherit?: boolean }) =>
     ipcRenderer.invoke('host:open-path-register', path, opts) as Promise<{
       claim: 'fresh' | 'journaled' | 'changed' | 'unknown';
       provider: 'dropbox' | 'onedrive' | 'gdrive' | 'icloud' | 'other' | null;
@@ -654,6 +704,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setRepresentedFile: (path: string | null) =>
     ipcRenderer.invoke('host:set-represented-file', path),
 
+  /** The page's own title strip (title-bar.ts): whether the window is
+   *  in native full screen, changes to that, and (Windows) the colors
+   *  for the system window buttons drawn over the strip. */
+  isFullScreen: (): Promise<boolean> => ipcRenderer.invoke('host:is-full-screen'),
+  onFullScreenChanged(handler: (fullScreen: boolean) => void): () => void {
+    const listener = (_evt: unknown, fullScreen: boolean): void => handler(fullScreen === true);
+    ipcRenderer.on('host:full-screen-changed', listener);
+    return () => ipcRenderer.removeListener('host:full-screen-changed', listener);
+  },
+  setTitleBarOverlay: (colors: { color: string; symbolColor: string }) =>
+    ipcRenderer.invoke('host:set-title-bar-overlay', colors),
+  /** Mirror the `systemTitleBar` setting to main, which reads it when
+   *  it creates a window. */
+  setSystemTitleBar: (on: boolean) => ipcRenderer.invoke('host:set-system-title-bar', on),
+
   /** Dropzone shelf — cross-window in-memory scratch space for
    *  dragged content. List returns the current items; add/remove/
    *  clear mutate and broadcast via `dropzone:changed`. Cleared on
@@ -720,10 +785,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }>,
   pairingInboxList: () =>
     ipcRenderer.invoke('host:pairing-inbox-list') as Promise<PairingInboxItemIpc[]>,
-  pairingInboxRemove: (id: string) =>
-    ipcRenderer.invoke('host:pairing-inbox-remove', id),
+  pairingInboxRemove: (id: string, localOnly?: boolean) =>
+    ipcRenderer.invoke('host:pairing-inbox-remove', id, localOnly === true),
   pairingInboxClear: () => ipcRenderer.invoke('host:pairing-inbox-clear'),
   pairingInboxMarkAllRead: () => ipcRenderer.invoke('host:pairing-inbox-mark-read'),
+  pairingInboxMarkRead: (id: string) => ipcRenderer.invoke('host:pairing-inbox-mark-read-one', id),
+  pairingInboxSetNote: (id: string, note: string) => ipcRenderer.invoke('host:pairing-inbox-set-note', id, note),
+  pairingInboxSetTags: (id: string, tags: string[]) => ipcRenderer.invoke('host:pairing-inbox-set-tags', id, tags),
+  pairingInboxSetArchived: (id: string, archived: boolean) =>
+    ipcRenderer.invoke('host:pairing-inbox-set-archived', id, archived),
+  pairingInboxSetSubject: (id: string, subject: string) =>
+    ipcRenderer.invoke('host:pairing-inbox-set-subject', id, subject),
   collabRelayDefaults: () =>
     ipcRenderer.invoke('host:collab-relay-defaults') as Promise<{
       url: string;
@@ -767,6 +839,53 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('host:pairing-account-status') as Promise<PairingAccountStatusIpc>,
   pairingDisconnectAccount: () =>
     ipcRenderer.invoke('host:pairing-disconnect-account') as Promise<PairingAccountStatusIpc>,
+  /** Inbox mirroring with the member's other machine (pairing-mirror.ts). */
+  pairingMirrorStatus: () => ipcRenderer.invoke('host:pairing-mirror-status') as Promise<PairingMirrorStatusIpc>,
+  pairingMirrorLink: (code: string) =>
+    ipcRenderer.invoke('host:pairing-mirror-link', code) as Promise<{ ok: boolean; error?: string }>,
+  pairingMirrorUnlink: () => ipcRenderer.invoke('host:pairing-mirror-unlink') as Promise<PairingMirrorStatusIpc>,
+  onPairingMirrorChanged(handler: (payload: PairingMirrorChangeIpc) => void): () => void {
+    const listener = (_evt: unknown, payload: PairingMirrorChangeIpc): void => handler(payload);
+    ipcRenderer.on('pairing:mirror-changed', listener);
+    return () => ipcRenderer.removeListener('pairing:mirror-changed', listener);
+  },
+  /** Status-bar pills for updates to downloaded models
+   *  (model-update-chip.ts). */
+  modelUpdateChips: () => ipcRenderer.invoke('host:model-update-chips') as Promise<unknown[]>,
+  modelUpdateChipAction: (id: string) => ipcRenderer.invoke('host:model-update-chip-action', id) as Promise<void>,
+  onModelUpdateChips(handler: (chips: unknown[]) => void): () => void {
+    const listener = (_evt: unknown, chips: unknown[]): void => handler(chips);
+    ipcRenderer.on('model-update:chips', listener);
+    return () => ipcRenderer.removeListener('model-update:chips', listener);
+  },
+  /** The local cite model (see cite-model/ipc.ts): a one-time download
+   *  into userData, then chat completions answered by a model server
+   *  main starts and stops on its own. */
+  citeModelInfo: () =>
+    ipcRenderer.invoke('host:cite-model-info') as Promise<{
+      supported: boolean;
+      present: boolean;
+      updateAvailable: boolean;
+      downloading: boolean;
+      sizeMB: number;
+    }>,
+  citeModelDownload: () =>
+    ipcRenderer.invoke('host:cite-model-download') as Promise<{ ok: boolean; error?: string }>,
+  citeModelDelete: () =>
+    ipcRenderer.invoke('host:cite-model-delete') as Promise<{ ok: boolean; error?: string }>,
+  citeModelUnload: () => ipcRenderer.invoke('host:cite-model-unload') as Promise<{ wasLoaded: boolean }>,
+  citeModelChat: (payload: { body: string; timeoutMs: number }) =>
+    ipcRenderer.invoke('host:cite-model-chat', payload) as Promise<unknown>,
+  onCiteModelDownloadProgress(
+    handler: (p: { part: 'engine' | 'adapter' | 'model'; pct: number; receivedMB: number; totalMB: number; verifying: boolean }) => void,
+  ): () => void {
+    const listener = (
+      _evt: unknown,
+      payload: { part: 'engine' | 'adapter' | 'model'; pct: number; receivedMB: number; totalMB: number; verifying: boolean },
+    ): void => handler(payload);
+    ipcRenderer.on('cite-model:download-progress', listener);
+    return () => ipcRenderer.removeListener('cite-model:download-progress', listener);
+  },
   onPairingEntitlementChanged(
     handler: (status: PairingAccountStatusIpc & { evicted?: boolean; lapsed?: boolean }) => void,
   ): () => void {
@@ -795,6 +914,25 @@ contextBridge.exposeInMainWorld('electronAPI', {
         isFocusedWindow: boolean;
       }>
     >,
+
+  /** Every document window, most recently focused first (the Switch
+   *  Window palette). `docNames` are the window's saved docs' filenames. */
+  listWindows: () =>
+    ipcRenderer.invoke('host:list-windows') as Promise<
+      Array<{
+        windowId: number;
+        title: string;
+        docNames: string[];
+        isSpeech: boolean;
+        isOwnWindow: boolean;
+        isMinimized: boolean;
+      }>
+    >,
+
+  /** Bring a window to the front (restoring it if minimized). Resolves
+   *  false when the window is gone. */
+  focusWindow: (windowId: number) =>
+    ipcRenderer.invoke('host:focus-window', windowId) as Promise<boolean>,
 
   /** Subscribe to speech-state broadcasts. The handler receives the
    *  current `{ uid }` (uid is null when no speech doc is flagged). */
@@ -834,6 +972,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
    *  binding so the accelerator hint is omitted. */
   setMenuBindings: (bindings: Record<string, string | null>) =>
     ipcRenderer.invoke('host:set-menu-bindings', bindings),
+
+  /** Push the renderer's recent files + saved sessions so File → Open
+   *  Recent / Rejoin Recent Session mirror the home screen. Sent on boot
+   *  and whenever either store changes. */
+  setMenuRecents: (payload: {
+    files: { label: string; handle: string }[];
+    sessions: { label: string; roomId: string; role: string }[];
+  }) => ipcRenderer.invoke('host:set-menu-recents', payload),
+
+  /** Subscribe to picks from those two submenus. */
+  onMenuOpenRecent(handler: (pick: { kind: 'file' | 'session'; id: string }) => void): () => void {
+    const listener = (_evt: unknown, pick: { kind: 'file' | 'session'; id: string }): void => handler(pick);
+    ipcRenderer.on('menu-open-recent', listener);
+    return () => ipcRenderer.removeListener('menu-open-recent', listener);
+  },
 
   /** Subscribe to native-menu commands. Main process broadcasts
    *  `'menu-command'` events to the focused window's webContents
@@ -879,6 +1032,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ok: boolean;
     error?: string;
     docTitle?: string;
+    /** One provenance token per textblock the insert created, in
+     *  document order. Heading roles only: a body line lands as card
+     *  body text, which the write-back routes refuse, so there is
+     *  nothing to hand back for it. */
+    sources?: string[];
   }): void => {
     ipcRenderer.send('external:insert-result', result);
   },
@@ -973,34 +1131,65 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.send('external:jump-result', result);
   },
 
-  /** Card-cutter local plugin (experimental). `pick` opens the native
-   *  file dialog and returns the chosen path. `load` asks main for the
-   *  engine bundle's source (from the given path, the CARDCUTTER_ENGINE
-   *  env, or the default userData/plugins location) and runs it in the
-   *  renderer's MAIN world, where it self-registers via
-   *  window.__registerCardCutter. Never bundled in the release. */
-  cardCutterPickFile: (): Promise<string | null> =>
-    ipcRenderer.invoke('host:cardcutter-pick-file'),
-  cardCutterLoad: async (
-    enginePath?: string | null,
-  ): Promise<{ ok: boolean; path?: string; error?: string }> => {
-    const res = (await ipcRenderer.invoke('host:cardcutter-read', enginePath ?? null)) as
-      | { source: string; path: string }
-      | { error: string; path: string };
-    if (!('source' in res) || !res.source) {
-      return { ok: false, error: 'error' in res ? res.error : 'not found', path: res.path };
-    }
-    try {
-      await webFrame.executeJavaScript(res.source);
-      return { ok: true, path: res.path };
-    } catch (e) {
-      return { ok: false, error: String(e), path: res.path };
-    }
+  /** Edit push-back (`POST /replace`) - receive an `external:replace-text`
+   *  request from the main-process HTTP bridge and send the ack back via
+   *  `external:replace-result`. Same shape as the jump pair above; the
+   *  ack carries a freshly minted `source` token on success, because the
+   *  caller's stored token anchors on the text that was just replaced. */
+  onExternalReplaceRequest(handler: (req: {
+    requestId: string;
+    source: string;
+    text: string;
+  }) => void): () => void {
+    const listener = (
+      _evt: unknown,
+      req: { requestId: string; source: string; text: string },
+    ): void => handler(req);
+    ipcRenderer.on('external:replace-text', listener);
+    return () => ipcRenderer.removeListener('external:replace-text', listener);
   },
+  sendExternalReplaceResult: (result: {
+    requestId: string;
+    ok: boolean;
+    error?: string;
+    docTitle?: string;
+    source?: string;
+  }): void => {
+    ipcRenderer.send('external:replace-result', result);
+  },
+
+  /** Anchored line add (`POST /insert-after`) - receive an
+   *  `external:insert-after` request from the main-process HTTP bridge
+   *  and send the ack back via `external:insert-after-result`. Same
+   *  shape as the replace pair above; here the ack's `source` names a
+   *  line that did not exist before the call, which is the only handle
+   *  the caller will ever get to it. */
+  onExternalInsertAfterRequest(handler: (req: {
+    requestId: string;
+    source: string;
+    text: string;
+  }) => void): () => void {
+    const listener = (
+      _evt: unknown,
+      req: { requestId: string; source: string; text: string },
+    ): void => handler(req);
+    ipcRenderer.on('external:insert-after', listener);
+    return () => ipcRenderer.removeListener('external:insert-after', listener);
+  },
+  sendExternalInsertAfterResult: (result: {
+    requestId: string;
+    ok: boolean;
+    error?: string;
+    docTitle?: string;
+    source?: string;
+  }): void => {
+    ipcRenderer.send('external:insert-after-result', result);
+  },
+
   /** Plugin manager (GitHub install; Obsidian model). Install/list/
    *  uninstall/update-check round-trip to main; `pluginLoad` /
    *  `pluginLoadFile` fetch a bundle's source from main and run it in
-   *  the renderer's MAIN world (same mechanism as cardCutterLoad),
+   *  the renderer's MAIN world,
    *  where it self-registers via window.__registerCardMirrorPlugin. */
   pluginInstallInspect: (ref: string): Promise<Record<string, unknown>> =>
     ipcRenderer.invoke('host:plugin-install-inspect', ref),
@@ -1057,6 +1246,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
 declare const window: {
   postMessage(message: unknown, targetOrigin: string, transfer?: unknown[]): void;
 };
+ipcRenderer.on('host:doc-host-port', (event, info: { view: string }) => {
+  window.postMessage({ type: 'cardmirror:doc-host-port', view: info.view }, '*', event.ports);
+});
 ipcRenderer.on('host:file-index-port', (event) => {
   window.postMessage({ type: 'cardmirror:file-index-port' }, '*', event.ports);
 });

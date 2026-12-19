@@ -585,7 +585,12 @@ button {
    the rest of the layout reads from them. */
 :root {
   --nav-width: 300px;
-  --ribbon-height: 4rem;
+  /* Height of the app's own title strip (title-bar.ts): zero unless
+     the window has no system title bar. The strip sits above the
+     ribbon's controls, inside the ribbon's box, so `--ribbon-height`
+     stays what every rule uses it as: where the ribbon ends. */
+  --titlebar-h: 0px;
+  --ribbon-height: calc(4rem + var(--titlebar-h));
   --status-bar-height: 1.8rem;
   /* Per-pane footer (word count + Σ + open button) in multi-doc mode.
      A shared var so the footer's min-height and anything that has to
@@ -1213,6 +1218,42 @@ button {
   --pmd-c-link: #0563C1;
 }
 
+/* "Tinted chrome, paper document": app theme colors
+   (`data-custom-theme="chrome"`, see `applyColorTokens`) in light
+   mode with apply-to-document off. The theme writes its generated
+   tokens inline on the root, so the document would inherit the tint;
+   pin the generated tokens that render inside the editor back to the
+   light defaults. A per-token override from Settings → Accessibility
+   is also inline on the root and would be hidden by this pin, so each
+   value reads the override's `--pmd-user-*` mirror first. Dark mode
+   needs no twin: with apply-to-document off the rule above already
+   pins the document light, and with it on the document follows the
+   theme. */
+:root[data-custom-theme="chrome"]:not([data-theme="dark"]) {
+  --pmd-c-doc-paper: var(--pmd-user-c-bg, #fff);
+}
+:root[data-custom-theme="chrome"]:not([data-theme="dark"]) :is(#editor, .pmd-pane-editor) {
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+
+  --pmd-c-bg: var(--pmd-user-c-bg, #fff);
+  --pmd-c-bg-soft: var(--pmd-user-c-bg-soft, #f7f7f8);
+  --pmd-c-surface-soft: var(--pmd-user-c-surface-soft, #fafafa);
+  --pmd-c-surface: var(--pmd-user-c-surface, #f3f3f3);
+  --pmd-c-surface-alt: var(--pmd-user-c-surface-alt, #ececec);
+  --pmd-c-text: var(--pmd-user-c-text, #222);
+  --pmd-c-text-strong: var(--pmd-user-c-text-strong, #000);
+  --pmd-c-text-secondary: var(--pmd-user-c-text-secondary, #555);
+  --pmd-c-text-muted: var(--pmd-user-c-text-muted, #666);
+  --pmd-c-text-faint: var(--pmd-user-c-text-faint, #888);
+  --pmd-c-border: var(--pmd-user-c-border, #c8c8c8);
+  --pmd-c-border-soft: var(--pmd-user-c-border-soft, #d0d0d0);
+  --pmd-c-divider: var(--pmd-user-c-divider, #e0e0e0);
+  --pmd-c-divider-faint: var(--pmd-user-c-divider-faint, #ececec);
+  --pmd-c-hover: var(--pmd-user-c-hover, #ebebeb);
+  --pmd-c-hover-strong: var(--pmd-user-c-hover-strong, #e0e0e0);
+}
+
 /* Companion rule: paint the scroller white in dark-chrome-light-doc
    mode. `#app` is the single-doc scroller (and `.pmd-pane-body`
    the per-pane scroller in multi-pane) — paint behind the visible
@@ -1222,7 +1263,16 @@ button {
    full scrollable extent regardless of where inner content's box
    ends. */
 :root[data-theme="dark"]:not([data-theme-doc="dark"]) body:not(.pmd-multi-doc) #app,
-:root[data-theme="dark"]:not([data-theme-doc="dark"]) .pmd-pane-body {
+:root[data-theme="dark"]:not([data-theme-doc="dark"]) .pmd-pane-body,
+:root[data-custom-theme="chrome"]:not([data-theme="dark"]) body:not(.pmd-multi-doc) #app,
+:root[data-custom-theme="chrome"]:not([data-theme="dark"]) .pmd-pane-body,
+:root[data-custom-theme="chrome"]:not([data-theme="dark"]) .pmd-recover-preview-scroll,
+/* …and the document previews (Receive / shelf card preview, Recover,
+   version history), whose scroller is `.pmd-recover-preview-scroll`
+   around a content-sized `.pmd-pane-editor` host: without this the
+   editor's paper stops where the cards end and the rest of the pane
+   shows the dark chrome. */
+:root[data-theme="dark"]:not([data-theme-doc="dark"]) .pmd-recover-preview-scroll {
   background: var(--pmd-c-doc-paper);
 }
 
@@ -1250,10 +1300,21 @@ html:has(body.pmd-speech-banner-visible) {
   right: 0;
   height: var(--ribbon-height);
   background: var(--pmd-c-surface);
+  /* App theme layers, both `none` without one. Under: with more than
+     one color, a fade between them; `fixed` sizes it to the window, so
+     the ribbon and the status bar show the same fade at the same
+     horizontal place. Over: the theme's grain, tiling with the bar and
+     blended hard-light so it only lightens and darkens the color. The
+     grain is for the bare bar between the controls only; see the
+     `data-theme-grain` rules below for what keeps it off them. */
+  background-image: var(--pmd-c-surface-grain, none), var(--pmd-c-surface-wash, none);
+  background-attachment: scroll, fixed;
+  background-blend-mode: hard-light, normal;
   border-bottom: 1px solid var(--pmd-c-border-soft);
   display: flex;
   align-items: center;
-  padding: 0 0.5rem;
+  /* The top padding is the title strip's band; the controls sit below. */
+  padding: var(--titlebar-h) 0.5rem 0;
   /* Above editor-surface decorations (.pmd-editor-pickup-highlight z=90
      and .pmd-editor-drop-indicator z=100) so they don't bleed over the
      ribbon when scrolled into the chrome's bounds. */
@@ -1267,9 +1328,151 @@ html:has(body.pmd-speech-banner-visible) {
   gap: 0.35rem;
 }
 
+/* The app's own title strip, in place of the system title bar
+   (title-bar.ts). Exactly the system bar's height: the
+   `titlebar-area-*` environment values are the area the system window
+   buttons leave free, so its height is theirs.
+
+   It is the top band of the ribbon in looks (same surface, color fade
+   and grain, no border between) but a layer of its own above
+   everything, overlays and scrims included: like the system bar it
+   replaces, it stays put, undimmed and draggable whatever the page
+   shows. */
+:root.pmd-custom-titlebar {
+  --titlebar-h: env(titlebar-area-height, 0px);
+}
+:root.pmd-custom-titlebar.pmd-fullscreen {
+  --titlebar-h: 0px;
+}
+#title-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--titlebar-h);
+  z-index: 200000;
+  background: var(--pmd-c-surface);
+  background-image: var(--pmd-c-surface-grain, none), var(--pmd-c-surface-wash, none);
+  background-attachment: scroll, fixed;
+  background-blend-mode: hard-light, normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Keep the title clear of the window buttons, and centered in the
+     window as a system title is: the same inset both sides, the wider
+     of the two the buttons need. */
+  padding: 0 max(
+    env(titlebar-area-x, 0px),
+    calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100%))
+  );
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pmd-c-text);
+  user-select: none;
+  /* The window is dragged by it; a double-click zooms or maximizes as
+     on a system title bar. */
+  -webkit-app-region: drag;
+}
+:root.pmd-fullscreen #title-bar { display: none; }
+/* Full-window layers start under the strip, as they started under the
+   system title bar: a dialog centers in the same area as before, and
+   nothing of theirs ends up behind the strip. */
+:root.pmd-custom-titlebar
+  :is(
+    .pmd-confirm-backdrop,
+    .pmd-home-screen,
+    .pmd-settings-overlay,
+    .pmd-prompt-overlay,
+    .pmd-clod-overlay,
+    .pmd-save-as-overlay,
+    .pmd-qc-add-overlay,
+    .pmd-reference-overlay,
+    .pmd-route-overlay,
+    .pmd-qc-manage,
+    .pmd-bulk-overlay,
+    .pmd-select-speech-overlay,
+    .pmd-list-pick-overlay,
+    .pmd-learn-session-overlay,
+    .pmd-learn-manage-overlay,
+    .pmd-bench-overlay,
+    .pmd-tour
+  ) {
+  top: var(--titlebar-h);
+}
+/* The title is the one thing on the strip that has to be read, so
+   the grain fades out behind it. A layer behind the text repaints the
+   bare surface and color fade (`fixed`, so it lines up with the
+   strip's exactly) with no grain, and a mask feathers that layer on
+   every side: out to the left and right of the title, and to nothing
+   at the strip's top and bottom edges, so the grain is back at full
+   strength where the strip meets the ribbon and no line shows there.
+   The layer is separate from the text so the mask leaves the text
+   alone. */
+.pmd-title-bar-text {
+  position: relative;
+  /* Own stacking context: the layer goes under the text, over the strip. */
+  isolation: isolate;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 3rem;
+  line-height: var(--titlebar-h);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pmd-title-bar-text::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pmd-c-surface);
+  background-image: var(--pmd-c-surface-wash, none);
+  background-attachment: fixed;
+  --pmd-title-clear: var(--pmd-c-text-strong);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, var(--pmd-title-clear) 2.5rem, var(--pmd-title-clear) calc(100% - 2.5rem), transparent),
+    linear-gradient(180deg, transparent, var(--pmd-title-clear) 35%, var(--pmd-title-clear) 65%, transparent);
+  mask-image:
+    linear-gradient(90deg, transparent, var(--pmd-title-clear) 2.5rem, var(--pmd-title-clear) calc(100% - 2.5rem), transparent),
+    linear-gradient(180deg, transparent, var(--pmd-title-clear) 35%, var(--pmd-title-clear) 65%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+:root.pmd-window-inactive .pmd-title-bar-text {
+  color: var(--pmd-c-text-faint);
+}
+
 .ribbon-left { flex: 0 0 auto; }
 .ribbon-center { flex: 1 1 auto; justify-content: center; }
 .ribbon-right { flex: 0 0 auto; }
+
+/* Round Mode toggle: one more button in the right-hand grid, in a column
+   of its own at the left of the first row (round-mode-ui.ts adds the
+   column class and an empty cell under it). Solid red while a round is
+   on, so a round in progress cannot be missed. */
+.ribbon-right-grid.pmd-round-col { grid-template-columns: repeat(3, auto); }
+.ribbon-right-grid.pmd-web-buttons.pmd-round-col { grid-template-columns: repeat(4, auto); }
+.pmd-round-mode-spacer[hidden] { display: none; }
+#ribbon button.pmd-round-mode-btn.pmd-round-mode-on,
+#ribbon button.pmd-round-mode-btn.pmd-round-mode-on:hover:not(:disabled) {
+  color: #fff;
+  background: #c62828;
+  border-color: #8e1c1c;
+  box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.3);
+}
+#ribbon button.pmd-round-mode-btn.pmd-round-mode-on:hover:not(:disabled) { background: #b71c1c; }
+.pmd-round-mode-status { margin: 0.5rem 0; font-size: 0.9rem; }
+.pmd-round-mode-status-on { color: var(--pmd-c-error); font-weight: 600; }
+.pmd-round-mode-past-title { margin-top: 0.75rem; font-size: 0.85rem; color: var(--pmd-c-text-muted); }
+.pmd-round-mode-past {
+  margin: 0.3rem 0 0.4rem;
+  padding-left: 1.1rem;
+  max-height: 9rem;
+  overflow-y: auto;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.pmd-round-mode-past[hidden], .pmd-round-mode-clear-past[hidden] { display: none; }
 
 /* All ribbon buttons share the same icon-button look: square, centered
    glyph, no padding-driven asymmetry. Flexbox centering avoids
@@ -2237,6 +2440,10 @@ body:not(.pmd-multi-doc) #app {
   right: 0;
   height: var(--status-bar-height);
   background: var(--pmd-c-surface);
+  /* The app theme's color fade, as on the ribbon. No grain: the
+     status bar's text sits directly on it. */
+  background-image: var(--pmd-c-surface-wash, none);
+  background-attachment: fixed;
   border-top: 1px solid var(--pmd-c-border-soft);
   display: flex;
   align-items: center;
@@ -2250,7 +2457,9 @@ body:not(.pmd-multi-doc) #app {
 
 /* Update chip (install-on-confirm): accent-outlined, clickable. Hidden
    ([hidden]) until the desktop main process reports an update. */
-#update-chip {
+#update-chip,
+.pmd-model-chip,
+.pmd-home-update {
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
@@ -2261,11 +2470,15 @@ body:not(.pmd-multi-doc) #app {
   padding: 0 0.6rem;
   line-height: 1.4;
 }
-#update-chip:hover {
+#update-chip:hover,
+.pmd-model-chip:hover,
+.pmd-home-update:hover {
   color: #fff;
   background: var(--pmd-c-accent);
 }
-#update-chip[hidden] {
+#update-chip[hidden],
+.pmd-model-chip[hidden],
+.pmd-home-update[hidden] {
   display: none;
 }
 
@@ -3399,9 +3612,49 @@ code {
 /* StyleUnderline: just an underline. Per-style font size is driven
    by `--pmd-size-underline` (settings.displaySizes.underline), set
    on documentElement by `applyDisplaySizes` in index.ts. */
+/* Underline color overrides: Accessibility -> Color overrides ->
+   Document text -> "Analytic underline" / "Tag underline" / "Cite
+   underline" set `--pmd-c-analytic-underline`, `--pmd-c-tag-underline`
+   and `--pmd-c-cite-underline` on the root. All three are unset by
+   default. Each context re-publishes its token as an inherited
+   variable, so a line picks it up only when it is drawn inside that
+   context:
+     - analytic: an analytic paragraph or an analytic-styled run
+     - tag:      a tag paragraph
+     - cite:     text bearing the cite MARK (`.pmd-cite`) — not the
+                 unmarked text of a cite paragraph
+   The underline rules read them innermost-first (cite, then analytic,
+   then tag — the only nestings the schema allows) and fall back to
+   what the line was before: the text color. They recolor the line
+   only, never the text, and are display-only.
+   Highlight and shading still win: the band rules further down paint
+   the line black or white over a highlight for contrast, whatever the
+   override says. */
+.pmd-analytic,
+.pmd-analytic-mark {
+  --pmd-analytic-underline: var(--pmd-c-analytic-underline);
+}
+.pmd-tag {
+  --pmd-tag-underline: var(--pmd-c-tag-underline);
+}
+.pmd-cite {
+  --pmd-cite-underline: var(--pmd-c-cite-underline);
+}
+.ProseMirror u {
+  text-decoration-color: var(--pmd-cite-underline, var(--pmd-analytic-underline, var(--pmd-tag-underline, currentColor)));
+}
+/* An analytic-styled run in body text sits INSIDE its underline span,
+   which paints the line, so the run re-declares the line over it (the
+   band technique below); transparent, i.e. no change, when unset. */
+:is(.pmd-underline, .pmd-emphasis, u) .pmd-analytic-mark {
+  text-decoration: underline;
+  text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-decoration-color: var(--pmd-c-analytic-underline, transparent);
+}
 .pmd-underline {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-decoration-color: var(--pmd-cite-underline, var(--pmd-analytic-underline, var(--pmd-tag-underline, currentColor)));
   font-size: var(--pmd-run-font-size, var(--pmd-size-underline));
 }
 
@@ -3411,6 +3664,7 @@ code {
 .pmd-emphasis {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-decoration-color: var(--pmd-cite-underline, var(--pmd-analytic-underline, var(--pmd-tag-underline, currentColor)));
   font-size: var(--pmd-run-font-size, var(--pmd-size-emphasis));
 }
 
@@ -3481,6 +3735,7 @@ code {
 #editor.pmd-cite-underlined .pmd-cite {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-decoration-color: var(--pmd-cite-underline, var(--pmd-analytic-underline, var(--pmd-tag-underline, currentColor)));
 }
 
 #editor.pmd-underline-bold .pmd-underline {
@@ -3686,6 +3941,169 @@ body.pmd-override-shading [data-shading] {
   background: var(--pmd-c-accent-hover);
 }
 .pmd-theme-editor-btn:last-child { border-right: none; }
+
+/* Theme colors picker (app-theme-picker.ts). The colors drawn on the
+   field, the handles and the preset swatches are seed colors set
+   inline from JS: they are the data being picked, not chrome. */
+.pmd-app-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  max-width: 22rem;
+}
+.pmd-app-theme-field {
+  position: relative;
+  height: 9.5rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 10px;
+  background: var(--pmd-c-bg);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+/* Inset so a handle at the field's edge sits fully inside the frame.
+   The mask cuts the color layer into dots; only its alpha is used. */
+.pmd-app-theme-dots,
+.pmd-app-theme-plane {
+  position: absolute;
+  inset: 0.85rem;
+}
+.pmd-app-theme-dots {
+  -webkit-mask-image: radial-gradient(circle, var(--pmd-c-text-strong) 34%, transparent 40%);
+  mask-image: radial-gradient(circle, var(--pmd-c-text-strong) 34%, transparent 40%);
+  -webkit-mask-size: 0.75rem 0.75rem;
+  mask-size: 0.75rem 0.75rem;
+  /* Whole dots only: `round` resizes the tile so a whole number fits
+     each way, where the default would cut the last row and column. */
+  -webkit-mask-repeat: round;
+  mask-repeat: round;
+  pointer-events: none;
+}
+.pmd-app-theme-hint {
+  margin-top: -0.25rem;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text-secondary);
+}
+.pmd-app-theme-hint[hidden] { display: none; }
+.pmd-app-theme-handle {
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+  translate: -50% -50%;
+  padding: 0;
+  border: 2px solid var(--pmd-c-bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--pmd-c-shadow-deep), 0 1px 4px var(--pmd-c-shadow-strong);
+  cursor: grab;
+}
+.pmd-app-theme-handle[data-primary='true'] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+/* The color the Depth slider works on, when there is more than one. */
+.pmd-app-theme-handle[data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--pmd-c-accent), 0 1px 4px var(--pmd-c-shadow-strong);
+}
+.pmd-app-theme-handle:focus-visible {
+  outline: 2px solid var(--pmd-c-focus);
+  outline-offset: 2px;
+}
+.pmd-app-theme-row,
+.pmd-app-theme-presets,
+.pmd-app-theme-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.pmd-app-theme-step,
+.pmd-app-theme-page,
+.pmd-app-theme-reset {
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.pmd-app-theme-step,
+.pmd-app-theme-page {
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  line-height: 1;
+}
+.pmd-app-theme-reset { padding: 0.25rem 0.7rem; margin-left: auto; }
+.pmd-app-theme-step:hover:not(:disabled),
+.pmd-app-theme-page:hover,
+.pmd-app-theme-reset:hover:not(:disabled) {
+  background: var(--pmd-c-hover);
+}
+.pmd-app-theme-step:disabled,
+.pmd-app-theme-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pmd-app-theme-count,
+.pmd-app-theme-page-label {
+  color: var(--pmd-c-text-secondary);
+}
+.pmd-app-theme-page-label { min-width: 3rem; }
+.pmd-app-theme-swatches {
+  display: flex;
+  gap: 0.35rem;
+}
+.pmd-app-theme-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pmd-app-theme-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--pmd-c-accent);
+  outline-offset: 2px;
+}
+.pmd-app-theme-swatch:focus-visible {
+  outline: 2px solid var(--pmd-c-focus);
+  outline-offset: 2px;
+}
+.pmd-app-theme-slider input {
+  flex: 1;
+  accent-color: var(--pmd-c-accent);
+}
+.pmd-app-theme-slider span { min-width: 4.2rem; white-space: nowrap; }
+.pmd-pickup-chord-custom { margin-top: 0.5rem; }
+.pmd-pickup-chord-custom[hidden] { display: none; }
+.pmd-pickup-chord-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+}
+.pmd-pickup-chord-key {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.pmd-pickup-chord-key button {
+  margin-right: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.pmd-pickup-chord-key button:hover { background: var(--pmd-c-hover); }
+.pmd-pickup-chord-key button[hidden] { display: none; }
+.pmd-pickup-chord-warning {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text-muted);
+}
 
 
 /* Multi-slot color editor — highlight / shading display
@@ -3980,16 +4398,40 @@ body.pmd-override-shading [data-shading] {
    `:has()` chain, and no per-`.pmd-underline` recalc blowup on cv:auto
    cards. A run wholly INSIDE a band already inherits the band's `color`,
    so its underline is band-coloured for free (currentColor). */
-:is(.pmd-underline, .pmd-emphasis, #editor.pmd-cite-underlined .pmd-cite)
+:is(
+    .pmd-underline,
+    .pmd-emphasis,
+    .ProseMirror u,
+    #editor.pmd-cite-underlined .pmd-cite,
+    html.pmd-cite-underlined .pmd-pane-editor .pmd-cite
+  )
   :is([data-highlight-band="light"], [data-shading-band="light"]) {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
   text-decoration-color: var(--pmd-c-band-fg-light);
 }
-:is(.pmd-underline, .pmd-emphasis, #editor.pmd-cite-underlined .pmd-cite)
+:is(
+    .pmd-underline,
+    .pmd-emphasis,
+    .ProseMirror u,
+    #editor.pmd-cite-underlined .pmd-cite,
+    html.pmd-cite-underlined .pmd-pane-editor .pmd-cite
+  )
   :is([data-highlight-band="dark"], [data-shading-band="dark"]) {
   text-decoration: underline;
   text-decoration-thickness: var(--pmd-underline-size, auto);
+  text-decoration-color: var(--pmd-c-band-fg-dark);
+}
+/* The reverse nesting (a line-drawing span wholly inside a band) used to
+   be band-coloured for free via currentColor. With an underline color
+   override in play it no longer is, so say it outright: over a
+   highlight the line is the band's color, never the override. */
+:is([data-highlight-band="light"], [data-shading-band="light"])
+  :is(.pmd-underline, .pmd-emphasis, u) {
+  text-decoration-color: var(--pmd-c-band-fg-light);
+}
+:is([data-highlight-band="dark"], [data-shading-band="dark"])
+  :is(.pmd-underline, .pmd-emphasis, u) {
   text-decoration-color: var(--pmd-c-band-fg-dark);
 }
 
@@ -4119,6 +4561,11 @@ body.pmd-override-shading [data-shading] {
   color: var(--pmd-color-reading-marker) !important;
 }
 :root[data-theme="dark"][data-theme-doc="dark"] .ProseMirror span[data-color="ff0000" i] {
+  color: var(--pmd-color-reading-marker) !important;
+}
+/* The atom form of the reading marker (dormant `reading_marker` node) — same
+   hue as the run form. Not an image, so read mode's img hiding leaves it. */
+.ProseMirror .pmd-reading-marker {
   color: var(--pmd-color-reading-marker) !important;
 }
 
@@ -4273,10 +4720,28 @@ html.pmd-home-active #speech-doc-banner {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* The version beside the name: small, grey, on the name's baseline. */
+.pmd-home-version {
+  margin-left: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--pmd-c-text-muted);
+}
 .pmd-home-tagline {
   margin: 0.35rem 0 0;
   color: var(--pmd-c-text-muted);
   font-size: 0.95rem;
+}
+/* Home screen's copy of the update chip (styled with #update-chip). */
+.pmd-home-update {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.75rem;
+}
+.pmd-home-update:not([hidden]) + .pmd-model-chip,
+.pmd-model-chip + .pmd-model-chip {
+  margin-left: 0.5rem;
 }
 .pmd-home-actions {
   display: grid;
@@ -4284,6 +4749,88 @@ html.pmd-home-active #speech-doc-banner {
   gap: 0.75rem;
   margin-bottom: 2.5rem;
 }
+.pmd-home-tips-section { margin: -1rem 0 2rem; }
+.pmd-home-tips-section[hidden] { display: none; }
+.pmd-home-tips-section .pmd-home-section-title { margin-bottom: 0.5rem; }
+.pmd-home-tips {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem 0.7rem 1.1rem;
+  background: var(--pmd-c-surface-soft);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 10px;
+}
+.pmd-home-tip {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--pmd-c-text);
+}
+.pmd-home-tip-key {
+  padding: 0.05rem 0.35rem;
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+}
+.pmd-home-tips-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+.pmd-home-tips-counter {
+  min-width: 5.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pmd-home-tips-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  color: var(--pmd-c-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pmd-home-tips-btn:hover:not(:disabled) {
+  background: var(--pmd-c-hover);
+  border-color: var(--pmd-c-border-soft);
+}
+.pmd-home-tips-btn:disabled { opacity: 0.35; cursor: default; }
+.pmd-home-tips-known { margin-left: 0.4rem; }
+@media (max-width: 640px) {
+  .pmd-home-tips { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+  .pmd-home-tips-controls { justify-content: flex-end; }
+}
+.pmd-home-tips-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.pmd-home-tips-restore {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pmd-home-tips-restore:hover:not(:disabled) { background: var(--pmd-c-hover); }
+.pmd-home-tips-restore:disabled { opacity: 0.5; cursor: default; }
 .pmd-home-action {
   appearance: none;
   text-align: left;
@@ -4540,6 +5087,13 @@ html.pmd-home-active #speech-doc-banner {
 .pmd-home-sessions-section {
   margin-top: 1.1rem;
 }
+/* Recent exports — below Sessions; spaced like it. Rows are Recent's. */
+.pmd-home-exports-section {
+  margin-top: 1.1rem;
+}
+.pmd-home-exports-section[hidden] {
+  display: none;
+}
 .pmd-home-sessions {
   display: flex;
   flex-direction: column;
@@ -4611,6 +5165,16 @@ html.pmd-home-active #speech-doc-banner {
 }
 .pmd-home-recent:hover {
   background: var(--pmd-c-hover);
+}
+/* A file row plus its ✕ (the ✕ is the sessions list's). */
+.pmd-home-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pmd-home-recent-row > .pmd-home-recent {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .pmd-home-recent-unavailable {
@@ -4754,6 +5318,23 @@ html.pmd-undoredo-hidden #undo-redo-stack {
 }
 .pmd-home-pill-dock > * {
   pointer-events: auto;
+}
+/* The pop-up of a pill in the home dock. In the editor a pop-up's width
+   follows the editor (`--pmd-pill-popup-max`, set by positionDropzone);
+   there is no editor here, so it follows the WINDOW: centred in it, and
+   never wider than the window less a small gap — a narrow window used
+   to leave it hanging off the right edge. The dock (fixed, full width)
+   is the pop-up's frame, so the pill itself is not positioned. */
+.pmd-home-pill-dock > .pmd-pill {
+  position: static;
+}
+.pmd-home-pill-dock .pmd-pill-popup {
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 0;
+  width: min(420px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(340px, calc(100vh - 6rem));
 }
 
 /* When any tray pill (dropzone / send / receive) is showing it floats
@@ -5101,6 +5682,114 @@ body.pmd-nav-resize-active {
   border-color: var(--pmd-c-border-soft);
 }
 
+/* Right-hand header buttons (search tab toggle + close ×). */
+.pmd-nav-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+/* ---- Search bar ----
+   The magnifier opens a bar under the level buttons (inside the header,
+   so it stays pinned in the multi-pane rail). The outline itself is
+   untouched: the query highlights matching rows in place, and "Hide
+   non-matches" filters the outline down to matches plus their ancestors. */
+.pmd-nav-search-btn.pmd-nav-search-btn-active,
+.pmd-nav-search-btn.pmd-nav-search-btn-active:hover {
+  background: var(--pmd-c-accent);
+  border-color: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+}
+.pmd-nav-panel header {
+  flex-wrap: wrap;
+}
+.pmd-nav-search-bar {
+  display: none;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.pmd-nav-searching .pmd-nav-search-bar {
+  display: flex;
+}
+.pmd-nav-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 3px;
+  user-select: text;
+}
+.pmd-nav-search-input:focus {
+  outline: none;
+  border-color: var(--pmd-c-focus);
+  box-shadow: 0 0 0 2px var(--pmd-c-focus-glow);
+}
+.pmd-nav-search-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--pmd-c-text-secondary);
+}
+.pmd-nav-search-level {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 3px;
+  padding: 0.05rem 0.2rem;
+}
+.pmd-nav-search-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pmd-nav-search-option input {
+  margin: 0;
+}
+.pmd-nav-search-status {
+  font-size: 0.7rem;
+  font-style: italic;
+  color: var(--pmd-c-text-faint);
+}
+.pmd-nav-search-status:empty {
+  display: none;
+}
+.pmd-nav-search-match {
+  background: var(--pmd-c-find-match-strong);
+  color: inherit;
+  border-radius: 2px;
+}
+/* Matched only in the text under the heading: a small marker dot at the
+   row's right edge (inset past the find-bar's own dot slot). */
+.pmd-nav-search-content-dot {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pmd-c-find-match-strong);
+  box-shadow: 0 0 0 1px var(--pmd-c-find-match-current-outline-soft);
+}
+.pmd-nav-item.pmd-nav-search-active {
+  background: var(--pmd-c-drop-soft);
+  border-left-color: var(--pmd-c-drop);
+}
+
 .pmd-nav-list {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -5119,6 +5808,9 @@ body.pmd-nav-resize-active {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
   padding-left: 0;
+  /* Entry text scales with the navFontScalePct setting
+     (applyNavFontScale); the per-level sizes below do the same. */
+  font-size: calc(0.85rem * var(--pmd-nav-font-scale, 1));
 }
 
 .pmd-nav-empty {
@@ -5437,6 +6129,40 @@ body.pmd-nav-resize-active {
   text-overflow: ellipsis;
 }
 
+/* Long headings (the `navLongHeadings` setting). Pocket, hat and block
+   rows only: tags and analytics always cut off at the end. Desktop
+   layouts only: the mobile outline clamps to three lines instead.
+
+   Middle: the label is a head span that shrinks into an ellipsis and a
+   tail span (the heading's last few non-blank characters) that never
+   shrinks, so a heading that fits shows whole. `pre` on the head keeps
+   a space at the seam; the tail starts on a non-blank character and
+   lets trailing spaces collapse. Only the affected rows get the spans
+   (nav-panel.ts, fillNavLabel).
+
+   Wrap: the label takes as many lines as it needs; the row's other
+   parts stay on the first line (the row aligns on the baseline). */
+html.pmd-nav-long-middle body:not(.pmd-mobile) .pmd-nav-label:has(> .pmd-nav-label-tail) {
+  display: flex;
+  text-overflow: clip;
+}
+html.pmd-nav-long-middle body:not(.pmd-mobile) .pmd-nav-label-head {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+html.pmd-nav-long-middle body:not(.pmd-mobile) .pmd-nav-label-tail {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+html.pmd-nav-long-wrap body:not(.pmd-mobile) :is(.pmd-nav-type-pocket, .pmd-nav-type-hat, .pmd-nav-type-block) > .pmd-nav-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
 /* Hover-only cite preview: overlays the right portion of the row,
    fades in when the row is hovered. The white backdrop hides the
    tag-text underneath cleanly when the cite is wider than expected. */
@@ -5450,7 +6176,7 @@ body.pmd-nav-resize-active {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--pmd-nav-font-scale, 1));
   font-weight: 600;
   color: var(--pmd-c-text-secondary);
   /* Wider, fully-opaque fade. The preview's body sits past the fade
@@ -5480,10 +6206,10 @@ body.pmd-nav-resize-active {
 }
 
 /* Indent + emphasis per outline level (Word's nav pane convention). */
-.pmd-nav-level-1 { padding-left: 0.75rem;  font-weight: 700; font-size: 0.95rem; }
-.pmd-nav-level-2 { padding-left: 1.5rem;   font-weight: 600; font-size: 0.9rem; }
+.pmd-nav-level-1 { padding-left: 0.75rem;  font-weight: 700; font-size: calc(0.95rem * var(--pmd-nav-font-scale, 1)); }
+.pmd-nav-level-2 { padding-left: 1.5rem;   font-weight: 600; font-size: calc(0.9rem * var(--pmd-nav-font-scale, 1)); }
 .pmd-nav-level-3 { padding-left: 2.25rem;  font-weight: 500; }
-.pmd-nav-level-4 { padding-left: 3rem;     font-size: 0.85rem; color: var(--pmd-c-text-muted); }
+.pmd-nav-level-4 { padding-left: 3rem;     font-size: calc(0.85rem * var(--pmd-nav-font-scale, 1)); color: var(--pmd-c-text-muted); }
 
 /* Type-specific color cues — analytic uses the same settings-driven
    color as in the editor surface so changing it propagates everywhere. */
@@ -5515,7 +6241,7 @@ html.pmd-nav-flat .pmd-nav-level-2,
 html.pmd-nav-flat .pmd-nav-level-3,
 html.pmd-nav-flat .pmd-nav-level-4 {
   font-weight: normal;
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--pmd-nav-font-scale, 1));
   color: var(--pmd-c-text);
 }
 html.pmd-nav-flat .pmd-nav-type-analytic .pmd-nav-label,
@@ -5875,6 +6601,13 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
 .pmd-route-overlay {
   z-index: 1400;
 }
+/* The quick card name-and-tags dialog can be opened FROM Manage Quick
+   Cards (Add from file…, z 1200) and after the search palette (1300):
+   at the shared 1000 it came up behind the manager. Below the route
+   dialogs (1400), which it can itself raise (the duplicate-name question). */
+.pmd-qc-add-overlay {
+  z-index: 1350;
+}
 
 .pmd-settings-dialog {
   background: var(--pmd-c-bg);
@@ -5905,6 +6638,58 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
+}
+
+/* Search box between the title and the close button. */
+.pmd-settings-search {
+  flex: 1 1 auto;
+  max-width: 18rem;
+  margin: 0 0.75rem 0 auto;
+  padding: 0.3rem 0.55rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+}
+
+/* Search mode: the tab strip goes away and every tab's matching rows are
+   listed in one scroll, each tab's group under its name. The dialog becomes
+   the scroller (the panels stop scrolling individually) with the header
+   pinned so the search box stays in reach. */
+.pmd-settings-searching {
+  overflow-y: auto;
+}
+.pmd-settings-searching .pmd-settings-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pmd-c-bg);
+}
+.pmd-settings-searching .pmd-settings-tabs-bar {
+  display: none;
+}
+.pmd-settings-searching .pmd-settings-panel {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding-bottom: 0.25rem;
+}
+.pmd-settings-search-category {
+  display: none;
+}
+.pmd-settings-searching .pmd-settings-search-category {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--pmd-c-text-strong);
+}
+.pmd-settings-search-miss {
+  display: none !important;
+}
+.pmd-settings-search-empty[hidden] {
+  display: none;
 }
 
 .pmd-settings-close {
@@ -6038,7 +6823,10 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
   text-transform: uppercase;
   color: var(--pmd-c-text-muted);
 }
-.pmd-settings-section-title:first-child {
+/* Each panel starts with its (normally hidden) search-mode tab heading, so
+   the panel's first section title is its second child. */
+.pmd-settings-section-title:first-child,
+.pmd-settings-search-category + .pmd-settings-section-title {
   margin-top: 0.3rem;
   padding-top: 0;
   border-top: none;
@@ -6048,6 +6836,13 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
 .pmd-settings-row:has(+ .pmd-settings-section-title),
 .pmd-settings-row:has(+ .pmd-settings-benchmark) {
   border-bottom: none;
+}
+/* One rhythm for every hand-built block at the bottom of General: its
+   last control sits 0.75rem above the next block's divider, the same
+   gap a settings row leaves under its control. */
+.pmd-settings-round-mode,
+.pmd-settings-benchmark {
+  padding-bottom: 0.75rem;
 }
 .pmd-settings-empty {
   text-align: center;
@@ -6063,7 +6858,7 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
    beneath the list and are only present on Electron. */
 /* Export / Import settings — bottom of the General panel. */
 .pmd-settings-backup {
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
   padding-top: 1rem;
   border-top: 1px solid var(--pmd-c-divider-faint);
   display: flex;
@@ -6090,7 +6885,8 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
 }
 
 .pmd-install-info-section {
-  margin-top: 1.5rem;
+  /* The block above (the benchmark) carries the 0.75rem itself. */
+  margin-top: 0;
 }
 .pmd-install-info-divider {
   border: none;
@@ -6528,6 +7324,7 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
 /* Shared scaffolding (input focus ring).
    Diverge by pulling a selector out, not by re-copying. */
 .pmd-settings-text:focus,
+.pmd-settings-search:focus,
 .pmd-macro-text:focus,
 .pmd-find-input:focus,
 .pmd-comment-reply-input:focus,
@@ -6722,8 +7519,83 @@ html.pmd-nav-flat .pmd-nav-type-analytic:hover .pmd-nav-label {
 .pmd-body-font-editor {
   margin-top: 0.5rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+.pmd-body-font-editor > .pmd-settings-row-desc:empty {
+  display: none;
+}
+.pmd-body-font-editor > .pmd-settings-row-desc {
+  flex-basis: 100%;
+}
+/* "Other font..." text box with its clear (×) button inside the right
+   edge. The box is the flex item; the field fills it. */
+.pmd-font-name-box {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+}
+.pmd-font-name-box[hidden] {
+  display: none;
+}
+.pmd-font-name-box > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 1.5rem;
+}
+.pmd-font-name-clear {
+  position: absolute;
+  right: 0.15rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pmd-c-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pmd-font-name-clear:hover {
+  background: var(--pmd-c-hover);
+  color: var(--pmd-c-text);
+}
+.pmd-font-name-clear[hidden] {
+  display: none;
+}
+/* "Other font..." suggestions (custom-font-input.ts): a scrollable list
+   in the row under the field, in the UI font. In flow rather than a
+   floating popup, so the settings dialog's own scroll area cannot clip
+   it. */
+.pmd-font-suggest {
+  flex-basis: 100%;
+  max-height: 13rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 3px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font-family: var(--pmd-ui-font);
+  font-size: 0.85rem;
+}
+.pmd-font-suggest[hidden] {
+  display: none;
+}
+.pmd-font-suggest-item {
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pmd-font-suggest-item:hover,
+.pmd-font-suggest-item.pmd-font-suggest-active {
+  background: var(--pmd-c-hover, var(--pmd-c-surface));
 }
 
 .pmd-body-font-select {
@@ -7869,6 +8741,12 @@ body.pmd-steady-cursor .pmd-italic-caret,
 /* Keyboard macros — a section below the shortcut list. Rows reuse the
    `.pmd-keybinding-row` + binding-chip styling so they read as the same
    box; only the typed-text field and the section's Add button are new. */
+.pmd-settings-row.pmd-settings-row-nested {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0 0;
+  border-top: 1px solid var(--pmd-c-border-soft);
+  border-bottom: none;
+}
 .pmd-keybindings-macros {
   margin-top: 0.75rem;
   padding-top: 0.6rem;
@@ -8436,7 +9314,7 @@ body.pmd-speech-banner-visible:not(.pmd-multi-doc) #comments-column {
 /* Reserve the column's width in the editor row while it's open (the
    fixed column is out of grid flow, so the `auto` track would otherwise
    collapse to 0 and the editor would slide under the column). */
-body:not(.pmd-multi-doc):has(#comments-column:not([hidden])) .pmd-editor-row {
+body.pmd-comments-open:not(.pmd-multi-doc) .pmd-editor-row {
   grid-template-columns: 1fr var(--pmd-comments-width, 320px);
 }
 
@@ -8986,8 +9864,10 @@ body.pmd-comments-resize-active {
    shown only while the comments panel is
    open: flashcards (decorations) are cleared on close; the comment
    mark is in the doc always, so its styling is gated on the panel via
-   `:has`. */
-body:has(#comments-column:not([hidden])) :is(#editor, .pmd-pane-editor) .pmd-comment-range {
+   `body.pmd-comments-open` (see visibility-classes.ts: a
+   `body:has([hidden])` rule re-styled the whole document whenever any
+   element was shown or hidden). */
+body.pmd-comments-open :is(#editor, .pmd-pane-editor) .pmd-comment-range {
   background-color: var(--pmd-c-comment-cite-bg);
   cursor: help;
 }
@@ -9017,7 +9897,7 @@ body:has(#comments-column:not([hidden])) :is(#editor, .pmd-pane-editor) .pmd-com
    Adds shape-coded underlines so annotation ranges don't rely on tint
    hue alone: comment dotted, flashcard solid, AI dashed, note double
    (double needs 3px to render as two lines). Off = tint only. */
-:root[data-annotation-shapes] body:has(#comments-column:not([hidden])) :is(#editor, .pmd-pane-editor) .pmd-comment-range {
+:root[data-annotation-shapes] body.pmd-comments-open :is(#editor, .pmd-pane-editor) .pmd-comment-range {
   border-bottom: 1px dotted var(--pmd-c-annotation-edge);
 }
 :root[data-annotation-shapes] :is(#editor, .pmd-pane-editor) .pmd-flashcard-range {
@@ -9207,14 +10087,6 @@ body:has(#comments-column:not([hidden])) :is(#editor, .pmd-pane-editor) .pmd-com
   background: color-mix(in srgb, var(--pmd-c-comment-thread) 24%, transparent);
 }
 
-/* Card-cutter trim-checklist hover preview: a purple box hugging each
-   run of highlighted words a checklist row would affect. */
-:is(#editor, .pmd-pane-editor) .pmd-cc-preview {
-  box-shadow: inset 0 0 0 1.5px var(--pmd-c-comment-thread);
-  background: color-mix(in srgb, var(--pmd-c-comment-thread) 12%, transparent);
-  border-radius: 3px;
-}
-
 /* Active annotation — the comment/flashcard whose card is selected in
    the column: a stronger accent tint + a thin outline so the selected
    one stands out in the text. */
@@ -9392,6 +10264,47 @@ body:has(#comments-column:not([hidden])) :is(#editor, .pmd-pane-editor) .pmd-com
   background: var(--pmd-c-bg);
   color: var(--pmd-c-text);
   resize: vertical;
+}
+
+/* Preset name field above the prompt textarea. */
+.pmd-prompt-name-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-prompt-name {
+  flex: 1 1 auto;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+}
+/* Settings row: the prompt-preset picker and its buttons. */
+.pmd-cite-preset-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pmd-cite-preset-select {
+  flex: 1 1 10rem;
+  min-width: 10rem;
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+}
+.pmd-settings-btn-danger {
+  border-color: var(--pmd-c-danger, #c0392b);
+  color: var(--pmd-c-danger, #c0392b);
 }
 
 /* Shared scaffolding (modal button).
@@ -9819,6 +10732,11 @@ body.pmd-recovery-active.pmd-multi-doc #app {
   box-shadow: 0 8px 32px var(--pmd-c-shadow-deep);
   width: 90%;
   max-width: 420px;
+  /* Cap to the overlay (= the visible viewport), less a 0.5rem margin
+     top and bottom: on a short window the header stays put and the
+     body scrolls, so every option stays reachable. A percentage, not
+     vh, so a mobile browser's collapsing toolbar is accounted for. */
+  max-height: calc(100% - 1rem);
   display: flex;
   flex-direction: column;
   font-family: var(--pmd-ui-font);
@@ -9839,6 +10757,9 @@ body.pmd-recovery-active.pmd-multi-doc #app {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  /* Scroll region for the capped dialog. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .pmd-save-as-field {
@@ -9929,12 +10850,14 @@ body.pmd-recovery-active.pmd-multi-doc #app {
   margin-bottom: 0.1rem;
 }
 
-/* One-click preset saves (As-Is / Send Doc / Read Doc). Three equal
-   columns, each a primary (blue) button with its description as a
-   caption below. Sits between the format section and custom save. */
+/* One-click preset saves (As-Is / Send Doc / Read Doc / Marked Doc).
+   Equal columns, each a primary (blue) button with its description as
+   a caption below: three at the dialog's full width, dropping to two
+   and then one as a narrow window squeezes it, so the buttons never
+   overflow sideways. Sits between the format section and custom save. */
 .pmd-save-as-presets {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 0.5rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--pmd-c-divider-faint);
@@ -10108,24 +11031,34 @@ body.pmd-recovery-active.pmd-multi-doc #app {
 }
 
 /* ─── Quick Cards — Manage overlay ────────────────────────────────── */
+/* A WINDOW over the app, like the Inbox: a dimmed backdrop, and the
+   manager filling the app window but for a thin gap all round. (It
+   used to replace the whole screen, capped at 1000px wide.) */
 .pmd-qc-manage {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: var(--pmd-c-bg);
+  background: var(--pmd-c-overlay);
   color: var(--pmd-c-text);
   font-family: var(--pmd-ui-font);
   display: flex;
+  align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 .pmd-qc-manage-inner {
-  width: 100%;
-  max-width: 1000px;
+  box-sizing: border-box;
+  width: calc(100vw - 24px);
+  /* The window less the app's own title strip, which the overlay
+     starts under. */
+  height: calc(100vh - var(--titlebar-h) - 24px);
   display: flex;
   flex-direction: column;
   padding: 1rem 1.25rem 1.25rem;
   min-height: 0;
+  background: var(--pmd-c-bg);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px var(--pmd-c-shadow-deep);
 }
 .pmd-qc-manage-header {
   display: flex;
@@ -10278,17 +11211,17 @@ body.pmd-recovery-active.pmd-multi-doc #app {
   background: var(--pmd-c-bg);
   color: var(--pmd-c-text);
 }
+/* The card's content: the Inbox's document pane (`.pmd-recover-preview-*`
+   supplies the frame, the scrolling and the page padding), editable,
+   with no outline beside it. */
 .pmd-qc-manage-editor {
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid var(--pmd-c-border);
-  border-radius: 4px;
-  background: var(--pmd-c-surface);
-  overflow-y: auto;
+}
+.pmd-qc-manage-editor .pmd-recover-preview-scroll {
+  cursor: text;
 }
 .pmd-qc-manage-editor .ProseMirror {
-  padding: 0.6rem 0.75rem;
-  min-height: 2rem;
   outline: none;
 }
 .pmd-qc-manage-detail-footer {
@@ -11432,6 +12365,15 @@ body.pmd-multi-nav-empty.pmd-multi-doc #status-bar {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Select Speech Document: a long name wraps instead of being cut off.
+   Two views of one document differ only in the `:1` / `:2` at the very
+   end of the name, which an ellipsis would hide. */
+.pmd-select-speech-row-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
 .pmd-select-speech-row-sub,
 .pmd-list-pick-row-sub {
   font-size: 0.78rem;
@@ -11583,6 +12525,7 @@ body.pmd-multi-nav-empty.pmd-multi-doc #status-bar {
 .pmd-pane-focused .pmd-pane-chip-stack,
 .pmd-pane-focused .pmd-pane-chip-nav,
 .pmd-pane-focused .pmd-pane-chip-hide,
+.pmd-pane-focused .pmd-pane-chip-grab,
 .pmd-pane-focused .pmd-pane-chip-expand {
   color: var(--pmd-c-text-on-accent);
 }
@@ -11609,6 +12552,7 @@ body.pmd-multi-nav-empty.pmd-multi-doc #status-bar {
  * the light-mode black, pinned via --pmd-c-on-accent-hover. */
 .pmd-pane-focused .pmd-pane-chip-nav:hover,
 .pmd-pane-focused .pmd-pane-chip-hide:hover,
+.pmd-pane-focused .pmd-pane-chip-grab:hover,
 .pmd-pane-focused .pmd-pane-chip-expand:hover {
   color: var(--pmd-c-on-accent-hover);
 }
@@ -11721,6 +12665,21 @@ body.pmd-multi-nav-empty.pmd-multi-doc #status-bar {
   line-height: 1;
 }
 .pmd-pane-chip-expand:hover { color: var(--pmd-c-text-strong); }
+/* Grab handle (3×3 dots), between the slot number and the expand button. */
+.pmd-pane-chip-grab {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: grab;
+  color: var(--pmd-c-text-muted);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.pmd-pane-chip-grab:hover { color: var(--pmd-c-text-strong); }
+.pmd-pane-chip-grab:active { cursor: grabbing; }
 .pmd-pane-chip-hide {
   flex: 0 0 auto;
   width: 18px;
@@ -12054,6 +13013,64 @@ body.pmd-multi-nav-empty.pmd-multi-doc #status-bar {
 }
 .pmd-route-cancel:hover { color: var(--pmd-c-text); }
 
+/* Join session's picker (collab/rejoin-picker.ts): the route dialog with a
+   vertical list of sessions to rejoin, each with an optional Forget ✕. */
+.pmd-rejoin-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+/* Paste box + Join on one line, first in the dialog. */
+.pmd-rejoin-entry {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.pmd-rejoin-entry .pmd-rejoin-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.pmd-rejoin-entry .pmd-rejoin-join {
+  flex: 0 0 auto;
+}
+/* The rows themselves are the home screen's (.pmd-home-session*). */
+.pmd-rejoin-section[hidden] {
+  display: none;
+}
+.pmd-rejoin-heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pmd-c-text-muted);
+  margin: 0.2rem 0 0.25rem;
+}
+.pmd-rejoin-list {
+  max-height: min(45vh, 320px);
+}
+/* In the dialog the title takes the room the home screen gives a file
+   path: the time is short, so it sizes to itself. */
+.pmd-rejoin-list .pmd-home-recent-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+.pmd-rejoin-list .pmd-home-recent-path {
+  flex: 0 0 auto;
+}
+.pmd-rejoin-spacer {
+  visibility: hidden;
+  cursor: default;
+}
+/* HOST and JOINED the same width, so the titles start on one line. */
+.pmd-rejoin-list .pmd-home-session-role {
+  min-width: 4.6em;
+}
+.pmd-rejoin-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+.pmd-rejoin-footer .pmd-route-cancel { align-self: center; }
+
 /* In the create-flashcard dialog, size the Cancel button to match the manage
    screen's New card / Import / Export buttons (.pmd-learn-manage-new), so it
    reads the same size as the accent Create button it sits beside. */
@@ -12116,11 +13133,39 @@ textarea.pmd-text-prompt-input {
   max-height: 8rem;
   overflow-y: auto;
 }
+/* Inline variant (`detailInline`): the explanation reads as plain prose
+   under the question — unboxed, uncapped, never scrolls. The dialog is
+   width-limited so the prose wraps at a readable measure. */
+.pmd-choice-prompt-detail-inline {
+  color: var(--pmd-c-text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.pmd-choice-prompt-prose {
+  max-width: 30rem;
+}
+/* The consequence the reader must not miss (a deletion). */
+.pmd-choice-prompt-emphasis {
+  margin: 0.6rem 0 0.2rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--pmd-c-error);
+  background: var(--pmd-c-error-bg);
+  border: 1px solid var(--pmd-c-error);
+  border-radius: 4px;
+}
 .pmd-text-prompt-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
+/* More choices than fit a right-aligned row (the home-tips question):
+   start at the left and wrap. */
+.pmd-text-prompt-buttons-from-left { justify-content: flex-start; }
 .pmd-text-prompt-ok {
   background: var(--pmd-c-accent);
   color: var(--pmd-c-text-on-accent);
@@ -12599,6 +13644,7 @@ html.pmd-undertag-bold .pmd-pane-editor .pmd-undertag-mark {
 }
 html.pmd-cite-underlined .pmd-pane-editor .pmd-cite {
   text-decoration: underline;
+  text-decoration-color: var(--pmd-cite-underline, var(--pmd-analytic-underline, var(--pmd-tag-underline, currentColor)));
 }
 html.pmd-underline-bold .pmd-pane-editor .pmd-underline {
   font-weight: bold;
@@ -13710,7 +14756,7 @@ body.pmd-mobile .pmd-mobile-drawer .pmd-nav-panel {
 body.pmd-mobile.pmd-nav-hidden .pmd-mobile-drawer .pmd-nav-panel {
   display: flex;
 }
-body.pmd-mobile .pmd-nav-close {
+body.pmd-mobile .pmd-nav-close:not(.pmd-nav-search-btn) {
   display: none;
 }
 /* Touch-height outline rows. */
@@ -14208,365 +15254,6 @@ body.pmd-mobile-tablet.pmd-mobile-rail-collapsed .pmd-mobile-movesheet {
   gap: 0.45rem;
 }
 
-/* ── Card-cutter launch sheet (experimental, console-gated) ── */
-.pmd-cardcutter-dialog {
-  min-width: 22rem;
-  max-width: 30rem;
-}
-.pmd-cardcutter-section {
-  margin: 0.75rem 0;
-}
-.pmd-cardcutter-label {
-  font-size: 0.8rem;
-  color: var(--pmd-c-text-secondary);
-  margin-bottom: 0.4rem;
-}
-.pmd-cardcutter-chips {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-.pmd-cardcutter-chip {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 999px;
-  background: none;
-  color: var(--pmd-c-text);
-  cursor: pointer;
-  font-size: 0.85rem;
-}
-.pmd-cardcutter-chip[aria-pressed='true'] {
-  background: var(--pmd-c-accent);
-  color: var(--pmd-c-bg);
-  border-color: var(--pmd-c-accent);
-}
-.pmd-cardcutter-radio,
-.pmd-cardcutter-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.3rem 0;
-  color: var(--pmd-c-text);
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-.pmd-cardcutter-check {
-  margin-top: 0.5rem;
-}
-/* Non-modal cut panel — the doc stays interactive underneath so the
-   user can select chunks and annotate them (U/D) while it's open.
-   Anchored bottom-left like the trim checklist. */
-.pmd-cardcutter-panel {
-  position: fixed;
-  left: calc(var(--nav-width) + 0.5rem);
-  bottom: calc(var(--status-bar-height) + 0.5rem);
-  z-index: 950;
-  width: 24rem;
-  max-width: calc(100vw - var(--nav-width) - 1rem);
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: 0.9rem 1rem;
-  background: var(--pmd-c-surface);
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 10px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
-}
-/* Bulk-cut progress chip — a status strip, not a form panel: one row
-   (title + counter left, Stop right), sized to its content instead of
-   the panel's 24rem, and without the stats line's negative pull-up
-   (that offset assumes an identity row above it). */
-.pmd-cardcutter-bulkchip {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  width: fit-content;
-  min-width: 15rem;
-  padding: 0.55rem 0.8rem;
-}
-.pmd-cardcutter-bulkchip .pmd-cardcutter-stats {
-  margin: 0.15rem 0 0;
-}
-.pmd-cardcutter-bulkchip .pmd-route-cancel {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-/* Which card is this panel about? Shown by every cutter panel that can
-   outlive its opening moment or stack with another, so a set of controls
-   is never ambiguous. */
-.pmd-cardcutter-card-id {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin: -0.15rem 0 0.6rem;
-  font-size: 0.8rem;
-  color: var(--pmd-c-text-secondary);
-}
-.pmd-cardcutter-card-id-text {
-  /* A flex item won't shrink below its content unless min-width is
-     cleared, and nowrap makes that content as wide as the whole card
-     label — so without this the ellipsis never engages and the label
-     pushes the jump button out of its container instead. */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-style: italic;
-}
-.pmd-cardcutter-card-id-jump {
-  flex: none;
-  margin-left: auto;
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--pmd-c-accent);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.8rem;
-  text-decoration: underline;
-}
-.pmd-cardcutter-card-id-jump:hover {
-  filter: brightness(1.15);
-}
-.pmd-cardcutter-stats {
-  font-size: 0.82rem;
-  color: var(--pmd-c-text-secondary);
-  margin: -0.3rem 0 0.6rem;
-  font-variant-numeric: tabular-nums;
-}
-.pmd-cardcutter-flag-hint {
-  font-size: 0.8rem;
-  color: var(--pmd-c-text-secondary);
-  margin-bottom: 0.35rem;
-}
-.pmd-cardcutter-flag-hint kbd {
-  font: inherit;
-  font-size: 0.75rem;
-  padding: 0 0.3rem;
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 4px;
-  background: var(--pmd-c-bg);
-}
-/* In-doc annotation tints (decorations, never serialized).
-
-   Deliberately NOT highlight-shaped. These mark a REGION the user is
-   pointing at — "play this part up / down" — not a precise span the way
-   a highlight mark does. A crisp edge with an underline read as exactly
-   that precision and implied the engine would treat the selection
-   literally, which is wrong: it takes them as directional hints.
-
-   So: a soft radial wash that fades out at its own edges. The vertical
-   bleed comes from PADDING on an inline element — which paints beyond
-   the line box while contributing nothing to line height, so the wash
-   spills over neighbouring lines and NO text moves. (Vertical margins
-   are ignored on inlines; the negative horizontal one just pulls the
-   side padding back so the wash starts at the text edge.) The editor's
-   scroll container clips any overflow at the editor's own bounds.
-   box-decoration-break: clone gives each wrapped line its own wash
-   rather than one stretched box. No border, no underline, no hard
-   edge — nothing that could read as "these exact words". */
-:is(#editor, .pmd-pane-editor) :is(.pmd-cc-flag-up, .pmd-cc-flag-down) {
-  padding: 0.55em 0.5em;
-  margin: -0.55em -0.5em;
-  border-radius: 0.9em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-:is(#editor, .pmd-pane-editor) .pmd-cc-flag-up {
-  background:
-    radial-gradient(
-      ellipse 100% 130% at 50% 50%,
-      rgba(46, 160, 67, 0.34) 0%,
-      rgba(46, 160, 67, 0.22) 45%,
-      rgba(46, 160, 67, 0.07) 72%,
-      rgba(46, 160, 67, 0) 100%
-    );
-}
-:is(#editor, .pmd-pane-editor) .pmd-cc-flag-down {
-  background:
-    radial-gradient(
-      ellipse 100% 130% at 50% 50%,
-      rgba(218, 54, 51, 0.32) 0%,
-      rgba(218, 54, 51, 0.2) 45%,
-      rgba(218, 54, 51, 0.06) 72%,
-      rgba(218, 54, 51, 0) 100%
-    );
-}
-.pmd-cardcutter-intent {
-  width: 100%;
-  resize: vertical;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 6px;
-  background: var(--pmd-c-bg);
-  color: var(--pmd-c-text);
-  font: inherit;
-  font-size: 0.88rem;
-}
-.pmd-cardcutter-flag {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  padding: 0.25rem 0;
-  font-size: 0.85rem;
-}
-.pmd-cardcutter-flag-dir {
-  flex: none;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.pmd-cardcutter-flag-dir.is-up {
-  color: var(--pmd-c-accent);
-}
-.pmd-cardcutter-flag-dir.is-down {
-  color: var(--pmd-c-text-secondary);
-}
-.pmd-cardcutter-flag-text {
-  color: var(--pmd-c-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pmd-cardcutter-flag-remove {
-  flex: none;
-  margin-left: auto;
-  border: none;
-  background: none;
-  color: var(--pmd-c-text-secondary);
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-.pmd-cardcutter-flag-remove:hover {
-  color: var(--pmd-c-text);
-}
-.pmd-cardcutter-proposal span {
-  display: block;
-}
-.pmd-cardcutter-proposal-detail {
-  font-size: 0.8rem;
-  color: var(--pmd-c-text-secondary);
-}
-
-/* Apply-then-refine trim checklist — a floating, non-blocking panel
-   over the just-applied cut. Unchecking a row removes that section's
-   highlights live, so the user reacts to the real card behind it.
-   Anchored bottom-left, mirroring the dropzone, so it clears the
-   full-width status/word-count bar. */
-.pmd-cardcutter-trim {
-  position: fixed;
-  left: calc(var(--nav-width) + 0.5rem);
-  right: auto;
-  bottom: calc(var(--status-bar-height) + 0.5rem);
-  z-index: 950;
-  width: 24rem;
-  max-width: calc(100vw - var(--nav-width) - 1rem);
-  max-height: 60vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--pmd-c-surface);
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 10px;
-  box-shadow: 0 8px 28px var(--pmd-c-shadow-strong);
-  font-family: var(--pmd-ui-font);
-}
-/* When the voice-control pill is showing (same bottom band), sit above
-   it instead of overlapping. */
-body:has(.pmd-voice-pill.pmd-voice-on) .pmd-cardcutter-trim {
-  bottom: calc(var(--status-bar-height) + 0.5rem + 30px + 0.5rem);
-}
-/* Multi-doc: clear the pane footer the dropzone/voice pill also clear. */
-body.pmd-multi-doc .pmd-cardcutter-trim {
-  bottom: calc(var(--status-bar-height) + var(--pmd-pane-footer-height) + 0.5rem);
-}
-.pmd-cardcutter-feedback {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  padding: 0.4rem 0.5rem;
-  font-family: var(--pmd-ui-font);
-  font-size: 0.85rem;
-  color: var(--pmd-c-text);
-  background: var(--pmd-c-surface-soft);
-  border: 1px solid var(--pmd-c-border-soft);
-  border-radius: 6px;
-}
-.pmd-cardcutter-trim-head {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.7rem 0.85rem;
-  border-bottom: 1px solid var(--pmd-c-border-soft);
-}
-/* Title and read-time share one row; the card identity gets its own
-   line below. Both items here are narrow, so nothing has to overflow. */
-.pmd-cardcutter-trim-head-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-/* The identity row carries stacked-layout margins for the dialogs it
-   also lives in; inside this header the flex gap already spaces it. */
-.pmd-cardcutter-trim-head .pmd-cardcutter-card-id {
-  margin: 0;
-}
-.pmd-cardcutter-trim-title {
-  /* Without this the default `min-width: auto` stops the title from
-     shrinking, and it pushes the read-time out of the panel instead. */
-  min-width: 0;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--pmd-c-text);
-}
-.pmd-cardcutter-trim-total {
-  font-size: 0.8rem;
-  color: var(--pmd-c-comment-thread);
-  white-space: nowrap;
-}
-.pmd-cardcutter-trim-list {
-  overflow-y: auto;
-  padding: 0.35rem 0.5rem;
-}
-.pmd-cardcutter-trim-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  padding: 0.4rem 0.35rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.88rem;
-  color: var(--pmd-c-text);
-}
-.pmd-cardcutter-trim-row:hover {
-  background: var(--pmd-c-hover);
-}
-.pmd-cardcutter-trim-text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.pmd-cardcutter-trim-detail {
-  font-size: 0.78rem;
-  color: var(--pmd-c-text-secondary);
-}
-.pmd-cardcutter-trim-save {
-  font-size: 0.78rem;
-  color: var(--pmd-c-text-secondary);
-  white-space: nowrap;
-}
-.pmd-cardcutter-trim-omitted {
-  opacity: 0.55;
-}
-.pmd-cardcutter-trim-omitted .pmd-cardcutter-trim-save {
-  color: var(--pmd-c-comment-thread);
-}
-.pmd-cardcutter-trim-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.6rem 0.85rem;
-  border-top: 1px solid var(--pmd-c-border-soft);
-}
-
 /* ====================================================================
    Cross-machine card sharing — Send + Receive pills (in the pill tray)
    ==================================================================== */
@@ -14729,9 +15416,22 @@ body.pmd-multi-doc .pmd-cardcutter-trim {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--pmd-c-border-soft);
+  /* Pinned to the popup's bottom edge while the list above scrolls: the
+     popup is the scroll container (`.pmd-pill-popup`), so sticky holds the
+     row in view; the negative bottom + padding cover the popup's own
+     0.25rem inset so nothing peeks through underneath. */
+  position: sticky;
+  bottom: -0.25rem;
+  margin-bottom: -0.25rem;
+  padding-bottom: 0.25rem;
+  background: var(--pmd-c-bg);
+  z-index: 1;
 }
-/* display:flex would defeat the hidden attribute (collab gate closed). */
-.pmd-receive-actions[hidden] {
+/* display:flex would defeat the hidden attribute (collab gate closed) —
+   on the row, and on its buttons (Clear with nothing received, Join with
+   collab off). */
+.pmd-receive-actions[hidden],
+.pmd-receive-action[hidden] {
   display: none;
 }
 .pmd-send-action,
@@ -14773,13 +15473,119 @@ body.pmd-multi-doc .pmd-cardcutter-trim {
 .pmd-send-action-collab-hidden {
   display: none;
 }
+/* Collaboration-settings gear at the end of the Send / Receive action rows:
+   a square icon button beside the two labelled actions. In the Send pill
+   it's a click-open affordance only — during a drag that row is drop
+   zones, and a gear isn't one. */
+.pmd-send-action.pmd-pill-settings,
+.pmd-receive-action.pmd-pill-settings {
+  flex: 0 0 auto;
+  width: 30px;
+  padding: 5px 0;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-pill-settings {
+  display: none;
+}
+/* The Send pill's session actions. Click-open: a 2×2 grid (Start session /
+   Copy edit code · Copy edit link / Copy view code · Copy view link) beside
+   a side column (gear over an icon-only Add contact). The copy actions
+   exist only while the focused doc has a live session and, like the gear,
+   only on a click-open — a drag's row is two drop zones. */
+.pmd-send-actions-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.pmd-send-actions-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
+/* Exit column (live session, click-open only): Leave over End, between
+   the copy grid and the gear column, each beside its row. A guest or
+   spectator has only Leave, which then fills the column's height so
+   there is no hole under it. End is the destructive one. */
+.pmd-send-actions-exit {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pmd-send-actions-exit > .pmd-send-exit {
+  flex: 1 1 0;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-actions-exit,
+.pmd-send-actions-exit.pmd-send-action-collab-hidden {
+  display: none;
+}
+.pmd-send-exit-end:hover,
+.pmd-send-exit-end:focus-visible {
+  color: var(--pmd-c-danger, #c0392b);
+  border-color: currentColor;
+}
+/* The side column stacks only beside the two-row copy grid (live session).
+   Without a session the grid holds Start session alone, laid out as a flex
+   row so it fills, and the bottom reads as it always did: Add contact ·
+   Start session · gear. */
+.pmd-send-actions-live .pmd-send-actions-side {
+  flex-direction: column;
+}
+.pmd-send-actions:not(.pmd-send-actions-live) .pmd-send-actions-grid {
+  display: flex;
+  /* Same zero basis as the Add contact button beside it, so the two split
+     the row evenly instead of the grid taking its content width first. */
+  flex: 1 1 0;
+}
+.pmd-send-actions-grid > .pmd-send-action {
+  min-width: 0;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-action-link {
+  display: none;
+}
+/* Live session, click-open: Add contact is the glyph alone (its tooltip
+   says the rest), a square like the gear above it. */
+.pmd-send-invite-mode .pmd-send-actions-live .pmd-send-action-contact {
+  width: 30px;
+  padding: 5px 0;
+}
+.pmd-send-invite-mode .pmd-send-actions-live .pmd-send-action-contact > span:last-child {
+  display: none;
+}
+/* Drag mode: back to the two-zone row — "Send custom" (Add contact) on the
+   left, "Recent senders" (the session footprint) on the right. */
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-actions-grid {
+  display: flex;
+  /* Equal halves with the "Send custom" zone, whatever each one's text. */
+  flex: 1 1 0;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-actions-side {
+  order: -1;
+  flex: 1 1 0;
+  flex-direction: row;
+}
+/* Without a live session Add contact is not IN the side column (it is the
+   row's first child), and the column's only other child, the gear, is
+   hidden during a drag. Left alone the empty column still took its share
+   of the row — a blank third to the left of the two zones. */
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-actions:not(.pmd-send-actions-live) .pmd-send-actions-side {
+  display: none;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-action-contact {
+  flex: 1 1 0;
+}
 /* Drag-revealed recent-senders FLYOUT: a separate area to the right of
    the panel (left/bottom set in JS from the panel's live rect). Same
    chrome as the panel so the pair reads as one surface. */
 .pmd-send-recent-flyout {
   position: absolute;
   min-width: 160px;
-  max-width: 260px;
+  /* Its own width, kept in a narrow window (it slides over the panel
+     instead: send-pill-ui.ts `recentFlyoutLeft`); only a window narrower
+     than the flyout itself makes it give. */
+  max-width: min(260px, calc(100vw - 16px));
   max-height: 320px;
   overflow-y: auto;
   padding: 0.25rem;
@@ -14787,7 +15593,10 @@ body.pmd-multi-doc .pmd-cardcutter-trim {
   border: 1px solid var(--pmd-c-border);
   border-radius: 10px;
   box-shadow: 0 6px 18px var(--pmd-c-shadow-fade);
-  z-index: 1;
+  /* Above the Send popup (`.pmd-pill-popup`, z-index 2): in a narrow
+     window the flyout has to overlap it, and it is the thing being
+     pointed at, so it goes on top. */
+  z-index: 3;
 }
 .pmd-send-recent-row {
   font-style: italic;
@@ -14894,6 +15703,21 @@ body.pmd-multi-doc .pmd-cardcutter-trim {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.82rem;
+}
+/* A send's subject: leads the row; the card's label drops beneath it.
+   A long one WRAPS (in the Receive pill, the Inbox's list and the Send
+   dialogs' preview alike) — it is what the sender wanted read, so it is
+   never cut off. An unbroken run of characters breaks where it must. */
+.pmd-receive-row-subject {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pmd-receive-row-label-under {
+  font-size: 0.76rem;
+  color: var(--pmd-c-text-secondary);
 }
 .pmd-receive-row-meta {
   overflow: hidden;
@@ -15024,6 +15848,10 @@ body.pmd-multi-doc .pmd-cardcutter-trim {
 .pmd-send-invite-mode .pmd-send-invite-btn:hover {
   background: var(--pmd-c-hover);
   border-color: var(--pmd-c-accent);
+}
+/* The second per-row invite button (spectate) sits right after the first. */
+.pmd-send-invite-mode .pmd-send-invite-btn-view {
+  margin-left: 2px;
 }
 /* In invite mode the row itself isn't the affordance — only its button is. */
 .pmd-send-invite-mode .pmd-send-target {
@@ -16300,4 +17128,1465 @@ body.pmd-multi-doc #collab-chip {
   border-radius: 0.6rem;
   pointer-events: none;
   z-index: 4;
+}
+
+/* Recipients editor: Add / Export / Import in one row. */
+.pmd-pairing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Tick-box list dialog (promptForChecklist). */
+.pmd-checklist-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.35rem;
+  font-size: 0.85rem;
+}
+.pmd-checklist-tool {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pmd-c-accent, var(--pmd-c-text));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pmd-checklist-count {
+  margin-left: auto;
+  color: var(--pmd-c-text-muted, var(--pmd-c-text));
+}
+.pmd-checklist-list {
+  max-height: min(50vh, 22rem);
+  overflow-y: auto;
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 4px;
+  background: var(--pmd-c-surface);
+  padding: 0.25rem 0;
+}
+.pmd-checklist-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+.pmd-checklist-row:hover {
+  background: var(--pmd-c-hover, rgba(127, 127, 127, 0.12));
+}
+.pmd-checklist-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pmd-checklist-detail {
+  color: var(--pmd-c-text-muted, var(--pmd-c-text));
+  font-size: 0.8rem;
+  font-family: ui-monospace, monospace;
+}
+
+/* ── Pane grab handle: slot picker + drop targets ──────────────────── */
+/* The picker under the handle: the three slots side by side. */
+.pmd-slot-picker {
+  position: absolute;
+  width: max-content;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 5px;
+  box-shadow: 0 4px 12px var(--pmd-c-shadow);
+  z-index: 600;
+}
+.pmd-slot-picker-cell {
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--pmd-c-border);
+  border-radius: 3px;
+  background: var(--pmd-c-surface);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* An empty slot: outlined only. */
+.pmd-slot-picker-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--pmd-c-text-muted);
+}
+/* The slot the document is in now: not a destination. */
+.pmd-slot-picker-here {
+  border-color: transparent;
+  background: var(--pmd-c-hover-strong);
+  color: var(--pmd-c-text-muted);
+  cursor: default;
+}
+/* The destination under the pointer (hovering, or dragging over it). */
+.pmd-slot-picker-cell:not(.pmd-slot-picker-here):hover,
+.pmd-slot-picker-cell.pmd-slot-picker-over {
+  border-style: solid;
+  border-color: var(--pmd-c-accent);
+  background: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+}
+/* A pane (and its outline section) the dragged document would land in. */
+.pmd-multi-nav-section.pmd-pane-drop-target {
+  position: relative;
+}
+.pmd-multi-nav-section.pmd-pane-drop-target::after,
+.pmd-pane.pmd-pane-drop-target::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  border: 3px solid var(--pmd-c-accent);
+  background: color-mix(in srgb, var(--pmd-c-accent) 14%, transparent);
+}
+/* While a document is being dragged by its handle. */
+.pmd-pane-grabbing,
+.pmd-pane-grabbing * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+/* The dragged document's name, following the pointer. */
+.pmd-pane-grab-ghost {
+  position: fixed;
+  z-index: 700;
+  pointer-events: none;
+  max-width: 16rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 3px;
+  background: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px var(--pmd-c-shadow);
+}
+
+/* ── Send Custom dialog (send-custom-ui.ts) ────────────────────────── */
+.pmd-send-custom-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+}
+.pmd-send-custom-label {
+  margin: 0.7rem 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-send-custom-contacts {
+  max-height: 9.5rem;
+}
+.pmd-send-custom-empty,
+.pmd-send-custom-note {
+  font-size: 0.76rem;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-send-custom-empty {
+  padding: 0.35rem 0.6rem;
+}
+.pmd-send-custom-note {
+  margin-top: 0.2rem;
+  min-height: 0;
+}
+.pmd-send-custom-note:empty {
+  display: none;
+}
+.pmd-send-custom-code {
+  margin-top: 0.35rem;
+}
+.pmd-send-custom-code,
+.pmd-send-custom-subject {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* The read-only copy of the recipient's Receive pill rows. */
+.pmd-send-custom-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 10px;
+  background: var(--pmd-c-bg);
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.pmd-send-custom-preview-row {
+  cursor: default;
+}
+
+/* Subject pencil on each Send-pill row: only while a card is being
+   dragged over the pill (a click-open has the invite buttons there). */
+.pmd-send-target-subject {
+  display: none;
+  order: 99;
+  margin-left: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  align-self: stretch;
+  margin-top: -0.25rem;
+  margin-bottom: -0.25rem;
+  margin-right: -0.2rem;
+  border-radius: 5px;
+  border: 1px dashed var(--pmd-c-border-soft);
+  color: var(--pmd-c-text-muted);
+}
+.pmd-send-target-subject > .pmd-icon {
+  font-size: 14px;
+}
+.pmd-send-pill:not(.pmd-send-invite-mode) .pmd-send-target-subject {
+  display: inline-flex;
+}
+.pmd-send-target-subject.pmd-send-target-subject-hot {
+  border-style: solid;
+  border-color: var(--pmd-c-accent);
+  background: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+}
+
+/* ── Inbox window (inbox-modal.ts): list | preview + notes ─────────── */
+/* Nearly the whole window: a thin gap all round, whatever its size. */
+.pmd-bulk-dialog.pmd-inbox-dialog {
+  width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px);
+  /* The window less the app's own title strip, which the overlay
+     starts under. */
+  height: calc(100vh - var(--titlebar-h) - 24px);
+  max-height: calc(100vh - var(--titlebar-h) - 24px);
+}
+.pmd-inbox-body {
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+}
+.pmd-inbox-list-col {
+  flex: 0 0 min(20rem, 34%);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--pmd-c-border-soft);
+}
+/* Inbox | Archive */
+.pmd-inbox-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  padding: 0.35rem 0.35rem 0;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-inbox-tab {
+  flex: 1 1 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--pmd-c-text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.pmd-inbox-tab:hover {
+  color: var(--pmd-c-text);
+}
+.pmd-inbox-tab.pmd-inbox-tab-on {
+  border-color: var(--pmd-c-border-soft);
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font-weight: 600;
+  /* Sit on the tab bar's bottom line so the tab joins the list. */
+  margin-bottom: -1px;
+  padding-bottom: calc(0.35rem + 1px);
+}
+.pmd-inbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pmd-inbox-list:focus {
+  outline: none;
+}
+.pmd-inbox-row {
+  cursor: pointer;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.pmd-inbox-row.pmd-inbox-row-selected {
+  border-color: var(--pmd-c-accent);
+  background: color-mix(in srgb, var(--pmd-c-accent) 12%, transparent);
+}
+.pmd-inbox-row-note {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-row-note > .pmd-icon {
+  font-size: 14px;
+}
+.pmd-inbox-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pmd-inbox-detail-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+}
+/* Second line: the card's name, then who sent it and when. */
+.pmd-inbox-detail-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+/* The subject, editable in place: reads as the item's heading until
+   it is hovered or focused. */
+.pmd-inbox-subject {
+  flex: 0 0 auto;
+  display: block;
+  width: calc(100% + 0.8rem);
+  box-sizing: border-box;
+  padding: 0.2rem 0.4rem;
+  margin: 0 -0.4rem;
+  font-size: 1rem;
+  line-height: 1.3;
+  /* Grows with its text (inbox-modal.ts `fitSubject`); never scrolls. */
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-weight: 600;
+}
+.pmd-inbox-subject::placeholder {
+  font-weight: 400;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-subject:hover {
+  border-color: var(--pmd-c-border-soft);
+}
+.pmd-inbox-subject:focus {
+  outline: none;
+  border-color: var(--pmd-c-accent);
+  background: var(--pmd-c-bg);
+}
+.pmd-inbox-detail-empty .pmd-inbox-detail-head {
+  display: none;
+}
+.pmd-inbox-detail-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--pmd-c-text-secondary);
+}
+.pmd-inbox-detail-sub {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* A little air between the framed preview and the edges of the
+     message area. */
+  margin: 6px;
+}
+.pmd-inbox-message {
+  padding: 1.5rem;
+  color: var(--pmd-c-text-muted);
+}
+/* A session invitation has no document to preview: one card in the
+   middle of the pane (kind, document name, sender, what joining means,
+   and the Join button at its natural width). */
+.pmd-inbox-invite {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  overflow: auto;
+}
+.pmd-inbox-invite-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 30rem;
+  min-width: 0;
+  text-align: center;
+}
+.pmd-inbox-invite-kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-invite-title {
+  max-width: 100%;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pmd-c-text);
+  overflow-wrap: anywhere;
+}
+.pmd-inbox-invite-from,
+.pmd-inbox-invite-blurb {
+  font-size: 0.85rem;
+  color: var(--pmd-c-text-secondary);
+}
+.pmd-inbox-invite-from:empty {
+  display: none;
+}
+/* `.pmd-bulk-btn-primary` is full-width by default (it is the action at
+   the bottom of a narrow dialog); here it is as wide as its label. */
+.pmd-inbox-join {
+  width: auto;
+  margin-top: 0.75rem;
+  padding: 0.45rem 1.4rem;
+}
+.pmd-inbox-notes {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.75rem 0.6rem;
+  border-top: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-inbox-notes[hidden] {
+  display: none;
+}
+.pmd-inbox-notes-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.pmd-inbox-notes-hint {
+  font-weight: 400;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-notes-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 3.2rem;
+  max-height: 12rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.pmd-inbox-actions-spacer {
+  flex: 1 1 auto;
+}
+.pmd-card-preview-actions > [hidden] {
+  display: none;
+}
+
+/* Receive rows: Archive and Delete as icon buttons (the × glyph sat on a
+   1rem text size; the icon-set glyphs want their own). */
+.pmd-receive-row-archive,
+.pmd-receive-row-trash {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 3px;
+}
+.pmd-receive-row-archive > .pmd-icon,
+.pmd-receive-row-trash > .pmd-icon {
+  font-size: 15px;
+}
+.pmd-receive-row-trash:hover {
+  color: var(--pmd-c-danger, #c0392b);
+}
+
+/* Inbox preview's outline uses the main editor's controls: the × on the
+   outline hides it (the other previews hide that ×; the magnifier
+   beside it stays hidden here too), and a pull tab on the pane's left
+   edge brings it back. */
+.pmd-inbox-pane .pmd-recover-preview-nav .pmd-nav-close:not(.pmd-nav-search-btn) {
+  display: inline-flex;
+}
+.pmd-inbox-pane .pmd-recover-preview-wrap {
+  position: relative;
+}
+.pmd-inbox-nav-pull-tab {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 14px;
+  height: 56px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pmd-c-surface);
+  color: var(--pmd-c-text-muted);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-left: none;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.pmd-inbox-nav-pull-tab[hidden] {
+  display: none;
+}
+.pmd-inbox-nav-pull-tab:hover {
+  background: var(--pmd-c-hover);
+  color: var(--pmd-c-text);
+}
+/* Inbox preview's outline: collapsible, and resizable on this divider. */
+.pmd-inbox-pane .pmd-recover-preview-nav {
+  border-right: none;
+}
+.pmd-inbox-pane .pmd-recover-preview-nav[hidden] {
+  display: none;
+}
+.pmd-inbox-nav-divider {
+  flex: 0 0 7px;
+  margin: 0 -3px;
+  position: relative;
+  z-index: 2;
+  cursor: col-resize;
+  background: linear-gradient(to right, transparent 3px, var(--pmd-c-border-soft) 3px, var(--pmd-c-border-soft) 4px, transparent 4px);
+}
+.pmd-inbox-nav-divider[hidden] {
+  display: none;
+}
+.pmd-inbox-nav-divider:hover,
+.pmd-inbox-nav-resizing .pmd-inbox-nav-divider {
+  background: linear-gradient(to right, transparent 2px, var(--pmd-c-accent) 2px, var(--pmd-c-accent) 5px, transparent 5px);
+}
+.pmd-inbox-nav-resizing,
+.pmd-inbox-nav-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Inbox: the message's own toolbar (under the heading, above the message). */
+.pmd-inbox-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-inbox-toolbar[hidden] {
+  display: none;
+}
+.pmd-inbox-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.pmd-inbox-tool:hover {
+  background: var(--pmd-c-hover);
+}
+.pmd-inbox-tool-icon {
+  display: inline-flex;
+}
+.pmd-inbox-tool-icon > .pmd-icon {
+  font-size: 15px;
+}
+.pmd-inbox-tool.pmd-inbox-bulk-delete:hover,
+.pmd-inbox-tool.pmd-inbox-remove:hover {
+  color: var(--pmd-c-danger, #c0392b);
+  border-color: currentColor;
+}
+/* The heading's own bottom line would double up with the toolbar's. */
+.pmd-inbox-detail-head {
+  border-bottom: none;
+  padding-bottom: 0.2rem;
+}
+.pmd-inbox-row > .pmd-dropzone-row-delete {
+  align-self: center;
+}
+
+/* Inbox toolbar: Read mode sits alone on the right and reads as pressed
+   while on; with the bottom bar gone the notes are the window's last row. */
+/* On: filled accent blue, as the ribbon's Read mode button is. */
+.pmd-inbox-tool.pmd-card-preview-readmode[aria-pressed="true"] {
+  background: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+  border-color: var(--pmd-c-accent);
+  box-shadow: none;
+}
+.pmd-inbox-tool.pmd-card-preview-readmode[aria-pressed="true"]:hover {
+  background: var(--pmd-c-accent-hover);
+}
+.pmd-inbox-tool[hidden] {
+  display: none;
+}
+.pmd-inbox-dialog .pmd-inbox-notes {
+  padding-bottom: 0.75rem;
+}
+
+/* Manage Quick Cards: the notes box under the content. */
+.pmd-qc-manage-field-notes {
+  flex: 0 0 auto;
+}
+.pmd-qc-manage-field-hint {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-qc-manage-notes {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 3.2rem;
+  max-height: 12rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+/* ── Inbox tags ────────────────────────────────────────────────────── */
+.pmd-inbox-detail-head {
+  position: relative; /* anchors the tag pop-up */
+}
+.pmd-inbox-subject-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.pmd-inbox-subject-row .pmd-inbox-subject {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-right: 0;
+}
+.pmd-inbox-tags-btn {
+  flex: 0 0 auto;
+}
+.pmd-inbox-tags-btn[aria-expanded="true"] {
+  background: var(--pmd-c-button-active);
+}
+.pmd-inbox-tag-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.pmd-inbox-tag-chip {
+  padding: 0 6px;
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 8px;
+  background: var(--pmd-c-surface);
+  color: var(--pmd-c-text-secondary);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.pmd-inbox-row-tags {
+  margin-top: 1px;
+}
+.pmd-inbox-tag-popup {
+  position: absolute;
+  top: 2.3rem;
+  right: 0.75rem;
+  z-index: 5;
+  width: 16rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.4rem;
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px var(--pmd-c-shadow);
+}
+.pmd-inbox-tag-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.pmd-inbox-tag-list {
+  margin-top: 0.35rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.pmd-inbox-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.4rem;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.pmd-inbox-tag-row:hover {
+  background: var(--pmd-c-hover);
+}
+.pmd-inbox-tag-create {
+  color: var(--pmd-c-accent);
+  font-weight: 600;
+}
+.pmd-inbox-tag-empty {
+  padding: 0.35rem 0.4rem;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text-muted);
+}
+
+/* ── Inbox search + filter ─────────────────────────────────────────── */
+.pmd-inbox-list-col {
+  position: relative; /* anchors the filter pop-up */
+}
+.pmd-inbox-search-row {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.45rem 0.45rem 0.1rem;
+}
+.pmd-inbox-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.pmd-inbox-search:focus {
+  outline: none;
+  border-color: var(--pmd-c-accent);
+}
+.pmd-inbox-filter-btn {
+  flex: 0 0 auto;
+}
+.pmd-inbox-filter-btn.pmd-inbox-filter-on {
+  border-color: var(--pmd-c-accent);
+  color: var(--pmd-c-accent);
+  background: color-mix(in srgb, var(--pmd-c-accent) 10%, transparent);
+}
+/* While searching both lists are searched: neither tab is "on". */
+.pmd-inbox-tabs-searching .pmd-inbox-tab {
+  opacity: 0.6;
+}
+/* Search results: a heading over the inbox's matches and another over
+   the Archive's; the Archive's block is set off by a rule and a tint. */
+.pmd-inbox-section {
+  list-style: none;
+  padding: 0.3rem 0.45rem 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-section-archive {
+  margin-top: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 2px solid var(--pmd-c-border);
+}
+.pmd-inbox-row.pmd-inbox-row-archived {
+  background: var(--pmd-c-surface);
+  border-left: 3px solid var(--pmd-c-border);
+}
+.pmd-inbox-row.pmd-inbox-row-archived.pmd-inbox-row-selected {
+  border-color: var(--pmd-c-accent);
+  background: color-mix(in srgb, var(--pmd-c-accent) 12%, transparent);
+}
+.pmd-inbox-row-snippet {
+  font-size: 0.72rem;
+  color: var(--pmd-c-text-secondary);
+  overflow-wrap: anywhere;
+}
+.pmd-inbox-filter-popup {
+  position: absolute;
+  top: 2.4rem;
+  right: 0.45rem;
+  left: 0.45rem;
+  z-index: 6;
+  max-height: calc(100% - 3rem);
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px var(--pmd-c-shadow);
+}
+.pmd-inbox-filter-title {
+  margin: 0.35rem 0.4rem 0.1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-inbox-filter-title:first-child {
+  margin-top: 0.1rem;
+}
+.pmd-inbox-filter-clear {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.3rem;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.pmd-inbox-filter-clear:hover {
+  background: var(--pmd-c-hover);
+}
+
+/* ── Inbox: tick-boxes and the bulk bar ────────────────────────────── */
+.pmd-inbox-row-lead {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.pmd-inbox-row-tick {
+  margin: 0;
+  cursor: pointer;
+}
+/* A generous target around the small box: 13px of padding on every
+   side (about 40px square), pulled back with negative margins so the
+   row's layout does not move. */
+.pmd-inbox-row-tick-hit {
+  display: inline-flex;
+  padding: 13px;
+  margin: -10px -13px -13px;
+  cursor: pointer;
+}
+.pmd-inbox-bulk {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+  background: color-mix(in srgb, var(--pmd-c-accent) 8%, transparent);
+}
+.pmd-inbox-bulk[hidden] {
+  display: none;
+}
+.pmd-inbox-bulk-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 0.15rem;
+}
+.pmd-inbox-bulk-clear {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pmd-c-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Inbox list: a row's Archive and bin, stacked (Archive on top). */
+.pmd-inbox-row-actions {
+  flex: 0 0 auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ── Manage Quick Cards in the Inbox's layout ──────────────────────────
+   The window's parts wear the Inbox's classes (`.pmd-inbox-*`) for their
+   look; these rules fit that look to this window's own frame and
+   override the manager's earlier layout. */
+.pmd-qc-manage-inner {
+  padding: 0;
+  overflow: hidden;
+}
+.pmd-qc-manage-header {
+  padding: 0.9rem 1.25rem 0.7rem;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-qc-manage-cols {
+  gap: 0;
+  padding-top: 0;
+}
+.pmd-qc-manage-list-pane.pmd-inbox-list-col {
+  flex: 0 0 min(20rem, 34%);
+  padding-right: 0;
+  border-right: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-qc-manage-listbar {
+  display: block;
+  padding-bottom: 0;
+}
+.pmd-qc-manage-filter.pmd-inbox-search {
+  flex: 1 1 auto;
+}
+/* Where the Inbox has its tabs: the sort menu and the count. */
+.pmd-qc-manage-sortbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem 0.4rem;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+}
+.pmd-qc-manage-sortbar .pmd-qc-manage-sort {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.pmd-qc-manage-count {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--pmd-c-text-muted);
+  white-space: nowrap;
+}
+.pmd-qc-manage-bulk.pmd-inbox-bulk {
+  flex: 0 0 auto;
+}
+.pmd-qc-manage-bulk-count.pmd-inbox-bulk-count {
+  color: var(--pmd-c-text);
+  margin-right: 0.15rem;
+}
+.pmd-qc-manage-list {
+  padding: 0.35rem;
+  gap: 0;
+}
+.pmd-qc-manage-list:focus {
+  outline: none;
+}
+.pmd-qc-manage-row.pmd-inbox-row {
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: 6px;
+}
+.pmd-qc-manage-row.pmd-inbox-row.pmd-inbox-row-selected,
+.pmd-qc-manage-row.pmd-inbox-row.pmd-inbox-row-selected:hover {
+  background: color-mix(in srgb, var(--pmd-c-accent) 12%, transparent);
+}
+.pmd-qc-manage-row-lead {
+  align-self: center;
+}
+.pmd-qc-manage-row-lead .pmd-inbox-row-tick-hit {
+  margin: -13px;
+}
+.pmd-qc-manage-row-check {
+  margin-top: 0;
+}
+.pmd-qc-manage-row-name.pmd-receive-row-subject {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: normal;
+  overflow: visible;
+}
+.pmd-qc-manage-row-meta.pmd-receive-row-meta {
+  display: block;
+  font-size: 0.7rem;
+}
+.pmd-qc-manage-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+.pmd-qc-manage-name.pmd-inbox-subject {
+  font-size: 1rem;
+}
+.pmd-qc-manage-editor.pmd-inbox-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Save: quiet when there is nothing to save, filled when there is. */
+.pmd-inbox-tool.pmd-qc-manage-save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pmd-inbox-tool.pmd-qc-manage-save.pmd-qc-manage-save-dirty {
+  background: var(--pmd-c-accent);
+  border-color: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+}
+.pmd-inbox-tool.pmd-qc-manage-save.pmd-qc-manage-save-dirty:hover {
+  background: var(--pmd-c-accent-hover);
+}
+.pmd-qc-manage-status {
+  align-self: center;
+  font-size: 0.78rem;
+  color: var(--pmd-c-text-muted);
+}
+.pmd-qc-manage-detail > .pmd-qc-manage-empty {
+  padding: 1.5rem;
+}
+
+/* Toolbar buttons that are an icon alone (Read mode's eye). */
+.pmd-inbox-tool.pmd-inbox-tool-icon-only {
+  padding: 0.25rem 0.45rem;
+}
+.pmd-inbox-tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pmd-inbox-tool:disabled:hover {
+  background: var(--pmd-c-bg);
+}
+/* Read mode, on: filled accent blue wherever the eye is (Inbox, Manage
+   Quick Cards). */
+.pmd-inbox-tool.pmd-card-preview-readmode[aria-pressed="true"] {
+  background: var(--pmd-c-accent);
+  color: var(--pmd-c-text-on-accent);
+  border-color: var(--pmd-c-accent);
+  box-shadow: none;
+}
+/* The manager's "Unsaved changes" sits at the far right of its toolbar. */
+.pmd-qc-manage-toolbar .pmd-qc-manage-status {
+  margin-left: auto;
+}
+
+/* Manage Quick Cards' close ×: the Inbox's, same glyph and size (it was
+   an icon at 1.7rem, which drew far larger than the Inbox's ×). */
+.pmd-bulk-close.pmd-qc-manage-close {
+  font-size: 1.6rem;
+  padding: 0 0.25rem;
+}
+
+/* Manage Quick Cards: a card from a file. */
+.pmd-qc-manage-link-notice {
+  flex: 0 0 auto;
+  margin: 6px 6px 0;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 6px;
+  background: var(--pmd-c-surface);
+  color: var(--pmd-c-text-secondary);
+  font-size: 0.8rem;
+}
+.pmd-qc-manage-link-notice-problem {
+  border-color: var(--pmd-c-danger, #c0392b);
+  color: var(--pmd-c-danger, #c0392b);
+}
+.pmd-qc-manage-row-linked {
+  color: var(--pmd-c-accent);
+}
+
+/* Notes box (Inbox, Manage Quick Cards): the resize grip at the TOP-right
+   of the notes area — the box sits on the window's bottom edge and grows
+   upward (notes-resize.ts). The textarea's own bottom-right grip is off. */
+.pmd-inbox-notes-input {
+  resize: none;
+  max-height: none;
+}
+.pmd-notes-resize {
+  margin-left: auto;
+  /* A few pixels in from the box's right edge. */
+  margin-right: 3px;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 12px;
+  cursor: ns-resize;
+  /* Three short lines, the usual "drag me" grip. */
+  background:
+    linear-gradient(var(--pmd-c-text-muted), var(--pmd-c-text-muted)) center 2px / 14px 1.5px no-repeat,
+    linear-gradient(var(--pmd-c-text-muted), var(--pmd-c-text-muted)) center 5.5px / 14px 1.5px no-repeat,
+    linear-gradient(var(--pmd-c-text-muted), var(--pmd-c-text-muted)) center 9px / 14px 1.5px no-repeat;
+  opacity: 0.6;
+}
+.pmd-notes-resize:hover,
+.pmd-notes-resizing .pmd-notes-resize {
+  opacity: 1;
+}
+.pmd-notes-resizing,
+.pmd-notes-resizing * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+/* Inbox: the sender's name copies their pairing code when clicked. */
+.pmd-inbox-sender {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.pmd-inbox-sender:hover,
+.pmd-inbox-sender:focus-visible {
+  color: var(--pmd-c-text);
+  text-decoration: underline;
+}
+
+/* ── Downfile window (downfile/downfile-window.ts) ───────────────────
+   A single-document editor moved into the right half: the canon file
+   sits read-only in the left half, and a bar under the ribbon spans
+   both. `--pmd-df-left` is where your copy's side begins. */
+html.pmd-downfile {
+  --pmd-df-bar: 2.4rem;
+  --pmd-df-left: 50vw;
+}
+.pmd-df-toolbar {
+  position: fixed;
+  top: var(--ribbon-height);
+  left: 0;
+  right: 0;
+  height: var(--pmd-df-bar);
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.6rem;
+  box-sizing: border-box;
+  font-family: var(--pmd-ui-font);
+  font-size: 0.82rem;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-surface-soft);
+  border-bottom: 1px solid var(--pmd-c-border);
+}
+.pmd-df-names {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1rem;
+}
+.pmd-df-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.pmd-df-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pmd-df-summary {
+  color: var(--pmd-c-text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pmd-df-tool {
+  padding: 0.2rem 0.55rem;
+  font: inherit;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pmd-df-tool:hover:not(:disabled) { background: var(--pmd-c-hover); }
+.pmd-df-tool:disabled { opacity: 0.45; cursor: default; }
+.pmd-df-check { white-space: nowrap; cursor: pointer; }
+
+.pmd-df-from-pane {
+  position: fixed;
+  top: calc(var(--ribbon-height) + var(--pmd-df-bar));
+  left: 0;
+  width: var(--pmd-df-left);
+  bottom: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  background: var(--pmd-c-bg);
+  border-right: 2px solid var(--pmd-c-border);
+}
+/* Your copy: outline, editor and status bar start at the midline. */
+html.pmd-downfile #nav-panel > .pmd-nav-panel {
+  left: var(--pmd-df-left);
+  top: calc(var(--ribbon-height) + var(--pmd-df-bar));
+}
+html.pmd-downfile body:not(.pmd-multi-doc) #app {
+  left: calc(var(--pmd-df-left) + var(--nav-width));
+  top: calc(var(--ribbon-height) + var(--pmd-df-bar));
+}
+html.pmd-downfile #status-bar { left: calc(var(--pmd-df-left) + var(--nav-width)); }
+html.pmd-downfile body.pmd-nav-hidden:not(.pmd-multi-doc) #app,
+html.pmd-downfile body.pmd-nav-hidden #status-bar { left: var(--pmd-df-left); }
+/* Not an ordinary window: no shelf or send pills to hand content to
+   other windows through, and no home screen to go to. */
+html.pmd-downfile .pmd-pill-tray,
+html.pmd-downfile #speech-doc-banner { display: none !important; }
+html.pmd-downfile #ribbon #home-btn { display: none !important; }
+
+/* Markers. Green: the canon has it and you don't. Amber: the words
+   differ. Blue: it sits somewhere else. Grey-violet: formatting only.
+   Red: only you have it. */
+/* The colored edge is a rail: straight top to bottom, drawn 3px outside
+   the item's left edge. The action bar above an item draws its edge the
+   same way, so the two line up as one rail. */
+.pmd-df-item { border-radius: 0; }
+.pmd-df-added { background: rgba(46, 160, 67, 0.14); box-shadow: -3px 0 0 #2ea043; }
+.pmd-df-changed { background: rgba(210, 153, 34, 0.12); box-shadow: -3px 0 0 #d29922; }
+.pmd-df-moved { background: rgba(56, 139, 253, 0.1); box-shadow: -3px 0 0 #388bfd; }
+.pmd-df-format { background: rgba(137, 87, 229, 0.09); box-shadow: -3px 0 0 #8957e5; }
+.pmd-df-removed { background: rgba(248, 81, 73, 0.1); box-shadow: -3px 0 0 #f85149; }
+.pmd-df-word-from { background: rgba(46, 160, 67, 0.38); border-radius: 2px; }
+.pmd-df-word-to { background: rgba(248, 81, 73, 0.3); border-radius: 2px; }
+.pmd-df-flash { outline: 2px solid var(--pmd-c-accent); outline-offset: 2px; }
+
+.pmd-df-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0.2rem 0.4rem;
+  font-family: var(--pmd-ui-font);
+  font-size: 0.78rem;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.3;
+  text-indent: 0;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-surface-soft);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  box-shadow: -3px 0 0 var(--pmd-c-border);
+  user-select: none;
+}
+.pmd-df-bar-added { box-shadow: -3px 0 0 #2ea043; }
+.pmd-df-bar-changed { box-shadow: -3px 0 0 #d29922; }
+.pmd-df-bar-moved { box-shadow: -3px 0 0 #388bfd; }
+.pmd-df-bar-format { box-shadow: -3px 0 0 #8957e5; }
+.pmd-df-bar-removed { box-shadow: -3px 0 0 #f85149; }
+.pmd-df-bar-failed { outline: 1px solid var(--pmd-c-error); }
+.pmd-df-bar-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pmd-df-bar-text:hover { text-decoration: underline; }
+.pmd-df-btn {
+  flex: none;
+  padding: 0.12rem 0.5rem;
+  font: inherit;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pmd-df-btn:hover { background: var(--pmd-c-hover); }
+.pmd-df-btn-primary { color: var(--pmd-c-text-on-accent); background: var(--pmd-c-accent); border-color: var(--pmd-c-accent); }
+.pmd-df-btn-primary:hover { background: var(--pmd-c-accent-hover); }
+.pmd-df-btn-danger { color: var(--pmd-c-error); border-color: var(--pmd-c-error); }
+
+/* The picker dialog. */
+.pmd-df-open { max-width: 36rem; }
+.pmd-df-open-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 6px;
+}
+.pmd-df-open-text { flex: 1 1 auto; min-width: 0; }
+.pmd-df-open-label { font-weight: 600; font-size: 0.9rem; }
+.pmd-df-open-name {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--pmd-c-text-muted);
+  overflow-wrap: anywhere;
+}
+.pmd-df-open-name-bad, .pmd-df-open-error { color: var(--pmd-c-error); }
+.pmd-df-open-error { margin-top: 0.5rem; font-size: 0.85rem; }
+.pmd-df-open-error[hidden] { display: none; }
+.pmd-df-open .pmd-text-prompt-buttons { margin-top: 0.9rem; }
+
+/* Downfile in the outlines: the row's own difference down its left
+   edge, and a count of what its section holds at the right. */
+.pmd-df-nav-added { box-shadow: inset 3px 0 0 #2ea043; background: rgba(46, 160, 67, 0.1); }
+.pmd-df-nav-changed { box-shadow: inset 3px 0 0 #d29922; background: rgba(210, 153, 34, 0.1); }
+.pmd-df-nav-moved { box-shadow: inset 3px 0 0 #388bfd; background: rgba(56, 139, 253, 0.08); }
+.pmd-df-nav-format { box-shadow: inset 3px 0 0 #8957e5; background: rgba(137, 87, 229, 0.08); }
+.pmd-df-nav-removed { box-shadow: inset 3px 0 0 #f85149; background: rgba(248, 81, 73, 0.08); }
+.pmd-df-nav-badge {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0.3rem 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pmd-c-text-muted);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.pmd-df-nav-dot { width: 6px; height: 6px; border-radius: 50%; }
+.pmd-df-nav-dot:last-of-type { margin-right: 2px; }
+.pmd-df-nav-dot-added { background: #2ea043; }
+.pmd-df-nav-dot-changed { background: #d29922; }
+.pmd-df-nav-dot-moved { background: #388bfd; }
+.pmd-df-nav-dot-format { background: #8957e5; }
+.pmd-df-nav-dot-removed { background: #f85149; }
+
+/* The Downfile bar's "i": the color code, in a small panel under it. */
+.pmd-df-legend-btn {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  font: italic 700 0.85rem/1 Georgia, 'Times New Roman', serif;
+  color: var(--pmd-c-text-muted);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pmd-df-legend-btn:hover,
+.pmd-df-legend-btn[aria-expanded='true'] { color: var(--pmd-c-text); background: var(--pmd-c-hover); }
+.pmd-df-legend {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0.5rem;
+  z-index: 170;
+  width: 22rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.6rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--pmd-c-text);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.pmd-df-legend[hidden] { display: none; }
+.pmd-df-legend-row { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.35rem; }
+.pmd-df-legend-swatch { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 2px; transform: translateY(1px); }
+.pmd-df-legend-note { margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid var(--pmd-c-border-soft); color: var(--pmd-c-text-muted); }
+
+/* App theme grain. RULE: grain is for bare background only, never
+   behind text or an icon. It is drawn in three places: the two below,
+   and the title strip (`#title-bar`), where it fades out behind the
+   title.
+
+   The home screen: in the side margins only. A solid band the width
+   of the content column (`.pmd-home-inner`, 720px) lies over the
+   grain and fades out to each side, so nothing in the column sits on
+   it. Last in the file so it layers onto the background the home
+   screen declares. */
+.pmd-home-screen {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 360px - 8rem),
+      var(--pmd-c-bg) calc(50% - 360px - 1rem),
+      var(--pmd-c-bg) calc(50% + 360px + 1rem),
+      transparent calc(50% + 360px + 8rem)
+    ),
+    var(--pmd-c-surface-grain, none);
+  background-blend-mode: normal, hard-light;
+}
+:root:not([data-theme-grain]) .pmd-home-screen { background-image: none; }
+
+/* The ribbon: on the bar between the controls. Ribbon buttons fill
+   their own box, but several states paint that box see-through (the
+   translucent press / hover / active overlays, soft accent and status
+   tints, and the half-opacity disabled look), which would show the
+   grain behind the glyph. With grain on, those resolve to the same
+   tint mixed into the bar color, fully opaque. A new see-through
+   state on a ribbon control needs an entry here. */
+:root[data-theme-grain] #ribbon {
+  --pmd-c-button-hover: color-mix(in srgb, var(--pmd-c-surface) 94%, var(--pmd-c-text-strong));
+  --pmd-c-button-press: color-mix(in srgb, var(--pmd-c-surface) 85%, var(--pmd-c-text-strong));
+  --pmd-c-button-active: color-mix(in srgb, var(--pmd-c-surface) 88%, var(--pmd-c-text-strong));
+  --pmd-c-button-press-soft: color-mix(in srgb, var(--pmd-c-surface) 90%, var(--pmd-c-text-strong));
+  --pmd-c-accent-soft: color-mix(in srgb, var(--pmd-c-surface) 86%, var(--pmd-c-accent));
+  --pmd-c-success-soft: color-mix(in srgb, var(--pmd-c-surface) 80%, var(--pmd-c-success));
+  --pmd-c-warning-soft: color-mix(in srgb, var(--pmd-c-surface) 84%, var(--pmd-c-warning));
+}
+:root[data-theme-grain] #ribbon button:disabled {
+  opacity: 1;
+  color: var(--pmd-c-text-faint);
+  border-color: var(--pmd-c-divider);
 }

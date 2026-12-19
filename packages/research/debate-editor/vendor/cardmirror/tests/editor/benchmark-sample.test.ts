@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { SAMPLE_PARAS, CITE_RUNS } from '../../src/editor/benchmark-sample.js';
 
 // The benchmark's card-cutting test pastes SAMPLE_PARAS as separate paragraphs

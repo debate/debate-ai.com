@@ -8,7 +8,7 @@
  * own — its DOM parses back as a live view — so the bare schema
  * serializer those commands used shipped a dangling reference.
  */
-import { describe, it, expect, afterEach, vi } from 'vite-plus/test';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { DOMParser as PMDOMParser, type Node as PMNode } from 'prosemirror-model';

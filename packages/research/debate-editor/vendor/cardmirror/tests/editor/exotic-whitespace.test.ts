@@ -7,7 +7,7 @@
  * Condense, Repair OCR/PDF pass 0); nothing folds globally. Characters
  * appear as \u escapes throughout — literals would be invisible.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import {

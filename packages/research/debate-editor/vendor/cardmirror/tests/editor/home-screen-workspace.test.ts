@@ -7,7 +7,7 @@
  * None flip every row at once.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { homeScreen, type HomeScreenCallbacks } from '../../src/editor/home-screen.js';
 import { settings } from '../../src/editor/settings.js';
 import {

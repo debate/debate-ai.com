@@ -6,7 +6,7 @@
  * AI/pairing settings rows hide across every surface, and sanitize
  * force-disables the network-touching masters.
  */
-import { describe, it, expect, afterEach, vi } from 'vite-plus/test';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 
 async function withLite<T>(fn: () => Promise<T>): Promise<T> {
   vi.resetModules();

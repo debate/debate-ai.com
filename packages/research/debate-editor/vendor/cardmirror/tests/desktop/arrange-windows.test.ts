@@ -3,7 +3,7 @@
  * side, every other window's rectangle on the other, both full height,
  * in the work area's own coordinates (second monitors, docks).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { arrangementRects, clampSpeechPct } from '../../apps/desktop/src/arrange-windows';
 
 const area = { x: 100, y: 25, width: 1600, height: 900 };

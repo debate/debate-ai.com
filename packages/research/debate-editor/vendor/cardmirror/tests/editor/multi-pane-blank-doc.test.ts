@@ -7,7 +7,7 @@
  * one-paragraph doc). Both modes now share this one builder, so the
  * shapes cannot drift.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { makeBlankDoc } from '../../src/editor/blank-doc.js';
 
 describe('makeBlankDoc (three-pane New)', () => {

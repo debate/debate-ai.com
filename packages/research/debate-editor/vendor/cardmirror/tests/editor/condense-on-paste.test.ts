@@ -5,7 +5,7 @@
  * enclosing card, or no-op entirely at doc level (the reported bug —
  * doc-level blob pastes kept all their intraparagraph whitespace).
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import type { Node as PMNode } from 'prosemirror-model';

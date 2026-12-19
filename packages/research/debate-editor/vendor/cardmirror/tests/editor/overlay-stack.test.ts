@@ -3,7 +3,7 @@
  * "top", which is what each overlay's Escape handler guards on so a stacked
  * dialog doesn't collapse the whole stack on one Escape.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { pushOverlay, popOverlay, isTopOverlay, isAnyOverlayOpen } from '../../src/editor/overlay-stack.js';
 
 describe('overlay stack', () => {

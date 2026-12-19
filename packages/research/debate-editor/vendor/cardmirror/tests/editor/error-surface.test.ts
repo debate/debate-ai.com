@@ -6,7 +6,7 @@
  * toast (throttled) and never themselves throw; isFileGoneError must classify
  * exactly the renamed/moved/deleted-location failures that Save As can fix.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import {
   installGlobalErrorSurface,
   isFileGoneError,

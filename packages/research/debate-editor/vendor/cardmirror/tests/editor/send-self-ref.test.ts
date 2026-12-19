@@ -7,7 +7,7 @@
  * so `normalizeSelectionForSend` would drop it; `resolveSendRange` handles the
  * node-selection case directly.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, NodeSelection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { type Node as PMNode, type Slice } from 'prosemirror-model';

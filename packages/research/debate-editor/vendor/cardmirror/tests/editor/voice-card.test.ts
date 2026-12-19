@@ -4,7 +4,7 @@
  * remembered for the next session; the menu hangs off the card; reset
  * puts it back in the stylesheet's default corner.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { VoicePill } from '../../src/editor/voice/ui.js';
 
 const POSITION_KEY = 'pmd-voice-card-pos';

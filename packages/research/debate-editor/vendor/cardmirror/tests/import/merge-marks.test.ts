@@ -11,7 +11,7 @@
  * paragraph-mark formatting only — see DECISIONS.md.)
  */
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { importDoc } from '../../src/import/index.js';
 
 function bodyXml(inner: string): string {

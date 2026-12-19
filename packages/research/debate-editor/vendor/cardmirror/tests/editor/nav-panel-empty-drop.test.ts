@@ -9,7 +9,7 @@
  * no hit-test rects. During a drag the panel now surfaces the list;
  * afterwards the empty state comes back.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema } from '../../src/schema/index.js';

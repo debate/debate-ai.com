@@ -8,7 +8,7 @@
  * copy serializes the thread into the HTML, paste extracts + strips,
  * and the restore pass adds missing threads to the target doc.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

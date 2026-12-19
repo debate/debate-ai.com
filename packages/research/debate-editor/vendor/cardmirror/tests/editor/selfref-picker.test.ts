@@ -5,7 +5,7 @@
  * per-heading-resolution filter (with the two documented deltas), computed
  * from one collectHeadings pass; the UI is a collapsible/filterable outline.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

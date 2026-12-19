@@ -51,8 +51,10 @@ import {
 import type { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../schema/index.js';
 import { prepareSelectionForReplace } from './type-over-boundary.js';
+import { postNotice } from './status-notices.js';
 import { settings } from './settings.js';
 import { freshHeadingIds } from './drag-controller.js';
+import { takePendingCutForPlainPaste } from './cut-in-place.js';
 import { condenseBranchC, condenseMerge } from './condense.js';
 import { buildImageNodeFromBlob, insertImageNode } from './image-insert.js';
 import { fragmentHasZone, flattenZonesInSlice, enclosingZonePos } from './transclusion.js';
@@ -333,6 +335,9 @@ export function applyPlainPasteFromText(
   },
 ): void {
   if (!text) return;
+  // A pending cut in a shared document (cut-in-place.ts) is removed by
+  // this paste — read before the selection is, since it may clear a mark.
+  const cutRanges = takePendingCutForPlainPaste(view, text);
   // Same normalization as the armed-paste handler, for the Electron
   // F2 / menu path.
   const normalized = normalizeClipboardTextForPaste(
@@ -350,10 +355,16 @@ export function applyPlainPasteFromText(
   // through the lift+re-absorb instead of landing at the end of
   // the pasted content. Same template as the rich-paste path
   // (handlePaste below).
-  const pasteFrom = view.state.selection.from;
+  const selFrom = view.state.selection.from;
   let tr = tryPasteAsCardBodies(view.state, slice);
   if (!tr) tr = view.state.tr.replaceSelection(slice);
   tr.setStoredMarks([]);
+  if (cutRanges) {
+    for (const r of [...cutRanges].sort((a, b) => b.from - a.from)) {
+      tr.delete(tr.mapping.map(r.from, 1), tr.mapping.map(r.to, -1));
+    }
+  }
+  const pasteFrom = tr.mapping.map(selFrom, -1);
   view.dispatch(tr.scrollIntoView());
   if (ctx.condenseOnPaste()) condensePastedRange(view, pasteFrom, ctx);
 }
@@ -393,6 +404,20 @@ export function clipboardHasMeaningfulText(cd: DataTransfer): boolean {
  *  dropping or merging content. Only CLOSED nodes are touched — the
  *  slice's open spine is legitimately partial and is the fitter's
  *  business. */
+/** A paste with no legal place to land is dropped. Say so — in the
+ *  notice chip and a toast, like other errors — because a paste that
+ *  silently does nothing reads as "paste is broken". One keyed entry,
+ *  so repeated attempts count up instead of stacking. */
+export function noticePasteNoFit(): void {
+  postNotice({
+    severity: 'warning',
+    title: 'Nothing was pasted',
+    body: 'That content cannot go at this spot. Try pasting it on a line of its own.',
+    key: 'paste:no-fit',
+    toast: true,
+  });
+}
+
 const HEAD_OF_CONTAINER: Record<string, string> = { card: 'tag', analytic_unit: 'analytic' };
 
 export function healHeadlessContainersInSlice(slice: Slice): Slice {
@@ -512,7 +537,10 @@ export function buildPastePlugin(ctx: PastePluginCtx): Plugin<PluginState> {
         // container shape) must be merge-collapsed BEFORE any paste
         // branch replaces over it — otherwise replaceSelection throws
         // "Cannot join …" uncaught and the paste dies silently.
-        if (!prepareSelectionForReplace(view)) return true;
+        if (!prepareSelectionForReplace(view)) {
+          noticePasteNoFit();
+          return true;
+        }
         // And a SLICE whose open container edges can't fit at this
         // cursor (copy from mid-analytic-unit pasted inside a card)
         // makes PM's own default replaceSelection throw. Probe it; on
@@ -536,6 +564,7 @@ export function buildPastePlugin(ctx: PastePluginCtx): Plugin<PluginState> {
               view.dispatch(view.state.tr.replaceSelection(closed).scrollIntoView());
             } catch (err) {
               console.warn('[cardmirror] paste could not fit at this position:', err);
+              noticePasteNoFit();
             }
             return true;
           }
@@ -1251,9 +1280,16 @@ export function reparseClipboardStructuralSlice(event: ClipboardEvent): Slice | 
   if (typeof document === 'undefined') return null;
   const html = event.clipboardData?.getData('text/html') ?? '';
   if (!html) return null;
-  const wrap = document.createElement('div');
-  wrap.innerHTML = html;
-  const parsed = PMDOMParser.fromSchema(schema).parseSlice(wrap);
+  // Parse in an INERT document, never the live one: `innerHTML` on an
+  // element of the live page runs `<img onerror=…>` handlers from the
+  // clipboard HTML (verified in Chromium and Electron), and a web page can
+  // put arbitrary HTML on the clipboard in its copy handler. An inert
+  // document has no browsing context, so nothing executes — the same
+  // pattern prosemirror-view's own clipboard parser and external-insert.ts
+  // use. (Security report 2026-10-08.)
+  const inert = document.implementation.createHTMLDocument('paste');
+  inert.body.innerHTML = html;
+  const parsed = PMDOMParser.fromSchema(schema).parseSlice(inert.body);
   if (parsed.content.childCount === 0) return null;
   return freshHeadingIds(unwrapSingleCellTables(parsed));
 }

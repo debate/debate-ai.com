@@ -12,6 +12,7 @@
  */
 
 import type { Mark, Node as PMNode } from 'prosemirror-model';
+import { READING_MARKER_COLOR, readingMarkerNodeText } from '../schema/reading-marker.js';
 import {
   el,
   emptyEl,
@@ -470,7 +471,12 @@ class DocxExporter {
       // same reconciliation so a comment that spans across an
       // inline image stays continuous.
       const wanted = new Set<string>();
-      if (child.isText || child.type.name === 'image' || child.type.name === 'footnote') {
+      if (
+        child.isText ||
+        child.type.name === 'image' ||
+        child.type.name === 'footnote' ||
+        child.type.name === 'reading_marker'
+      ) {
         for (const mark of child.marks) {
           if (mark.type.name !== 'comment_range') continue;
           const id = String(mark.attrs['threadId'] ?? '');
@@ -485,6 +491,13 @@ class DocxExporter {
         this.emitImageRun(child);
       } else if (child.type.name === 'footnote') {
         this.emitFootnoteRef(child);
+      } else if (child.type.name === 'reading_marker') {
+        // The atom form of the reading marker goes out as the red run
+        // Word (and older CardMirror builds) understand.
+        const fontColor = child.type.schema.marks['font_color'];
+        const marks = child.marks.filter((m) => m.type.name !== 'font_color');
+        if (fontColor) marks.push(fontColor.create({ color: READING_MARKER_COLOR }));
+        this.emitTextRun(readingMarkerNodeText(child), marks);
       }
       // Other inline non-text nodes: defensive no-op.
     });
@@ -895,20 +908,24 @@ function buildDrawingXml(opts: {
   alt: string;
 }): string {
   const { rId, cx, cy, docPrId, alt } = opts;
-  const altEsc = escText(alt);
+  // Attribute context: `"` must become &quot; — a raw quote in the alt text
+  // (common in debate alt text, e.g. an "America First" caption) would end
+  // the attribute early and leave document.xml malformed, and Word refuses
+  // to open the file.
+  const altEsc = escAttr(alt);
   const name = `Picture ${docPrId}`;
   return (
     '<w:drawing>' +
       `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">` +
         `<wp:extent cx="${cx}" cy="${cy}"/>` +
         '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
-        `<wp:docPr id="${docPrId}" name="${escText(name)}" descr="${altEsc}"/>` +
+        `<wp:docPr id="${docPrId}" name="${escAttr(name)}" descr="${altEsc}"/>` +
         '<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
         '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
           '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
             '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
               '<pic:nvPicPr>' +
-                `<pic:cNvPr id="${docPrId}" name="${escText(name)}" descr="${altEsc}"/>` +
+                `<pic:cNvPr id="${docPrId}" name="${escAttr(name)}" descr="${altEsc}"/>` +
                 '<pic:cNvPicPr/>' +
               '</pic:nvPicPr>' +
               '<pic:blipFill>' +

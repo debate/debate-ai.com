@@ -8,7 +8,7 @@
  * left was the end-of-doc one — the live view could only be dropped at the very
  * bottom of the document.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { type Node as PMNode } from 'prosemirror-model';

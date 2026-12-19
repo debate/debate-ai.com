@@ -4,7 +4,7 @@
  * .cmir gzip round-trip, position variants, schema enforcement, huge sections,
  * unicode, id collisions, and extraction edges.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { serializeNative, parseNative } from '../../src/native/index.js';

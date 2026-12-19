@@ -11,6 +11,8 @@
  * feeds the inbox store (`inbox-store.ts`) via `pairing:inbox-changed`.
  */
 
+import { settings } from '../settings.js';
+import { logRoundEntry } from '../round-mode/round-mode.js';
 import { getElectronHost } from '../host/index.js';
 import { collabEnabled } from '../collab/collab-gate.js';
 import { webEntitlementToken } from '../collab/web-account.js';
@@ -66,10 +68,33 @@ class RelayClient {
    *  `minReceiverVersion` overrides the config-level compatibility floor
    *  for THIS message — item types newer than the card format (session
    *  invites) declare the version that understands them. */
+  /** Send, and note it in the Round Mode log when anything went out. */
   async send(
     recipientCodes: string[],
     item: SendItem,
-    opts?: { via?: string; minReceiverVersion?: string },
+    opts?: { via?: string; minReceiverVersion?: string; subject?: string },
+  ): Promise<SendResult> {
+    const result = await this.sendNow(recipientCodes, item, opts);
+    if (result.ok > 0) {
+      const partners = settings.get('pairingPartners');
+      logRoundEntry({
+        k: 'card-out',
+        label: opts?.subject || item.label,
+        type: item.type,
+        to: Array.from(new Set(recipientCodes.filter(Boolean))).map((code) => ({
+          code,
+          name: partners.find((p) => p.code === code)?.name ?? '',
+        })),
+        delivered: result.ok,
+      });
+    }
+    return result;
+  }
+
+  private async sendNow(
+    recipientCodes: string[],
+    item: SendItem,
+    opts?: { via?: string; minReceiverVersion?: string; subject?: string },
   ): Promise<SendResult> {
     const targets = Array.from(new Set(recipientCodes.filter(Boolean)));
     if (targets.length === 0) return { ok: 0, fail: 0, authFail: 0 };
@@ -85,6 +110,7 @@ class RelayClient {
             item,
             via: opts?.via,
             minReceiverVersion: opts?.minReceiverVersion,
+            subject: opts?.subject,
           });
         } catch {
           return { ok: 0, fail: targets.length, authFail: 0 };
@@ -98,6 +124,7 @@ class RelayClient {
         item,
         via: opts?.via,
         minReceiverVersion: opts?.minReceiverVersion,
+        subject: opts?.subject,
       });
       // authFail ?? 0 keeps an older main (no decline counting) working.
       return { ok: res?.ok ?? 0, fail: res?.fail ?? 0, authFail: res?.authFail ?? 0 };

@@ -20,7 +20,7 @@ describe("embedded Debate Editor boots single-doc", () => {
   it("never boots the three-pane shell inside the React embed", () => {
     expect(INDEX).toMatch(/const BOOT_EMBEDDED = BOOT_MOBILE_ENV\.embedded;/);
     expect(INDEX).toMatch(
-      /const BOOT_MULTI_DOC_WORKSPACE =\s*!BOOT_MOBILE && !BOOT_EMBEDDED && settings\.get\('multiDocWorkspace'\);/,
+      /const BOOT_MULTI_DOC_WORKSPACE =\s*!BOOT_MOBILE && !BOOT_EMBEDDED && !IS_DOWNFILE_WINDOW && settings\.get\('multiDocWorkspace'\);/,
     );
   });
 

@@ -41,6 +41,8 @@ export interface PairingSendIpc {
   /** Per-message compatibility floor override (session invites carry the
    *  first invite-aware version; cards keep the config-level floor). */
   minReceiverVersion?: string;
+  /** Optional subject for this send (send-subject.ts). */
+  subject?: string;
 }
 
 export interface PairingInboxItemIpc {

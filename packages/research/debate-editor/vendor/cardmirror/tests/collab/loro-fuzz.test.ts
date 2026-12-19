@@ -9,7 +9,7 @@
  * release-confidence soak.
  */
 
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { TextSelection } from 'prosemirror-state';
 // Table ops go through the app's ragged-table guard, exactly as the
 // ribbon dispatches them — raw prosemirror-tables commands on a ragged

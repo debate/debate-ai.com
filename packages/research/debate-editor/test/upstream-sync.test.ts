@@ -17,4 +17,14 @@ describe("upstream Debate Editor sync", () => {
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
   }, 60_000);
+
+  it("applies CardMirror's loro-prosemirror 0.4.3 patch to the installed binding", async () => {
+    const script = join(import.meta.dirname, "..", "scripts", "sync-upstream.mjs");
+    const r = spawnSync(process.execPath, [script], { encoding: "utf8" });
+    expect(r.status).toBe(0);
+    const loro = await import("loro-prosemirror");
+    expect(typeof (loro as { cardmirrorRegisterUndoStepHook?: unknown }).cardmirrorRegisterUndoStepHook).toBe(
+      "function",
+    );
+  }, 60_000);
 });

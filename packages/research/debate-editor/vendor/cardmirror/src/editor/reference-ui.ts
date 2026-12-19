@@ -26,6 +26,7 @@ import {
   armDialogFocus,
   captureFocusForDialog,
 } from './text-prompt.js';
+import { isBackdropClick } from './backdrop-click.js';
 
 
 class ReferenceModal {
@@ -51,7 +52,7 @@ class ReferenceModal {
     this.overlay.appendChild(this.dialog);
 
     this.overlay.addEventListener('click', (e) => {
-      if (e.target === this.overlay) this.close();
+      if (isBackdropClick(e, this.overlay)) this.close();
     });
 
     document.body.appendChild(this.overlay);
@@ -123,7 +124,7 @@ class ReferenceModal {
 
     for (const group of RIBBON_GROUPS) {
       // Hide commands that don't apply here (Flow off Windows, voice off
-      // desktop, the cutter while disabled), and skip a group entirely
+      // desktop), and skip a group entirely
       // when none of its commands are available.
       const ids = group.commands.filter(isRibbonCommandAvailable);
       if (ids.length === 0) continue;

@@ -5,7 +5,7 @@
  * rules fire as they do for typing; the sticky pen marks the inserted
  * span; the whole utterance is one undo step.
  */
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect } from 'vitest';
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { history, undo } from 'prosemirror-history';

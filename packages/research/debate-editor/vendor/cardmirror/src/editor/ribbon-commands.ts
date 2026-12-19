@@ -39,12 +39,23 @@ import { Fragment, type Mark, type MarkType, type Node as PMNode, type ResolvedP
 import { EditorState, Selection, TextSelection, type Command, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { toggleMark } from 'prosemirror-commands';
-import { undo as historyUndo, redo as historyRedo } from 'prosemirror-history';
+import { docUndo as historyUndo, docRedo as historyRedo } from './doc-views.js';
 import { toggleReadingMarkerCommand } from './reading-marker.js';
 import { moveToHeadingOfType } from './word-selection-keymap.js';
 import { convertCardsToReadMode } from './convert-cards-to-read-mode.js';
 import { openFootnoteEditor } from './footnote-popover.js';
 import { flipQuoteDirection } from './flip-quote-direction.js';
+import { refreshFileSearchIndex } from './file-index-refresh.js';
+import {
+  WINDOW_PLACE_ALIASES,
+  WINDOW_PLACE_COMMAND_IDS,
+  WINDOW_PLACE_COMMANDS,
+  WINDOW_PLACE_DEFAULT_KEYS,
+  WINDOW_PLACE_LABELS,
+  isWindowPlaceCommandId,
+  type WindowPlaceCommandId,
+  type WindowPlaceRequest,
+} from './window-placement-commands.js';
 import {
   isPluginCommandId,
   pluginCommandIds,
@@ -55,6 +66,7 @@ import {
 } from './plugin-registry.js';
 import { schema } from '../schema/index.js';
 import { newHeadingId } from '../schema/ids.js';
+import { extractCard } from './extract-card.js';
 import {
   condenseBranchC,
   condenseMerge,
@@ -66,6 +78,7 @@ import {
 import { applyPlainPasteFromText, togglePlainPaste } from './paste-plugin.js';
 import { lockHighlighting } from './create-reference.js';
 import { showToast } from './toast.js';
+import { activateCitePromptPreset, citePromptPresets } from './ai/cite-prompt-presets.js';
 import { surfaceError } from './error-surface.js';
 import { TYPE_TO_LEVEL, TYPE_LABEL } from './headings.js';
 import { selectedTransclusion, enclosingZonePos, isTransclusionNode } from './transclusion.js';
@@ -92,6 +105,7 @@ import { classifyChar, isWordChar } from './word-break.js';
 import { moveContainerUp, moveContainerDown } from './move-container.js';
 import { toggleNumberRole, toggleSubRole, toggleNumRestart } from './numbering-commands.js';
 import { settings } from './settings.js';
+import { hasCiteMark } from './cite-classifier-plugin.js';
 import { matchAcronymPattern } from './acronym-patterns.js';
 import {
   getTimerState,
@@ -1506,9 +1520,52 @@ function gapModRange(
     classifyChar(doc.textBetween(pos, pos + 1)) === 'punct';
   let from = gapFrom;
   while (from < gapTo && inSel(from) && isPunct(from)) from++;
+  // A selection that STARTS with punctuation and runs on through the gap to
+  // the word after it (": the plan") asked for the whole ": " — protect the
+  // selected whitespace after that punctuation too. Otherwise the strip
+  // would leave a styled colon beside a bare space, and F11 could never
+  // reach its "everything already highlighted → toggle off" state. The
+  // trailing side is deliberately NOT symmetric: the one trailing space a
+  // double-click absorbs is still normalized away.
+  if (from > gapFrom && from < gapTo && gapTo <= r.to) from = gapTo;
   let to = gapTo;
   while (to > from && inSel(to - 1) && isPunct(to - 1)) to--;
   return { from, to };
+}
+
+/** The part of a gap the gap-fix may STRIP, within `[modFrom, modTo)`:
+ *  punctuation attached (no whitespace between) to the bookend OUTSIDE the
+ *  operating range `r` belongs to that word, which the user didn't act on,
+ *  so it keeps whatever style it has — a period highlighted on purpose
+ *  survives highlighting the word after it. Punctuation attached to the
+ *  bookend inside `r` follows that word as before (un-highlighting "word1"
+ *  in "word1. word2" still clears the dangling period). Bridging is not
+ *  narrowed: when both bookends agree the whole gap fills. */
+function gapStripRange(
+  doc: PMNode,
+  gapFrom: number,
+  gapTo: number,
+  modFrom: number,
+  modTo: number,
+  r: { from: number; to: number },
+): { from: number; to: number } {
+  const isPunct = (pos: number): boolean =>
+    classifyChar(doc.textBetween(pos, pos + 1)) === 'punct';
+  let from = modFrom;
+  let to = modTo;
+  const leftOutside = gapFrom - 1 < r.from;
+  const rightOutside = gapTo >= r.to;
+  if (leftOutside) {
+    let p = gapFrom;
+    while (p < gapTo && isPunct(p)) p++;
+    from = Math.max(from, p);
+  }
+  if (rightOutside) {
+    let p = gapTo;
+    while (p > gapFrom && isPunct(p - 1)) p--;
+    to = Math.min(to, p);
+  }
+  return from < to ? { from, to } : { from: modFrom, to: modFrom };
 }
 
 /** Whether EVERY text node in `[from, to)` carries `type`. Unlike PM's
@@ -1562,6 +1619,9 @@ function applyFullGapTarget(
   modTo: number,
   appliesNamedStyle: boolean,
   effectivePt?: (node: PMNode | null, parent: PMNode) => number,
+  /** Where a family with NO bridge may strip (see `gapStripRange`);
+   *  defaults to the whole writable range. */
+  strip: { from: number; to: number } = { from: modFrom, to: modTo },
 ): void {
   if (modFrom >= modTo) return;
   const { firstNode, lastNode, parent } = hit;
@@ -1578,7 +1638,11 @@ function applyFullGapTarget(
     marks.some((mk) => mk.type === t);
 
   const marksToAdd: Mark[] = [];
+  // Removes that complete a bridge (the family's other marks, cleared where
+  // the bridged mark goes) cover the whole writable range; a family with
+  // no bridge strips only within `strip`.
   const marksToRemove: MarkType[] = [];
+  const marksToStrip: MarkType[] = [];
 
   // Named-style family (underline / emphasis / cite). ONLY normalized
   // when the command that ran actually toggles this family
@@ -1622,7 +1686,7 @@ function applyFullGapTarget(
       marksToAdd.push(citeType.create());
       marksToRemove.push(ud);
     } else {
-      marksToRemove.push(um, ud, emphasisType, citeType);
+      marksToStrip.push(um, ud, emphasisType, citeType);
     }
   }
 
@@ -1630,11 +1694,11 @@ function applyFullGapTarget(
   const fmHl = fm.find((mk) => mk.type === highlightType);
   const lmHl = lm.find((mk) => mk.type === highlightType);
   if (fmHl && lmHl) marksToAdd.push(highlightType.create(fmHl.attrs));
-  else marksToRemove.push(highlightType);
+  else marksToStrip.push(highlightType);
   const fmSh = fm.find((mk) => mk.type === shadingType);
   const lmSh = lm.find((mk) => mk.type === shadingType);
   if (fmSh && lmSh) marksToAdd.push(shadingType.create(fmSh.attrs));
-  else marksToRemove.push(shadingType);
+  else marksToStrip.push(shadingType);
 
   // font_size: bridge the smaller-effective-pt bookend's explicit mark.
   if (effectivePt) {
@@ -1651,10 +1715,13 @@ function applyFullGapTarget(
       targetFs = fmFs;
     }
     if (targetFs) marksToAdd.push(fontSizeType.create(targetFs.attrs));
-    else marksToRemove.push(fontSizeType);
+    else marksToStrip.push(fontSizeType);
   }
 
   for (const mt of marksToRemove) tr.removeMark(modFrom, modTo, mt);
+  if (strip.from < strip.to) {
+    for (const mt of marksToStrip) tr.removeMark(strip.from, strip.to, mt);
+  }
   for (const mk of marksToAdd) tr.addMark(modFrom, modTo, mk);
 }
 
@@ -1688,11 +1755,7 @@ function withGapFix(
     // those seams. The operating range spans the whole selection, so its only
     // edges are the true outer ones. (Mark steps don't move positions, so
     // ranges from the pre-command state stay valid in the resulting doc.)
-    let opRanges = getOperatingRangesForFormatting(state).ranges;
-    if (opRanges.length === 0) {
-      const word = wordRangeAtCursor(state);
-      if (word) opRanges = [word];
-    }
+    const opRanges = gapFixRanges(state);
     let captured: Transaction | null = null;
     const result = command(state, (tr) => { captured = tr; }, view);
     const tr = captured as Transaction | null;
@@ -1703,7 +1766,15 @@ function withGapFix(
       dispatch(tr);
       return result;
     }
-    for (const r of opRanges) {
+    // A command that painted only PART of the selection (highlight /
+    // shading under "Highlight underlined text only") reports the pieces it
+    // actually touched. Each piece is then its own operating range, so the
+    // gaps between two painted words are edge gaps and get bridged the
+    // normal way; gaps next to text the filter skipped stay as they were.
+    const painted = tr.getMeta(META_PAINTED_RANGES) as
+      | { from: number; to: number }[]
+      | undefined;
+    for (const r of painted ?? opRanges) {
       // When the user formatted ONLY gap content — whitespace, punctuation,
       // or a punctuation/whitespace mix, i.e. no actual word character —
       // that's a deliberate choice; honor it. Don't let the gap-fix strip or
@@ -1711,8 +1782,11 @@ function withGapFix(
       // left dangling as a side effect of formatting a WORD, not for
       // whitespace/punctuation the user selected directly.
       if (!WORD_CHAR_RE.test(tr.doc.textBetween(r.from, r.to))) continue;
+      // A filtered paint can leave a painted symbol the gap matcher does
+      // not know as a word edge ("50%", "word —"); there any painted
+      // non-gap character is an edge, so the space beside it still fills.
       const span = expandToAdjacentBookends(tr.doc, r.from, r.to);
-      forEachGap(tr.doc, span.from, span.to, (hit) => {
+      forEachGap(tr.doc, span.from, span.to, { anyEdge: !!painted }, (hit) => {
         // Only the gaps at the EDGES of the selection get the merge treatment
         // — where it meets an adjacent word. A gap INTERNAL to the selection
         // (both bookends inside it) is part of what the user just styled;
@@ -1726,13 +1800,187 @@ function withGapFix(
         // writable span: the user picked it on purpose, so the command's mark
         // stands there. The bookends (hence bridge-vs-strip) are unchanged.
         const mod = gapModRange(tr.doc, hit.gapFrom, hit.gapTo, r);
-        applyFullGapTarget(tr, hit, mod.from, mod.to, appliesNamedStyle, effectivePt);
+        // Punctuation that belongs to the word OUTSIDE the selection keeps
+        // its style when the bookends disagree (see `gapStripRange`).
+        const strip = gapStripRange(tr.doc, hit.gapFrom, hit.gapTo, mod.from, mod.to, r);
+        applyFullGapTarget(tr, hit, mod.from, mod.to, appliesNamedStyle, effectivePt, strip);
       });
     }
     dispatch(tr);
     return result;
   };
 }
+
+/** The ranges `withGapFix` normalizes around: the user's operating ranges,
+ *  or the word at the cursor when there are none. */
+function gapFixRanges(state: EditorState): { from: number; to: number }[] {
+  const ranges = getOperatingRangesForFormatting(state).ranges;
+  if (ranges.length > 0) return ranges;
+  const word = wordRangeAtCursor(state);
+  return word ? [word] : [];
+}
+
+/** Transaction meta a `withGapFix`-wrapped command sets to the sub-ranges it
+ *  actually painted, when that is less than its operating ranges. */
+const META_PAINTED_RANGES = 'pmd-painted-ranges';
+
+/** Textblocks "Highlight underlined text only" leaves alone — painted
+ *  whole, whatever their marks: structural headings, tags, cites and
+ *  analytics. Body paragraphs (card_body, loose paragraphs, undertags,
+ *  table cells) are the ones the filter is for. */
+const UNDERLINE_FILTER_EXEMPT = new Set(['pocket', 'hat', 'block', 'tag', 'cite_paragraph', 'analytic']);
+
+/** The marks that count as "underlined" for "Highlight underlined text
+ *  only": the body underline style, its structural-block twin, and
+ *  emphasis (underline + bold). Cite is bold-only, so it doesn't count. */
+const UNDERLINED_MARKS = new Set(['underline_mark', 'underline_direct', 'emphasis_mark']);
+
+/**
+ * "Highlight underlined text only" (Settings → Editing): narrow the ranges a
+ * highlight / shading paint touches to the text that is underlined or
+ * emphasized. Two rules, per word — a maximal run of letters and digits,
+ * with apostrophes inside it (`word-break.ts`; punctuation, dashes, spaces
+ * and inline leaves all end a word, so "nuclear—armed" is two words and
+ * "weapons," is a word plus a comma):
+ *
+ *   1. A word with no emphasis keeps its underlined characters.
+ *   2. A word with ANY emphasis keeps only its emphasized characters — so
+ *      with "nuc…s" emphasized inside an otherwise-underlined "nuclear
+ *      weapons", painting the words highlights just the emphasized part.
+ *      The whole word decides, even the part outside the selection.
+ *
+ * Punctuation and symbols (quotes, %, dashes, commas) are not part of any
+ * word and are judged on their own: kept when underlined, even beside a
+ * word whose emphasis rule dropped the adjacent letter, and even when the
+ * selection is nothing but the mark. A tick is punctuation unless it sits
+ * between two letters ("don't"). Whitespace is never kept: the gap
+ * bridger (when on) fills the space between two painted neighbors, which
+ * is how the setting composes with "Bridge formatting across gaps".
+ * (History: before 2026-10-29 a word was any run of non-whitespace, so
+ * "nuclear—armed" was one word and emphasis in one half suppressed the
+ * underline in the other; from then until 2026-12-12 punctuation was
+ * never kept except a dash joining two kept words, which made quotes and
+ * percent signs unpaintable.) Returns the kept pieces clipped to the input
+ * ranges, merged where contiguous; an empty list when nothing qualifies.
+ *
+ * Only BODY text is filtered. Headings (pocket / hat / block / tag), cites
+ * and analytics are painted whole — their text is read in full, so there's
+ * no "underlined part" to single out, and a highlight there is a deliberate
+ * emphasis, not a reading pass (see `UNDERLINE_FILTER_EXEMPT`).
+ */
+export function restrictToUnderlinedText(
+  doc: PMNode,
+  ranges: { from: number; to: number }[],
+): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  const push = (from: number, to: number) => {
+    const last = out[out.length - 1];
+    if (last && last.to === from) last.to = to;
+    else out.push({ from, to });
+  };
+  for (const { from, to } of ranges) {
+    doc.nodesBetween(from, to, (node, pos) => {
+      if (!node.isTextblock) return !node.isLeaf;
+      const base = pos + 1;
+      const size = node.content.size;
+      if (UNDERLINE_FILTER_EXEMPT.has(node.type.name)) {
+        // Whole textblock (clipped to the range), underlined or not.
+        const lo = Math.max(from, base);
+        const hi = Math.min(to, base + size);
+        if (hi > lo) push(lo, hi);
+        return false;
+      }
+      // Per-position character and style maps for the textblock; inline
+      // leaves read as whitespace so they end a word (non-word, like
+      // punctuation, under `isWordChar`).
+      const ch = new Array<string>(size).fill(' ');
+      const underlined = new Array<boolean>(size).fill(false);
+      const emphasized = new Array<boolean>(size).fill(false);
+      let p = 0;
+      node.forEach((child) => {
+        if (child.isText) {
+          const t = child.text ?? '';
+          const u = child.marks.some((m) => UNDERLINED_MARKS.has(m.type.name));
+          const e = child.marks.some((m) => m.type.name === 'emphasis_mark');
+          for (let i = 0; i < t.length; i++) {
+            ch[p + i] = t[i]!;
+            underlined[p + i] = u;
+            emphasized[p + i] = e;
+          }
+        }
+        p += child.nodeSize;
+      });
+      const lo = Math.max(0, from - base);
+      const hi = Math.min(size, to - base);
+      // A quote mark is not part of a word: an apostrophe counts as a
+      // word character only between two letters or digits ("don't"), so
+      // the ticks around 'nuclear' are punctuation like double quotes.
+      const letter = (k: number): boolean =>
+        k >= 0 && k < size && isWordChar(ch[k]!) && ch[k] !== "'" && ch[k] !== '’';
+      const wordish = (k: number): boolean =>
+        letter(k) || ((ch[k] === "'" || ch[k] === '’') && letter(k - 1) && letter(k + 1));
+      // Pass 1 — words. The whole word decides, even the part outside
+      // the range; the emit at the end clips to [lo, hi).
+      const kept = new Array<boolean>(size).fill(false);
+      let i = 0;
+      while (i < size) {
+        if (!wordish(i)) { i++; continue; }
+        let j = i;
+        while (j < size && wordish(j)) j++;
+        // Word is [i, j).
+        const useEmphasis = emphasized.slice(i, j).some(Boolean);
+        const keep = useEmphasis ? emphasized : underlined;
+        for (let k = i; k < j; k++) if (keep[k]) kept[k] = true;
+        i = j;
+      }
+      // Pass 2 — punctuation and symbols (quotes, %, dashes, commas) are
+      // judged on their own: kept when underlined, whatever the words
+      // beside them did. Whitespace is never kept; the bridger fills it.
+      for (let k = 0; k < size; k++) {
+        if (!wordish(k) && !/\s/.test(ch[k]!) && underlined[k]) kept[k] = true;
+      }
+      for (let k = lo; k < hi; k++) if (kept[k]) push(base + k, base + k + 1);
+      return false;
+    });
+  }
+  return out;
+}
+
+/** Under "Highlight underlined text only", the pieces of `ranges` a paint
+ *  command should touch; the ranges unchanged when the setting is off. */
+function paintRanges(
+  doc: PMNode,
+  ranges: { from: number; to: number }[],
+): { ranges: { from: number; to: number }[]; narrowed: boolean } {
+  if (!settings.get('highlightUnderlinedOnly')) return { ranges, narrowed: false };
+  return { ranges: restrictToUnderlinedText(doc, ranges), narrowed: true };
+}
+
+/** Pre-dispatch bookkeeping for a paint that was narrowed by
+ *  `paintRanges`: tell `withGapFix` which pieces were painted. */
+function notePainted(tr: Transaction, paint: ReturnType<typeof paintRanges>): void {
+  if (paint.narrowed) tr.setMeta(META_PAINTED_RANGES, paint.ranges);
+}
+
+/** Does any text in `ranges` carry `markName` (any attrs)? The
+ *  "remove-only" test for a paint whose filter left nothing to paint. */
+function anyMarkInRanges(
+  doc: PMNode,
+  ranges: { from: number; to: number }[],
+  markName: string,
+): boolean {
+  for (const { from, to } of ranges) {
+    let found = false;
+    doc.nodesBetween(from, to, (node) => {
+      if (found) return false;
+      if (node.isText && node.marks.some((m) => m.type.name === markName)) found = true;
+      return !found;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
 
 /**
  * F9 / Mod-U — toggle Verbatim's "Underline" style on the selection.
@@ -1977,9 +2225,22 @@ export function applyHighlight(activeColor: () => string | null): Command {
     if (op.ranges.length === 0) return false;
 
     const color = activeColor();
+    // "Highlight underlined text only": the paint (and the already-painted
+    // test behind the toggle) covers just the underlined / emphasized
+    // pieces; a strip still clears the whole selection, so painting the
+    // same swath twice leaves it clean.
+    const paint = paintRanges(state.doc, op.ranges);
+    // The filter left nothing to paint (no underline / emphasis in the
+    // selection): the only thing F11 can mean here is "remove", so strip
+    // whatever highlight the selection carries — any color, filter
+    // ignored. Removal must never be stuck behind the filter: a highlight
+    // sitting on plain text (an import, a paint made with the setting
+    // off) has to come off with the same key. No highlight at all → no-op.
+    const removeOnly = paint.ranges.length === 0;
+    if (removeOnly && !anyMarkInRanges(state.doc, op.ranges, 'highlight')) return false;
     let allInActiveColor = true;
-    let anyText = false;
-    for (const { from, to } of op.ranges) {
+    let anyText = removeOnly;
+    for (const { from, to } of paint.ranges) {
       const scan = toggleScanRange(state.doc, from, to);
       const r = scanTextMarkPresence(
         state.doc,
@@ -1998,17 +2259,19 @@ export function applyHighlight(activeColor: () => string | null): Command {
     // Toggle off only when the whole range already wears THIS color —
     // a different color repaints instead of erasing (field report
     // 2026-08-05: green over yellow used to strip everything). A null
-    // pen ("No highlight") always strips, no toggle branch.
-    if (allInActiveColor || color === null) {
+    // pen ("No highlight") always strips, no toggle branch. So does a
+    // remove-only press (above).
+    if (removeOnly || allInActiveColor || color === null) {
       for (const { from, to } of op.ranges) tr.removeMark(from, to, highlightType);
     } else {
       // Replace any existing highlight color with the active one
       // across each range. removeMark + addMark guarantees the new
       // color wins even where a different highlight already exists.
-      for (const { from, to } of op.ranges) {
+      for (const { from, to } of paint.ranges) {
         tr.removeMark(from, to, highlightType);
         tr.addMark(from, to, highlightType.create({ color }));
       }
+      notePainted(tr, paint);
     }
     if (op.fromShadow) tr.setMeta(META_OPERATING_ON_SHADOW, true);
     dispatch(tr);
@@ -2034,9 +2297,14 @@ export function applyShading(activeColor: () => string | null): Command {
     if (op.ranges.length === 0) return false;
 
     const color = activeColor();
+    // Same underlined-only narrowing as highlight (see applyHighlight),
+    // including the remove-only fallback when the filter leaves nothing.
+    const paint = paintRanges(state.doc, op.ranges);
+    const removeOnly = paint.ranges.length === 0;
+    if (removeOnly && !anyMarkInRanges(state.doc, op.ranges, 'shading')) return false;
     let allInActiveColor = true;
-    let anyText = false;
-    for (const { from, to } of op.ranges) {
+    let anyText = removeOnly;
+    for (const { from, to } of paint.ranges) {
       const scan = toggleScanRange(state.doc, from, to);
       const r = scanTextMarkPresence(
         state.doc,
@@ -2054,14 +2322,15 @@ export function applyShading(activeColor: () => string | null): Command {
     const tr = state.tr;
     // Same-color-only toggle, mirroring highlight: a different active
     // color repaints; only repeating the exact color strips. Null pen
-    // ("No background color") — strip.
-    if (allInActiveColor || color === null) {
+    // ("No background color") — strip. So does a remove-only press.
+    if (removeOnly || allInActiveColor || color === null) {
       for (const { from, to } of op.ranges) tr.removeMark(from, to, shadingType);
     } else {
-      for (const { from, to } of op.ranges) {
+      for (const { from, to } of paint.ranges) {
         tr.removeMark(from, to, shadingType);
         tr.addMark(from, to, shadingType.create({ color }));
       }
+      notePainted(tr, paint);
     }
     if (op.fromShadow) tr.setMeta(META_OPERATING_ON_SHADOW, true);
     dispatch(tr);
@@ -2086,12 +2355,16 @@ export function setHighlightColor(color: string): Command {
     if (!type) return false;
     const op = getOperatingRangesForFormatting(state);
     if (op.ranges.length === 0) return false;
+    // A swatch pick paints, so "Highlight underlined text only" applies.
+    const paint = paintRanges(state.doc, op.ranges);
+    if (paint.ranges.length === 0) return false;
     if (!dispatch) return true;
     const tr = state.tr;
-    for (const { from, to } of op.ranges) {
+    for (const { from, to } of paint.ranges) {
       tr.removeMark(from, to, type);
       tr.addMark(from, to, type.create({ color }));
     }
+    notePainted(tr, paint);
     if (op.fromShadow) tr.setMeta(META_OPERATING_ON_SHADOW, true);
     dispatch(tr);
     return true;
@@ -2104,12 +2377,15 @@ export function setShadingColor(rgb: string): Command {
     if (!type) return false;
     const op = getOperatingRangesForFormatting(state);
     if (op.ranges.length === 0) return false;
+    const paint = paintRanges(state.doc, op.ranges);
+    if (paint.ranges.length === 0) return false;
     if (!dispatch) return true;
     const tr = state.tr;
-    for (const { from, to } of op.ranges) {
+    for (const { from, to } of paint.ranges) {
       tr.removeMark(from, to, type);
       tr.addMark(from, to, type.create({ color: rgb.toUpperCase() }));
     }
+    notePainted(tr, paint);
     if (op.fromShadow) tr.setMeta(META_OPERATING_ON_SHADOW, true);
     dispatch(tr);
     return true;
@@ -3148,7 +3424,7 @@ function computeSmartShrinkBlocks(
       const out: SmartShrinkBlock[] = [];
       let offset = 1;
       docLevel.forEach((child) => {
-        if (child.type.name === 'card_body') {
+        if (isShrinkBodyBlock(child)) {
           const childStart = docLevelStart + offset;
           out.push({ node: child, from: childStart + 1, to: childStart + child.nodeSize - 1 });
         }
@@ -3156,7 +3432,7 @@ function computeSmartShrinkBlocks(
       });
       return out;
     }
-    if (t === 'paragraph') {
+    if (isShrinkBodyBlock(docLevel)) {
       return [{ node: docLevel, from: docLevelStart + 1, to: docLevelStart + docLevel.nodeSize - 1 }];
     }
     return [];
@@ -3164,8 +3440,7 @@ function computeSmartShrinkBlocks(
   const out: SmartShrinkBlock[] = [];
   state.doc.nodesBetween(sel.from, sel.to, (node, pos) => {
     if (!node.isTextblock) return true;
-    const t = node.type.name;
-    if (t !== 'card_body' && t !== 'paragraph') return false;
+    if (!isShrinkBodyBlock(node)) return false;
     const from = Math.max(sel.from, pos + 1);
     const to = Math.min(sel.to, pos + node.nodeSize - 1);
     if (from < to) out.push({ node, from, to });
@@ -3197,7 +3472,7 @@ export function smartShrinkText(
   return (state, dispatch) => {
     const blocks = computeSmartShrinkBlocks(state);
     if (blocks.length === 0) {
-      if (dispatch && state.selection.$from.parent.type.name === 'cite_paragraph') {
+      if (dispatch && caretInCiteLine(state)) {
         showToast(SHRINK_ON_CITE_MESSAGE, { durationMs: 2200 });
       }
       return false;
@@ -3275,7 +3550,7 @@ function sizeCycleCommand(
       // (imported cite-style debris keeps the paragraph classified
       // as cite) — toast so the refusal is diagnosable. Still
       // returns false: the command didn't run.
-      if (dispatch && state.selection.$from.parent.type.name === 'cite_paragraph') {
+      if (dispatch && caretInCiteLine(state)) {
         showToast(SHRINK_ON_CITE_MESSAGE, { durationMs: 2200 });
       }
       return false;
@@ -3354,6 +3629,25 @@ function nextShrinkSize(sizes: Set<number>, normalPt: number): number {
   return normalPt;
 }
 
+/** A textblock the shrink cycle may touch: body text (card_body / doc-
+ *  level paragraph) that is not a cite line. The node TYPE check alone
+ *  is not enough — the cite classifier retypes a paragraph from its
+ *  content, and a paragraph carrying cite-marked text whose type has not
+ *  (or not yet) caught up is still a cite. Cite-ness IS the mark, so
+ *  shrink reads the same signal the classifier does. */
+function isShrinkBodyBlock(node: PMNode): boolean {
+  const t = node.type.name;
+  if (t !== 'card_body' && t !== 'paragraph') return false;
+  return !hasCiteMark(node);
+}
+
+/** True when the caret's paragraph is a cite line by type or content —
+ *  the case the shrink refusal toast explains. */
+function caretInCiteLine(state: import('prosemirror-state').EditorState): boolean {
+  const parent = state.selection.$from.parent;
+  return parent.type.name === 'cite_paragraph' || (parent.isTextblock && hasCiteMark(parent));
+}
+
 function computeShrinkScope(state: import('prosemirror-state').EditorState): { from: number; to: number }[] {
   const sel = state.selection;
   if (sel.empty) {
@@ -3366,7 +3660,7 @@ function computeShrinkScope(state: import('prosemirror-state').EditorState): { f
       const out: { from: number; to: number }[] = [];
       let offset = 1;
       docLevel.forEach((child) => {
-        if (child.type.name === 'card_body') {
+        if (isShrinkBodyBlock(child)) {
           const childStart = docLevelStart + offset;
           out.push({ from: childStart + 1, to: childStart + child.nodeSize - 1 });
         }
@@ -3374,7 +3668,7 @@ function computeShrinkScope(state: import('prosemirror-state').EditorState): { f
       });
       return out;
     }
-    if (t === 'paragraph') {
+    if (isShrinkBodyBlock(docLevel)) {
       return [{ from: docLevelStart + 1, to: docLevelStart + docLevel.nodeSize - 1 }];
     }
     return [];
@@ -3384,8 +3678,7 @@ function computeShrinkScope(state: import('prosemirror-state').EditorState): { f
   const out: { from: number; to: number }[] = [];
   state.doc.nodesBetween(sel.from, sel.to, (node, pos) => {
     if (!node.isTextblock) return true;
-    const t = node.type.name;
-    if (t !== 'card_body' && t !== 'paragraph') return false;
+    if (!isShrinkBodyBlock(node)) return false;
     const contentFrom = pos + 1;
     const contentTo = pos + node.nodeSize - 1;
     const from = Math.max(sel.from, contentFrom);
@@ -4382,6 +4675,7 @@ export type RibbonCommandId =
   | 'uncondense'
   | 'toggleCase'
   | 'copyPreviousCite'
+  | 'extractCard'
   | 'pasteAsText'
   | 'pasteCondensed'
   | 'clearToNormal'
@@ -4404,12 +4698,14 @@ export type RibbonCommandId =
   | 'saveWorkspace'
   | 'reopenWorkspace'
   | 'arrangeWindows'
+  | WindowPlaceCommandId
   | 'toggleCommentsVisible'
   | 'addCommentToSelection'
   | 'addNoteToSelection'
   | 'aiAskAboutSelection'
   | 'aiCreateCite'
   | 'reformatAllCites'
+  | 'unloadLocalCiteModel'
   | 'translate'
   | 'repairText'
   | 'repairFormatting'
@@ -4423,14 +4719,15 @@ export type RibbonCommandId =
   | 'startFlowHost'
   | 'toggleVoice'
   | 'calibrateVoice'
-  | 'openCardCutter'
-  | 'addCutterContext'
-  | 'openCutterGuidance'
   | 'createFlashcard'
   | 'manageFlashcards'
   | 'wordCountSelection'
   | 'openShortcutsReference'
   | 'startUiTour'
+  | 'toggleRoundMode'
+  | 'checkForUpdates'
+  | 'openDownfile'
+  | 'exportRoundModeLog'
   | 'selectSimilar'
   | 'removeHyperlinks'
   | 'linkUrls'
@@ -4455,6 +4752,7 @@ export type RibbonCommandId =
   | 'saveReadDoc'
   | 'saveMarkedCards'
   | 'toggleAutosave'
+  | 'newWindow'
   | 'newSpeechDocument'
   | 'markActiveAsSpeech'
   | 'sendToSpeechAtCursor'
@@ -4472,6 +4770,8 @@ export type RibbonCommandId =
   | 'insertReceivedAtCursor'
   | 'insertReceivedAtEnd'
   | 'previewReceived'
+  | 'openInbox'
+  | 'openArchive'
   // Select / copy the cursor's enclosing structure (the current card /
   // analytic_unit / heading + its subtree), reusing the send-to-*
   // bounds logic but keyed off the cursor — any active selection is
@@ -4498,12 +4798,15 @@ export type RibbonCommandId =
   // current selection as a named, tagged snippet (no default binding);
   // the search palette opens on Mod-Shift-Space.
   | 'addQuickCard'
+  | 'addQuickCardFromFile'
   | 'manageQuickCards'
   | 'openQuickCardSearch'
   | 'collabStartSession'
   | 'collabJoinSession'
   | 'collabCopyShareCode'
   | 'collabCopyInviteLink'
+  | 'collabCopyViewCode'
+  | 'collabCopyViewLink'
   | 'collabInviteStarred'
   | 'collabEndSession'
   | 'insertImage'
@@ -4526,6 +4829,18 @@ export type RibbonCommandId =
   | 'setNavDepth2'
   | 'setNavDepth3'
   | 'setNavDepth4'
+  | 'alphabetizeSelectedHeadings'
+  | 'aiCitePromptDefault'
+  | 'aiCitePromptPreset1'
+  | 'aiCitePromptPreset2'
+  | 'aiCitePromptPreset3'
+  | 'aiCitePromptPreset4'
+  | 'aiCitePromptPreset5'
+  | 'aiCitePromptPreset6'
+  | 'aiCitePromptPreset7'
+  | 'aiCitePromptPreset8'
+  | 'aiCitePromptPreset9'
+  | 'aiCitePromptPreset10'
   // Commands that ship without a default binding — bindable via
   // Settings → Keyboard shortcuts. Each maps to a ribbon button or
   // menu item.
@@ -4537,6 +4852,10 @@ export type RibbonCommandId =
   // Minimize item routes through this same command so its accelerator
   // follows user rebinds (Mod-m default restores the stock Cmd+M).
   | 'minimizeWindow'
+  // Jump to another CardMirror window by typing its name (the `w `
+  // palette source). In the three-pane workspace, the focused slot's
+  // doc switcher instead — there the "windows" are the slot's docs.
+  | 'switchWindow'
   | 'openJournalsFolder'
   // Arm/disarm Morph mode (the Sensel control-surface interpreter).
   // No default key — bind via Settings, or run from the command bar.
@@ -4553,6 +4872,9 @@ export type RibbonCommandId =
   // Flip every curly quote in the selection to the opposite direction. No
   // default binding.
   | 'flipQuoteDirection'
+  // Force an immediate re-walk of every file search folder (desktop). No
+  // default binding.
+  | 'refreshFileSearchIndex'
   | 'toggleParagraphIntegrity'
   | 'selectSpeechDoc'
   | 'goHome'
@@ -4647,6 +4969,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'uncondense',
   'toggleCase',
   'copyPreviousCite',
+  'extractCard',
   'pasteAsText',
   'pasteCondensed',
   'clearToNormal',
@@ -4669,12 +4992,14 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'saveWorkspace',
   'reopenWorkspace',
   'arrangeWindows',
+  ...WINDOW_PLACE_COMMAND_IDS,
   'toggleCommentsVisible',
   'addCommentToSelection',
   'addNoteToSelection',
   'aiAskAboutSelection',
   'aiCreateCite',
   'reformatAllCites',
+  'unloadLocalCiteModel',
   'translate',
   'repairText',
   'repairFormatting',
@@ -4688,14 +5013,15 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'startFlowHost',
   'toggleVoice',
   'calibrateVoice',
-  'openCardCutter',
-  'addCutterContext',
-  'openCutterGuidance',
   'createFlashcard',
   'manageFlashcards',
   'wordCountSelection',
   'openShortcutsReference',
   'startUiTour',
+  'toggleRoundMode',
+  'checkForUpdates',
+  'openDownfile',
+  'exportRoundModeLog',
   'selectSimilar',
   'removeHyperlinks',
   'linkUrls',
@@ -4720,6 +5046,7 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'saveReadDoc',
   'saveMarkedCards',
   'toggleAutosave',
+  'newWindow',
   'newSpeechDocument',
   'markActiveAsSpeech',
   'sendToSpeechAtCursor',
@@ -4737,6 +5064,8 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'insertReceivedAtCursor',
   'insertReceivedAtEnd',
   'previewReceived',
+  'openInbox',
+  'openArchive',
   'selectCurrentHeading',
   'deleteCurrentHeading',
   'nextPocket',
@@ -4753,12 +5082,15 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'copyCurrentHeading',
   'copyCardsWithMatchingCite',
   'addQuickCard',
+  'addQuickCardFromFile',
   'manageQuickCards',
   'openQuickCardSearch',
   'collabStartSession',
   'collabJoinSession',
   'collabCopyShareCode',
   'collabCopyInviteLink',
+  'collabCopyViewCode',
+  'collabCopyViewLink',
   'collabInviteStarred',
   'collabEndSession',
   'insertImage',
@@ -4779,18 +5111,32 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'setNavDepth2',
   'setNavDepth3',
   'setNavDepth4',
+  'alphabetizeSelectedHeadings',
+  'aiCitePromptDefault',
+  'aiCitePromptPreset1',
+  'aiCitePromptPreset2',
+  'aiCitePromptPreset3',
+  'aiCitePromptPreset4',
+  'aiCitePromptPreset5',
+  'aiCitePromptPreset6',
+  'aiCitePromptPreset7',
+  'aiCitePromptPreset8',
+  'aiCitePromptPreset9',
+  'aiCitePromptPreset10',
   // Bindable ribbon actions with no default keys.
   'adjustFontSizeUp',
   'adjustFontSizeDown',
   'applyFontColor',
   'openSettings',
   'minimizeWindow',
+  'switchWindow',
   'openJournalsFolder',
   'toggleMorphMode',
   'recoverPreviousVersion',
   'cycleTheme',
   'cycleTimerPreset',
   'flipQuoteDirection',
+  'refreshFileSearchIndex',
   'toggleParagraphIntegrity',
   'selectSpeechDoc',
   'goHome',
@@ -4860,6 +5206,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   uncondense: 'Uncondense',
   toggleCase: 'Toggle Case',
   copyPreviousCite: 'Copy Previous Cite',
+  extractCard: 'Extract Card',
   pasteAsText: 'Paste Plain Text',
   pasteCondensed: 'Paste and Destructively Condense',
   clearToNormal: 'Clear',
@@ -4882,12 +5229,14 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   saveWorkspace: 'Save Workspace',
   reopenWorkspace: 'Reopen Last Workspace',
   arrangeWindows: 'Arrange Windows',
+  ...WINDOW_PLACE_LABELS,
   toggleCommentsVisible: 'Show / Hide Comments',
   addCommentToSelection: 'Add Comment to Selection',
   addNoteToSelection: 'Add Note to Selection',
   aiAskAboutSelection: 'Ask AI About Selection',
   aiCreateCite: 'Format Cite From Selection (AI)',
   reformatAllCites: 'Reformat Every Cite in Document (AI)',
+  unloadLocalCiteModel: 'Unload Local Cite Model (Free Memory)',
   translate: 'Translate Selection to Clipboard (AI)',
   repairText: 'Repair OCR/PDF Text (AI)',
   repairFormatting: 'Repair Formatting (AI)',
@@ -4901,14 +5250,15 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   startFlowHost: 'Start Flow Connection',
   toggleVoice: 'Toggle voice control',
   calibrateVoice: 'Calibrate voice control…',
-  openCardCutter: 'Cut card with AI…',
-  addCutterContext: 'Use Selection as Cutter Context',
-  openCutterGuidance: 'Edit File Cutting Guidance',
   createFlashcard: 'Create Flashcard From Selection',
   manageFlashcards: 'Manage Flashcards',
   wordCountSelection: 'Word Count Selection',
   openShortcutsReference: 'Open Keyboard Shortcuts',
   startUiTour: 'Take the UI Tour',
+  toggleRoundMode: 'Toggle Round Mode',
+  checkForUpdates: 'Check for CardMirror Updates',
+  openDownfile: 'Downfile…',
+  exportRoundModeLog: 'Export Round Mode Log',
   selectSimilar: 'Select Similar Formatting',
   removeHyperlinks: 'Remove Hyperlinks',
   linkUrls: 'Link URLs',
@@ -4933,6 +5283,7 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   saveReadDoc: 'Save Read Doc',
   saveMarkedCards: 'Save Marked Cards',
   toggleAutosave: 'Toggle Autosave',
+  newWindow: 'New Window',
   newSpeechDocument: 'New Speech Document',
   markActiveAsSpeech: 'Mark / Unmark Active Doc as the Speech Doc',
   sendToSpeechAtCursor: 'Send to Speech (At Cursor)',
@@ -4950,6 +5301,8 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   insertReceivedAtCursor: 'Insert Received Card (At Cursor)',
   insertReceivedAtEnd: 'Insert Received Card (At End)',
   previewReceived: 'Preview Received Card',
+  openInbox: 'Open Inbox',
+  openArchive: 'Open Archive',
   selectCurrentHeading: 'Select Current Heading',
   deleteCurrentHeading: 'Delete Current Heading',
   nextPocket: 'Go to Next Pocket',
@@ -4966,12 +5319,15 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   copyCurrentHeading: 'Copy Current Heading',
   copyCardsWithMatchingCite: 'Copy All Cards With Matching Cite',
   addQuickCard: 'Add Quick Card',
+  addQuickCardFromFile: 'Add Quick Card from File',
   manageQuickCards: 'Manage Quick Cards',
   openQuickCardSearch: 'Search Everything',
   collabStartSession: 'Start Collaboration Session',
-  collabJoinSession: 'Join Collaboration Session',
+  collabJoinSession: 'Join or Rejoin Collaboration Session',
   collabCopyShareCode: 'Copy Session Share Code',
   collabCopyInviteLink: 'Copy Session Invite Link',
+  collabCopyViewCode: 'Copy Session View Code (Spectators)',
+  collabCopyViewLink: 'Copy Session View Link (Spectators)',
   collabInviteStarred: 'Invite Starred Partner to Session',
   collabEndSession: 'End or Leave Collaboration Session',
   insertImage: 'Insert Image at Cursor',
@@ -4992,17 +5348,31 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   setNavDepth2: 'Navigation Pane: Show Levels 1–2 (Hats)',
   setNavDepth3: 'Navigation Pane: Show Levels 1–3 (Blocks)',
   setNavDepth4: 'Navigation Pane: Show Levels 1–4 (Tags)',
+  alphabetizeSelectedHeadings: 'Navigation Pane: Alphabetize Selected Headings',
+  aiCitePromptDefault: 'AI Cite Creator: Use Built-in Prompt',
+  aiCitePromptPreset1: 'AI Cite Creator: Use Prompt Preset 1',
+  aiCitePromptPreset2: 'AI Cite Creator: Use Prompt Preset 2',
+  aiCitePromptPreset3: 'AI Cite Creator: Use Prompt Preset 3',
+  aiCitePromptPreset4: 'AI Cite Creator: Use Prompt Preset 4',
+  aiCitePromptPreset5: 'AI Cite Creator: Use Prompt Preset 5',
+  aiCitePromptPreset6: 'AI Cite Creator: Use Prompt Preset 6',
+  aiCitePromptPreset7: 'AI Cite Creator: Use Prompt Preset 7',
+  aiCitePromptPreset8: 'AI Cite Creator: Use Prompt Preset 8',
+  aiCitePromptPreset9: 'AI Cite Creator: Use Prompt Preset 9',
+  aiCitePromptPreset10: 'AI Cite Creator: Use Prompt Preset 10',
   adjustFontSizeUp: 'Increase Font Size by 1pt',
   adjustFontSizeDown: 'Decrease Font Size by 1pt',
   applyFontColor: 'Apply Font Color',
   openSettings: 'Open Settings',
   minimizeWindow: 'Minimize Window',
+  switchWindow: 'Switch Window',
   openJournalsFolder: 'Open Crash-Recovery Journals Folder',
   toggleMorphMode: 'Toggle Morph Mode',
   recoverPreviousVersion: 'Recover Previous Version',
   cycleTheme: 'Cycle Theme (Light → Dark → System)',
   cycleTimerPreset: 'Cycle Timer Preset (College → High School → Pomodoro)',
   flipQuoteDirection: 'Flip Quote Direction',
+  refreshFileSearchIndex: 'Refresh File Search Index',
   toggleParagraphIntegrity: 'Toggle Paragraph Integrity',
   selectSpeechDoc: 'Select Speech Document',
   goHome: 'Go to Home Screen',
@@ -5054,13 +5424,16 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   redo: ['ctrl-y', 'cmd-y', 'ctrl-shift-z', 'do again'],
   sendToRecipient: ['send to contact', 'send card to', 'pick recipient', 'send to group'],
   minimizeWindow: ['minimize', 'hide window', 'window menu'],
+  switchWindow: ['alt tab', 'go to window', 'jump to window', 'other window', 'window switcher', 'next window'],
   openJournalsFolder: ['crash', 'recovery', 'journal', 'restore', 'lost work', 'autosave folder'],
   toggleMorphMode: ['morph', 'sensel', 'control surface', 'jog wheel', 'overlay'],
   recoverPreviousVersion: ['history', 'version', 'restore', 'rollback', 'vandalism', 'session history'],
   collabStartSession: ['collaborate', 'coedit', 'co-edit', 'share session', 'live edit'],
-  collabJoinSession: ['join session', 'share code', 'coedit'],
+  collabJoinSession: ['join session', 'rejoin session', 'resume session', 'recent sessions', 'share code', 'coedit'],
   collabCopyShareCode: ['share code', 'invite code', 'session code'],
   collabCopyInviteLink: ['invite link', 'share link', 'join link', 'session link'],
+  collabCopyViewCode: ['view code', 'spectator code', 'watch code', 'read-only code', 'spectate'],
+  collabCopyViewLink: ['view link', 'spectator link', 'watch link', 'read-only link', 'spectate link'],
   collabInviteStarred: ['invite partner', 'session invite', 'invite to session'],
   openDevConsole: ['devtools', 'dev console', 'debug console', 'inspect', 'developer tools'],
   collabEndSession: ['leave session', 'stop session', 'stop collaborating'],
@@ -5077,6 +5450,19 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   setNavDepth2: ['nav depth', 'navigation depth', 'outline level', 'level 2', 'hats'],
   setNavDepth3: ['nav depth', 'navigation depth', 'outline level', 'level 3', 'blocks'],
   setNavDepth4: ['nav depth', 'navigation depth', 'outline level', 'level 4', 'tags'],
+  extractCard: ['extract selection', 'new card from selection', 'split out card', 'pull out card', 'copy to new card'],
+  alphabetizeSelectedHeadings: ['alphabetize', 'sort headings', 'sort selected', 'sort cards', 'sort alphabetically', 'a to z'],
+  aiCitePromptDefault: ['cite prompt', 'cite preset', 'prompt preset', 'default prompt', 'built-in prompt'],
+  aiCitePromptPreset1: ['cite prompt', 'cite preset', 'prompt preset', 'preset 1'],
+  aiCitePromptPreset2: ['cite prompt', 'cite preset', 'prompt preset', 'preset 2'],
+  aiCitePromptPreset3: ['cite prompt', 'cite preset', 'prompt preset', 'preset 3'],
+  aiCitePromptPreset4: ['cite prompt', 'cite preset', 'prompt preset', 'preset 4'],
+  aiCitePromptPreset5: ['cite prompt', 'cite preset', 'prompt preset', 'preset 5'],
+  aiCitePromptPreset6: ['cite prompt', 'cite preset', 'prompt preset', 'preset 6'],
+  aiCitePromptPreset7: ['cite prompt', 'cite preset', 'prompt preset', 'preset 7'],
+  aiCitePromptPreset8: ['cite prompt', 'cite preset', 'prompt preset', 'preset 8'],
+  aiCitePromptPreset9: ['cite prompt', 'cite preset', 'prompt preset', 'preset 9'],
+  aiCitePromptPreset10: ['cite prompt', 'cite preset', 'prompt preset', 'preset 10'],
   convertCardsToReadMode: ['zap card', 'zap cards'],
   toggleReadMode: ['show read mode', 'hide read mode', 'invisibility mode'],
   toggleReaderView: ['reading view', 'reader view', 'paginated view', 'read view', 'book view', 'columns'],
@@ -5084,7 +5470,9 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   saveWorkspace: ['save session', 'save open documents', 'remember open documents', 'save tabs'],
   reopenWorkspace: ['restore session', 'reopen session', 'open previous session', 'reopen last session', 'restore workspace', 'reopen documents', 'reopen tabs'],
   arrangeWindows: ['window arranger', 'arrange for speech', 'tile windows', 'speech doc side by side', 'split screen', 'organize windows'],
+  ...WINDOW_PLACE_ALIASES,
   toggleAutosave: ['enable autosave', 'disable autosave', 'turn on autosave', 'turn off autosave'],
+  newWindow: ['new view', 'second view', 'split view', 'open another view of this document', 'duplicate window'],
   markActiveAsSpeech: ['toggle speech doc', 'set speech document'],
   // vague / Word-flavored labels
   clearToNormal: ['clear formatting', 'remove formatting', 'clear to normal'],
@@ -5096,6 +5484,7 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   condenseAndShrink: ['fast condense', 'condense and shrink', 'condense shrink'],
   aiAskAboutSelection: ['question'],
   reformatAllCites: ['reformat all cites', 'reformat cites', 'all cites', 'every cite', 'bulk cite'],
+  unloadLocalCiteModel: ['unload model', 'free memory', 'stop local model', 'local cite model', 'free ram'],
   pasteAsText: ['paste without formatting', 'paste unformatted', 'paste text'],
   pasteCondensed: ['paste condense', 'paste merge', 'paste flatten', 'paste no paragraphs', 'destructive paste'],
   removeHyperlinks: ['remove links', 'unlink'], // "delete …" via the delete/remove synonym group
@@ -5114,11 +5503,17 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   insertReceivedAtCursor: ['add received card at cursor'],
   insertReceivedAtEnd: ['add received card at end'],
   previewReceived: ['preview last received', 'preview most recent received', 'look at received card', 'show received card'],
+  openInbox: ['inbox', 'received cards', 'show inbox', 'messages', 'received messages'],
+  openArchive: ['archive', 'archived cards', 'show archive', 'archived messages'],
   moveContainerUp: ['move up', 'move card up', 'move section up', 'reorder up', 'shift up'],
   moveContainerDown: ['move down', 'move card down', 'move section down', 'reorder down', 'shift down'],
   goHome: ['start screen', 'welcome screen', 'dashboard'],
   openShortcutsReference: ['hotkeys', 'key bindings', 'shortcuts'],
   startUiTour: ['tour', 'onboarding', 'walkthrough', 'coach marks', 'tutorial'],
+  toggleRoundMode: ['round mode', 'start round', 'end round', 'tournament mode', 'competition mode', 'disable ai'],
+  openDownfile: ['downfile', 'compare files', 'merge', 'canon', 'canon file', 'diff', 'sync from canon', 'update my copy'],
+  checkForUpdates: ['update', 'software update', 'new version', 'upgrade', 'latest version'],
+  exportRoundModeLog: ['round log', 'audit log', 'round report', 'export round', 'save round log'],
   zoomReset: ['actual size'],
   cycleTheme: ['dark mode', 'light mode', 'toggle theme', 'switch theme', 'appearance'],
   cycleTimerPreset: ['switch timer preset', 'toggle timer preset', 'next timer preset', 'change timer preset', 'timer profile', 'timer preset'],
@@ -5177,6 +5572,7 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   timerStartNegPrep: ['neg prep', 'negative prep', 'prep timer'],
   timerReset: ['reset timer', 'reset prep'],
   flipQuoteDirection: ['flip quotes', 'curly quotes', 'reverse quote direction', 'smart quote direction', 'fix apostrophe', 'quote direction'],
+  refreshFileSearchIndex: ['rescan files', 'reindex files', 'rebuild file index', 'file index', 'rescan file search folders', 'update file list', 'missing file in search'],
   deleteCurrentHeading: ['delete card', 'delete heading', 'delete current card'], // "remove …" via the delete/remove synonym group
   nextPocket: ['jump to next pocket', 'next heading', 'navigate'],
   prevPocket: ['jump to previous pocket', 'previous heading', 'navigate'],
@@ -5196,15 +5592,6 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   startFlowHost: ['warm flow', 'prewarm flow', 'flow connection', 'connect to flow', 'speed up flow'],
   toggleVoice: ['voice control', 'voice mode', 'dictation', 'speech', 'microphone', 'start voice', 'stop voice'],
   calibrateVoice: ['voice calibration', 'train voice', 'calibrate microphone', 'my voice'],
-  // The cutter shortcut serves double duty for its highlighting verbs, so
-  // those names resolve to it too.
-  openCardCutter: [
-    'cut card', 'card cutter', 'trim card', 'ai cut', 'auto highlight',
-    'highlight', 'add highlight', 'dehighlight', 'remove highlight', 'unhighlight',
-    'refine highlighting', 'refine highlight', 'rehighlight', 'fix highlighting',
-  ],
-  addCutterContext: ['cutter context', 'context section', 'designate context', 'cutting context'],
-  openCutterGuidance: ['file guidance', 'cutting guidance', 'cutter guidance', 'how this file works'],
   // Spelled-out slot numbers, so "one" / "two" / "three" surface the
   // slot focus (switch) + send-to-slot commands in the command bar.
   focusSlot1: ['one'],
@@ -5238,7 +5625,10 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   toggleItalic: 'Mod-i',
   toggleStrikethrough: '',
   toggleSuperscript: 'Mod-Shift-=',
-  toggleSubscript: 'Mod-=',
+  // Unbound: Mod-= is Zoom In (browser convention, and the later-registered
+  // binding won the collision anyway, so the chord never reached Subscript).
+  // Bind it in Settings → Keyboard shortcuts.
+  toggleSubscript: '',
   applyCite: 'F8',
   applyUnderline: ['F9'],
   toggleUnderlineTyping: 'Mod-u',
@@ -5258,6 +5648,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   uncondense: 'Mod-Alt-Shift-F3',
   toggleCase: 'Shift-F3',
   copyPreviousCite: 'Alt-F8',
+  extractCard: 'Alt-Shift-F8',
   pasteAsText: 'F2',
   pasteCondensed: '',
   clearToNormal: 'F12',
@@ -5282,6 +5673,9 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   saveWorkspace: '',
   reopenWorkspace: '',
   arrangeWindows: '',
+  // Move / Snap Window: unbound too — the OS usually owns Win+Arrow and
+  // Ctrl+Fn+Arrow, so users pick chords that fit their platform.
+  ...WINDOW_PLACE_DEFAULT_KEYS,
   toggleCommentsVisible: '',
   addCommentToSelection: '',
   addNoteToSelection: 'Mod-Shift-n',
@@ -5291,6 +5685,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   // far too expensive to sit behind a stray chord. Bind it in Settings →
   // Keyboard shortcuts if you want one.
   reformatAllCites: '',
+  unloadLocalCiteModel: '',
   translate: 'Mod-Shift-t',
   repairText: 'Mod-Shift-r',
   repairFormatting: 'Mod-Alt-r',
@@ -5305,14 +5700,15 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   startFlowHost: '',
   toggleVoice: 'Alt-Shift-V',
   calibrateVoice: '',
-  openCardCutter: 'Mod-Alt-c',
-  addCutterContext: '',
-  openCutterGuidance: '',
   createFlashcard: '',
   manageFlashcards: '',
   wordCountSelection: '',
   openShortcutsReference: '',
   startUiTour: '',
+  toggleRoundMode: '',
+  checkForUpdates: '',
+  openDownfile: '',
+  exportRoundModeLog: '',
   selectSimilar: '',
   removeHyperlinks: '',
   linkUrls: '',
@@ -5344,6 +5740,7 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   saveReadDoc: '',
   saveMarkedCards: 'Mod-Alt-m',
   toggleAutosave: '',
+  newWindow: '',
   insertLiveZone: '',
   insertSelfLiveZone: '',
   insertInDocCopy: '',
@@ -5365,6 +5762,8 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   insertReceivedAtCursor: 'Mod-p',
   insertReceivedAtEnd: 'Mod-Alt-p',
   previewReceived: '',
+  openInbox: '',
+  openArchive: '',
   selectCurrentHeading: 'Alt-a',
   deleteCurrentHeading: '',
   // No defaults: PageUp / PageDown already jump by any heading.
@@ -5382,12 +5781,15 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   copyCurrentHeading: '',
   copyCardsWithMatchingCite: '',
   addQuickCard: '',
+  addQuickCardFromFile: '',
   manageQuickCards: '',
   openQuickCardSearch: 'Mod-Shift-Space',
   collabStartSession: '',
   collabJoinSession: '',
   collabCopyShareCode: '',
   collabCopyInviteLink: '',
+  collabCopyViewCode: '',
+  collabCopyViewLink: '',
   collabInviteStarred: '',
   collabEndSession: '',
   newSpeechDocument: '',
@@ -5435,21 +5837,39 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   setNavDepth2: '',
   setNavDepth3: '',
   setNavDepth4: '',
+  alphabetizeSelectedHeadings: '',
+  aiCitePromptDefault: '',
+  aiCitePromptPreset1: '',
+  aiCitePromptPreset2: '',
+  aiCitePromptPreset3: '',
+  aiCitePromptPreset4: '',
+  aiCitePromptPreset5: '',
+  aiCitePromptPreset6: '',
+  aiCitePromptPreset7: '',
+  aiCitePromptPreset8: '',
+  aiCitePromptPreset9: '',
+  aiCitePromptPreset10: '',
   // Ribbon actions with no default key — all already reachable via
   // the ribbon, so a default chord would be noise. Bindable in
   // Settings → Keyboard shortcuts.
   adjustFontSizeUp: '',
   adjustFontSizeDown: '',
   applyFontColor: '',
-  openSettings: '',
+  // The platform-wide preferences chord (⌘, on macOS; Ctrl+, elsewhere).
+  openSettings: 'Mod-,',
   // Stock macOS chord; also works on Win/Linux. Rebindable like all.
   minimizeWindow: 'Mod-m',
+  // Ctrl+Tab (Cmd+Tab is the OS app switcher on macOS, but Ctrl+Tab still
+  // folds to Mod-Tab there). The three-pane workspace's own Ctrl+Tab doc
+  // switcher is what the command does in that mode, so they don't clash.
+  switchWindow: 'Mod-Tab',
   openJournalsFolder: '',
   toggleMorphMode: '',
   recoverPreviousVersion: '',
   cycleTheme: '',
   cycleTimerPreset: '',
   flipQuoteDirection: '',
+  refreshFileSearchIndex: '',
   toggleParagraphIntegrity: '',
   selectSpeechDoc: '',
   goHome: '',
@@ -5555,6 +5975,10 @@ export interface RibbonContext {
   /** Arrange Windows: speech doc on one side, everything else on the
    *  other (three-pane: into slots). Desktop only. */
   arrangeWindows: () => void;
+  /** Move / Snap Window: place THIS OS window on its display (desktop
+   *  only; acts on the window in the three-pane workspace too). One
+   *  hook for all 23 commands — the request says which. */
+  placeWindow: (req: WindowPlaceRequest) => void;
   openShortcutsReference: () => void;
   toggleCommentsVisible: () => void;
   addCommentToSelection: () => void;
@@ -5564,6 +5988,9 @@ export interface RibbonContext {
   /** Confirm, then run the cite creator over every cite paragraph in the
    *  document — one model request each. */
   reformatAllCites: () => void;
+  /** Stop the local cite model now instead of waiting for its idle
+   *  timeout, to give its memory back. It reloads on the next cite. */
+  unloadLocalCiteModel: () => void;
   /** Translate the selection and copy the result to the clipboard. */
   translate: () => void;
   /** Repair OCR / PDF text errors in the selection in place. */
@@ -5585,18 +6012,6 @@ export interface RibbonContext {
   /** Toggle the voice-control session on/off (desktop only). */
   toggleVoice: () => void;
   calibrateVoice: () => void;
-  /** Open the AI card-cutter launch sheet for the current card. Gated on
-   *  `cardCutterActive` — a no-op when the experiment is off. */
-  openCardCutter: () => void;
-  /** Create an anchored cutter-context note from the selection. Gated
-   *  on `cardCutterActive`. */
-  addCutterContext: () => void;
-  /** Open (creating if absent) the doc's single anchorless file-guidance
-   *  note for the cutter. Gated on `cardCutterActive`. */
-  openCutterGuidance: () => void;
-  /** Whether the card-cutter experiment is currently enabled. Lets the
-   *  keymap fall through when off so the binding isn't consumed. */
-  cardCutterActive: () => boolean;
   createFlashcard: () => void;
   manageFlashcards: () => void;
   /** File-level commands. These work regardless of whether the editor
@@ -5610,6 +6025,8 @@ export interface RibbonContext {
   saveReadDoc: () => void;
   saveMarkedCards: () => void;
   toggleAutosave: () => void;
+  /** Open another view of the active document (Word's New Window). */
+  newWindow: () => void;
   /** Speech-doc commands (Verbatim's `Paperless.SendToSpeech` family).
    *  All four are wired via the speech-doc registry — when the host
    *  hasn't installed a real implementation, the defaults are
@@ -5639,6 +6056,9 @@ export interface RibbonContext {
   /** Open the most-recently-received card in the preview without
    *  inserting it. */
   previewReceived: () => void;
+  /** Open the Inbox window (everything received), or its Archive tab. */
+  openInbox: () => void;
+  openArchive: () => void;
   /** Select / copy the cursor's enclosing structure (the current
    *  card / analytic_unit / heading + subtree). Keyed off the cursor;
    *  any active selection is ignored. */
@@ -5657,6 +6077,9 @@ export interface RibbonContext {
   /** Save the current selection as a named, tagged quick card
    *  (opens the Add dialog). No-op + toast if the selection is empty. */
   addQuickCard: () => void;
+  /** Make a quick card that points at a header in a file (its content
+   *  is read from the file whenever the card is used). */
+  addQuickCardFromFile: () => void;
   /** Open the Quick Cards manager (browse/edit the saved library). */
   manageQuickCards: () => void;
   /** Open the floating quick-card search palette. Works with no
@@ -5666,6 +6089,8 @@ export interface RibbonContext {
   collabJoinSession: () => void;
   collabCopyShareCode: () => void;
   collabCopyInviteLink: () => void;
+  collabCopyViewCode: () => void;
+  collabCopyViewLink: () => void;
   collabInviteStarred: () => void;
   collabEndSession: () => void;
   /** Open the file picker that prompts for an image to insert at
@@ -5709,6 +6134,10 @@ export interface RibbonContext {
    *  clicking its level button would (transient, per-panel — never
    *  written to settings). */
   setNavDepth: (level: 1 | 2 | 3 | 4) => void;
+  /** Alphabetize the focused document's nav-pane multi-selection in
+   *  place (NavigationPanel.alphabetizeSelection). False when fewer
+   *  than two headings are selected or they are already in order. */
+  alphabetizeSelectedHeadings: () => boolean;
   /** Most-recently-picked font color (hex, no `#`, e.g. `"FF0000"`)
    *  or `null` when the user has chosen "Automatic" / no explicit
    *  color. Read at invocation time by the `applyFontColor` command
@@ -5721,12 +6150,17 @@ export interface RibbonContext {
   openSettings: () => void;
   /** Minimize this OS window (desktop only; no-op elsewhere). */
   minimizeWindow: () => void;
+  /** Open the Switch Window palette, or step it on when already open
+   *  (desktop only; the slot doc switcher in the three-pane workspace). */
+  switchWindow: () => void;
   /** Open the crash-recovery journals folder (desktop only; no-op elsewhere). */
   openJournalsFolder: () => void;
   /** Arm/disarm Morph mode (Sensel control-surface interpreter). */
   toggleMorphMode: () => void;
   /** Open an earlier state of a co-edited doc as its own unsaved copy. */
   recoverPreviousVersion: () => void;
+  /** Pick a canon file and a copy and open a Downfile window on them. */
+  openDownfile: () => void;
   /** Cycle the theme setting light → dark → system → light. */
   cycleTheme: () => void;
   /** Cycle the timer profile College → High School → Pomodoro (wraps). */
@@ -5779,6 +6213,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   saveWorkspace: () => {},
   reopenWorkspace: () => {},
   arrangeWindows: () => {},
+  placeWindow: () => {},
   openShortcutsReference: () => {},
   toggleCommentsVisible: () => {},
   addCommentToSelection: () => {},
@@ -5786,6 +6221,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   aiAskAboutSelection: () => {},
   aiCreateCite: () => {},
   reformatAllCites: () => {},
+  unloadLocalCiteModel: () => {},
   translate: () => {},
   repairText: () => {},
   repairFormatting: () => {},
@@ -5799,10 +6235,6 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   startFlowHost: () => {},
   toggleVoice: () => {},
   calibrateVoice: () => {},
-  openCardCutter: () => {},
-  addCutterContext: () => {},
-  openCutterGuidance: () => {},
-  cardCutterActive: () => false,
   createFlashcard: () => {},
   manageFlashcards: () => {},
   newDocument: () => {},
@@ -5813,6 +6245,7 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   saveReadDoc: () => {},
   saveMarkedCards: () => {},
   toggleAutosave: () => {},
+  newWindow: () => {},
   newSpeechDocument: () => {},
   markActiveAsSpeech: () => {},
   sendToSpeechAtCursor: () => {},
@@ -5825,6 +6258,8 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   insertReceivedAtCursor: () => {},
   insertReceivedAtEnd: () => {},
   previewReceived: () => {},
+  openInbox: () => {},
+  openArchive: () => {},
   sendToSpeechAtEnd: () => {},
   selectCurrentHeading: () => {},
   deleteCurrentHeading: () => {},
@@ -5832,12 +6267,15 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   copyCardsWithMatchingCite: () => {},
   resetDefaultColors: () => {},
   addQuickCard: () => {},
+  addQuickCardFromFile: () => {},
   manageQuickCards: () => {},
   openQuickCardSearch: () => {},
   collabStartSession: () => {},
   collabJoinSession: () => {},
   collabCopyShareCode: () => {},
   collabCopyInviteLink: () => {},
+  collabCopyViewCode: () => {},
+  collabCopyViewLink: () => {},
   collabInviteStarred: () => {},
   collabEndSession: () => {},
   insertImage: () => {},
@@ -5855,12 +6293,15 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   openFindByProximity: () => {},
   toggleNavPane: () => {},
   setNavDepth: () => {},
+  alphabetizeSelectedHeadings: () => false,
   lastFontColor: () => null,
   openSettings: () => {},
   minimizeWindow: () => {},
+  switchWindow: () => {},
   openJournalsFolder: () => {},
   toggleMorphMode: () => {},
   recoverPreviousVersion: () => {},
+  openDownfile: () => {},
   cycleTheme: () => {},
   cycleTimerPreset: () => {},
   toggleParagraphIntegrity: () => {},
@@ -5899,6 +6340,17 @@ function startSpeechPreset(idx: number): void {
 }
 
 function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
+  // The 23 Move / Snap Window commands share one hook; the table says
+  // which request each sends. Resolved here so the switch below stays
+  // exhaustive over the hand-written ids.
+  if (isWindowPlaceCommandId(id)) {
+    const req = WINDOW_PLACE_COMMANDS[id].request;
+    return (_state, dispatch) => {
+      if (!dispatch) return true;
+      ctx.placeWindow(req);
+      return true;
+    };
+  }
   switch (id) {
     // Resolved per press, not per build: the routing depends on which
     // document has focus (see RibbonContext.undoCommand).
@@ -5965,6 +6417,7 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
     case 'uncondense': return uncondense();
     case 'toggleCase': return toggleCase();
     case 'copyPreviousCite': return copyPreviousCite();
+    case 'extractCard': return extractCard();
     case 'pasteAsText':
       return pasteAsText(ctx);
     case 'pasteCondensed':
@@ -6120,6 +6573,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
         ctx.reformatAllCites();
         return true;
       };
+    case 'unloadLocalCiteModel':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.unloadLocalCiteModel();
+        return true;
+      };
     case 'translate':
       return (state, dispatch) => {
         if (state.selection.empty) return false;
@@ -6201,31 +6660,6 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
         ctx.calibrateVoice();
         return true;
       };
-    case 'openCardCutter':
-      // Gated on the experiment being on. Returning false when off lets
-      // the keystroke fall through instead of being silently swallowed.
-      return (_state, dispatch) => {
-        if (!ctx.cardCutterActive()) return false;
-        if (!dispatch) return true;
-        ctx.openCardCutter();
-        return true;
-      };
-    case 'addCutterContext':
-      // Same gate as openCardCutter, plus a selection to anchor to.
-      return (state, dispatch) => {
-        if (!ctx.cardCutterActive()) return false;
-        if (state.selection.empty) return false;
-        if (!dispatch) return true;
-        ctx.addCutterContext();
-        return true;
-      };
-    case 'openCutterGuidance':
-      return (_state, dispatch) => {
-        if (!ctx.cardCutterActive()) return false;
-        if (!dispatch) return true;
-        ctx.openCutterGuidance();
-        return true;
-      };
     case 'createFlashcard':
       return (state, dispatch) => {
         if (state.selection.empty) return false;
@@ -6257,6 +6691,32 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         void import('./ui-tour.js').then((m) => m.startUiTour());
+        return true;
+      };
+    case 'toggleRoundMode':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        void import('./round-mode/round-mode-ui.js').then((m) => m.toggleRoundMode());
+        return true;
+      };
+    case 'openDownfile':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.openDownfile();
+        return true;
+      };
+    case 'checkForUpdates':
+      // The Settings button's check, from the command bar or a key.
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        showToast('Checking for updates…');
+        void import('./update-check.js').then((m) => m.checkForUpdatesNow());
+        return true;
+      };
+    case 'exportRoundModeLog':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        void import('./round-mode/round-mode-ui.js').then((m) => m.exportRoundLog());
         return true;
       };
     case 'selectSimilar':
@@ -6341,6 +6801,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         ctx.toggleAutosave();
+        return true;
+      };
+    case 'newWindow':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.newWindow();
         return true;
       };
     case 'newSpeechDocument':
@@ -6494,6 +6960,18 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
         ctx.previewReceived();
         return true;
       };
+    case 'openInbox':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.openInbox();
+        return true;
+      };
+    case 'openArchive':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.openArchive();
+        return true;
+      };
     case 'nextPocket':
       return moveToHeadingOfType('pocket', 'next');
     case 'prevPocket':
@@ -6540,6 +7018,12 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
         ctx.resetDefaultColors();
         return true;
       };
+    case 'addQuickCardFromFile':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.addQuickCardFromFile();
+        return true;
+      };
     case 'addQuickCard':
       return (_state, dispatch) => {
         if (!dispatch) return true;
@@ -6574,6 +7058,18 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         ctx.collabCopyShareCode();
+        return true;
+      };
+    case 'collabCopyViewCode':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.collabCopyViewCode();
+        return true;
+      };
+    case 'collabCopyViewLink':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.collabCopyViewLink();
         return true;
       };
     case 'collabCopyInviteLink':
@@ -6707,6 +7203,44 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
         return true;
       };
     }
+    case 'alphabetizeSelectedHeadings':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        return ctx.alphabetizeSelectedHeadings();
+      };
+    // AI cite-creator prompt presets (ai/cite-prompt-presets.ts): switch
+    // the prompt in use. Pure settings work — no view, no context.
+    case 'aiCitePromptDefault':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        activateCitePromptPreset(-1);
+        showToast('Cite prompt: built-in default');
+        return true;
+      };
+    case 'aiCitePromptPreset1':
+    case 'aiCitePromptPreset2':
+    case 'aiCitePromptPreset3':
+    case 'aiCitePromptPreset4':
+    case 'aiCitePromptPreset5':
+    case 'aiCitePromptPreset6':
+    case 'aiCitePromptPreset7':
+    case 'aiCitePromptPreset8':
+    case 'aiCitePromptPreset9':
+    case 'aiCitePromptPreset10':
+    {
+      const n = Number(id.slice('aiCitePromptPreset'.length));
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        const preset = citePromptPresets()[n - 1];
+        if (!preset) {
+          showToast(`No cite-prompt preset ${n} — add one under Settings → Comments & AI.`);
+          return true;
+        }
+        activateCitePromptPreset(n - 1);
+        showToast(`Cite prompt: ${preset.name}`);
+        return true;
+      };
+    }
     // ─── No-default-binding commands (keybinding parity for
     //     ribbon-button / menu actions) ──────────────────────────
     case 'adjustFontSizeUp':
@@ -6791,6 +7325,15 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return timerCommand(() => resetTimer());
     case 'flipQuoteDirection':
       return flipQuoteDirection;
+    case 'refreshFileSearchIndex':
+      // Desktop only in effect: off Electron there is no index service and
+      // the helper says so in a toast. The walk runs out of process; the
+      // command returns at once and the result arrives as a toast.
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        void refreshFileSearchIndex();
+        return true;
+      };
     case 'toggleParagraphIntegrity':
       return (_state, dispatch) => {
         if (!dispatch) return true;
@@ -6868,6 +7411,9 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
     case 'cycleDocNext':
     case 'cycleDocPrev':
     case 'closeDocOrWindow':
+    // View-less: dispatched by index.ts's global key handler (see
+    // VIEWLESS_RIBBON_COMMANDS), so it works from the home screen too.
+    case 'switchWindow':
       return () => false;
   }
 }
@@ -7166,8 +7712,12 @@ export function formatKeyForDisplay(key: string): string {
   const isMac =
     typeof navigator !== 'undefined' &&
     /mac/i.test(navigator.platform ?? '');
+  // A Mod chord on Tab is Control on macOS, not Command: ⌘Tab is the OS
+  // app switcher and never reaches the app, while Ctrl folds into Mod in
+  // `ribbonKeyStringFor` — so Switch Window's Mod-Tab really is ⌃Tab there.
+  const modGlyph = isMac ? (/(^|-)Tab$/.test(key) ? '⌃' : '⌘') : 'Ctrl+';
   return key
-    .replace(/Mod-/g, isMac ? '⌘' : 'Ctrl+')
+    .replace(/Mod-/g, modGlyph)
     .replace(/Shift-/g, isMac ? '⇧' : 'Shift+')
     .replace(/Alt-/g, isMac ? '⌥' : 'Alt+')
     .replace(/-/g, '+');

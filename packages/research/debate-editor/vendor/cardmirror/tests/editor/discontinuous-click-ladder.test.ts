@@ -10,7 +10,7 @@
  * exactly these calls) and checks the shadow merge folds a three-click
  * sequence's earlier words into its paragraph.
  */
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema, newHeadingId } from '../../src/schema/index.js';

@@ -9,7 +9,7 @@
  * Every way a user (or a copy/refresh) could try to nest transclusions is driven
  * here and the invariant re-checked. `railViolations` is the single oracle.
  */
-import { describe, it, expect, afterEach } from 'vite-plus/test';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
