@@ -22,6 +22,8 @@
  * Right-clicking a row opens the same menu as its "…" button — open, edit,
  * share, rename, duplicate, move to a folder, download, publish, delete — so
  * every way of organising a file is one gesture from the file itself.
+ * Delete asks first (`DeleteFileDialog`); the row stays until the reader
+ * confirms.
  *
  * Hovering a file shows its last modified date, author, year created and
  * size — pages, quotes and characters — from the row (filled from the My
@@ -71,6 +73,7 @@ import { isSelfOrDescendant } from "../../lib/reason-docs/doc-parent"
 import { formatFileHoverText, yearOf } from "../../lib/file-stats/file-stats"
 import { FileStatBadges } from "../FileStatBadges"
 import type { ReasonDocument } from "../types"
+import { DeleteFileDialog } from "./DeleteFileDialog"
 
 interface TreeNode {
   doc: ReasonDocument
@@ -161,6 +164,8 @@ export function FileTree({
   /** The row whose menu a right-click opened. The same menu as the row's
    *  "…" button, so the two can never offer different actions. */
   const [menuId, setMenuId] = useState<number | null>(null)
+  /** The row Delete was chosen for, until the reader confirms or cancels. */
+  const [pendingDelete, setPendingDelete] = useState<ReasonDocument | null>(null)
 
   /** Every folder, with its path, for the "Move to" submenu. */
   const folders = useMemo(
@@ -307,7 +312,13 @@ export function FileTree({
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={() => onDelete(doc.id)} className="text-destructive focus:text-destructive">
+      <DropdownMenuItem
+        onClick={() => {
+          setMenuId(null)
+          setPendingDelete(doc)
+        }}
+        className="text-destructive focus:text-destructive"
+      >
         <Trash2 className="mr-2 h-4 w-4" />
         Delete
       </DropdownMenuItem>
@@ -485,6 +496,14 @@ export function FileTree({
       ) : (
         tree.map((node) => renderNode(node, 0))
       )}
+      <DeleteFileDialog
+        targets={pendingDelete ? [{ id: pendingDelete.id, title: pendingDelete.title, isFolder: pendingDelete.isFolder }] : null}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) onDelete(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

@@ -42,7 +42,17 @@ import { useReasonDocs } from "../docs/ReasonDocsProvider"
 import { ReasonDocsRouteSync } from "../docs/ReasonDocsRouteSync"
 import { SharedCardOpener } from "./ShareWithContacts"
 
-export function ReasonEditorScreen() {
+export function ReasonEditorScreen({
+  embedded = false,
+}: {
+  /**
+   * Fill the host pane instead of the viewport. The live round (`/debate`)
+   * mounts this in FIAT's main column, so the address must stay on the round
+   * (`ReasonDocsRouteSync` would rewrite it to the file) and the mobile docs
+   * strip would duplicate FIAT's own files section.
+   */
+  embedded?: boolean
+} = {}) {
   const {
     documents,
     openTabs,
@@ -120,7 +130,13 @@ export function ReasonEditorScreen() {
   })
 
   return (
-    <div className="h-dvh flex flex-col overflow-hidden pt-14 lg:pt-0 pb-20 lg:pb-0">
+    <div
+      className={
+        embedded
+          ? "h-full flex flex-col overflow-hidden"
+          : "h-dvh flex flex-col overflow-hidden pt-14 lg:pt-0 pb-20 lg:pb-0"
+      }
+    >
       {/* Opens a card a contact shared (`?share=<id>` from /contacts) and
           seeds the co-editing display name; mounted once, renders nothing. */}
       <Suspense>
@@ -129,18 +145,25 @@ export function ReasonEditorScreen() {
       {/* Opens whichever file the URL names — and, failing that, the first
           one — so a click from any sidebar (including `/videos`, which is its
           own layout branch) brings this column up with that file loaded, and
-          keeps the address bar on that file's name. Renders nothing. */}
-      <Suspense>
-        <ReasonDocsRouteSync />
-      </Suspense>
+          keeps the address bar on that file's name. Renders nothing.
+          Skipped when embedded: the live round already opened the file, and
+          rewriting `/debate/…` to `/<username>/…` would leave FIAT. */}
+      {!embedded && (
+        <Suspense>
+          <ReasonDocsRouteSync />
+        </Suspense>
+      )}
       {/* The app sidebar carrying these panels is `flex max-md:hidden`, so below
           that breakpoint they ride along at the top of the editor instead.
           No height cap here on purpose: the panels already size themselves
           (and scroll internally), and a second cap on top would just clip
-          their lower panel out of view. */}
-      <div className="md:hidden shrink-0 border-b px-2 py-1">
-        <ReasonDocsSidebarPanels />
-      </div>
+          their lower panel out of view. The live round already has the files
+          tree in FIAT's sidebar, so the embedded screen leaves this off. */}
+      {!embedded && (
+        <div className="md:hidden shrink-0 border-b px-2 py-1">
+          <ReasonDocsSidebarPanels />
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {openTabs.length > 0 && (

@@ -1,7 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import { DebateFlowPage, type DebateFlowPageProps } from "@debate-ai/round"
 import { ReasonDocsSidebarPanels } from "@debate-ai/reason-docs/docs/ReasonDocsSidebarPanels"
+import { ReasonEditorScreen } from "@debate-ai/reason-docs/editor/ReasonEditorScreen"
 import { useSession } from "../../lib/hooks/useSession"
 import { toolDataExportHref } from "../../lib/tools/tool-data-export"
 import { ToolDataDownloadLink } from "../tools/ToolDataDownloadLink"
@@ -21,6 +23,10 @@ const DEBATE_EXPORT_HREF = toolDataExportHref("/debate", DEBATE_TOOL_LABEL)
  * My Personal Documents tree (`ReasonDocsSidebarPanels` limited to `files`),
  * so the two share one tree, actions, sort and collapse state.
  *
+ * A click in that tree opens the file in FIAT's main column and leaves the
+ * round address alone. Routing to `/<username>/<file>` would unmount FIAT
+ * and put the shared site sidebar beside Debate Editor.
+ *
  * `/debate` has no `ToolPageHeader`, so the start screen's header (next to
  * New flow / New round / All rounds) carries its account **Download**
  * (`ToolDataDownloadLink`, shown only while signed in), after any
@@ -35,11 +41,37 @@ const DEBATE_EXPORT_HREF = toolDataExportHref("/debate", DEBATE_TOOL_LABEL)
  */
 export function ViewerDebateFlowPage(props: Omit<DebateFlowPageProps, "viewerEmail" | "viewerName">) {
   const { user } = useSession()
+  const [personalFileOpen, setPersonalFileOpen] = useState(false)
   return (
     <DebateFlowPage
-      personalFilesPanel={<ReasonDocsSidebarPanels sections={["files"]} />}
       loadingFallback={<DebatePageLoading />}
       {...props}
+      personalFilesPanel={
+        <ReasonDocsSidebarPanels
+          sections={["files"]}
+          openInPlace
+          onOpenedInPlace={() => setPersonalFileOpen(true)}
+        />
+      }
+      personalFileView={
+        personalFileOpen ? (
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="flex shrink-0 items-center justify-end border-b px-2 py-1">
+              <button
+                type="button"
+                className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={() => setPersonalFileOpen(false)}
+              >
+                Back to round
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <ReasonEditorScreen embedded />
+            </div>
+          </div>
+        ) : undefined
+      }
+      onPersonalFileClose={() => setPersonalFileOpen(false)}
       startScreenActions={
         <>
           {props.startScreenActions}

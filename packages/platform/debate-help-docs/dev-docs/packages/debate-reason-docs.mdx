@@ -137,6 +137,21 @@ index-only row, which used to ping-pong the URL between files until the main
 thread froze. `selectTopicDocument` also drops a slower by-path for an earlier
 click so a late response cannot reopen the wrong file.
 
+Delete on a personal file or folder opens `DeleteFileDialog` first
+(`src/docs/file-manager/DeleteFileDialog.tsx`). The tree and the file manager
+both wait for that confirm. Tests: the Delete cases in
+`test/docs/sidebar-panels.test.tsx` and `test/docs/file-manager-view.test.tsx`,
+and `test/docs/delete-file-dialog.test.tsx`.
+
+On the live round (`/debate`) the files tree is mounted with `openInPlace`:
+the click still opens the file in the provider, but `goToEditor` does not
+`router.push` the personal-file address. That hop would leave FIAT and mount
+the shared site sidebar. `ViewerDebateFlowPage` then shows
+`ReasonEditorScreen` with `embedded` (no route sync, no mobile docs strip)
+in the round's main column. Tests: the in-place case in
+`test/docs/sidebar-panels.test.tsx` and the embedded case in
+`test/editor/reason-editor-screen.test.tsx`.
+
 A bare `/<topic code>` (feature nav `href: /vcx27`, topic picker) resolves to
 no file — `resolveSelection` returns null instead of auto-picking the first
 starter. That default open used to rewrite the address onto a file path and

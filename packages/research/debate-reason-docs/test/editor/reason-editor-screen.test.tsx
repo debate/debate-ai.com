@@ -187,4 +187,13 @@ describe("ReasonEditorScreen", () => {
     window.dispatchEvent(new Event("pmd-read-next-file", { cancelable: true }));
     expect(hoisted.docs.openDocument).not.toHaveBeenCalled();
   });
+
+  it("stays on the host page when embedded: no route sync and no docs strip", () => {
+    mount(<ReasonEditorScreen embedded />);
+    expect(document.querySelector("[data-route-sync]")).toBeNull();
+    expect(document.querySelector("[data-sidebar]")).toBeNull();
+    expect(document.querySelector("[data-shared-opener]")).not.toBeNull();
+    expect(document.querySelector("[data-editor]")).not.toBeNull();
+    expect(document.querySelector(".h-full")).not.toBeNull();
+  });
 });

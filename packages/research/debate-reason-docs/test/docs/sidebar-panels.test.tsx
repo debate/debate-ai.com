@@ -285,7 +285,20 @@ describe("FileTree", () => {
 
     openMenu(byTitle("Case.docx").querySelector("button")!);
     click(menuItem("Delete"));
+    expect(h.onDelete).not.toHaveBeenCalled();
+    expect(bodyText()).toContain("Delete “Case.docx”?");
+    click(button("Cancel"));
+    expect(h.onDelete).not.toHaveBeenCalled();
+    openMenu(byTitle("Case.docx").querySelector("button")!);
+    click(menuItem("Delete"));
+    click(button("Delete"));
     expect(h.onDelete).toHaveBeenCalledWith(1);
+
+    openMenu(byTitle("Folder").querySelectorAll("button")[1]);
+    click(menuItem("Delete"));
+    expect(bodyText()).toContain("Delete “Folder” and everything in it?");
+    click(button("Cancel"));
+    expect(h.onDelete).toHaveBeenCalledTimes(1);
 
     openMenu(byTitle("Case.docx").querySelector("button")!);
     click(menuItem("Rename"));
@@ -703,6 +716,25 @@ describe("ReasonDocsSidebarPanels", () => {
     click(childRow);
     expect(docs.openDocument).toHaveBeenCalledWith(3);
     expect(nav.push).toHaveBeenCalledWith("/reason-editor?doc=folder/child");
+  });
+
+  it("opens a picked file in place on the live round without leaving FIAT", () => {
+    nav.pathname = "/debate/2015-ndt/northwestern-mv-michigan-ap";
+    const docs = makeDocs();
+    docsState.value = docs;
+    const onOpenedInPlace = vi.fn();
+    mount(<ReasonDocsSidebarPanels sections={["files"]} openInPlace onOpenedInPlace={onOpenedInPlace} />);
+    const childRow = [...document.querySelectorAll("span.flex-1")].find((s) => s.textContent === "Child")!.parentElement!;
+    click(childRow);
+    expect(docs.openDocument).toHaveBeenCalledWith(3);
+    expect(onOpenedInPlace).toHaveBeenCalledTimes(1);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(nav.replace).not.toHaveBeenCalled();
+
+    click(document.querySelector("button[title='New document']")!);
+    expect(docs.createDocument).toHaveBeenCalledWith(null, false);
+    expect(onOpenedInPlace).toHaveBeenCalledTimes(2);
+    expect(nav.push).not.toHaveBeenCalled();
   });
 
   it("opens a file on the editor route without a Next soft navigation", () => {
