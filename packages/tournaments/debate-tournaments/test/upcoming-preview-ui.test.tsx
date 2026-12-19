@@ -91,7 +91,6 @@ describe("upcoming expandable rows", () => {
       "Teams entered",
       "Formats",
       "Date",
-      "Online / hybrid",
     ]);
     expect(text(el)).toContain("Austin, TX");
     expect(text(el)).toContain("40");
@@ -170,5 +169,74 @@ describe("upcoming expandable rows", () => {
     await settle(20);
     expect(text(el)).toContain("Quiet Invitational");
     expect(el.querySelector("[data-upcoming-expand]")).toBeNull();
+  });
+
+  it("lists Online or Hybrid in Location instead of a city", async () => {
+    const client = clientWith((path) => {
+      if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
+      if (path.includes("/rest/circuits/active")) return [];
+      if (path.includes("/rest/tourns?")) return [];
+      if (path.endsWith("/pages/invite/upcoming")) {
+        return [
+          {
+            id: "21",
+            tournId: 21,
+            webname: null,
+            name: "Virtual Open",
+            location: "Austin",
+            state: "TX",
+            country: null,
+            start: iso(Date.now() + 2 * day),
+            end: iso(Date.now() + 3 * day),
+            online: 30,
+            hybrid: 0,
+            inPerson: 0,
+          },
+          {
+            id: "22",
+            tournId: 22,
+            webname: null,
+            name: "Hybrid Open",
+            location: "Chicago",
+            state: "IL",
+            country: null,
+            start: iso(Date.now() + 4 * day),
+            end: iso(Date.now() + 5 * day),
+            online: 3,
+            hybrid: 1,
+            inPerson: 10,
+          },
+          {
+            id: "23",
+            tournId: 23,
+            webname: null,
+            name: "City Online Open",
+            location: "Online",
+            state: "NY",
+            country: null,
+            start: iso(Date.now() + 6 * day),
+            end: iso(Date.now() + 7 * day),
+            online: 0,
+            hybrid: 0,
+            inPerson: 1,
+          },
+        ];
+      }
+      if (path.includes("/host/tourns")) return new Response("{}", { status: 401 });
+      if (path.endsWith("/rounds")) return [];
+      if (path.endsWith("/results")) return {};
+      return [];
+    });
+
+    const el = await render(<UpcomingTournamentsPage />, contextValue({ client }));
+    await settle(20);
+    const rows = [...el.querySelectorAll("[data-upcoming-row]")];
+    expect(rows).toHaveLength(3);
+    expect(rows[0].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    expect(rows[0].textContent).not.toContain("Austin");
+    expect(rows[1].querySelector("[data-tournament-mode='hybrid']")?.textContent).toContain("Hybrid");
+    expect(rows[1].textContent).not.toContain("Chicago");
+    expect(rows[2].querySelector("[data-tournament-mode='online']")?.textContent).toContain("Online");
+    expect(rows[2].textContent).not.toContain("Online, NY");
   });
 });

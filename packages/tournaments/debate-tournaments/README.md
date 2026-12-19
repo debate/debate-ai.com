@@ -65,7 +65,10 @@ results finished in the last 14 days (published results, and an end date inside
 the window). Each is an expandable row in the video grid's two-tier style: a
 tournament opens onto its PF, LD, Policy and College Policy events (no other
 event is shown), and an event onto its elimination bracket, final places and
-speaker awards in small type. Results load when a row is expanded.
+speaker awards in small type. Results load when a row is expanded. The row
+shows the tournament name and a location column (city/state, or Online / Hybrid
+when the tournament is run that way). Upcoming and Results lists share those
+columns.
 
 **Info & links.** A dropdown beside each tournament's tabs carries its Tabroom
 sidebar: Pages & Uploads, Circuits, Past Years' Editions, Dates & Deadlines,
