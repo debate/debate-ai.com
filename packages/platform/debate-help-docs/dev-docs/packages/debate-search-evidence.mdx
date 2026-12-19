@@ -43,9 +43,12 @@ terms.
 Known gaps: classification is heuristic (host fragments + cite aliases), not
 a stored column on `debate_cards`, so a mistyped cite can miss its outlet
 page until the URL is backfilled. The source-type filter (`news`, `journals`)
-ORs every fragment against `source_url`, `cite`, and `fullcite`; D1's
-expression-tree limit is 100, so that OR has to stay a balanced tree
-(`balancedOr` in `debate-card-search.ts`) or `/source/news` throws.
+matches each fragment against `source_url`, `cite`, and `fullcite` together
+(`containsInCiteFields` in `debate-card-search.ts`) so the statement stays
+under D1's 100 bound-parameter cap; three `LIKE`s per fragment bound ~120
+parameters and `/source/news` threw `too many SQL variables`. The OR of those
+matches still has to stay a balanced tree (`balancedOr`) because D1's
+expression-tree limit is 100.
 
 ## Authors snapshot → Shared Cites
 
