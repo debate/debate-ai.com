@@ -18,6 +18,7 @@ import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/f
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
+import { buildOpponentTeamProfileOpenHref, parseOpponentTeamLinkId } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
 import { buildPrepNoteOpenHref, parsePrepNoteLinkId } from "@debate-ai/team-collaboration/src/state/prepNoteLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
@@ -813,6 +814,13 @@ function summaryRoundId(value: unknown): string | null {
  *   The id is the record's `id`, else the row's client id, and must look like
  *   one `favoriteReferenceId` makes; otherwise the tool page (the References
  *   tab itself) opens.
+ * - An opponent team profile (`opponentTeamProfiles`, `{ teamId, record, … }`)
+ *   opens on the Opponent Team Profiles tab with that team's roster row
+ *   outlined, `/research?section=opponents&opponent=<teamId>`
+ *   (`buildOpponentTeamProfileOpenHref` in `@debate-ai/round`). The team id is
+ *   the record's `teamId`, else the row's client id (the store keys rows by
+ *   it); blank, over 200 characters or with control characters → the tool
+ *   page (the tab itself).
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -853,6 +861,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const id = parseFavoriteReferenceId(data.id) ?? parseFavoriteReferenceId(clientId);
     return id === null ? null : buildFavoriteReferenceOpenHref(id);
   },
+  opponentTeamProfiles: (data, clientId) => {
+    const teamId = parseOpponentTeamLinkId(data.teamId) ?? parseOpponentTeamLinkId(clientId);
+    return teamId === null ? null : buildOpponentTeamProfileOpenHref(teamId);
+  },
   judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
     if (debaterId === null) return null;
@@ -891,9 +903,10 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
- *   pre-round briefing, a Debate Versus AI round, a speech document link or a
- *   Favorite Reference opens its round, flow, round summary, briefing card,
- *   Versus AI round, document or outlined favorite
+ *   pre-round briefing, a Debate Versus AI round, a speech document link, a
+ *   Favorite Reference or an opponent team profile opens its round, flow,
+ *   round summary, briefing card, Versus AI round, document, outlined
+ *   favorite or outlined roster row
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

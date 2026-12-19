@@ -1,30 +1,33 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable flow on the Flow stage.
+PRs #3034–#3137 merged. This run: open an opponent team profile from Manage on its roster row.
 
 ## In Progress
 
-- [ ] **Outline a Flow Edit Log entry without a usable flow on the Coach Workspace's Flow stage** —
-      branch `claude/gifted-babbage-opzkfy`, PR #3137 (started 2026-12-19). Such entries opened the Flow stage but not the
-      entry itself (follow-up from PR #3136).
-  - Goal: every Flow Edit Log Manage row opens somewhere that shows the entry.
-  - Scope: `state/flowEditLinks.ts` (`buildFlowEditOpenHref`, `parseFlowEditLinkId`) in `debate-round`;
-    `?flowEdit=<id>` outline in `FlowEditLogPanel` (existing `useLinkedItem` / `useToolRecordPullStatus`);
-    `LINKED_RECORD_COLLECTIONS.flowEdits` fallback.
-  - Non-goals: changing the `/debate?flowId=` link for valid entries; editing or deleting entries from Manage.
-  - Acceptance: valid-flow links unchanged; otherwise `?flowEdit=<id>#panel-flow-edit-log` from the record's
-    `id` or client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the panel outlines, marks
-    `aria-current` and scrolls once, also after the account pull; pending/missing entries say so.
-  - [x] Link helpers + panel deep link + Vitest (`FlowEditLogPanel.deep-link.test.tsx`)
-  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`); link pinned to `COACH_SECTIONS`
-        (`tool-record-tab-links.test.ts`)
-  - [x] Docs: `features/flow.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-round.mdx`
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,200 tests); `bun run build` passed
-  - [x] PR #3137 opened; move to Completed once merged.
+- [ ] **Open an opponent team profile from Manage, outlined in the Opponent Team Profiles roster** —
+      branch `claude/gifted-babbage-2m3af7`, PR #3141 (started 2026-12-19). Manage's **Opponent Team Profiles** rows open
+      the whole Opponents tab, not the team.
+  - Goal: a Manage row (and any shared link) lands on that team's roster row.
+  - Scope: new `state/opponentTeamProfileLinks.ts` (`buildOpponentTeamProfileOpenHref`,
+    `parseOpponentTeamLinkId`) in `debate-round`; `?opponent=<teamId>` outline in `OpponentTeamProfilesPanel`
+    (existing `useLinkedItem` / `useToolRecordPullStatus`); `LINKED_RECORD_COLLECTIONS.opponentTeamProfiles`.
+  - Non-goals: linking logged scouted rounds (`opponentRoundRecords`); a Copy-link button; judge profiles
+    (follow-up below).
+  - Acceptance: `/research?section=opponents&opponent=<teamId>` from the record's `teamId`, else the row's
+    client id (trimmed, ≤ 200 chars, no control chars; else the tool page); the roster row is outlined, marked
+    `aria-current` and scrolled to once, also when it arrives with the account pull; pending/missing teams say so.
+  - [x] Link helpers + panel deep link + Vitest (`OpponentTeamProfilesPanel.deep-link.test.tsx`)
+  - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
+  - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
+        `dev-docs/packages/debate-round.mdx`
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,210 tests); `bun run build` passed
+  - [x] PR #3141 opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Outline a Flow Edit Log entry without a usable flow on the Coach Workspace's Flow stage** (PR #3137, merged
+      2026-12-19) — `?flowEdit=<id>#panel-flow-edit-log`.
 - [x] **Open a prep note without a usable flow or round from Manage, outlined in the Prep Notes panel**
       (PR #3136, merged 2026-12-19).
 - [x] **List Favorite References on a Research Workspace "References" tab, and open one there from Manage**
@@ -87,6 +90,9 @@ PRs #3034–#3136 merged. This run: outline a Flow Edit Log entry with no usable
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Open a judge profile from Manage on its Judge Profiles row** — same `?judge=<judgeId>` pattern in
+  `debate-speech-writer`'s `JudgeProfilesPanel` (`/research?section=judges`); follows the opponent profile link.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.

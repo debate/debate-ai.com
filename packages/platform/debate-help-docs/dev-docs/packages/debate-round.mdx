@@ -276,6 +276,30 @@ Known gaps: `createFlowEdit` rejects a non-integer `flowId`, so only an entry
 written by hand or by an older build reaches this link; entries aren't
 shared between accounts, so a teammate opening it sees the "not here" note.
 
+## Opponent team profile deep links
+
+`state/opponentTeamProfileLinks.ts` (browser-free, so the app's server-side
+saved-data list imports it) builds
+`/research?section=opponents&opponent=<teamId>` — the Research Workspace's
+Opponent Team Profiles tab, which mounts only this panel, so no hub anchor
+(`buildOpponentTeamProfileOpenHref`; `parseOpponentTeamLinkId` accepts a
+trimmed id up to `OPPONENT_TEAM_ID_MAX` (200) characters with no control
+characters). Settings → Saved data → **Opponent Team Profiles** → **Manage**
+uses it for every profile (`LINKED_RECORD_COLLECTIONS.opponentTeamProfiles` in
+`apps/debate-web`, from the record's `teamId`, else the row's client id).
+
+`OpponentTeamProfilesPanel` reads `?opponent=` with `hooks/useLinkedItem.ts`
+and waits on `hooks/useToolRecordPullStatus.ts` for `opponentTeamProfiles`:
+the team's roster row is outlined, marked `aria-current` / `data-linked` and
+scrolled into view once — also when it arrives with the account pull (the
+panel already refreshes on the `storage` event the pull fires) — and a team
+that isn't on this device gets a `role="status"` note, worded by whether the
+account was checked. Tests: `test/OpponentTeamProfilesPanel.deep-link.test.tsx`.
+
+Known gaps: only the roster row is linked — logged scouted rounds
+(`opponentRoundRecords`) still open the tab; profiles aren't shared between
+accounts, so a teammate opening the link sees the "not here" note.
+
 ## Open flow as doc (helpers)
 
 The FIAT sidebar **Tools for this round** dropdown (and its **Open flow as
