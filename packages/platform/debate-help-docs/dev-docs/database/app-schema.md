@@ -17,7 +17,11 @@ Locally the same schema runs on SQLite through libSQL.
   (schema SQL gitignored — regenerate before a local migrate that needs them);
   the demo tournament seed `demo_tournament.sql` in that folder is tracked and
   applied by `db:migrate:d1`. Tables are listed in
-  [tabroom-schema.md](./tabroom-schema.md).
+  [tabroom-schema.md](./tabroom-schema.md). The same Tabroom tables, converted
+  from the kysely-codegen types into Drizzle, are in
+  `apps/debate-web/lib/database/tabroom-schema.ts` and documented in
+  [tabroom-drizzle-schema.md](./tabroom-drizzle-schema.md). That catalog is
+  not loaded by drizzle-kit and does not open a Tabroom database.
 - **Types** are SQLite storage types. Drizzle maps `integer` columns declared with
   `mode: "timestamp"` to JavaScript `Date` (stored as Unix seconds) and
   `mode: "boolean"` to `true`/`false` (stored as 1/0). JSON columns are `text`.
