@@ -6,7 +6,7 @@ PRs #3034–#3137 merged. This run: open an opponent team profile from Manage on
 ## In Progress
 
 - [ ] **Open an opponent team profile from Manage, outlined in the Opponent Team Profiles roster** —
-      branch `claude/gifted-babbage-2m3af7` (started 2026-12-19). Manage's **Opponent Team Profiles** rows open
+      branch `claude/gifted-babbage-2m3af7`, PR #3141 (started 2026-12-19). Manage's **Opponent Team Profiles** rows open
       the whole Opponents tab, not the team.
   - Goal: a Manage row (and any shared link) lands on that team's roster row.
   - Scope: new `state/opponentTeamProfileLinks.ts` (`buildOpponentTeamProfileOpenHref`,
@@ -22,7 +22,7 @@ PRs #3034–#3137 merged. This run: open an opponent team profile from Manage on
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
         `dev-docs/packages/debate-round.mdx`
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` passed (33,210 tests); `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3141 opened; move to Completed once merged.
 
 ## Completed
 
