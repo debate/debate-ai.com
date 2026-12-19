@@ -16,6 +16,9 @@ SQL by hand; change the converter or upstream. Upstream's `session` (clashes wit
 `packages/tournaments/debate-tournaments/migrations/demo_tournament.sql` (tracked; applied by
 `bun run db:migrate:d1` when `tourn` exists, and reloaded by `POST /api/tabroom/host/demo`).
 
+The Drizzle conversion of the kysely-codegen types (including `session`,
+`server`, and `campus_log`) is [tabroom-drizzle-schema.md](./tabroom-drizzle-schema.md).
+
 These tables are separate from the app's accounts: `person` is a Tabroom person, not a `user` row.
 Table and column names stay upstream-compatible so the vendored Tabroom build can query them;
 the converter adapts types and indexes for D1 (TEXT dates, INTEGER flags with CHECKs, table-prefixed
@@ -1035,7 +1038,7 @@ Indexes: `permission__chapter` on (chapter); `permission__region` on (region); `
 
 ### person
 
-A Tabroom account. Separate from this app's `user` table.
+A Tabroom account. Separate from this app's `user` table. `password` is a sensitive credential column: never log it or invent a value.
 
 | Column | Type | Constraints | Purpose |
 | --- | --- | --- | --- |
@@ -1058,7 +1061,7 @@ A Tabroom account. Separate from this app's `user` table.
 | `provider` | TEXT |  |  |
 | `site_admin` | INTEGER |  |  |
 | `nsda` | INTEGER |  | NSDA membership id. |
-| `password` | TEXT |  | Password hash (person) or room password. |
+| `password` | TEXT |  | Sensitive: Tabroom password hash. Never log, invent, or copy into fixtures. |
 | `accesses` | INTEGER |  |  |
 | `last_access` | TEXT |  |  |
 | `pass_timestamp` | TEXT |  |  |

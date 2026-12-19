@@ -32,11 +32,12 @@ describe("dev-docs setup (minimized)", () => {
 
   it("hosts the schema references under database/", () => {
     expect(existsSync(join(DATABASE, "app-schema.md"))).toBe(true)
+    expect(existsSync(join(DATABASE, "tabroom-drizzle-schema.md"))).toBe(true)
     expect(existsSync(join(DATABASE, "tabroom-schema.md"))).toBe(true)
     expect(existsSync(join(DATABASE, "index.md"))).toBe(true)
 
     const meta = JSON.parse(readFileSync(join(DATABASE, "meta.json"), "utf8")) as { pages: string[] }
-    expect(meta.pages).toEqual(["index", "app-schema", "tabroom-schema"])
+    expect(meta.pages).toEqual(["index", "app-schema", "tabroom-drizzle-schema", "tabroom-schema"])
   })
 
   it("points Deploy at the schema create section and env catalog", () => {

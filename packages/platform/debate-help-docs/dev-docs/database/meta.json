@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "app-schema",
+    "tabroom-drizzle-schema",
     "tabroom-schema"
   ]
 }
