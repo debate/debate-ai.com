@@ -31,7 +31,9 @@ paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) read
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
 `/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The upcoming list's
-sticky toolbar includes a **Judges** dropdown (`TournamentJudgeMenu`) with in-menu Judge
+circuit menu (`circuitChoices` in `UpcomingTournamentsPage`) hides circuits with no
+tournaments and orders the rest by tournament count, most first. The sticky toolbar
+includes a **Judges** dropdown (`TournamentJudgeMenu`) with in-menu Judge
 Lookup (name → `/api/judge-paradigms`) plus classic Tabroom judging and account pages;
 History and Offer Hired Judging append `person_id` from
 `GET /api/judge-paradigms/me` when the account has linked a Tabroom judge. The package itself still
