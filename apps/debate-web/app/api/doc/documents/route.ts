@@ -7,6 +7,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 import { withD1Retry } from "@/lib/database/d1-retry"
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format"
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns"
+import { MY_FILES_INDEX_MAX_ROWS } from "@debate-ai/reason-docs/lib/my-files/file-index"
 import { checkDocumentParent, parseDocumentPatch } from "@debate-ai/reason-docs/lib/reason-docs/doc-parent"
 import { loadDocumentTreeRow } from "@/lib/api/document-tree"
 
@@ -76,7 +77,11 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
         })
         .from(documents)
         .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
-        .orderBy(desc(documents.updatedAt)),
+        .orderBy(desc(documents.updatedAt))
+        // The signed-out set is every anonymous row. Unbounded, that list
+        // returned ~5 000 rows per request (D1 insights: 910 k rows returned,
+        // 1.2 s total) and held the database for seconds.
+        .limit(MY_FILES_INDEX_MAX_ROWS),
     { label: "my files list", attempts: 2, timeoutMs: 10_000, deadlineMs: 12_000 },
   )
 

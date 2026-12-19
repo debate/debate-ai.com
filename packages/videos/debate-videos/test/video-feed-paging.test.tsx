@@ -26,6 +26,7 @@ let respond: (params: Record<string, string>) => {
   videos: VideoType[];
   total: number;
   hasMore: boolean;
+  nextCursor?: string | null;
 };
 
 vi.mock("grab-url", () => ({
@@ -135,6 +136,19 @@ describe("useVideoFeed paging", () => {
     await act(async () => feed.loadMore());
 
     expect(requests.map((request) => request.offset)).toEqual(["0", "5", "10"]);
+  });
+
+  it("asks for the next page with the keyset cursor when the server sent one", async () => {
+    respond = (params) =>
+      params.cursor
+        ? { videos: rows(5, 3), total: 8, hasMore: false, nextCursor: null }
+        : { videos: rows(0, 5), total: 8, hasMore: true, nextCursor: "100:4" };
+
+    await mountFeed();
+    await act(async () => feed.loadMore());
+
+    expect(requests[1]?.cursor).toBe("100:4");
+    expect(feed.videos).toHaveLength(8);
   });
 
   it("ends the feed on an empty page even when the server still says hasMore", async () => {

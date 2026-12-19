@@ -235,6 +235,104 @@ export function buildCardSearchWhere(input: CardSearchInput): SQL | undefined {
   return and(...conditions) as SQL;
 }
 
+/** FTS5 `unicode61` word characters, matching `card-fts.ts`. */
+const SOURCE_WORD = /[\p{L}\p{N}]+/gu;
+
+/** Host / URL characters we are willing to inline as a SQL literal. */
+const SOURCE_URL_SAFE = /^[a-z0-9][a-z0-9._~:/-]*$/;
+
+/**
+ * Quotes text as one FTS5 string. Bound parameters do not escape FTS syntax,
+ * so every source token is quoted the same way `card-fts.ts` quotes a search.
+ */
+function sourceFtsLiteral(text: string): string {
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+/**
+ * One FTS5 `MATCH` over `cite` and `fullcite` for every source term.
+ *
+ * Production `EXPLAIN QUERY PLAN` of the old `LIKE '%…%'` source filter was
+ * `SCAN debate_cards USING INDEX idx_debate_cards_duplicate_count`: SQLite
+ * walked every card looking for a substring. The inverted index answers the
+ * cite half without reading a card that does not match.
+ *
+ * @returns The MATCH expression, or `""` when no term has a word.
+ */
+function sourceCiteFtsMatch(terms: string[]): string {
+  const parts: string[] = [];
+  for (const term of terms) {
+    const words = term.match(SOURCE_WORD);
+    if (!words || words.length === 0) continue;
+    parts.push(
+      words.length === 1 ? sourceFtsLiteral(words[0]!) : sourceFtsLiteral(words.join(" ")),
+    );
+  }
+  if (parts.length === 0) return "";
+  return `{cite fullcite} : (${parts.join(" OR ")})`;
+}
+
+/** Cards whose cite or full cite matches {@link sourceCiteFtsMatch}. */
+function sourceCiteFtsCondition(terms: string[]): SQL | undefined {
+  const match = sourceCiteFtsMatch(terms);
+  if (!match) return undefined;
+  return sql`${debateCards.id} IN (SELECT rowid FROM debate_cards_fts WHERE debate_cards_fts MATCH ${match})`;
+}
+
+/**
+ * Range match on `source_url` that SQLite can SEARCH on
+ * `idx_debate_cards_source_url`. `LIKE 'https://…%'` cannot: D1's `LIKE` is
+ * case-insensitive, so the prefix optimisation never fires and the plan is a
+ * covering-index scan.
+ */
+function sourceUrlPrefixRange(prefix: string): SQL | undefined {
+  const normalized = prefix.trim().toLowerCase();
+  if (!normalized || !SOURCE_URL_SAFE.test(normalized)) return undefined;
+  const upper = `${normalized}\uffff`;
+  return sql`(${debateCards.sourceUrl} >= ${sql.raw(`'${normalized.replace(/'/g, "''")}'`)} AND ${debateCards.sourceUrl} < ${sql.raw(`'${upper.replace(/'/g, "''")}'`)})`;
+}
+
+/**
+ * Common absolute-URL prefixes for a host or host fragment.
+ *
+ * An unknown slug such as `migrationpolicy` becomes `https://migrationpolicy`
+ * and `https://www.migrationpolicy`, which the range match treats as a prefix
+ * of `https://www.migrationpolicy.org/…`.
+ */
+function sourceUrlPrefixes(host: string): string[] {
+  const trimmed = host.trim().toLowerCase();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) return [trimmed];
+  const bare = trimmed.replace(/^www\./, "");
+  return [`https://${bare}`, `https://www.${bare}`, `http://${bare}`, `http://www.${bare}`];
+}
+
+/** True when a source term can appear as a URL host or path fragment. */
+function isSourceUrlTerm(term: string): boolean {
+  return /[./]/.test(term) || !/\s/.test(term);
+}
+
+/**
+ * Indexed source match: FTS on the cite fields, plus URL prefix ranges.
+ *
+ * @param terms - Domains, cite aliases, or type fragments.
+ */
+function sourceMatchCondition(terms: string[]): SQL | undefined {
+  const unique = [...new Set(terms.map((term) => term.trim()).filter(Boolean))];
+  if (unique.length === 0) return undefined;
+  const parts: SQL[] = [];
+  const cite = sourceCiteFtsCondition(unique);
+  if (cite) parts.push(cite);
+  for (const term of unique) {
+    if (!isSourceUrlTerm(term)) continue;
+    for (const prefix of sourceUrlPrefixes(term)) {
+      const range = sourceUrlPrefixRange(prefix);
+      if (range) parts.push(range);
+    }
+  }
+  return balancedOr(parts);
+}
+
 /**
  * Matches cards whose `source_url` or cite names an outlet slug.
  *
@@ -242,35 +340,7 @@ export function buildCardSearchWhere(input: CardSearchInput): SQL | undefined {
  */
 function sourceOutletCondition(slug: string): SQL | undefined {
   const { domains, aliases } = outletMatchTerms(slug);
-  const terms = [...new Set([...domains, ...aliases].map((term) => term.trim()).filter(Boolean))];
-  if (terms.length === 0) return undefined;
-  const parts: SQL[] = [];
-  for (const term of terms) {
-    parts.push(contains(debateCards.sourceUrl, term));
-    parts.push(contains(debateCards.cite, term));
-    parts.push(contains(debateCards.fullcite, term));
-  }
-  return or(...parts) as SQL;
-}
-
-/**
- * True when `fragment` appears in `source_url`, `cite`, or `fullcite`.
- *
- * One bound parameter covers all three columns. The news page used to bind
- * one `LIKE` per column per fragment (~120), and D1 refuses a statement with
- * more than 100 bound parameters (`too many SQL variables`). The newline
- * separator keeps a fragment from matching across a column boundary, and
- * `coalesce` keeps a NULL column from turning the whole concatenation NULL.
- *
- * @param fragment - Host or cite text to look for. Wildcards are escaped.
- */
-function containsInCiteFields(fragment: string): SQL {
-  const pattern = `%${escapeLikePattern(fragment)}%`;
-  return sql`(
-    coalesce(${debateCards.sourceUrl}, '') || char(10) ||
-    coalesce(${debateCards.cite}, '') || char(10) ||
-    coalesce(${debateCards.fullcite}, '')
-  ) LIKE ${pattern} ESCAPE '\\'`;
+  return sourceMatchCondition([...domains, ...aliases]);
 }
 
 /**
@@ -307,11 +377,7 @@ function sourceTypeCondition(type: CardSourceType): SQL | undefined {
     .map((fragment) => fragment.trim())
     .filter(Boolean);
   if (fragments.length === 0) return undefined;
-  const parts: SQL[] = [];
-  for (const fragment of fragments) {
-    parts.push(containsInCiteFields(fragment));
-  }
-  return balancedOr(parts);
+  return sourceMatchCondition(fragments);
 }
 
 /** Search-scope flags, read off a request's query string. */

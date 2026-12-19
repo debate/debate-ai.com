@@ -170,6 +170,8 @@ export interface VideoQueryParams {
   limit?: number;
   /** Zero-based offset of the page. */
   offset?: number;
+  /** Keyset cursor from the previous page. */
+  cursor?: string | null;
 }
 
 /** Per-dimension counts backing the season and style dropdowns. */
@@ -231,6 +233,8 @@ export type VideoFeedResponse = {
   limit: number;
   /** Whether a further page exists. */
   hasMore: boolean;
+  /** Cursor for the next page, when the SQL backend served a keyset page. */
+  nextCursor?: string | null;
   /** Season/style dropdown counts, present when `facets=1` was requested. */
   facets?: VideoFacets;
   /** Which backend answered — `"sql"`, or `"json"` before the table is seeded. */
