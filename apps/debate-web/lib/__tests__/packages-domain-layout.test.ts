@@ -31,6 +31,8 @@ const STALE_FLAT_PATHS = [
   "packages/debate-tournaments",
   "packages/debate-rankings-sync-data",
   "packages/debate-tournaments-tabroom",
+  "packages/debate-api-client",
+  "packages/debate-help-docs",
 ] as const;
 
 function trackedUnder(prefix: string): string[] {
