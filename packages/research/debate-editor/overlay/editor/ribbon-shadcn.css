@@ -20,7 +20,7 @@
      has to match the painted ribbon, including a wrapped Home row. */
   --ribbon-height: 15rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
-  --dec-chrome-bg: color-mix(in oklab, var(--pmd-c-surface, var(--background)) 92%, var(--foreground));
+  --dec-chrome-bg: #f3f4f6;
   --dec-chrome-border: color-mix(in oklab, var(--border) 85%, transparent);
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
   --dec-chrome-icon-size: 2rem;
@@ -842,8 +842,9 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  min-width: 16.5rem;
-  padding: 0.1rem 0.9rem 0 0.15rem;
+  min-width: 18.5rem;
+  padding: 0.15rem 0.2rem 0 0.15rem;
+  background: #fdfdfd;
 }
 
 #ribbon.dec-ribbon .ribbon-font-family-select {
@@ -904,27 +905,37 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   border: 0;
 }
 
-#ribbon.dec-ribbon .ribbon-standard-launcher[data-slot="button"][data-slot="button"] {
-  position: absolute;
-  right: 0.05rem;
-  bottom: 1.15rem;
-  width: 0.55rem;
-  min-width: 0.55rem;
-  height: 0.55rem;
-  min-height: 0.55rem;
-  padding: 0;
-  border: 1px solid #8a8a8a;
-  border-radius: 1px;
-  background: #f7f7f7;
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-highlight-ab {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
-#ribbon.dec-ribbon .ribbon-standard-launcher .pmd-icon {
-  width: 0.4rem;
-  height: 0.4rem;
+#ribbon.dec-ribbon .ribbon-group-standard #highlight-btn[data-slot="button"][data-slot="button"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 1.7rem;
+  min-width: 1.7rem;
+  column-gap: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard #highlight-bar {
+  background: #ffff00;
+  width: 1.15rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard #fontcolor-bar {
+  background: #ff0000;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-font-size-control .ribbon-color-arrow .pmd-icon {
+  width: 0.7rem;
+  height: 0.7rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-compact-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
-  background: #ffe08a;
+  background: #ffd86b;
   border-color: #d4a017;
 }
 
@@ -944,9 +955,16 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-main[data-slot="button"][data-slot="button"] {
-  width: 1.35rem;
-  min-width: 1.35rem;
+  width: 1.55rem;
+  min-width: 1.55rem;
   height: 1.5rem;
+  flex-direction: column;
+  gap: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard #highlight-btn .ribbon-color-glyph {
+  width: 0.7rem;
+  height: 0.7rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-panel {
@@ -988,6 +1006,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 #ribbon.dec-ribbon .ribbon-compact-btn .ribbon-verbatim-icon {
   width: 1rem;
   height: 1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-standard .ribbon-compact-btn .pmd-icon {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-btn-label {

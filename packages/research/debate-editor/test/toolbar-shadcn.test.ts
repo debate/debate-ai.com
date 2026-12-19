@@ -10,6 +10,7 @@ import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_BUTTON_INFO } from "../src/editor/ribbon-button-info.js";
 import {
   RIBBON_LUCIDE_ICONS,
+  STANDARD_MENU_ICONS,
   buildRibbonLucideCss,
   installRibbonLucideIcons,
 } from "../src/editor/ribbon-lucide-icons.js";
@@ -208,6 +209,20 @@ describe("Lucide icon sheet", () => {
     expect(a).toBe(b);
     expect(document.querySelectorAll("#dec-ribbon-lucide-icons")).toHaveLength(1);
     expect(a.textContent).toContain("pmd-icon-read-mode");
+  });
+
+  it("paints the Standard paragraph glyphs as two-tone images", () => {
+    const css = buildRibbonLucideCss();
+    for (const name of ["indent-decrease", "indent-increase", "list-ordered", "list", "align-left", "align-center", "line-spacing"]) {
+      expect(STANDARD_MENU_ICONS[name], name).toContain("<svg");
+      expect(css, name).toContain(`#ribbon .ribbon-group-standard .pmd-icon-${name}`);
+      expect(css, name).toContain("background-image:");
+      expect(css, name).toContain("mask: none;");
+    }
+    expect(STANDARD_MENU_ICONS["list-ordered"]).toContain("#3b78d8");
+    expect(STANDARD_MENU_ICONS.list).toContain("#3b78d8");
+    expect(STANDARD_MENU_ICONS["line-spacing"]).toContain("#3b78d8");
+    expect(STANDARD_MENU_ICONS["indent-decrease"]).toContain("#3b78d8");
   });
 });
 

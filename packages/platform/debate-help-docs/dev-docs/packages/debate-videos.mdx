@@ -283,9 +283,11 @@ expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
 On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
 secondary column beside the rail (`TeamworkSidebarNav`) listing the hub's
 four section groups — that column is the page's section navigation (the
-in-page grouped tab strip was removed). Expanding the rail swaps that column
-for the library tree. Shared Cites / editor / `/docs` already used the same
-secondary-column pattern for document and fdocs panels.
+in-page grouped tab strip was removed). The embedded app dock is omitted
+from that column so the section list starts at the top; expanding the rail
+swaps the column for the library tree and restores the dock. Shared Cites /
+editor / `/docs` already used the same secondary-column pattern for
+document and fdocs panels.
 Tests: `test/sidebar-icon-rail.test.tsx`, `test/sidebar-rail-fisheye.test.ts`,
 `test/sidebar-rail-sections.test.ts`; webview
 `test/components/layout/app-sidebar-shell-rail.test.tsx`,

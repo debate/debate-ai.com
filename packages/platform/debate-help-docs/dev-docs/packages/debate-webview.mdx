@@ -271,7 +271,11 @@ this browser's lists. A tool is starred from its page's header (`ToolPageHeader`
 `FavoriteToolButton`) or from its row in the command palette (below); both lists show in the Ctrl/Cmd-K command palette
 (`GlobalCommandPalette`). The Features page (`/` and `/practice/features`,
 `FeaturesPanel`) used to open with a "Your tools" strip of the same lists; it was
-removed, so the page now opens with the Latest videos marquee. The strip's catalog
+removed, so the page now opens with the Latest videos marquee. `/` also mounts
+`HomepageHeader` (`components/layout/homepage-header/`): Research / Learn /
+Debate megas with a two-column icon grid and the four `README_SHOWCASE` Imgur
+screenshots in the side area (`HOMEPAGE_MEGA_SIDE_IMAGES`). The header returns
+null off `/`. Tests: `test/components/layout/homepage-header/`. The strip's catalog
 pruning moved to the palette: `GlobalCommandPalette` (mounted on every page by
 `AppShell`) calls `useFavoriteTools().pruneUnknown` with the starrable catalog hrefs
 once the list loads and again on every change, so a star whose tool left the catalog
@@ -314,11 +318,17 @@ under Recent too (and again whenever its section is reopened); `/research`
 itself is recorded first by the page's earlier-sibling `RecordToolVisit`,
 leaving the section's tool at the front. Section navigation is
 `TeamworkSidebarNav` in the shell (and a `md:hidden` copy on the page for
-phones), not an in-page `HubSectionNav` strip. Tests:
+phones), not an in-page `HubSectionNav` strip. While that list is the
+secondary column (`teamworkNav` on `AppSidebar`), `CategoryDock` is not
+mounted in the column: the icon rail is the app nav, and a dock above the
+section list would be a second app bar. Expanding the rail swaps the list
+for the library tree and mounts the embedded dock again. The phone bottom
+bar stays the shell's own `CategoryDock`. Tests:
 `test/components/research/research-section-tool.test.ts` (every catalog section
-href maps to a real, starrable section) and `cov-app-research-hub.test.tsx`
+href maps to a real, starrable section), `cov-app-research-hub.test.tsx`
 (star follows the active section; catalog sections are recorded, others are
-not).
+not), and `test/components/layout/app-sidebar-extra.test.tsx` (Teamwork
+section list is mounted without the embedded dock).
 
 Known gaps:
 

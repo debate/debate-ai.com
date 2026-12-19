@@ -1008,6 +1008,29 @@ html[data-embedded="1"] body {
   }
 }
 
+/* Homepage mega menu: slight lift and scale on open, 200ms ease-out.
+   Keep this on an inner wrapper so it does not fight the panel's
+   centering translate. */
+@keyframes homepage-mega-in {
+  from {
+    transform: translate3d(0, -8px, 0) scale(0.99);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.homepage-mega-panel {
+  animation: homepage-mega-in 200ms ease-out;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-mega-panel {
+    animation: none;
+  }
+}
+
 .da-marquee-track {
   animation: da-marquee var(--da-marquee-duration, 40s) linear infinite;
 }

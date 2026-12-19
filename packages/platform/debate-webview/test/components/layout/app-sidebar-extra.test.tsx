@@ -81,6 +81,17 @@ describe("AppSidebar", () => {
     mount(<AppSidebar teamworkNav />)
     expect(stub("teamwork-nav")).not.toBeNull()
     expect(stub("tree")).toBeNull()
+    // The icon rail is the app nav on this view; the dock would be a second
+    // app bar sitting on top of the Team & Research list.
+    expect(stub("dock")).toBeNull()
+  })
+
+  it("keeps the embedded dock when the Teamwork hub expands the rail into the library tree", () => {
+    state.pathname = "/research"
+    mount(<AppSidebar />)
+    expect(stub("dock")?.getAttribute("data-embedded")).toBe("true")
+    expect(stub("tree")).not.toBeNull()
+    expect(stub("teamwork-nav")).toBeNull()
   })
 
   it("offers a collapse button when a handler is given", () => {

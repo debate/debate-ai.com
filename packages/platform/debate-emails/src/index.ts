@@ -23,6 +23,13 @@ export { CoachFeaturesEmail } from "./templates/CoachFeaturesEmail";
 export type { CoachFeaturesEmailProps } from "./templates/CoachFeaturesEmail";
 export { SchoolSetupPrepDrillsEmail, schoolSetupPrepDrillsSubject } from "./templates/SchoolSetupPrepDrillsEmail";
 export type { SchoolSetupPrepDrillsEmailProps } from "./templates/SchoolSetupPrepDrillsEmail";
+export {
+  TOPIC_ANNOUNCEMENT_DEFAULT_LINK,
+  TopicAnnouncementEmail,
+  topicAnnouncementSeason,
+  topicAnnouncementSubject,
+} from "./templates/TopicAnnouncementEmail";
+export type { TopicAnnouncementEmailProps } from "./templates/TopicAnnouncementEmail";
 export { DigestEmail, digestSubject, digestToolFeatures } from "./templates/DigestEmail";
 export type { DigestEmailFormatSection, DigestEmailItem, DigestEmailProps } from "./templates/DigestEmail";
 export { CustomEmail } from "./templates/CustomEmail";
