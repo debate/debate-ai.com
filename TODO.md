@@ -6,7 +6,7 @@ PRs #3034–#3157 merged. This run: open a vulnerability report from Manage on A
 ## In Progress
 
 - [ ] **Open a vulnerability report from Manage, outlined on AI Response-Outcome Charts** — branch
-      `claude/gifted-babbage-4rvft8` (started 2026-12-19). Manage's **Vulnerability Reports** rows open the bare
+      `claude/gifted-babbage-4rvft8`, PR #3162 (started 2026-12-19). Manage's **Vulnerability Reports** rows open the bare
       `/coaching/outcomes` page, though the panel already honours `?outcomeRound=` (used by Outcome charts rows).
   - Goal: a Manage row lands on that round's chart, outlined and scrolled to.
   - Scope: `LINKED_RECORD_COLLECTIONS.vulnerabilityReports` → `buildOutcomeChartOpenHref` from
@@ -17,7 +17,7 @@ PRs #3034–#3157 merged. This run: open a vulnerability report from Manage on A
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs: `features/ai-coach.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-practice-drills.mdx`
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,300 passed, 0 failed; `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3162 opened; move to Completed once merged.
 
 ## Completed
 
