@@ -2,7 +2,7 @@
  * @fileoverview Paper concert conversion: Google Doc text → journal MDX
  * sections, with References kept on a separate RefDoc page.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { convertPaperText } from "../convert";
 import { mergeSectionPage } from "../merge";
 import { paperConcertPaper } from "../papers";

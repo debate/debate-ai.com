@@ -19,6 +19,10 @@ builds it, and the root test run never reaches it.
 It has its **own CI**: `.github/workflows/native-wrapper-ci.yml` and
 `native-wrapper-release.yml`. Those are the only checks that cover it.
 
+Because this app is outside the workspace, Vite+ pins here are explicit
+(`vite-plus@1.11.1`, `vitest@5.1.2`). `catalog:` cannot resolve when
+`bun install` runs from this directory.
+
 ## Things that bite
 
 - **One config file.** Every app-specific value (name, identifier, URLs,

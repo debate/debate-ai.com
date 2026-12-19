@@ -116,12 +116,34 @@ package in this repo** — the editor package is `debate-editor`. Those two
 scripts match nothing and exit without doing anything; they are stale, not a
 workflow you are missing.
 
+## Vite+ (`vp`)
+
+The workspace uses Vite+ 1.11.1 as the Vite/Vitest CLI. `bun run test` and
+`bun run coverage` invoke `vp test` against `apps/debate-web/vitest.config.ts`.
+Test files import from `vite-plus/test` rather than `vitest`. The `vite` and
+`vitest` packages resolve through the root `catalog` to
+`@voidzero-dev/vite-plus-core` and the Vitest version Vite+ bundles.
+
+Bun stays the package manager (`packageManager`: `bun@1.4.5`). Turbo stays the
+task runner: `vp migrate` left `turbo.json` alone because `vp run` does not
+read Turborepo configuration. Production still builds with `vinext build`
+through `turbo build --filter=@debate-ai/web`. CI still installs with
+`bun install` and runs `bun run typecheck && bun run coverage`.
+
+Root `vite.config.ts` exists so `vp check` / `vp lint` / `vp fmt` have a
+config. It is not a second Vitest config. CardMirror under
+`packages/research/debate-editor/vendor/` is left on upstream `vitest`
+imports; that tree is assemble input, not a workspace package.
+
+`apps/debate-native-wrapper` sits outside the workspace, so it pins
+`vite-plus@1.11.1` directly rather than using `catalog:`.
+
 ## One Vitest config for the whole repo
 
 There is exactly one, and it is **not** at the root:
-`apps/debate-web/vitest.config.ts`. That is deliberate — the repo root is
-kept free of tool configs. Do not add a root `vitest.config.ts`, and do not add
-per-package ones.
+`apps/debate-web/vitest.config.ts`. Do not add a root `vitest.config.ts`, and
+do not add per-package ones. The root `vite.config.ts` is Vite+ lint/fmt
+config only.
 
 How it works:
 
