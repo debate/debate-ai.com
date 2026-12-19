@@ -18,9 +18,14 @@ vi.mock("@debate-ai/round", () => ({
 }))
 vi.mock("@debate-ai/speech-writer", () => ({
   JUDGE_PROFILE_LINK_PARAM: "judge",
-  JudgeProfilesPanel: ({ linkedJudgeId }: { linkedJudgeId?: string | null }) => (
-    <div data-testid="judges" data-linked={linkedJudgeId ?? "none"} />
-  ),
+  JUDGE_ROUND_LINK_PARAM: "judgeRound",
+  JudgeProfilesPanel: ({
+    linkedJudgeId,
+    linkedJudgeRoundId,
+  }: {
+    linkedJudgeId?: string | null
+    linkedJudgeRoundId?: string | null
+  }) => <div data-testid="judges" data-linked={linkedJudgeId ?? "none"} data-linked-round={linkedJudgeRoundId ?? "none"} />,
 }))
 
 import { PrepSectionPanels } from "../../../src/components/research/PrepPanels"
@@ -57,6 +62,14 @@ describe("PrepSectionPanels judge deep link", () => {
   it("passes nothing without the param", () => {
     const view = mount("judges", "section=judges")
     expect(view.querySelector('[data-testid="judges"]')?.getAttribute("data-linked")).toBe("none")
+    expect(view.querySelector('[data-testid="judges"]')?.getAttribute("data-linked-round")).toBe("none")
+  })
+
+  it("passes ?judgeRound= to the panel as the linked logged round", () => {
+    const view = mount("judges", "section=judges&judgeRound=round-1")
+    const panel = view.querySelector('[data-testid="judges"]')
+    expect(panel?.getAttribute("data-linked-round")).toBe("round-1")
+    expect(panel?.getAttribute("data-linked")).toBe("none")
   })
 
   it("mounts only the requested tab's panel", () => {

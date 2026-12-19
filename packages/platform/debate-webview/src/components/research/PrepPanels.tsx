@@ -24,7 +24,7 @@
 import { useSearchParams } from "next/navigation"
 import { ClipboardList, Crosshair, Gavel, Users } from "lucide-react"
 import { OpponentTeamProfilesPanel, PreRoundBriefingsPanel, StrategyPanel } from "@debate-ai/round"
-import { JUDGE_PROFILE_LINK_PARAM, JudgeProfilesPanel } from "@debate-ai/speech-writer"
+import { JUDGE_PROFILE_LINK_PARAM, JUDGE_ROUND_LINK_PARAM, JudgeProfilesPanel } from "@debate-ai/speech-writer"
 import type { PrepSectionId } from "./prep-section-ids"
 import { panel, type HubSection } from "../hubs/hub-sections"
 
@@ -80,7 +80,8 @@ export function isPrepSectionId(id: string): id is PrepSectionId {
 
 /**
  * The panel one prep tab mounts. The Judge Profiles tab hands its
- * `?judge=<judgeId>` deep link to `JudgeProfilesPanel` as `linkedJudgeId`
+ * `?judge=<judgeId>` deep link to `JudgeProfilesPanel` as `linkedJudgeId`, and
+ * its `?judgeRound=<roundId>` link as `linkedJudgeRoundId`
  * (`@debate-ai/speech-writer` doesn't read the URL itself); the other panels
  * read their own params.
  *
@@ -93,7 +94,12 @@ export function PrepSectionPanels({ section }: { section: PrepSectionId }) {
       {section === "briefings" ? <PreRoundBriefingsPanel /> : null}
       {section === "strategy" ? <StrategyPanel /> : null}
       {section === "opponents" ? <OpponentTeamProfilesPanel /> : null}
-      {section === "judges" ? <JudgeProfilesPanel linkedJudgeId={params?.get(JUDGE_PROFILE_LINK_PARAM)} /> : null}
+      {section === "judges" ? (
+        <JudgeProfilesPanel
+          linkedJudgeId={params?.get(JUDGE_PROFILE_LINK_PARAM)}
+          linkedJudgeRoundId={params?.get(JUDGE_ROUND_LINK_PARAM)}
+        />
+      ) : null}
     </>
   )
 }
