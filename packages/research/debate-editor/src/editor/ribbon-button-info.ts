@@ -254,8 +254,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "page-dialog-btn": { label: "Page", description: "Set the editor page size and margins." },
   "style-dialog-btn": { label: "Style", description: "Apply a Pocket, Hat, Block, Tag, Analytic, or Undertag style." },
   "style-menu-btn": { label: "Style menu", description: "Apply a Pocket, Hat, Block, Tag, Analytic, or Undertag style." },
-  "paragraph-launcher-btn": { label: "Paragraph settings", description: "Open alignment and indent settings for the selection." },
-
   "paste-cmd-plain-btn": { label: "Paste Text", description: "Paste the clipboard as unformatted text.", command: "pasteAsText" },
   "paste-cmd-condensed-btn": { label: "Paste without Returns", description: "Paste plain text and merge the line breaks.", command: "pasteCondensed" },
   "underline-cmd-toggle-btn": { label: "Underline Toggle", description: "Underline the parts of the card you plan to read.", command: "applyUnderline" },

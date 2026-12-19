@@ -132,7 +132,7 @@ describe("toolbar strip", () => {
     expect(rows[0]!.querySelector("#font-family-select")?.textContent).toContain("Georgia");
     expect(rows[0]!.querySelector("#shading-btn")).toBeNull();
     expect(rows[0]!.querySelector("#font-size-up-btn")).toBeNull();
-    expect(rows[0]!.querySelector("#fontcolor-btn")).toBeNull();
+    expect(rows[0]!.querySelector("#font-size-down-btn")).toBeNull();
     expect(rows[1]!.getAttribute("aria-label")).toBe("Paragraph");
     const paragraphOrder = [
       "bold-btn",
@@ -141,6 +141,8 @@ describe("toolbar strip", () => {
       "underline-menu-btn",
       "highlight-btn",
       "highlight-picker-btn",
+      "fontcolor-btn",
+      "fontcolor-picker-btn",
       "align-left-btn",
       "align-center-btn",
       "line-spacing-btn",
@@ -157,9 +159,12 @@ describe("toolbar strip", () => {
     expect(rows[2]!.querySelector("#paragraph-dialog-btn")).not.toBeNull();
     expect(rows[2]!.querySelector("#page-dialog-btn")).not.toBeNull();
     expect(rows[2]!.querySelector("#style-dialog-btn")).not.toBeNull();
-    expect(rows[2]!.querySelector("#paragraph-launcher-btn")).not.toBeNull();
+    expect(rows[2]!.querySelector("#paragraph-launcher-btn")).toBeNull();
+    expect(rows[1]!.querySelector("#highlight-btn")?.textContent).toContain("ab");
+    expect(rows[1]!.querySelector("#bold-btn")?.getAttribute("aria-pressed")).toBe("false");
+    expect(rows[1]!.querySelector("#italic-btn")?.getAttribute("aria-pressed")).toBe("false");
     expect(host.querySelector("#fontcolor-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "format",
+      "home",
     );
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
       "format",
