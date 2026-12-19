@@ -148,6 +148,14 @@ The product embed stacks two surfaces when `showToolbar` is on:
    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
    `overlay/editor/ribbon-shadcn.css`.
 
+Format → Styles is a CardMirror 3×2 grid of text buttons. HTML order stays
+column-major (`Pocket`, `Tag`, `Hat`, `Block`, `Analytic`, `Undertag`) so
+the grid paints Pocket / Hat / Analytic over Tag / Block / Undertag.
+`applyFormattingPanel` writes those full names onto the buttons at boot
+(`FORMATTING_PANEL_SHORT_LABEL`); Marks keep their icon + `.ribbon-btn-label`
+markup. The engine has six structural styles, so the Styles group shows
+those six.
+
 ## Tests
 
 ```bash
