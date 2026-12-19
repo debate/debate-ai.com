@@ -5,7 +5,7 @@
  * round's label is matched in its own season's rows.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import type { CollegeHistoryEntry, RankingDataset, RankingEntry, SchoolSeason } from "@debate-ai/rankings";
 import {
   collegeTeamHistory,

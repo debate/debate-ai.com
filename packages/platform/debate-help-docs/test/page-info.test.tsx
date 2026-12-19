@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { formatKilo, PageInfoPanel, pageInfoRows } from "../components/guides/page-info"
 import { pageStats } from "../lib/fumadocs/page-stats"
 

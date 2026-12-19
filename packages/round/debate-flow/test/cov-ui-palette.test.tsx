@@ -3,7 +3,7 @@
  * `SearchPalette` (cell search, ">" command mode, keyboard navigation,
  * paging) and `KeybindingsCheatsheet`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const cmd = vi.hoisted(() => ({ executeCommand: vi.fn() }));
 vi.mock("../src/lib/commands/commands", async (importOriginal) => ({

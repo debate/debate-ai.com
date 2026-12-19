@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isValidRoundPairingRecord } from "../src/state/savedRoundPairings";
 import type { RoundPairingRecord } from "../src/state/roundPairings";
 

@@ -3,7 +3,7 @@
  * @fileoverview The sidebar's file-details note: the open file's publication
  * details with a link to its publisher's page and a college watermark.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 

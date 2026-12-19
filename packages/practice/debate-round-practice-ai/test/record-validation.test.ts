@@ -1,5 +1,5 @@
 /** @fileoverview Guards the `DebateVsBotRecord` shape check a restore relies on. */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   isValidDebateVsBotRecord,
   isValidJudgeFeedbackStyle,

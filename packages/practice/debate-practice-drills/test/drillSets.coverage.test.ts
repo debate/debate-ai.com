@@ -4,7 +4,7 @@
  * stable orderings of the panel view and review calendar when records or
  * events tie on their first sort key.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   buildDrillReviewCalendarEvents,
   buildDrillSetsPanelView,

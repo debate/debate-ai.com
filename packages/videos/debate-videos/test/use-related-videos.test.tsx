@@ -3,7 +3,7 @@
  * @fileoverview Paging and category filters for the watch page's related list.
  */
 
-import { describe, expect, it, vi, beforeEach } from "vitest"
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test"
 import { act } from "react"
 import { renderHook, flush } from "./helpers/mount"
 import type { VideoType } from "../src/types/videos"

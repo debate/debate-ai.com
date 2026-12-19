@@ -11,7 +11,7 @@
  * span, pt-sized run spans with literal <u>, highlight group spans
  * with `mso-highlight:<named>` + `box-decoration-break:clone`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { detectPasteDialect } from '../../src/editor/paste-dialect.js';
 
 // --- Word fixtures -------------------------------------------------

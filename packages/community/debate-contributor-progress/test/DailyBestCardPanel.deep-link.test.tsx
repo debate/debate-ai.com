@@ -8,7 +8,7 @@
  * is stubbed to a signed-out `401` unless a test says otherwise.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import type { DailyBestCardPanel as DailyBestCardPanelType } from "../src/panels/DailyBestCardPanel";

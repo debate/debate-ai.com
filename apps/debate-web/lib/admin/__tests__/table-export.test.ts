@@ -5,7 +5,7 @@
 import JSZip from "jszip";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { BackupDb } from "../db-backup";
 import {
   csvField,

@@ -7,7 +7,7 @@
  */
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ArgumentTreeNode } from "@debate-ai/round/src/flow/argument-tree";
 import { buildArgumentMap } from "../src/flow/argument-map";

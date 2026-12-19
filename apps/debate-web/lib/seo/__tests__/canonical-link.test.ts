@@ -2,7 +2,7 @@
  * @fileoverview The Worker's self-referencing canonical link.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { canonicalLinkTag, canonicalUrlFor, shouldAddCanonical, withCanonicalLink } from "../canonical-link";
 import { setSiteOriginReader } from "../site-url";

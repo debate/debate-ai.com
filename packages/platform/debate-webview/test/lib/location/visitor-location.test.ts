@@ -7,7 +7,7 @@
  * branch on `null` to decide whether they have a location at all.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   EMPTY_VISITOR_LOCATION,

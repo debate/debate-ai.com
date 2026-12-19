@@ -5,7 +5,7 @@
  * disconnect that is not let back in, and a clean stop.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { seedDoc } from "../src/lib/collab/doc";
 import { merge } from "../src/lib/collab/merge";
 import { createMemoryNet, type MemoryNet } from "../src/lib/collab/peerLinkMemory";

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, mount, type Mounted } from "../helpers/mount"
 
 const m = vi.hoisted(() => ({ fetchElite: vi.fn(), history: null as unknown, loadHs: vi.fn() }))

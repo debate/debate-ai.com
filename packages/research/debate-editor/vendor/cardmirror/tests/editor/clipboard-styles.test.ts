@@ -5,7 +5,7 @@
  * the document the unstyled HTML did — in this version and, since the
  * schema files are unchanged since 1.6.0, in every earlier one.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { DOMParser as PMDOMParser, DOMSerializer, Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { freezeStylesInto, withFrozenStyles, frozenAppearanceFromSettings, type FrozenAppearance } from '../../src/editor/clipboard-styles.js';

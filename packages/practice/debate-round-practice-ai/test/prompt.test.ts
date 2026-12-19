@@ -2,7 +2,7 @@
  * Guards the port of the prompt-building half of Go
  * `backend/services/debatevsbot.go`.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   constructJudgePrompt,
   constructPrompt,

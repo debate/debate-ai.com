@@ -4,7 +4,7 @@
  * stored data that is not an array, long News Stream previews and filenames
  * whose ids sanitize to nothing.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   coachingSessionComparisonFilename,
   coachingSessionNews,

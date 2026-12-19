@@ -3,7 +3,7 @@
  * rules, playlist progress and the rank ladder, prompts and validation.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { CHALLENGE_FORMATS } from "../../src/debate-challenges/types";
 import { REBUTTAL_PLAYLISTS, findPlaylistVideo } from "../../src/rebuttal-playlists/playlists";

@@ -5,7 +5,7 @@
  * error handling.
  */
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { FLOW_TOOL_LINKS } from "@debate-ai/round/src/round/flow-tool-links";
 import { parseCounselPanelAiResponse } from "../src/flow/response-outcome-ai";
 import { RoundToolsCrossLinks } from "../src/layout/RoundToolsCrossLinks";

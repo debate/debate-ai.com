@@ -5,7 +5,7 @@
  * and the neg-points / theory-boolean validation branches.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { parseJudgeRoundRecordsCsv } from "../src/judge/judge-round-record-csv-import";
 

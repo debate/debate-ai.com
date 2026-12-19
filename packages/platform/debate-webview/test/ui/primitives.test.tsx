@@ -10,7 +10,7 @@
  * perfectly fine at the call site while looking wrong on screen.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { Badge, badgeVariants } from "../../src/ui/primitives/badge";

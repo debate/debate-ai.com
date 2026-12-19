@@ -35,9 +35,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -53,10 +53,11 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "31.0.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependenciesMeta": {
     "next": {

@@ -6,7 +6,7 @@
  * corrupt localStorage) resolving quietly instead of throwing.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFakeIndexedDb, type FakeIndexedDb } from "./helpers/fake-indexeddb";
 
 type Store = typeof import("../src/recorder/media-store");

@@ -9,7 +9,7 @@
  * it behind an orphaned placeholder.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 

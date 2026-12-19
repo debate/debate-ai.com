@@ -5,7 +5,7 @@
  */
 
 import { useState } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { cleanup, mount, run } from "./dom-helpers"
 import {

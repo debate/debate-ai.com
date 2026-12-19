@@ -9,7 +9,7 @@
  */
 
 import type { ReactNode } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { VideoType } from "../src/types/videos"
 import type { VideoFeedFilters } from "../src/hooks/useVideoFeed"
 import { FAVORITES_PLAYLIST_ID, setVideoInPlaylist } from "../src/state/videoPlaylists"

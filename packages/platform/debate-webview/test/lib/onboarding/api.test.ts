@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { onboardingRewardCopy } from "../../../src/lib/onboarding/api"
 import {
   ONBOARDING_REFERRAL_REWARD_DISPLAY,

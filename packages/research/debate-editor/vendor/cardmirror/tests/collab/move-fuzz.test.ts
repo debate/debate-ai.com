@@ -24,7 +24,7 @@
  * Seeds default suite-friendly; crank locally with FUZZ_SEEDS=200.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 declare global {

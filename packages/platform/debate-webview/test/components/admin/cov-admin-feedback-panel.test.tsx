@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { FeedbackPanel } from "../../../src/components/admin/users/FeedbackPanel";
 import type { AdminFeedbackRow } from "../../../src/lib/feedback/feedback";

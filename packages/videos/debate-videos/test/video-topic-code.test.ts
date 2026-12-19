@@ -4,7 +4,7 @@
  * letter of the topic the round was published under.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { seasonalTopicLetter, videoTopicCode } from "../src/lib/video-topic-code";
 import { videoRouteHref, videoRouteParts } from "../src/lib/video-route";
 import type { VideoType } from "../src/types/videos";

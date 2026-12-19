@@ -6,7 +6,7 @@
  * helpers that are no-ops until the account fetch has succeeded.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { useQuestStreakSync, type UseQuestStreakSyncResult } from "../src/hooks/useQuestStreakSync";

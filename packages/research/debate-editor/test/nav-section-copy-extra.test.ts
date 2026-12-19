@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { schema } from "../src/schema";
 import { collectHeadings, type HeadingEntry } from "../src/editor/headings";
 

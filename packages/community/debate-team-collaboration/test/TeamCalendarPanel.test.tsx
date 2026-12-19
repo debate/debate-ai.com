@@ -6,7 +6,7 @@
  * navigation and removing an entry.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { TeamCalendarPanel } from "../src/panels/TeamCalendarPanel";
 import { listCoachingPrograms, saveCoachingProgram } from "../src/state/coachingPrograms";
 import { listTeamCalendarItems, saveTeamCalendarItem } from "../src/state/teamCalendar";

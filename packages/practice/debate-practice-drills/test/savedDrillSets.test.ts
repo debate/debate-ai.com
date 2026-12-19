@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isValidDrillSetRecord } from "../src/state/savedDrillSets";
 import type { DrillSetRecord } from "../src/state/drillSets";
 

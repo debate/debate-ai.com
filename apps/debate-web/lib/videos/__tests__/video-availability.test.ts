@@ -11,7 +11,7 @@
  * that plays nothing.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { classifyAvailability } from "../resync-view-counts";
 import type { YouTubeVideoStatus } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
 

@@ -5,7 +5,7 @@
  * summary / qualification / quote, the `Authors yy — qualifications` line, and
  * the regex flags (source kind, professor, institution).
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { citeAuthors } from "../../../../packages/platform/debate-help-docs/lib/mdx/citation-cards"
 import {
   classifySource,

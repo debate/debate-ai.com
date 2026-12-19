@@ -5,7 +5,7 @@
  * sync adapter, and cross-tab refresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import { NewsStreamPanel, type NewsStreamSyncAdapter } from "../src/panels/NewsStreamPanel";

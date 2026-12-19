@@ -6,7 +6,7 @@
  * "remote available" flag and shared merge promise start fresh.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import type { UseDailyBestCardCommentsResult } from "../src/hooks/useDailyBestCardComments";

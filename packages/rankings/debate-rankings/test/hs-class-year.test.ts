@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pure F/P/J/S inference from career span and Tabroom grad year.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   careerYearsFromFirst,
   classYearFromCareerYears,

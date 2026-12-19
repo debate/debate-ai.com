@@ -5,7 +5,7 @@
  * and sharing a card by code or invite link with picked contacts.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SharedCardsPanel } from "../src/panels/SharedCardsPanel";
 import { SHARE_CODE, contact, fakeShares, share, user } from "./helpers/contacts";
 import { click, mount, type, type Mounted } from "./helpers/mount";

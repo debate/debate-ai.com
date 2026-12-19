@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   DEBATER_ACTIVITY_EVENT,
   DEBATER_DEVICE_ID_STORAGE_KEY,

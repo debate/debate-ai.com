@@ -6,7 +6,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let email: string | null = null;
 const env: Record<string, string | undefined> = {};

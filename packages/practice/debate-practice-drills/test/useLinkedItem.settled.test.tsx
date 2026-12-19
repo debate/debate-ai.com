@@ -4,7 +4,7 @@
  * yet is `pending` (not `missing`) until the panel's account merge settles,
  * and a panel with no merge of its own (the default) behaves as before.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { useLinkedItem, type LinkedItem } from "../src/hooks/useLinkedItem";
 import { renderHook, type RenderedHook } from "./helpers/render-hook";
 

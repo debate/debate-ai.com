@@ -3,7 +3,7 @@
  * answers (A / W / R / a number / a date), the flags that answer it
  * non-interactively, and what each selection resolves to.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   parseDownloadArgs,
   parseSelection,

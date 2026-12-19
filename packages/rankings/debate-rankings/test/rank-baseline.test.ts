@@ -4,7 +4,7 @@
  * month's, the header tooltip and the cached one-request-per-scope fetch.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   RANK_BASELINE_PATH,
   fetchRankBaseline,

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { edgeAutoscrollDelta } from '../../src/editor/word-selection-plugin.js';
 
 // Viewport spanning clientY 100..500, default 44px edge band.

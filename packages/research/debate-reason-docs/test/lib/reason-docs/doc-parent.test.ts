@@ -1,5 +1,5 @@
 /** @fileoverview Where a REASON file may sit in the file tree — the checks the documents routes run on `parentId`. */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import {
   MAX_FOLDER_DEPTH,

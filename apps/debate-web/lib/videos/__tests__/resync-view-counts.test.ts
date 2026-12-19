@@ -7,7 +7,7 @@
 
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 import type { YouTubeVideoStatus, YouTubeStatusReport } from "@debate-ai/videos-admin/src/sync/youtube/youtube-api";
 import * as schema from "../../database/schema";

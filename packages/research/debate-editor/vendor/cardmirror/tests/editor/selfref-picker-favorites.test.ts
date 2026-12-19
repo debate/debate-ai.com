@@ -5,7 +5,7 @@
  * section you mirror often is one click, no search. Favorites persist
  * per document path (localStorage) and stay in memory for a pathless doc.
  */
-import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

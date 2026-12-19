@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { fetchRedoBoard, generateRoundRedos, redoAudioUrl, updateRedo, uploadRedoAudio } from "../../src/rebuttal-redos/client";
 import type { NewRedoRound } from "../../src/rebuttal-redos/types";
 

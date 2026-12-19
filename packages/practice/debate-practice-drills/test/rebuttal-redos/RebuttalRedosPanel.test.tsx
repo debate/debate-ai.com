@@ -6,7 +6,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RebuttalRedosPanel } from "../../src/rebuttal-redos/ui/RebuttalRedosPanel";
 import { fiatSummary } from "../../src/rebuttal-redos/rules";

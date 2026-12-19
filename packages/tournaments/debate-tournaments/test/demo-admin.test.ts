@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { applyTabroomSchema, createSqliteD1, pkgPath } from "./helpers/sqlite-d1";
 import { createTournamentsHandler } from "../src/api/handler";

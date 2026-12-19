@@ -7,7 +7,7 @@
  * its delay, trickling, then filling and fading out.
  */
 import { act } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const nav = vi.hoisted(() => ({ pathname: "/videos" }))
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))

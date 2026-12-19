@@ -2,7 +2,7 @@
 // The `externalAppConsents` / `externalInsertsEnabled` settings
 // sanitizers (ribbon-custom-buttons pattern: SettingsStore.replaceAll
 // with hostile shapes).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { SettingsStore, type ExternalAppConsent } from '../../src/editor/settings.js';
 
 describe('externalAppConsents sanitize', () => {

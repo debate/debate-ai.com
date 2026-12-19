@@ -2,7 +2,7 @@
  * @fileoverview The sidebar's rows as the SVAR file manager's path-keyed
  * entities, and the path → row map its actions are routed back through.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import {
   TOPIC_ROOT,

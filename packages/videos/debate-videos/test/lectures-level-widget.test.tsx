@@ -7,7 +7,7 @@
  */
 
 import { createElement } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { VideoType } from "../src/types/videos"
 import { click, mount, type Mounted } from "./helpers/mount"
 

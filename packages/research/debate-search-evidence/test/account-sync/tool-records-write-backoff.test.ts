@@ -4,7 +4,7 @@
  * stops sending requests for a while instead of re-hitting a broken route on
  * every auto-sync tick.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ToolRecordSyncError,
   WRITE_BACKOFF_MS,

@@ -4,7 +4,7 @@
  * (`GET /api/settings/saved-data?export=all|settings`) when signed in, a
  * sign-in prompt otherwise.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   DATA_EXPORT_LINKS,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { MAX_LIVE_TABS, pruneUsage, suspendedTabIds, touchTab } from "../../../src/lib/reason-docs/tab-suspension"
 import { editorContentKey, topicTabId } from "../../../src/lib/reason-docs/tab-ids"
 

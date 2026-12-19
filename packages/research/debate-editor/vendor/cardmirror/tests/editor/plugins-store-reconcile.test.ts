@@ -4,7 +4,7 @@
 // overrides must not outlive the plugin's install DIRECTORY — the one
 // unambiguous "really uninstalled" signal. A plugin that merely failed
 // to load is still installed and must lose nothing.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import {
   isPluginEnabled,
   setPluginEnabled,

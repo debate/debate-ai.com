@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { applyStyle } from "../components/guides/citation-style-switcher"
 
 const CITATION = "Batterman, Bill. “Digging into the Debate Theory Archives.” <em>The 3NR</em>, June 23, 2021."

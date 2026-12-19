@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { undo, undoDepth } from "prosemirror-history";
 import type { EditorView } from "prosemirror-view";
 import {

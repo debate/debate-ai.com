@@ -7,7 +7,7 @@
  * disk behind `window.__TAURI__`.
  */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { LocalFolderTree } from "../../../src/docs/local-folders/LocalFolderTree";
 import { useLocalFolders } from "../../../src/docs/local-folders/use-local-folders";

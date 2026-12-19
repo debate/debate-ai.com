@@ -6,7 +6,7 @@
  */
 
 import { act, createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RedoRecorder, formatClock } from "../../src/rebuttal-redos/ui/RedoRecorder";
 import { button } from "../helpers/dom";

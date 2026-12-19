@@ -7,7 +7,7 @@
  * shading compares hex case-insensitively.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Command } from 'prosemirror-state';
 import type { Mark, Node as PMNode } from 'prosemirror-model';

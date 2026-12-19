@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { pullRemoteFlowEdits, pushFlowEditToServer } from "../src/flow/flow-sync-client";
 import type { FlowEdit } from "../src/flow/shared-flow-sync";
 

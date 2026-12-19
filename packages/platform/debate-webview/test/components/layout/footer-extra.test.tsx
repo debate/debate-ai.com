@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import type { LucideIcon } from "lucide-react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import Footer from "../../../src/components/layout/footer/Footer"
 

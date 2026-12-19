@@ -5,7 +5,7 @@
  * is a controllable fake; the name/limit validators are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const hook = vi.hoisted(() => ({

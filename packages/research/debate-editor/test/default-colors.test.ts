@@ -3,7 +3,7 @@
  * Reset to Default Colors + the Default colors settings (2026-09-21), and
  * the one-shot flip of "Distinguish background color from highlighting".
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { settings, SETTING_METADATA, migrateDistinguishShadingDefault } from '../src/editor/settings.js';
 import { buildRibbonKeymap, RIBBON_COMMAND_IDS, RIBBON_COMMAND_LABELS, DEFAULT_RIBBON_KEYS, type RibbonContext } from '../src/editor/ribbon-commands.js';
 import { EditorState } from 'prosemirror-state';

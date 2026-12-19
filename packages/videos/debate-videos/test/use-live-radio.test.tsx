@@ -5,7 +5,7 @@
  * unavailable stream, and hands its play controls to the radio player.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { LiveRoundDetail, LiveRoundSummary, LiveSegment } from "@debate-ai/timer/src/recorder/live-radio"
 
 const fetchLiveRound = vi.hoisted(() => vi.fn())

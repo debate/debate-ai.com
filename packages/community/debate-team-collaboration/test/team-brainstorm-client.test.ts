@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestTeamBrainstormAiIdeas } from "../src/lib/team-brainstorm-client";
 import { buildBrainstormPrompt } from "../src/lib/team-brainstorm-assist";
 

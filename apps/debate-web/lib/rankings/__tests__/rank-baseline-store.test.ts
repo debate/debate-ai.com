@@ -3,7 +3,7 @@
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import * as schema from "../../database/schema";
 import { readRankBaseline, runRankBaselineCapture, saveRankBaseline } from "../rank-baseline-store";
 

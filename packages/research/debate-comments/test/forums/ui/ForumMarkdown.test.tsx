@@ -6,7 +6,7 @@
  */
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { ForumMarkdown, parseBlocks, safeHref } from "../../../src/forums/ui/ForumMarkdown";
 import { click, cleanup, find, mount } from "../../helpers/mount";

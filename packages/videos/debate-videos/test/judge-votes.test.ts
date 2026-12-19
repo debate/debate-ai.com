@@ -1,7 +1,7 @@
 /**
  * @fileoverview `judgeVotes`: majority / squirrel sides from a panel list.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { judgeVotes } from "../src/components/videos/watch/JudgeVotes";
 
 describe("judgeVotes", () => {

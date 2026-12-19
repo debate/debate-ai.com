@@ -7,7 +7,7 @@
  * probes; the flow store, word-stats hook and my-speeches rules are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const prepProps: any[] = []

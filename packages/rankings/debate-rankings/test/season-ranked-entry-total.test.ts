@@ -3,7 +3,7 @@
  * (College Policy + HS Policy + Forum + Individual + Parli teams).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   SIDEBAR_RANKING_DATASET_IDS,
   seasonRankedEntryTotal,

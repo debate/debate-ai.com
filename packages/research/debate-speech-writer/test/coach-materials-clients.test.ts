@@ -5,7 +5,7 @@
  * id, DELETE by id, all surfacing the server's `{ error }` or a fallback.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   deleteSavedCoachMaterialFromAccount,

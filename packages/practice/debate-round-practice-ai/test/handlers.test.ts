@@ -3,7 +3,7 @@
  * `backend/controllers/debatevsbot_controller.go`, driven against the
  * package's in-memory store.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { createPracticeVsAiBackend, toClientPhaseTimings, toStoredPhaseTimings } from "../src/backend/handlers"
 import { createInMemoryDebateStore } from "../src/backend/store"
 import { createStaticModelClient } from "../src/backend/model-client"

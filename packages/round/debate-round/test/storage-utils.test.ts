@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { estimateSize, formatBytes } from "../src/utils/storage-utils";
 
 describe("estimateSize", () => {

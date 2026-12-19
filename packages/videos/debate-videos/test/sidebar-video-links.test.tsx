@@ -10,7 +10,7 @@
  * `lib/nav/__tests__/dock-menu-sections.test.ts` holds the menu to it.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { isVideoLibraryPath } from "../src/components/navigation/sidebar-nav/sidebar-routes";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   CARD_UPLOAD_BATCH_ROWS,
   DEBATE_CARD_PARQUET_COLUMN_ALIASES,

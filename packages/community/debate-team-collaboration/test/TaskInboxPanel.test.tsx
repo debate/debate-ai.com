@@ -7,7 +7,7 @@
  * lock.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { TaskInboxPanel } from "../src/panels/TaskInboxPanel";
 import { saveTrackedArgument } from "@debate-ai/research-evidence/src/state/trackedArguments";
 import { listContributorAvailability, saveContributorAvailability } from "../src/state/contributorAvailability";

@@ -2,7 +2,7 @@
  * @fileoverview Per-visit caches for school logos, normalized school names,
  * and team display parts — the metadata the rankings table looks up per row.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { getSchoolLogo } from "../src/leaderboard/lib/schoolLogos";
 import { teamDisplayParts } from "../src/team-display";
 import { normalizeSchool } from "../src/team-lookup";

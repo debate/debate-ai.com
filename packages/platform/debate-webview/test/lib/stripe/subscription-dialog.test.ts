@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { openSubscriptionDialog, subscribeToSubscriptionDialog } from "../../../src/lib/stripe/subscription-dialog";
 
 describe("subscription dialog bus", () => {

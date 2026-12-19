@@ -11,7 +11,7 @@
  * mark-attribute value (color, etc.).
  */
 
-import { describe, expect, it, beforeAll } from 'vitest';
+import { describe, expect, it, beforeAll } from 'vite-plus/test';
 import { readFile } from 'node:fs/promises';
 import { fromDocx } from '../../src/import/index.js';
 import { toDocx } from '../../src/export/index.js';

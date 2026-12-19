@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ALLOWED_ADMIN_PLUGIN_PATHS,
   IMPERSONATION_SESSION_SECONDS,

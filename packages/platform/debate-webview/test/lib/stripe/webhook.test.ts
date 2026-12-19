@@ -3,7 +3,7 @@
  * replay window, malformed headers) and the mapping from events to the
  * subscription row they change.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { PLANS } from "../../../src/lib/stripe/plans"
 import {
   constructEvent,

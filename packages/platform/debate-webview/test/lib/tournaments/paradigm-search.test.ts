@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { clearParadigmCache, handleParadigmSearch, parseNames, parseParadigmSearch } from "../../../src/lib/tournaments/paradigm-search"
 

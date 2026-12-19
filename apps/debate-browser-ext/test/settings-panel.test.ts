@@ -1,5 +1,5 @@
 import { act, createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { render } from './helpers/render';
 import { resetStorage, type MemoryStorage } from './helpers/memory-browser';

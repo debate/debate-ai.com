@@ -4,7 +4,7 @@
  * a round created before its teams are filled in matter as much as the happy path.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   generateRoundSlug,

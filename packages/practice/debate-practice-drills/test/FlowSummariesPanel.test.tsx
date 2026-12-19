@@ -13,7 +13,7 @@
  * `type` API exactly rather than inventing a new one.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { FlowSummariesPanel } from "../src/panels/FlowSummariesPanel";
 import { saveFlowSummary, type FlowSummaryRecord } from "../src/state/flowSummaries";

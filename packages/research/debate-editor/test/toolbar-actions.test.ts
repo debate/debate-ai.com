@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { RIBBON_BUTTON_INFO } from "../src/editor/ribbon-button-info.js";
 import { RIBBON_COMMAND_IDS, type RibbonCommandId } from "../src/editor/ribbon-commands.js";

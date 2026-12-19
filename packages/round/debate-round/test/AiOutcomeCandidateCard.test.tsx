@@ -3,7 +3,7 @@
  * `node`, so this asserts on `react-dom/server` markup.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { SpeechOutcomeCandidate } from "@debate-ai/speech-writer";
 

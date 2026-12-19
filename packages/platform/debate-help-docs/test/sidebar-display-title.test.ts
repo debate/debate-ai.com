@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { stripSynergySlayerDisplayTitle } from '../lib/fumadocs/sidebar-display-title'
 
 describe('stripSynergySlayerDisplayTitle', () => {

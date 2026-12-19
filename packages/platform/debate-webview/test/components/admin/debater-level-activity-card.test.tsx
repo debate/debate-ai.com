@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DebaterLevelActivityCard } from "../../../src/components/admin/users/DebaterLevelActivityCard";
 import { bodyText, cleanup, flush, installDomShims, mockFetch, mount } from "../../helpers/dom";

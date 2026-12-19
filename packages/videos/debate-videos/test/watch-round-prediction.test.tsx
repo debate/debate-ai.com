@@ -5,7 +5,7 @@
  * and opening a new market, for signed-in and signed-out viewers.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";
 

@@ -4,7 +4,7 @@
  * gets through, can be stopped mid-wait, and goes quiet after success.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { BACKOFF_CEILING_MS, backoffMs, retryForever } from "../src/lib/collab/reconnect";
 
 describe("backoffMs", () => {

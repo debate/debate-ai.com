@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { marketsRelatedToTeam, teamOutcomeIdPrefix } from "../src/related-markets";
 import type { PredictionMarket } from "../src/types";
 

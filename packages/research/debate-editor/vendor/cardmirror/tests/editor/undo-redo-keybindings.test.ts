@@ -4,7 +4,7 @@
  * (session undo manager vs. history), and movable like any other binding.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';
 import {

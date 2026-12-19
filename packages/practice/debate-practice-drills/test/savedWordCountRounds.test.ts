@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { WordCountRoundRecord } from "@debate-ai/round/src/state/wordCountRounds";
 import {
   buildWordCountClearAllConfirm,

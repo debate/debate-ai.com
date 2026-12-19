@@ -4,7 +4,7 @@
  * speech doc, then to the round's other flows.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const state = vi.hoisted(() => ({
   flows: [] as unknown[],

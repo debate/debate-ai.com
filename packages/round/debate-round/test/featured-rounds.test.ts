@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { debateStyles } from "@debate-ai/timer/src/formats/debate-format-times"
 import {
   FEATURED_ROUNDS,

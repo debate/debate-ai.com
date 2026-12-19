@@ -3,7 +3,7 @@
  * Chord matching for Synergy Slayer / journal reading-tool shortcuts
  * (`packages/platform/debate-help-docs/components/guides/reading-tool-hotkeys.ts`).
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   READING_HOTKEYS,
   matchReadingHotkey,

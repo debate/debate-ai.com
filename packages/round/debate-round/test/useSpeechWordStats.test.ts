@@ -7,7 +7,7 @@
  * the real localStorage-backed ones.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { act } from "react"
 import { appendSpokenSegment } from "@debate-ai/timer/src/recorder/spoken-words-store"
 import { fetchLinkedDocumentHtml, useSpeechWordStats } from "../src/hooks/useSpeechWordStats"

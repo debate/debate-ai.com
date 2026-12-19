@@ -4,7 +4,7 @@
  */
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FirstRunConfigGate } from "../src/ui/FirstRunConfigGate";
 import { SiteConfigEditor } from "../src/ui/SiteConfigEditor";
 import { cn } from "../src/ui/lib/utils";

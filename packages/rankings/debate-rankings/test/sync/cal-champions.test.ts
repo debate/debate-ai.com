@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { CAL_RESULTS, CAL_YEARS, findCalSchoolResults, type CalResult } from "../../src/sync/cal-champions";
 
 describe("CAL_RESULTS", () => {

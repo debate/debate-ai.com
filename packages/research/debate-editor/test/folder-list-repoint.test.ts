@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { repointFolderRoot } from '../src/editor/folder-list-repoint.js';
 
 // The Browse… handler in the file-search folder list resolves its row

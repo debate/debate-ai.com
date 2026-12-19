@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectSidebarRound } from "../src/utils/sidebar-round";
 import type { Flow, Round } from "../src/types/flow";
 

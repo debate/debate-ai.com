@@ -4,7 +4,7 @@
  * badge and its breakdown popover, and the inline variant used in list rows.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { SpeechWordStats } from "../src/timers/SpeechWordStats";
 import { click, mount } from "./helpers/mount";

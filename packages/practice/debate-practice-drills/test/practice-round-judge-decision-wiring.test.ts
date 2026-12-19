@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildPracticeRoundJudgeDecisionInput } from "../src/round/practice-round-judge-decision-wiring";
 import { saveFlowSummary } from "../src/state/flowSummaries";
 import { judgeParadigms } from "@debate-ai/speech-writer/src/judge/judge-paradigms";

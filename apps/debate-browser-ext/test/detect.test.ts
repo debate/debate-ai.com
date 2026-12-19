@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { ARTICLE_MIN_WORDS, countWords, detectArticle } from '@/src/article/detect';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { fromMicro, toCents, toMicro } from "../src/formatters";
 import { OUTCOME_INDEX } from "../src/constants";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { SCHOOLS, divisionRank, nameKey, schoolsInDivision, slugify, topSchools } from "../src/schools"
 import { parseSchoolSearchParams, searchSchools, searchSchoolsFromParams } from "../src/search"
 

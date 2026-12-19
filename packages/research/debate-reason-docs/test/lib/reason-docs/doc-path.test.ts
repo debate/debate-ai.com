@@ -4,7 +4,7 @@
  * link is still allowed to be sloppy about.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import {
   buildPathMap,
   findItemByRef,

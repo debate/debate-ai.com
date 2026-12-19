@@ -6,7 +6,7 @@
  * when the inserted text shared a prefix or suffix with it, so a
  * partner's concurrent split/delete of the neighbour tore the new text.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import type { Node as PMNode } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import { schema } from '../../src/schema/index.js';

@@ -4,7 +4,7 @@
  * move onto classifier shelves. Admin-edited rows and still-Novice titles stay.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 import * as schema from "../../database/schema";

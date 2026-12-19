@@ -4,7 +4,7 @@
  * or an explanation; roster entries and logos are validated before storage.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   MAX_LOGO_DATA_URL_LENGTH,
   isClaimCode,

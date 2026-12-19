@@ -10,7 +10,7 @@
  * would still pass any test that only checked "did it prompt".
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vite-plus/test";
 import {
   isSignedIn,
   promptSignIn,

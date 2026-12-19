@@ -1,7 +1,7 @@
 /**
  * Extra pure ballotRules helpers: flight start, deadlines, bias header.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   roundStart,
   decisionDeadline,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestCoachFeedback } from "../src/round/coach-feedback-client";
 import type { CoachFeedbackAiInput } from "../src/round/coach-feedback-ai";
 

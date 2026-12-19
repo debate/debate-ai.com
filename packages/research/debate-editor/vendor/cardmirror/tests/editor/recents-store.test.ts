@@ -6,7 +6,7 @@
  * home screen sitting visible repaints live.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import {
   listRecents,
   recordRecent,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { formatSchoolLocation, inferSchoolState, normalizeStateCode, schoolLocation } from "../src/schools/school-location"
 
 describe("school location", () => {

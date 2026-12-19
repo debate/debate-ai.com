@@ -1,6 +1,6 @@
 /** Unit tests for `round/clarity-request` — the judge's "be more clear" request. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   isRoundJudge,

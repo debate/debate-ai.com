@@ -5,7 +5,7 @@
  * trip through Word. Covers the two gnarly cases the plan calls out: continuation
  * across a block boundary, and a mid-list restart.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { toDocx } from '../../src/export/index.js';

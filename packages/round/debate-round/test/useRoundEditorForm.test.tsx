@@ -11,7 +11,7 @@
  * dispatch for newly-added people.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }))

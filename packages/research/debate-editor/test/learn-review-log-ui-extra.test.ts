@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildReviewLogSection, openReviewLogHistory } from "../src/editor/learn-review-log-ui";
 import { LearnStore } from "../src/editor/learn-store";
 import type { LearnReviewLogSync } from "../src/editor/learn-review-log-sync";

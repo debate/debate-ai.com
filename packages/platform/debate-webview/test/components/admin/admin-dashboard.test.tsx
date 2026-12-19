@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AdminDashboard } from "../../../src/components/admin/AdminDashboard";
 import { resetAdminUserCountCache } from "../../../src/lib/admin/use-admin-user-count";

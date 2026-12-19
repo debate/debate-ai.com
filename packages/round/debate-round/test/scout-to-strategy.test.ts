@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { OpponentRoundRecord } from "@debate-ai/rankings/src/sync/opponent-team-profile";
 import { buildOpponentTeamProfile } from "@debate-ai/rankings/src/sync/opponent-team-profile";
 import { saveOpponentTeamProfile } from "../src/state/opponentTeamProfiles";

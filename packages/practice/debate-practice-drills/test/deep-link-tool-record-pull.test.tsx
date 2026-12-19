@@ -11,7 +11,7 @@
  * (`writeLocalToolRecords`), the way the app does.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FlowSummaryRecord } from "../src/state/flowSummaries";
 import { sampleFlow } from "./helpers/flow";
 import { flush, mount, type Mounted } from "./helpers/mount";

@@ -2,7 +2,7 @@
  * @fileoverview JSON `/api/videos` fallback: the compact fixture set the
  * deploy smoke gate relies on when local wrangler has no seeded D1.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   getVideoRowsFromJson,

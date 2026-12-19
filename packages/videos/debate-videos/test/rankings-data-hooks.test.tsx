@@ -6,7 +6,7 @@
  * pin loading/error state and stale-load handling, not network parsing.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { mount, renderHook, flush } from "./helpers/mount";
 
 const m = vi.hoisted(() => ({

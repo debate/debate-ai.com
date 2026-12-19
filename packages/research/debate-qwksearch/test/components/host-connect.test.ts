@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { getHostConnectQwkSearch, setHostConnectQwkSearch } from "../../src/components/host-connect"
 
 describe("host-connect", () => {

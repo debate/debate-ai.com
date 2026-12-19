@@ -6,7 +6,7 @@
  * kinds and tables (`TOOL_SQL_BUNDLE_KEYS`), and a tool with SQL rows no
  * bundle covers gets nothing.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import {
   SAVED_DATA_EXPORT_PATH,

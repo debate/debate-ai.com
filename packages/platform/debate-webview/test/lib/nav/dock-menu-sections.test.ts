@@ -13,7 +13,7 @@
  * `/practice/features` and `/docs` reached as single rows instead.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import {
   SIDEBAR_TOOL_SECTIONS,
   TOOLS_ROOT_HREF,

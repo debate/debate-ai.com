@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FeaturesPanel } from "../../../src/lib/ui/features/FeaturesPanel";
 import { APP_FEATURES, buildFeatureSections } from "../../../src/lib/feature-catalog";

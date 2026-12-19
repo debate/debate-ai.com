@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Fragment, type Mark, type Node as PMNode } from "prosemirror-model";
 
 import { countMarkedCards, transformForExport } from "../src/export/transform-for-export";

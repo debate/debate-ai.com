@@ -5,7 +5,7 @@
  * speech strip's previous/next jumps.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   MINI_PLAYER_ON_TOP_KEY,

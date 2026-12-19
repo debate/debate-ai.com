@@ -4,7 +4,7 @@
  * detection in `hydrateBulkStorage` / `getBulkStorageStatus`, against a small
  * fake `indexedDB` (the other bulk-storage tests use in-memory backends).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   getBulkItem,
   getBulkStorageStatus,

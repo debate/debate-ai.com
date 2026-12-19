@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { renderToString } from "react-dom/server"
 import { act } from "react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { cleanup, flush, installDomShims, mount } from "../../helpers/dom"
 

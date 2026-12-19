@@ -3,7 +3,7 @@
  * alone, and a page of near-identical bodies shares one bucket_id.
  */
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { freshSchemaDb } from "../../database/__tests__/schema-sql";
 import { debateCards } from "../../database/schema";
 import type { CardTextBucket } from "../../search/card-text-store";

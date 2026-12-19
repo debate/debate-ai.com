@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { requestDrillScript } from "../src/round/drill-script-client";
 import type { DrillScriptAiInput } from "../src/round/drill-script-ai";
 

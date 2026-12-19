@@ -14,7 +14,7 @@
  * with the mirror switched on, and asserts the requests it made.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror";
 import { deleteFlowAnnotation, saveFlowAnnotation } from "../src/state/flowAnnotations";
 import { deleteFlowSummary, saveFlowSummary } from "../src/state/flowSummaries";

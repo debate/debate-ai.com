@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { debateStyles } from "../src/formats/debate-format-times";
 import { speechSegmentKeys, type SpeechSegment } from "../src/recorder/youtube-speech-segments";

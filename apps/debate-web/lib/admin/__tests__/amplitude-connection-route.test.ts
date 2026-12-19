@@ -4,7 +4,7 @@
  * probe succeeds. `fetch` is mocked; no key or secret ever reaches a response.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let email: string | null = null;
 const env: Record<string, string | undefined> = {};

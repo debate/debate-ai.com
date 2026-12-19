@@ -22,7 +22,7 @@
  * `flush` API exactly rather than inventing a new one.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 
 import { PrepNoteNotificationsPanel } from "../src/panels/PrepNoteNotificationsPanel";

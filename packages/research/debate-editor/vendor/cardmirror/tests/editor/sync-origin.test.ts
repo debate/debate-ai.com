@@ -5,7 +5,7 @@
  * never blocks — a lease the sync edit touches.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { schema } from '../../src/schema/index.js';

@@ -2,7 +2,7 @@
  * @fileoverview Teamwork's Coaching group: section ids, hrefs, and preferred
  * deep-link tabs — pure data, no panel mounts.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { coachingHref } from "../../../src/components/research/coaching-section-ids"
 import { preferredCoachingSection } from "../../../src/components/research/coaching-preferred-section"
 import { COACHING_SECTIONS, GROUP_COACHING, isCoachingSectionId } from "../../../src/components/research/coaching-sections"

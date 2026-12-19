@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { BuildSection } from "../../../src/components/admin/env/BuildSection";
 import { EnvironmentPanel } from "../../../src/components/admin/env/EnvironmentPanel";

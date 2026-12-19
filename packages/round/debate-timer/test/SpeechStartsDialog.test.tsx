@@ -6,7 +6,7 @@
  * with stop times.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { SpeechStartsDialog } from "../src/recorder/SpeechStartsDialog"
 import { SpeechStartsEditor } from "../src/recorder/SpeechStartsEditor"
 import { blur, click, mount, type, type Mounted } from "./helpers/mount"

@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 const HISTORY = path.join(import.meta.dirname, "../content/docs/features/history.mdx")
 const WIKI =

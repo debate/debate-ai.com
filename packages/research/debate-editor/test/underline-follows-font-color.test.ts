@@ -4,7 +4,7 @@
  * underline of a colored run in the run's own color — for the underline /
  * emphasis / underlined-cite marks and for hat / block headings.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

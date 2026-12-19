@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { AttributedContribution } from "../src/lib/contribution-leaderboard";
 import {
   DEFAULT_AWARD_CATEGORY_LABELS,

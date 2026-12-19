@@ -4,7 +4,7 @@
  * repeated account records are dropped, and the two "only" lists say what to
  * upload and what to adopt.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { isValidTournamentResultRecord } from "../../src/state/savedTournamentResults";
 import {
   listTournamentResults,

@@ -4,7 +4,7 @@
  * 80+ (bold 8 or 9) are gold, and the Schools table marks its rows to match.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { legendaryCount, rowTier } from "../src/leaderboard/rowTier";

@@ -4,7 +4,7 @@
  * must preserve the input's container format.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { readDocIdFromBytes, stampDocId } from '../src/docid.js';
 import { serializeNative, parseNative } from '../src/native/index.js';
 import { isGzip } from '../src/native/codec.js';

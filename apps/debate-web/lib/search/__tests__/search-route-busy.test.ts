@@ -3,7 +3,7 @@
  * with `Retry-After`, then stops sending D1 work for a few seconds instead of
  * trying fallback queries that would fail the same way.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const overloaded = () =>
   new Error("Failed query: select ... from user_plans", {

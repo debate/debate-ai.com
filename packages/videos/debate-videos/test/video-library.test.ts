@@ -11,7 +11,7 @@
  * be a silent data loss on upgrade, visible only to the user it happened to.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import {
   VIDEO_FAVORITES_KEY,
   VIDEO_HIDDEN_KEY,

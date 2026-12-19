@@ -6,7 +6,7 @@
  * drops its own tooltip).
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HsAllTimeEvent, HsAllTimeTeam } from "../src/leaderboard/profile/hsAllTimeTeams"
 import { TeamCodeLabel } from "../src/leaderboard/team-label/TeamLabel"

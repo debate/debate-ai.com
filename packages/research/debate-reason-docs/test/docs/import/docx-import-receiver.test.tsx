@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { bodyText, cleanup, flush, mount, change } from "../../helpers/dom";
 import { DocxImportReceiver } from "../../../src/docs/import/DocxImportReceiver";
 

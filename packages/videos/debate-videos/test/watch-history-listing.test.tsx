@@ -13,7 +13,7 @@
  * putting them back in the tree.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { SLUG_MAP } from "../src/panels/lectureRouteConfig";

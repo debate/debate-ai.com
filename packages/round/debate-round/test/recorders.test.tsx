@@ -7,7 +7,7 @@
  * clip store are faked; the hooks, events and bookkeeping are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const timer = vi.hoisted(() => ({
   saveClip: vi.fn(async () => {}),

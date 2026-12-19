@@ -4,7 +4,7 @@
  * in the shapes the library PATCH accepts — a request can never set the
  * top-pick flag, invent a lecture shelf, or smuggle in an unknown column.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseStoredChanges, sanitizeProposedChanges } from "../video-change-requests";
 
 describe("sanitizeProposedChanges", () => {

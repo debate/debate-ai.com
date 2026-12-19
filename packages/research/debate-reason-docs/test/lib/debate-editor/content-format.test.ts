@@ -5,7 +5,7 @@
  * engine's answer, so the two cannot drift apart unnoticed.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   cmirToBase64,
   looksLikeCmirBase64 as engineLooksLikeCmirBase64,

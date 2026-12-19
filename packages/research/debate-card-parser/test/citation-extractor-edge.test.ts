@@ -3,7 +3,7 @@
  * quote-only bold fragments, noisy authors and URL cleanup.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { cleanUrl, extractCiteInfo, recalculateAuthor } from "../src/extractors/citation-extractor";
 

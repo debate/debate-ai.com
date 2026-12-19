@@ -30,13 +30,13 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:"
   }
 }

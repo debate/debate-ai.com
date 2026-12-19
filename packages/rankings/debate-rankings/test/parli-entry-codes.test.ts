@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { matchEntryCodes, parliTeamId, splitEntryCode } from "../src/leaderboard/network/parliEntryCodes"
 import type { NpdlRankingRow } from "../src/sync/sync-npdl-rankings"
 

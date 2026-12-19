@@ -3,7 +3,7 @@
  * rows — ballot-backed only, top-100 cut, no invented rates.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import type { TeamMatcher, TournamentRead } from "../../src/sync/head-to-head-history"
 import {

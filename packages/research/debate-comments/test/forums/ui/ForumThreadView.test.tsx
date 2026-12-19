@@ -10,7 +10,7 @@
  */
 
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ForumThreadView } from "../../../src/forums/ui/ForumThreadView";
 import type { ForumReply, ForumRepliesResponse, ForumThreadDetail, ForumViewer } from "../../../src/forums/types";

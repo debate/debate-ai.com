@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { describeClose, describeSource, formatPercent, formatPoints } from "../src/format";
 import { lmsrCost, lmsrCostToBuy, lmsrPrices, lmsrSharesForStake, quoteBet } from "../src/lmsr";
 

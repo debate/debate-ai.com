@@ -4,7 +4,7 @@
  * parser, and the `/api/reason-ai` client.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   MAX_DEBRIEF_ARGUMENTS,
   MAX_DEBRIEF_ARGUMENT_SUMMARY_CHARS,

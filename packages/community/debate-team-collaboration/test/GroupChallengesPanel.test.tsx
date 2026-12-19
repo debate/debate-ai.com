@@ -5,7 +5,7 @@
  * (prefilled from the signed-in contributor), and removing a challenge.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { GroupChallengesPanel } from "../src/panels/GroupChallengesPanel";
 import { listGroupChallenges } from "../src/state/groupChallenges";
 import { button, choose, dateInput } from "./helpers/dom";

@@ -3,7 +3,7 @@
  * other part of the sync is parameterized by, and the bucket URL shape that is
  * written down in exactly one place.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   CURRENT_SEASON,

@@ -4,7 +4,7 @@
  * text when the body is not JSON. Also the length limits parseClaimBody and
  * parseMemberBody enforce.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ADMIN_SCHOOL_CLAIMS_PATH,
   MAX_EXPLANATION_LENGTH,

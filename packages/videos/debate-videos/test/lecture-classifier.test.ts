@@ -5,7 +5,7 @@
  * pinned with a title that lands there and not on an earlier one.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   LECTURE_CATEGORIES,
   MOCK_TRIAL_LECTURE_CATEGORY,

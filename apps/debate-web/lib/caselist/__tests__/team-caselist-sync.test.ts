@@ -1,7 +1,7 @@
 import JSZip from "jszip"
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("@/lib/database/context", () => ({ getCloudflareContext: () => undefined , getDBFromContext: async () => { throw new Error("getDBFromContext unused in this test"); },
   getCorpusDBFromContext: async () => { throw new Error("getCorpusDBFromContext unused in this test"); },}))

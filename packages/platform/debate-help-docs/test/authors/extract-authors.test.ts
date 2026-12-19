@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { collectCollections, buildAuthorsDataset } from '../../lib/authors/collect-authors';
 import {
   attributeQualifications,

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import type { CaselistDocument } from "../../src/caselist/caselist-archive";
 import type { Caselist } from "../../src/caselist/caselist-config";
 import {

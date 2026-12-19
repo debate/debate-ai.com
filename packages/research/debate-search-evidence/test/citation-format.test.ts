@@ -4,7 +4,7 @@
  * undated cites, an existing bare short cite, idempotence, Source URL
  * appending, and the blank / no-author `null` cases.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { CITE_SEPARATOR, formatEvidenceCitation } from "../src/lib/citation-format"
 

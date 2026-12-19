@@ -5,7 +5,7 @@
  * Resolved through vinext's own config matchers against the real
  * `next.config.mjs`.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { matchRedirect, requestContextFromRequest } from "vinext/config/config-matchers"
 import { PAGE_ROUTES } from "@debate-ai/webview/routes"
 import nextConfig from "../../next.config.mjs"

@@ -3,7 +3,7 @@
  * @fileoverview The file notices the sidebar shows under its trees and the
  * File manager dialog shows above its widget.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 import { FileNotices, SaveRefusalLine, hasFileNotices } from "../../src/docs/file-manager/FileNotices"
 import { cleanup, click, installDomShims, mount } from "../helpers/dom"
 

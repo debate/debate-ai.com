@@ -5,7 +5,7 @@
  * broken segment is skipped.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { LiveRadioPlayer, type AudioLike, type LiveRadioSnapshot } from "../src/components/videos/live/live-radio-player"
 import type { LiveSegment } from "@debate-ai/timer/src/recorder/live-radio"

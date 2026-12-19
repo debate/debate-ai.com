@@ -3,7 +3,7 @@
  * @fileoverview Editing from the sidebar's file note: the button opens the
  * details dialog, a save refreshes the note, and read-only files hide it.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const hoisted = vi.hoisted(() => ({
   fetchFileMetadata: vi.fn(),

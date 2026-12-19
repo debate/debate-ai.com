@@ -49,9 +49,9 @@
     "generate:mcp": "bun scripts/generate-mcp-tools.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage"
   },
   "dependencies": {
     "grab-url": "^3.0.11"
@@ -59,12 +59,13 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
     "@types/node": "^26.6.12",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "api2ai": "1.0.6",
     "js-yaml": "^5.6.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "yaml": "^2.9.1"
+    "vitest": "catalog:",
+    "yaml": "^2.9.1",
+    "vite-plus": "catalog:"
   },
   "updatePins": {
     "@hey-api/openapi-ts": "Stable 0.99.0 imports the TypeScript compiler API and crashes generate under TypeScript 7; keep this 0.0.0-next build (see README, test/generate.test.ts).",

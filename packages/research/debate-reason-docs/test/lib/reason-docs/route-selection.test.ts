@@ -9,7 +9,7 @@
  * opened over the top of the deep-linked one.
  */
 
-import { describe, it, expect } from "vitest"
+import { describe, it, expect } from "vite-plus/test"
 import type { PathItem } from "../../../src/lib/reason-docs/doc-path"
 import {
   REASON_EDITOR_ROUTE,

@@ -3,7 +3,7 @@
  * Worker's EMAIL send_email binding and a one-off diagnostic send.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { NextRequest } from "next/server";
 
 let isAdmin = true;

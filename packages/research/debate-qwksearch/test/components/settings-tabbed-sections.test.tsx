@@ -4,7 +4,7 @@
  * the empty state, their own fields, and the Editor tab that fetches the
  * editor's config the first time it opens.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const grab = vi.hoisted(() => vi.fn());

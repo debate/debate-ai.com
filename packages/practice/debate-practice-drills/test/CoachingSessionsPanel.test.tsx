@@ -5,7 +5,7 @@
  * for AI feedback, the regenerate/restore history, and clearing.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CoachingSessionsPanel } from "../src/panels/CoachingSessionsPanel";
 import { listCoachingSessions } from "../src/state/coachingSessions";
 import { getCoachPersonaPreference } from "@debate-ai/speech-writer/src/state/coachPersonaPreferences";

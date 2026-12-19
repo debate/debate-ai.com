@@ -6,7 +6,7 @@
  * forum's `expandAllReplies`, which opens every level on arrival.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 

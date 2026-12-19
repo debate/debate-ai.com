@@ -7,7 +7,7 @@
  * "Load more"). The feed, the grid and the page state are stubbed.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import type { VideoType } from "../src/types/videos";
 

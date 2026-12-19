@@ -3,7 +3,7 @@
  * to `debate-topics.json`'s rows (the Topic Starters dropdown stops at 2015).
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   LEGACY_TOPIC_YEARS,
   buildLegacyTopicYears,

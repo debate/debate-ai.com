@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { findItemByRef, firstFileIn, parseNumericRef, type PathItem } from "../../../src/lib/reason-docs/doc-path"
 
 const item = (id: number, title: string, parentId: number | null, isFolder = false, previousSlug?: string): PathItem => ({

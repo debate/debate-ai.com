@@ -4,7 +4,7 @@
  * hours, and a stream switched off still offered as its replay.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import { LIVE_STALE_MS, effectiveStatus, toSummary, type LiveRoundRow } from "@/lib/live-rounds/store"
 

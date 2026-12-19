@@ -3,7 +3,7 @@
  * contact rows, shares, and stand-ins for the `useContacts` /
  * `useCardShares` results the panels accept as props.
  */
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { ContactUser } from "../../src/lib/contacts";
 import type { ContactEntry } from "../../src/state/contacts";
 import type { CardShareEntry } from "../../src/state/cardShares";

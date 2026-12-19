@@ -3,7 +3,7 @@
  * UNT demo debates that leaves both source categories as they were.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildVideoRows, type VideoRow, type VideoTuple } from "../src/data/video-rows";
 import { computeLectureCategories, filterVideoRows } from "../src/data/video-query";
 import {

@@ -5,7 +5,7 @@
  * loading and signed-in flags the news feed reads.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { flush, renderHook, type RenderedHook } from "./helpers/mount";
 

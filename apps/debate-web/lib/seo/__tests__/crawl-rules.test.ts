@@ -7,7 +7,7 @@
  * that actually breaks — that nothing the sitemap advertises is disallowed.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ALLOWED_PATHS, DISALLOWED_PATHS } from "../crawl-rules";
 import { buildSitemap } from "../sitemap";

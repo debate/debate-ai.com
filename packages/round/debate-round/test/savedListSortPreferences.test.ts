@@ -5,7 +5,7 @@
  * `savedListSortPreferences` tool-record collection.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   SAVED_LIST_SORT_PREFERENCES_STORAGE_KEY,

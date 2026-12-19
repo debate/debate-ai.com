@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import ndtHistory from "../data/ndt-school-history.json";
 import { findTocSchoolRecord } from "../src/sync/toc-champions";
 import { findNdcaSchoolRecord } from "../src/sync/ndca-champions";

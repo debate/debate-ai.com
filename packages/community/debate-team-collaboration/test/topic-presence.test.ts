@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_PRESENCE_STALE_AFTER_MS,
   buildPresenceSummaryText,

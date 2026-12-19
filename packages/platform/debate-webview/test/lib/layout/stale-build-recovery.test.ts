@@ -5,7 +5,7 @@
  * deploy and an infinite reload is the cooldown asserted here.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   isChunkLoadError,
   recoverFromChunkLoadError,

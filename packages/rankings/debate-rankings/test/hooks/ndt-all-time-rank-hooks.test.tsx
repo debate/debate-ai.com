@@ -4,7 +4,7 @@
  * enabled, a loaded lookup is shared with later callers, and a failed load
  * leaves the hook empty instead of throwing.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderHook, flush } from "../helpers/mount";
 
 const m = vi.hoisted(() => ({

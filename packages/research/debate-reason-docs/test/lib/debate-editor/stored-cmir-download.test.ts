@@ -10,7 +10,7 @@
  * the whole project paying for a DOM on every unrelated `lib/` test.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { looksLikeNative } from "@debate-ai/editor/engine"
 import { docxDownloadFilename, htmlToDocxBytes } from "../../../src/lib/debate-editor/stored-cmir"
 

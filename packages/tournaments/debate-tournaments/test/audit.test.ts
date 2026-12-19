@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { auditStatements } from "../src/db/audit";
 import { applyTabroomSchema, createSqliteD1 } from "./helpers/sqlite-d1";
 

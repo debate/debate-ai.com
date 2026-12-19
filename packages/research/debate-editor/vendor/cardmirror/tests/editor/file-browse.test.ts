@@ -6,7 +6,7 @@
  * window/total split, vanished branches, and Windows separators.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { makeFileEntry } from '../../src/editor/file-search.js';
 import {
   deriveBrowse,

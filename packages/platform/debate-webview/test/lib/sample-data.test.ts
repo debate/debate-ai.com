@@ -4,7 +4,7 @@
  * sample never replaces, or on clearing removes, the user's own records.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { pickSampleCards, toSampleCard, type SampleCard } from "../../src/lib/sample-data/sample-cards"
 import {
   SAMPLE_FLOW_ID,

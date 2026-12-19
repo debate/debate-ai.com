@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 import { createJudgeProfileLookup, judgeProfileUrl } from "../../src/judge-paradigms/client"
 import { renderParadigmMarkdown } from "../../src/judge-paradigms/markdown"

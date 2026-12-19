@@ -4,7 +4,7 @@
  * picker's transclude mode and per-header Mod+Enter in normal file search):
  * snapshot the section, choose a portable ref, reject self-embedding.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Node as PMNode, Fragment } from 'prosemirror-model';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { chooseSourceRef, createTransclusionNode } from '../../src/editor/transclusion.js';

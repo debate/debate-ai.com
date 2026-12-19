@@ -9,7 +9,7 @@
  * dropped. Those are the cases pinned below.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EditorState } from "prosemirror-state";
 import { Fragment, type Node as PMNode } from "prosemirror-model";
 

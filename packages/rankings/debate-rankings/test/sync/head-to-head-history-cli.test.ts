@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { currentSeasonYear } from "../../src/leaderboard/leaderboardUtils"
 import { headToHeadSeasonYears } from "../../src/leaderboard/network/headToHeadSeasons"
 import { runCli } from "../helpers/cli"

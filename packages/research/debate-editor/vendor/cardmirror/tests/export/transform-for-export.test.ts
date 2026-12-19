@@ -3,7 +3,7 @@
  * the read-mode visibility filter.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { schema, newHeadingId } from '../../src/schema/index.js';
 import { transformForExport, countMarkedCards } from '../../src/export/transform-for-export.js';
 

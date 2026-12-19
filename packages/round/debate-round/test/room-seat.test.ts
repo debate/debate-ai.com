@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { inferRoomSeat } from "../src/webcam/room-seat"
 import { normalizeSeat } from "../src/webcam/room-protocol"
 

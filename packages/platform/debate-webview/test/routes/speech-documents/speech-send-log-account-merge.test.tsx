@@ -7,7 +7,7 @@
  * merge the note says whether the account was checked.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Entry = { id: string; text: string; preview: string; atEnd: boolean; sentAt: number };
 

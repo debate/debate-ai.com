@@ -7,7 +7,7 @@
  * playlist" dialog.
  */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act } from "react";
 import { PlaylistManager } from "../src/components/videos/playlists/PlaylistManager";
 import { AddToPlaylistButton } from "../src/components/videos/playlists/AddToPlaylistButton";

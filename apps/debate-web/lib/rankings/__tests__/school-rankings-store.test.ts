@@ -3,7 +3,7 @@
  */
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { SchoolRankingsSnapshot } from "@debate-ai/rankings/src/leaderboard/schoolRankingsSnapshot";
 import * as schema from "../../database/schema";
 import {

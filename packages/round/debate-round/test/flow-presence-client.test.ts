@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { pullFlowPresence, pushFlowPresenceHeartbeat } from "../src/flow/flow-presence-client";
 import type { FlowPresenceHeartbeat } from "../src/flow/flow-presence";
 

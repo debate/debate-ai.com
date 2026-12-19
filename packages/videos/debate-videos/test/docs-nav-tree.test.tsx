@@ -6,7 +6,7 @@
  * /docs, where the docs layout portals its own tree in.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type ReactNode } from "react";
 import { flush, mount, type Mounted } from "./helpers/mount";
 

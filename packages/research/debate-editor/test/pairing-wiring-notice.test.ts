@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { __resetNoticesForTests, noticeCount, wireStatusNotices } from "../src/editor/status-notices.js";
 import { postRelayRejectedNotice } from "../src/editor/pairing/pairing-wiring.js";
 

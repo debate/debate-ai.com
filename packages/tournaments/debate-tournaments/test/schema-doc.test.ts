@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { applySchemaRules, parseMysqlTables } from "../scripts/lib/mysql-to-sqlite.mjs";
 import { renderSchemaDoc } from "../scripts/lib/schema-doc.mjs";
 

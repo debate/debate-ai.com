@@ -4,7 +4,7 @@
  * never throws.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   GUEST_VIDEOS_KEY,

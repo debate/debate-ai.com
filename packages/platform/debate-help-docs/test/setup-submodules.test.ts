@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 // Without the rankings submodule, typecheck and a few hundred test files fail to resolve
 // `@debate-ai/rankings`. The setup docs must tell a fresh clone to fetch every submodule.

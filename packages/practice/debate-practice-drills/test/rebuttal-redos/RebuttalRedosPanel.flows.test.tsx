@@ -7,7 +7,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { loadLocalRounds, RebuttalRedosPanel, type RebuttalRedosPanelProps } from "../../src/rebuttal-redos/ui/RebuttalRedosPanel";
 import { fiatSummary } from "../../src/rebuttal-redos/rules";

@@ -4,7 +4,7 @@
  * time labels, chat-history flattening, cosine similarity and the URL-state
  * sync used by the workspace.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { cn, computeSimilarity, formatChatHistoryAsString, formatTimeDifference } from "../../src/components/lib/utils";
 import { cn as uiCn, setStateInURL } from "../../src/ui/lib/utils";

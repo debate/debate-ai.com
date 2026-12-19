@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DirectMessageDock } from "../src/panels/DirectMessageDock";
 import { openDirectMessage } from "../src/lib/direct-messages";
 import { user } from "./helpers/contacts";

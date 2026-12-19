@@ -6,7 +6,7 @@
  *
  * Lives here because debate-help-docs is not a Vitest project of its own.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   collectVoiceBlocks,
   isFigureCaption,

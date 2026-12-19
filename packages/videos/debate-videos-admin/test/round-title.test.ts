@@ -4,7 +4,7 @@
  * tournament, round and teams were labelled by hand for the curated round
  * queue (`fixtures/round-titles-labelled.json`).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import labelled from "./fixtures/round-titles-labelled.json";
 import {
   canonicalRoundLevel,

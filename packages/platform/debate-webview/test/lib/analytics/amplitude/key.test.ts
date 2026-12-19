@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { resolveAmplitudeKey } from "../../../../src/lib/analytics/amplitude/key"
 
 const KEY = "0123456789abcdef0123456789ABCDEF"

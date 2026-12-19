@@ -4,7 +4,7 @@
  * MDX docs page-tool menus (not a parallel copy of those menus).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement, type ReactNode } from "react"
 
 import { AiAnalysisSidebar } from "../src/components/card-viewer/AiAnalysisSidebar"

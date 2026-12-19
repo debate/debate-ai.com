@@ -2,7 +2,7 @@
  * @fileoverview Compatibility suite for the Response AI re-exports that still
  * use the older speech-fallacy names.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   DEFAULT_SPEECH_FALLACY_PROMPT,
   MAX_SPEECH_FALLACY_CHARS,

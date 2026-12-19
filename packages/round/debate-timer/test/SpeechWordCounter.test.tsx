@@ -6,7 +6,7 @@
  * editable popover are what these tests pin.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SpeechWordCounter } from "../src/timers/SpeechWordCounter";
 import { click, mount, type } from "./helpers/mount";

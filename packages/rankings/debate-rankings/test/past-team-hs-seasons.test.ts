@@ -3,7 +3,7 @@
  * year windows, Extinction entry matching (including different partners), and
  * TOC/NDCA nationals for both partners.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { RankingEntry } from "../src/index";
 import {
   collegePartnerNames,

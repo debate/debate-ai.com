@@ -8,7 +8,7 @@
  * settings are the real ones.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 const timerProps: { current: any } = { current: null }

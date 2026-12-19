@@ -6,7 +6,7 @@
  * `debate-search-evidence`'s account-sync watcher.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { buildUserDictionarySection } from '../src/editor/user-dictionary-ui';
 import {
   USER_DICTIONARY_STORAGE_KEY,

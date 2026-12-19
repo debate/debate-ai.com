@@ -3,7 +3,7 @@
  * object, errors survive serialization, and failures go to the error stream.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   buildImportLogPayload,
   IMPORT_LOG_TAG,

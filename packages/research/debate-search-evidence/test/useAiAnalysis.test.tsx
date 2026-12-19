@@ -7,7 +7,7 @@
  * fakes; the card-content builder and default prompt are real.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement } from "react";
 
 const api = vi.hoisted(() => ({ request: vi.fn(), fetchSaved: vi.fn() }));

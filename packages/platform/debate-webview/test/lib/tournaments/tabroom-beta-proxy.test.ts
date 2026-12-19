@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 import { proxyTabroomBeta, tabroomBetaUpstreamUrl, tabroomSidebarTournId } from "../../../src/lib/tournaments/tabroom-beta-proxy"
 

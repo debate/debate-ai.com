@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { crc32 } from "../../src/lib/seven-zip"
 
 describe("crc32", () => {

@@ -3,7 +3,7 @@
  * and no survival of client-spoofed x-debate-visitor-* values.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { TRUSTED_VISITOR_LOCATION_HEADERS, readVisitorLocation } from "@debate-ai/webview/lib/location";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "@/lib/http/visitor-request";

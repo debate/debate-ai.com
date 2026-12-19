@@ -2,7 +2,7 @@
  * Learn store — scopes, dedupe, grading, forget (archive/delete), rekey.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { LearnStore, type CardDef } from '../../src/editor/learn-store.js';
 
 const TODAY = '2026-05-27';

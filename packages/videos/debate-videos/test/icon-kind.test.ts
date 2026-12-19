@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Dumbbell, GraduationCap, Library } from "lucide-react";
 import { isImageIconSource } from "../src/components/navigation/sidebar-nav/icon-kind";
 import { SIDEBAR_TOOL_SECTIONS } from "../src/components/navigation/sidebar-nav/sidebar-tool-sections";

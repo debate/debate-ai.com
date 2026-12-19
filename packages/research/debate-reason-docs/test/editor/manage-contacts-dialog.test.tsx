@@ -3,7 +3,7 @@
  * @fileoverview The "Manage contacts" modal: answering requests, removing
  * contacts, creating, editing and deleting groups, and how failures surface.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

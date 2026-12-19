@@ -4,7 +4,7 @@
  * no Docs link pinned next to it (docs are a section of the tree now).
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 const nav = vi.hoisted(() => ({ pathname: "/videos" }))

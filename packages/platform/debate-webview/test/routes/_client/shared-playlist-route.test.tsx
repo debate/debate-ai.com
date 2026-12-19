@@ -4,7 +4,7 @@
  * reads `/api/video-playlists/<id>` with the session cookie and renders the
  * same `SharedPlaylistView` the web app's server page does.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({ params: {} as Record<string, string | undefined> }));
 

@@ -5,7 +5,7 @@
  * key moved in on first read.
  */
 
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import {
   FLOW_CHART_STORE_KEY,

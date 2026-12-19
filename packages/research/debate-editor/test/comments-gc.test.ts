@@ -3,7 +3,7 @@
  * undo that restores the `comment_range` mark resurrects the thread, and
  * tombstones are dropped when a new document loads.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema } from '../src/schema/index.js';

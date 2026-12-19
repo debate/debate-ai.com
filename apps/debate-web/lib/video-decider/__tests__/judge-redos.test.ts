@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { DECIDER_FLASH_MODEL, DECIDER_PRIMARY_MODEL, DECIDER_THRESHOLDS } from "@/lib/ai/decider"
 import type { DeciderRedoInput } from "@debate-ai/videos/src/lib/speech-decider"
 import { judgeRedoAlternatives } from "../judge-redos"

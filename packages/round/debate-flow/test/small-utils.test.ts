@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { copyText, selectNode } from "../src/lib/clipboard";
 import { chipSummary, pendingLine } from "../src/lib/collab/statusLine";

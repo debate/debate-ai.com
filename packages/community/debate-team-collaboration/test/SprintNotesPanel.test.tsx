@@ -5,7 +5,7 @@
  * unassigning, and marking yourself active on a topic.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { SprintNotesPanel } from "../src/panels/SprintNotesPanel";
 import { listSprintNotes } from "../src/state/sprintNotes";
 import { button } from "./helpers/dom";

@@ -4,7 +4,7 @@
  * judge's own listing, hire requests received and sent, and the organizer's
  * filters, judge cards and hire form.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { JUDGE_POOL_ANCHOR, JudgePoolPanel } from "../../src/judge-pool/ui/JudgePoolPanel";
 import type { JudgeHireRequest, JudgePoolEntry, JudgePoolResponse } from "../../src/judge-pool/types";

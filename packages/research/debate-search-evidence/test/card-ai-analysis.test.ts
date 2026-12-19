@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   FIND_FLAWS_AND_EXTENSIONS_PROMPT,
   MAX_ANALYSIS_CONTENT_CHARS,

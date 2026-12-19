@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { isTeamworkHubPath, TEAMWORK_HUB_ROUTE } from "../../src/lib/teamwork-hub-path"
 
 describe("isTeamworkHubPath", () => {

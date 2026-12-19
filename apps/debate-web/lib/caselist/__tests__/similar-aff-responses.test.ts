@@ -1,7 +1,7 @@
 /**
  * @fileoverview Pure ranking helpers for Response AI caselist grounding.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   buildSimilarAffEvidence,
   isAffCiteTitle,

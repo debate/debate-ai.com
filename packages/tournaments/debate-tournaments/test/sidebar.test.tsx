@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import { parseTabroomSidebar, sidebarFromInvite, tabroomTournamentLinks } from "../src/sidebar";
 import { createTournamentsClient, type TournamentInvite } from "../src/ui/client";

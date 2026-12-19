@@ -6,7 +6,7 @@
  * Flashcards manage overlay landing on the linked card.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   FLASHCARDS_PAGE_HREF,
   FLASHCARD_LINK_PARAM,

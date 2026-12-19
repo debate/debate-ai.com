@@ -3,7 +3,7 @@
  * how selecting one drives the My Playlists feed.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   CHANNEL_FOLLOW_LIMIT_MESSAGE,
   MAX_FOLLOWED_CHANNELS,

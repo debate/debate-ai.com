@@ -2,7 +2,7 @@
  * @fileoverview Top-N college records + Aff/Neg/Elim stats from TournamentReads.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { RESULT } from "../../src/leaderboard/network/headToHeadSeasons"
 import {
   buildCollegeResultsRecords,

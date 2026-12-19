@@ -4,7 +4,7 @@
 
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { applySchema } from "@/lib/database/__tests__/schema-sql"
 import { caselistDocuments, caselistTeamPages, caselistTeamRounds, debateCards } from "@/lib/database/schema"
 import {

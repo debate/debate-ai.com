@@ -7,7 +7,7 @@
  * from other files are stubbed — they have tests of their own.
  */
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { stub } = vi.hoisted(() => ({
   stub: (name: string) => () => <div data-testid={name}>{name}</div>,

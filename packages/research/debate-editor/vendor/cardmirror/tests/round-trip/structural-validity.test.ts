@@ -3,7 +3,7 @@
  * the zip parses, the expected parts exist, and the XML is well-formed.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { fromDocx } from '../../src/import/index.js';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import { ballotScore, buildBracket, isElimRound, roundDisplayLabel } from "../src/ui/bracket";
 import type { RoundSchematic } from "../src/ui/client";

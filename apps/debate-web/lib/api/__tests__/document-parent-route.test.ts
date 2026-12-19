@@ -12,7 +12,7 @@ import { createClient } from "@libsql/client"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/libsql"
 import { NextRequest } from "next/server"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import * as schema from "@/lib/database/schema"
 import { documents, user } from "@/lib/database/schema"

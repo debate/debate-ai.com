@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isValidCounselPanelAssessmentRecord } from "../src/state/savedCounselPanelAssessments";
 import type { CounselPanelAssessmentRecord } from "../src/state/counselPanelAssessments";
 

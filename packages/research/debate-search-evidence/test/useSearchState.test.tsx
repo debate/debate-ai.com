@@ -9,7 +9,7 @@
  */
 
 import { act, useEffect, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const locationSearch = vi.hoisted(() => {
   let current = "";

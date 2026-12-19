@@ -2,7 +2,7 @@
  * Quick Cards search matcher — scope, two-tier ranking, snippets.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { searchQuickCards, isInScope } from '../../src/editor/quick-cards-match.js';
 import type { QuickCard } from '../../src/editor/quick-cards-store.js';
 

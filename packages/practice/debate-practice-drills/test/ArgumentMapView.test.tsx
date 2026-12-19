@@ -5,7 +5,7 @@
  * view splits a claim's responses into Pros and Cons and walks into them.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import type { ArgumentTreeNode } from "@debate-ai/round/src/flow/argument-tree";
 import { buildArgumentMap, ARGUMENT_MAP_VIEW_MODES } from "../src/flow/argument-map";

@@ -4,7 +4,7 @@
  * axis label (`data-radar-axis-value`).
  */
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { flush, mount } from "./helpers/mount"
 import { TeamRadarChart } from "../src/leaderboard/profile/TeamRadarChart"
 import type { TeamRadarPoint } from "../src/leaderboard/profile/rankingProfileHelpers"

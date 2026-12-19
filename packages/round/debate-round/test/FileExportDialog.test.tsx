@@ -5,7 +5,7 @@
  * flow store is real; downloads and `confirm` are captured.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { act, createElement } from "react"
 import { FileExportDialog } from "../src/dialogs/FileExportDialog"
 import { useFlowStore } from "../src/state/store"

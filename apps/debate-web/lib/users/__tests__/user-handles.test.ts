@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createClient } from "@libsql/client";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { RESERVED_USERNAMES } from "@debate-ai/reason-docs/lib/reason-docs/personal-doc-paths";
 import * as schema from "../../database/schema";
 import { getOrCreateUserHandle } from "../user-handles";

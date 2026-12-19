@@ -2,7 +2,7 @@
 /** The stat-only poller (disk-watch.ts): reports a change once per
  *  on-disk state, re-arms when the owner's baseline catches up, never
  *  reads bytes. */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vite-plus/test';
 import { createDiskWatch, type WatchedDoc } from '../../apps/desktop/src/disk-watch.js';
 
 function rig() {

@@ -9,7 +9,7 @@
  * asserts what actually lands in the store / on screen after a click.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { act, createElement } from "react"
 
 import type { Flow, Round } from "../src/types/flow"

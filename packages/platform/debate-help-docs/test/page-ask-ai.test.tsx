@@ -7,7 +7,7 @@
  */
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PageAskAI } from "../components/guides/page-ask-ai"
 import { SUGGEST_QUESTIONS_KEY } from "../components/guides/suggest-questions"
 import { TooltipProvider } from "../components/ui/tooltip"

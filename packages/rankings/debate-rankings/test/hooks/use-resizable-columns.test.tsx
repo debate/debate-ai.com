@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { mount, renderHook, flush } from "../helpers/mount";
 import { useResizableColumns } from "../../src/leaderboard/grid/useResizableColumns";
 

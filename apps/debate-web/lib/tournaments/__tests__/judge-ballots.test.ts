@@ -5,7 +5,7 @@
  * with a header token or one minted from the saved Tabroom login. Tabroom
  * itself is mocked; nothing here reaches the network.
  */
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import type { StoredJudgeBallot } from "@debate-ai/tournaments/ballots"
 import { createTabroomForward, submitJudgeBallot, type TabroomForward } from "../judge-ballots"
 

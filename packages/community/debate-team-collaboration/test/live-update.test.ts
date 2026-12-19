@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   COACHING_PROGRAMS_PANEL_LIVE_UPDATE_STORAGE_KEYS,
   isCoachingProgramsPanelLiveUpdateStorageEvent,

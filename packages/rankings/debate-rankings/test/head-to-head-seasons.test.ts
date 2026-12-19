@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { buildHeadToHeadNetwork } from "../src/leaderboard/network/headToHeadNetwork"
 import {
   decodeHeadToHeadSeason,

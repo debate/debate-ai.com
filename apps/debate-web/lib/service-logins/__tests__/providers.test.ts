@@ -4,7 +4,7 @@
  * and the AES-GCM sealing the stored password and token go through.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { decryptSecret, encryptSecret } from "../crypto";
 import { OPENCASELIST_LOGIN_URL, TABROOM_LOGIN_URL, loginOpenCaselist, loginTabroom, readSetCookie } from "../providers";
 import { ServiceLoginError } from "../session";

@@ -7,7 +7,7 @@
  * each analytic heads a trailing `analytic_unit` that absorbs what follows it.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../src/schema/index.js';
 import { splitInCardAnalytics } from '../src/schema/migrate.js';

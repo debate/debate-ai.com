@@ -1,7 +1,7 @@
 /**
  * Unit-covers getRoundResults aggregation with a stubbed kysely sql queue.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const executeQueue: Array<{ rows: unknown[] }> = [];
 

@@ -3,7 +3,7 @@
  * iframe snippet the copy menu offers.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   buildVideoEmbedHtml,
   isVideoEmbedSearch,

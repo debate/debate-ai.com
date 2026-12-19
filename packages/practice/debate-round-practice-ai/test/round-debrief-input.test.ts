@@ -6,7 +6,7 @@
  * arguments are passed for both sides.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { DebateMessage, JudgmentData, RoundPlan } from "../src/backend/types"
 import { buildRoundDebriefInput } from "../src/ui/round-debrief"
 

@@ -4,7 +4,7 @@
  * toggles, ancestor stack, focused claim, and Pros / Cons navigation.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import { FLOW_CHART_KIALO_ROOT_ID } from "../src/lib/flow-chart-kialo"
 import { KialoFlowChartView } from "../src/components/videos/watch/flow-chart/KialoFlowChartView"

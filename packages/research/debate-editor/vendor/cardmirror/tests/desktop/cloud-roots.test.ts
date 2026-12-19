@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** Cloud-sync root detection (cloud-roots.ts): pure classifier over injected inputs. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { classifyCloudPath, type CloudEnv } from '../../apps/desktop/src/cloud-roots.js';
 
 const mac: CloudEnv = {

@@ -7,7 +7,7 @@
  * `/api/reference-article`. Also covers `recutCite` and `citeSearchParams`.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { parseCaselistCites } from "@debate-ai/card-parser/src/extractors/caselist-cites";
 import { ProfileCaselistTeam } from "../src/leaderboard/profile/ProfileCaselistTeam";
 import { citeSearchParams, recutCite } from "../src/leaderboard/profile/caselistRecut";

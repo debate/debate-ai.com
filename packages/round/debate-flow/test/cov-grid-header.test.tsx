@@ -3,7 +3,7 @@
  * The round header: participants line, the zoom control (clamping, the
  * click-to-edit percentage) and the Info / RFD / shortcuts buttons.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));

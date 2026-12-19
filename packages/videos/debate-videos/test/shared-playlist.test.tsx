@@ -4,7 +4,7 @@
  * the Worker) and the `SharedPlaylistView` both hosts render.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   fetchSharedPlaylist,
   fetchSharedPlaylistVideos,

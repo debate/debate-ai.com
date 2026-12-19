@@ -6,7 +6,7 @@
  * the damaged-file notice for a perfectly good document.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { schema, serializeNative, cmirToBase64 } from "@debate-ai/editor/engine"
 import { STORED_FORMATS, normalizeFormat } from "../../../src/lib/debate-editor/format"
 import { isCmirContent } from "../../../src/lib/debate-editor/content-format"

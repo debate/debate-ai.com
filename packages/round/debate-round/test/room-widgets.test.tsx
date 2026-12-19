@@ -6,7 +6,7 @@
  * the account-sync mount hooks of the tabs group are stubbed.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 
 vi.mock("../src/state/useRestoreAccountBaselines", () => ({ useRestoreAccountBaselines: vi.fn() }))

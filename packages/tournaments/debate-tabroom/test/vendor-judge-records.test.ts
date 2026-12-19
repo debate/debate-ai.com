@@ -1,7 +1,7 @@
 /**
  * Aggregation coverage for vendored judgeRecord with a stubbed SQL result set.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const executeQueue: Array<{ rows: unknown[] }> = [];
 

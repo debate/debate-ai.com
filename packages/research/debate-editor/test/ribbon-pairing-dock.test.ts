@@ -2,7 +2,7 @@
  * Send / Receive pills reclaim into `#ribbon-pairing-dock` on the ribbon
  * strip (not the menu bar).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RIBBON_HTML } from "../src/react/ribbon-template.js";
 import { installRibbonPairingDock } from "../src/editor/ribbon-pairing-dock.js";
 

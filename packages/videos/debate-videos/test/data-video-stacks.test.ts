@@ -8,7 +8,7 @@
  * lecture series cross-linking itself, and a description that dumps a channel
  * index and must not chain the library together through it.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildVideoRows, type VideoRow } from "../src/data/video-rows";
 import {

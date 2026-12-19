@@ -2,7 +2,7 @@
  * @fileoverview Pins where the research agent's settings live (tabs of
  * `/settings`) and which settings tab the dock's Settings entry opens from where.
  */
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { settingsSections } from "research-agent-ui/settings"
 import {
   legacyResearchSettingsRedirect,

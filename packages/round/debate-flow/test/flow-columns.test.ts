@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EVENTS } from "../src/lib/format/events";
 import {
     MAX_FLOW_COLS,

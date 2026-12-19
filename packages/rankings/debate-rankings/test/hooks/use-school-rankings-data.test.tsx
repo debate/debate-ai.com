@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { mount, renderHook, flush } from "../helpers/mount";
 import { SCHOOL_DATASETS } from "../../src/leaderboard/leaderboardUtils";
 

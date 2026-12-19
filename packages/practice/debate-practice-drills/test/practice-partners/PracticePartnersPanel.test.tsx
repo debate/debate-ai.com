@@ -4,7 +4,7 @@
  * load states, profile editing, challenge grouping and actions, judge seats,
  * the coaching board and hash-anchor scrolling.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   judgeLinkTarget,

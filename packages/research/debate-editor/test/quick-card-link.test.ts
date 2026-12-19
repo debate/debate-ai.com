@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   QUICK_CARDS_PAGE_HREF,
   QUICK_CARD_LINK_PARAM,

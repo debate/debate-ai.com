@@ -5,7 +5,7 @@
  * shapes, failures and a fetch replaced mid-load.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   MOONSHINE_DOWNLOAD_BYTES,
   MOONSHINE_MODEL_FILES,

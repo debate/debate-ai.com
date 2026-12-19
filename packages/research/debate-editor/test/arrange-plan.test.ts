@@ -3,7 +3,7 @@
  * the chosen side, every other document the middle slot, the far slot
  * empties. Plus the two settings behind both editions.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { slotPlanForSpeech } from '../src/editor/arrange-plan.js';
 import { settings } from '../src/editor/settings.js';
 

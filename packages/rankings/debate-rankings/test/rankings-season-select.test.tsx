@@ -6,7 +6,7 @@
  * so a native `<select>` stands in for it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flush, mount, type Mounted } from "./helpers/mount";
 
 const m = vi.hoisted(() => ({

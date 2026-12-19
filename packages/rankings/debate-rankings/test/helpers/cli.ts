@@ -1,4 +1,4 @@
-import { vi } from "vitest"
+import { vi } from "vite-plus/test"
 
 export class ExitSignal extends Error {
   constructor(readonly code: number | undefined) {

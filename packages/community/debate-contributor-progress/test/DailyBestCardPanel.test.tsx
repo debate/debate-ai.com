@@ -6,7 +6,7 @@
  * is stubbed to a signed-out `401` so comments stay local-only.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type FC } from "react";
 
 import { DailyBestCardPanel } from "../src/panels/DailyBestCardPanel";

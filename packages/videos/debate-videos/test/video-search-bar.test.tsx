@@ -5,7 +5,7 @@
  * run immediately and narrow as you type, and which optional controls appear.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type ComponentProps } from "react";
 
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => createElement("img", { alt: "", ...props }) }));

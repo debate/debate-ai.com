@@ -6,7 +6,7 @@
  * envelope builder, so codec-level equality covers the whole pipe).
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { gzip, gzipAsync, gunzip, isGzip } from '../../src/native/codec.js';
 import { serializeNativeAsync, parseNative } from '../../src/index.js';
 import { schema } from '../../src/schema/index.js';

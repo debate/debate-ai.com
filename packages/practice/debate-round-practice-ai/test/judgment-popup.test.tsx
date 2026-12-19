@@ -6,7 +6,7 @@
  * shape gets, and which "skills to improve" cards the weakest phases pick.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JudgmentData } from "../src/backend/types";
 import {
   DEFAULT_COACH_SKILLS,

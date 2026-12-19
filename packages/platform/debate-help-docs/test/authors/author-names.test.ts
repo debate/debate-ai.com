@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { displayName, foldName, mergeNameVariants, parseAuthorPart, searchKey, slugify } from '../../lib/authors/author-names';
 
 describe('slugify and searchKey', () => {

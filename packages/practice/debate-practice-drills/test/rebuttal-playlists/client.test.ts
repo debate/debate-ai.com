@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { fetchRebuttalBoard, fetchRebuttalDrill, startRebuttalDrill, updateRebuttalDrill } from "../../src/rebuttal-playlists/client";
 
 function reply(status: number, body?: unknown, jsonThrows = false): Response {

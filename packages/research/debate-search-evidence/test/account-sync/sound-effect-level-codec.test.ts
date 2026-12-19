@@ -4,7 +4,7 @@
  * record, and that it never pushes or writes a value the timer can't read.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SOUND_EFFECT_LEVEL_RECORD_ID,
   decodeSoundEffectLevel,

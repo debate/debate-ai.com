@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { NdtSchoolHistory } from "../src/sync/ndt-school-history";
 import type { CollegeHistoryEntry } from "../src/college-history";
 import {

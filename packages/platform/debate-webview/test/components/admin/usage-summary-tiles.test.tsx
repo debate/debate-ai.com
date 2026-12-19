@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { UsageSummaryTiles } from "../../../src/components/admin/users/UsageSummaryTiles";
 import { boostPreviewStat } from "../../../src/lib/admin/preview-stats";

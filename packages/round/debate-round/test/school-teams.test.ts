@@ -3,7 +3,7 @@
  * behind the Round Editor dialog's "Teams at <school>" picker.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import type { RankingEntry } from "@debate-ai/rankings"
 import {
   findSchoolTeams,

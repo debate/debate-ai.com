@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vite-plus/test"
 import { getHostConnectQwkSearch } from "@debate-ai/qwksearch/components/host-connect"
 
 import { configureHost } from "../../src/host/config"

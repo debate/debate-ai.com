@@ -2,7 +2,7 @@
  * Incremental decoration helpers — changed ranges + top-level expand.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { schema, newHeadingId } from '../src/schema/index.js';
 import { changedRange, expandToTopLevel } from '../src/editor/decoration-range.js';

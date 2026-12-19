@@ -6,7 +6,7 @@
  * this device shows a note instead.
  */
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { DrillSetRecord } from "../src/state/drillSets";
 import { buildDrillSetOpenHref } from "../src/state/savedDrillSets";
 import { flush, mount, type Mounted } from "./helpers/mount";

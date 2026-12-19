@@ -10,7 +10,7 @@
  * is a hover and a hover is not available to a screen reader or to a phone.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { TooltipProvider } from "../src/ui/primitives/tooltip"

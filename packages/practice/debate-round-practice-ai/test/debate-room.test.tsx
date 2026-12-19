@@ -7,7 +7,7 @@
  */
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { DebateRoomProps } from "../src/ui/DebateRoom";
 import { click, flush, mount, type, type Mounted } from "./helpers/mount";
 

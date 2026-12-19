@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   CONTACT_REQUEST_REFUSED_MESSAGE,
   PRESENCE_ONLINE_WINDOW_MS,

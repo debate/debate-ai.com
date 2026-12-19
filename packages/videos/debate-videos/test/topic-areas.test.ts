@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 
 import debateTopics from "@debate-ai/rankings/data/debate-topics.json"
 import { getStyleTopicItems, type DebateTopicYear } from "@debate-ai/rankings/src/topics/debate-topics"

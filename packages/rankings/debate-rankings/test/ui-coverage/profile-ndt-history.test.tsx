@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { NdtSchoolHistory } from "../../src/sync/ndt-school-history";
 import { click, mount, type Mounted } from "../helpers/mount";
 

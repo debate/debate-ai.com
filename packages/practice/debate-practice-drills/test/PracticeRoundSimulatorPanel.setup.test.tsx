@@ -8,7 +8,7 @@
  */
 import { createElement } from "react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PracticeRoundSimulatorPanel } from "../src/panels/PracticeRoundSimulatorPanel";
 import { getAiVersusRound, saveAiVersusRound } from "@debate-ai/round/src/state/aiVersusRounds";
 import { getPracticeRound, listPracticeRounds, savePracticeRound } from "@debate-ai/round/src/state/practiceRounds";

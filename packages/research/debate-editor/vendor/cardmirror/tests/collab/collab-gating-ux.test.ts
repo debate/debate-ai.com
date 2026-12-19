@@ -6,7 +6,7 @@
  * failed: 401". Join/resume 401s get the credentials message. Non-401
  * failures keep their reason.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { relayFailureMessage } from '../../src/editor/collab/collab-ui.js';
 import { RoomsError } from '../../src/editor/collab/room-client.js';
 

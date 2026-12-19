@@ -4,7 +4,7 @@
  * stubbed; what's under test is the route's authorization and response shape.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const sync = vi.hoisted(() => ({
   start: vi.fn(),

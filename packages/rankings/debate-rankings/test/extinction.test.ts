@@ -5,7 +5,7 @@
  * `fetch` is stubbed; nothing here touches the network.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   RATING_MAX,
   clearExtinctionCache,

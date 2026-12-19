@@ -16,7 +16,7 @@
  *   would push nothing at all.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vite-plus/test";
 import { resetToolRecordWriteBackoff } from "../../src/account-sync/tool-records-client";
 import {
   flushToolRecordCollection,

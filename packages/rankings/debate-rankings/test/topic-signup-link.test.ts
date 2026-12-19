@@ -3,7 +3,7 @@
  * sign-up board, and the board key both ends agree on.
  */
 
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   MAX_TOPIC_TEXT,
   parseTopicSignupParams,

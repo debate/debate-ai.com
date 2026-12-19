@@ -16,7 +16,7 @@
  * icons.css (generated) and style.css (hand-maintained extras).
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 

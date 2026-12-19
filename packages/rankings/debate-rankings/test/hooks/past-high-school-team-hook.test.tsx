@@ -4,7 +4,7 @@
  * turn against the school-seasons table, nationals finishes are merged in,
  * and the view renders a seasons table with its caselist/video sections.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { schoolNationals } from "../../src/leaderboard/profile/nationalsHistory";
 import { pastHighSchoolTeamHandle } from "../../src/leaderboard/profile/pastHighSchoolTeam";
 import { flush, mount, renderHook, type Mounted } from "../helpers/mount";

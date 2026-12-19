@@ -5,7 +5,7 @@
  */
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ChallengesPanel } from "../../src/debate-challenges/ui/ChallengesPanel";
 import type { ChallengeBoardResponse, DebateChallenge, NewDebateChallenge } from "../../src/debate-challenges/types";

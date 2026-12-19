@@ -2,7 +2,7 @@
  * Learn scheduler — binary interval ladder, retry, queue building.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   newSchedule,
   gradeCard,

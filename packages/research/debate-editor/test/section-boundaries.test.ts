@@ -13,7 +13,7 @@
  * Plus: move-container zone/view no-op parity (its old resolver reached no-op
  * via a range the alignment guard rejected; the new one refuses directly).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema, newHeadingId } from '../src/schema/index.js';

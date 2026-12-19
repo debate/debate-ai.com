@@ -7,7 +7,7 @@
  * collection keeps the plain union.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { resetToolRecordWriteBackoff } from "../../src/account-sync/tool-records-client";
 import {
   hydrateToolRecords,

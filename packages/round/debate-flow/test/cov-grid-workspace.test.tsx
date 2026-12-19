@@ -4,7 +4,7 @@
  * empty state, and the lazily loaded RFD drawer. The heavy children (grid,
  * sidebar, palettes, drawer) are stubbed so only the layout logic is under test.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const keymap = vi.hoisted(() => ({ useKeymap: vi.fn() }));
 vi.mock("../src/lib/keymap/useKeymap", () => keymap);

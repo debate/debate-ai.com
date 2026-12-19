@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { ContributorStats } from "@debate-ai/research-evidence/src/lib/contribution-leaderboard";
 import { buildTopicCoverageReport, type CoverageCardSummary, type TrackedArgument } from "@debate-ai/research-evidence/src/lib/topic-coverage";
 import {

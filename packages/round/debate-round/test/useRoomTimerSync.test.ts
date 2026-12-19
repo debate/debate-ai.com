@@ -9,7 +9,7 @@
  * timers are the real `useTimerState`.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { cleanup, renderHook, run } from "./dom-helpers"
 

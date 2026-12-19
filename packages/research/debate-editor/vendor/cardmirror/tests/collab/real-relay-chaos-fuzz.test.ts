@@ -76,7 +76,7 @@
  * RELAY_PORT. Findings only — the rig makes no product changes.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import * as fs from 'node:fs';

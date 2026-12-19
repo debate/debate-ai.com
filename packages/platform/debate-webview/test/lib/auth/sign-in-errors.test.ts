@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { describeSignInError } from "../../../src/lib/auth/sign-in-errors";
 
 describe("describeSignInError", () => {

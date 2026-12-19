@@ -9,7 +9,7 @@
  */
 
 import { act } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { DebateFlowChart } from "../src/lib/debate-flow-chart"
 import { DEFAULT_FLOW_CHART_INSTRUCTIONS } from "../src/lib/debate-flow-chart"
 import type { RoundSpeech } from "../src/lib/round-speeches"

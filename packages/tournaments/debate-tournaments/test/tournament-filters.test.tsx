@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { renderToString } from "react-dom/server";
 import { TournamentsApp } from "../src/ui";
 import { createTournamentsClient, csvParts, csvText, pastDates, shortRangeDates, type UpcomingCsvField } from "../src/ui/client";

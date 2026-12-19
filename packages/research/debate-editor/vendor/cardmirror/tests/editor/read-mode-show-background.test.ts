@@ -6,7 +6,7 @@
  * reading a re-highlight. Off, only highlighted runs are kept as before.
  * Either way the word count does not move: the counter excludes shading.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vite-plus/test';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';

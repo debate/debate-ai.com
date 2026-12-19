@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { colorBand, HIGHLIGHT_BAND, marks } from "../src/schema/marks";
 
 describe("colorBand", () => {
