@@ -1653,8 +1653,13 @@ export const videos = sqliteTable(
   },
   (table) => ({
     publishedMsIdx: index("idx_videos_published_ms").on(table.publishedMs),
+    // Recency pages order by `published_ms DESC, video_id ASC`. The single
+    // column index leaves a temp B-tree for the second term; this one walks
+    // both, which is what cursor pagination reads.
+    publishedMsVideoIdIdx: index("idx_videos_published_ms_video_id").on(table.publishedMs, table.videoId),
     availabilityIdx: index("idx_videos_availability").on(table.availability),
     viewCountIdx: index("idx_videos_view_count").on(table.viewCount),
+    viewCountVideoIdIdx: index("idx_videos_view_count_video_id").on(table.viewCount, table.videoId),
     styleIdx: index("idx_videos_style").on(table.style),
     seasonYearIdx: index("idx_videos_season_year").on(table.seasonYear),
     categoryKeyIdx: index("idx_videos_category_key").on(table.categoryKey),

@@ -42,13 +42,16 @@ terms.
 
 Known gaps: classification is heuristic (host fragments + cite aliases), not
 a stored column on `debate_cards`, so a mistyped cite can miss its outlet
-page until the URL is backfilled. The source-type filter (`news`, `journals`)
-matches each fragment against `source_url`, `cite`, and `fullcite` together
-(`containsInCiteFields` in `debate-card-search.ts`) so the statement stays
-under D1's 100 bound-parameter cap; three `LIKE`s per fragment bound ~120
-parameters and `/source/news` threw `too many SQL variables`. The OR of those
-matches still has to stay a balanced tree (`balancedOr`) because D1's
-expression-tree limit is 100.
+page until the URL is backfilled. The source filter MATCHes `debate_cards_fts`
+on `cite`/`fullcite` and SEARCHEs `idx_debate_cards_source_url` with a prefix
+range (`https://…` / `http://…`, with and without `www`). A `LIKE '%…%'` over
+those columns scanned the table (D1 insights: ~6 s average). URL prefix
+literals are inlined so the statement stays under D1's 100 bound-parameter
+cap. The OR of those matches still has to stay a balanced tree (`balancedOr`)
+because D1's expression-tree limit is 100. `/source/{slug}` caches the page
+in the isolate and shares one load between metadata and the page. `/api/search`
+caches a successful result for 60 seconds in that isolate and in the Cache API,
+after the daily usage check, and serves that cache when D1 is overloaded.
 
 ## Authors snapshot → Shared Cites
 

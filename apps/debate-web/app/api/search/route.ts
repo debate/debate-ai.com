@@ -79,6 +79,7 @@ import {
 import { searchCardBodies } from "@/lib/search/card-body-fts";
 import { TIMED_OUT, withinDeadline } from "@debate-ai/webview/lib/search/deadline";
 import { describeError, isD1Overloaded } from "@/lib/database/errors";
+import { readEdgeJson, writeEdgeJson } from "@/lib/api/edge-json-cache";
 import { BUSY_RETRY_AFTER_SECONDS } from "@/lib/api/route-errors";
 import { ensureAuthorsSharedCitesSeeded } from "@/lib/authors/ingest-authors-shared-cites";
 import type { CardTextBucket } from "@/lib/search/card-text-store";
@@ -92,6 +93,58 @@ import type { CardTextBucket } from "@/lib/search/card-text-store";
  */
 const BROWSE_CACHE_TTL_MS = 5 * 60 * 1000;
 const browseCache = new Map<string, { at: number; results: unknown[] }>();
+
+/** Fresh cache for a repeated public search. */
+const SEARCH_CACHE_TTL_MS = 60 * 1000;
+/** How long a cached search may still answer after D1 is overloaded. */
+const SEARCH_CACHE_STALE_MS = 10 * 60 * 1000;
+const searchCache = new Map<string, { at: number; body: Record<string, unknown> }>();
+
+function searchCacheKey(request: NextRequest, resultLimit: number): string {
+  return `${request.nextUrl.search}|${resultLimit}`;
+}
+
+/** Shared Cache API key: same query and result cap, no cookies. */
+function searchCacheUrl(request: NextRequest, resultLimit: number): string {
+  const url = new URL(request.nextUrl.href);
+  url.searchParams.set("_n", String(resultLimit));
+  return url.toString();
+}
+
+async function rememberSearch(request: NextRequest, resultLimit: number, body: Record<string, unknown>): Promise<void> {
+  const cacheKey = searchCacheKey(request, resultLimit);
+  storeSearch(cacheKey, body);
+  storeSearch(`${request.nextUrl.search}|busy`, body);
+  await writeEdgeJson(searchCacheUrl(request, resultLimit), body, SEARCH_CACHE_TTL_MS / 1000).catch(() => undefined);
+  // Same body, keyed without the result cap, so an overloaded request can
+  // still serve stale results before the tier lookup runs.
+  await writeEdgeJson(request.nextUrl.href, body, SEARCH_CACHE_TTL_MS / 1000).catch(() => undefined);
+}
+
+async function cachedSearchResponse(
+  request: NextRequest,
+  resultLimit: number,
+  allowStale = false,
+): Promise<Response | undefined> {
+  const fresh = cachedSearch(searchCacheKey(request, resultLimit), allowStale ? SEARCH_CACHE_STALE_MS : SEARCH_CACHE_TTL_MS);
+  if (fresh) return NextResponse.json(fresh);
+  return readEdgeJson(
+    searchCacheUrl(request, resultLimit),
+    SEARCH_CACHE_TTL_MS,
+    allowStale,
+  );
+}
+
+function cachedSearch(key: string, maxAgeMs: number): Record<string, unknown> | undefined {
+  const hit = searchCache.get(key);
+  if (!hit || Date.now() - hit.at >= maxAgeMs) return undefined;
+  return hit.body;
+}
+
+function storeSearch(key: string, body: Record<string, unknown>): void {
+  if (searchCache.size >= 200) searchCache.clear();
+  searchCache.set(key, { at: Date.now(), body });
+}
 
 /**
  * How long each query may run before the route stops waiting for it. Ranked
@@ -178,7 +231,13 @@ export async function GET(request: NextRequest) {
   };
   const where = buildCardSearchWhere({ query: searchParams.get("q") || "", ...filterInput });
 
-  if (Date.now() < busyUntil) return busyResponse();
+  if (Date.now() < busyUntil) {
+    const stale = cachedSearch(`${request.nextUrl.search}|busy`, SEARCH_CACHE_STALE_MS);
+    if (stale) return NextResponse.json(stale);
+    const edgeStale = await readEdgeJson(request.nextUrl.href, SEARCH_CACHE_TTL_MS, true);
+    if (edgeStale) return edgeStale;
+    return busyResponse();
+  }
 
   try {
     const db = await getCorpusDBFromContext();
@@ -192,6 +251,9 @@ export async function GET(request: NextRequest) {
         { status: 429, headers: planLimitHeaders("cardSearches") },
       );
     }
+
+    const cached = await cachedSearchResponse(request, limits.cardSearchResults);
+    if (cached) return cached;
 
     // The Outlines and Debates toggles list the most recently uploaded
     // documents and round videos, narrowed by the search term when there is one.
@@ -211,7 +273,9 @@ export async function GET(request: NextRequest) {
         .orderBy(desc(caselistDocuments.ingestedAt), desc(caselistDocuments.id))
         .limit(limits.cardSearchResults);
       const docs = await hydrateCaselistDocHtml(rows as CaselistDocumentRow[]);
-      return NextResponse.json({ results: docs.map(mapCaselistDocumentToSearchResult), total: docs.length });
+      const body = { results: docs.map(mapCaselistDocumentToSearchResult), total: docs.length };
+      await rememberSearch(request, limits.cardSearchResults, body);
+      return NextResponse.json(body);
     }
     if (kind === "debates") {
       const rows = await db
@@ -230,7 +294,9 @@ export async function GET(request: NextRequest) {
         )
         .orderBy(desc(youtubeRoundVideos.publishedAt), desc(youtubeRoundVideos.createdAt))
         .limit(limits.cardSearchResults);
-      return NextResponse.json({ results: rows.map(mapRoundVideoToSearchResult), total: rows.length });
+      const body = { results: rows.map(mapRoundVideoToSearchResult), total: rows.length };
+      await rememberSearch(request, limits.cardSearchResults, body);
+      return NextResponse.json(body);
     }
 
     // Journal References from authors-snapshot live in debate_cards once seeded.
@@ -299,7 +365,9 @@ export async function GET(request: NextRequest) {
         if (ranked !== TIMED_OUT) {
           const cards = await withBodyMatches(ranked, filters, true);
           const results = sortSearchResults((await attachCardUrlChecks(db, await hydrateCardText(cards))).map(mapDebateCardToSearchResult), sortBy);
-          return NextResponse.json({ results, total: results.length });
+          const body = { results, total: results.length };
+          await rememberSearch(request, limits.cardSearchResults, body);
+          return NextResponse.json(body);
         }
         // BM25 sorts every match, and a common word matches most of the corpus.
         // The unranked query stops at the limit, so it answers in time.
@@ -309,7 +377,9 @@ export async function GET(request: NextRequest) {
         );
         const quickCards = await withBodyMatches(quick === TIMED_OUT ? [] : quick, filters, false);
         const results = sortSearchResults((await attachCardUrlChecks(db, await hydrateCardText(quickCards))).map(mapDebateCardToSearchResult), sortBy);
-        return NextResponse.json({ results, total: results.length, timedOut: true });
+        const body = { results, total: results.length, timedOut: true };
+        await rememberSearch(request, limits.cardSearchResults, body);
+        return NextResponse.json(body);
       } catch (error) {
         if (isD1Overloaded(error)) throw error;
         console.error("Ranked card search failed; falling back to LIKE:", error);
@@ -318,9 +388,11 @@ export async function GET(request: NextRequest) {
 
     // Quotes: an explicit sort (most read, season…) wins; otherwise newest first.
     const browseKey = where === undefined ? `${kind ?? ""}|${sortBy}|${limits.cardSearchResults}` : null;
-    const cached = browseKey ? browseCache.get(browseKey) : undefined;
-    if (cached && Date.now() - cached.at < BROWSE_CACHE_TTL_MS) {
-      return NextResponse.json({ results: cached.results, total: cached.results.length });
+    const browseHit = browseKey ? browseCache.get(browseKey) : undefined;
+    if (browseHit && Date.now() - browseHit.at < BROWSE_CACHE_TTL_MS) {
+      const body = { results: browseHit.results, total: browseHit.results.length };
+      await rememberSearch(request, limits.cardSearchResults, body);
+      return NextResponse.json(body);
     }
 
     const orderBy = explicitOrder.length > 0 || kind !== "quotes" ? explicitOrder : buildRecentCardOrderBy();
@@ -333,11 +405,17 @@ export async function GET(request: NextRequest) {
     const results = sortSearchResults((await attachCardUrlChecks(db, await hydrateCardText(found))).map(mapDebateCardToSearchResult), sortBy);
     if (browseKey) browseCache.set(browseKey, { at: Date.now(), results });
 
-    return NextResponse.json({ results, total: results.length, ...(cards === TIMED_OUT ? { timedOut: true } : {}) });
+    const body = { results, total: results.length, ...(cards === TIMED_OUT ? { timedOut: true } : {}) };
+    await rememberSearch(request, limits.cardSearchResults, body);
+    return NextResponse.json(body);
   } catch (error) {
     if (isD1Overloaded(error)) {
       markBusy();
       console.warn("Card search busy: D1 is overloaded");
+      const stale = cachedSearch(`${request.nextUrl.search}|busy`, SEARCH_CACHE_STALE_MS);
+      if (stale) return NextResponse.json(stale);
+      const edgeStale = await readEdgeJson(request.nextUrl.href, SEARCH_CACHE_TTL_MS, true);
+      if (edgeStale) return edgeStale;
       return busyResponse();
     }
     console.error("Search error:", describeError(error));
