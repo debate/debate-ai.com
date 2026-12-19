@@ -10,8 +10,8 @@
  * `useToolRecordSync` — because the export answers 401 without a session.
  * Pages without a `ToolPageHeader` mount it themselves: `/debate`'s start
  * screen passes it as `startScreenActions` (`ViewerDebateFlowPage`), with
- * `size="sm"` to match that header's buttons, and an open round or flow's top
- * bar as `roundActions`, with `size="xs"` to match that bar's h-7 controls.
+ * `size="sm"` to match that header's buttons. `size="xs"` matches h-7
+ * controls if a host still needs that height.
  *
  * @module components/tools/ToolDataDownloadLink
  */
@@ -33,7 +33,7 @@ export function ToolDataDownloadLink({
   href: string
   label: string
   /** `sm` matches the `size="sm"` buttons of a host's header row (h-8);
-   *  `xs` the h-7 icon buttons of `/debate`'s open-round top bar. */
+   *  `xs` matches h-7 icon buttons. */
   size?: keyof typeof SIZE_CLASSES
 }) {
   const { enabled } = useToolSyncSnapshot()

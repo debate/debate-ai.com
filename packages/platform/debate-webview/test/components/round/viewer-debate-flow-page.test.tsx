@@ -83,15 +83,11 @@ describe("ViewerDebateFlowPage", () => {
     expect(children[0].hasAttribute("data-host-action")).toBe(true)
   })
 
-  it("puts the same Download in an open round's top bar, sized to its h-7 controls", () => {
+  it("keeps the account Download off an open round's top bar", () => {
     signIn()
     renderToStaticMarkup(<ViewerDebateFlowPage />)
-    const link = roundActions().querySelector<HTMLAnchorElement>("a[data-tool-data-export]")
-    expect(link).not.toBeNull()
-    expect(link!.getAttribute("href")).toBe(toolDataExportHref("/debate", "Debate FIAT"))
-    expect(link!.hasAttribute("download")).toBe(true)
-    expect(link!.className).toContain("h-7")
-    expect(link!.className).not.toContain("h-8")
+    expect(flow.props?.roundActions).toBeUndefined()
+    expect(roundActions().querySelector("a[data-tool-data-export]")).toBeNull()
   })
 
   it("shows no top bar Download signed out", () => {
@@ -99,11 +95,12 @@ describe("ViewerDebateFlowPage", () => {
     expect(roundActions().querySelector("a[data-tool-data-export]")).toBeNull()
   })
 
-  it("keeps the caller's round actions before the top bar Download", () => {
+  it("passes the caller's round actions through without adding a Download", () => {
     signIn()
     renderToStaticMarkup(<ViewerDebateFlowPage roundActions={<b data-host-round-action />} />)
     const children = Array.from(roundActions().children)
-    expect(children.map((el) => el.tagName)).toEqual(["B", "A"])
+    expect(children.map((el) => el.tagName)).toEqual(["B"])
     expect(children[0].hasAttribute("data-host-round-action")).toBe(true)
+    expect(roundActions().querySelector("a[data-tool-data-export]")).toBeNull()
   })
 })
