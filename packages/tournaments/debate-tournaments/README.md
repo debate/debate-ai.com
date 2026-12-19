@@ -123,6 +123,7 @@ API is `/host` (`src/host/router.ts`):
 |---|---|
 | `POST /host/tourns` | Creates a tournament |
 | `GET /host/tourns` | Lists the signed-in user's tournaments |
+| `DELETE /host/tourns/:id` | Deletes a tournament the caller created, or that existing admin rules let them run |
 | `GET /host/tourns/:id/admin` | A hosted tournament's admin view (`src/host/admin.ts`, rendered by `TournamentAdminPage`) |
 | `POST /host/demo` | Loads the demo tournament if it is missing or over |
 

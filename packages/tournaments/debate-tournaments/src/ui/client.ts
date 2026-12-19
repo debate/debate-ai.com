@@ -851,6 +851,13 @@ export function createTournamentsClient(
       }),
     /** The tournaments the signed-in user owns, newest first. */
     myTournaments: (signal?: AbortSignal) => get<{ tournaments: OwnedTournament[] }>(base, "/host/tourns", signal),
+    /** Deletes a tournament the signed-in user created, or that admin rules let them run. */
+    deleteTournament: (tournId: number, signal?: AbortSignal) =>
+      request<{ ok: true; id: number }>(base, `/host/tourns/${tournId}`, {
+        method: "DELETE",
+        signal,
+        headers: { accept: "application/json" },
+      }),
     /** A hosted tournament's admin view: its owner's, or the demo's as the mock admin. */
     admin: (tournId: number, signal?: AbortSignal) => get<TournamentAdmin>(base, `/host/tourns/${tournId}/admin`, signal),
     /** A hosted tournament's timeslots and judge categories, from upstream's tab API (owners and admins only). */

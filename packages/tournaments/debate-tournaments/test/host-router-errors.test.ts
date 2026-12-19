@@ -40,6 +40,7 @@ describe("host routes when the database fails", () => {
     ["the demo admin view", `/host/tourns/${DEMO_TOURN_ID}/admin`, {}],
     ["a demo round", "/host/demo/rounds/5/sections", {}],
     ["my tournaments", "/host/tourns", { user: "host@example.com" }],
+    ["deleting a tournament", "/host/tourns/7", { method: "DELETE", user: "host@example.com" }],
   ])("answers 500 with the database's message for %s", async (_name, path, init) => {
     const res = await call(path, init as RequestInit);
     expect(res.status).toBe(500);
@@ -69,6 +70,7 @@ describe("host routes when the failure carries no message", () => {
     expect((await call(`/host/tourns/${DEMO_TOURN_ID}/admin`)).body.detail).toBe("Could not load the admin view.");
     expect((await call("/host/demo/rounds/5/sections")).body.detail).toBe("Could not load that round.");
     expect((await call("/host/tourns", { user: "a@b.c" })).body.detail).toBe("Could not load your tournaments.");
+    expect((await call("/host/tourns/7", { method: "DELETE", user: "a@b.c" })).body.detail).toBe("Could not delete that tournament.");
     expect((await call("/host/demo/edit", { method: "POST", json: { kind: "judge", id: 2 } })).body.detail).toBe("Could not save that edit.");
   });
 });
@@ -86,6 +88,7 @@ describe("host route validation", () => {
   it("requires a signed-in host to list and create tournaments", async () => {
     expect((await call("/host/tourns")).status).toBe(401);
     expect((await call("/host/tourns", { method: "POST", json: {} })).status).toBe(401);
+    expect((await call("/host/tourns/7", { method: "DELETE" })).status).toBe(401);
   });
 
   it("answers 400 with the first issue for an invalid demo edit or tournament", async () => {
