@@ -83,14 +83,26 @@ describe("JudgePoolPanel board", () => {
     window.location.hash = "";
   });
 
-  it("shows loading, then a sign-in prompt when signed out", async () => {
-    mockFetch([{ match: POOL_URL, respond: jsonResponse({}, 401) }]);
+  it("shows loading, then the volunteer form and hire preview when signed out", async () => {
+    const { calls } = mockFetch([{ match: POOL_URL, respond: jsonResponse({}, 401) }]);
     mount(<JudgePoolPanel className="x" />);
     expect(bodyText()).toContain("Loading the judge pool…");
     await flush();
-    expect(bodyText()).toContain("to list yourself as a judge or hire one.");
     expect(document.querySelector("#judge-pool")).not.toBeNull();
-    expect(document.querySelector('a[href="/login"]')?.textContent).toBe("Sign in");
+    expect(sectionOf("Volunteer as a judge").textContent).toContain("Get hired to judge tournaments");
+    expect(sectionOf("Volunteer as a judge").textContent).toContain("to list yourself as a judge.");
+    expect(button("Save judge listing")).toBeTruthy();
+    expect(document.querySelector("#judge-philosophy")).not.toBeNull();
+    expect(sectionOf("Hire a judge").textContent).toContain("to hire a judge.");
+    expect(sectionOf("Hire a judge").textContent).toContain("Payment isn't handled on the site yet");
+    expect([...document.querySelectorAll('a[href="/login"]')].map((a) => a.textContent)).toEqual(["Sign in", "Sign in"]);
+    expect(bodyText()).not.toContain("to list yourself as a judge or hire one.");
+
+    submit(document.querySelector("form")!);
+    await flush();
+    expect(document.querySelector("form [role=alert]")?.textContent).toBe("Sign in to volunteer as a judge.");
+    expect(calls.every((call) => call.method !== "PUT")).toBe(true);
+    expect(document.querySelector("form")).not.toBeNull();
   });
 
   it("shows a load error with retry, and a generic one for a non-Error", async () => {
@@ -441,6 +453,14 @@ describe("JudgePoolPanel board", () => {
     it("scrolls to the panel for #judge-pool", async () => {
       window.location.hash = `#${JUDGE_POOL_ANCHOR}`;
       routes({ value: data() });
+      mount(<JudgePoolPanel />);
+      await flush();
+      expect(scrolled).toEqual(["judge-pool"]);
+    });
+
+    it("scrolls to the signed-out preview for #judge-pool", async () => {
+      window.location.hash = `#${JUDGE_POOL_ANCHOR}`;
+      mockFetch([{ match: POOL_URL, respond: jsonResponse({}, 401) }]);
       mount(<JudgePoolPanel />);
       await flush();
       expect(scrolled).toEqual(["judge-pool"]);
