@@ -100,6 +100,9 @@ describe("setup docs and git submodules", () => {
     const stale = [
       "packages/debate-rankings-sync-data",
       "packages/debate-tournaments-tabroom",
+      "packages/debate-editor",
+      "packages/debate-round-practice-ai",
+      "packages/debate-tournaments",
     ]
     const out = execFileSync("git", ["check-ignore", "--", ...stale], {
       cwd: repoRoot,
