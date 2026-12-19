@@ -1,7 +1,7 @@
 /**
- * @fileoverview A very small month-to-month Elo chart for one team, from the
- * monthly snapshots (see `leaderboard/eloHistory.ts`). Renders nothing until
- * the team has a saved month, so pages look the same before the first
+ * @fileoverview A very small week-to-week Elo chart for one team, from the
+ * weekly snapshots (see `leaderboard/eloHistory.ts`). Renders nothing until
+ * the team has a saved week, so pages look the same before the first
  * snapshot as they did without it.
  * @module leaderboard/profile/EloSparkline
  */
@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import type { RankingDatasetId } from "../../types"
-import { fetchEloHistory, type EloHistoryPoint } from "../eloHistory"
+import { eloPeriodLabel, fetchEloHistory, type EloHistoryPoint } from "../eloHistory"
 
 /** One team a page wants a line for. */
 export interface EloHistoryRequest {
@@ -18,15 +18,15 @@ export interface EloHistoryRequest {
   key: string
 }
 
-/** `dataset:key` → that team's saved months. */
+/** `dataset:key` → that team's saved weeks. */
 export type EloHistoryLookup = Map<string, EloHistoryPoint[]>
 
 /** The lookup key {@link useEloHistory} files a team under. */
 export const eloLookupKey = (dataset: RankingDatasetId, key: string) => `${dataset}:${key}`
 
 /**
- * Loads the saved months of every team in `requests`, one request per
- * dataset. The map is empty while loading, on failure, and before any month
+ * Loads the saved weeks of every team in `requests`, one request per
+ * dataset. The map is empty while loading, on failure, and before any week
  * is saved.
  */
 export function useEloHistory(requests: readonly EloHistoryRequest[]): EloHistoryLookup {
@@ -68,31 +68,27 @@ export function useEloHistory(requests: readonly EloHistoryRequest[]): EloHistor
 
 const EMPTY: EloHistoryLookup = new Map()
 
-const monthLabel = (month: string) => {
-  const [year, m] = month.split("-").map(Number)
-  return new Date(Date.UTC(year!, (m ?? 1) - 1, 1)).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
-}
-
 /** A short summary of the line, for the tooltip and screen readers. */
 export function eloSparklineLabel(points: readonly EloHistoryPoint[]): string {
   const first = points[0]!
   const last = points[points.length - 1]!
-  if (points.length === 1) return `Rating ${last.rating.toFixed(1)} (#${last.rank}) in ${monthLabel(last.month)}`
+  if (points.length === 1) return `Rating ${last.rating.toFixed(1)} (#${last.rank}) in ${eloPeriodLabel(last.month)}`
   const change = last.rating - first.rating
   const sign = change > 0 ? "+" : change < 0 ? "−" : "±"
+  const unit = points.every((point) => /^\d{4}-W\d{2}$/.test(point.month))
+    ? "weeks"
+    : points.every((point) => /^\d{4}-\d{2}$/.test(point.month))
+      ? "months"
+      : "periods"
   return (
-    `Rating ${first.rating.toFixed(1)} (#${first.rank}) in ${monthLabel(first.month)} to ` +
-    `${last.rating.toFixed(1)} (#${last.rank}) in ${monthLabel(last.month)}, ${sign}${Math.abs(change).toFixed(1)} ` +
-    `over ${points.length} months`
+    `Rating ${first.rating.toFixed(1)} (#${first.rank}) in ${eloPeriodLabel(first.month)} to ` +
+    `${last.rating.toFixed(1)} (#${last.rank}) in ${eloPeriodLabel(last.month)}, ${sign}${Math.abs(change).toFixed(1)} ` +
+    `over ${points.length} ${unit}`
   )
 }
 
 /**
- * The chart: a tiny line of the team's monthly rating, ending in a dot,
+ * The chart: a tiny line of the team's weekly rating, ending in a dot,
  * green when it rose overall and red when it fell. `null` without points.
  */
 export function EloSparkline({
@@ -121,7 +117,7 @@ export function EloSparkline({
   return (
     <svg
       role="img"
-      aria-label={`Monthly rating: ${label}`}
+      aria-label={`Weekly rating: ${label}`}
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
