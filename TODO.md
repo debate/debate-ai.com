@@ -6,7 +6,7 @@ PRs #3034–#3157 merged. This run: open a logged own round from Manage in Debat
 ## In Progress
 
 - [ ] **Open a logged own round from Manage, outlined in Debater Stats' "Logged rounds" list** —
-      branch `claude/gifted-babbage-m4ps1s` (started 2026-12-19). Manage's **Your Round History** rows open
+      branch `claude/gifted-babbage-m4ps1s`, PR #3161 (started 2026-12-19). Manage's **Your Round History** rows open
       `/practice/versus-ai`, which doesn't show those rounds at all.
   - Goal: a Manage row (and any shared link) lands on that round in the Coach Workspace's Prep stage, Debater Stats panel.
   - Scope: `OWN_ROUND_LINK_PARAM`, `buildOwnRoundOpenHref`, `parseOwnRoundLinkId` in `@debate-ai/round`'s new
@@ -22,7 +22,7 @@ PRs #3034–#3157 merged. This run: open a logged own round from Manage in Debat
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
         `dev-docs/packages/debate-round.mdx` (there is no `content/docs/internals/` folder any more)
   - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,311 passed, 0 failed; `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3161 opened; move to Completed once merged.
 
 ## Completed
 
