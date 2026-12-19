@@ -254,14 +254,32 @@ function sourceOutletCondition(slug: string): SQL | undefined {
 }
 
 /**
+ * True when `fragment` appears in `source_url`, `cite`, or `fullcite`.
+ *
+ * One bound parameter covers all three columns. The news page used to bind
+ * one `LIKE` per column per fragment (~120), and D1 refuses a statement with
+ * more than 100 bound parameters (`too many SQL variables`). The newline
+ * separator keeps a fragment from matching across a column boundary, and
+ * `coalesce` keeps a NULL column from turning the whole concatenation NULL.
+ *
+ * @param fragment - Host or cite text to look for. Wildcards are escaped.
+ */
+function containsInCiteFields(fragment: string): SQL {
+  const pattern = `%${escapeLikePattern(fragment)}%`;
+  return sql`(
+    coalesce(${debateCards.sourceUrl}, '') || char(10) ||
+    coalesce(${debateCards.cite}, '') || char(10) ||
+    coalesce(${debateCards.fullcite}, '')
+  ) LIKE ${pattern} ESCAPE '\\'`;
+}
+
+/**
  * OR-combines conditions as a balanced tree.
  *
  * D1 compiles SQLite with `SQLITE_MAX_EXPR_DEPTH` 100, and a comparison
  * fails when the tree is deeper than that (`Expression tree is too large
  * (maximum depth 100)`). drizzle's `or(...)` emits a left-associative
- * `a OR b OR c OR …` chain, one level per term. The news and journal
- * source-type filters are ~108–120 `LIKE`s (`GET /source/news` and
- * `/source/journals`), which is over that limit. A balanced tree matches
+ * `a OR b OR c OR …` chain, one level per term. A balanced tree matches
  * the same rows at logarithmic depth.
  */
 function balancedOr(parts: SQL[]): SQL | undefined {
@@ -291,9 +309,7 @@ function sourceTypeCondition(type: CardSourceType): SQL | undefined {
   if (fragments.length === 0) return undefined;
   const parts: SQL[] = [];
   for (const fragment of fragments) {
-    parts.push(contains(debateCards.sourceUrl, fragment));
-    parts.push(contains(debateCards.cite, fragment));
-    parts.push(contains(debateCards.fullcite, fragment));
+    parts.push(containsInCiteFields(fragment));
   }
   return balancedOr(parts);
 }
