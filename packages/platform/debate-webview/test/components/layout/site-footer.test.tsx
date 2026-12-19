@@ -15,7 +15,6 @@ import {
 
 import { APP_EMAIL } from "../../../src/lib/config/site";
 import {
-  STATUS_BADGE_ALT,
   STATUS_BADGE_SRC_DARK,
   STATUS_BADGE_SRC_LIGHT,
   STATUS_PAGE_URL,
@@ -191,9 +190,10 @@ describe("SiteFooter", () => {
     expect(legal).toContain('href="/legal/terms"');
     expect(legal).toContain('href="/legal/privacy"');
     expect(legal).toContain(`href="${STATUS_HREF_ATTR}"`);
-    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
-    expect(legal).toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
-    expect(legal).toContain(`alt="${STATUS_BADGE_ALT}"`);
+    expect(legal).toMatch(/>Status<\/a>/);
+    expect(legal).not.toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+    expect(legal).not.toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
+    expect(legal).not.toContain("<picture>");
     expect(legal).toContain('href="/docs/features"');
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     expect(legal).toMatch(/<button [^>]*type="button"[^>]*>[\s\S]*Feedback<\/button>/);
@@ -263,9 +263,9 @@ describe("SiteFooter", () => {
     expect(legal).toContain(
       `href="${STATUS_HREF_ATTR}" target="_blank" rel="noopener noreferrer"`,
     );
-    expect(legal).toContain('aria-label="Status"');
-    expect(legal).toContain('title="Status"');
-    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+    expect(legal).toMatch(/>Status<\/a>/);
+    expect(legal).not.toContain('aria-label="Status"');
+    expect(legal).not.toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
     expect(legal).toContain('href="/docs/features" target="_self"');
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     expect(html).not.toMatch(/aria-label="(Terms|Privacy)"/);
@@ -285,25 +285,26 @@ describe("SiteFooter", () => {
     expect(html).not.toContain("sm:justify-between");
   });
 
-  it("prints Terms, Privacy, Status badge, Docs, then Feedback after the copyright", () => {
+  it("prints Terms, Privacy, Status, Docs, then Feedback after the copyright", () => {
     const legal = html.match(/<nav aria-label="Legal">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const at = (needle: string) => legal.indexOf(needle);
     const order = [
       at(">Terms</a>"),
       at(">Privacy</a>"),
-      at(`href="${STATUS_HREF_ATTR}"`),
+      at(">Status</a>"),
       at('href="/docs/features"'),
       at(">Feedback</button>"),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((p, q) => p - q)).toEqual(order);
-    expect(legal).toContain('aria-label="Status"');
     expect(legal).toContain(`href="${STATUS_HREF_ATTR}"`);
-    expect(legal).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
-    expect(legal).toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
-    expect(legal).toContain(`alt="${STATUS_BADGE_ALT}"`);
-    expect(legal).toContain("<picture>");
-    expect(legal).not.toMatch(/>Status<\/a>/);
+    expect(legal).toMatch(/<a [^>]*href="[^"]*stats\.uptimerobot\.com\/V3HfCBM9de[^"]*"[^>]*>[\s\S]*Status<\/a>/);
+    expect(legal).not.toContain("<picture>");
+    expect(legal).not.toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
+    expect(legal).not.toContain(`srcSet="${STATUS_BADGE_DARK_ATTR}"`);
+    expect(legal).not.toContain("badge.uptimerobot.com");
+    expect(html).not.toContain("badge.uptimerobot.com");
+    expect(html).not.toContain("<picture>");
     expect(legal).toMatch(/<a [^>]*href="\/docs\/features"[^>]*>[\s\S]*Docs<\/a>/);
     expect(legal).not.toContain(`href="mailto:${APP_EMAIL}"`);
     // Feedback opens FeedbackDialog (same form as Settings), not a mailto/Discord href.
@@ -326,18 +327,15 @@ describe("SiteFooter", () => {
       const rows = [...nav.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? "");
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
-        // Status is the UptimeRobot badge (`<picture>`), not a Lucide row.
-        if (row.includes(`href="${STATUS_HREF_ATTR}"`)) {
-          expect(row).toContain("<picture>");
-          expect(row).toContain(`src="${STATUS_BADGE_LIGHT_ATTR}"`);
-          continue;
-        }
         expect(row).toContain("<svg");
         expect(row).toMatch(/aria-hidden="true"/);
       }
     }
     expect(legal).toMatch(/href="\/legal\/terms"[^>]*>[\s\S]*<svg[\s\S]*Terms<\/a>/);
     expect(legal).toMatch(/href="\/legal\/privacy"[^>]*>[\s\S]*<svg[\s\S]*Privacy<\/a>/);
+    expect(legal).toMatch(
+      /<a [^>]*href="[^"]*stats\.uptimerobot\.com\/V3HfCBM9de[^"]*"[^>]*>[\s\S]*<svg[\s\S]*Status<\/a>/,
+    );
   });
 
   it("orders the link columns Debate, Research, Learn: two across on mobile, one row on desktop", () => {
