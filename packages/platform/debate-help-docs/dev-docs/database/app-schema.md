@@ -272,6 +272,10 @@ with the same checks) opens on the Judge Profiles tab,
 `/research?section=judges&judge=<judgeId>`
 (`buildJudgeProfileOpenHref` in `@debate-ai/speech-writer`), where
 `JudgeProfilesPanel` outlines that judge's roster row the same way;
+a logged judged round (`judgeRoundRecords`, its `id`, else the row's client
+id, with the same checks) opens on that tab with
+`/research?section=judges&judgeRound=<id>` (`buildJudgeRoundOpenHref`), where
+the panel outlines the round in its "Logged rounds" list;
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note

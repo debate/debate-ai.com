@@ -863,8 +863,20 @@ describe("toolRecordItemHref", () => {
     );
   });
 
+  it("opens a logged judged round on the Judges tab with that round outlined", () => {
+    const round = { id: "r-1", judgeId: "Jane Smith", tournamentName: "Glenbrooks" };
+    expect(href("judgeRoundRecords", round, "r-1")).toBe("/research?section=judges&judgeRound=r-1");
+    // The record's own id (trimmed) wins over the row's client id; the client id is the fallback.
+    expect(href("judgeRoundRecords", { ...round, id: " a&b/c " }, "r-1")).toBe("/research?section=judges&judgeRound=a%26b%2Fc");
+    expect(href("judgeRoundRecords", { ...round, id: undefined }, " r-2 ")).toBe("/research?section=judges&judgeRound=r-2");
+    expect(href("judgeRoundRecords", "not json", "r-3")).toBe("/research?section=judges&judgeRound=r-3");
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("judgeRoundRecords", { ...round, id }, ""), String(id)).toBe("/tool");
+    }
+  });
+
   it("opens the tool page for every other collection", () => {
-    expect(href("judgeRoundRecords", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
+    expect(href("ownRoundHistory", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
     expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
     expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");
@@ -897,14 +909,14 @@ describe("listOwnToolRecordItemsPage", () => {
     return db;
   }
 
-  it("lists only the caller's records in that collection, newest first, linked to the tool's tab", async () => {
+  it("lists only the caller's records in that collection, newest first, linked to each round", async () => {
     const db = await seeded();
     const page = await listOwnToolRecordItemsPage(db, "a", "judgeRoundRecords");
     expect(page).toMatchObject({ hasMore: false, deletable: false });
     expect(page!.items.map((item) => [item.title, item.href])).toEqual([
-      ["Judge Kim", "/research?section=judges"],
-      ["Judge round records · j3", "/research?section=judges"],
-      ["Judge Lee", "/research?section=judges"],
+      ["Judge Kim", "/research?section=judges&judgeRound=j2"],
+      ["Judge round records · j3", "/research?section=judges&judgeRound=j3"],
+      ["Judge Lee", "/research?section=judges&judgeRound=j1"],
     ]);
     expect(JSON.stringify(page)).not.toContain("Theirs");
   });
