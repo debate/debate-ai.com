@@ -71,12 +71,21 @@
  * left untouched, matching every other closed panel's "refresh the derived
  * view, not the draft" convention.
  *
+ * A `?opponent=<teamId>` deep link (`buildOpponentTeamProfileOpenHref` in
+ * `state/opponentTeamProfileLinks.ts`, used by Settings → Saved data →
+ * **Opponent Team Profiles** → **Manage**) outlines that team's roster row,
+ * marks it `aria-current` and scrolls it into view once. Until the shared
+ * tool-record sync has pulled `opponentTeamProfiles`
+ * (`useToolRecordPullStatus`), a team that isn't on this device yet reads as
+ * pending; once it has, a note says the team isn't here and whether the
+ * account was checked.
+ *
  * @module panels/OpponentTeamProfilesPanel
  */
 
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Input } from "../ui/primitives/input"
@@ -101,6 +110,9 @@ import {
   TableRow,
 } from "../ui/primitives/table"
 import { buildOpponentTeamProfilesRoster } from "../state/opponentTeamProfiles"
+import { OPPONENT_TEAM_LINK_PARAM } from "../state/opponentTeamProfileLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import {
   bulkImportOpponentRoundRecords,
   deleteOpponentRoundRecord,
@@ -227,6 +239,9 @@ export function OpponentTeamProfilesPanel() {
   const [compareTeamId, setCompareTeamId] = useState("")
   const [compareError, setCompareError] = useState<string | null>(null)
   const [comparison, setComparison] = useState<OpponentTeamComparison | null>(null)
+  const pull = useToolRecordPullStatus("opponentTeamProfiles")
+  const teamIdsOnRoster = useMemo(() => (roster === null ? null : roster.map((profile) => profile.teamId)), [roster])
+  const linked = useLinkedItem<HTMLTableRowElement>(OPPONENT_TEAM_LINK_PARAM, teamIdsOnRoster, pull !== "pending")
 
   useEffect(() => {
     setRoster(buildOpponentTeamProfilesRoster())
@@ -538,6 +553,18 @@ export function OpponentTeamProfilesPanel() {
         </Button>
       </PanelSection>
 
+      {(linked.pending || linked.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linked.pending
+            ? `Looking for ${linked.linkedId}'s scouting profile in your account…`
+            : pull === "checked"
+              ? `There's no scouting profile for ${linked.linkedId} on this device or in your account. It may have been deleted.`
+              : `There's no scouting profile for ${linked.linkedId} on this device, and your account couldn't be checked (signed out or offline).`}
+        </p>
+      )}
       {roster.length === 0 ? (
         <EmptyState
           title="No opponent team profiles yet."
@@ -562,35 +589,44 @@ export function OpponentTeamProfilesPanel() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {teams.map((profile) => (
-                    <TableRow key={profile.teamId}>
-                      <TableCell className="font-medium">{profile.teamId}</TableCell>
-                      <TableCell className="text-right">{profile.roundsRecorded}</TableCell>
-                      <TableCell>
-                        {profile.roundsRecorded > 0
-                          ? `${profile.record.wins}-${profile.record.losses} (${Math.round(
-                              profile.record.winRate * 100,
-                            )}%)`
-                          : "—"}
-                      </TableCell>
-                      <TableCell>
-                        Aff {profile.sideRecord.aff.wins}-{profile.sideRecord.aff.rounds - profile.sideRecord.aff.wins}
-                        {" · "}
-                        Neg {profile.sideRecord.neg.wins}-{profile.sideRecord.neg.rounds - profile.sideRecord.neg.wins}
-                        {profile.sideRecord.hasNotableSidePreference && (
-                          <Badge variant="outline" className="ml-2">
-                            stronger on {profile.sideRecord.strongerSide}
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatFrequencyList(profile.topArgumentTags)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatFrequencyList(profile.topCases)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {teams.map((profile) => {
+                    const isLinked = profile.teamId === linked.linkedId
+                    return (
+                      <TableRow
+                        key={profile.teamId}
+                        ref={isLinked ? linked.ref : undefined}
+                        data-linked={isLinked || undefined}
+                        aria-current={isLinked ? "true" : undefined}
+                        className={isLinked ? "bg-primary/5 ring-2 ring-inset ring-primary/30" : undefined}
+                      >
+                        <TableCell className="font-medium">{profile.teamId}</TableCell>
+                        <TableCell className="text-right">{profile.roundsRecorded}</TableCell>
+                        <TableCell>
+                          {profile.roundsRecorded > 0
+                            ? `${profile.record.wins}-${profile.record.losses} (${Math.round(
+                                profile.record.winRate * 100,
+                              )}%)`
+                            : "—"}
+                        </TableCell>
+                        <TableCell>
+                          Aff {profile.sideRecord.aff.wins}-{profile.sideRecord.aff.rounds - profile.sideRecord.aff.wins}
+                          {" · "}
+                          Neg {profile.sideRecord.neg.wins}-{profile.sideRecord.neg.rounds - profile.sideRecord.neg.wins}
+                          {profile.sideRecord.hasNotableSidePreference && (
+                            <Badge variant="outline" className="ml-2">
+                              stronger on {profile.sideRecord.strongerSide}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {formatFrequencyList(profile.topArgumentTags)}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {formatFrequencyList(profile.topCases)}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </div>
