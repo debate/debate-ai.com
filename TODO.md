@@ -6,7 +6,7 @@ PRs #3034–#3154 merged. This run: open a scouted opponent round from Manage on
 ## In Progress
 
 - [ ] **Open a scouted opponent round from Manage, outlined in the Opponent Team Profiles "Logged rounds" list** —
-      branch `claude/gifted-babbage-gxk7lm` (started 2026-12-19). Manage's **Opponent round records** rows open the
+      branch `claude/gifted-babbage-gxk7lm`, PR #3157 (started 2026-12-19). Manage's **Opponent round records** rows open the
       whole Opponents tab, not the round.
   - Goal: a Manage row (and any shared link) lands on that round in "Logged rounds".
   - Scope: `OPPONENT_ROUND_LINK_PARAM`, `buildOpponentRoundOpenHref`, `parseOpponentRoundLinkId` in
@@ -20,7 +20,9 @@ PRs #3034–#3154 merged. This run: open a scouted opponent round from Manage on
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
         `dev-docs/packages/debate-round.mdx`
-  - [ ] Verification (`bun run typecheck`, `bun run coverage`, `bun run build`) and PR
+  - [x] `bun run typecheck` passed (36/36); `bun run build` passed; `bun run coverage` 33,277 passed, 2 failed —
+        both `help-docs` `history.mdx` tests, failing on master too (follow-up below)
+  - [x] PR #3157 opened; move to Completed once merged.
 
 ## Completed
 
