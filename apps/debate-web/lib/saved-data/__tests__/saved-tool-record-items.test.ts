@@ -1,4 +1,6 @@
 /** @fileoverview Settings → Tool data → Manage: per-record titles, owner-scoped pages and one-record export, against in-memory SQLite. */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
@@ -907,6 +909,15 @@ describe("toolRecordItemHref", () => {
       expect(href("vulnerabilityReports", { ...report, roundId }, ""), String(roundId)).toBe("/tool");
     }
     expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
+  });
+
+  it("declares the vulnerability-report Manage link once", () => {
+    // Merging #3165 re-added the import and handler master already had; tsc
+    // and the RSC build both refuse a duplicate identifier / object key.
+    const source = readFileSync(fileURLToPath(new URL("../saved-tool-record-items.ts", import.meta.url)), "utf8");
+    expect(source.match(/import \{ buildOutcomeChartOpenHref \}/g)).toHaveLength(1);
+    const linked = source.slice(source.indexOf("export const LINKED_RECORD_COLLECTIONS"));
+    expect(linked.match(/^\s+vulnerabilityReports:/gm)).toHaveLength(1);
   });
 
   it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {
