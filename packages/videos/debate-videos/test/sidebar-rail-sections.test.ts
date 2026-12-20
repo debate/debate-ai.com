@@ -44,8 +44,8 @@ describe("getSidebarRailApps", () => {
       ...SIDEBAR_TOOL_SECTIONS.flatMap((section) =>
         section.tools.map((tool) => [tool.title, tool.href]),
       ),
-      ["Forums", "/news"],
       ["Lectures", "/lectures"],
+      ["Forums", "/news"],
       ["AI Journal", RAIL_JOURNAL_HOME_HREF],
       ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
@@ -91,11 +91,11 @@ describe("getSidebarRailApps", () => {
     expect(isImageIconSource(byHref("/topics").icon)).toBe(false);
   });
 
-  it("puts Forums, Lectures, AI Journal and Docs on the Learn stack", () => {
+  it("puts Lectures, Forums, AI Journal and Docs on the Learn stack", () => {
     const learn = apps.filter((app) => app.group === "learn");
     expect(learn.map((app) => app.href)).toEqual([
-      "/news",
       "/lectures",
+      "/news",
       RAIL_JOURNAL_HOME_HREF,
       RAIL_DOCS_HOME_HREF,
     ]);
