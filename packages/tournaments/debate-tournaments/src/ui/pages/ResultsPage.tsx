@@ -5,15 +5,29 @@ import { TopElimPlaces } from "../final-places";
 import { isLiveDemo, liveRoundState } from "../live/demo-live";
 import { LiveRoundBadge, useNow } from "../live/LiveRoom";
 import { pickResultSets } from "../top-formats";
-import { Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
+import { Empty, Loaded, Section, formatDate, useApi, useLiveApi, useTournaments } from "../shared";
+import { LiveStandings, tournamentIsRunning } from "./LiveStandings";
 
-/** Published result sets by event, with each division's top elim places above its sheet links. */
-export function ResultsPage({ tournId }: { tournId: number }) {
+/** How often the results index is re-read while the tournament runs. */
+const RESULTS_INDEX_INTERVAL_MS = 60_000;
+
+/**
+ * Published result sets by event, with each division's top elim places above
+ * its sheet links. Live seeds and top speakers, from the prelim ballots posted
+ * so far, sit on top and refresh while the tournament runs.
+ */
+export function ResultsPage({ tournId, start, end }: { tournId: number; start?: string | null; end?: string | null }) {
   const { client } = useTournaments();
-  const state = useApi(`results:${tournId}`, (signal) => client.results(tournId, signal));
+  // New result sheets (seeds, speaker awards, brackets) appear mid-tournament; re-read the index while it runs.
+  const { state } = useLiveApi(
+    `results:${tournId}`,
+    (signal) => client.results(tournId, signal),
+    tournamentIsRunning(start, end) ? RESULTS_INDEX_INTERVAL_MS : null,
+  );
   return (
     <div className="space-y-4">
       {isLiveDemo(tournId) && <LiveNow tournId={tournId} />}
+      <LiveStandings tournId={tournId} start={start} end={end} />
       <Loaded state={state}>
         {(byEvent) => {
           const events = Object.values(byEvent).filter((e) => e.ResultSets?.length);

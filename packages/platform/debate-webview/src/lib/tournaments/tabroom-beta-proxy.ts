@@ -73,6 +73,19 @@ async function proxyTabroomSidebar(request: Request, tournId: number, fetchImpl:
   })
 }
 
+/**
+ * Seconds a proxied answer may be cached. Round results and the round list
+ * feed the live seeds and top speakers, which re-read them every 30 seconds
+ * while a tournament runs, so they get 15 seconds; everything else (pairings,
+ * invites, result sheets) keeps a minute, sparing Tabroom a request per visitor.
+ */
+export function tabroomBetaCacheSeconds(upstream: URL): number {
+  const path = upstream.pathname
+  if (/\/pages\/invite\/\d+\/[^/]+\/[^/]+\/results$/.test(path)) return 15
+  if (/\/rest\/tourns\/\d+\/rounds$/.test(path)) return 15
+  return 60
+}
+
 export async function proxyTabroomBeta(request: Request, fetchImpl: typeof fetch = fetch): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json(405, { detail: "The Tabroom proxy is read-only." }, { allow: "GET, HEAD" })
@@ -96,9 +109,7 @@ export async function proxyTabroomBeta(request: Request, fetchImpl: typeof fetch
 
   const headers = new Headers({
     "content-type": res.headers.get("content-type") ?? "application/json; charset=utf-8",
-    // Pairings and results change during a tournament; a minute keeps a
-    // refresh current while sparing Tabroom a request per visitor.
-    "cache-control": res.ok ? "public, max-age=60, s-maxage=60" : "no-store",
+    "cache-control": res.ok ? `public, max-age=${tabroomBetaCacheSeconds(upstream)}, s-maxage=${tabroomBetaCacheSeconds(upstream)}` : "no-store",
   })
   return new Response(request.method === "HEAD" ? null : res.body, { status: res.status, headers })
 }

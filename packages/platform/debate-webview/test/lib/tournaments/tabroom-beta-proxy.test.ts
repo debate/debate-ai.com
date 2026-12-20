@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { proxyTabroomBeta, tabroomBetaUpstreamUrl, tabroomSidebarTournId } from "../../../src/lib/tournaments/tabroom-beta-proxy"
+import { proxyTabroomBeta, tabroomBetaCacheSeconds, tabroomBetaUpstreamUrl, tabroomSidebarTournId } from "../../../src/lib/tournaments/tabroom-beta-proxy"
 
 const ORIGIN = "https://d.ebate.app"
 
@@ -102,5 +102,18 @@ describe("tabroom sidebar", () => {
     const res = await proxyTabroomBeta(new Request(`${ORIGIN}/api/tabroom-beta/sidebar/40242`), fetchImpl as unknown as typeof fetch)
     expect(res.status).toBe(502)
     expect(res.headers.get("cache-control")).toBe("no-store")
+  })
+})
+
+describe("tabroomBetaCacheSeconds", () => {
+  const api = (path: string) => new URL(`https://api.tabroom.com/v1${path}`)
+  it("caches round results and the round list for 15 seconds so live standings stay current", () => {
+    expect(tabroomBetaCacheSeconds(api("/pages/invite/40242/VCX/3/results"))).toBe(15)
+    expect(tabroomBetaCacheSeconds(api("/rest/tourns/40242/rounds"))).toBe(15)
+  })
+  it("keeps a minute for everything else", () => {
+    expect(tabroomBetaCacheSeconds(api("/pages/invite/40242/VCX/3"))).toBe(60)
+    expect(tabroomBetaCacheSeconds(api("/rest/tourns/40242/results"))).toBe(60)
+    expect(tabroomBetaCacheSeconds(api("/pages/invite/upcoming"))).toBe(60)
   })
 })
