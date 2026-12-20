@@ -6,7 +6,7 @@ PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top 
 
 ## In Progress
 
-- [ ] **Fix master: the speech top bar crashes on its unset date range** (branch `claude/gifted-babbage-bdx7yz`,
+- [ ] **Fix master: the speech top bar crashes on its unset date range** (PR #3204, branch `claude/gifted-babbage-bdx7yz`,
       started 2026-12-20) — `7c98aef4` gave `SpeechControlsTopBar` a `DateRangeSelector` fed
       `useState<… | null>(null)`. The selector's `value = defaultRange()` default only covers `undefined`, so
       `null` reached `value.from` and threw: TS2322 in `@debate-ai/round` (and every package that typechecks
