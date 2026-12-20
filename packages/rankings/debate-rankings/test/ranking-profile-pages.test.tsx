@@ -145,7 +145,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const path = String(url);
     if (path.startsWith("/api/caselist-team")) return caselistTeamMock(url, init);
-    // Monthly Elo snapshots: none saved yet unless a test says otherwise.
+    // Weekly Elo snapshots: none saved yet unless a test says otherwise.
     if (path.startsWith("/api/rankings/elo-history")) return eloMock(url, init);
     if (path.startsWith("/api/rankings/class-years")) return classYearsMock(url, init);
     if (path.startsWith("/api/rankings/team-records")) {
@@ -378,7 +378,7 @@ describe("TeamProfilePage", () => {
     expect(root.textContent).toContain("Top");
   });
 
-  it("charts the team's ranking progress from saved months and the live ranking", async () => {
+  it("charts the team's ranking progress from saved weeks and the live ranking", async () => {
     const { TeamProfilePage } = await load();
     const { teamHref } = await import("../src/leaderboard/profile/rankingProfileHelpers");
     const slug = teamHref({ school: "Harker", name: "Kim & Lee" }).split("/").pop()!;
@@ -395,8 +395,8 @@ describe("TeamProfilePage", () => {
       json: async () => ({
         teams: {
           "harker-kim-lee": [
-            { month: "2026-10", rating: 90, rank: 4 },
-            { month: "2026-11", rating: 95, rank: 1 },
+            { month: "2026-W50", rating: 90, rank: 4 },
+            { month: "2026-W51", rating: 95, rank: 1 },
           ],
         },
       }),
@@ -406,7 +406,7 @@ describe("TeamProfilePage", () => {
     await flush();
     expect(eloMock.mock.calls.at(-1)?.[0]).toBe("/api/rankings/elo-history?dataset=hspf&teams=harker-kim-lee");
     const chart = view.container.querySelector('[data-testid="team-rankings-chart"]');
-    expect(chart?.textContent).toContain("2 saved months");
+    expect(chart?.textContent).toContain("2 saved weeks");
   });
 
   it("keeps the team page up when the rankings history request fails", async () => {
@@ -822,12 +822,12 @@ describe("ProfileCaselistDocuments", () => {
   });
 });
 
-describe("SchoolProfilePage monthly ratings", () => {
-  it("puts a monthly rating sparkline in the rows of teams with saved months only", async () => {
+describe("SchoolProfilePage weekly ratings", () => {
+  it("puts a weekly rating sparkline in the rows of teams with saved weeks only", async () => {
     eloMock.mockImplementation(async (url: string) => ({
       ok: true,
       json: async () => ({
-        teams: url.includes("dataset=hspf") ? { "harker-kim-lee": [{ month: "2026-11", rating: 9.5, rank: 1 }] } : {},
+        teams: url.includes("dataset=hspf") ? { "harker-kim-lee": [{ month: "2026-W51", rating: 9.5, rank: 1 }] } : {},
       }),
     }));
     const { SchoolProfilePage } = await load();

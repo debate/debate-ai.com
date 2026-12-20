@@ -48,11 +48,13 @@ gaps: touch screens get no hover, so phones don't see the card; labels without a
 Currently ranked high school team pages also list finished seasons (rank and site-scale rating)
 from school-seasons / Extinction, the same table past-only HS team pages show — so active PF,
 LD and Policy profiles keep prior seasons visible. Team pages also chart ranking progress
-(`TeamRankingsChart`) from the monthly Elo snapshots (`/api/rankings/elo-history`: month, site-scale
-rating, rank) plus the live ranking as the last point; hovering a point shows that period's score
-and rank. Missing or failed history still plots the current ranking, and a non-finite current
-rating hides the chart rather than breaking the page. School-page rows keep the small monthly
-sparkline. National finishes on past HS team pages
+(`TeamRankingsChart`) from the weekly Elo snapshots (`/api/rankings/elo-history`: ISO week in
+`month`, site-scale rating, rank) plus the live ranking as the last point; hovering a point shows
+that week's score and rank. The daily rankings cron saves one snapshot per ISO week into the
+existing `elo_monthly_snapshots` table. Legacy `YYYY-MM` rows still read. Missing or failed
+history still plots the current ranking, and a non-finite current rating hides the chart rather
+than breaking the page. School-page rows keep the small sparkline, now over saved weeks.
+National finishes on past HS team pages
 (`PastHighSchoolTeamProfile`) and school nationals lists (`ProfileNationalsHistory`) label
 each finish with a debate season (`seasonLabel`, e.g. `2008–09`) rather than a bare calendar
 year, matching the Past seasons table and school program-strength history. Round videos keep

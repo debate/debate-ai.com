@@ -1,10 +1,10 @@
 /**
  * @fileoverview Team-page chart of ranking score and rank over the saved
- * monthly Elo snapshots (`leaderboard/eloHistory.ts`), plus the team's
- * current standing. The snapshots are the only stored ranking history; there
- * is no separate weekly series. Hovering a point shows that period's score
- * and rank. Missing or failed history still leaves the current point, and a
- * team with nothing finite to plot renders nothing so the page stays intact.
+ * weekly Elo snapshots (`leaderboard/eloHistory.ts`), plus the team's
+ * current standing. Hovering a point shows that week's (or legacy month's)
+ * score and rank. Missing or failed history still leaves the current point,
+ * and a team with nothing finite to plot renders nothing so the page stays
+ * intact.
  * @module leaderboard/profile/TeamRankingsChart
  */
 
@@ -13,12 +13,12 @@
 import { useMemo, useRef, useState } from "react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { formatSiteRating, RATING_MAX } from "../../index"
-import type { EloHistoryPoint } from "../eloHistory"
+import { eloPeriodLabel, eloPeriodOrder, isEloHistoryPeriod, type EloHistoryPoint } from "../eloHistory"
 import { ChartContainer, type ChartConfig } from "../ui/charts/chart"
 
 /** One plotted ranking period. */
 export interface TeamRankingsChartPoint {
-  /** `YYYY-MM` for a saved month, or `current` for the live ranking. */
+  /** `YYYY-Www` for a saved week, legacy `YYYY-MM`, or `current` for the live ranking. */
   period: string
   label: string
   rating: number
@@ -26,33 +26,32 @@ export interface TeamRankingsChartPoint {
   current: boolean
 }
 
-const MONTH = /^\d{4}-\d{2}$/
-
-/** `2026-11` → `Nov 2026`. */
+/** `2026-11` → `Nov 2026`. Kept for callers that still label a legacy month. */
 export function rankingMonthLabel(month: string): string {
-  const [year, m] = month.split("-").map(Number)
-  return new Date(Date.UTC(year!, (m ?? 1) - 1, 1)).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
+  return eloPeriodLabel(month)
 }
 
 /**
- * Saved months (oldest first) plus the live ranking as the last point.
- * Drops incomplete history rows so a bad snapshot cannot crash the page.
+ * Saved weeks (oldest first) plus the live ranking as the last point.
+ * Legacy `YYYY-MM` rows still plot. Drops incomplete history rows so a bad
+ * snapshot cannot crash the page.
  */
 export function teamRankingsChartPoints(
   history: readonly EloHistoryPoint[] | undefined,
   current?: { rating: number; rank: number } | null,
 ): TeamRankingsChartPoint[] {
   const points: TeamRankingsChartPoint[] = []
-  for (const row of history ?? []) {
-    if (!row || typeof row.month !== "string" || !MONTH.test(row.month)) continue
+  const rows = [...(history ?? [])].sort((a, b) =>
+    eloPeriodOrder(typeof a?.month === "string" ? a.month : "").localeCompare(
+      eloPeriodOrder(typeof b?.month === "string" ? b.month : ""),
+    ),
+  )
+  for (const row of rows) {
+    if (!row || typeof row.month !== "string" || !isEloHistoryPeriod(row.month)) continue
     if (!Number.isFinite(row.rating) || !Number.isFinite(row.rank)) continue
     points.push({
       period: row.month,
-      label: rankingMonthLabel(row.month),
+      label: eloPeriodLabel(row.month),
       rating: row.rating,
       rank: row.rank,
       current: false,
@@ -97,7 +96,7 @@ function tooltipStyle(x: number, y: number, width: number) {
 /**
  * Ranking progress for one team in the selected division.
  *
- * @param props.history - Saved months from `/api/rankings/elo-history`, if any.
+ * @param props.history - Saved weeks from `/api/rankings/elo-history`, if any.
  * @param props.current - The team's live rating and rank in this division.
  */
 export function TeamRankingsChart({
@@ -120,7 +119,22 @@ export function TeamRankingsChart({
   // labels on a single-point or nearly flat line, so keep at least 8 rating
   // points of padding (0.8 on the displayed score).
   const pad = Math.max(8, (max - min) * 0.2)
-  const saved = points.filter((point) => !point.current).length
+  const savedPoints = points.filter((point) => !point.current)
+  const saved = savedPoints.length
+  const savedLabel =
+    saved === 0
+      ? "Current ranking"
+      : savedPoints.every((point) => /^\d{4}-W\d{2}$/.test(point.period))
+        ? saved === 1
+          ? "1 saved week"
+          : `${saved} saved weeks`
+        : savedPoints.every((point) => /^\d{4}-\d{2}$/.test(point.period))
+          ? saved === 1
+            ? "1 saved month"
+            : `${saved} saved months`
+          : saved === 1
+            ? "1 saved period"
+            : `${saved} saved periods`
 
   return (
     <section aria-label="Ranking progress" className="border-t px-4 py-3" data-testid="team-rankings-chart">
@@ -129,7 +143,7 @@ export function TeamRankingsChart({
           Ranking progress
         </h3>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {saved === 0 ? "Current ranking" : saved === 1 ? "1 saved month" : `${saved} saved months`}
+          {savedLabel}
         </span>
       </div>
       <div
