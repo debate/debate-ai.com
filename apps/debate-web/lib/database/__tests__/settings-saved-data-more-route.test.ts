@@ -158,4 +158,50 @@ describe("GET /api/settings/saved-data/more/[key]", () => {
       expect((await get("rebuttalDrills", "?id=")).status).toBe(400);
     });
   });
+  describe("groupLessons (Group Lessons sessions)", () => {
+    const T0 = Date.UTC(2026, 11, 1, 12);
+    const base = { organizationId: "org-1", videoId: "abcdefghijk", videoTitle: "TOC Finals", videoKind: "round", positionSeconds: 0 };
+    beforeEach(async () => {
+      await db.insert(schema.groupWatchSessions).values([
+        { ...base, id: "lesson-hosted", hostUserId: "user-1", hostName: "Me", joinCode: "HOST01", title: "Film study", status: "scheduled", scheduledDate: "2026-12-21", scheduledTime: "18:30", createdAt: T0, updatedAt: T0 + 1 },
+        { ...base, id: "lesson-joined", hostUserId: "user-2", hostName: "Coach", joinCode: "THEIR1", title: "Rebuttals", status: "ended", createdAt: T0, updatedAt: T0 + 2 },
+        { ...base, id: "lesson-theirs", hostUserId: "user-2", hostName: "Coach", joinCode: "THEIR2", title: "Secret lesson", status: "live", createdAt: T0, updatedAt: T0 + 3 },
+      ]);
+      await db.insert(schema.groupWatchSessionMembers).values({ sessionId: "lesson-joined", userId: "user-1", displayName: "Me", joinedAt: T0 + 5 });
+      await db.insert(schema.groupWatchMessages).values([
+        { sessionId: "lesson-joined", userId: "user-1", displayName: "Me", body: "My note", createdAt: T0 + 6 },
+        { sessionId: "lesson-joined", userId: "user-2", displayName: "Coach", body: "Coach secret", createdAt: T0 + 7 },
+      ]);
+    });
+
+    it("lists sessions the caller hosts or joined, newest first, linking the join code only for the host", async () => {
+      const res = await get("groupLessons");
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toMatchObject({
+        hasMore: false,
+        deletable: false,
+        items: [
+          { id: "lesson-joined", title: "Rebuttals · TOC Finals · Joined · Ended", href: "/practice/watch/lesson-joined" },
+          { id: "lesson-hosted", title: "Film study · TOC Finals · Hosting · Planned 2026-12-21 18:30", href: "/practice/watch/lesson-hosted?code=HOST01" },
+        ],
+      });
+      expect(JSON.stringify(body)).not.toContain("Secret lesson");
+      expect(JSON.stringify(body)).not.toContain("THEIR1");
+      expect((await (await get("groupLessons", "?q=film")).json()).items.map((i: { id: string }) => i.id)).toEqual(["lesson-hosted"]);
+    });
+
+    it("downloads only the caller's part of a session, and 404s one they have no seat in", async () => {
+      const res = await get("groupLessons", "?id=lesson-joined");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="moreSavedWork-grouplessons-lesson-joined.json"');
+      const text = await res.text();
+      expect(JSON.parse(text).moreSavedWork.groupLessons).toMatchObject([{ id: "lesson-joined", hostedByYou: false, memberCount: 1, yourMessages: [{ body: "My note" }] }]);
+      expect(text).not.toContain("Coach secret");
+      expect(text).not.toContain("THEIR1");
+      expect(text).not.toContain("user-2");
+      expect((await get("groupLessons", "?id=lesson-theirs")).status).toBe(404);
+      expect((await get("groupLessons", "?id=")).status).toBe(400);
+    });
+  });
 });

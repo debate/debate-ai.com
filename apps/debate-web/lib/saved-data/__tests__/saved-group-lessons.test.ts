@@ -1,8 +1,9 @@
 /**
  * @fileoverview Export all's Group Lessons: sessions the caller hosts or
  * joined, only their own messages, the join code only for the host, the
- * missing-table fallback, truncation, and how Export all, the per-table
- * Export and Restore treat the list.
+ * missing-table fallback, truncation, how Export all, the per-table
+ * Export and Restore treat the list, and its Manage count, list and
+ * one-session export.
  */
 import { createClient } from "@libsql/client";
 import { sql } from "drizzle-orm";
@@ -13,13 +14,20 @@ import { applySchema } from "../../database/__tests__/schema-sql";
 import { groupWatchMessages, groupWatchSessionMembers, groupWatchSessions, user } from "../../database/schema";
 import { exportAllOwnSavedData, exportOwnSqlTool } from "../saved-data-items";
 import { restoreOwnSqlTools } from "../saved-data-restore";
+import { loadOwnSavedData } from "../saved-data";
 import {
+  GROUP_LESSON_TITLE_MAX,
   GROUP_LESSONS_KEY,
   GROUP_LESSONS_RESTORE_REASON,
+  countOwnGroupLessons,
+  exportOwnGroupLesson,
   exportOwnGroupLessonRows,
   exportOwnGroupLessons,
   groupLessonExportRow,
+  groupLessonHref,
+  groupLessonTitle,
   isMissingGroupWatchTable,
+  listOwnGroupLessonsPage,
 } from "../saved-group-lessons";
 
 const NOW = new Date("2026-12-20T12:00:00.000Z");
@@ -169,5 +177,105 @@ describe("group lessons in the account downloads and Restore", () => {
     expect(restored).toEqual({});
     expect(skipped).toEqual([{ kind: "moreSavedWork", title: "Group lessons · 2 rows", reason: GROUP_LESSONS_RESTORE_REASON }]);
     expect((await exportOwnGroupLessonRows(db, "a", 10)).rows).toEqual([]);
+  });
+});
+
+async function dropGroupWatchTables(db: Awaited<ReturnType<typeof freshDb>>) {
+  await db.run(sql`DROP TABLE group_watch_messages`);
+  await db.run(sql`DROP TABLE group_watch_session_members`);
+  await db.run(sql`DROP TABLE group_watch_sessions`);
+}
+
+describe("group lesson titles and links", () => {
+  const row = session("s1", "a", 0) as schema.GroupWatchSessionRow;
+
+  it("names the session, its video, the caller's seat and where it stands", () => {
+    expect(groupLessonTitle(row, "a")).toBe("Lesson s1 · TOC Finals · Hosting · Planned 2026-12-21 18:30");
+    expect(groupLessonTitle({ ...row, status: "live" }, "b")).toBe("Lesson s1 · TOC Finals · Joined · Live");
+    expect(groupLessonTitle({ ...row, status: "ended" }, "b")).toBe("Lesson s1 · TOC Finals · Joined · Ended");
+  });
+
+  it("falls back for a blank title, a repeated video, no planned day and an unknown status", () => {
+    expect(groupLessonTitle({ ...row, title: "  " }, "a")).toBe("TOC Finals · Hosting · Planned 2026-12-21 18:30");
+    expect(groupLessonTitle({ ...row, title: "TOC Finals" }, "a")).toBe("TOC Finals · Hosting · Planned 2026-12-21 18:30");
+    expect(groupLessonTitle({ ...row, title: "", videoTitle: "" }, "a")).toBe("Group lesson · Hosting · Planned 2026-12-21 18:30");
+    expect(groupLessonTitle({ ...row, scheduledDate: null, scheduledTime: null, status: "paused" }, "a")).toBe("Lesson s1 · TOC Finals · Hosting · Planned");
+  });
+
+  it("clips long titles", () => {
+    const title = groupLessonTitle({ ...row, title: "x".repeat(200) }, "a");
+    expect(title).toHaveLength(GROUP_LESSON_TITLE_MAX);
+    expect(title.endsWith("…")).toBe(true);
+  });
+
+  it("puts the join code in the link only for the host", () => {
+    expect(groupLessonHref(row, "a")).toBe("/practice/watch/s1?code=JS1");
+    expect(groupLessonHref(row, "b")).toBe("/practice/watch/s1");
+  });
+});
+
+describe("group lessons in Manage", () => {
+  it("counts sessions hosted or joined, once each, and 0 before the tables exist", async () => {
+    const db = await freshDb();
+    await db.insert(groupWatchSessions).values([session("hosted", "a", 1), session("joined", "b", 2), session("theirs", "b", 3)]);
+    await db.insert(groupWatchSessionMembers).values([join("joined", "a"), join("hosted", "a"), join("theirs", "c")]);
+    expect(await countOwnGroupLessons(db, "a")).toBe(2);
+    expect(await countOwnGroupLessons(db, "c")).toBe(1);
+    await dropGroupWatchTables(db);
+    expect(await countOwnGroupLessons(db, "a")).toBe(0);
+  });
+
+  it("lists them newest-updated first, pages, searches and never shows other people's", async () => {
+    const db = await freshDb();
+    await db.insert(groupWatchSessions).values([session("s1", "a", 1), session("s2", "b", 2), session("s3", "a", 3), session("x1", "b", 4)]);
+    await db.insert(groupWatchSessionMembers).values([join("s2", "a")]);
+    const first = await listOwnGroupLessonsPage(db, "a", 2);
+    expect(first.items.map((i) => i.id)).toEqual(["s3", "s2"]);
+    expect(first).toMatchObject({ hasMore: true, deletable: false });
+    expect(first.items[1]).toMatchObject({ href: "/practice/watch/s2", updatedAt: new Date(T0 + 2 * 60_000 + 1).toISOString() });
+    const second = await listOwnGroupLessonsPage(db, "a", 2, 2);
+    expect(second.items.map((i) => i.id)).toEqual(["s1"]);
+    expect(second.hasMore).toBe(false);
+    expect((await listOwnGroupLessonsPage(db, "a", 10, 0, "JOINED")).items.map((i) => i.id)).toEqual(["s2"]);
+    expect((await listOwnGroupLessonsPage(db, "a", 10, 0, "lesson x1")).items).toEqual([]);
+  });
+
+  it("downloads one session with only the caller's part, and null for one they have no seat in", async () => {
+    const db = await freshDb();
+    await db.insert(groupWatchSessions).values([session("s1", "b", 1), session("x1", "b", 2)]);
+    await db.insert(groupWatchSessionMembers).values([join("s1", "a"), join("s1", "c")]);
+    await db.insert(groupWatchMessages).values([
+      { sessionId: "s1", userId: "a", displayName: "A", body: "Mine", createdAt: T0 + 10_000 },
+      { sessionId: "s1", userId: "c", displayName: "C", body: "Not mine", createdAt: T0 + 11_000 },
+    ]);
+    const file = await exportOwnGroupLesson(db, "a", "s1", NOW);
+    expect(file!.filename).toBe("moreSavedWork-grouplessons-s1.json");
+    const body = JSON.parse(file!.body);
+    expect(body).toMatchObject({ exportedAt: NOW.toISOString(), moreSavedWorkTruncated: [] });
+    expect(body.moreSavedWork[GROUP_LESSONS_KEY]).toMatchObject([{ id: "s1", hostedByYou: false, memberCount: 2, yourMessages: [{ body: "Mine" }] }]);
+    expect(file!.body).not.toContain("Not mine");
+    expect(file!.body).not.toContain("JS1");
+    expect(await exportOwnGroupLesson(db, "a", "x1", NOW)).toBeNull();
+    expect(await exportOwnGroupLesson(db, "a", "missing", NOW)).toBeNull();
+  });
+
+  it("lists nothing and downloads nothing before the tables exist", async () => {
+    const db = await freshDb();
+    await dropGroupWatchTables(db);
+    expect(await listOwnGroupLessonsPage(db, "a", 10)).toEqual({ items: [], hasMore: false, deletable: false });
+    expect(await exportOwnGroupLesson(db, "a", "s1", NOW)).toBeNull();
+  });
+
+  it("shows up in Settings' More saved work only when the caller has one", async () => {
+    const db = await freshDb();
+    expect((await loadOwnSavedData(db, "a")).sqlTools.some((t) => t.key === GROUP_LESSONS_KEY)).toBe(false);
+    await db.insert(groupWatchSessions).values([session("s1", "a", 1)]);
+    expect((await loadOwnSavedData(db, "a")).sqlTools).toContainEqual({
+      key: GROUP_LESSONS_KEY,
+      label: "Group lessons",
+      href: "/research?section=practice#panel-group-lessons",
+      restorable: false,
+      count: 1,
+    });
   });
 });
