@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   FOOTER_LINKS,
   SIDEBAR_TOOL_SECTIONS,
+  VIDEO_ROUNDS_LINK,
   VIDEOS_SECTION_DEBATE_LINKS,
 } from "@debate-ai/videos";
 
@@ -27,9 +28,11 @@ const STATUS_HREF_ATTR = htmlAttr(STATUS_PAGE_URL);
 const STATUS_BADGE_LIGHT_ATTR = htmlAttr(STATUS_BADGE_SRC_LIGHT);
 const STATUS_BADGE_DARK_ATTR = htmlAttr(STATUS_BADGE_SRC_DARK);
 
-const DEBATE_FOOTER_LINKS = VIDEOS_SECTION_DEBATE_LINKS.filter(
-  (tool) => tool.title !== "Live Debate",
-);
+const DEBATE_FOOTER_LINKS = [
+  { title: "Watch", href: VIDEO_ROUNDS_LINK.href },
+  { title: "Live Round", href: "/debate" },
+  ...VIDEOS_SECTION_DEBATE_LINKS.filter((tool) => tool.title !== "Live Debate"),
+];
 
 vi.mock("../../../src/components/settings/FeedbackDialog", () => ({
   FeedbackDialog: ({ open }: { open: boolean }) => (
@@ -60,13 +63,14 @@ describe("SiteFooter", () => {
     expect(html).toContain("<footer");
   });
 
-  it("lists Debate as Practice, Tournaments and Rankings, plus every Research tool", () => {
+  it("lists Debate as Watch, Live Round, Practice, Tournaments and Rankings, plus every Research tool", () => {
     const debate = html.match(/<nav aria-label="Debate">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(debate).not.toContain("Watch Debates");
     expect(debate).not.toContain("Live Debate");
-    expect(debate).not.toContain('href="/videos/rounds"');
-    expect(debate).not.toContain('href="/debate"');
+    expect(VIDEO_ROUNDS_LINK.href).toBe("/videos/rounds");
     expect(DEBATE_FOOTER_LINKS.map((tool) => [tool.title, tool.href])).toEqual([
+      ["Watch", "/videos/rounds"],
+      ["Live Round", "/debate"],
       ["Practice", "/practice/debates"],
       ["Tournaments", "/tournament"],
       ["Rankings", "/rank"],
@@ -75,6 +79,16 @@ describe("SiteFooter", () => {
       expect(debate).toContain(`href="${tool.href}"`);
       expect(debate).toContain(escaped(tool.title));
     }
+    const debateLinks = [
+      ...debate.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a><\/li>/g),
+    ].map((m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]]);
+    expect(debateLinks).toEqual([
+      ["Watch", "/videos/rounds"],
+      ["Live Round", "/debate"],
+      ["Practice", "/practice/debates"],
+      ["Tournaments", "/tournament"],
+      ["Rankings", "/rank"],
+    ]);
     for (const section of SIDEBAR_TOOL_SECTIONS) {
       for (const tool of section.tools) {
         expect(html).toContain(`href="${tool.href}"`);
@@ -97,14 +111,14 @@ describe("SiteFooter", () => {
       (m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]],
     );
     expect(links).toEqual([
-      ["Introduction", "/docs"],
       ["Forums", "/news"],
       ["Lectures", "/lectures"],
       ["AI Journal", "/journal"],
       ["Blog", "/blog"],
       ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
     ]);
-    expect(learning).toContain('href="/docs" target="_self"');
+    expect(learning).not.toContain("Introduction");
+    expect(learning).toContain('href="/docs"');
     expect(learning).toContain('href="/journal" target="_self"');
     expect(learning).toContain('href="/blog" target="_self"');
     expect(learning).not.toContain("Homepage");
@@ -139,10 +153,16 @@ describe("SiteFooter", () => {
       ["My Outlines", "/reason-editor"],
       ["Topics", "/topics"],
     ]);
+    expect(debate.indexOf("Watch")).toBeGreaterThan(-1);
+    expect(debate.indexOf("Live Round")).toBeGreaterThan(-1);
     expect(debate.indexOf("Practice")).toBeGreaterThan(-1);
     expect(debate.indexOf("Tournaments")).toBeGreaterThan(-1);
+    expect(debate.indexOf("Watch")).toBeLessThan(debate.indexOf("Live Round"));
+    expect(debate.indexOf("Live Round")).toBeLessThan(debate.indexOf("Practice"));
     expect(debate.indexOf("Practice")).toBeLessThan(debate.indexOf("Tournaments"));
     expect(DEBATE_FOOTER_LINKS.map((tool) => tool.title)).toEqual([
+      "Watch",
+      "Live Round",
       "Practice",
       "Tournaments",
       "Rankings",
@@ -407,7 +427,9 @@ describe("SiteFooter", () => {
   });
 
   it("loads /docs as a real page, since the help site has no app shell", () => {
-    expect(html).toContain(`href="/docs" target="_self"`);
+    const learning = html.match(/<nav aria-label="Learn">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(learning).toMatch(/<h2 [^>]*><a href="\/docs"[^>]*>Learn<\/a><\/h2>/);
+    expect(learning).not.toContain("Introduction");
   });
 
   it("closes with the institute's copyright line", () => {
