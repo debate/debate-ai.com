@@ -24,7 +24,11 @@ group-watch exports the #3195 merge dropped.
       - [x] Restore the group-watch exports in `debate-team-collaboration/src/index.ts`
         (`test/index-group-watch-exports.test.ts`)
       - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx`, `dev-docs/database/app-schema.md`
-      - [ ] Verification, PR review and merge
+      - [x] Verification: `bun run build` passed; `bun run coverage` 33,560 passed, 9 failed (none in touched code:
+        d1-ip-rate-limit, history-december-changelog and the 3 sidebar rail cases are tracked below; the 4
+        `SpeechControlsTopBar` cases come from `7c98aef4`); `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (follow-up below) — the 9 group-watch TS2305 errors are fixed here
+      - [ ] PR review and merge
 
 ## Completed
 
@@ -160,7 +164,7 @@ group-watch exports the #3195 merge dropped.
 - **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
   `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
   `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
-  `src/layout/SpeechControlsTopBar.tsx:134`. `value={dateRange ?? undefined}` keeps today's behaviour, but the
+  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
   commit is fresh in-progress work, so left to its author.
 - **List and count Group Lessons sessions in Manage** — the export is in place (`saved-group-lessons.ts`); a
   `TEXT_ID_TABLES` entry in `/api/settings/saved-data/more/[key]` plus a `loadOwnSqlTools` count, with each row
