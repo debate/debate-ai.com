@@ -9,7 +9,7 @@ _(none — see Follow-ups)_
 
 ## Completed
 
-- [x] **Open the AI Outcome Responses dialog itself from Manage** (branch `claude/gifted-babbage-4xu1v3`, 2026-12-20)
+- [x] **Open the AI Outcome Responses dialog itself from Manage** (PR #3193, branch `claude/gifted-babbage-4xu1v3`, 2026-12-20)
       — Manage links now add `&outcomeResponses=<SPEECH>` (`buildOutcomeResponsesOpenHref` /
       `parseOutcomeResponsesSpeech` in `state/outcomeResponsesLinks.ts`); `useOpenOutcomeResponsesFromLink` in the
       speech timer's `useAiOutcomeResponsesAction` opens that speech's dialog on the stored run once the linked round
@@ -18,6 +18,8 @@ _(none — see Follow-ups)_
       - [x] Hook in the timer menu, with jsdom tests (`test/AiOutcomeResponsesDialog.test.tsx`)
       - [x] Manage href carries the speech (`saved-tool-record-items.ts` + test)
       - [x] Docs: `features/ai-coach.mdx`, `dev-docs/database/app-schema.md`
+      - `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,499 passed, 7 failed (all
+        pre-existing on master, follow-ups below).
 
 - [x] **Fix master: card-ratings "bad stars" test expects the old message** (PR #3192, branch `claude/gifted-babbage-efhufi`,
       2026-12-20) — `setCardRating` and `PUT /api/card-ratings` intentionally accept `stars: null` to clear, so
