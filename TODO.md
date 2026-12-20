@@ -7,7 +7,7 @@ and coach-material sync when the session lookup fails.
 ## In Progress
 
 - [ ] **Answer 503, not 401, on Learn card/deck, Quick Card and coach-material sync when the session lookup fails**
-      (PR pending, branch `claude/gifted-babbage-o0ggco`, started 2026-12-20) — next slice of the "Move the
+      (PR #3208, branch `claude/gifted-babbage-o0ggco`, started 2026-12-20) — next slice of the "Move the
       remaining account routes off `getUserId`" follow-up. The 8 route files behind `/api/learn-cards`,
       `/api/learn-decks`, `/api/quick-cards` and `/api/coach-materials` (lists, `PUT` / `PATCH` / `DELETE` by id,
       and Quick Cards' clear-all `DELETE`) still read a failed session lookup as "signed out" and answered 401.
