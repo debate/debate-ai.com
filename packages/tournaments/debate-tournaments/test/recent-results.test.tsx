@@ -4,6 +4,7 @@ import { createTournamentsClient, recentRowFromInvite, RECENT_RESULTS_DAYS, resu
 import { RecentResultsSection } from "../src/ui/pages/RecentResults";
 import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
 import { pickResultSets, topFormatEvents, topFormatOf } from "../src/ui/top-formats";
+import { tournamentEntryCounts } from "../src/ui/tournament-grid";
 import elims from "./fixtures/ucla-2026-opld-elims.json";
 import { click, clientWith, contextValue, render, settle, text, unmountAll } from "./helpers/dom";
 
@@ -158,9 +159,10 @@ describe("recentResults client", () => {
     expect(filled.schoolCount).toBe(32);
     expect(filled.events).toBe("LD, OO");
     expect(filled.listedEvents).toEqual([
-      { abbr: "LD", type: "debate" },
-      { abbr: "OO", type: "speech" },
+      { abbr: "LD", type: "debate", entryCount: 20 },
+      { abbr: "OO", type: "speech", entryCount: 12 },
     ]);
+    expect(tournamentEntryCounts(filled)).toEqual({ teams: 20, speakers: 12 });
     expect(filled.hybrid).toBe(2);
     expect(recentRowFromInvite(filled, { Events: [] } as never)).toEqual(filled);
   });
@@ -251,8 +253,9 @@ describe("RecentResultsSection", () => {
     expect(text(el)).toContain("UCLA Invitational");
     expect(text(el)).toContain("Los Angeles, CA");
     expect(text(el)).toContain("48");
-    expect(text(el)).toContain("OPLD, PF");
-    expect(text(el)).toContain("NDT, CONG");
+    expect(text(el)).toContain("OPLD, PF, NDT");
+    expect(text(el)).not.toContain("NDT, CONG");
+    expect(text(el)).toContain("CONG");
     expect(text(el)).toContain("Nov 20-22");
     expect(text(el)).not.toContain("All results");
     expect(el.querySelector("a[aria-label='All results for UCLA Invitational']")).toBeNull();
@@ -261,8 +264,8 @@ describe("RecentResultsSection", () => {
     expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
-      "Teams entered",
-      "LD / PF",
+      "Debate teams",
+      "Speakers",
       "Debate",
       "Speech",
       "Date",

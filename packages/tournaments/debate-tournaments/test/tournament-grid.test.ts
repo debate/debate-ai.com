@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  debateColumnOf,
+  formatColumnOf,
+  isCongressEvent,
+  tournamentEntryCounts,
   formatKindOf,
   formatsOffered,
   formatsOfferedLabel,
@@ -54,6 +56,29 @@ describe("teamsEnteredLabel", () => {
   });
 });
 
+describe("tournamentEntryCounts", () => {
+  it("splits invite entry counts into debate teams and speakers (Congress counts as speakers)", () => {
+    expect(
+      tournamentEntryCounts({
+        listedEvents: [
+          { abbr: "LD", type: "debate", entryCount: 40 },
+          { abbr: "PF", type: "debate", entryCount: 30 },
+          { abbr: "CX", type: "debate", entryCount: 12 },
+          { abbr: "CONG", type: "congress", entryCount: 25 },
+          { abbr: "A.DI", type: "speech", entryCount: 18 },
+          { abbr: "B.DUO", type: "speech", entryCount: 6 },
+        ],
+      }),
+    ).toEqual({ teams: 82, speakers: 49 });
+  });
+
+  it("is null when no event has a count, and zero for a counted empty side", () => {
+    expect(tournamentEntryCounts({})).toEqual({ teams: null, speakers: null });
+    expect(tournamentEntryCounts({ listedEvents: [{ abbr: "LD", type: "debate" }] })).toEqual({ teams: null, speakers: null });
+    expect(tournamentEntryCounts({ listedEvents: [{ abbr: "LD", type: "debate", entryCount: 9 }] })).toEqual({ teams: 9, speakers: 0 });
+  });
+});
+
 describe("formatKindOf / tournamentFormatColumns", () => {
   it("classifies debate and speech abbreviations, including division suffixes", () => {
     expect(formatKindOf("LD")).toBe("debate");
@@ -88,30 +113,42 @@ describe("formatKindOf / tournamentFormatColumns", () => {
     expect(formatKindOf("Weird", "congress")).toBe("debate");
   });
 
-  it("puts LD and PF in the first debate column and other debate codes in the second", () => {
-    expect(debateColumnOf("LD")).toBe("ldpf");
-    expect(debateColumnOf("NPF")).toBe("ldpf");
-    expect(debateColumnOf("BPF")).toBe("ldpf");
-    expect(debateColumnOf("CX")).toBe("other");
-    expect(debateColumnOf("WSD")).toBe("other");
+  it("treats Congress as a speech-column event", () => {
+    expect(isCongressEvent("CONG")).toBe(true);
+    expect(isCongressEvent("Cong")).toBe(true);
+    expect(isCongressEvent("CON")).toBe(true);
+    expect(isCongressEvent("Student Congress")).toBe(true);
+    expect(isCongressEvent("Weird", "congress")).toBe(true);
+    expect(isCongressEvent("CX")).toBe(false);
+    expect(isCongressEvent("LD")).toBe(false);
+    expect(formatColumnOf("CONG")).toBe("speech");
+    expect(formatColumnOf("Weird", "congress")).toBe("speech");
+    expect(formatColumnOf("LD")).toBe("debate");
+    expect(formatColumnOf("NPF")).toBe("debate");
+    expect(formatColumnOf("CX")).toBe("debate");
+    expect(formatColumnOf("WSD")).toBe("debate");
+    expect(formatColumnOf("A.DI")).toBe("speech");
+  });
+
+  it("merges LD and PF into Debate and moves Congress to Speech", () => {
     expect(tournamentFormatColumns({ events: ["OO", "LD", "DI", "PF", "CX", "CON"] })).toEqual({
-      ldpf: ["LD", "PF"],
-      debate: ["CX", "CON"],
-      speech: ["OO", "DI"],
+      debate: ["LD", "PF", "CX"],
+      speech: ["OO", "DI", "CON"],
     });
     expect(tournamentFormatColumns({ events: ["Cong", "DecB", "LD-N", "DIB", "PF-V", "WSD"] })).toEqual({
-      ldpf: ["LD-N", "PF-V"],
-      debate: ["Cong", "WSD"],
-      speech: ["DecB", "DIB"],
+      debate: ["LD-N", "PF-V", "WSD"],
+      speech: ["Cong", "DecB", "DIB"],
     });
     expect(
       tournamentFormatColumns({
-        events: ["A.DX", "A.DI", "A.DA", "A.OO", "B.POE", "B.POI", "CONG", "LD", "PF", "CX", "WSD"],
+        events: [
+          "LD", "NLD", "NPF", "PF", "CONG", "NCX", "CX", "WSD",
+          "A.DX", "A.DI", "A.DA", "A.IX", "A.OO", "A.PRO", "B.DUO", "B.HI", "B.INF", "B.POE", "B.POI",
+        ],
       }),
     ).toEqual({
-      ldpf: ["LD", "PF"],
-      debate: ["CONG", "CX", "WSD"],
-      speech: ["A.DX", "A.DI", "A.DA", "A.OO", "B.POE", "B.POI"],
+      debate: ["LD", "NLD", "NPF", "PF", "NCX", "CX", "WSD"],
+      speech: ["CONG", "A.DX", "A.DI", "A.DA", "A.IX", "A.OO", "A.PRO", "B.DUO", "B.HI", "B.INF", "B.POE", "B.POI"],
     });
   });
 
@@ -120,8 +157,8 @@ describe("formatKindOf / tournamentFormatColumns", () => {
     expect(formatsOffered(["Cong", "DecB", "LD-N", "DIB", "PF-V", "WSD"])).toEqual([
       "LD-N",
       "PF-V",
-      "Cong",
       "WSD",
+      "Cong",
       "DecB",
       "DIB",
     ]);
@@ -130,13 +167,12 @@ describe("formatKindOf / tournamentFormatColumns", () => {
 
   it("falls back to ordered eventTypes when events are missing", () => {
     expect(tournamentFormatsLabel({ events: null, eventTypes: ["speech", "debate", "congress"] })).toBe(
-      "debate, congress, speech",
+      "debate, speech, congress",
     );
     expect(tournamentFormatsLabel({ events: ["PF", "OO"], eventTypes: ["speech", "debate"] })).toBe("PF, OO");
     expect(tournamentFormatColumns({ events: null, eventTypes: ["speech", "debate", "congress"] })).toEqual({
-      ldpf: ["debate"],
-      debate: ["congress"],
-      speech: ["speech"],
+      debate: ["debate"],
+      speech: ["speech", "congress"],
     });
   });
 });
