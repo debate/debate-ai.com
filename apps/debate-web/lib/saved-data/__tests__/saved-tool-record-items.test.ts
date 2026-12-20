@@ -779,6 +779,21 @@ describe("toolRecordItemHref", () => {
     expect(href("aiVersusRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
+  it("opens a Practice Round Simulator round on the practice page's Round simulator section", () => {
+    const round = { roundId: "r-12", setup: {}, createdAt: 1 };
+    expect(href("practiceRounds", round, "r-12")).toBe("/practice/versus-ai?simRound=r-12#round-simulator");
+    // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
+    expect(href("practiceRounds", { ...round, roundId: "  Semis & #2  " }, "x")).toBe(
+      "/practice/versus-ai?simRound=Semis%20%26%20%232#round-simulator",
+    );
+    expect(href("practiceRounds", { ...round, roundId: 12 }, "r-9")).toBe("/practice/versus-ai?simRound=r-9#round-simulator");
+    expect(href("practiceRounds", "not json", "r-9")).toBe("/practice/versus-ai?simRound=r-9#round-simulator");
+    // A blank, overlong or control-character id opens the tool page instead.
+    expect(href("practiceRounds", { ...round, roundId: "" }, " ")).toBe("/tool");
+    expect(href("practiceRounds", { ...round, roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
+    expect(href("practiceRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
+  });
+
   it("opens a speech document link's document", () => {
     expect(href("speechDocLinks", { docId: 314, title: "1AC", linkedAt: 1 }, "314")).toBe("/reason-editor?doc=314");
     expect(href("speechDocLinks", { docId: 0, title: "x" }, "0")).toBe("/tool");
