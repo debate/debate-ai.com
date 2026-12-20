@@ -1,8 +1,10 @@
 /**
  * @fileoverview `/api/flows/[clientId]` and `/api/rounds/[clientId]` against a
  * real SQLite database: a saved flow or round is private to its account, saves
- * go through optimistic-concurrency checks, and a damaged row is reported
- * rather than served.
+ * go through optimistic-concurrency checks, a damaged row is reported
+ * rather than served, and a failed session lookup answers 503 (retry) rather
+ * than 401 (signed out). The list routes `/api/flows` and `/api/rounds` are
+ * covered at the bottom.
  */
 
 import { NextRequest } from "next/server";
@@ -15,13 +17,27 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
+/** When set, the session lookup itself fails (D1 overloaded), as `getUserIdOrUnavailable` reports it. */
+let lookupFails = false;
+
+/** Matched by name in `isTransientRouteError`, like the real `SessionUnavailableError`. */
+class SessionUnavailableError extends Error {
+  override name = "SessionUnavailableError";
+}
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({
+  getUserIdOrUnavailable: async () => {
+    if (lookupFails) throw new SessionUnavailableError("Failed to get session");
+    return signedInAs;
+  },
+}));
 
 const flows = await import("@/app/api/flows/[clientId]/route");
 const rounds = await import("@/app/api/rounds/[clientId]/route");
+const flowList = await import("@/app/api/flows/route");
+const roundList = await import("@/app/api/rounds/route");
 
 type Handler = (req: NextRequest, ctx: { params: Promise<{ clientId: string }> }) => Promise<Response>;
 const send = (handler: unknown, id: string | number, method: string, body?: unknown) =>
@@ -35,6 +51,7 @@ const send = (handler: unknown, id: string | number, method: string, body?: unkn
 
 beforeEach(async () => {
   signedInAs = "alex";
+  lookupFails = false;
   db = drizzle(await freshSchemaClient(), { schema });
   const now = new Date();
   await db.insert(schema.user).values(["alex", "sam"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
@@ -99,6 +116,27 @@ describe.each([
     expect((await send(handlers.DELETE, 1, "DELETE")).status).toBe(401);
   });
 
+  it("answers 503 busy, not 401, for every verb when the session lookup fails, and writes nothing", async () => {
+    await put(1, { [field]: make(1, "Kept") });
+    const before = await rowOf("alex", 1);
+    lookupFails = true;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    for (const res of [
+      await get(1),
+      await put(1, { [field]: make(1, "Lost"), force: true }),
+      await put(2, { [field]: make(2) }),
+      await send(handlers.DELETE, 1, "DELETE"),
+    ]) {
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("5");
+      expect(await res.json()).toMatchObject({ busy: true });
+    }
+
+    expect(await rowOf("alex", 1)).toEqual(before);
+    expect(await rowOf("alex", 2)).toBeUndefined();
+  });
+
   it("validates the body, the id and the size of a save", async () => {
     expect((await put(1, "{nope")).status).toBe(400);
     expect((await put(1, null)).status).toBe(400);
@@ -155,5 +193,36 @@ describe.each([
     expect(await (await send(handlers.DELETE, 1, "DELETE")).json()).toEqual({ success: true });
     expect(await rowOf("sam", 1)).toBeUndefined();
     expect(await rowOf("alex", 1)).toBeDefined();
+  });
+});
+
+describe.each([
+  { name: "/api/flows", list: flowList, table: schema.savedFlows, path: "flows" },
+  { name: "/api/rounds", list: roundList, table: schema.savedRounds, path: "rounds" },
+])("$name list", ({ list, table, path }) => {
+  const getList = () => list.GET(new NextRequest(`https://debate-ai.com/api/${path}`));
+
+  it("lists only the caller's rows, newest first", async () => {
+    await db.insert(table).values([
+      { userId: "alex", clientId: 1, label: "older", data: "{}", updatedAt: new Date(1_000) },
+      { userId: "alex", clientId: 2, label: "newer", data: "{}", updatedAt: new Date(2_000) },
+      { userId: "sam", clientId: 3, label: "not mine", data: "{}" },
+    ]);
+    const rows = (await (await getList()).json()) as { clientId: number }[];
+    expect(rows.map((row) => row.clientId)).toEqual([2, 1]);
+  });
+
+  it("answers 401 when signed out", async () => {
+    signedInAs = null;
+    expect((await getList()).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails", async () => {
+    lookupFails = true;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await getList();
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("5");
+    expect(await res.json()).toMatchObject({ busy: true });
   });
 });

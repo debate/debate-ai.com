@@ -3,7 +3,7 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedLearnReviewLog } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
@@ -23,7 +23,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 export const GET = withRouteErrors(
   "GET /api/learn-review-log",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to view your synced review history." }, { status: 401 })
     }

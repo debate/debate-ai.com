@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { desc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * Account-linked flow cloud save — TODO.md idea #17, follow-up (3), "flows"
@@ -18,8 +19,8 @@ import { getUserId } from "@/lib/auth/session"
  *   listing doesn't require parsing every row.
  */
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+async function handleGet(_req: NextRequest) {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your saved flows." }, { status: 401 })
   }
@@ -33,3 +34,9 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json(rows)
 }
+
+// A failed session lookup (usually D1 overloaded) answers 503 busy with
+// Retry-After (withRouteErrors) rather than the 401 `getUserId` gave it: the
+// saved-flows / saved-rounds clients read 401 as "signed out", so a signed-in
+// user was told to sign in and their save was reported as refused.
+export const GET = withRouteErrors("GET /api/flows", handleGet)

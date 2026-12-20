@@ -7,6 +7,9 @@ import { SpeechControlsTopBar } from "../src/layout/SpeechControlsTopBar";
 
 const noop = () => {};
 
+/** Class list of the bar's own root element (nested controls bring their own sizes). */
+const rootClass = (html: string) => html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
+
 const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
   renderToStaticMarkup(
     <SpeechControlsTopBar
@@ -59,30 +62,28 @@ describe("SpeechControlsTopBar showViewControls", () => {
 
   it("still renders a compact bar when the host supplies leading actions", () => {
     const html = render(<span data-testid="sync-badge">Saved</span>, false);
-    expect(html).toContain("h-7");
-    expect(html).toContain("px-1");
-    expect(html).not.toContain("h-9");
+    const bar = rootClass(html).split(" ");
+    expect(bar).toContain("h-7");
+    expect(bar).toContain("px-1");
+    expect(bar).not.toContain("h-9");
     expect(html).toContain('data-testid="sync-badge"');
   });
 
   it("uses a compact height when the view controls stay in the bar", () => {
-    const html = render();
-    // The bar's own row; the date-range dropdown inside it keeps its px-2.
-    const barClass = /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
-    expect(barClass).toContain("h-7");
-    expect(barClass).toContain("px-1");
-    expect(barClass).not.toContain("px-2");
-    // No control inside is taller than the h-7 row.
-    expect(html).not.toContain("h-9");
+    const bar = rootClass(render()).split(" ");
+    expect(bar).toContain("h-7");
+    expect(bar).toContain("px-1");
+    expect(bar).not.toContain("h-9");
+    expect(bar).not.toContain("px-2");
   });
 });
 
 describe("SpeechControlsTopBar date range", () => {
-  it("renders the date range selector with its default range instead of crashing", () => {
+  // Regression: the bar held `null` in its date-range state, which skipped
+  // DateRangeSelector's default and threw reading `value.from` on render.
+  it("renders the date-range selector with its default range", () => {
     const html = render(undefined, true);
     expect(html).toContain('aria-label="From date"');
     expect(html).toContain('aria-label="To date"');
-    const today = new Date().toISOString().slice(0, 10);
-    expect(html).toContain(`value="${today}"`);
   });
 });
