@@ -1,39 +1,39 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, fourteenth): keep REASON file saves (and new files) in the account when the
-session lookup fails.
+PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): answer 503, not 401, on the id-keyed account-sync
+routes when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Don't drop REASON file saves, or create files outside the account, when the session lookup fails** (PR #3202, branch
-      `claude/gifted-babbage-b7zpt5`, started 2026-12-20) — `/api/doc/documents/[id]` used `getUserId`, which
-      reads a failed session lookup (D1 overloaded) as signed out, so the owner got 403 on their own file and
-      `DocumentSaveQueue` treats 403 as a refusal and drops the edit (`isRefusal`). `POST /api/doc/documents`
-      used `getSession` the same way and created a signed-in user's new file as an anonymous row, which every
-      signed-out visitor's My Files lists.
-      - Goal: a failed lookup answers `503 busy` (retried by the queue) and writes nothing.
-      - Non-goals: other account routes still on `getUserId` (audit as a follow-up); the anonymous-docs model
-        itself; client changes (the queue already retries 5xx).
-      - Acceptance: `GET` / `PUT` / `DELETE /api/doc/documents/[id]`, `GET` / `PUT …/metadata` and `POST
-        /api/doc/documents` answer 503 with `Retry-After` on a failed lookup and write nothing; someone else's
-        file is still 403; Vitest coverage that fails on the old routes; docs updated.
-      - [x] `getSessionOrUnavailable` in `apps/debate-web/lib/auth/session.ts` (`getUserIdOrUnavailable` now
-        built on it), with tests in `session-from-request.test.ts`
-      - [x] Routes switched to the `…OrUnavailable` lookups, `[id]` and `POST` wrapped in `withRouteErrors`
-      - [x] `lib/api/__tests__/document-session-unavailable-route.test.ts` (6 of its 8 cases fail on the old
-        routes); existing route-test mocks gain `getSessionOrUnavailable`
-      - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-reason-docs.mdx`
-      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on the pre-existing
-        `SpeechControlsTopBar` TS2322 (fix open in #3199/#3200); `bun run coverage` 33,582 passed, 9 failed —
-        all pre-existing on master (tracked below); `vp lint` on changed files clean
+- [ ] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
+      `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
+      `app/api` routes that still call `getUserId` on account data, a few per PR"). The 16 route files behind
+      drill sets, judge decisions, counsel-panel assessments, tournament results, strategy recommendations,
+      round pairings, coach-material versions and the Learn review log still read a failed session lookup
+      (D1 overloaded) as "signed out" and answered 401.
+      - Goal: `GET` lists and `PUT` / `DELETE` by id answer `503 busy` + `Retry-After` and write nothing when
+        the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 (today's hooks skip the merge on any failure, so no visible change);
+        the other route families (#3202 docs, #3205 flows/rounds are open; the rest stay in the follow-up).
+      - Acceptance: every one of the 16 files uses `getUserIdOrUnavailable` (all were already in
+        `withRouteErrors`); Vitest covers 503 / 401 / 200 for each list and 503-writes-nothing for each PUT and
+        DELETE; dev-doc updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 16 route files
+      - [x] Tests: `synced-records-by-id-routes.test.ts` (session mock can fail; 8 × PUT/DELETE 503 case;
+        8 × list GET 200/401/503), `judge-decisions-round-cap-route.test.ts` mock
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx` (feature pages unchanged: no user-visible change)
+      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,604 passed, 9 failed (all pre-existing,
+        tracked below); the 3 touched test files 77/77
       - [ ] PR review and merge
 
 ## Completed
 
 - [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `saved-group-lessons.ts`; API-only (no Settings
-      Manage list since #2542). `bun run build` passed; coverage failures were pre-existing (follow-ups below).
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` in the saved-data summary,
+      `more/groupLessons` list and per-row export, API-only. `bun run build` passed; coverage failures were all
+      pre-existing (follow-ups below).
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -175,11 +175,11 @@ session lookup fails.
   `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
   commit is fresh in-progress work, so left to its author.
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
-- **Audit the other account routes that read a failed session lookup as signed out** — `getUserId` /
-  `getSession` swallow a lookup failure into `null`. On a route whose client drops data on 401/403 (like the
-  REASON save queue) or that writes an anonymous row when signed out, that loses or misfiles data; those should
-  use `getUserIdOrUnavailable` / `getSessionOrUnavailable` (503) instead. Found while fixing
-  `/api/doc/documents` (see In Progress); `grep -rn "getUserId()" apps/debate-web/app/api` lists candidates.
+- **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds) and
+  this run (the 8 id-keyed sync families), ~60 `app/api` route files still read a failed session lookup as
+  signed out (e.g. `coach-materials`, `learn-cards`, `learn-decks`, `word-count-rounds`,
+  `custom-opponent-personas`, `judge-ballots`, `group-watch-sessions`). Next slice: the remaining
+  `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)
