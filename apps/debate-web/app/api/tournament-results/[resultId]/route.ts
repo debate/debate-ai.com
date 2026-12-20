@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedTournamentResults } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { isValidTournamentResultRecord, MAX_SAVED_TOURNAMENT_RESULT_BYTES } from "@debate-ai/rankings/src/state/savedTournamentResults"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
@@ -27,7 +27,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ resultId: string }> }) => {
     const { resultId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync tournament results to your account." }, { status: 401 })
     }
@@ -72,7 +72,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ resultId: string }> }) => {
     const { resultId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced tournament results." }, { status: 401 })
     }
