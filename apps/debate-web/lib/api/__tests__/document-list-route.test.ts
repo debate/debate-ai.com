@@ -32,6 +32,7 @@ vi.mock("@/lib/database/context", () => ({
 vi.mock("@/lib/auth/session", () => ({
   getUserIdOrUnavailable: async () => session.userId,
   getSession: async () => (session.userId ? { user: { id: session.userId, name: "One" } } : null),
+  getSessionOrUnavailable: async () => (session.userId ? { user: { id: session.userId, name: "One" } } : null),
 }))
 
 const { GET } = await import("@/app/api/doc/documents/route")

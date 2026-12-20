@@ -45,6 +45,15 @@ A 400 on a patch that also carried a title or body edit blames only the
 rest is sent again straight away. A field edited again while the write was in
 flight is newer, so it isn't dropped. If nothing was dropped, nothing is
 reported. A 401, 408, 429, 5xx or network error still retries with backoff.
+That makes the server's choice of status for a failed session lookup
+matter: `GET` / `PUT` / `DELETE /api/doc/documents/:id` and the `metadata`
+route read the caller with `getUserIdOrUnavailable`, and `POST` with
+`getSessionOrUnavailable` (`apps/debate-web/lib/auth/session.ts`), all inside
+`withRouteErrors`. With the forgiving `getUserId` / `getSession`, a lookup
+that failed (D1 overloaded) read as signed out: the owner's save got 403 and
+the queue dropped it, and a new file was created as an anonymous row in the
+shared signed-out list. Both now answer `503 busy` and write nothing
+(`apps/debate-web/lib/api/__tests__/document-session-unavailable-route.test.ts`).
 `ReasonDocsProvider` keeps each moved file's last server-confirmed folder
 (seeded on its first move, updated from `onSaved`). On a refused move it puts
 the file back there, and it exposes the sentence from

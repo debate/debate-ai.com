@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { parseFileMetadata } from "@debate-ai/file-market";
 import { getDBFromContext } from "@/lib/database/context";
 import { documents } from "@/lib/database/schema";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getFileMetadata, saveFileMetadata } from "@/lib/market/publishers";
 import { PurchaseRefused } from "@/lib/market/queries";
@@ -18,6 +18,8 @@ import { PurchaseRefused } from "@/lib/market/queries";
  *
  * Only the file's owner may read or edit them here; the public side of a
  * published file is the publisher's page (`/api/market/publishers/<slug>`).
+ * A failed session lookup answers `503 busy`, not 403 / "sign in" on the
+ * owner's own file (`getUserIdOrUnavailable`).
  */
 
 async function ownedDocument(id: number, userId: string | null) {
@@ -39,7 +41,7 @@ export const GET = withRouteErrors(
   "GET /api/doc/documents/[id]/metadata",
   async (_req: Request, context: { params: Promise<{ id: string }> }) => {
     const id = Number((await context.params).id);
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     const { db, error } = await ownedDocument(id, userId);
     if (error) return error;
     return NextResponse.json(await getFileMetadata(db, id, userId));
@@ -50,7 +52,7 @@ export const PUT = withRouteErrors(
   "PUT /api/doc/documents/[id]/metadata",
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
     const id = Number((await context.params).id);
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to edit this file's details." }, { status: 401 });
     const { db, error } = await ownedDocument(id, userId);
     if (error) return error;
