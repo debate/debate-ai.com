@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedDrillSets } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { isValidDrillSetRecord, MAX_SAVED_DRILL_SET_BYTES } from "@debate-ai/practice-rounds"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
@@ -29,7 +29,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ roundId: string }> }) => {
     const { roundId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync drill sets to your account." }, { status: 401 })
     }
@@ -74,7 +74,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ roundId: string }> }) => {
     const { roundId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced drill sets." }, { status: 401 })
     }

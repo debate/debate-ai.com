@@ -1,37 +1,39 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): answer 503, not 401, on the flow and round account-save
+PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): answer 503, not 401, on the id-keyed account-sync
 routes when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the flow and round account-save routes when the session lookup fails** (PR #3205, branch
-      `claude/gifted-babbage-vbt6bm`, started 2026-12-20) — `/api/flows`, `/api/flows/[clientId]`, `/api/rounds`
-      and `/api/rounds/[clientId]` used `getUserId`, which reads a failed lookup (D1 overloaded) as signed out. The
-      401 told Flow History's Saved to account tab to show "sign in to sync", made Load call a saved flow or round
-      "no longer in your account", and reported a save as refused. `/api/settings` and the REASON doc routes
-      (#3202) already use `getUserIdOrUnavailable`.
-      - Goal: those 8 handlers answer `503 busy` with `Retry-After` on a failed lookup and write nothing; a real
-        sign-out stays a 401.
-      - Non-goals: client changes (`saved-flows-client.ts` / `saved-rounds-client.ts` already throw on a 5xx, so the
-        busy message shows); `/api/rounds/invite` and the other account routes (follow-up below).
-      - Acceptance: every verb on all four routes answers 503 + `Retry-After: 5` + `busy: true` when the lookup
-        throws `SessionUnavailableError`, and the row is unchanged; signed out is still 401; Vitest coverage; docs.
-      - [x] Routes: `getUserIdOrUnavailable` + `withRouteErrors` on all 8 handlers
-      - [x] Tests: `lib/api/__tests__/saved-flows-rounds-routes.test.ts` (503 per verb, list routes 200/401/503)
-      - [x] Docs: `features/flow.mdx` (Flow Cloud Save), `dev-docs/packages/debate-round.mdx`
-      - [x] Verification: `bun run build` passed; `turbo typecheck --continue` red only on `7c98aef4`'s
-        `SpeechControlsTopBar.tsx:134` TS2322 (follow-up below); `bun run coverage` 33,580 passed, 9 failed, all
-        pre-existing on master (rate-limit caps, December changelog, `SpeechControlsTopBar` ×4, sidebar rail ×3)
+- [ ] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
+      `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
+      `app/api` routes that still call `getUserId` on account data, a few per PR"). The 16 route files behind
+      drill sets, judge decisions, counsel-panel assessments, tournament results, strategy recommendations,
+      round pairings, coach-material versions and the Learn review log still read a failed session lookup
+      (D1 overloaded) as "signed out" and answered 401.
+      - Goal: `GET` lists and `PUT` / `DELETE` by id answer `503 busy` + `Retry-After` and write nothing when
+        the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 (today's hooks skip the merge on any failure, so no visible change);
+        the other route families (#3202 docs, #3205 flows/rounds are open; the rest stay in the follow-up).
+      - Acceptance: every one of the 16 files uses `getUserIdOrUnavailable` (all were already in
+        `withRouteErrors`); Vitest covers 503 / 401 / 200 for each list and 503-writes-nothing for each PUT and
+        DELETE; dev-doc updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 16 route files
+      - [x] Tests: `synced-records-by-id-routes.test.ts` (session mock can fail; 8 × PUT/DELETE 503 case;
+        8 × list GET 200/401/503), `judge-decisions-round-cap-route.test.ts` mock
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx` (feature pages unchanged: no user-visible change)
+      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,604 passed, 9 failed (all pre-existing,
+        tracked below); the 3 touched test files 77/77
       - [ ] PR review and merge
 
 ## Completed
 
 - [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `saved-group-lessons.ts`, wired into
-      `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`; API-only. `bun run build` passed; coverage
-      failures were all pre-existing (follow-ups below).
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` in the saved-data summary,
+      `more/groupLessons` list and per-row export, API-only. `bun run build` passed; coverage failures were all
+      pre-existing (follow-ups below).
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -172,12 +174,12 @@ routes when the session lookup fails.
   `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
   `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
   commit is fresh in-progress work, so left to its author.
-- **Answer 503 on the other account routes that read a failed session lookup as signed out** — after this run,
-  `/api/settings`, `/api/tool-records/*`, the REASON doc routes and `/api/flows` / `/api/rounds` use
-  `getUserIdOrUnavailable`; about 75 other `app/api` route files still call `getUserId` / `getSession` (e.g.
-  `/api/drill-sets`, `/api/judge-decisions`, `/api/coach-materials`, `/api/rounds/invite`). Each one where a 401
-  makes the client stop syncing or say "sign in" should move over, a few per PR with tests; public routes that
-  treat the caller as anonymous should stay on `getSession`.
+- ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
+- **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds) and
+  this run (the 8 id-keyed sync families), ~60 `app/api` route files still read a failed session lookup as
+  signed out (e.g. `coach-materials`, `learn-cards`, `learn-decks`, `word-count-rounds`,
+  `custom-opponent-personas`, `judge-ballots`, `group-watch-sessions`). Next slice: the remaining
+  `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)

@@ -3,7 +3,7 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCounselPanelAssessments } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
@@ -29,7 +29,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 export const GET = withRouteErrors(
   "GET /api/counsel-panel-assessments",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to view your synced counsel-panel assessments." }, { status: 401 })
     }
