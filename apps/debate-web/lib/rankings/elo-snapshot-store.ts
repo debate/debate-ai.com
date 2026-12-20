@@ -1,18 +1,22 @@
 /**
- * Monthly Elo snapshots: every team's rating and rank, saved once per
- * calendar month and kept for all time (`leaderboard/eloHistory.ts` in
+ * Weekly Elo snapshots: every team's rating and rank, saved once per
+ * ISO week and kept for all time (`leaderboard/eloHistory.ts` in
  * `@debate-ai/rankings`).
  *
- * `elo_monthly_snapshots` holds one row per month and dataset (`2026-11`,
- * `hspf`), the teams as compact JSON (`{ key: [rating, rank] }`). The daily
- * rankings cron calls {@link runMonthlyEloSnapshot}; its first run of a new
- * month scrapes the live ratings and saves them. The insert is `INSERT OR
- * IGNORE` on the month's primary key, so a month already saved — every past
- * month — is never overwritten, even by a re-run or a second isolate.
+ * `elo_monthly_snapshots` holds one row per period and dataset. New saves
+ * use an ISO week key (`2026-W51`); older `YYYY-MM` rows still read. The
+ * daily rankings cron calls {@link runWeeklyEloSnapshot}; its first run of a
+ * new ISO week scrapes the live ratings and saves them. The insert is
+ * `INSERT OR IGNORE` on the period's primary key, so a week already saved —
+ * every past week — is never overwritten, even by a re-run or a second
+ * isolate. The table name is unchanged so the existing D1 table keeps
+ * working without a migration.
  *
- * Every save also writes one `scraper_log` row (job `elo-monthly-snapshot`)
- * naming the month and team counts, in the same `db.batch()`: the whole month
- * costs one D1 request. Days that find the month already saved only read.
+ * Every save also writes one `scraper_log` row (job `elo-weekly-snapshot`)
+ * naming the week and team counts. Each statement is awaited on its own:
+ * D1's `db.batch()` binds the prepared statement a query builder carries, and
+ * a raw `db.run(sql…)` has none, so batching those throws (`reading 'bind'`)
+ * and the week never lands. Days that find the week already saved only read.
  *
  * Created on first use: the app has no tracked migrations (see
  * `lib/database/ensure-columns.ts`).
@@ -24,7 +28,8 @@ import {
   ELO_HISTORY_DATASETS,
   buildEloSnapshot,
   eloHistoryFor,
-  eloSnapshotMonth,
+  eloPeriodOrder,
+  eloSnapshotWeek,
   type EloHistory,
   type EloSnapshotTeams,
 } from "@debate-ai/rankings/src/leaderboard/eloHistory";
@@ -33,8 +38,8 @@ import type { getDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
-/** The `scraper_log` job name of the monthly save. */
-export const ELO_SNAPSHOT_JOB = "elo-monthly-snapshot";
+/** The `scraper_log` job name of the weekly save. */
+export const ELO_SNAPSHOT_JOB = "elo-weekly-snapshot";
 
 const CREATE_SNAPSHOTS_SQL = `CREATE TABLE IF NOT EXISTS "elo_monthly_snapshots" (
   "month" text NOT NULL,
@@ -86,20 +91,20 @@ export interface EloSnapshotResult {
 }
 
 /**
- * The daily cron's job: on the first run of a month, saves every dataset not
- * yet saved for that month, and logs the save. Later runs that month find
+ * The daily cron's job: on the first run of an ISO week, saves every dataset
+ * not yet saved for that week, and logs the save. Later runs that week find
  * every dataset saved and stop after one read. A dataset that fails to load
- * is retried the next day (still the same month's snapshot).
+ * is retried the next day (still the same week's snapshot).
  *
- * @returns What was saved, or null when the month was already complete.
+ * @returns What was saved, or null when the week was already complete.
  */
-export async function runMonthlyEloSnapshot(
+export async function runWeeklyEloSnapshot(
   db: Database,
   source: EloSnapshotSource = defaultEloSnapshotSource,
   now: number = nowSeconds(),
 ): Promise<EloSnapshotResult | null> {
   await ensureTables(db);
-  const month = eloSnapshotMonth(now);
+  const month = eloSnapshotWeek(now);
   const done = new Set(
     ((await db.all(sql`SELECT dataset FROM elo_monthly_snapshots WHERE month = ${month}`)) as { dataset: string }[]).map(
       (row) => row.dataset,
@@ -137,35 +142,36 @@ export async function runMonthlyEloSnapshot(
   statements.push(
     db.run(sql`INSERT INTO scraper_log (job, ran_at, detail) VALUES (${ELO_SNAPSHOT_JOB}, ${now}, ${detail})`),
   );
-  const batch = (db as unknown as { batch?: (items: unknown[]) => Promise<unknown> }).batch;
-  if (typeof batch === "function") await batch.call(db, statements);
-  else for (const statement of statements) await statement;
+  // Await each write. A D1 batch of these raw `sql` runs throws before any row is stored.
+  for (const statement of statements) await statement;
   monthsCache.clear();
   return { month, saved, failed };
 }
 
-/** Saved months per dataset, kept per isolate: a month never changes once saved. */
+/** Saved periods per dataset, kept per isolate: a week never changes once saved. */
 const monthsCache = new Map<RankingDatasetId, { at: number; months: Promise<{ month: string; teams: EloSnapshotTeams }[]> }>();
 
-/** How long an isolate trusts its copy before checking for a new month. */
+/** How long an isolate trusts its copy before checking for a new week. */
 const MONTHS_CACHE_SECONDS = 6 * 60 * 60;
 
 async function readMonths(db: Database, dataset: RankingDatasetId) {
   await ensureTables(db);
   const rows = (await db.all(
-    sql`SELECT month, body FROM elo_monthly_snapshots WHERE dataset = ${dataset} ORDER BY month`,
+    sql`SELECT month, body FROM elo_monthly_snapshots WHERE dataset = ${dataset}`,
   )) as { month: string; body: string }[];
-  return rows.flatMap((row) => {
-    try {
-      const teams = JSON.parse(row.body) as EloSnapshotTeams;
-      return teams && typeof teams === "object" ? [{ month: row.month, teams }] : [];
-    } catch {
-      return [];
-    }
-  });
+  return rows
+    .flatMap((row) => {
+      try {
+        const teams = JSON.parse(row.body) as EloSnapshotTeams;
+        return teams && typeof teams === "object" ? [{ month: row.month, teams }] : [];
+      } catch {
+        return [];
+      }
+    })
+    .sort((a, b) => eloPeriodOrder(a.month).localeCompare(eloPeriodOrder(b.month)));
 }
 
-/** The saved months of `keys` in `dataset` (teams with none are left out). */
+/** The saved periods of `keys` in `dataset` (teams with none are left out). */
 export async function readEloHistory(
   db: Database,
   dataset: RankingDatasetId,

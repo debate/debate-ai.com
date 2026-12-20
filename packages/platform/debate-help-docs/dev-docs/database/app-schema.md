@@ -280,6 +280,13 @@ a logged judged round (`judgeRoundRecords`, its `id`, else the row's client
 id, with the same checks) opens on that tab with
 `/research?section=judges&judgeRound=<id>` (`buildJudgeRoundOpenHref`), where
 the panel outlines the round in its "Logged rounds" list;
+a round from the user's own round history (`ownRoundHistory`, its `id`, else
+the row's client id, with the same checks) opens on the Coach Workspace's Prep
+stage,
+`/research?section=workspace&stage=prep&ownRound=<id>#panel-debater-stats`
+(`buildOwnRoundOpenHref` in `@debate-ai/round`), where `DebaterStatsPanel`
+outlines it in its "Logged rounds" list — the catalog's `/practice/versus-ai`
+doesn't show those rounds;
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
@@ -298,8 +305,13 @@ tab,
 (`buildAiVersusRoundOpenHref` in `debate-practice-drills`), where
 `AiVersusRoundPanel` makes it the active round — the catalog's
 `/practice/versus-ai` runs the timed Practice vs AI round and doesn't mount that
-panel. Old Coach Workspace links (`?section=workspace&stage=practice`) still
-open that tab. A judge award (`judgeAwards`) opens its debater's
+panel. A Practice Round Simulator round (`practiceRounds`, its `roundId` or
+the row's client id, same id checks via `parsePracticeRoundLinkId`) opens on
+the practice page's Round simulator section,
+`/practice/versus-ai?simRound=<roundId>#round-simulator`
+(`buildPracticeRoundOpenHref` in `debate-practice-drills`), where
+`PracticeRoundSimulatorPanel` opens the collapsed section and outlines the
+round's card. A judge award (`judgeAwards`) opens its debater's
 leaderboard page at that award, `/coaching/leaderboard/<debaterId>?award=<id>`
 (`buildJudgeAwardOpenHref` in `debate-contributor-progress`; the debater id is
 encoded, and blank, over `PLAYLIST_ID_MAX` (100) characters or with control
