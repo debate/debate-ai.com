@@ -56,6 +56,12 @@ there when a page moves.
   path that must answer machines — a webhook, a feed, a health check — outside
   `/api/*` means adding it to the exempt list in
   `lib/turnstile/request-filter.ts`.
+- **A shared per-IP D1 rate limit runs next** (`lib/http/d1-ip-rate-limit.ts`):
+  150 requests / 10 s and 600 / 60 s per `CF-Connecting-IP`, covering API
+  routes and page loads that can query D1. Over the cap the Worker returns
+  429 + `Retry-After` before a D1 session opens. Paths that never query D1
+  (assets, image optimization, the Stripe webhook, health/robots) stay
+  unlimited.
 
 ## This app holds the repo's only Vitest config
 

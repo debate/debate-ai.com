@@ -46,4 +46,11 @@ describe("cloudflare.config.ts", () => {
     const matches = config.match(/VINEXT_KV_CACHE:\s*bindings\.kv\(\{\}\)/g) ?? [];
     expect(matches).toHaveLength(2);
   });
+
+  it("binds the per-IP D1 rate limiters in both modes", () => {
+    expect(config.match(/D1_IP_BURST_LIMITER:\s*bindings\.rateLimit/g) ?? []).toHaveLength(2);
+    expect(config.match(/D1_IP_SUSTAINED_LIMITER:\s*bindings\.rateLimit/g) ?? []).toHaveLength(2);
+    expect(config).toContain("simple: { limit: 150, period: 10 }");
+    expect(config).toContain("simple: { limit: 600, period: 60 }");
+  });
 });
