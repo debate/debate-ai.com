@@ -4,10 +4,11 @@ import { getDBFromContext } from "@/lib/database/context";
 import { readEloHistory } from "@/lib/rankings/elo-snapshot-store";
 
 /**
- * @fileoverview The monthly Elo snapshots of the teams on a page
+ * @fileoverview The weekly Elo snapshots of the teams on a page
  * (`?dataset=hspf&teams=harker-lee-kim,strake-jesuit-ab`), from D1
- * (`lib/rankings/elo-snapshot-store.ts`). Answers `{ teams: {} }` when no
- * month is saved yet, so the sparklines stay hidden.
+ * (`lib/rankings/elo-snapshot-store.ts`). Each point's `month` is an ISO
+ * week (`2026-W51`) or a legacy `YYYY-MM`. Answers `{ teams: {} }` when no
+ * period is saved yet, so the sparklines stay hidden.
  *
  * @module app/api/rankings/elo-history/route
  */

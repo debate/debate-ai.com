@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Team ranking progress chart: saved monthly snapshots plus the live ranking,
+ * Team ranking progress chart: saved weekly snapshots plus the live ranking,
  * hover info on each point, and a quiet empty state when nothing is plottable.
  */
 
@@ -54,21 +54,33 @@ afterEach(async () => {
 })
 
 describe("teamRankingsChartPoints", () => {
-  it("keeps saved months oldest first and appends the live ranking", () => {
+  it("keeps saved weeks oldest first and appends the live ranking", () => {
     expect(rankingMonthLabel("2026-11")).toBe("Nov 2026")
     expect(
       teamRankingsChartPoints(
         [
-          { month: "2026-10", rating: 90, rank: 4 },
-          { month: "2026-11", rating: 95, rank: 1 },
+          { month: "2026-W52", rating: 95, rank: 1 },
+          { month: "2026-W51", rating: 90, rank: 4 },
         ],
         { rating: 96, rank: 1 },
       ),
     ).toEqual([
-      { period: "2026-10", label: "Oct 2026", rating: 90, rank: 4, current: false },
-      { period: "2026-11", label: "Nov 2026", rating: 95, rank: 1, current: false },
+      { period: "2026-W51", label: "Week of Dec 14, 2026", rating: 90, rank: 4, current: false },
+      { period: "2026-W52", label: "Week of Dec 21, 2026", rating: 95, rank: 1, current: false },
       { period: "current", label: "Current", rating: 96, rank: 1, current: true },
     ])
+  })
+
+  it("still plots a legacy monthly row ahead of later weeks", () => {
+    expect(
+      teamRankingsChartPoints(
+        [
+          { month: "2026-W51", rating: 95, rank: 1 },
+          { month: "2026-11", rating: 90, rank: 4 },
+        ],
+        { rating: 96, rank: 1 },
+      ).map((point) => point.period),
+    ).toEqual(["2026-11", "2026-W51", "current"])
   })
 
   it("drops incomplete history rows and still plots a finite current ranking", () => {
@@ -76,8 +88,8 @@ describe("teamRankingsChartPoints", () => {
       teamRankingsChartPoints(
         [
           { month: "nope", rating: 90, rank: 2 },
-          { month: "2026-11", rating: Number.NaN, rank: 2 },
-          { month: "2026-12", rating: 91, rank: Number.POSITIVE_INFINITY },
+          { month: "2026-W51", rating: Number.NaN, rank: 2 },
+          { month: "2026-W52", rating: 91, rank: Number.POSITIVE_INFINITY },
         ],
         { rating: 92, rank: 3 },
       ),
@@ -96,24 +108,24 @@ describe("TeamRankingsChart", () => {
     expect(view.container.querySelector('[data-testid="team-rankings-chart"]')).toBeNull()
   })
 
-  it("shows score and rank when a point is hovered, including the current ranking", async () => {
+  it("shows week, score and rank when a point is hovered, including the current ranking", async () => {
     view = await mount(
       <TeamRankingsChart
         history={[
-          { month: "2026-10", rating: 90, rank: 4 },
-          { month: "2026-11", rating: 95, rank: 2 },
+          { month: "2026-W50", rating: 90, rank: 4 },
+          { month: "2026-W51", rating: 95, rank: 2 },
         ]}
         current={{ rating: 96, rank: 1 }}
       />,
     )
     const root = view.container
-    expect(root.querySelector('[data-testid="team-rankings-chart"]')?.textContent).toContain("2 saved months")
+    expect(root.querySelector('[data-testid="team-rankings-chart"]')?.textContent).toContain("2 saved weeks")
     expect(root.querySelector('[data-testid="team-rankings-tooltip"]')).toBeNull()
 
-    const october = root.querySelector('[data-period="2026-10"]') as Element
-    await click(october)
+    const week = root.querySelector('[data-period="2026-W50"]') as Element
+    await click(week)
     const tip = root.querySelector('[data-testid="team-rankings-tooltip"]')
-    expect(tip?.textContent).toContain("Oct 2026")
+    expect(tip?.textContent).toContain("Week of Dec 7, 2026")
     expect(tip?.textContent).toContain("Score 9.0")
     expect(tip?.textContent).toContain("Rank #4")
 

@@ -43,7 +43,7 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   above stays as the way back to every other destination.
  * - **The Teamwork section list** on `/research` while the icon rail is up
  *   (`teamworkNav`): Videos-style section nav for Team & Research, Round Prep,
- *   Coaching, and Progress & Rewards, replacing the library tree. Expanding
+ *   Coaching, Practice, and Progress & Rewards, replacing the library tree. Expanding
  *   the rail swaps this back for the full tree.
  * - **The library tree** — Videos (Lectures is one of its rows) and the tool
  *   sections — on every route but the editor docs rail and the Teamwork

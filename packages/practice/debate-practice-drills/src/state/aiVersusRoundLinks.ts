@@ -4,16 +4,16 @@
  * `aiVersusRounds` tool-record collection). Free of browser access, so the
  * app's server-side saved-data list can import it.
  *
- * `AiVersusRoundPanel` is mounted on the Coaching page's Coach Workspace tab,
- * Practice stage — not on `/practice/versus-ai`, which runs the timed Practice
- * vs AI round instead — so the link targets that stage and the panel's hub
- * anchor.
+ * `AiVersusRoundPanel` is mounted on Teamwork's Practice tab — not on
+ * `/practice/versus-ai`, which runs the timed Practice vs AI round instead —
+ * so the link targets that tab and the panel's hub anchor. Old Coach
+ * Workspace links (`?section=workspace&stage=practice`) still open Practice.
  *
  * @module state/aiVersusRoundLinks
  */
 
-/** The Coach Workspace's Practice stage, where `AiVersusRoundPanel` is mounted. */
-export const AI_VERSUS_ROUNDS_PAGE_HREF = "/research?section=workspace&stage=practice";
+/** Teamwork's Practice tab, where `AiVersusRoundPanel` is mounted. */
+export const AI_VERSUS_ROUNDS_PAGE_HREF = "/research?section=practice";
 
 /**
  * Element id of the hub anchor wrapping the panel on that stage
@@ -24,13 +24,13 @@ export const AI_VERSUS_ROUNDS_PANEL_ANCHOR = "panel-practice-vs-ai";
 /**
  * Query param naming one round (its `roundId`) that `AiVersusRoundPanel`
  * opens as the active round, outlines and scrolls to. Not `round`, which
- * `WordCountRoundsPanel` — mounted on the same Practice stage — already reads.
+ * `WordCountRoundsPanel` — mounted on the same Practice tab — already reads.
  */
 export const AI_VERSUS_ROUND_LINK_PARAM = "versusRound";
 
 /**
  * Deep link to one saved round:
- * `/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`.
+ * `/research?section=practice&versusRound=<roundId>#panel-practice-vs-ai`.
  * The account stores a round as a `saved_tool_records` row whose `client_id`
  * is its `roundId`, so Settings → Saved data → **Debate Versus AI** →
  * **Manage** can link a row straight to it on any device.

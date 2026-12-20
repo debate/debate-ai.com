@@ -25,6 +25,7 @@ import {
   Inbox,
   MessageSquareText,
   PieChart,
+  PlayCircle,
   Presentation,
   Smartphone,
   Star,
@@ -52,6 +53,7 @@ export const TEAMWORK_SIDEBAR_GROUPS = [
   "Team & Research",
   "Round Prep",
   "Coaching",
+  "Practice",
   "Progress & Rewards",
 ] as const
 
@@ -152,6 +154,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     icon: Users,
     href: teamworkSectionHref("institute"),
   },
+  { id: "practice", group: "Practice", label: "Practice", icon: PlayCircle, href: teamworkSectionHref("practice") },
   { id: "progress", group: "Progress & Rewards", label: "Progress", icon: Award, href: teamworkSectionHref("progress") },
   {
     id: "research-progress",

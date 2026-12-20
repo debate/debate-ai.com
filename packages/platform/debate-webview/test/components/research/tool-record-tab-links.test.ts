@@ -119,18 +119,19 @@ describe("Flow edit links", () => {
 });
 
 describe("Debate Versus AI round links", () => {
-  it("open the Coach Workspace stage and hub anchor that mount AiVersusRoundPanel", async () => {
+  it("open Teamwork's Practice tab and hub anchor that mount AiVersusRoundPanel", async () => {
     const { AI_VERSUS_ROUNDS_PAGE_HREF, AI_VERSUS_ROUNDS_PANEL_ANCHOR, buildAiVersusRoundOpenHref } = await import(
       "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks"
     );
-    const { COACH_SECTIONS, COACH_STAGE_PARAM } = await import("../../../src/components/coach/CoachHub");
+    const { PRACTICE_SECTIONS } = await import("../../../src/components/research/practice-sections");
     const url = new URL(buildAiVersusRoundOpenHref("r-1"), "https://debate-ai.com");
     expect(url.pathname + url.search).toContain(AI_VERSUS_ROUNDS_PAGE_HREF);
 
     const tab = url.searchParams.get("section");
     expect(TAB_IDS.has(tab ?? ""), `section=${tab}`).toBe(true);
-    const stage = COACH_SECTIONS.find((section) => section.id === url.searchParams.get(COACH_STAGE_PARAM));
-    expect(stage?.panels.map((panel) => panel.anchor)).toContain(AI_VERSUS_ROUNDS_PANEL_ANCHOR);
+    expect(tab).toBe("practice");
+    const practice = PRACTICE_SECTIONS.find((section) => section.id === tab);
+    expect(practice?.panels.map((panel) => panel.anchor)).toContain(AI_VERSUS_ROUNDS_PANEL_ANCHOR);
     expect(url.hash).toBe(`#${AI_VERSUS_ROUNDS_PANEL_ANCHOR}`);
   });
 });

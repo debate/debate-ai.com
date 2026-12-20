@@ -8,7 +8,8 @@
  * Each panel already reads (and writes) its own store, so this is purely
  * navigation: it groups the panels that describe the same stage of a round —
  * flowing it, coaching off it, prepping for the next one — and renders one
- * group at a time. The individual routes still mount the same panels one at
+ * group at a time. Practice rounds live on Teamwork's Practice tab, not here.
+ * The individual routes still mount the same panels one at
  * a time; this is the view for working across them.
  *
  * It is the first tab ("Coach Workspace") of the Coaching page
@@ -36,7 +37,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ArrowUpRight, ClipboardList, Crosshair, GraduationCap, ListTree, PlayCircle, Workflow } from "lucide-react"
+import { ArrowUpRight, ClipboardList, Crosshair, GraduationCap, ListTree, Workflow } from "lucide-react"
 import {
   FlowEditLogPanel,
   OpponentTeamProfilesPanel,
@@ -49,22 +50,15 @@ import {
 } from "@debate-ai/round"
 import { clearFlowEditsForFlow, listFlowEdits } from "@debate-ai/round/src/state/flowEdits"
 import {
-  AiVersusRoundPanel,
   ArgumentTreePanel,
   CoachingSessionsPanel,
   DrillSetsPanel,
   FlowAnnotationsPanel,
   FlowSummariesPanel,
-  JudgeDecisionPanel,
-  PracticePartnersPanel,
-  PracticeRoundSimulatorPanel,
-  WordCountRoundsPanel,
 } from "@debate-ai/practice-rounds"
 import { CoachingProgramsPanel } from "@debate-ai/team-collaboration"
 import { COACH_MATERIAL_LINK_PARAM, CoachMaterialsPanel, JudgeProfilesPanel } from "@debate-ai/speech-writer"
 import { PrepNotesWithIdentity } from "../research/identity/PrepNotesWithIdentity"
-import { NewsStreamPanel } from "@debate-ai/community"
-import { coachingSessionNews } from "@debate-ai/practice-rounds/src/state/coachingSessions"
 import { useStoreSnapshot } from "../../ui/panels/use-store-snapshot"
 import type { FlowEdit } from "@debate-ai/round/src/flow/shared-flow-sync"
 import { panel, type HubSection } from "../hubs/hub-sections"
@@ -99,7 +93,7 @@ const SECTION_KEY = "coachHubSection"
 export const COACH_STAGE_PARAM = "stage"
 
 /** One tab per stage of a round; also the `?stage=` values. */
-export type CoachStageId = "flow" | "coaching" | "prep" | "scouting" | "practice"
+export type CoachStageId = "flow" | "coaching" | "prep" | "scouting"
 type SectionId = CoachStageId
 
 /** A round's life in the coach's hands, one tab per stage — see the Training and Practice guides. */
@@ -153,21 +147,6 @@ export const COACH_SECTIONS: readonly HubSection<SectionId>[] = [
       panel("Opponent Team Profiles", "/research?section=opponents"),
       panel("Judge Profiles", "/research?section=judges"),
       panel("Scout-to-Strategy", "/research?section=strategy"),
-    ],
-  },
-  {
-    id: "practice",
-    label: "Practice",
-    icon: PlayCircle,
-    description: "Run practice rounds between tournaments: challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
-    guide: "practice-tools",
-    panels: [
-      panel("Practice Partners", "/practice/debates?section=partners"),
-      panel("Practice Round Simulator", "/practice"),
-      panel("Practice vs AI", "/practice/versus-ai"),
-      panel("Word-Count Speeches", "/word-count"),
-      panel("AI Judge Decision", "/practice/judge-decision"),
-      panel("Forums", "/news"),
     ],
   },
 ]
@@ -319,9 +298,6 @@ export function CoachHub() {
             <HubPanelAnchor anchor={ANCHORS["Coach Materials"]}>
               <CoachMaterialsPanel linkedMaterialId={linkedMaterialId} />
             </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["Forums"]}>
-              <NewsStreamPanel extraItems={coachingSessionNews()} />
-            </HubPanelAnchor>
           </>
         ) : null}
 
@@ -352,26 +328,6 @@ export function CoachHub() {
             </HubPanelAnchor>
             <HubPanelAnchor anchor={ANCHORS["Scout-to-Strategy"]}>
               <StrategyPanel />
-            </HubPanelAnchor>
-          </>
-        ) : null}
-
-        {section === "practice" ? (
-          <>
-            <HubPanelAnchor anchor={ANCHORS["Practice Partners"]}>
-              <PracticePartnersPanel />
-            </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["Practice Round Simulator"]}>
-              <PracticeRoundSimulatorPanel />
-            </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["Practice vs AI"]}>
-              <AiVersusRoundPanel />
-            </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["Word-Count Speeches"]}>
-              <WordCountRoundsPanel />
-            </HubPanelAnchor>
-            <HubPanelAnchor anchor={ANCHORS["AI Judge Decision"]}>
-              <JudgeDecisionPanel />
             </HubPanelAnchor>
           </>
         ) : null}
