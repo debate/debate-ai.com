@@ -20,6 +20,7 @@ import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/
 import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
 import { buildArgumentTreeOpenHref, parseArgumentTreeLinkId } from "@debate-ai/practice-rounds/src/state/argumentTreeLinks";
+import { buildFlowAnnotationOpenHref, parseFlowAnnotationLinkId } from "@debate-ai/practice-rounds/src/state/flowAnnotationLinks";
 import {
   buildSpeechJudgeVerdictOpenHref,
   parseSpeechJudgeVerdictLinkId,
@@ -839,6 +840,12 @@ function summaryRoundId(value: unknown): string | null {
  *   `@debate-ai/practice-rounds`). The round id is the record's `roundId`,
  *   else the row's client id, with the same checks
  *   (`parseArgumentTreeLinkId`).
+ * - A Flow-in-Speech annotation (`flowAnnotations`, `{ id, flowId, speechId,
+ *   timestampMs, … }`) opens on the annotations page with that annotation
+ *   outlined, `/annotations?annotation=<id>` (`buildFlowAnnotationOpenHref` in
+ *   `@debate-ai/practice-rounds`). The id is the record's `id`, else the row's
+ *   client id; blank, over 200 characters or with control characters → the
+ *   tool page (`parseFlowAnnotationLinkId`).
  * - A Favorite Reference (`docsFavoriteReferences`, `{ id: "ref-<hash>",
  *   citation, … }`) opens on the Research Workspace's References tab with
  *   that favorite outlined,
@@ -939,6 +946,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   argumentTrees: (data, clientId) => {
     const roundId = parseArgumentTreeLinkId(data.roundId) ?? parseArgumentTreeLinkId(clientId);
     return roundId === null ? null : buildArgumentTreeOpenHref(roundId);
+  },
+  flowAnnotations: (data, clientId) => {
+    const id = parseFlowAnnotationLinkId(data.id) ?? parseFlowAnnotationLinkId(clientId);
+    return id === null ? null : buildFlowAnnotationOpenHref(id);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);

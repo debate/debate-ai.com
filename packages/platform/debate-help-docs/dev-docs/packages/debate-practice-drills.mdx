@@ -205,6 +205,24 @@ account was checked. The param isn't `round` (Word Count Rounds) or `roundId`
 The Coach Workspace hub mounts the same panel, but the link always goes to
 `/outline`.
 
+Settings → Saved data → **Flow Annotations** → **Manage** links each saved
+Flow-in-Speech annotation (`flowAnnotations`, keyed by `id`) to
+`/annotations?annotation=<id>` — `FLOW_ANNOTATION_LINK_PARAM`,
+`buildFlowAnnotationOpenHref` and `parseFlowAnnotationLinkId` (same checks as
+the outline link) in `src/state/flowAnnotationLinks.ts`. `FlowAnnotationsPanel`
+passes its annotation ids to `useLinkedItem`, outlines the linked row
+(`data-linked`, `aria-current`, scrolled to once) and waits on
+`useToolRecordPullStatus("flowAnnotations")` the same way, with a
+`role="status"` note ("Looking for the linked annotation in your account…",
+then checked / couldn't be checked). Tests:
+`test/FlowAnnotationsPanel.deep-link.test.tsx`.
+
+Known gaps:
+
+- The link outlines the annotation; it doesn't load its recording or seek to
+  its timestamp — **Jump to** on the row does that.
+- A list filter picked after arriving can hide the outlined row.
+
 ## Deep links that wait for the account merge
 
 Three panels run their own one-time account merge and link straight to one

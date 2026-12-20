@@ -1,7 +1,7 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3173 merged. This run (2026-12-20, fourth): open a saved Argument Tree Outline from Manage, outlined on /outline.
+PRs #3034–#3177 merged. This run (2026-12-20, fifth): open a saved Flow Annotation from Manage, outlined on /annotations.
 
 ## In Progress
 
@@ -9,6 +9,9 @@ _Nothing in progress._
 
 ## Completed
 
+- [x] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (PR #3178, opened 2026-12-20,
+      awaiting review) — `/annotations?annotation=<id>`; `bun run typecheck` and `bun run build` passed;
+      `bun run coverage` 33,390 passed, 4 failed (pre-existing on master, follow-up below).
 - [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, opened 2026-12-20,
       awaiting review) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
       0 failed) and `bun run build` passed.
@@ -95,6 +98,13 @@ _Nothing in progress._
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: sidebar rail and About page tests** — on master at `79536a99` (2026-12-20), `bun run coverage` fails
+  4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
+  Journal and Learn to Debate in the Learn stack"), `test/sidebar-rail-sections.test.ts` (two `getSidebarRailApps`
+  cases), and `debate-webview` `test/routes/about/page.test.tsx` ("expands into purpose, mission and values
+  sections" — `79536a99` trimmed `routes/about/page.tsx`). Needs the maintainer to say whether the tests or the
+  pages are right; not taken automatically.
 
 - **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
   (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its
