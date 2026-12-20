@@ -343,6 +343,14 @@ client id, same id checks via `parseSpeechJudgeVerdictLinkId`) opens AI Judge
 Decision at that verdict, `/practice/judge-decision?verdict=<id>`
 (`buildSpeechJudgeVerdictOpenHref` in `debate-practice-drills`), where
 `SpeechJudgeSection` outlines it under **Saved verdicts** and shows it in full.
+A Team Calendar entry (`teamCalendarItems`, its `id` or the row's client id,
+same id checks via `parseTeamCalendarItemLinkId`) opens Teamwork's Coaching →
+Calendar tab, `/research?section=calendar&calendarItem=<id>`
+(`buildTeamCalendarItemOpenHref` in `debate-team-collaboration`), where
+`TeamCalendarPanel` selects the entry's group, month, day and kind tab once,
+outlines its card and scrolls to it — waiting for the `teamCalendarItems` (and
+`coachingPrograms`) tool-record pull — and otherwise says the entry or its
+group isn't on this device.
 A judge award (`judgeAwards`) opens its debater's
 leaderboard page at that award, `/coaching/leaderboard/<debaterId>?award=<id>`
 (`buildJudgeAwardOpenHref` in `debate-contributor-progress`; the debater id is
