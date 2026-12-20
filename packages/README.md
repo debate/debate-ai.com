@@ -271,6 +271,8 @@ practice tools.
 The Create New Round dialog reads current tournaments and their fields through
 `debate-tournaments`' API client (`@debate-ai/tournaments/client`). Its **Live stream**
 checkbox puts the speaker on air during their speeches (`round/useLiveRoundBroadcast.ts`).
+Debaters can grade each speech on a five-category 1–5 rubric, and each judge on
+Flowing, Decision, and Feedback (1–5, /15).
 
 ## debate-round-practice-ai
 

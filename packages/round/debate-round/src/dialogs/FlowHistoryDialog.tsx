@@ -24,6 +24,8 @@ import { useFlowStore, type FlowHistory } from "../state/store"
 import type { Flow, Round } from "../types/flow"
 import { Clock, FileText, Users, Edit, Gavel, Search, Cloud, UploadCloud, Download, Trash2, Loader2, CloudUpload, AlertTriangle, History as HistoryIcon } from "lucide-react"
 import { FlowHistoryList } from "./FlowHistoryList"
+import { JudgeGradeRow } from "../layout/JudgeGradeRow"
+import { listedJudges } from "../round/judge-rubric"
 import {
   recordFlowSavedToAccount,
   recordRoundSavedToAccount,
@@ -1302,19 +1304,18 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
                                   `, ${formatDebater(round.debaters.neg[1], round.schools?.neg[1])}`}
                               </span>
 
-                              {/* Judges */}
-                              {round.judges.length > 0 && (
+                              {/* Judges — each name is where a debater grades that judge. */}
+                              {listedJudges(round.judges).length > 0 && (
                                 <>
                                   <span className="font-medium flex items-center gap-1">
                                     <Gavel className="h-3 w-3" />
                                     Judges:
                                   </span>
-                                  <span className="truncate">
-                                    {round.judges
-                                      .filter((j) => j)
-                                      .map((j) => j.split("@")[0])
-                                      .join(", ")}
-                                  </span>
+                                  <div className="flex flex-col gap-1">
+                                    {listedJudges(round.judges).map((judgeKey) => (
+                                      <JudgeGradeRow key={judgeKey} round={round} judgeKey={judgeKey} />
+                                    ))}
+                                  </div>
                                 </>
                               )}
                             </div>

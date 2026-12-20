@@ -18,9 +18,9 @@
  *    itself stays account-only.
  *
  * Payment isn't taken on the site yet; the panel says so where it matters.
- * Mounted below Practice Partners in the former Prep Workspace's Practice Partners
- * tab (`/practice/partners`), anchored
- * `#judge-pool`, which is where every hire notification links.
+ * Mounted as the Judge Sign-ups tab of Practice Debates
+ * (`/practice/debates?section=judges`), anchored `#judge-pool`, which is
+ * where every hire notification links.
  */
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";

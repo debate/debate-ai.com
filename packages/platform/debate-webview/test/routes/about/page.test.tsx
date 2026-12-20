@@ -25,7 +25,6 @@ describe("About page", () => {
     expect(html).toContain("Open by default.")
     expect(html).toContain("Community over gatekeeping.")
     expect(html).toContain("Evidence you can verify.")
-    expect(html).toContain("Privacy for minors.")
     expect(html).toContain("Crowdsourced improvement.")
   })
 

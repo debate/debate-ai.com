@@ -78,6 +78,8 @@ export type Round = {
   slug?: string
   /** Rubric grades per speech name ("1AC", "2NR"…); see `round/speech-rubric.ts`. */
   speechGrades?: Record<string, import("../round/speech-rubric").SpeechGrade>
+  /** Rubric grades per judge, keyed by the string on `judges`; see `round/judge-rubric.ts`. */
+  judgeGrades?: Record<string, import("../round/judge-rubric").JudgeGrade>
 }
 
 /**

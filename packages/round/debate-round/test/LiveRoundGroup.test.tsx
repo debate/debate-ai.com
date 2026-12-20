@@ -13,6 +13,7 @@ import { createElement } from "react"
 const prepProps: any[] = []
 const headerProps: { current: any } = { current: null }
 const gradeDialogProps: { current: any } = { current: null }
+const judgeGradeDialogProps: { current: any } = { current: null }
 
 vi.mock("@debate-ai/timer/src/timers/PrepTimer", () => ({
   PrepTimer: (props: any) => {
@@ -30,6 +31,12 @@ vi.mock("../src/dialogs/SpeechGradeDialog", () => ({
   SpeechGradeDialog: (props: any) => {
     gradeDialogProps.current = props
     return createElement("div", { "data-testid": "grade-dialog" }, `grading ${props.speechName}`)
+  },
+}))
+vi.mock("../src/dialogs/JudgeGradeDialog", () => ({
+  JudgeGradeDialog: (props: any) => {
+    judgeGradeDialogProps.current = props
+    return createElement("div", { "data-testid": "judge-grade-dialog" }, `grading judge ${props.judgeLabel}`)
   },
 }))
 vi.mock("../src/hooks/useSpeechWordStats", () => ({
@@ -85,6 +92,7 @@ beforeEach(() => {
   prepProps.length = 0
   headerProps.current = null
   gradeDialogProps.current = null
+  judgeGradeDialogProps.current = null
   useFlowStore.setState({ flows: [], rounds: [], selected: 0 } as never)
 })
 afterEach(cleanup)
@@ -278,5 +286,41 @@ describe("LiveRoundGroup grading", () => {
     const graded = m.container.querySelector('[aria-label="Grade 2AC"]')!
     expect(graded.textContent).toContain("15/25")
     expect(buttonByText("15/25", m.container)).toBeTruthy()
+  })
+})
+
+describe("LiveRoundGroup judge grading", () => {
+  it("lists each judge and opens the judge grade dialog", async () => {
+    const withJudges = round({ judges: ["judy@x.com", "", "Pat Lee"] } as never)
+    useFlowStore.setState({ rounds: [withJudges] } as never)
+    const m = await mount(createElement(LiveRoundGroup, props({ round: withJudges })))
+    expect(m.container.querySelector('[data-testid="round-judges"]')!.textContent).toContain("judy")
+    expect(m.container.textContent).toContain("Pat Lee")
+    await click(m.container.querySelector('[aria-label="Grade judge judy"]'))
+    expect(judgeGradeDialogProps.current.judgeKey).toBe("judy@x.com")
+    expect(judgeGradeDialogProps.current.judgeLabel).toBe("judy")
+    expect(m.container.querySelector('[data-testid="judge-grade-dialog"]')).not.toBeNull()
+    await run(() => judgeGradeDialogProps.current.onOpenChange(false))
+    expect(m.container.querySelector('[data-testid="judge-grade-dialog"]')).toBeNull()
+  })
+
+  it("shows the three scores, the /15 total and the band once a judge is graded", async () => {
+    const graded = round({
+      judges: ["judy@x.com"],
+      judgeGrades: { "judy@x.com": { scores: { flowing: 5, decision: 3, feedback: 2 }, updatedAt: 1 } },
+    } as never)
+    useFlowStore.setState({ rounds: [graded] } as never)
+    const m = await mount(createElement(LiveRoundGroup, props({ round: graded })))
+    expect(m.container.textContent).toContain("Flowing 5 · Decision 3 · Feedback 2")
+    expect(m.container.querySelector('[aria-label="Grade judge judy"]')!.textContent).toContain("10/15")
+    expect(m.container.querySelector('[aria-label="Grade judge judy"]')!.textContent).toContain("Competent")
+  })
+
+  it("keeps the speech grade buttons when judges are listed", async () => {
+    const withJudges = round({ judges: ["judy@x.com"] } as never)
+    useFlowStore.setState({ rounds: [withJudges] } as never)
+    const m = await mount(createElement(LiveRoundGroup, props({ round: withJudges })))
+    expect(m.container.querySelector('[aria-label="Grade 1AC (a1@x.com)"]')).not.toBeNull()
+    expect(m.container.querySelector('[aria-label="Grade judge judy"]')).not.toBeNull()
   })
 })

@@ -65,6 +65,26 @@ debate-round/
 └── test/             # Vitest suites for the flow and storage helpers
 ```
 
+## Judge grade (sidebar and Flow History)
+
+`layout/JudgeGradeRow.tsx` lists each non-blank `Round.judges` entry in
+`LiveRoundGroup` and on the Rounds tab of `dialogs/FlowHistoryDialog.tsx`.
+The Grade button opens `dialogs/JudgeGradeDialog.tsx`, which scores
+**Flowing**, **Decision**, and **Feedback** 1–5 on their own (`round/judge-rubric.ts`)
+for a /15 total and a Competent-style band. Grades save to `Round.judgeGrades`,
+keyed by the stored judge string, the same way `speechGrades` keys by speech
+name. Speech grading is unchanged. Both maps ride into `saved_rounds.data` with
+the round, so `isValidRound` (`state/savedRounds.ts`, used by
+`PUT /api/rounds/[clientId]` and Saved data → Restore) checks them: each must be
+a plain object of `{ scores, notes?, updatedAt }` grades, every rubric category
+present in `scores` an integer 1–5, `notes` a string and `updatedAt` a finite
+number. Missing categories are allowed (`normalizeScores` /
+`normalizeJudgeScores` fill them on read) and other keys are ignored; a round
+with any malformed grade is rejected (400 on save). Tests: `test/judge-rubric.test.ts`,
+`test/savedRounds.test.ts`,
+`test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
+`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
+
 ## Response AI (sidebar)
 
 `layout/SpeechFallacyHintsButton.tsx` sits on every speech row in
