@@ -288,6 +288,14 @@ stage,
 outlines it in its "Logged rounds" list (the catalog's tool page is that
 same stage, `/research?section=workspace&stage=prep`, so a row whose id fails
 the checks still lands on Debater Stats);
+a saved AI Outcome Responses run (`aiOutcomeResponses`, `id` =
+`<scope>:<SPEECH>`) opens the round or flow it was run for — its `scope`,
+else the scope part of its `id` or the row's client id, must be
+`round-<id>` or `flow-<id>` with a positive safe-integer id, and opens
+`/debate?roundId=<id>` or `/debate?flowId=<id>` (`parseOutcomeResponsesScope` /
+`buildOutcomeResponsesOpenHref` in `@debate-ai/round`'s
+`state/outcomeResponsesLinks.ts`), where the timer menu's dialog reopens the
+saved run; anything else opens the tool page;
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note

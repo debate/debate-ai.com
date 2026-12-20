@@ -676,6 +676,22 @@ describe("toolRecordItemHref", () => {
     expect(href("pinnedDebates", { roundId: { id: 5 } }, "")).toBe("/tool");
   });
 
+  it("opens an AI Outcome Responses run on its round or flow", () => {
+    const run = { id: "round-1733500000000:1AC", scope: "round-1733500000000", speechName: "1AC", side: "aff" };
+    expect(href("aiOutcomeResponses", run, run.id)).toBe("/debate?roundId=1733500000000");
+    expect(href("aiOutcomeResponses", { id: "flow-88:2NR", scope: "flow-88", speechName: "2NR" }, "flow-88:2NR")).toBe("/debate?flowId=88");
+    // Falls back to the record's id, then to the row's client id (the collection's idField is id).
+    expect(href("aiOutcomeResponses", { id: "round-5:1NC", speechName: "1NC" }, "")).toBe("/debate?roundId=5");
+    expect(href("aiOutcomeResponses", "not json", " flow-9:1AR ")).toBe("/debate?flowId=9");
+  });
+
+  it("opens the tool page for an AI Outcome Responses run without a usable scope", () => {
+    for (const scope of ["", "round-0", "round-1.5", "round-12abc", "doc-5", "round-5&flowId=2", "9007199254740993"]) {
+      expect(href("aiOutcomeResponses", { id: `${scope}:1AC`, scope }, `${scope}:1AC`), scope).toBe("/tool");
+    }
+    expect(href("aiOutcomeResponses", { scope: { kind: "round", id: 5 } }, "")).toBe("/tool");
+  });
+
   it("opens a prep note's flow when it is attached to a flow argument", () => {
     expect(href("prepNotes", { id: "n1", flowId: 1733500000001, boxPath: [0, 1], text: "Extend" }, "n1")).toBe("/debate?flowId=1733500000001");
     expect(href("prepNotes", { id: "n1", flowId: "88", boxPath: [] }, "n1")).toBe("/debate?flowId=88");
