@@ -119,8 +119,9 @@ export function SpeechControlsTopBar({
   showViewControls = true,
   leadingActions,
 }: SpeechControlsTopBarProps) {
-  // `undefined`, not `null`: DateRangeSelector only falls back to its
-  // default range for a missing value, and reads `value.from` on mount.
+  // `undefined` (not `null`) until the viewer picks dates: DateRangeSelector
+  // only falls back to its default range for a missing value, and reads
+  // `value.from` on first render, so `null` crashed the whole top bar.
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
   const youtubeSpeech = useYouTubeSpeechAction(speechName)
@@ -133,7 +134,7 @@ export function SpeechControlsTopBar({
       {leadingActions}
 
       <DateRangeSelector
-        value={dateRange}
+        value={dateRange ?? undefined}
         onChange={setDateRange}
       />
 

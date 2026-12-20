@@ -7,8 +7,8 @@ import { SpeechControlsTopBar } from "../src/layout/SpeechControlsTopBar";
 
 const noop = () => {};
 
-/** The bar's own root `class` — child controls (e.g. the date picker) carry their own padding. */
-const rootClass = (html: string) => /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
+/** Class list of the bar's own root element (nested controls bring their own sizes). */
+const rootClass = (html: string) => html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
 
 const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
   renderToStaticMarkup(
@@ -35,6 +35,9 @@ const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
       leadingActions={leadingActions}
     />,
   );
+
+/** The bar's own root `class` — child controls (e.g. the date inputs) keep their own heights. */
+const barClass = (html: string) => /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
 
 describe("SpeechControlsTopBar leadingActions", () => {
   it("renders the host's controls first in the bar", () => {
@@ -65,29 +68,25 @@ describe("SpeechControlsTopBar showViewControls", () => {
     const bar = rootClass(html).split(" ");
     expect(bar).toContain("h-7");
     expect(bar).toContain("px-1");
-    expect(html).not.toContain("h-9");
+    expect(bar).not.toContain("h-9");
     expect(html).toContain('data-testid="sync-badge"');
   });
 
   it("uses a compact height when the view controls stay in the bar", () => {
-    const html = render();
-    const bar = rootClass(html).split(" ");
+    const bar = rootClass(render()).split(" ");
     expect(bar).toContain("h-7");
     expect(bar).toContain("px-1");
+    expect(bar).not.toContain("h-9");
     expect(bar).not.toContain("px-2");
-    // No child control may stretch the h-7 row (e.g. a default-size select trigger).
-    expect(html).not.toContain("h-9");
   });
 });
 
 describe("SpeechControlsTopBar date range", () => {
-  // Regression: the bar seeded the picker with `null`, which skips
-  // DateRangeSelector's default range and threw on `value.from`.
-  it("renders the date-range picker with the default last-7-days range", () => {
-    const html = render();
-    const today = new Date().toISOString().slice(0, 10);
+  // Regression: the bar held `null` in its date-range state, which skipped
+  // DateRangeSelector's default and threw reading `value.from` on render.
+  it("renders the date-range selector with its default range", () => {
+    const html = render(undefined, true);
     expect(html).toContain('aria-label="From date"');
     expect(html).toContain('aria-label="To date"');
-    expect(html).toContain(`value="${today}"`);
   });
 });

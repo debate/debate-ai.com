@@ -28,6 +28,16 @@ routes when the session lookup fails.
         tracked below); the 3 touched test files 77/77
       - [ ] PR review and merge
 
+- [ ] **Fix master: the speech top bar crashes on its unset date range** (PR #3204, branch
+      `claude/gifted-babbage-bdx7yz`, started 2026-12-20) — `7c98aef4` fed `DateRangeSelector` a `null` range;
+      its `value = defaultRange()` default only covers `undefined`, so `value.from` threw (TS2322 in
+      `@debate-ai/round` too). Fix: `value={dateRange ?? undefined}`; the bar's compact-height tests read the
+      bar's own class; a regression test renders the selector. Non-goal: wiring the range into a list.
+      - [x] Fix + tests (`test/SpeechControlsTopBar.test.tsx` 7/7; the new case fails without the fix)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule);
+        `bun run build` passed; `bun run coverage` red only on the 5 pre-existing failures below (CI agrees)
+      - [ ] PR review and merge (Workers Builds: d-ebate-app is red on master too)
+
 ## Completed
 
 - [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
@@ -169,11 +179,8 @@ routes when the session lookup fails.
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
-  `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
-  `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
-  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
-  commit is fresh in-progress work, so left to its author.
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress in PR #3204 (it crashed
+  the bar at runtime too).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
 - **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds) and
   this run (the 8 id-keyed sync families), ~60 `app/api` route files still read a failed session lookup as
