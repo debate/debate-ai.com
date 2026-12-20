@@ -36,11 +36,25 @@ export interface TeamTournamentRecord {
   year: number
   wins: number
   losses: number
-  /** `"5-1"`, plus elim split when the team broke. */
+  /** Prelim `"5-1"`, then the elim level reached and any speaker awards: `"6-1 · Champion · 2nd speaker (Lee)"`. */
   record: string
+  /** Elim level reached (`Champion`, `Finalist`, `Semifinalist`, ...), `null` when the team didn't clear. */
+  elim?: string | null
+  /** Speaker awards the team's debaters won there, best first. */
+  speakers?: TeamSpeakerAward[]
   source: TeamRecordSource
   url: string | null
 }
+
+/** One debater's speaker award at a tournament. */
+export interface TeamSpeakerAward {
+  name: string
+  /** 1-based speaker place. */
+  rank: number
+}
+
+/** Speaker places shown as awards on a team's tournament line. */
+export const TEAM_RECORD_SPEAKER_AWARD_PLACES = 10
 
 /** Outcome of looking the team up in one source. */
 export interface TeamRecordSourceStatus {
@@ -161,11 +175,61 @@ export function isHsMajorTournament(name: string): boolean {
   return HS_MAJORS.some((slug) => HS_MAJOR_MATCH[slug]?.(n))
 }
 
-/** `"5-1"`, with an elim split when the team debated outrounds. */
-export function formatTeamRecord(wins: number, losses: number, elimWins = 0, elimLosses = 0): string {
-  const base = `${wins}-${losses}`
-  if (elimWins + elimLosses === 0) return base
-  return `${base} · elims ${elimWins}-${elimLosses}`
+/** "1st", "2nd", "3rd", "11th". */
+function placeOrdinal(n: number): string {
+  const mod100 = n % 100
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`
+}
+
+/** The finish of a team that lost an elim this many rounds before the final (0 = lost the final). */
+const ELIM_LEVELS = [
+  "Finalist",
+  "Semifinalist",
+  "Quarterfinalist",
+  "Octafinalist",
+  "Double-octafinalist",
+  "Triple-octafinalist",
+]
+
+/**
+ * The elim level a team reached: `Champion` when it won the last elim round,
+ * else the round it went out in, named by its distance from the final.
+ *
+ * @param deepest - Index (0 = first elim round) of the deepest elim round the team debated.
+ * @param won - Whether it won that round.
+ * @param elimRounds - How many elim rounds the event has.
+ */
+export function elimLevel(deepest: number, won: boolean, elimRounds: number): string {
+  const fromFinal = elimRounds - 1 - deepest - (won ? 1 : 0)
+  if (fromFinal < 0) return "Champion"
+  return ELIM_LEVELS[fromFinal] ?? "Elims"
+}
+
+/**
+ * Elim level from elim wins and losses alone (College Debate Results has no
+ * bracket size): no elim loss means the team won the tournament.
+ */
+export function elimLevelFromCounts(elimWins: number, elimLosses: number): string | null {
+  if (elimWins + elimLosses === 0) return null
+  if (elimLosses === 0) return "Champion"
+  return elimWins === 0 ? "Cleared" : `Cleared · won ${elimWins} elim${elimWins === 1 ? "" : "s"}`
+}
+
+/**
+ * One tournament line: the prelim record, then the elim level reached and any
+ * speaker awards (`"6-1 · Champion · 2nd speaker (Sam Lee)"`).
+ */
+export function formatTeamRecord(
+  wins: number,
+  losses: number,
+  elim: string | null = null,
+  speakers: readonly TeamSpeakerAward[] = [],
+): string {
+  const parts = [`${wins}-${losses}`]
+  if (elim) parts.push(elim)
+  for (const award of speakers) parts.push(`${placeOrdinal(award.rank)} speaker (${award.name})`)
+  return parts.join(" · ")
 }
 
 function parsePrelimRecord(value: string | null | undefined): { wins: number; losses: number } {
@@ -318,13 +382,16 @@ export async function lookupCollegeTeamRecords(
       const elimLosses = Number(row.elim_losses) || 0
       const wins = prelim.wins + elimWins
       const losses = prelim.losses + elimLosses
+      const elim = elimLevelFromCounts(elimWins, elimLosses)
       tournaments.push({
         name: row.tournament_name,
         date: meta?.date ?? `${row.tournament_year}-01-01`,
         year: row.tournament_year,
         wins,
         losses,
-        record: formatTeamRecord(wins, losses, elimWins, elimLosses),
+        record: formatTeamRecord(prelim.wins, prelim.losses, elim),
+        elim,
+        speakers: [],
         source: "college-results",
         url: meta ? `${COLLEGE_RESULTS_SITE}/tournaments/${meta.id}` : COLLEGE_RESULTS_SITE,
       })
@@ -468,6 +535,67 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
   return out
 }
 
+function isElimRound(round: TabroomRound): boolean {
+  return round.type === "elim" || round.type === "final"
+}
+
+interface TabroomResultsIndexEvent {
+  id?: number
+  abbr?: string
+  ResultSets?: Array<{ id: number; tag?: string | null; label?: string | null; createdAt?: string | null }>
+}
+
+interface TabroomResultSet {
+  results?: Array<{
+    rank?: number | null
+    place?: string | null
+    Entry?: { code?: string | null; name?: string | null } | null
+    Student?: { first?: string | null; last?: string | null } | null
+  }>
+}
+
+/**
+ * Speaker awards the team's debaters won at a tournament, from the event's
+ * published speaker-awards result set (top {@link TEAM_RECORD_SPEAKER_AWARD_PLACES}
+ * places). Best effort: a tournament with no published set, or a failed read,
+ * gives none.
+ */
+async function readTabroomSpeakerAwards(
+  fetcher: FetchLike,
+  tournId: number,
+  events: readonly TabroomEvent[],
+  ours: TabroomEntry,
+): Promise<TeamSpeakerAward[]> {
+  if (events.length === 0) return []
+  const lastNames = new Set(entryDebaterLastNames(ours))
+  const ourCode = normalize(ours.code ?? "")
+  try {
+    const index = await getJson<Record<string, TabroomResultsIndexEvent>>(fetcher, `${TABROOM_API}/rest/tourns/${tournId}/results`)
+    const awards: TeamSpeakerAward[] = []
+    for (const event of Object.values(index ?? {})) {
+      if (!events.some((e) => e.id === event.id || (event.abbr && e.abbr === event.abbr))) continue
+      const set = [...(event.ResultSets ?? [])]
+        .filter((s) => /speaker/i.test(`${s.tag ?? ""} ${s.label ?? ""}`) && !/prelim\s*seed/i.test(s.label ?? ""))
+        .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || b.id - a.id)[0]
+      if (!set) continue
+      const sets = await getJson<TabroomResultSet[]>(fetcher, `${TABROOM_API}/rest/tourns/${tournId}/results/${set.id}`)
+      for (const row of sets?.[0]?.results ?? []) {
+        const place = Number(row.rank ?? Number.parseInt(row.place ?? "", 10))
+        if (!Number.isFinite(place) || place < 1 || place > TEAM_RECORD_SPEAKER_AWARD_PLACES) continue
+        const last = normalize(row.Student?.last ?? "")
+        if (!last || !lastNames.has(last)) continue
+        const code = normalize(row.Entry?.code ?? "")
+        if (code && ourCode && code !== ourCode) continue
+        const name = [row.Student?.first, row.Student?.last].filter(Boolean).join(" ").trim()
+        if (!awards.some((a) => a.name === name)) awards.push({ name, rank: place })
+      }
+    }
+    return awards.sort((a, b) => a.rank - b.rank)
+  } catch {
+    return []
+  }
+}
+
 async function readTabroomMajorRecord(
   fetcher: FetchLike,
   query: TeamRecordsQuery,
@@ -482,8 +610,17 @@ async function readTabroomMajorRecord(
   let elimWins = 0
   let elimLosses = 0
   let found = false
+  let elim: string | null = null
+  let ourEntry: TabroomEntry | null = null
+  const matchedEvents: TabroomEvent[] = []
   for (const event of events) {
     const ofEvent = (rounds ?? []).filter((r) => r.Event?.abbr === event.abbr || r.Event?.id === event.id)
+    // Elim rounds in order, so the deepest one the team debated names its level.
+    const elimRounds = ofEvent
+      .filter((r) => isElimRound(r))
+      .sort((a, b) => Number(a.name) - Number(b.name))
+    let deepest: { index: number; won: boolean } | null = null
+    let inEvent = false
     for (const round of ofEvent) {
       const page = await getJson<{ Sections?: Record<string, TabroomSection> }>(
         fetcher,
@@ -495,29 +632,42 @@ async function readTabroomMajorRecord(
         const ours = entries.find((e) => tabroomEntryMatches(query, e))
         if (!ours) continue
         found = true
+        inEvent = true
+        ourEntry ??= ours
         const theirs = entries.find((e) => e !== ours)
         if (!theirs) continue
         const outcome = sectionWinner(section, ours, theirs)
         if (!outcome) continue
-        const elim = round.type === "elim" || round.type === "final"
+        const isElim = isElimRound(round)
         if (outcome === "win") {
           wins++
-          if (elim) elimWins++
+          if (isElim) elimWins++
         } else {
           losses++
-          if (elim) elimLosses++
+          if (isElim) elimLosses++
+        }
+        if (isElim) {
+          const index = elimRounds.indexOf(round)
+          if (index >= 0 && (!deepest || index >= deepest.index)) deepest = { index, won: outcome === "win" }
         }
       }
     }
+    if (inEvent) matchedEvents.push(event)
+    if (deepest) elim = elimLevel(deepest.index, deepest.won, elimRounds.length)
   }
   if (!found) return null
+  const speakers = ourEntry ? await readTabroomSpeakerAwards(fetcher, tourn.id, matchedEvents, ourEntry) : []
+  const prelimWins = wins - elimWins
+  const prelimLosses = losses - elimLosses
   return {
     name: tourn.name,
     date: tourn.start?.slice(0, 10) ?? null,
     year: Number((tourn.start ?? "").slice(0, 4)) || (query.seasonYear ?? teamRecordsSeasonYear()),
     wins,
     losses,
-    record: formatTeamRecord(wins, losses, elimWins, elimLosses),
+    record: formatTeamRecord(prelimWins, prelimLosses, elim, speakers),
+    elim,
+    speakers,
     source: "tabroom",
     url: `${TABROOM_SITE}/index/tourn/index.mhtml?tourn_id=${tourn.id}`,
   }

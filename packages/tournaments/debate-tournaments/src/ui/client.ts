@@ -44,14 +44,16 @@ export interface UpcomingTournament {
    * Per-event abbreviations and Tabroom types, when a row was filled from an
    * invite. Recent-results rows use this so LD/PF, debate and speech columns
    * can follow `event.type` instead of guessing from the abbreviation alone.
+   * `entryCount` (when the invite publishes it) feeds the Debate teams and
+   * Speakers columns.
    */
-  listedEvents?: Array<{ abbr: string; type?: string | null }>;
+  listedEvents?: Array<{ abbr: string; type?: string | null; entryCount?: number | null }>;
   /**
    * Legacy free-text mode string some hosted rows still send. Live Tabroom
    * uses the site counts below instead.
    */
   modes?: string | null;
-  /** Registered schools on the upcoming list — shown as "teams entered". */
+  /** Registered schools on the upcoming list — the Debate teams fallback when per-event counts are missing. */
   schoolCount?: number;
   /**
    * Counts of online / hybrid / in-person sites from live Tabroom's upcoming
@@ -485,7 +487,14 @@ const RECENT_INVITE_CONCURRENCY = 6;
 export function recentRowFromInvite(row: UpcomingTournament, invite: TournamentInvite | null | undefined): UpcomingTournament {
   const events = Array.isArray(invite?.Events) ? invite.Events.filter((event) => event?.abbr?.trim()) : [];
   if (events.length === 0) return row;
-  const listedEvents = events.map((event) => ({ abbr: event.abbr.trim(), type: event.type ?? null }));
+  const listedEvents = events.map((event) => {
+    const count = Number(event.metadata?.entryCount);
+    return {
+      abbr: event.abbr.trim(),
+      type: event.type ?? null,
+      entryCount: event.metadata?.entryCount != null && Number.isFinite(count) && count >= 0 ? count : null,
+    };
+  });
   const types = [...new Set(listedEvents.map((event) => event.type).filter((type): type is string => Boolean(type)))];
   const entries = events.reduce((sum, event) => {
     const n = Number(event.metadata?.entryCount);

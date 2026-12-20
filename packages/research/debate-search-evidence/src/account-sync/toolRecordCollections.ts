@@ -458,6 +458,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     key: "flowAnnotations",
     storageKey: "flowAnnotations",
     idField: "id",
+    // Manage opens each annotation on this page with it outlined
+    // (`?annotation=<id>`, `LINKED_RECORD_COLLECTIONS` in the web app's
+    // `saved-tool-record-items.ts`).
     label: "Flow Annotations",
     href: "/annotations",
     section: "Flowing and writing",

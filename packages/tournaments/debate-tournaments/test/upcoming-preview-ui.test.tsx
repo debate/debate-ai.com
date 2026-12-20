@@ -14,6 +14,20 @@ describe("upcoming expandable rows", () => {
       if (path.includes("/host/demo")) return { tournId: 1, username: "demo" };
       if (path.includes("/rest/circuits/active")) return [];
       if (path.includes("/rest/tourns?")) return [];
+      if (path.includes("/rest/tourns/9/invite")) {
+        return {
+          id: 9,
+          name: "Live Classic",
+          city: "Austin",
+          state: "TX",
+          Events: [
+            { id: 1, abbr: "OO", name: "Original Oratory", type: "speech", metadata: { entryCount: 12 } },
+            { id: 2, abbr: "LD", name: "Lincoln Douglas", type: "debate", metadata: { entryCount: 20 } },
+            { id: 3, abbr: "PF", name: "Public Forum", type: "debate", metadata: { entryCount: 22 } },
+            { id: 4, abbr: "CONG", name: "Congress", type: "congress", metadata: { entryCount: 9 } },
+          ],
+        };
+      }
       if (path.endsWith("/pages/invite/upcoming")) {
         return [
           {
@@ -88,16 +102,17 @@ describe("upcoming expandable rows", () => {
     expect([...el.querySelectorAll("table[aria-label='Upcoming tournaments'] thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
-      "Teams entered",
-      "LD / PF",
+      "Debate teams",
+      "Speakers",
       "Debate",
       "Speech",
       "Date",
     ]);
     expect(text(el)).toContain("Austin, TX");
-    expect(text(el)).toContain("40");
+    expect(el.querySelector("[data-grid-count='teams']")?.textContent).toBe("42");
+    expect(el.querySelector("[data-grid-count='speakers']")?.textContent).toBe("21");
     expect(text(el)).toContain("LD, PF");
-    expect(text(el)).toContain("OO");
+    expect(text(el)).toContain("OO, CONG");
     expect(el.querySelector("[data-tournament-mode]")).toBeNull();
     const expand = el.querySelector<HTMLButtonElement>("[data-upcoming-expand]");
     expect(expand).toBeTruthy();
