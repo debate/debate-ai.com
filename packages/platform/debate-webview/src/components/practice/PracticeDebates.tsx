@@ -20,7 +20,8 @@
  * @module components/practice/PracticeDebates
  */
 
-import { Award, Dumbbell, Handshake, Users } from "lucide-react"
+import { useEffect } from "react"
+import { Award, Dumbbell, Handshake, Scale, Users } from "lucide-react"
 import {
   ChallengesPanel,
   DrillSetsPanel,
@@ -63,9 +64,9 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
     label: "Practice Partners",
     icon: Handshake,
     description:
-      "Challenge other debaters to a virtual practice round, volunteer to debate, judge or coach, and hire judges from the Judge Pool.",
+      "Challenge other debaters to a virtual practice round, or volunteer to debate, judge or coach.",
     guide: "practice-tools",
-    panels: [panel("Practice Partners"), panel("Judge Pool")],
+    panels: [panel("Practice Partners")],
   },
   {
     id: "topics",
@@ -75,6 +76,15 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
       "Sign up to debate any past resolution or philosophical topic, find partners and start a research squad for it, and add new research for everyone debating it.",
     guide: "practice-tools",
     panels: [panel("Topic Sign-ups")],
+  },
+  {
+    id: "judges",
+    label: "Judge Sign-ups",
+    icon: Scale,
+    description:
+      "Sign up to judge tournaments on upcoming circuit weekends, answer hire requests, and hire judges for your own tournament from the Judge Pool.",
+    guide: "practice-tools",
+    panels: [panel("Judge Pool")],
   },
 ]
 
@@ -92,6 +102,14 @@ export interface PracticeDebatesProps {
 export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
   const [section, setSection] = useHubSection(PRACTICE_DEBATES_SECTIONS, SECTION_KEY, initialSection)
   const active = PRACTICE_DEBATES_SECTIONS.find((entry) => entry.id === section) ?? PRACTICE_DEBATES_SECTIONS[0]
+
+  // Older hire notifications link to the Practice Partners tab with a
+  // `#judge-pool` fragment; the Judge Pool now has its own tab, so open it.
+  useEffect(() => {
+    if (window.location.hash === "#judge-pool") setSection("judges")
+    // Run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,13 +131,9 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
             <DrillSetsPanel />
           </div>
         ) : null}
-        {section === "partners" ? (
-          <div>
-            <PracticePartnersPanel />
-            <JudgePoolPanel className="mt-4" />
-          </div>
-        ) : null}
+        {section === "partners" ? <PracticePartnersPanel /> : null}
         {section === "topics" ? <TopicSignupsPanel /> : null}
+        {section === "judges" ? <JudgePoolPanel /> : null}
       </HubSectionPanel>
     </div>
   )
