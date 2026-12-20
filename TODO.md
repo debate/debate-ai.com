@@ -1,33 +1,34 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, thirteenth): list and count Group Lessons sessions in Settings →
-Saved data.
+PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top bar crash from `7c98aef4`.
 
 ## In Progress
 
-- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, started 2026-12-20) — #3196 put sessions in Download everything, but
-      Saved data neither counted nor listed them, so they were only findable inside the file.
-      - Goal: a **Group lessons** `sqlTools` entry in the saved-data summary (count of sessions hosted or joined, link to Teamwork's
-        Practice tab) with a Manage list whose rows open `/practice/watch/<id>` and a per-row Export.
-      - Non-goals: deleting or ending sessions from Settings; restoring them; client UI — #2542 removed the
-        Settings Manage list, so (like topic notes and rebuttal drills) this is API-only; see follow-up.
-      - Acceptance: count/list/export read only sessions the caller hosts or joined; `?code=` only on hosted
-        rows; one-session export keeps only the caller's part (same as Export all); missing tables read as 0 /
-        empty / 404; Vitest coverage; docs updated.
-      - [x] `saved-group-lessons.ts`: `GROUP_LESSONS_TOOL`, `groupLessonTitle`, `groupLessonHref`,
-        `countOwnGroupLessons`, `listOwnGroupLessonsPage`, `exportOwnGroupLesson` (shared `withCallerPart`)
-      - [x] Wire `TEXT_ID_TABLES` in `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`
-      - [x] Tests: `saved-group-lessons.test.ts`, `settings-saved-data-more-route.test.ts`
-      - [x] Docs: `dev-docs/database/app-schema.md` (feature pages unchanged: no user-visible change)
-      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
-        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,571 passed, 10 failed — 9 pre-existing
-        (tracked below) and one from this change's first doc wording (`removed-settings-sections`), fixed
-        and re-run
+- [ ] **Fix master: the round's speech top bar crashes on the new date-range selector** (branch
+      `claude/gifted-babbage-loa0fk`, started 2026-12-20) — `7c98aef4` gave `DateRangeSelector` a `null` value, which
+      fails typecheck (TS2322) and, at runtime, throws `Cannot read properties of null (reading 'from')` whenever
+      `SpeechControlsTopBar` renders (4 `test/SpeechControlsTopBar.test.tsx` cases). Its lookback dropdown also
+      rendered `h-9` inside the `h-7` bar.
+      - Goal: the top bar renders again with the selector showing its default last-7-days range.
+      - Non-goals: wiring the chosen range to any list (nothing reads it yet; follow-up below); docs for the
+        selector (undocumented WIP by its author).
+      - Acceptance: `@debate-ai/round` typechecks; the 6 existing top-bar tests and a new date-range case pass;
+        no control in the bar is taller than `h-7`.
+      - [x] `SpeechControlsTopBar`: `useState<DateRange | undefined>(undefined)`
+      - [x] `DateRangeSelector`: trigger overrides the primitive's `data-[size=default]:h-9`
+      - [x] Tests: new "date range" case; the compact-padding check reads the bar's own class
+      - [x] Verification: `bun run typecheck` 34/34 (needs the `debate-rankings-sync-data` submodule checked out);
+        `bun run build` passed; `bun run coverage` 33,577 passed, 5 failed — all pre-existing and tracked below
+        (D1 rate-limit caps, December changelog, 3 sidebar-rail cases)
       - [ ] PR review and merge
 
 ## Completed
+
+- [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `saved-group-lessons.ts` behind the saved-data summary
+      and `/api/settings/saved-data/more/groupLessons` (API-only; see the "More saved work" follow-up).
+      `bun run build` passed; coverage failures were pre-existing (follow-ups below).
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -163,11 +164,12 @@ Saved data.
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
-  `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
-  `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
-  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
-  commit is fresh in-progress work, so left to its author.
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — it also crashed the bar at
+  runtime, so taken this run (see In Progress).
+- **Wire the speech top bar's date range to something, or drop it** — `DateRangeSelector` (from `7c98aef4`) now
+  renders, but nothing reads the chosen `from`/`to`; its doc comment says it filters "whichever list or timeline
+  sits below the top bar", and none does yet. The author's call which list it filters; then document it in the
+  round feature page.
 - ~~**List and count Group Lessons sessions in Manage**~~ — in progress this run (see In Progress), API-only.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
