@@ -66,7 +66,10 @@ results finished in the last 14 days (published results, and an end date inside
 the window). Each is an expandable row in the video grid's two-tier style: a
 tournament opens onto its PF, LD, Policy and College Policy events (no other
 event is shown), and an event onto its elimination bracket, final places and
-speaker awards in small type. Results load when a row is expanded. Recent
+speaker awards in small type. The tournament name links to that tournament's
+results listings (`/tournament/<year>/<slug>/results`, or the id form until
+the name is known). The chevron and the rest of the row still expand in place.
+Results load when a row is expanded. Recent
 results, Upcoming and Results share the same columns: name, location,
 Debate teams, Speakers, Debate, Speech, and date. Each event abbreviation is
 classified: debate codes (LD, PF and division variants such as `VPF`,

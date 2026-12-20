@@ -25,8 +25,10 @@ const COLUMNS = TOURNAMENT_GRID_COLUMNS;
  * pattern as the video grid): a tournament opens onto its PF, LD, Policy and
  * College Policy events — no other event is listed — and an event opens onto
  * its elimination bracket, final places, and speaker awards in small type.
- * A tournament's results are requested when its row is first expanded, and an
- * event's result sets when the event is.
+ * The tournament name links to that tournament's results listings
+ * (`hrefs.results`); the chevron and the rest of the row still expand in
+ * place. A tournament's results are requested when its row is first expanded,
+ * and an event's result sets when the event is.
  */
 export function RecentResultsSection({
   tourns,
@@ -80,12 +82,20 @@ export function RecentResultsSection({
 }
 
 function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
+  const { hrefs, Link } = useTournaments();
   return (
     <ExpandableGroupRow
       depth={0}
       kind="tournament"
       label={tourn.name}
-      heading={<span className="truncate text-sm font-semibold text-foreground">{tourn.name}</span>}
+      heading={
+        // LinkLike has no onClick; the wrapper keeps a name click from also expanding the row.
+        <span className="min-w-0" onClick={(event) => event.stopPropagation()}>
+          <Link href={hrefs.results(tourn.tournId)} className="truncate text-sm font-semibold text-foreground hover:underline">
+            {tourn.name}
+          </Link>
+        </span>
+      }
       cells={<TournamentGridDataCells tourn={tourn} dates={shortRangeDates(tourn.start, tourn.end) || tourn.dates || ""} />}
     >
       <TournamentFormatRows tournId={tourn.tournId} />

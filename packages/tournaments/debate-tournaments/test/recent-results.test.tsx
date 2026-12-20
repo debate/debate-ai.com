@@ -258,7 +258,9 @@ describe("RecentResultsSection", () => {
     expect(text(el)).toContain("CONG");
     expect(text(el)).toContain("Nov 20-22");
     expect(text(el)).not.toContain("All results");
-    expect(el.querySelector("a[aria-label='All results for UCLA Invitational']")).toBeNull();
+    const nameLink = el.querySelector("tr[data-depth='0'] a");
+    expect(nameLink?.textContent).toBe("UCLA Invitational");
+    expect(nameLink?.getAttribute("href")).toBe("/tournament/40372/results");
     const nameCell = el.querySelector("tr[data-depth='0'] td");
     expect(nameCell?.querySelector(".lucide-trophy")).toBeNull();
     expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
@@ -271,6 +273,17 @@ describe("RecentResultsSection", () => {
       "Date",
     ]);
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
+    expect(requested).toEqual([]);
+  });
+
+  it("opens the tournament results listings from the name without expanding the row", async () => {
+    const requested: string[] = [];
+    const el = await render(<RecentResultsSection tourns={[tourn()]} state="ready" />, contextValue({ client: clientWith(handler(requested)) }));
+    const nameLink = el.querySelector("tr[data-depth='0'] a") as HTMLAnchorElement;
+    expect(nameLink.getAttribute("href")).toBe("/tournament/40372/results");
+    await click(nameLink);
+    expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
+    expect(el.querySelector("tr[data-depth='1']")).toBeNull();
     expect(requested).toEqual([]);
   });
 
