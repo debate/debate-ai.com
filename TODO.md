@@ -1,14 +1,40 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3191 merged. This run (2026-12-20, ninth): fixed the stale card-ratings test on master and logged two
-new master breaks as follow-ups.
+PRs #3034–#3193 merged. This run (2026-12-20, eleventh): Manage's Team Calendar rows open the entry on the calendar.
 
 ## In Progress
 
-_(none — see Follow-ups)_
+- [ ] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (PR #3194, branch
+      `claude/gifted-babbage-fmnfo1`, started 2026-12-20) — Manage's `teamCalendarItems` rows opened the bare
+      Calendar tab (`/research?section=calendar`), always on today in the first group.
+      - Goal: a row opens `/research?section=calendar&calendarItem=<id>`; `TeamCalendarPanel` selects the
+        entry's group, month, day and kind tab once, outlines its card (`aria-current`) and scrolls to it.
+      - Non-goals: editing an entry from Manage; linking Coaching Programs groups.
+      - Acceptance: link builder/parser with id checks (blank, >200 chars, control chars → tool page); waits for
+        the `teamCalendarItems` / `coachingPrograms` pull; a note when the entry or its group isn't on this
+        device; Vitest coverage; typecheck, coverage and build pass; feature + dev docs updated.
+      - [x] `state/teamCalendarLinks.ts` + package-entry exports
+      - [x] Panel deep-link handling (`test/TeamCalendarPanel.deep-link.test.tsx`)
+      - [x] Manage href (`saved-tool-record-items.ts` + test)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/database/app-schema.md`
+      - [x] Verification: `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,511 passed,
+        7 failed (all pre-existing on master, follow-ups below)
+      - [ ] PR review and merge
 
 ## Completed
+
+- [x] **Open the AI Outcome Responses dialog itself from Manage** (PR #3193, branch `claude/gifted-babbage-4xu1v3`, 2026-12-20)
+      — Manage links now add `&outcomeResponses=<SPEECH>` (`buildOutcomeResponsesOpenHref` /
+      `parseOutcomeResponsesSpeech` in `state/outcomeResponsesLinks.ts`); `useOpenOutcomeResponsesFromLink` in the
+      speech timer's `useAiOutcomeResponsesAction` opens that speech's dialog on the stored run once the linked round
+      or flow is selected (re-checked when runs sync in), never starts a paid run, and drops the param.
+      - [x] Link builder + parser + matcher + param stripper, with tests (`test/outcomeResponsesLinks.test.ts`)
+      - [x] Hook in the timer menu, with jsdom tests (`test/AiOutcomeResponsesDialog.test.tsx`)
+      - [x] Manage href carries the speech (`saved-tool-record-items.ts` + test)
+      - [x] Docs: `features/ai-coach.mdx`, `dev-docs/database/app-schema.md`
+      - `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,499 passed, 7 failed (all
+        pre-existing on master, follow-ups below).
 
 - [x] **Fix master: card-ratings "bad stars" test expects the old message** (PR #3192, branch `claude/gifted-babbage-efhufi`,
       2026-12-20) — `setCardRating` and `PUT /api/card-ratings` intentionally accept `stars: null` to clear, so
@@ -165,10 +191,7 @@ _(none — see Follow-ups)_
   `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
   the hub becomes the simulator's main home.
 
-- **Open the AI Outcome Responses dialog itself from Manage** — the Manage link opens the run's round or flow, and
-  the user reopens the dialog from the speech timer's ⋮ menu. A `?outcomeResponses=<SPEECH>` param that opens the
-  dialog on load would save that step; needs the timer menu (`debate-round`) to read it. Follows the 2026-12-20
-  AI Outcome Responses link.
+- ~~**Open the AI Outcome Responses dialog itself from Manage**~~ — done this run (see Completed).
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as

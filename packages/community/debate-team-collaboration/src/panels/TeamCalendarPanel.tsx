@@ -12,6 +12,14 @@
  * The right column is the "Schedule" form, the group's upcoming deadlines
  * with overdue entries flagged, and a per-member workload table.
  *
+ * A `?calendarItem=<id>` deep link (`buildTeamCalendarItemOpenHref` in
+ * `state/teamCalendarLinks.ts`, used by Settings → Saved data → **Team
+ * Calendar** → **Manage**) selects that entry's group, month, day and kind
+ * tab once, outlines its card, marks it `aria-current` and scrolls it into
+ * view — also when the entry only arrives with the account's tool-record
+ * pull. An entry that isn't on this device, or whose coaching group isn't,
+ * gets a note instead.
+ *
  * Pure logic lives in `lib/team-calendar.ts`; storage in
  * `state/teamCalendar.ts`. Cross-tab changes arrive through a `storage`
  * listener, and everything else is a plain reload — nothing needs a live
@@ -22,7 +30,7 @@
 
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Trophy } from "lucide-react"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
@@ -37,6 +45,9 @@ import {
   listTeamCalendarItems,
   saveTeamCalendarItem,
 } from "../state/teamCalendar"
+import { TEAM_CALENDAR_ITEM_LINK_PARAM } from "../state/teamCalendarLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 import {
   MAX_TEAM_TOURNAMENT_ROUNDS,
   TEAM_CALENDAR_TOURNAMENT_FORMATS,
@@ -138,6 +149,37 @@ export function TeamCalendarPanel() {
     return () => window.removeEventListener("storage", handleStorage)
   }, [])
 
+  const itemPull = useToolRecordPullStatus("teamCalendarItems")
+  const groupPull = useToolRecordPullStatus("coachingPrograms")
+  const itemIds = useMemo(() => (groups === null ? null : items.map((item) => item.id)), [groups, items])
+  const linked = useLinkedItem(TEAM_CALENDAR_ITEM_LINK_PARAM, itemIds, itemPull !== "pending")
+  const linkedItem = linked.linkedId === null ? null : items.find((item) => item.id === linked.linkedId) ?? null
+  const linkedGroupHere = linkedItem !== null && groups !== null && groups.some((g) => g.id === linkedItem.groupId)
+  const linkedCardRef = useRef<HTMLLIElement | null>(null)
+  const [openedLinkId, setOpenedLinkId] = useState<string | null>(null)
+  const scrolledLink = useRef<string | null>(null)
+
+  // Open the linked entry's group, month, day and tab once it (and its group) is here.
+  useEffect(() => {
+    if (!linkedItem || !linkedGroupHere || openedLinkId === linkedItem.id) return
+    const date = parseIsoDate(linkedItem.date)
+    if (!date) return
+    setOpenedLinkId(linkedItem.id)
+    setGroupId(linkedItem.groupId)
+    setSelected(linkedItem.date)
+    setView({ year: date.getFullYear(), month: date.getMonth() })
+    setTab(linkedItem.kind)
+  }, [linkedItem, linkedGroupHere, openedLinkId])
+
+  // Scroll the outlined card into view once, after the render that shows it.
+  useEffect(() => {
+    if (!linkedItem || openedLinkId !== linkedItem.id || scrolledLink.current === linkedItem.id) return
+    const node = linkedCardRef.current
+    if (!node) return
+    scrolledLink.current = linkedItem.id
+    node.scrollIntoView?.({ block: "center" })
+  })
+
   const group = groups?.find((g) => g.id === groupId) ?? null
   const groupItems = useMemo(() => (group ? itemsForGroup(items, group.id) : []), [items, group])
   const counts = useMemo(() => countItemsByDate(groupItems), [groupItems])
@@ -152,6 +194,17 @@ export function TeamCalendarPanel() {
   if (groups === null) {
     return <div className="p-6 text-sm text-muted-foreground">Loading team calendar…</div>
   }
+
+  const linkedGroupPending = linkedItem !== null && !linkedGroupHere && groupPull === "pending"
+  const linkNoteText = linked.pending || linkedGroupPending
+    ? "Looking for the linked calendar entry in your account…"
+    : linked.missing
+      ? itemPull === "checked"
+        ? "The linked calendar entry isn't on this device or in your account. It may have been removed."
+        : "The linked calendar entry isn't on this device, and your account couldn't be checked (signed out or offline)."
+      : linkedItem !== null && !linkedGroupHere
+        ? `The linked entry "${linkedItem.title}" belongs to a coaching group that isn't on this device.`
+        : null
 
   const persist = (item: TeamCalendarItem) => {
     saveTeamCalendarItem(item)
@@ -220,6 +273,14 @@ export function TeamCalendarPanel() {
       description="Schedule research tasks, assignments and group-only virtual tournaments for each group you coach, with deadlines on a shared calendar."
       icon={<CalendarDays className="size-5" />}
     >
+      {linkNoteText && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkNoteText}
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4">
         <div className="min-w-48 flex-1 space-y-1.5">
           <Label htmlFor="team-calendar-group">Group</Label>
@@ -367,6 +428,7 @@ export function TeamCalendarPanel() {
                       key={item.id}
                       item={item}
                       today={today}
+                      linkedRef={item.id === linked.linkedId && openedLinkId === item.id ? linkedCardRef : undefined}
                       onToggle={(memberId) => persist(toggleTeamCalendarCompletion(item, memberId))}
                       onDelete={() => {
                         deleteTeamCalendarItem(item.id)
@@ -568,9 +630,12 @@ function AgendaCard({
   today,
   onToggle,
   onDelete,
+  linkedRef,
 }: {
   item: TeamCalendarItem
   today: string
+  /** Set on the card a `?calendarItem=` link opened: it is outlined and marked `aria-current`. */
+  linkedRef?: RefObject<HTMLLIElement | null>
   onToggle: (memberId: string) => void
   onDelete: () => void
 }) {
@@ -580,7 +645,12 @@ function AgendaCard({
   const pairings = item.tournament ? buildTournamentPairings(item.assigneeIds, item.tournament.rounds) : []
 
   return (
-    <li className="rounded-2xl border border-border p-4">
+    <li
+      ref={linkedRef}
+      data-linked={linkedRef ? true : undefined}
+      aria-current={linkedRef ? "true" : undefined}
+      className={["rounded-2xl border p-4", linkedRef ? "border-primary ring-2 ring-primary/30" : "border-border"].join(" ")}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">{item.title}</p>

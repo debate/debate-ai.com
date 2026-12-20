@@ -34,7 +34,7 @@ import {
   parseOpponentTeamLinkId,
 } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
 import { buildOwnRoundOpenHref, parseOwnRoundLinkId } from "@debate-ai/round/src/state/ownRoundHistoryLinks";
-import { buildOutcomeResponsesOpenHref, parseOutcomeResponsesScope } from "@debate-ai/round/src/state/outcomeResponsesLinks";
+import { buildOutcomeResponsesOpenHref, parseOutcomeResponsesScope, parseOutcomeResponsesSpeech } from "@debate-ai/round/src/state/outcomeResponsesLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -42,6 +42,7 @@ import {
   parseJudgeRoundLinkId,
 } from "@debate-ai/speech-writer/src/state/judgeProfileLinks";
 import { buildPrepNoteOpenHref, parsePrepNoteLinkId } from "@debate-ai/team-collaboration/src/state/prepNoteLinks";
+import { buildTeamCalendarItemOpenHref, parseTeamCalendarItemLinkId } from "@debate-ai/team-collaboration/src/state/teamCalendarLinks";
 import { findToolRecordCollection } from "@debate-ai/research-evidence/src/account-sync/toolRecordCollections";
 import { buildJudgeAwardOpenHref, isJudgeAwardKind, JUDGE_AWARD_BY_KIND } from "@debate-ai/community/src/lib/judge-awards";
 import { videoPlaylistLibraryPath } from "@debate-ai/videos/src/state/videoPlaylists";
@@ -896,6 +897,12 @@ function summaryRoundId(value: unknown): string | null {
  *   (`buildSpeechJudgeVerdictOpenHref`). The id is the record's `id`, else the
  *   row's client id; blank, over 200 characters or with control characters →
  *   the tool page.
+ * - A Team Calendar entry (`teamCalendarItems`) opens Teamwork's Coaching →
+ *   Calendar tab on that entry's group, day and kind tab, outlined:
+ *   `/research?section=calendar&calendarItem=<id>`
+ *   (`buildTeamCalendarItemOpenHref` in `@debate-ai/team-collaboration`). The
+ *   id is the record's `id`, else the row's client id; blank, over 200
+ *   characters or with control characters → the tool page.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -954,7 +961,8 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   },
   aiOutcomeResponses: (data, clientId) => {
     const scope = parseOutcomeResponsesScope(data.scope) ?? parseOutcomeResponsesScope(data.id) ?? parseOutcomeResponsesScope(clientId);
-    return scope === null ? null : buildOutcomeResponsesOpenHref(scope);
+    const speech = parseOutcomeResponsesSpeech(data.speechName) ?? parseOutcomeResponsesSpeech(data.id) ?? parseOutcomeResponsesSpeech(clientId);
+    return scope === null ? null : buildOutcomeResponsesOpenHref(scope, speech);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
@@ -983,6 +991,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   ownRoundHistory: (data, clientId) => {
     const roundId = parseOwnRoundLinkId(data.id) ?? parseOwnRoundLinkId(clientId);
     return roundId === null ? null : buildOwnRoundOpenHref(roundId);
+  },
+  teamCalendarItems: (data, clientId) => {
+    const id = parseTeamCalendarItemLinkId(data.id) ?? parseTeamCalendarItemLinkId(clientId);
+    return id === null ? null : buildTeamCalendarItemOpenHref(id);
   },
   judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
@@ -1027,11 +1039,12 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  *   document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
  *   judge profile, a logged judged round, a vulnerability report, a saved
- *   judge paradigm or a Pasted-speech verdict opens its round, flow, round
+ *   judge paradigm, a Pasted-speech verdict or a Team Calendar entry opens
+ *   its round, flow, round
  *   summary, briefing card, Versus AI round, document, outlined favorite,
  *   outlined roster row, outlined logged round, outlined outcome chart, AI
- *   Judge Decision with the round filled in, or the outlined saved verdict
- *   ({@link LINKED_RECORD_COLLECTIONS}).
+ *   Judge Decision with the round filled in, the outlined saved verdict, or
+ *   the outlined calendar entry ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
  * link needs — opens `toolHref`. Ids are read from the stored JSON (the
