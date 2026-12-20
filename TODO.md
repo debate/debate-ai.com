@@ -6,7 +6,7 @@ PRs #3034–#3178 merged. This run (2026-12-20, sixth): validate the speech and 
 
 ## In Progress
 
-- [ ] **Validate speech and judge grades on rounds saved to the account** (branch `claude/gifted-babbage-lzmbc4`,
+- [ ] **Validate speech and judge grades on rounds saved to the account** (PR #3185, branch `claude/gifted-babbage-lzmbc4`,
       started 2026-12-20)
   - Goal: `saved_rounds.data` only holds `speechGrades` / `judgeGrades` the Fiat grade dialogs can read. #3183 put
     `Round.judgeGrades` on the round beside `speechGrades`, and both ride into SQL with the round, but `isValidRound`
