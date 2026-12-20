@@ -36,6 +36,9 @@ const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
     />,
   );
 
+/** The bar's own root `class` — child controls (e.g. the date inputs) keep their own heights. */
+const barClass = (html: string) => /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
+
 describe("SpeechControlsTopBar leadingActions", () => {
   it("renders the host's controls first in the bar", () => {
     const html = render(<span data-testid="sync-badge">Saved to your account</span>);
