@@ -5,7 +5,7 @@ PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top 
 
 ## In Progress
 
-- [ ] **Fix master: the round's speech top bar crashes on the new date-range selector** (branch
+- [ ] **Fix master: the round's speech top bar crashes on the new date-range selector** (PR #3199, branch
       `claude/gifted-babbage-loa0fk`, started 2026-12-20) — `7c98aef4` gave `DateRangeSelector` a `null` value, which
       fails typecheck (TS2322) and, at runtime, throws `Cannot read properties of null (reading 'from')` whenever
       `SpeechControlsTopBar` renders (4 `test/SpeechControlsTopBar.test.tsx` cases). Its lookback dropdown also
