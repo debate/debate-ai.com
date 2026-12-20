@@ -6,7 +6,7 @@ account.
 
 ## In Progress
 
-- [ ] **Validate the optional fields on flows saved to the account** (branch `claude/gifted-babbage-x9ps49`, started
+- [ ] **Validate the optional fields on flows saved to the account** (PR #3201, branch `claude/gifted-babbage-x9ps49`, started
       2026-12-20) — `isValidFlow` (gate for `PUT /api/flows/[clientId]` and Restore) checked only the required
       fields, though its comment said optional ones were checked "when present": a `winner: "draw"`,
       `roundId: "42"`, `sharedSpeeches: null` or a box `argumentType: "rebuttal"` was stored in `saved_flows`
