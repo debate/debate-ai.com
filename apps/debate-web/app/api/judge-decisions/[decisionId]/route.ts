@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq, inArray } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedJudgeDecisions } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import {
   isValidJudgeDecisionRecord,
   judgeDecisionIdsOverCap,
@@ -43,7 +43,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ decisionId: string }> }) => {
     const { decisionId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync judge decisions to your account." }, { status: 401 })
     }
@@ -129,7 +129,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ decisionId: string }> }) => {
     const { decisionId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced judge decisions." }, { status: 401 })
     }
