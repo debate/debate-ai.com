@@ -10,7 +10,7 @@ _(none — see Follow-ups for the next slice and the two master breaks that need
 
 ## Completed
 
-- [x] **Open a saved AI Outcome Responses run from Manage on its round or flow** (branch
+- [x] **Open a saved AI Outcome Responses run from Manage on its round or flow** (PR #3191, branch
       `claude/gifted-babbage-19rslm`, 2026-12-20) — `bun run typecheck` (34/34) and `bun run build` passed;
       `bun run coverage` 33,476 passed, 5 failed (all pre-existing on master, follow-ups below). `aiOutcomeResponses` rows link to `/debate?roundId=<id>` /
       `/debate?flowId=<id>` from the run's `round-<id>` / `flow-<id>` scope (`state/outcomeResponsesLinks.ts` in
