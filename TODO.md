@@ -23,7 +23,10 @@ routes when the session lookup fails.
       - [x] Tests: `synced-records-by-id-routes.test.ts` (session mock can fail; 8 × PUT/DELETE 503 case;
         8 × list GET 200/401/503), `judge-decisions-round-cap-route.test.ts` mock
       - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx` (feature pages unchanged: no user-visible change)
-      - [ ] Verification and PR
+      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,604 passed, 9 failed (all pre-existing,
+        tracked below); the 3 touched test files 77/77
+      - [ ] PR review and merge
 
 ## Completed
 
