@@ -162,7 +162,7 @@ describe("TopicStarterTree rename", () => {
     expect(bodyText()).toContain("Loose");
   });
 
-  it("renames a folder row with a folder icon in the editor", () => {
+  it("renames a folder row in the editor", () => {
     const onRename = vi.fn();
     mount(<TopicStarterTree items={ITEMS} onSelect={() => {}} onRename={onRename} />);
     keyDown(actionsFor("Energy"), "Enter");
@@ -241,6 +241,40 @@ describe("TopicStarterTree drag and drop", () => {
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     act(() => void rowDiv("Loose").dispatchEvent(event));
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe("TopicStarterTree appearance", () => {
+  it("drops folder icons, keeps chevrons and type badges, and nests with a guide", () => {
+    mount(<TopicStarterTree items={ITEMS} onSelect={() => {}} />);
+    const tree = document.body;
+    expect(tree.querySelector("svg.lucide-folder")).toBeNull();
+    expect(tree.querySelector("svg.lucide-chevron-down")).not.toBeNull();
+    expect(tree.querySelector("[data-file-type]")).not.toBeNull();
+    expect(tree.querySelectorAll("[data-testid=tree-indent-guide]").length).toBeGreaterThan(0);
+
+    const energy = allByText("Energy", "span")[0];
+    const solar = allByText("Solar", "span")[0];
+    const file = allByText("Loose", "span")[0];
+    expect(energy.className).toContain("font-bold");
+    expect(energy.className).toContain("small-caps");
+    expect(energy.className).toContain("text-[15px]");
+    expect(solar.className).toContain("font-bold");
+    expect(solar.className).toContain("small-caps");
+    expect(solar.className).toContain("text-[13px]");
+    expect(file.className).toContain("font-normal");
+    expect(file.className).not.toContain("small-caps");
+
+    const nested = allByText("Solar", "button")[0];
+    expect(nested.style.paddingLeft).toBe("16px");
+  });
+
+  it("hides the guide when a folder is collapsed", () => {
+    mount(<TopicStarterTree items={ITEMS} onSelect={() => {}} />);
+    const before = document.querySelectorAll("[data-testid=tree-indent-guide]").length;
+    click(allByText("Energy", "button")[0]);
+    expect(document.querySelectorAll("[data-testid=tree-indent-guide]").length).toBeLessThan(before);
+    expect(bodyText()).not.toContain("Solar");
   });
 });
 

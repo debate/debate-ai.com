@@ -15,10 +15,12 @@
  * know which, the host's toast says.
  *
  * Right-click opens the same menu as the row's "…" button. Rows carry no
- * format badge — every file in the library is a Debate Editor file. Instead
- * each file shows a colored argument-type badge (AFF, CP, DA, K, T…) in place
- * of a file icon, read from its name and folders
- * (`lib/topic-starters/file-type.ts`).
+ * format badge — every file in the library is a Debate Editor file. Each
+ * file shows a colored argument-type badge (AFF, CP, DA, K, T…) read from
+ * its name and folders (`lib/topic-starters/file-type.ts`). Folder and file
+ * rows have no leading icon; the expand chevron stays. Nested rows indent
+ * with a vertical guide, and folder names are bold small caps that shrink
+ * with depth (`docs/tree-row-style.ts`).
  *
  * Hovering a file shows its last modified date, author, year (the row's own,
  * else its topic's season) and size — pages, quotes and characters — from
@@ -34,7 +36,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Folder,
   FolderDown,
   FolderInput,
   FolderPlus,
@@ -73,8 +74,9 @@ import { findTopicByCode } from "../../lib/reason-docs/topic-codes"
 import { detectCampPublisher, publisherNameForFile, type CampPublisher } from "@debate-ai/file-market"
 import { CampPublisherDialog } from "../metadata/CampPublisherDialog"
 import { TOPIC_FILE_TYPE_STYLES, type TopicFileType, topicFileTypes } from "../../lib/topic-starters/file-type"
+import { FILE_NAME_CLASS, TREE_GUIDE_CLASS, folderNameClass, treeGuideLeft, treeRowPaddingLeft } from "../tree-row-style"
 
-/** A file's argument type as a small colored pill, where a file icon was. */
+/** A file's argument type as a small colored pill in front of its name. */
 function FileTypeBadge({ type }: { type: TopicFileType }) {
   const style = TOPIC_FILE_TYPE_STYLES[type]
   return (
@@ -425,8 +427,9 @@ export function TopicStarterTree({
         }}
       >
         {renamingId === item.id ? (
-          <div className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1" style={{ paddingLeft: 8 + depth * 14 }}>
-            {item.isFolder ? <Folder className="ml-[18px] h-4 w-4 text-amber-500" /> : <span className="ml-[18px] inline-flex"><FileTypeBadge type={typeOf(item)} /></span>}
+          <div className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1" style={{ paddingLeft: treeRowPaddingLeft(depth) }}>
+            <span className="w-3.5 shrink-0" />
+            {!item.isFolder && <FileTypeBadge type={typeOf(item)} />}
             <Input
               autoFocus
               aria-label={`Rename ${item.title}`}
@@ -441,11 +444,11 @@ export function TopicStarterTree({
             />
           </div>
         ) : (
-          <button type="button" onClick={() => item.isFolder ? setCollapsed((old) => { const next = new Set(old); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next }) : onSelect(item)} className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-sm" style={{ paddingLeft: 8 + depth * 14 }} title={item.isFolder ? undefined : hoverText(item)}>
+          <button type="button" onClick={() => item.isFolder ? setCollapsed((old) => { const next = new Set(old); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next }) : onSelect(item)} className="flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left text-sm" style={{ paddingLeft: treeRowPaddingLeft(depth) }} title={item.isFolder ? undefined : hoverText(item)}>
             {item.isFolder ? (open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />) : <span className="w-3.5" />}
-            {item.isFolder ? <Folder className="h-4 w-4 text-amber-500" /> : <FileTypeBadge type={typeOf(item)} />}
+            {!item.isFolder && <FileTypeBadge type={typeOf(item)} />}
             {!item.isFolder && <FileStatBadges quoteCount={item.quoteCount} />}
-            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+            <span className={cn("min-w-0 flex-1 truncate", item.isFolder ? folderNameClass(depth) : FILE_NAME_CLASS)}>{item.title}</span>
           </button>
         )}
         {hasMenu(item) && (
@@ -464,7 +467,17 @@ export function TopicStarterTree({
           </DropdownMenu>
         )}
       </div>
-      {item.isFolder && open && node.children.map((child) => render(child, depth + 1))}
+      {item.isFolder && open && node.children.length > 0 && (
+        <div className="relative">
+          <span
+            aria-hidden
+            data-testid="tree-indent-guide"
+            className={TREE_GUIDE_CLASS}
+            style={{ left: treeGuideLeft(depth) }}
+          />
+          {node.children.map((child) => render(child, depth + 1))}
+        </div>
+      )}
     </div>
   }
   return <div className="flex min-h-0 flex-1 flex-col border-t">

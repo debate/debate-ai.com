@@ -1,7 +1,7 @@
 /**
  * @fileoverview What kind of argument a Topic Starters file is, from its name
- * and the folders it sits in — the colored badge the sidebar tree shows in
- * place of a file icon.
+ * and the folders it sits in — the colored badge the sidebar tree shows
+ * in front of the file name.
  *
  * Topic files are filed the way debaters file them: `Aff/Case/Charter Schools
  * 1AC`, `Neg/DA/Politics`, `Neg/K/Neoliberalism`, or just named
