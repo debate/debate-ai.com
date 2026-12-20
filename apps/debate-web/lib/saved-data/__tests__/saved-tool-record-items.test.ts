@@ -32,6 +32,7 @@ import {
 } from "../saved-tool-record-items";
 import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
+import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -909,6 +910,24 @@ describe("toolRecordItemHref", () => {
       expect(href("vulnerabilityReports", { ...report, roundId }, ""), String(roundId)).toBe("/tool");
     }
     expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
+  });
+
+  it("opens a saved judge paradigm on AI Judge Decision with its round filled in", () => {
+    const selection = { roundId: "Quarters", paradigm: { id: "tab", name: "Tabula Rasa" } };
+    // Same link the paradigm's own "Get AI judge decision →" builds, so the panel's ?roundId= fills the round.
+    expect(href("judgeParadigmSelections", selection, "Quarters")).toBe(buildJudgeDecisionDeepLink("Quarters"));
+    expect(href("judgeParadigmSelections", selection, "Quarters")).toBe("/practice/judge-decision?roundId=Quarters");
+    // Free-text round ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("judgeParadigmSelections", { ...selection, roundId: " Semis & Finals/2 " }, "x")).toBe(
+      "/practice/judge-decision?roundId=Semis%20%26%20Finals%2F2",
+    );
+    expect(href("judgeParadigmSelections", { ...selection, roundId: undefined }, " r-2 ")).toBe("/practice/judge-decision?roundId=r-2");
+    expect(href("judgeParadigmSelections", "not json", "r-3")).toBe("/practice/judge-decision?roundId=r-3");
+    // No usable round id anywhere → the tool page.
+    for (const roundId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("judgeParadigmSelections", { ...selection, roundId }, ""), String(roundId)).toBe("/tool");
+    }
+    expect(href("judgeParadigmSelections", { ...selection, roundId: "x".repeat(200) }, "")).toBe(buildJudgeDecisionDeepLink("x".repeat(200)));
   });
 
   it("declares the vulnerability-report Manage link once", () => {

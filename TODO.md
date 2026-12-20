@@ -1,30 +1,32 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3157 merged. This run (2026-12-20): point Your Round History's tool page at Debater Stats; restore a merge-dropped Manage link.
+PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in.
 
 ## In Progress
 
-- [ ] **Point Your Round History's catalog tool page at Debater Stats; restore Manage's lost vulnerability-report
-      link** — branch `claude/gifted-babbage-bdww3l`, PR #3164 (started 2026-12-20).
-  - Goal: Settings → Saved data → **Your Round History**'s tool page (and the fallback for a row whose id fails the
-    link checks) opens Debater Stats, which lists those rounds, instead of `/practice/versus-ai`, which doesn't.
-    Also fix master's red `saved-tool-record-items.test.ts`: a merge dropped
-    `LINKED_RECORD_COLLECTIONS.vulnerabilityReports` (added in commit `1d824b5a`) while its test and docs stayed.
-  - Scope: `TOOL_RECORD_COLLECTIONS.ownRoundHistory.href` → `/research?section=workspace&stage=prep`; re-add the
-    `vulnerabilityReports` link + `buildOutcomeChartOpenHref` import in `apps/debate-web`.
-  - Non-goals: moving the collection to another Saved data section; changing `DebaterStatsPanel`.
-  - Acceptance: catalog test pins the new href; sidebar-destination check still passes; Manage links vulnerability
-    reports to `/coaching/outcomes?outcomeRound=<roundId>` again; docs (`features/tournaments-debaters.mdx`,
-    `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-round.mdx`) say so.
-  - [x] Catalog href + Vitest (`tool-record-catalog.test.ts`)
-  - [x] Restore vulnerability-report link (existing `saved-tool-record-items.test.ts` case now passes)
+- [ ] **Open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in** — branch
+      `claude/gifted-babbage-wqu25o` (started 2026-12-20).
+  - Goal: Settings → Saved data → **Judge Paradigms** → **Manage** opens each saved selection at
+    `/practice/judge-decision?roundId=<roundId>`, where `JudgeDecisionPanel` fills the round and shows its paradigm,
+    instead of the bare tool page.
+  - Scope: `LINKED_RECORD_COLLECTIONS.judgeParadigmSelections` in `apps/debate-web` via the existing
+    `buildJudgeDecisionDeepLink`; same free-text round-id checks (`summaryRoundId`) and client-id fallback as
+    vulnerability reports.
+  - Non-goals: changing `JudgeDecisionPanel`; linking Pasted-speech verdicts (`speechJudgeDecisions`), which the
+    panel can't outline by id yet.
+  - Acceptance: Manage row opens the deep link; blank / over-200-char / control-char ids open the tool page;
+    Vitest pins both; docs (`features/rounds.mdx`, `dev-docs/database/app-schema.md`,
+    `dev-docs/packages/debate-practice-drills.mdx`) say so.
+  - [x] Link handler + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs
-  - [x] `bun run typecheck` passed; `bun run coverage` 33,336 passed, 0 failed; `bun run build` passed
-  - [x] PR #3164 opened; move to Completed once merged.
+  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
+  - [ ] PR opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Point Your Round History's catalog tool page at Debater Stats; restore Manage's lost vulnerability-report
+      link** (PR #3164, merged 2026-12-20; the merge-duplicated handler was dropped again by #3166/#3167).
 - [x] **Open a Practice Round Simulator round from Manage, outlined in the Round simulator section** (PR #3163,
       merged 2026-12-20) — `/practice/versus-ai?simRound=<roundId>#round-simulator`.
 - [x] **Fix master: `history-december-changelog` / `history-wikipedia-summary` tests** — passing on master as of
@@ -106,6 +108,9 @@ PRs #3034–#3157 merged. This run (2026-12-20): point Your Round History's tool
   `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
   the hub becomes the simulator's main home.
 
+- **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** —
+  `speechJudgeDecisions` rows still open `/practice/judge-decision`; needs a `?verdict=<id>` param read by
+  `JudgeDecisionPanel` (via `useLinkedItem`) plus a `LINKED_RECORD_COLLECTIONS` entry.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as

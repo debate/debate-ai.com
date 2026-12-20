@@ -376,6 +376,13 @@ account merge, re-renders the picker. Tests:
 `test/judge-decision-store-wiring.test.ts` (`listJudgeDecisionRoundOptions`)
 and `test/JudgeDecisionPanel.round-picker.test.tsx`.
 
+Settings → Saved data → **Judge Paradigms** → **Manage** opens each synced
+selection with `buildJudgeDecisionDeepLink`
+(`LINKED_RECORD_COLLECTIONS.judgeParadigmSelections` in `apps/debate-web`), so
+the panel's `?roundId=` fills the Round ID and the round's paradigm shows in
+the select. A round id that is blank, over 200 characters or holds control
+characters opens `/practice/judge-decision` alone.
+
 Known gaps:
 
 - The picker only lists rounds that already have a flow summary or a
