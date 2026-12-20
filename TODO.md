@@ -1,33 +1,30 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, thirteenth): list and count Group Lessons sessions in Settings →
-Saved data.
+PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top bar's date-range crash on master.
 
 ## In Progress
 
-- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, started 2026-12-20) — #3196 put sessions in Download everything, but
-      Saved data neither counted nor listed them, so they were only findable inside the file.
-      - Goal: a **Group lessons** `sqlTools` entry in the saved-data summary (count of sessions hosted or joined, link to Teamwork's
-        Practice tab) with a Manage list whose rows open `/practice/watch/<id>` and a per-row Export.
-      - Non-goals: deleting or ending sessions from Settings; restoring them; client UI — #2542 removed the
-        Settings Manage list, so (like topic notes and rebuttal drills) this is API-only; see follow-up.
-      - Acceptance: count/list/export read only sessions the caller hosts or joined; `?code=` only on hosted
-        rows; one-session export keeps only the caller's part (same as Export all); missing tables read as 0 /
-        empty / 404; Vitest coverage; docs updated.
-      - [x] `saved-group-lessons.ts`: `GROUP_LESSONS_TOOL`, `groupLessonTitle`, `groupLessonHref`,
-        `countOwnGroupLessons`, `listOwnGroupLessonsPage`, `exportOwnGroupLesson` (shared `withCallerPart`)
-      - [x] Wire `TEXT_ID_TABLES` in `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`
-      - [x] Tests: `saved-group-lessons.test.ts`, `settings-saved-data-more-route.test.ts`
-      - [x] Docs: `dev-docs/database/app-schema.md` (feature pages unchanged: no user-visible change)
-      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
-        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,571 passed, 10 failed — 9 pre-existing
-        (tracked below) and one from this change's first doc wording (`removed-settings-sections`), fixed
-        and re-run
-      - [ ] PR review and merge
+- [ ] **Fix master: the speech top bar crashes on its date-range selector** (branch `claude/gifted-babbage-k5whk6`,
+      started 2026-12-20) — `7c98aef4` held `null` in `SpeechControlsTopBar`'s date-range state. `DateRangeSelector`
+      only defaults a *missing* value and reads `value.from` on first render, so the bar threw
+      (`Cannot read properties of null`) and `@debate-ai/round` failed typecheck (TS2322).
+      - Goal: the bar renders with the selector's default range, and typecheck is green.
+      - Non-goals: wiring the selected range to any list (nothing reads it yet); changing the selector's UI.
+      - Acceptance: state typed `DateRange | undefined`; bar and selector render tests; the bar-height tests check
+        the bar's own root classes (the Select primitive inside brings its own `h-9` / `px-2`); typecheck 34/34.
+      - [x] `SpeechControlsTopBar.tsx`: `useState<DateRange | undefined>(undefined)`
+      - [x] Tests: `test/DateRangeSelector.test.tsx` (default / explicit-undefined / given range),
+        `test/SpeechControlsTopBar.test.tsx` (date-range regression; root-scoped height checks)
+      - [x] `bun run typecheck` — 34/34 (needs the `debate-rankings-sync-data` submodule, as CI does)
+      - [ ] `bun run coverage`, `bun run build`, PR review and merge
 
 ## Completed
+
+- [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `saved-group-lessons.ts` (count, list, one-session
+      export) wired into `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`; API-only (see follow-up on
+      where "More saved work" lives). `bun run build` passed.
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -163,12 +160,8 @@ Saved data.
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
-  `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
-  `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
-  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
-  commit is fresh in-progress work, so left to its author.
-- ~~**List and count Group Lessons sessions in Manage**~~ — in progress this run (see In Progress), API-only.
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress this run (see In Progress).
+- ~~**List and count Group Lessons sessions in Manage**~~ — done (PR #3198).
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)
