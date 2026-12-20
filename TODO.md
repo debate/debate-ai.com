@@ -106,6 +106,9 @@ PRs #3034–#3157 merged. This run: open a Practice Round Simulator round from M
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
+- **Point `ownRoundHistory`'s catalog tool page at Debater Stats** — its `href` is still `/practice/versus-ai`,
+  which doesn't show logged own rounds; Manage only falls back to it when a row's id fails the link checks.
+  Changing it touches `tool-record-sync-catalog.test.ts`'s registered-destination check.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
   `<label> · <id>` or by one shared generic field, and give the next one a builder; same pattern, another
   title-version bump. (Judge Awards #3020, Topic Coverage #3039, Debate Versus AI #3042, Practice Round Simulator #3048, Vulnerability

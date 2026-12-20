@@ -25,6 +25,7 @@ import {
   parseOpponentRoundLinkId,
   parseOpponentTeamLinkId,
 } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
+import { buildOwnRoundOpenHref, parseOwnRoundLinkId } from "@debate-ai/round/src/state/ownRoundHistoryLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -920,6 +921,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   judgeRoundRecords: (data, clientId) => {
     const roundId = parseJudgeRoundLinkId(data.id) ?? parseJudgeRoundLinkId(clientId);
     return roundId === null ? null : buildJudgeRoundOpenHref(roundId);
+  },
+  ownRoundHistory: (data, clientId) => {
+    const roundId = parseOwnRoundLinkId(data.id) ?? parseOwnRoundLinkId(clientId);
+    return roundId === null ? null : buildOwnRoundOpenHref(roundId);
   },
   judgeAwards: (data, clientId) => {
     const debaterId = playlistId(data.debaterId);
