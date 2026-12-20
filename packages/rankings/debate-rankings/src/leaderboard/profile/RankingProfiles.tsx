@@ -13,7 +13,7 @@
 
 import Link from "next/link"
 import { MapPin } from "lucide-react"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { Children, useEffect, useMemo, useState, type ReactNode } from "react"
 import { formatSiteRating, teamDisplayParts, type RankingDataset } from "../../index"
 import { RatingBadge } from "../RatingBadge"
 import { useAllRankingDatasets } from "../hooks/useAllRankingDatasets"
@@ -225,35 +225,38 @@ function ProfileStatus({
 /** One big number over a small uppercase label, as a cell of a {@link StatBand}. */
 function RecordStat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-2 py-2.5 text-center sm:py-3">
-      <div className="text-lg font-bold tabular-nums tracking-tight sm:text-xl">{value}</div>
-      <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
+    <div className="flex min-w-0 flex-col items-center justify-center px-1.5 py-1 text-center">
+      <div className="text-base font-bold leading-tight tabular-nums tracking-tight">{value}</div>
+      <div className="truncate text-[9px] font-medium uppercase leading-tight tracking-wider text-muted-foreground" title={typeof label === "string" ? label : undefined}>{label}</div>
     </div>
   )
 }
 
-/** One category of record stats: a caption over a row of cells split by dividers. */
+/**
+ * One category of record stats: a small caption over one row of cells split
+ * by dividers. Bands sit side by side in the record card's stats strip, each
+ * taking width in proportion to its cell count.
+ */
 function StatBand({
   title,
   tone,
-  columns = 4,
   children,
 }: {
   title: string
   tone: "light" | "dark"
-  columns?: 3 | 4
   children: ReactNode
 }) {
+  const cells = Children.toArray(children).length
   return (
     <section
       aria-label={title}
-      className={`border-t ${tone === "dark" ? "bg-muted/40" : ""}`}
+      className={`min-w-0 border-t sm:border-l sm:first:border-l-0 ${tone === "dark" ? "bg-muted/40" : ""}`}
+      style={{ flexGrow: cells, flexBasis: 0 }}
     >
-      <h3 className="px-4 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
+      <h3 className="px-3 pt-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
       <div
-        className={`grid grid-cols-2 divide-border sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(odd)]:border-r max-sm:[&>*:nth-child(n+3)]:border-t ${
-          columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"
-        }`}
+        className="grid divide-x divide-border"
+        style={{ gridTemplateColumns: `repeat(${Math.max(cells, 1)}, minmax(0, 1fr))` }}
       >
         {children}
       </div>
@@ -285,7 +288,7 @@ function WinRatesBand({ entry }: { entry: ProfileEntry["entry"] }) {
 
 /** The pill style the header's division and rating chips share. */
 const pillClass = (active: boolean) =>
-  `inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm transition-colors ${
+  `inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs transition-colors ${
     active ? "bg-primary font-medium text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
   }`
 
@@ -298,10 +301,12 @@ function TeamRecordCard({
   entries,
   selected,
   onSelect,
+  datasets,
 }: {
   entries: ProfileEntry[]
   selected: ProfileEntry
   onSelect: (datasetId: ProfileEntry["datasetId"]) => void
+  datasets: RankingDataset[]
 }) {
   const first = entries[0].entry
   const firstLogo = useSchoolLogo(first.school)
@@ -314,34 +319,34 @@ function TeamRecordCard({
   const history = useEloHistory(historyRequests)
   const monthly = history.get(eloLookupKey(selected.datasetId, eloTeamKey(entry)))
   return (
-    <div className="mt-3 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-      <header className="px-4 pb-4 pt-5 sm:px-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+    <div className="mt-2 overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 sm:px-4">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
           <TeamLabel
             {...teamDisplayParts({ school: first.school, name: first.name })}
             title={`${first.school} · ${first.name}`}
             schoolHref={schoolHref(first.school)}
-            className="border-2 px-2.5 py-1 [&_img]:h-7 sm:[&_img]:h-8"
+            className="border-2 px-2 py-0.5 [&_img]:h-6 sm:[&_img]:h-7"
           />
         </h1>
-        <RatingBadge rating={entry.adjustedRating} className="mt-2" />
-        <DebaterClassYears entry={first} />
+        <RatingBadge rating={entry.adjustedRating} />
         {/* With a logo, the logo in the label above already links to the school. */}
         {!firstLogo && (
-          <Link href={schoolHref(first.school)} className="text-base text-muted-foreground underline-offset-4 hover:underline flex items-center gap-2 mt-1">
+          <Link href={schoolHref(first.school)} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
             {first.school}
           </Link>
         )}
-        <div>
+        <DebaterClassYears entry={first} />
+        <div className="ml-auto flex flex-wrap items-center gap-2 [&_[data-profile-team-actions]]:mt-0">
           <FollowButton kind="team" slug={teamSlug(first)} name={`${first.school} ${first.name}`} />
+          <ProfileTeamActions
+            teamSlug={teamSlug(first)}
+            teamName={first.name}
+            hashes={entries.map((item) => item.entry.hash).filter(Boolean)}
+          />
         </div>
-        <ProfileTeamActions
-          teamSlug={teamSlug(first)}
-          teamName={first.name}
-          hashes={entries.map((item) => item.entry.hash).filter(Boolean)}
-        />
         {entries.length > 1 && (
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Division">
+          <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Division">
             {entries.map((item) => (
               <button
                 key={item.datasetId}
@@ -351,47 +356,38 @@ function TeamRecordCard({
                 className={pillClass(item.datasetId === selected.datasetId)}
               >
                 {item.datasetLabel}
+                <span className="font-semibold tabular-nums">{rating(item.entry.adjustedRating)}</span>
+                <RatingBadge rating={item.entry.adjustedRating} />
               </button>
             ))}
           </div>
         )}
-        <div className="mt-2 flex flex-wrap gap-2">
-          {entries.map((item) => (
-            <span key={item.datasetId} className={pillClass(false)}>
-              {item.datasetLabel}
-              <span className="font-semibold tabular-nums text-foreground">{rating(item.entry.adjustedRating)}</span>
-              <RatingBadge rating={item.entry.adjustedRating} />
-            </span>
-          ))}
-        </div>
       </header>
       <h2 className="sr-only">
         {datasetLabel} · rank {entry.rank} of {fieldSize}
       </h2>
-      <StatBand title="Standing" tone="light" columns={3}>
-        <RecordStat
-          label={`Rating · ${datasetLabel}`}
-          value={
-            <>
-              {rating(entry.adjustedRating)}
-              <RatingBadge rating={entry.adjustedRating} className="mt-1 flex w-fit mx-auto" />
-            </>
-          }
-        />
-        <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
-        <RecordStat
-          label="Rank Nationally"
-          value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
-        />
-      </StatBand>
-      {/* Saved weekly snapshots plus the live ranking; hover a point for week, score and rank. */}
-      <TeamRankingsChart
-        history={monthly}
-        current={{ rating: entry.adjustedRating, rank: entry.rank }}
-      />
-      <WinRatesBand entry={entry} />
+      <div className="sm:flex">
+        <StatBand title="Standing" tone="light">
+          <RecordStat label={`Rating · ${datasetLabel}`} value={rating(entry.adjustedRating)} />
+          <RecordStat label={`Rank of ${fieldSize}`} value={`#${entry.rank}`} />
+          <RecordStat
+            label="Rank Nationally"
+            value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
+          />
+        </StatBand>
+        <WinRatesBand entry={entry} />
+      </div>
       {/* The rating model's per-argument splits (aff vs CP/DA, K, T; neg CP/DA, K, T)
           have no data source yet, so the band stays hidden until they do. */}
+      <div className="grid border-t md:grid-cols-[minmax(0,1fr)_auto]">
+        {/* Saved weekly snapshots plus the live ranking; hover a point for week, score and rank. */}
+        <TeamRankingsChart
+          compact
+          history={monthly}
+          current={{ rating: entry.adjustedRating, rank: entry.rank }}
+        />
+        <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+      </div>
     </div>
   )
 }
@@ -409,10 +405,14 @@ function TeamDivisionRadar({ item, datasets }: { item: ProfileEntry; datasets: R
   const hasSchoolPeers = schoolItems.length > 1
   const schoolData = hasSchoolPeers && showSchool ? schoolDivisionRadarData(schoolItems) : null
   return (
-    <div className="mt-4 max-w-md">
+    <div
+      className="border-t px-2 py-1.5 md:w-[240px] md:border-l md:border-t-0"
+      title="Edge = best; ranking is a field percentile, matches are relative to the most-played entry"
+    >
       <TeamRadarChart
+        compact
         data={data}
-        caption={`Profile · ${item.datasetLabel} (edge = best; ranking is a field percentile, matches are relative to the most-played entry)`}
+        caption={`Profile · ${item.datasetLabel}`}
         ariaLabel={`${entry.name} radar: ${data.map((d) => `${d.metric} ${d.display}`).join(", ")}${
           schoolData
             ? `; ${entry.school} average: ${schoolData.map((d) => `${d.metric} ${d.display}`).join(", ")}`
@@ -425,7 +425,7 @@ function TeamDivisionRadar({ item, datasets }: { item: ProfileEntry; datasets: R
         }
         footer={
           hasSchoolPeers && (
-            <label className="mt-1 flex cursor-pointer select-none items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground">
+            <label className="mt-0.5 flex cursor-pointer select-none items-center gap-1.5 px-1 text-[11px] text-muted-foreground hover:text-foreground">
               <input
                 type="checkbox"
                 checked={showSchool}
@@ -484,8 +484,7 @@ export function TeamProfilePage({ slug }: { slug: string }) {
       <ProfileStatus loading={loading} error={error} found={Boolean(first)} kind="team" />
       {first && selected && (
         <>
-          <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} />
-          <TeamDivisionRadar key={selected.datasetId} item={selected} datasets={datasets} />
+          <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} datasets={datasets} />
           {pastHs.team && pastHs.team.seasons.length > 0 && (
             <PastHighSchoolSeasonsTable seasons={pastHs.team.seasons} />
           )}
