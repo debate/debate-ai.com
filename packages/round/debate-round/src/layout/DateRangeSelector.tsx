@@ -147,7 +147,9 @@ export function DateRangeSelector({
       </div>
 
       <Select defaultValue="custom" onValueChange={(value) => handleQuick(value as QuickRange)}>
-        <SelectTrigger className="h-7 w-32 text-xs px-2">
+        {/* data-[size=default]:h-7 overrides the trigger's own h-9 default, which
+            otherwise beats a plain h-7 and pokes out of the h-7 top bar. */}
+        <SelectTrigger className="h-7 w-32 text-xs px-2 data-[size=default]:h-7">
           <SelectValue placeholder="Lookback" />
         </SelectTrigger>
         <SelectContent>

@@ -13,7 +13,7 @@ vi.mock("../index", () => ({
   })),
 }));
 
-import { getUserId, getUserIdFromRequest } from "../session";
+import { getSessionOrUnavailable, getUserId, getUserIdFromRequest, getUserIdOrUnavailable } from "../session";
 
 const HEADERS_ERROR =
   "headers() can only be called from a Server Component, Route Handler, or Server Action. Make sure you're not calling it from a Client Component.";
@@ -58,6 +58,32 @@ describe("getUserIdFromRequest", () => {
     expect(mockHeaders).toHaveBeenCalledOnce();
     expect(mockGetSession).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith("Session retrieval error:", expect.stringContaining("headers() can only be called"));
+    error.mockRestore();
+  });
+});
+
+describe("getSessionOrUnavailable", () => {
+  beforeEach(() => {
+    mockGetSession.mockReset();
+    mockHeaders.mockReset();
+    mockHeaders.mockResolvedValue(new Headers());
+  });
+
+  it("returns the session, or null when signed out", async () => {
+    const session = {
+      session: { id: "s", userId: "user-1", expiresAt: new Date() },
+      user: { id: "user-1", name: "Ada", email: "ada@example.com" },
+    };
+    mockGetSession.mockResolvedValueOnce(session).mockResolvedValueOnce(null);
+    await expect(getSessionOrUnavailable()).resolves.toEqual(session);
+    await expect(getSessionOrUnavailable()).resolves.toBeNull();
+  });
+
+  it("throws SessionUnavailableError when the lookup fails, rather than reading as signed out", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockGetSession.mockRejectedValue(new Error("Failed to get session"));
+    await expect(getSessionOrUnavailable()).rejects.toMatchObject({ name: "SessionUnavailableError" });
+    await expect(getUserIdOrUnavailable()).rejects.toMatchObject({ name: "SessionUnavailableError" });
     error.mockRestore();
   });
 });
