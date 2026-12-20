@@ -24,7 +24,8 @@ and coach-material sync when the session lookup fails.
       - [x] Docs: `dev-docs/packages/debate-editor.mdx` (feature pages unchanged: no user-visible change)
       - [x] Verification: `bun run typecheck` 34/34; focused tests 93/93 (`synced-record-routes`,
         `saved-rows-corrupt-data-route`, `saved-data-restore`)
-      - [ ] `bun run coverage`, `bun run build`
+      - [x] `bun run build` passed; `bun run coverage` 33,673 passed, 5 failed (all pre-existing on master and
+        tracked below: `d1-ip-rate-limit`, `history-december-changelog`, the 3 sidebar-rail cases)
       - [ ] PR review and merge
 
 ## Completed
