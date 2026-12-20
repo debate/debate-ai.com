@@ -33,6 +33,7 @@ import {
   TrendingUp,
   Trophy,
   Users,
+  UserRound,
 } from "lucide-react"
 
 /** One leaf in the Teamwork secondary sidebar. */
@@ -163,6 +164,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     href: teamworkSectionHref("stickers"),
   },
   { id: "practice", group: "Practice", label: "Practice", icon: PlayCircle, href: teamworkSectionHref("practice") },
+  { id: "practice-profile", group: "Practice", label: "Practice Profile", icon: UserRound, href: teamworkSectionHref("practice") },
   { id: "progress", group: "Progress & Rewards", label: "Progress", icon: Award, href: teamworkSectionHref("progress") },
   {
     id: "research-progress",
