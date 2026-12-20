@@ -29,11 +29,11 @@
 import { normalizeClientIp } from "@debate-ai/webview/lib/location";
 
 /** Burst window, matching D1's 10-second overload window. */
-export const D1_IP_BURST_LIMIT = 150;
+export const D1_IP_BURST_LIMIT = 300;
 export const D1_IP_BURST_PERIOD_SECONDS = 10;
 
 /** Sustained window, so a client cannot sit at the burst cap all minute. */
-export const D1_IP_SUSTAINED_LIMIT = 600;
+export const D1_IP_SUSTAINED_LIMIT = 1200;
 export const D1_IP_SUSTAINED_PERIOD_SECONDS = 60;
 
 /** Binding names declared in wrangler.jsonc and cloudflare.config.ts. */
