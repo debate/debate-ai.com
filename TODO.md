@@ -1,12 +1,35 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): answer 503, not 401, on the id-keyed account-sync
-routes when the session lookup fails.
+PRs #3034–#3206 merged. This run (2026-12-20, fifteenth): answer 503, not 401, on Learn card/deck, Quick Card
+and coach-material sync when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
+- [ ] **Answer 503, not 401, on Learn card/deck, Quick Card and coach-material sync when the session lookup fails**
+      (PR pending, branch `claude/gifted-babbage-o0ggco`, started 2026-12-20) — next slice of the "Move the
+      remaining account routes off `getUserId`" follow-up. The 8 route files behind `/api/learn-cards`,
+      `/api/learn-decks`, `/api/quick-cards` and `/api/coach-materials` (lists, `PUT` / `PATCH` / `DELETE` by id,
+      and Quick Cards' clear-all `DELETE`) still read a failed session lookup as "signed out" and answered 401.
+      - Goal: every verb answers `503 busy` + `Retry-After` and writes nothing when the lookup fails; a real
+        sign-out stays 401.
+      - Non-goals: client retry on 503 (the list clients throw on non-401 and their callers already catch, so no
+        visible change); the other route families (still in the follow-up).
+      - Acceptance: all 8 files use `getUserIdOrUnavailable` (all were already in `withRouteErrors`); Vitest covers
+        503-writes-nothing for each per-record verb, 200 / 401 / 503 for each list `GET`, and the Quick Cards
+        clear-all; dev-doc updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 8 route files
+      - [x] Tests: `lib/api/__tests__/synced-record-routes.test.ts` (failing-session mock, 3 × 503 per-record cases,
+        4 × list GET 200/401/503, quick-cards clear-all 503/401/200)
+      - [x] Docs: `dev-docs/packages/debate-editor.mdx` (feature pages unchanged: no user-visible change)
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 93/93 (`synced-record-routes`,
+        `saved-rows-corrupt-data-route`, `saved-data-restore`)
+      - [ ] `bun run coverage`, `bun run build`
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
       `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
       `app/api` routes that still call `getUserId` on account data, a few per PR"). The 16 route files behind
       drill sets, judge decisions, counsel-panel assessments, tournament results, strategy recommendations,
@@ -26,9 +49,9 @@ routes when the session lookup fails.
       - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
         (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,604 passed, 9 failed (all pre-existing,
         tracked below); the 3 touched test files 77/77
-      - [ ] PR review and merge
+      - [x] Merged 2026-12-20
 
-- [ ] **Fix master: the speech top bar crashes on its unset date range** (PR #3204, branch
+- [x] **Fix master: the speech top bar crashes on its unset date range** (PR #3204, branch
       `claude/gifted-babbage-bdx7yz`, started 2026-12-20) — `7c98aef4` fed `DateRangeSelector` a `null` range;
       its `value = defaultRange()` default only covers `undefined`, so `value.from` threw (TS2322 in
       `@debate-ai/round` too). Fix: `value={dateRange ?? undefined}`; the bar's compact-height tests read the
@@ -36,9 +59,7 @@ routes when the session lookup fails.
       - [x] Fix + tests (`test/SpeechControlsTopBar.test.tsx` 7/7; the new case fails without the fix)
       - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule);
         `bun run build` passed; `bun run coverage` red only on the 5 pre-existing failures below (CI agrees)
-      - [ ] PR review and merge (Workers Builds: d-ebate-app is red on master too)
-
-## Completed
+      - [x] Merged 2026-12-20
 
 - [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
       `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` in the saved-data summary,
@@ -182,10 +203,10 @@ routes when the session lookup fails.
 - ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress in PR #3204 (it crashed
   the bar at runtime too).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
-- **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds) and
-  this run (the 8 id-keyed sync families), ~60 `app/api` route files still read a failed session lookup as
-  signed out (e.g. `coach-materials`, `learn-cards`, `learn-decks`, `word-count-rounds`,
-  `custom-opponent-personas`, `judge-ballots`, `group-watch-sessions`). Next slice: the remaining
+- **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds),
+  #3206 (the 8 id-keyed sync families) and this run (Learn cards/decks, Quick Cards, coach materials), ~86
+  `app/api` route files still read a failed session lookup as signed out (e.g. `rebuttal-drills`,
+  `rebuttal-redos`, `custom-opponent-personas`, `speech-send-log`, `round-recordings`, `settings/saved-data/*`). Next slice: the remaining
   `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
