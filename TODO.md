@@ -5,7 +5,7 @@ PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top 
 
 ## In Progress
 
-- [ ] **Fix master: the speech top bar crashes on its date-range selector** (branch `claude/gifted-babbage-k5whk6`,
+- [ ] **Fix master: the speech top bar crashes on its date-range selector** (PR #3200, branch `claude/gifted-babbage-k5whk6`,
       started 2026-12-20) — `7c98aef4` held `null` in `SpeechControlsTopBar`'s date-range state. `DateRangeSelector`
       only defaults a *missing* value and reads `value.from` on first render, so the bar threw
       (`Cannot read properties of null`) and `@debate-ai/round` failed typecheck (TS2322).
@@ -163,7 +163,7 @@ PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top 
 
 ## Follow-ups (Ideas)
 
-- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress this run (see In Progress).
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — PR #3200 (see In Progress).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done (PR #3198).
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
