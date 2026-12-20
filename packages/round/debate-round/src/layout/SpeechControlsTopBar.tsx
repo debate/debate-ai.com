@@ -25,7 +25,7 @@ import { ViewModeSelector } from "../controls/ViewModeSelector"
 import { Button } from "../ui/primitives/button"
 import { cn } from "../ui/lib/utils"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/primitives/tooltip"
-import { DateRangeSelector } from "./DateRangeSelector"
+import { DateRangeSelector, type DateRange } from "./DateRangeSelector"
 import { SpeechRecordingMenu } from "@debate-ai/timer/src/recorder/SpeechRecordingPlayer"
 import { useAiOutcomeResponsesAction } from "../dialogs/AiOutcomeResponsesDialog"
 import { useYouTubeSpeechAction } from "../dialogs/YouTubeSpeechDialog"
@@ -119,7 +119,9 @@ export function SpeechControlsTopBar({
   showViewControls = true,
   leadingActions,
 }: SpeechControlsTopBarProps) {
-  const [dateRange, setDateRange] = useState<{ from: string; to: string } | null>(null)
+  // `undefined` until the viewer picks dates, so the selector falls back to its
+  // own default (last 7 days) — it reads `value.from` and must never get `null`.
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
   const youtubeSpeech = useYouTubeSpeechAction(speechName)
   const clarityRequest = useClarityRequestAction(speechName)

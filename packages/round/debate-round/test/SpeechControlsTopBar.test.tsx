@@ -7,6 +7,9 @@ import { SpeechControlsTopBar } from "../src/layout/SpeechControlsTopBar";
 
 const noop = () => {};
 
+/** The class list of the bar's root `<div>`. */
+const barClass = (html: string) => html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
+
 const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
   renderToStaticMarkup(
     <SpeechControlsTopBar
@@ -70,6 +73,22 @@ describe("SpeechControlsTopBar showViewControls", () => {
     expect(html).toContain("h-7");
     expect(html).toContain("px-1");
     expect(html).not.toContain("h-9");
-    expect(html).not.toContain("px-2");
+    // The bar's own padding; the date selector's dropdown has its own px-2.
+    expect(barClass(html)).not.toContain("px-2");
+  });
+});
+
+describe("SpeechControlsTopBar date range", () => {
+  it("renders the date selector with its default range before the viewer picks dates", () => {
+    const html = render();
+    expect(html).toContain('aria-label="From date"');
+    expect(html).toContain('aria-label="To date"');
+    expect(html).toMatch(/aria-label="From date"[^>]*value="\d{4}-\d{2}-\d{2}"|value="\d{4}-\d{2}-\d{2}"[^>]*aria-label="From date"/);
+  });
+
+  it("keeps the bar compact: h-7 root with px-1", () => {
+    const cls = barClass(render());
+    expect(cls).toContain("h-7");
+    expect(cls).toContain("px-1");
   });
 });
