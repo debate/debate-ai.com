@@ -6,7 +6,7 @@ group-watch exports the #3195 merge dropped.
 
 ## In Progress
 
-- [ ] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (branch
+- [ ] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196, branch
       `claude/gifted-babbage-l5ses0`, started 2026-12-20) — Group Lessons (#3195) keeps sessions, members and
       discussion in their own D1 tables (`group_watch_*`), which no account download carried. The #3195 merge
       (`d2268954`) also kept only #3194's Team Calendar link exports in `debate-team-collaboration/src/index.ts`
