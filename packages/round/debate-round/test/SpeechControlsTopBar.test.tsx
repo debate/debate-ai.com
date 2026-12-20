@@ -33,6 +33,9 @@ const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
     />,
   );
 
+/** The bar's own root `class` — child controls (e.g. the date inputs) keep their own heights. */
+const barClass = (html: string) => /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
+
 describe("SpeechControlsTopBar leadingActions", () => {
   it("renders the host's controls first in the bar", () => {
     const html = render(<span data-testid="sync-badge">Saved to your account</span>);
@@ -59,17 +62,27 @@ describe("SpeechControlsTopBar showViewControls", () => {
 
   it("still renders a compact bar when the host supplies leading actions", () => {
     const html = render(<span data-testid="sync-badge">Saved</span>, false);
-    expect(html).toContain("h-7");
-    expect(html).toContain("px-1");
-    expect(html).not.toContain("h-9");
+    expect(barClass(html)).toContain("h-7");
+    expect(barClass(html)).toContain("px-1");
+    expect(barClass(html)).not.toContain("h-9");
     expect(html).toContain('data-testid="sync-badge"');
   });
 
   it("uses a compact height when the view controls stay in the bar", () => {
     const html = render();
-    expect(html).toContain("h-7");
-    expect(html).toContain("px-1");
-    expect(html).not.toContain("h-9");
-    expect(html).not.toContain("px-2");
+    expect(barClass(html)).toContain("h-7");
+    expect(barClass(html)).toContain("px-1");
+    expect(barClass(html)).not.toContain("h-9");
+    expect(barClass(html)).not.toContain("px-2");
+  });
+});
+
+describe("SpeechControlsTopBar date range", () => {
+  it("renders the date range selector before any range is picked", () => {
+    // Regression: the bar's unset range is `null`, which skipped the selector's
+    // default and threw "Cannot read properties of null (reading 'from')".
+    const html = render();
+    expect(html).toContain('aria-label="From date"');
+    expect(html).toContain('aria-label="To date"');
   });
 });

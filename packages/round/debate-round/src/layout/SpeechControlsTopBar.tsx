@@ -131,7 +131,7 @@ export function SpeechControlsTopBar({
       {leadingActions}
 
       <DateRangeSelector
-        value={dateRange}
+        value={dateRange ?? undefined}
         onChange={setDateRange}
       />
 
