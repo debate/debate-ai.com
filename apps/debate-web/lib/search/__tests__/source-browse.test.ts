@@ -7,13 +7,30 @@ import { debateCards } from "@/lib/database/schema"
 import { applySchema } from "@/lib/database/__tests__/schema-sql"
 import { createCardFts } from "../card-fts"
 
-vi.mock("@/lib/database/context", () => ({
-  getDBFromContext: vi.fn(),
-  getCorpusDBFromContext: vi.fn(),
-}))
+vi.mock("@/lib/database/context", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/database/context")>()
+  return {
+    ...actual,
+    getDBFromContext: vi.fn(),
+    getCorpusDBFromContext: vi.fn(),
+  }
+})
 
-import { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context"
-import { loadSourceBrowsePage, listFeaturedSourceLinks, resetSourceBrowseCache } from "../source-browse"
+import {
+  getDBFromContext,
+  getCorpusDBFromContext,
+  markSourceBrowseBusy,
+  runWithContext,
+  sourceBrowseWasBusy,
+} from "@/lib/database/context"
+import { D1TimeoutError } from "@/lib/database/d1-retry"
+import {
+  isSourceBrowseUnavailable,
+  loadSourceBrowsePage,
+  listFeaturedSourceLinks,
+  resetSourceBrowseCache,
+} from "../source-browse"
+import { withSourceBrowseBusyStatus } from "../source-browse-status"
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" })
@@ -129,5 +146,127 @@ describe("loadSourceBrowsePage", () => {
     expect(page?.target).toMatchObject({ kind: "type", slug: "journals" })
     expect(page?.cards.map((row) => row.tag)).toEqual(["Nature card", "DOI card"])
     expect(page?.journals.some((journal) => journal.slug === "nature")).toBe(true)
+  })
+
+  it("does not retry a D1 overload, and marks the request busy", async () => {
+    let selectCalls = 0
+    const overloaded = new Error(
+      "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window",
+    )
+    const chain = {
+      from: () => chain,
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => {
+        selectCalls++
+        return Promise.reject(overloaded)
+      },
+    }
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue({
+      select: () => chain,
+      all: async () => {
+        throw overloaded
+      },
+      run: async () => {
+        throw overloaded
+      },
+    } as never)
+
+    await runWithContext({}, async () => {
+      await expect(loadSourceBrowsePage("migrationpolicy")).rejects.toBe(overloaded)
+      expect(sourceBrowseWasBusy()).toBe(true)
+    })
+    expect(selectCalls).toBe(1)
+  })
+
+  it("treats a browse timeout as busy and does not retry", async () => {
+    let selectCalls = 0
+    const timeout = new D1TimeoutError("source browse", 4000)
+    const chain = {
+      from: () => chain,
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => {
+        selectCalls++
+        return Promise.reject(timeout)
+      },
+    }
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue({
+      select: () => chain,
+      all: async () => [{ complete: 1 }],
+      run: async () => undefined,
+    } as never)
+
+    expect(isSourceBrowseUnavailable(timeout)).toBe(true)
+    await runWithContext({}, async () => {
+      await expect(loadSourceBrowsePage("fhi")).rejects.toBe(timeout)
+      expect(sourceBrowseWasBusy()).toBe(true)
+    })
+    expect(selectCalls).toBe(1)
+  })
+
+  it("serves a stale cached page on overload instead of failing", async () => {
+    const db = await freshDb()
+    await db.insert(debateCards).values([
+      card({
+        id: 1,
+        tag: "MPI card",
+        cite: "Author 21",
+        sourceUrl: "https://www.migrationpolicy.org/article/example",
+        duplicateCount: 4,
+      }),
+    ])
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue(db as never)
+    const first = await loadSourceBrowsePage("migrationpolicy")
+    expect(first?.cards.map((row) => row.tag)).toEqual(["MPI card"])
+
+    const later = Date.now() + 6 * 60 * 1000
+    vi.spyOn(Date, "now").mockReturnValue(later)
+    const overloaded = new Error(
+      "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window",
+    )
+    vi.mocked(getCorpusDBFromContext).mockResolvedValue({
+      select: () => {
+        throw overloaded
+      },
+      all: async () => {
+        throw overloaded
+      },
+      run: async () => {
+        throw overloaded
+      },
+    } as never)
+
+    await runWithContext({}, async () => {
+      const stale = await loadSourceBrowsePage("migrationpolicy")
+      expect(stale?.cards.map((row) => row.tag)).toEqual(["MPI card"])
+      expect(sourceBrowseWasBusy()).toBe(false)
+    })
+    vi.restoreAllMocks()
+  })
+})
+
+describe("withSourceBrowseBusyStatus", () => {
+  it("answers 503 with Retry-After and keeps the busy body", async () => {
+    const response = withSourceBrowseBusyStatus(
+      new Response("<p>This source list is busy right now.</p>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    )
+    expect(response.status).toBe(503)
+    expect(response.headers.get("Retry-After")).toBe("5")
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+    expect(await response.text()).toContain("busy right now")
+  })
+})
+
+describe("source browse busy flag", () => {
+  it("is unset until the load marks the request", async () => {
+    await runWithContext({}, async () => {
+      expect(sourceBrowseWasBusy()).toBe(false)
+      markSourceBrowseBusy()
+      expect(sourceBrowseWasBusy()).toBe(true)
+    })
   })
 })

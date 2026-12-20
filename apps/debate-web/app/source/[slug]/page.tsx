@@ -4,8 +4,7 @@ import { notFound } from "next/navigation"
 import { Badge } from "@debate-ai/webview/ui/primitives/badge"
 import { buildCardsSearchHref } from "@debate-ai/research-evidence/src/lib/search-query"
 import { absoluteUrl } from "@/lib/seo/site-url"
-import { loadSourceBrowsePage } from "@/lib/search/source-browse"
-import { isD1Overloaded } from "@/lib/database/errors"
+import { isSourceBrowseUnavailable, loadSourceBrowsePage } from "@/lib/search/source-browse"
 
 /** Live D1 reads; same force-dynamic stance as `/authors`. */
 export const dynamic = "force-dynamic"
@@ -28,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     page = await loadSourceBrowsePage(slug)
   } catch (error) {
-    if (isD1Overloaded(error)) return { title: "Sources", robots: { index: false, follow: false } }
+    if (isSourceBrowseUnavailable(error)) return { title: "Sources", robots: { index: false, follow: false } }
     throw error
   }
   if (!page) return { title: "Source not found", robots: { index: false, follow: false } }
@@ -51,7 +50,7 @@ export default async function SourceBrowsePage({ params }: PageProps) {
   try {
     page = await loadSourceBrowsePage(slug)
   } catch (error) {
-    if (!isD1Overloaded(error)) throw error
+    if (!isSourceBrowseUnavailable(error)) throw error
     return (
       <main className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-4xl font-semibold">Sources</h1>

@@ -8,9 +8,11 @@
  *
  * The previous `LIKE '%slug%'` select scanned every card (D1 insights: 583
  * executions, 99M rows read, ~6 s average). The filter now MATCHes the FTS
- * index and SEARCHEs `idx_debate_cards_source_url` by prefix. The page reads
- * only the columns it renders, caches the result, and shares one load between
- * `generateMetadata` and the page.
+ * index and SEARCHEs `idx_debate_cards_source_url` by prefix, wrapped so the
+ * `ORDER BY duplicate_count` cannot turn that back into a table scan. The page
+ * reads only the columns it renders, caches the result, and shares one load
+ * between `generateMetadata` and the page. Overload is not retried: D1
+ * overload means fewer statements, not more.
  *
  * @module lib/search/source-browse
  */
@@ -25,10 +27,10 @@ import {
   type SourceBrowseTarget,
 } from "@debate-ai/research-evidence/src/lib/card-source-browse"
 import { buildCardsSearchHref } from "@debate-ai/research-evidence/src/lib/search-query"
-import { getCorpusDBFromContext } from "@/lib/database/context"
+import { getCorpusDBFromContext, markSourceBrowseBusy } from "@/lib/database/context"
 import { debateCards } from "@/lib/database/schema"
 import { isD1Overloaded } from "@/lib/database/errors"
-import { withD1Retry } from "@/lib/database/d1-retry"
+import { isD1Timeout, withD1Timeout } from "@/lib/database/d1-retry"
 import { cardFtsState } from "@/lib/search/card-fts"
 import {
   buildCardSearchWhere,
@@ -136,6 +138,17 @@ function cachedPage(slug: string, maxAgeMs: number): SourceBrowsePage | undefine
   return hit.page
 }
 
+/** Per-attempt budget for the browse select and the FTS state probe. */
+const SOURCE_BROWSE_TIMEOUT_MS = 4000
+
+/**
+ * D1 refused the browse read (overloaded) or the statement ran past its
+ * budget. Both are answered as 503 busy; neither is retried.
+ */
+export function isSourceBrowseUnavailable(error: unknown): boolean {
+  return isD1Overloaded(error) || isD1Timeout(error)
+}
+
 /**
  * Loads the browse page for a source slug, or `null` when the slug is empty.
  *
@@ -150,10 +163,6 @@ export const loadSourceBrowsePage = cache(async (slug: string): Promise<SourceBr
   if (fresh) return fresh
 
   const db = await getCorpusDBFromContext()
-  // The cite half of the source filter MATCHes this table. Creating it on
-  // every miss would send DDL to the primary; cardFtsState only creates it
-  // when the table is absent.
-  await cardFtsState(db)
 
   const where =
     target.kind === "type"
@@ -168,24 +177,29 @@ export const loadSourceBrowsePage = cache(async (slug: string): Promise<SourceBr
       : SOURCE_BROWSE_CARD_LIMIT
 
   try {
-    const rows = (await withD1Retry(
-      () =>
-        db
-          .select({
-            id: debateCards.id,
-            tag: debateCards.tag,
-            cite: debateCards.cite,
-            fullcite: debateCards.fullcite,
-            summary: debateCards.summary,
-            year: debateCards.year,
-            duplicateCount: debateCards.duplicateCount,
-            sourceUrl: debateCards.sourceUrl,
-          })
-          .from(debateCards)
-          .where(where)
-          .orderBy(desc(debateCards.duplicateCount), desc(debateCards.id))
-          .limit(fetchLimit),
-      { label: "source browse", attempts: 2, timeoutMs: 4000, deadlineMs: 7000 },
+    // The cite half of the source filter MATCHes this table. Creating it on
+    // every miss would send DDL to the primary; cardFtsState only creates it
+    // when the table is absent.
+    await withD1Timeout(cardFtsState(db), SOURCE_BROWSE_TIMEOUT_MS, "source browse fts")
+
+    const rows = (await withD1Timeout(
+      db
+        .select({
+          id: debateCards.id,
+          tag: debateCards.tag,
+          cite: debateCards.cite,
+          fullcite: debateCards.fullcite,
+          summary: debateCards.summary,
+          year: debateCards.year,
+          duplicateCount: debateCards.duplicateCount,
+          sourceUrl: debateCards.sourceUrl,
+        })
+        .from(debateCards)
+        .where(where)
+        .orderBy(desc(debateCards.duplicateCount), desc(debateCards.id))
+        .limit(fetchLimit),
+      SOURCE_BROWSE_TIMEOUT_MS,
+      "source browse",
     )) as Array<{
       id: number
       tag: string | null
@@ -211,9 +225,10 @@ export const loadSourceBrowsePage = cache(async (slug: string): Promise<SourceBr
     browseCache.set(target.slug, { at: Date.now(), page })
     return page
   } catch (error) {
-    if (isD1Overloaded(error)) {
+    if (isSourceBrowseUnavailable(error)) {
       const stale = cachedPage(target.slug, SOURCE_BROWSE_STALE_MS)
       if (stale) return stale
+      markSourceBrowseBusy()
     }
     throw error
   }
