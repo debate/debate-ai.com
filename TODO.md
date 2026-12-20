@@ -1,31 +1,32 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3157 merged. This run: open a logged own round from Manage in Debater Stats.
+PRs #3034–#3157 merged. This run: open a Practice Round Simulator round from Manage on its card.
 
 ## In Progress
 
-- [ ] **Open a logged own round from Manage, outlined in Debater Stats' "Logged rounds" list** —
-      branch `claude/gifted-babbage-m4ps1s`, PR #3161 (started 2026-12-19). Manage's **Your Round History** rows open
-      `/practice/versus-ai`, which doesn't show those rounds at all.
-  - Goal: a Manage row (and any shared link) lands on that round in the Coach Workspace's Prep stage, Debater Stats panel.
-  - Scope: `OWN_ROUND_LINK_PARAM`, `buildOwnRoundOpenHref`, `parseOwnRoundLinkId` in `@debate-ai/round`'s new
-    `state/ownRoundHistoryLinks.ts`; `useLinkedItem` + `useToolRecordPullStatus("ownRoundHistory")` in
-    `DebaterStatsPanel`; `LINKED_RECORD_COLLECTIONS.ownRoundHistory`.
-  - Non-goals: editing a logged own round; moving the catalog's tool page (`href`) for the collection.
-  - Acceptance: `/research?section=workspace&stage=prep&ownRound=<id>#panel-debater-stats` from the record's `id`,
-    else the row's client id (blank, over 200 chars or control characters → the tool page); the round row is
-    outlined, `aria-current` and scrolled to once, also when it is past the 5-row preview or arrives with the
-    account pull; pending/missing rounds say so, even with no logged rounds.
-  - [x] Link helpers + panel + Vitest (`DebaterStatsPanel.round-link.test.tsx`)
+- [ ] **Open a Practice Round Simulator round from Manage, outlined in the Round simulator section** — branch
+      `claude/gifted-babbage-3qiz1x`, PR #3163 (started 2026-12-19). Manage's **Practice Round Simulator** rows open the bare
+      `/practice/versus-ai`, and the user has to expand the collapsed section and find the round.
+  - Goal: a Manage row (and any shared link) lands on that round's card, outlined and scrolled to.
+  - Scope: `PRACTICE_ROUND_LINK_PARAM` (`simRound`), `buildPracticeRoundOpenHref`, `parsePracticeRoundLinkId` in
+    `@debate-ai/practice-rounds`'s new `state/practiceRoundLinks.ts`; `useLinkedItem` +
+    `useToolRecordPullStatus("practiceRounds")` in `PracticeRoundSimulatorPanel`; `LINKED_RECORD_COLLECTIONS.practiceRounds`.
+  - Non-goals: opening the round in the Coach Workspace hub's copy of the panel; selecting the round's flow.
+  - Acceptance: `/practice/versus-ai?simRound=<roundId>#round-simulator` from the record's `roundId`, else the row's
+    client id (blank, over 200 chars or control characters → the tool page); the collapsed section opens once, the
+    round card is outlined, `aria-current` and scrolled to once, also when it arrives with the account pull;
+    pending/missing rounds say so, even with no saved rounds.
+  - [x] Link helpers + panel + Vitest (`PracticeRoundSimulatorPanel.round-deep-link.test.tsx`)
   - [x] Manage link + Vitest (`saved-tool-record-items.test.ts`)
-  - [x] Docs: `features/tournaments-debaters.mdx`, `dev-docs/database/app-schema.md`,
-        `dev-docs/packages/debate-round.mdx` (there is no `content/docs/internals/` folder any more)
-  - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,311 passed, 0 failed; `bun run build` passed
-  - [x] PR #3161 opened; move to Completed once merged.
+  - [x] Docs: `features/rounds.mdx`, `dev-docs/database/app-schema.md`, `dev-docs/packages/debate-practice-drills.mdx`
+  - [x] `bun run typecheck` passed (36/36); `bun run coverage` 33,310 passed, 0 failed; `bun run build` passed
+  - [x] PR #3163 opened; move to Completed once merged.
 
 ## Completed
 
+- [x] **Fix master: `history-december-changelog` / `history-wikipedia-summary` tests** — passing on master as of
+      2026-12-19 (`bun run coverage`: 33,310 passed, 0 failed).
 - [x] **Open a scouted opponent round from Manage, outlined in the Opponent Team Profiles "Logged rounds" list**
       (PR #3157, merged 2026-12-19) — `/research?section=opponents&opponentRound=<id>`.
 - [x] **Open a logged judged round from Manage, outlined in the Judge Profiles "Logged rounds" list** (PR #3154,
@@ -98,6 +99,10 @@ PRs #3034–#3157 merged. This run: open a logged own round from Manage in Debat
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Open a Practice Round Simulator round in the Coach Workspace hub's copy of the panel** — `CoachHub` mounts
+  `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
+  the hub becomes the simulator's main home.
 
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.

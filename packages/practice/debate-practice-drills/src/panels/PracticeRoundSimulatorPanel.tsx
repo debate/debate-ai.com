@@ -106,6 +106,17 @@
  * merge. While no entry on this device has that id, a short `role="status"`
  * note says so.
  *
+ * A `?simRound=<roundId>` deep link (`buildPracticeRoundOpenHref`, the link
+ * Settings → Saved data → **Practice Round Simulator** → **Manage** puts on
+ * each saved round) opens the same `<details>`, outlines that round's card,
+ * marks it `aria-current` and scrolls it into view once. The store has no
+ * account merge of its own — the shared tool-record sync pulls
+ * `practiceRounds` (`useToolRecordPullStatus`) and its write fires the
+ * `storage` event this panel already refreshes on — so until that pull has
+ * reached the collection, a round not found yet reads as being looked for in
+ * the account; afterwards a `role="status"` note says whether the account was
+ * checked. The note shows even when no rounds are saved.
+ *
  * @module panels/PracticeRoundSimulatorPanel
  */
 
@@ -161,6 +172,8 @@ import {
 } from "@debate-ai/round/src/round/practice-round-simulator"
 import { useCustomOpponentPersonaLibrary } from "../hooks/useCustomOpponentPersonaLibrary"
 import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
+import { PRACTICE_ROUND_LINK_PARAM } from "../state/practiceRoundLinks"
 import { OPPONENT_PERSONA_LINK_PARAM } from "../state/customOpponentPersonaLibrary"
 import { getAiVersusRound, saveAiVersusRound } from "@debate-ai/round/src/state/aiVersusRounds"
 import {
@@ -250,24 +263,34 @@ export function PracticeRoundSimulatorPanel() {
     library === null ? null : library.map((entry) => entry.id),
     librarySettled,
   )
+  const roundsPull = useToolRecordPullStatus("practiceRounds")
+  const linkedRound = useLinkedItem<HTMLDivElement>(
+    PRACTICE_ROUND_LINK_PARAM,
+    rounds === null ? null : rounds.map((record) => record.roundId),
+    roundsPull !== "pending",
+  )
   const personaSectionRef = useRef<HTMLDivElement | null>(null)
   const roundsLoaded = rounds !== null
-  const openedForPersona = useRef<string | null>(null)
+  const openedForLink = useRef<string | null>(null)
 
   /**
-   * A persona deep link lands inside the practice page's collapsed Round
-   * simulator `<details>`: open it once per linked id (a layout effect, so it
-   * is open before `useLinkedItem` scrolls), leaving the user free to close it.
+   * A persona or round deep link lands inside the practice page's collapsed
+   * Round simulator `<details>`: open it once per linked id (a layout effect,
+   * so it is open before `useLinkedItem` scrolls), leaving the user free to
+   * close it.
    */
   useLayoutEffect(() => {
-    const id = linkedPersona.linkedId
+    const persona = linkedPersona.linkedId
+    const round = linkedRound.linkedId
     const section = personaSectionRef.current
     // The section first renders once the panel has loaded its rounds.
-    if (!id || !section || openedForPersona.current === id) return
-    openedForPersona.current = id
+    if ((!persona && !round) || !section) return
+    const key = JSON.stringify([persona, round])
+    if (openedForLink.current === key) return
+    openedForLink.current = key
     const details = section.closest("details")
     if (details && !details.open) details.open = true
-  }, [linkedPersona.linkedId, roundsLoaded])
+  }, [linkedPersona.linkedId, linkedRound.linkedId, roundsLoaded])
 
   const flows = useFlowStore((state) => state.flows)
   const selected = useFlowStore((state) => state.selected)
@@ -809,6 +832,19 @@ export function PracticeRoundSimulatorPanel() {
         </PanelSection>
       )}
 
+      {(linkedRound.pending || linkedRound.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedRound.pending
+            ? `Looking for practice round ${linkedRound.linkedId} in your account…`
+            : roundsPull === "checked"
+              ? `Practice round ${linkedRound.linkedId} isn't on this device or in your account. It may have been cleared — set it up again above.`
+              : `Practice round ${linkedRound.linkedId} isn't on this device, and your account couldn't be checked (signed out or offline).`}
+        </p>
+      )}
+
       {rounds.length === 0 ? (
         <EmptyState title="No practice rounds yet." message="Configure one above to see it here." />
       ) : (
@@ -834,8 +870,15 @@ export function PracticeRoundSimulatorPanel() {
             )
             const replayStep = replaySteps[replayIndex]
             const actionError = actionErrors[record.roundId]
+            const isLinked = record.roundId === linkedRound.linkedId
             return (
-              <div key={record.roundId} className="rounded-lg border border-border p-4 space-y-3">
+              <div
+                key={record.roundId}
+                ref={isLinked ? linkedRound.ref : undefined}
+                data-linked={isLinked || undefined}
+                aria-current={isLinked ? "true" : undefined}
+                className={`rounded-lg border p-4 space-y-3 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-foreground">Round {record.roundId}</h2>
                   <div className="flex items-center gap-2">
