@@ -87,18 +87,23 @@ const INSERT_CHUNK = 150;
 /** Seasons built per request at most, so one page view stays quick. */
 export const SCHOOL_SEASON_BUILD_BUDGET = 3;
 
-let tablesReady: Promise<void> | null = null;
+// Workers refuse to settle a Promise created by a request that has already
+// ended (`handle_cross_request_promise_resolution`). Cache only that CREATE
+// TABLE finished. A cancelled first visit used to leave a dead Promise here,
+// and the next `/api/rankings/school-seasons` answered 502.
+let tablesReady = false;
 
-function ensureTables(db: Database): Promise<void> {
-  tablesReady ??= (async () => {
+async function ensureTables(db: Database): Promise<void> {
+  if (tablesReady) return;
+  try {
     await db.run(sql.raw(CREATE_TEAMS_SQL));
     await db.run(sql.raw(CREATE_BUILDS_SQL));
     await db.run(sql.raw(CREATE_NAMES_SQL));
-  })().catch((error) => {
-    tablesReady = null;
+    tablesReady = true;
+  } catch (error) {
+    tablesReady = false;
     throw error;
-  });
-  return tablesReady;
+  }
 }
 
 /** Fetches one ratings file; a 403/404 (no bid list) is a result, anything else throws. */
@@ -249,18 +254,19 @@ const CREATE_RANKS_SQL = `CREATE TABLE IF NOT EXISTS "school_strength_ranks" (
   "computed_at" integer DEFAULT (unixepoch()) NOT NULL
 )`;
 
-let extraTablesReady: Promise<void> | null = null;
+let extraTablesReady = false;
 
-function ensureExtraTables(db: Database): Promise<void> {
-  extraTablesReady ??= (async () => {
+async function ensureExtraTables(db: Database): Promise<void> {
+  if (extraTablesReady) return;
+  try {
     await ensureTables(db);
     await db.run(sql.raw(CREATE_FAILURES_SQL));
     await db.run(sql.raw(CREATE_RANKS_SQL));
-  })().catch((error) => {
-    extraTablesReady = null;
+    extraTablesReady = true;
+  } catch (error) {
+    extraTablesReady = false;
     throw error;
-  });
-  return extraTablesReady;
+  }
 }
 
 type BuildOptions = { now?: Date; fetchFile?: typeof fetchExtinctionFile };
