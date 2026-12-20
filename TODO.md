@@ -6,7 +6,7 @@ routes when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the flow and round account-save routes when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on the flow and round account-save routes when the session lookup fails** (PR #3205, branch
       `claude/gifted-babbage-vbt6bm`, started 2026-12-20) — `/api/flows`, `/api/flows/[clientId]`, `/api/rounds`
       and `/api/rounds/[clientId]` used `getUserId`, which reads a failed lookup (D1 overloaded) as signed out. The
       401 told Flow History's Saved to account tab to show "sign in to sync", made Load call a saved flow or round
