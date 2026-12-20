@@ -166,7 +166,7 @@ export async function setCardRating(
     return { ok: false, error: "That is not a card rating key." };
   }
   if (stars !== null && !isCardRatingStars(stars)) {
-    return { ok: false, error: "Rate the card 1, 2, or 3 stars." };
+    return { ok: false, error: "Rate the card 1, 2, 3, 4, or 5 stars (or null to clear)." };
   }
 
   const key = cardKey.trim();

@@ -5,8 +5,8 @@
  * @module lib/card-ratings-client
  */
 
-/** Valid star values; 3 is the top rating. */
-export type CardRatingStars = 1 | 2 | 3;
+/** Valid star values; 5 is the top rating. */
+export type CardRatingStars = 1 | 2 | 3 | 4 | 5;
 
 /** Aggregate + the viewer's own stars for one card. */
 export interface CardRatingSummary {

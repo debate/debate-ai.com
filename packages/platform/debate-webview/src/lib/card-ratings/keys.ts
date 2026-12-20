@@ -14,8 +14,8 @@ export const FINGERPRINT_CARD_RATING_KEY_PREFIX = "fp:";
 /** Longest accepted `card_key` (prefix + 64 hex chars, with headroom). */
 export const MAX_CARD_RATING_KEY_LENGTH = 80;
 
-/** Valid star values: 1 (lowest) through 3 (top). */
-export const CARD_RATING_STARS = [1, 2, 3] as const;
+/** Valid star values: 1 (lowest) through 5 (top). */
+export const CARD_RATING_STARS = [1, 2, 3, 4, 5] as const;
 export type CardRatingStars = (typeof CARD_RATING_STARS)[number];
 
 /** The rating key for a corpus card id. */
@@ -66,9 +66,9 @@ export async function fingerprintCardRatingKey(material: string): Promise<string
   return `${FINGERPRINT_CARD_RATING_KEY_PREFIX}${await sha256Hex(material)}`;
 }
 
-/** Whether `stars` is a allowed 1–3 rating. */
+/** Whether `stars` is a allowed 1–5 rating. */
 export function isCardRatingStars(stars: unknown): stars is CardRatingStars {
-  return stars === 1 || stars === 2 || stars === 3;
+  return stars === 1 || stars === 2 || stars === 3 || stars === 4 || stars === 5;
 }
 
 /**

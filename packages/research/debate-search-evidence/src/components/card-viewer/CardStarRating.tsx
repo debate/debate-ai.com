@@ -109,7 +109,7 @@ export function CardStarRating({ cardId, className }: CardStarRatingProps) {
       data-testid="card-star-rating"
     >
       <div className="inline-flex items-center gap-0.5" role="group" aria-label="Rate this card">
-        {([1, 2, 3] as const).map((stars) => {
+        {([1, 2, 3, 4, 5] as const).map((stars) => {
           const filled = (state.viewerStars ?? 0) >= stars;
           return (
             <Button
