@@ -134,4 +134,27 @@ describe("GET /api/settings/saved-data?export=sql", () => {
     expect(body).not.toContain("Unsent draft");
     expect(body).not.toContain("@example.com");
   });
+
+  it("downloads the Group Lessons sessions the caller hosts or joined by key, with only their own messages", async () => {
+    const session = (id: string, hostUserId: string, title: string) => ({
+      id, hostUserId, hostName: hostUserId, joinCode: `CODE${id}`, title, videoId: "abcdefghijk", videoTitle: "Finals", videoKind: "round", createdAt: 1_000, updatedAt: 2_000,
+    });
+    await db.insert(schema.groupWatchSessions).values([session("g1", "user-2", "Joined"), session("g9", "user-2", "Theirs")]);
+    await db.insert(schema.groupWatchSessionMembers).values({ sessionId: "g1", userId: "user-1", displayName: "One", joinedAt: 1_500 });
+    await db.insert(schema.groupWatchMessages).values([
+      { sessionId: "g1", userId: "user-1", displayName: "One", body: "My note", createdAt: 1_600 },
+      { sessionId: "g1", userId: "user-2", displayName: "Two", body: "Host note", createdAt: 1_700 },
+    ]);
+    const res = await exportSql("groupLessons");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="moreSavedWork-grouplessons-\d{4}-\d{2}-\d{2}\.json"$/);
+    const file = await res.json();
+    expect(file.moreSavedWork.groupLessons).toEqual([
+      expect.objectContaining({ id: "g1", title: "Joined", hostedByYou: false, memberCount: 1, yourMessages: [{ body: "My note", createdAt: new Date(1_600).toISOString() }] }),
+    ]);
+    const body = JSON.stringify(file);
+    expect(body).not.toContain("Theirs");
+    expect(body).not.toContain("Host note");
+    expect(body).not.toContain("CODEg1");
+  });
 });
