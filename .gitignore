@@ -13,6 +13,7 @@ yarn.lock
 .turbo/
 .kilo/
 dist/*
+.vscode
 apps/debate-web/dist/*
 .vinext/
 .wrangler
