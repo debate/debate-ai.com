@@ -143,7 +143,8 @@ export function ProfileTeamRecords({
         </Button>
       </div>
       <p className="mb-2 text-sm text-muted-foreground">
-        Major-tournament records from Tabroom and College Debate Results, most recent first.
+        Major tournaments from Tabroom and College Debate Results, most recent first: prelim record, the elim round
+        the team reached and any speaker awards.
       </p>
       {loading && <p className="text-sm text-muted-foreground">Loading records…</p>}
       {error && (
