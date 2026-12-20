@@ -209,8 +209,8 @@ function learnRailLinks(): SidebarRailLink[] {
   const lectures = LEARNING_LINKS.find((link) => link.href === "/lectures")!;
   const forums = LEARNING_LINKS.find((link) => link.href === "/news")!;
   return [
-    lectures,
     forums,
+    lectures,
     {
       href: RAIL_JOURNAL_HOME_HREF,
       title: "AI Journal",
