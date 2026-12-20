@@ -5,26 +5,13 @@ PRs #3034–#3164 merged. This run (2026-12-20, third): open a Pasted-speech ver
 
 ## In Progress
 
-- [ ] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** — branch
-      `claude/gifted-babbage-jyh8qs` (started 2026-12-20).
-  - Goal: Settings → Saved data → **Pasted-speech verdicts** → **Manage** opens each verdict at
-    `/practice/judge-decision?verdict=<id>`, where `SpeechJudgeSection` outlines it, marks it `aria-current`, shows it
-    in full and scrolls to it, instead of the bare tool page.
-  - Scope: new browser-free `state/speechJudgeVerdictLinks.ts` (`buildSpeechJudgeVerdictOpenHref`,
-    `parseSpeechJudgeVerdictLinkId`) in `debate-practice-drills`; `useLinkedItem` + `useToolRecordPullStatus` in
-    `SpeechJudgeSection`; `LINKED_RECORD_COLLECTIONS.speechJudgeDecisions` in `apps/debate-web`.
-  - Non-goals: changing how verdicts are saved or titled; the `?decision=` / `?roundId=` links.
-  - Acceptance: Manage row opens the deep link (record `id`, else client id; blank / over-200-char / control-char →
-    tool page); the section outlines + expands + scrolls once, says "looking in your account" while the pull is
-    pending and "not here" after; Vitest pins both; docs (`features/rounds.mdx`, `dev-docs/database/app-schema.md`,
-    `dev-docs/packages/debate-practice-drills.mdx`) say so.
-  - [x] Link helpers + section deep link + Vitest (`SpeechJudgeSection.verdict-deep-link.test.tsx`)
-  - [x] Manage handler + Vitest (`saved-tool-record-items.test.ts`)
-  - [x] Docs
-  - [ ] Verification, PR; move to Completed once merged.
+_Nothing in progress._
 
 ## Completed
 
+- [x] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** (PR #3173, merged
+      2026-12-20) — `/practice/judge-decision?verdict=<id>`; `bun run typecheck`, `bun run coverage` (33,349 passed,
+      0 failed) and `bun run build` passed.
 - [x] **Open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in** (PR #3170, merged
       2026-12-20) — `/practice/judge-decision?roundId=<roundId>`.
 - [x] **Point Your Round History's catalog tool page at Debater Stats; restore Manage's lost vulnerability-report
