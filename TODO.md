@@ -6,7 +6,7 @@ routes when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
       `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
       `app/api` routes that still call `getUserId` on account data, a few per PR"). The 16 route files behind
       drill sets, judge decisions, counsel-panel assessments, tournament results, strategy recommendations,
