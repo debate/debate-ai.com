@@ -17,6 +17,7 @@ import { getCorpusDBFromContext, getDBFromContext, runWithContext, sourceBrowseW
 import { withSourceBrowseBusyStatus } from "../lib/search/source-browse-status";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
 import { enforceD1IpRateLimit, type D1IpRateLimitEnv } from "../lib/http/d1-ip-rate-limit";
+import { enforceBotCheck } from "../lib/http/bot-checker";
 import { getUserIdFromRequest } from "../lib/auth/session";
 import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
 import { describeError } from "../lib/database/errors";
@@ -340,6 +341,13 @@ const worker = {
           });
           return applyD1Bookmark(beaconResponse, { debug: Boolean(env.D1_SESSION_DEBUG) });
         }
+
+        // Anonymous bot/scraper traffic to the API is refused before it opens
+        // a D1 session, so a scraper cannot pull bulk rows out of the database
+        // without a signed-in session. Signed-in callers pass through; pages
+        // are handled by the Turnstile gate. See lib/http/bot-checker.ts.
+        const botBlocked = await enforceBotCheck(stampedRequest);
+        if (botBlocked) return botBlocked;
 
         const rendered = await handler.fetch(stampedRequest, env, ctx);
         // A page that does not exist sends the viewer one segment up — a bad
