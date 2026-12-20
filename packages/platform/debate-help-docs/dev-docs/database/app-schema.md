@@ -448,7 +448,7 @@ get created.
 - **Flows and rounds:** [`flow_sync_edits`](#flow_sync_edits), [`flow_presence_heartbeats`](#flow_presence_heartbeats), [`saved_flows`](#saved_flows), [`saved_rounds`](#saved_rounds), [`saved_word_count_rounds`](#saved_word_count_rounds), [`saved_tournament_results`](#saved_tournament_results), [`saved_judge_decisions`](#saved_judge_decisions), [`saved_speech_send_log`](#saved_speech_send_log), [`saved_counsel_panel_assessments`](#saved_counsel_panel_assessments), [`saved_round_pairings`](#saved_round_pairings)
 - **User settings and sync:** [`qwksearch_connection`](#qwksearch_connection), [`user_settings`](#user_settings), [`saved_tool_records`](#saved_tool_records)
 - **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers), [`synergy_slayer_mdx`](#synergy_slayer_mdx), [`paper_concert_docs`](#paper_concert_docs)
-- **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups)
+- **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups), [`group_watch_sessions`](#group_watch_sessions), [`group_watch_session_members`](#group_watch_session_members), [`group_watch_messages`](#group_watch_messages)
 - **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
 - **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites), [`pairing_debate_invites`](#pairing_debate_invites)
@@ -1320,6 +1320,65 @@ _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes
 | `created_at` / `updated_at` | integer | no | _(SQL expr)_ | Timestamps. |
 
 - Indexes: `idx_topic_signups_topic_user` unique on (topic_key, user_id); `idx_topic_squads_topic`; `idx_topic_squad_members_squad_user` unique; `idx_topic_notes_topic` on (topic_key, created_at); `idx_topic_notes_user` on (user_id, created_at)
+
+### group_watch_sessions
+
+Team group lessons: one planned or live watch of a library round or lecture. The host drives `playing` / `position_seconds`; followers poll. Created on first use by `lib/group-watch/ensure-tables.ts` and by `migrations/0020_group_watch_sessions.sql`.
+
+_Drizzle export `groupWatchSessions`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | text | no |  | Session id. _(PK)_ |
+| `host_user_id` | text | no |  | Host account. _(→ `user.id` (on delete cascade))_ |
+| `host_name` | text | no |  | Host display name at create time. |
+| `organization_id` | text | yes |  | Active organization when the host created the session, if any. |
+| `join_code` | text | no |  | Six-character code for teammates outside the organization. _(unique)_ |
+| `title` | text | no |  | Session title. |
+| `video_id` | text | no |  | YouTube id of the round or lecture. |
+| `video_title` | text | no |  | Library title shown in the session. |
+| `video_kind` | text | no |  | `round` or `lecture`. |
+| `status` | text | no | `scheduled` | `scheduled`, `live`, or `ended`. |
+| `scheduled_date` | text | yes |  | Calendar day `YYYY-MM-DD` for a planned session. |
+| `scheduled_time` | text | yes |  | Optional `HH:MM`. |
+| `playing` | integer | no | `0` | Whether the host's player is playing. |
+| `position_seconds` | real | no | `0` | Host playback position. |
+| `playback_updated_at` | integer | no | `0` | Epoch ms of the last host snapshot. |
+| `created_at` / `updated_at` | integer | no |  | Epoch ms. |
+
+- Indexes: `idx_group_watch_sessions_host` on (host_user_id); `idx_group_watch_sessions_org` on (organization_id); `idx_group_watch_sessions_join_code` (unique) on (join_code); `idx_group_watch_sessions_date` on (scheduled_date)
+
+### group_watch_session_members
+
+Who has joined a group watch session.
+
+_Drizzle export `groupWatchSessionMembers`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `session_id` | text | no |  | _(PK, → `group_watch_sessions.id` (on delete cascade))_ |
+| `user_id` | text | no |  | _(PK, → `user.id` (on delete cascade))_ |
+| `display_name` | text | no |  | Name shown in the session. |
+| `joined_at` | integer | no |  | Epoch ms. |
+
+- Indexes: `idx_group_watch_session_members_user` on (user_id)
+
+### group_watch_messages
+
+Discussion posted while a team watches together. Not the public video comment thread.
+
+_Drizzle export `groupWatchMessages`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | integer | no | _(SQL expr)_ | Primary key. _(PK)_ |
+| `session_id` | text | no |  | _(→ `group_watch_sessions.id` (on delete cascade))_ |
+| `user_id` | text | no |  | _(→ `user.id` (on delete cascade))_ |
+| `display_name` | text | no |  | Author name. |
+| `body` | text | no |  | Message text. |
+| `created_at` | integer | no |  | Epoch ms. |
+
+- Indexes: `idx_group_watch_messages_session` on (session_id, created_at)
 
 ## Video library
 

@@ -72,7 +72,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
           "Topic coverage dashboard and peer review",
           "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
           "Coaching tabs: AI Coach Mode, Coaching Programs, Team Calendar, Coach Materials, Prediction Markets, Laptop-less Debating, Debate Institute",
-          "Practice tab: Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision and Forums",
+          "Practice tab: Group Lessons, Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision and Forums",
           "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
           "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
         ],

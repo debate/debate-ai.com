@@ -2,6 +2,7 @@
 
 Public (`@debate-ai/` scope). Team prep and collaboration: task inbox, prep room, topic sprints, team
 brainstorm assist, group challenges, research-progress tracking, sprint notes,
+group lessons (team watch of a round or lecture),
 and — moved here from `debate-round` — **prep notes** and account/prep-note
 notifications. Entry `src/index.ts`, tests in `test/`.
 

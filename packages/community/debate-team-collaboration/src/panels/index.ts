@@ -16,6 +16,8 @@ export { ResearchProgressPanel } from "./ResearchProgressPanel";
 export { SprintNotesPanel } from "./SprintNotesPanel";
 export { TaskInboxPanel } from "./TaskInboxPanel";
 export { TeamCalendarPanel } from "./TeamCalendarPanel";
+export { GroupLessonsPanel } from "./GroupLessonsPanel";
+export { GroupWatchSessionPage } from "./GroupWatchSession";
 export { TopicSprintPanel, type TopicSprintPanelProps } from "./TopicSprintPanel";
 export { ContactsPanel, ContactAvatar, AddContactSearch, UserLine, type ContactsPanelProps } from "./ContactsPanel";
 export { SharedCardsPanel, type SharedCardsPanelProps } from "./SharedCardsPanel";

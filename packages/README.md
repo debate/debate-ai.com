@@ -312,6 +312,8 @@ judge decisions, flaw finding, research outlines, and a batch quote-analysis hel
 Team prep and collaboration tools: task inbox, prep room, topic sprints, team brainstorm
 assist, group challenges, research-progress tracking, sprint notes, the team calendar
 (tasks, assignments, deadlines and group-only virtual tournaments per coaching group),
+group lessons (watch a round or lecture with the team, discuss it, and plan sessions
+on a calendar),
 and (moved from
 `debate-round`) prep notes and account/prep-note notifications. Split out of
 `debate-card-search` and `debate-round`; depends on `debate-search-evidence` and

@@ -1,7 +1,7 @@
 {
   "name": "@debate-ai/team-collaboration",
   "version": "0.1.0",
-  "description": "Team prep and collaboration tools — task inbox, prep room, sprint notes, team collaboration mode, brainstorm assist, group challenges, research progress, prep notes and account notifications",
+  "description": "Team prep and collaboration tools — task inbox, prep room, sprint notes, team collaboration mode, brainstorm assist, group challenges, research progress, group lessons, prep notes and account notifications",
   "type": "module",
   "author": "vtempest",
   "license": "rights.institute/prosper",

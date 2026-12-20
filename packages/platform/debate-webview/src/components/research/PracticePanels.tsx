@@ -19,6 +19,7 @@ import {
   WordCountRoundsPanel,
 } from "@debate-ai/practice-rounds"
 import { NewsStreamPanel } from "@debate-ai/community"
+import { GroupLessonsPanel } from "@debate-ai/team-collaboration"
 import { coachingSessionNews } from "@debate-ai/practice-rounds/src/state/coachingSessions"
 import { HubPanelAnchor } from "../hubs/HubSectionNav"
 import { PRACTICE_SECTIONS } from "./practice-sections"
@@ -76,6 +77,9 @@ export function PracticeSectionPanels({ section }: { section: PracticeSectionId 
   if (section !== "practice") return null
   return (
     <div ref={rootRef} className="flex flex-col gap-4">
+      <HubPanelAnchor anchor={ANCHORS["Group Lessons"]}>
+        <GroupLessonsPanel />
+      </HubPanelAnchor>
       <HubPanelAnchor anchor={ANCHORS["Practice Partners"]}>
         <PracticePartnersPanel />
       </HubPanelAnchor>
