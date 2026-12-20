@@ -955,6 +955,20 @@ describe("toolRecordItemHref", () => {
   it("links every collection it names to a real catalog entry", () => {
     for (const collection of Object.keys(LINKED_RECORD_COLLECTIONS)) expect(findListableToolCollection(collection)).toBeDefined();
   });
+
+  it("declares each linked collection and the outcome-chart import once", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const source = readFileSync(fileURLToPath(new URL("../saved-tool-record-items.ts", import.meta.url)), "utf8");
+    // Object.keys keeps the last duplicate, so href tests stay green if a merge
+    // copies only the handler. The duplicated import also fails typecheck and
+    // the RSC build, which is how master Tests and Build failed.
+    const linkedStart = source.indexOf("export const LINKED_RECORD_COLLECTIONS");
+    expect(linkedStart).toBeGreaterThan(-1);
+    const keys = [...source.slice(linkedStart).matchAll(/^  ([A-Za-z][A-Za-z0-9]*):/gm)].map((match) => match[1]);
+    expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
+    expect(source.match(/import \{ buildOutcomeChartOpenHref \}/g)).toHaveLength(1);
+  });
 });
 
 describe("findListableToolCollection", () => {
