@@ -110,12 +110,29 @@ function splitTopLevel(expression: string, separator: string): string[] {
   return parts;
 }
 
+/** Full SELECT text from a search. */
+function fullSql(input: Parameters<typeof buildCardSearchWhere>[0], db: Awaited<ReturnType<typeof freshDb>>) {
+  return db.select().from(debateCards).where(buildCardSearchWhere(input)).toSQL().sql;
+}
+
 /** Where-clause text from a search, without the surrounding SELECT. */
 function whereSql(input: Parameters<typeof buildCardSearchWhere>[0], db: Awaited<ReturnType<typeof freshDb>>) {
   const { sql: text, params } = db.select().from(debateCards).where(buildCardSearchWhere(input)).toSQL();
-  const marker = " where ";
-  const at = text.toLowerCase().lastIndexOf(marker);
+  // First WHERE of the outer SELECT. `lastIndexOf` would land on the FTS
+  // subquery (`WHERE debate_cards_fts MATCH`) and hide the source OR tree.
+  const marker = ' from "debate_cards" where ';
+  const at = text.toLowerCase().indexOf(marker);
   return { where: at === -1 ? text : text.slice(at + marker.length), params };
+}
+
+/**
+ * Inner WHERE of a wrapped source match (`id IN (SELECT id FROM … WHERE …)`).
+ * Depth of the outer `IN` is 1 and would hide a flat OR chain inside.
+ */
+function sourceMatchWhere(where: string): string {
+  const marker = " where ";
+  const at = where.toLowerCase().lastIndexOf(marker);
+  return at === -1 ? where : where.slice(at + marker.length);
 }
 
 /** A fresh in-memory database with the card table migrated in. */
@@ -336,12 +353,33 @@ describe("buildCardSearchWhere", () => {
       expect(params.length).toBeLessThanOrEqual(100);
       expect(where.toLowerCase()).toContain("match");
       expect(where.toLowerCase()).not.toContain("like");
+      // Type aggregations stay unwrapped: wrapping them makes SQLite collect
+      // every matching id before ORDER BY LIMIT, which is slower than walking
+      // duplicate_count until 40 hits.
+      expect(fullSql({ sourceType }, db).toLowerCase()).not.toMatch(
+        /"debate_cards"\."id" in \(select "debate_cards"\."id" from "debate_cards"/,
+      );
       const depth = sqliteExprDepth(where);
       expect(depth).toBeLessThanOrEqual(100);
       // Balanced pairing of the leaves is logarithmic. A flat chain is
       // the leaf count itself, which is what failed in production.
       expect(depth).toBeLessThan(16);
     }
+  });
+
+  it("wraps an outlet source filter so the match can SEARCH indexes", () => {
+    const { where, params } = whereSql({ source: "slate" }, db);
+    expect(params.length).toBeLessThanOrEqual(100);
+    expect(where.toLowerCase()).toContain("match");
+    expect(where.toLowerCase()).not.toContain("like");
+    expect(where.toLowerCase()).toMatch(/\bin\s*\(\s*select\b/);
+    expect(where.toLowerCase()).toContain("source_url");
+    const inner = sourceMatchWhere(where);
+    expect(sqliteExprDepth(inner)).toBeLessThan(16);
+    // Domain and slug prefixes are distinct; duplicate alias prefixes
+    // (`slate.com` listed twice) collapse to one range each.
+    const httpsSlateCom = (where.match(/https:\/\/slate\.com/g) ?? []).length;
+    expect(httpsSlateCom).toBe(2);
   });
 
   it("filters by school and tournament against the caselist name", async () => {

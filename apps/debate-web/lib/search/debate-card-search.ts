@@ -315,22 +315,45 @@ function isSourceUrlTerm(term: string): boolean {
 /**
  * Indexed source match: FTS on the cite fields, plus URL prefix ranges.
  *
+ * Outlet matches are wrapped as `id IN (SELECT id FROM debate_cards WHERE …)`
+ * so a later `ORDER BY duplicate_count DESC LIMIT 40` cannot make SQLite walk
+ * `idx_debate_cards_duplicate_count` and probe the OR for every card.
+ * Production `EXPLAIN QUERY PLAN` of `/source/slate` did exactly that
+ * (`SCAN debate_cards USING INDEX idx_debate_cards_duplicate_count`, ~5 s,
+ * 31k rows read). The wrapped inner query has no ORDER BY, so SQLite uses
+ * MULTI-INDEX OR (FTS + prefix SEARCH) — the same slate query then read
+ * ~4k rows in ~120 ms.
+ *
+ * Type aggregations (`journals`, `news`, `books`) stay unwrapped. Those
+ * matches cover a large share of the most-read cards, so the duplicate-count
+ * walk can stop after 40 hits (~0.5 s / 30k rows for journals). Wrapping
+ * them forces MULTI-INDEX OR to collect every matching id first (journals:
+ * ~4.5 s / 195k rows).
+ *
  * @param terms - Domains, cite aliases, or type fragments.
+ * @param wrap - When true, hide the OR inside an id subquery.
  */
-function sourceMatchCondition(terms: string[]): SQL | undefined {
+function sourceMatchCondition(terms: string[], wrap = true): SQL | undefined {
   const unique = [...new Set(terms.map((term) => term.trim()).filter(Boolean))];
   if (unique.length === 0) return undefined;
   const parts: SQL[] = [];
   const cite = sourceCiteFtsCondition(unique);
   if (cite) parts.push(cite);
+  const seenPrefixes = new Set<string>();
   for (const term of unique) {
     if (!isSourceUrlTerm(term)) continue;
     for (const prefix of sourceUrlPrefixes(term)) {
+      const key = prefix.trim().toLowerCase();
+      if (!key || seenPrefixes.has(key)) continue;
+      seenPrefixes.add(key);
       const range = sourceUrlPrefixRange(prefix);
       if (range) parts.push(range);
     }
   }
-  return balancedOr(parts);
+  const match = balancedOr(parts);
+  if (!match) return undefined;
+  if (!wrap) return match;
+  return sql`${debateCards.id} in (select ${debateCards.id} from ${debateCards} where ${match})`;
 }
 
 /**
@@ -377,7 +400,7 @@ function sourceTypeCondition(type: CardSourceType): SQL | undefined {
     .map((fragment) => fragment.trim())
     .filter(Boolean);
   if (fragments.length === 0) return undefined;
-  return sourceMatchCondition(fragments);
+  return sourceMatchCondition(fragments, false);
 }
 
 /** Search-scope flags, read off a request's query string. */

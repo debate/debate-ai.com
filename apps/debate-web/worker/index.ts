@@ -12,7 +12,8 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import type { ImageConfig } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
-import { getCorpusDBFromContext, getDBFromContext, runWithContext } from "../lib/database/context";
+import { getCorpusDBFromContext, getDBFromContext, runWithContext, sourceBrowseWasBusy } from "../lib/database/context";
+import { withSourceBrowseBusyStatus } from "../lib/search/source-browse-status";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
 import { getUserIdFromRequest } from "../lib/auth/session";
 import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
@@ -339,7 +340,13 @@ const worker = {
         // does not name its own, so the same page on debate-ai.com, over
         // http, or with a query string is not reported as a duplicate. See
         // lib/seo/canonical-link.ts.
-        return applyD1Bookmark(withCanonicalLink(stampedRequest, response), { debug: Boolean(env.D1_SESSION_DEBUG) });
+        const linked = withCanonicalLink(stampedRequest, response);
+        // `/source/{slug}` renders a busy HTML body when D1 is overloaded or
+        // the browse select times out. vinext cannot set 503 from a Server
+        // Component, so the Worker rewrites the status here. See
+        // lib/search/source-browse-status.ts.
+        const answered = sourceBrowseWasBusy() ? withSourceBrowseBusyStatus(linked) : linked;
+        return applyD1Bookmark(answered, { debug: Boolean(env.D1_SESSION_DEBUG) });
       }, visitor),
     );
   },

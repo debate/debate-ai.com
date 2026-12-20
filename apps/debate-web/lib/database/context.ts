@@ -16,6 +16,12 @@ interface CloudflareContext {
   env: D1EnvBindings;
   /** Set on interactive fetches; absent for cron / scheduled work. */
   visitor?: VisitorRequestMeta;
+  /**
+   * Set when a `/source/{slug}` load could not read D1 (overload or timeout)
+   * and had no stale cache. Next Server Components can only fall back to
+   * 401/403/404, so the Worker rewrites this request's HTML response to 503.
+   */
+  sourceBrowseBusy?: boolean;
 }
 
 // AsyncLocalStorage to maintain request context
@@ -44,6 +50,20 @@ export function getCloudflareContext(): CloudflareContext | undefined {
  */
 export function getVisitorRequestMeta(): VisitorRequestMeta | undefined {
   return contextStorage.getStore()?.visitor;
+}
+
+/**
+ * Records that this request's source browse page has to answer 503.
+ * A no-op outside {@link runWithContext} (tests, cron).
+ */
+export function markSourceBrowseBusy(): void {
+  const store = contextStorage.getStore();
+  if (store) store.sourceBrowseBusy = true;
+}
+
+/** Whether {@link markSourceBrowseBusy} ran on this request. */
+export function sourceBrowseWasBusy(): boolean {
+  return Boolean(contextStorage.getStore()?.sourceBrowseBusy);
 }
 
 /**
