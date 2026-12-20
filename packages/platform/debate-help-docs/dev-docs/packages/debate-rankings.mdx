@@ -126,7 +126,20 @@ loads it (and `data/ndt-school-history.json` into `ndt_*` for `GET /api/rankings
 If remote D1 still has empty `ndt_*` tables, that route one-shot seeds from the
 `/_data/ndt-school-history.json` ASSETS snapshot on first request (and answers
 `200` with `schools: []` if seed cannot run — never `503` for empty).
-`loadNdtHistory` reads that API only. Schema:
+`loadNdtHistory` reads that API only. The high school policy tournament archive (the3nr,
+1982-83 to 2014-15, `data/hs-tournament-archive.json`) is cleaned by
+`src/history/hs-tournament-archive.ts` (`normalizeHsArchive`: two-digit start years to ending
+years, codes split from schools, elim finishes from the bracket, speaker awards matched to
+debaters, elim-only teams named from a same-code entry that season) into D1 `hs_archive_*`
+tables, served by `/api/rankings/hs-archive` (`?team=`, `?school=`, `?season=`, or the school
+and season index). `leaderboard/profile/HsTournamentArchive.tsx` shows it: one line per
+tournament on team pages (archive-only teams get their own `/@school-lastnames` page, names
+alphabetical; the API also matches a page handle in rankings order), a season dropdown of
+the school's teams on HS school pages (archive-only schools get a page too), and
+`HsArchiveExplorer` (search any school, pick any season) on the HS Policy rankings Schools view
+and on pre-2015-16 HS Policy seasons. Known gaps: the scraped file is messy, so some schools
+appear under several spellings and a few rows have no record; the prelim round count is
+estimated from points totals. Schema:
 `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's Parli tab (`/rank/PARLI`, after College Policy); it has no pickers of its own, and

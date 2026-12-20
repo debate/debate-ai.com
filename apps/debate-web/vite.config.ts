@@ -472,6 +472,12 @@ const ROOT_ASSETS: Record<string, string> = {
     appDir,
     "../../packages/rankings/debate-rankings/data/ndt-school-history.json",
   ),
+  // HS policy tournament archive (~1.7 MB, the3nr 1982-2015). Empty D1 auto-seeds
+  // via ASSETS on first `/api/rankings/hs-archive` (lib/rankings/hs-archive-store.ts).
+  "_data/hs-tournament-archive.json": path.resolve(
+    appDir,
+    "../../packages/rankings/debate-rankings/data/hs-tournament-archive.json",
+  ),
   // Tournament heatmap gazetteer (~532 KiB). Fetched by the client
   // (city-coordinates.ts); never compiled into a Worker module.
   "_data/us-cities-by-state.json": path.resolve(
