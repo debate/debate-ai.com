@@ -13,11 +13,12 @@ import {
 } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections"
 
 describe("TEAMWORK_SIDEBAR_SECTIONS", () => {
-  it("lists the four Teamwork groups in hub order", () => {
+  it("lists the five Teamwork groups in hub order", () => {
     expect([...TEAMWORK_SIDEBAR_GROUPS]).toEqual([
       "Team & Research",
       "Round Prep",
       "Coaching",
+      "Practice",
       "Progress & Rewards",
     ])
   })

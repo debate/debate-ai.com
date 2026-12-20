@@ -2,7 +2,8 @@
 
 /**
  * @fileoverview Teamwork — one sectioned app surface over every crowdsourcing
- * panel, every pre-round prep panel, and every coaching panel, at `/research`.
+ * panel, every pre-round prep panel, every coaching panel, and the practice
+ * panels, at `/research`.
  *
  * Section navigation lives in the left chrome like the Videos library tree
  * (`TeamworkSidebarNav` in `AppSidebarShell`), not an in-page tab strip:
@@ -19,6 +20,9 @@
  *   (`/coaching`): Coach Workspace, AI Coach Mode, Coaching Programs, Team
  *   Calendar, Coach Materials, Prediction Markets, Laptop-less Debating,
  *   Debate Institute.
+ * - **Practice** — practice rounds that used to be the Coach Workspace's
+ *   Practice stage: partners, simulator, AI rounds, word-count speeches, AI
+ *   judge decision, and Forums.
  * - **Progress & Rewards** — Progress, Research Progress, Rewards,
  *   Leaderboard, Debater Level.
  *
@@ -56,9 +60,13 @@ import { PREP_SECTIONS, PrepSectionPanels, isPrepSectionId } from "./PrepPanels"
 import { CoachingSectionPanels } from "./CoachPanels"
 import { COACHING_SECTIONS, isCoachingSectionId } from "./coaching-sections"
 import { preferredCoachingSection } from "./coaching-preferred-section"
+import { PracticeSectionPanels } from "./PracticePanels"
+import { PRACTICE_SECTIONS, isPracticeSectionId } from "./practice-sections"
+import { isLegacyPracticeStageLink, preferredPracticeSection } from "./practice-preferred-section"
 import type { ResearchSectionId } from "./research-section-ids"
 import type { PrepSectionId } from "./prep-section-ids"
 import type { CoachingSectionId } from "./coaching-section-ids"
+import type { PracticeSectionId } from "./practice-section-ids"
 import type { HubSection } from "../hubs/hub-sections"
 import { HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { TeamworkSidebarNav } from "../layout/app-sidebar/TeamworkSidebarNav"
@@ -75,16 +83,18 @@ const LEGACY_COACHING_SECTION_KEY = "coachingSection"
 const REMOVED_SECTION_IDS: readonly string[] = ["library", "evidence"]
 
 /** Every tab of the workspace: its `?section=` URL value. */
-export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId | CoachingSectionId
+export type ResearchWorkspaceSectionId = ResearchSectionId | PrepSectionId | CoachingSectionId | PracticeSectionId
 
 /**
  * The workspace's sections, in sidebar order. Round Prep sits right after the
- * Team & Research rows it draws on; Coaching follows Round Prep; rewards close.
+ * Team & Research rows it draws on; Coaching follows Round Prep; Practice
+ * follows Coaching; rewards close.
  */
 export const RESEARCH_WORKSPACE_SECTIONS: readonly HubSection<ResearchWorkspaceSectionId>[] = [
   ...RESEARCH_SECTIONS.filter((section) => section.group === RESEARCH_SECTIONS[0].group),
   ...PREP_SECTIONS,
   ...COACHING_SECTIONS,
+  ...PRACTICE_SECTIONS,
   ...RESEARCH_SECTIONS.filter((section) => section.group !== RESEARCH_SECTIONS[0].group),
 ]
 
@@ -103,11 +113,12 @@ export interface ResearchHubProps {
 export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
   const searchParams = useSearchParams()
   const urlSection = searchParams?.get("section") ?? null
+  const practicePreferred = preferredPracticeSection(searchParams)
   const coachingPreferred = preferredCoachingSection(
     searchParams,
     initialSection && isCoachingSectionId(initialSection) ? initialSection : undefined,
   )
-  const preferred = coachingPreferred ?? initialSection
+  const preferred = practicePreferred ?? coachingPreferred ?? initialSection
 
   const [section, setSection] = useHubSection(RESEARCH_WORKSPACE_SECTIONS, SECTION_KEY, preferred)
   const research = useResearchWorkspace()
@@ -137,14 +148,30 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
     // Run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Old Coach Workspace Practice-stage links (`?section=workspace&stage=practice`)
+  // still name the hub tab. Rewrite them onto the Practice tab so the sidebar
+  // highlight and remembered section match the panels that now live there.
+  useEffect(() => {
+    if (!isLegacyPracticeStageLink(searchParams)) return
+    const params = new URLSearchParams(searchParams?.toString() ?? "")
+    params.set("section", "practice")
+    params.delete("stage")
+    const query = params.toString()
+    const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+    window.history.replaceState({}, "", next)
+    setSection("practice")
+  }, [searchParams, setSection])
   // `?sprintSession=<id>` (Settings → More saved work → Topic sprints → Manage)
   // lands the Topic Sprint panel on that scheduled session, switching the topic.
   const linkedSprintSessionId = searchParams?.get(SPRINT_SESSION_LINK_PARAM) ?? null
 
-  const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === section) ?? RESEARCH_WORKSPACE_SECTIONS[0]
+  const legacyPractice = isLegacyPracticeStageLink(searchParams)
+  const activeId = legacyPractice ? "practice" : section
+  const active = RESEARCH_WORKSPACE_SECTIONS.find((entry) => entry.id === activeId) ?? RESEARCH_WORKSPACE_SECTIONS[0]
   const researchSection = isResearchSectionId(active.id) ? active.id : null
   const prepSection = isPrepSectionId(active.id) ? active.id : null
   const coachingSection = isCoachingSectionId(active.id) ? active.id : null
+  const practiceSection = isPracticeSectionId(active.id) ? active.id : null
   // Catalog sections (`/research?section=programs`, …) still record under Recent
   // when they become the open section. No intro card / star here — that
   // duplicated the sidebar labels and the command-palette favorites.
@@ -167,6 +194,7 @@ export function ResearchHub({ initialSection }: ResearchHubProps = {}) {
         ) : null}
         {prepSection ? <PrepSectionPanels section={prepSection} /> : null}
         {coachingSection ? <CoachingSectionPanels section={coachingSection} /> : null}
+        {practiceSection ? <PracticeSectionPanels section={practiceSection} /> : null}
       </HubSectionPanel>
     </div>
   )

@@ -90,7 +90,8 @@ describe("preferredCoachingSection", () => {
 
   it("opens the Coach Workspace for a stage, in ?stage= or the legacy ?section=", () => {
     expect(preferredCoachingSection(q("stage=coaching&material=mat-1"))).toBe("workspace")
-    expect(preferredCoachingSection(q("section=practice"))).toBe("workspace")
+    expect(preferredCoachingSection(q("section=practice"))).toBeUndefined()
+    expect(preferredCoachingSection(q("stage=practice"))).toBeUndefined()
     expect(preferredCoachingSection(q("stage=prep"), "calendar")).toBe("workspace")
   })
 

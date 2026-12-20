@@ -354,6 +354,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     key: "practiceRounds",
     storageKey: "practiceRounds",
     idField: "roundId",
+    // Manage opens each round on this page's Round simulator section with its
+    // card outlined (`?simRound=<roundId>#round-simulator`,
+    // `LINKED_RECORD_COLLECTIONS` in the web app's `saved-tool-record-items.ts`).
     label: "Practice Round Simulator",
     href: "/practice/versus-ai",
     section: "Practice",

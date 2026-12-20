@@ -29,6 +29,7 @@ import {
   VIDEO_TITLED_COLLECTIONS,
 } from "../saved-tool-record-items";
 import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
+import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -763,8 +764,8 @@ describe("toolRecordItemHref", () => {
     expect(href("preRoundBriefings", { roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
-  it("opens a Debate Versus AI round on the Coach Workspace's Practice stage", () => {
-    const stage = "/research?section=workspace&stage=practice";
+  it("opens a Debate Versus AI round on Teamwork's Practice tab", () => {
+    const stage = "/research?section=practice";
     const round = { roundId: "r-12", styleKey: "publicForum", userSide: "primary", submittedSpeeches: [] };
     expect(href("aiVersusRounds", round, "r-12")).toBe(`${stage}&versusRound=r-12#panel-practice-vs-ai`);
     // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
@@ -777,6 +778,21 @@ describe("toolRecordItemHref", () => {
     expect(href("aiVersusRounds", { ...round, roundId: "" }, " ")).toBe("/tool");
     expect(href("aiVersusRounds", { ...round, roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
     expect(href("aiVersusRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
+  });
+
+  it("opens a Practice Round Simulator round on the practice page's Round simulator section", () => {
+    const round = { roundId: "r-12", setup: {}, createdAt: 1 };
+    expect(href("practiceRounds", round, "r-12")).toBe("/practice/versus-ai?simRound=r-12#round-simulator");
+    // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
+    expect(href("practiceRounds", { ...round, roundId: "  Semis & #2  " }, "x")).toBe(
+      "/practice/versus-ai?simRound=Semis%20%26%20%232#round-simulator",
+    );
+    expect(href("practiceRounds", { ...round, roundId: 12 }, "r-9")).toBe("/practice/versus-ai?simRound=r-9#round-simulator");
+    expect(href("practiceRounds", "not json", "r-9")).toBe("/practice/versus-ai?simRound=r-9#round-simulator");
+    // A blank, overlong or control-character id opens the tool page instead.
+    expect(href("practiceRounds", { ...round, roundId: "" }, " ")).toBe("/tool");
+    expect(href("practiceRounds", { ...round, roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
+    expect(href("practiceRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
   it("opens a speech document link's document", () => {
@@ -875,6 +891,24 @@ describe("toolRecordItemHref", () => {
     }
   });
 
+  it("opens a vulnerability report on AI Response-Outcome Charts with that round's chart outlined", () => {
+    const report = { roundId: "Quarters", vulnerabilities: [], generatedAt: "2026-12-19T00:00:00.000Z" };
+    // Same link the outcome charts page builds, so the panel's ?outcomeRound= deep link outlines it.
+    expect(href("vulnerabilityReports", report, "Quarters")).toBe(buildOutcomeChartOpenHref("Quarters"));
+    expect(href("vulnerabilityReports", report, "Quarters")).toBe("/coaching/outcomes?outcomeRound=Quarters");
+    // Free-text round ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("vulnerabilityReports", { ...report, roundId: " Semis & Finals/2 " }, "x")).toBe(
+      "/coaching/outcomes?outcomeRound=Semis%20%26%20Finals%2F2",
+    );
+    expect(href("vulnerabilityReports", { ...report, roundId: undefined }, " r-2 ")).toBe("/coaching/outcomes?outcomeRound=r-2");
+    expect(href("vulnerabilityReports", "not json", "r-3")).toBe("/coaching/outcomes?outcomeRound=r-3");
+    // No usable round id anywhere → the tool page.
+    for (const roundId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("vulnerabilityReports", { ...report, roundId }, ""), String(roundId)).toBe("/tool");
+    }
+    expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
+  });
+
   it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {
     const round = { id: "o-1", teamId: "Westlake AB", tournamentName: "Glenbrooks" };
     expect(href("opponentRoundRecords", round, "o-1")).toBe("/research?section=opponents&opponentRound=o-1");
@@ -887,8 +921,21 @@ describe("toolRecordItemHref", () => {
     }
   });
 
+  it("opens one of the user's own logged rounds in Debater Stats with that round outlined", () => {
+    const base = "/research?section=workspace&stage=prep&ownRound=";
+    const round = { id: "round-log-1-abc", tournamentName: "Glenbrooks" };
+    expect(href("ownRoundHistory", round, "round-log-1-abc")).toBe(`${base}round-log-1-abc#panel-debater-stats`);
+    // The record's own id (trimmed) wins over the row's client id; the client id is the fallback.
+    expect(href("ownRoundHistory", { ...round, id: " a&b/c " }, "h-1")).toBe(`${base}a%26b%2Fc#panel-debater-stats`);
+    expect(href("ownRoundHistory", { ...round, id: undefined }, " h-2 ")).toBe(`${base}h-2#panel-debater-stats`);
+    expect(href("ownRoundHistory", "not json", "h-3")).toBe(`${base}h-3#panel-debater-stats`);
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("ownRoundHistory", { ...round, id }, ""), String(id)).toBe("/tool");
+    }
+  });
+
   it("opens the tool page for every other collection", () => {
-    expect(href("ownRoundHistory", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
+    expect(href("evidenceLibraryEntries", { id: "r1", judgeId: "j1", videoId: VIDEO, pageKey: "/x", roundId: 5, flowId: 6, docId: 7 }, "r1")).toBe("/tool");
     // Inherited object keys never count as a linked collection.
     expect(href("constructor", { roundId: 5 }, "5")).toBe("/tool");
     expect(href("__proto__", { roundId: 5 }, "5")).toBe("/tool");

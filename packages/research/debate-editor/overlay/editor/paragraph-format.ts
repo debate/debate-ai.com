@@ -12,8 +12,8 @@ import type { Node as PMNode } from "prosemirror-model";
 import { schema } from "../schema/index.js";
 
 export const FONT_CHOICES = [
-  "Times New Roman",
   "Georgia",
+  "Times New Roman",
   "Calibri",
   "Cambria",
   "Arial",

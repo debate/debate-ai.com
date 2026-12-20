@@ -24,7 +24,7 @@ export const COACHING_SECTIONS: readonly HubSection<CoachingSectionId>[] = [
     group: GROUP_COACHING,
     label: "Coach Workspace",
     icon: Presentation,
-    description: "Every round and coaching panel, grouped by the stage of a round: flow, coaching, prep, scouting, and practice.",
+    description: "Every round and coaching panel, grouped by the stage of a round: flow, coaching, prep, and scouting.",
     guide: "training-tools",
     panels: [panel("Coach Workspace")],
   },

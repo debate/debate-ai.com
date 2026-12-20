@@ -155,8 +155,12 @@ The product embed is one toolbar when `showToolbar` is on:
    writes the paragraph `spacing` attr and paints `line-height`.
    Paragraph opens alignment and indent; Page sets the editor paper size
    and margins. Font color sits next to Highlight on Standard; shading
-   and the font-size steppers stay on Format. File and Undo / Redo sit
-   on Tools so Home stays one row.
+   and the font-size steppers stay on Format. A fresh document shows
+   Georgia and 11 in that Standard block. Show Quality and File Search
+   are captions over a compact dropdown and magnifier. An embed
+   `updateState` refreshes the size box, because that swap skips the
+   dispatch that would otherwise leave the boot pocket size of 26.
+   File and Undo / Redo sit on Tools so Home stays one row.
    flyouts (`overlay/editor/ribbon-menus.ts`) call existing `runRibbon`
    commands. Send / Receive sit on the tab bar (`#ribbon-pairing-dock`), just
    under the Tools menu. The strip omits Debate Timer and flashcard buttons;

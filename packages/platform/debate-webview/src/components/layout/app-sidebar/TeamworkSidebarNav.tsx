@@ -1,7 +1,7 @@
 /**
  * @fileoverview Discord-style secondary column for Teamwork (`/research`):
- * channel-like groups under Team & Research, Round Prep, Coaching, and
- * Progress & Rewards, beside the app icon rail — the page's section nav
+ * channel-like groups under Team & Research, Round Prep, Coaching, Practice,
+ * and Progress & Rewards, beside the app icon rail — the page's section nav
  * (Videos-style: no in-page tab strip on desktop).
  *
  * Visual language matches the forum channel list and the tool tree: muted
@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import { cn } from "../../../ui/lib/utils"
 import { teamworkSidebarGroups, type TeamworkSidebarSection } from "./teamwork-sidebar-sections"
+import { preferredPracticeSection } from "../../research/practice-preferred-section"
 
 export interface TeamworkSidebarNavProps {
   className?: string
@@ -38,7 +39,8 @@ export function TeamworkSidebarNav({ className }: TeamworkSidebarNavProps) {
 }
 
 function TeamworkSidebarNavInner({ className }: TeamworkSidebarNavProps) {
-  const section = useSearchParams().get("section")
+  const params = useSearchParams()
+  const section = preferredPracticeSection(params) ?? params.get("section")
   return <TeamworkSidebarNavChrome className={className} activeId={section} />
 }
 

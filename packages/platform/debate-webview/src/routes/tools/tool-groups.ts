@@ -67,11 +67,12 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/research", label: "Teamwork", icon: Library,
-        description: "Work a topic with your squad end to end, get ready for a round, and coach — on one page of labelled tab groups: Team & Research, Round Prep, Coaching and Progress & Rewards.",
+        description: "Work a topic with your squad end to end, get ready for a round, coach, and run practice rounds — on one page of labelled tab groups: Team & Research, Round Prep, Coaching, Practice and Progress & Rewards.",
         highlights: [
           "Topic coverage dashboard and peer review",
           "Round Prep tabs: Pre-Round Briefings, Scout-to-Strategy, Opponent Team Profiles and Judge Profiles",
           "Coaching tabs: AI Coach Mode, Coaching Programs, Team Calendar, Coach Materials, Prediction Markets, Laptop-less Debating, Debate Institute",
+          "Practice tab: Practice Partners, Practice Round Simulator, Practice vs AI, Word-Count Speeches, AI Judge Decision and Forums",
           "Briefings and the case-choice ranking read straight from the saved opponent and judge profiles",
           "Prep room, task routing, quests, and Debater Level (XP for cutting cards and practice rounds)",
         ],

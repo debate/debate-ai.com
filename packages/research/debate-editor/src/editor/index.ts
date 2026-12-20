@@ -1619,6 +1619,10 @@ export function refreshEmbeddedOutline(): void {
   navPanel.scrollToTop();
   breadcrumbBar?.attach(v);
   breadcrumbBar?.update(v.state.doc);
+  // `updateState` skips `dispatchTransaction`, so the size box still shows
+  // the boot document's pocket size (26) until the next selection. Refresh
+  // it from the document the embed just mounted.
+  refreshFontSizeDisplay();
 }
 
 /** Benchmark lifecycle (Settings → Benchmark). The mutating editing test runs

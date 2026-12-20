@@ -384,7 +384,7 @@ function TeamRecordCard({
           value={topPercent === null ? "—" : `Top ${formatNationalTopPercent(topPercent)}`}
         />
       </StatBand>
-      {/* Saved monthly snapshots plus the live ranking; hover a point for score and rank. */}
+      {/* Saved weekly snapshots plus the live ranking; hover a point for week, score and rank. */}
       <TeamRankingsChart
         history={monthly}
         current={{ rating: entry.adjustedRating, rank: entry.rank }}

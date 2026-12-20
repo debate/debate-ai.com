@@ -68,7 +68,7 @@ export function CoachFeaturesEmail({ name, baseUrl }: CoachFeaturesEmailProps) {
         features={[
           {
             title: "Coach Workspace",
-            description: "Every round and coaching panel, grouped by stage: flow, coaching, prep, scouting and practice.",
+            description: "Every round and coaching panel, grouped by stage: flow, coaching, prep, and scouting.",
             href: url("/research?section=workspace"),
           },
           {

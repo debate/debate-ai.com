@@ -511,7 +511,7 @@ function syncFontSelect(): void {
       if (ticket !== fontSync) return;
       const view = engine.getActiveView?.();
       if (!view) return;
-      const bodyFont = String(settingsMod.settings.get("bodyFont") || "Times New Roman");
+      const bodyFont = String(settingsMod.settings.get("bodyFont") || "Georgia");
       const current = format.fontFamilyAtSelection(view.state, bodyFont);
       if ([...select.options].some((option) => option.value === current)) select.value = current;
     })
