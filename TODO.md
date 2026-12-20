@@ -6,7 +6,7 @@ Saved data.
 
 ## In Progress
 
-- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (branch
+- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
       `claude/gifted-babbage-op8e1w`, started 2026-12-20) — #3196 put sessions in Download everything, but
       Saved data neither counted nor listed them, so they were only findable inside the file.
       - Goal: a **Group lessons** `sqlTools` entry in the saved-data summary (count of sessions hosted or joined, link to Teamwork's
