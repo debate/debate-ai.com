@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { desc, eq, isNull } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
-import { getSession, getUserIdOrUnavailable } from "@/lib/auth/session"
+import { getSessionOrUnavailable, getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { withD1Retry } from "@/lib/database/d1-retry"
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format"
@@ -19,6 +19,10 @@ import { loadDocumentTreeRow } from "@/lib/api/document-tree"
  * A caller saving account data into a new file (Practice vs AI's **Open as
  * doc**) sends `requireAccount: true`, which answers 401 when signed out
  * instead of creating a shared anonymous row.
+ * POST looks the caller up with `getSessionOrUnavailable`: with `getSession`,
+ * a failed lookup read as signed out and a signed-in user's new file (or
+ * upload) was created as an anonymous row — out of their account and in the
+ * list every signed-out visitor sees. It answers `503 busy` instead.
  * Ported from quick search's /api/doc/documents, adapted to debate-ai.com's
  * D1 binding and auth session helpers.
  *
@@ -88,9 +92,9 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
   return NextResponse.json(rows.map((row) => ({ ...row, content: "", indexOnly: true as const })))
 })
 
-export async function POST(req: NextRequest) {
+export const POST = withRouteErrors("POST /api/doc/documents", async (req: NextRequest) => {
   const db = await getDBFromContext()
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   const userId = session?.user?.id ?? null
   await ensureDocumentColumns(db)
 
@@ -146,4 +150,4 @@ export async function POST(req: NextRequest) {
     .returning()
 
   return NextResponse.json(created, { status: 201 })
-}
+})

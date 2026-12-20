@@ -3,7 +3,8 @@
  * recommendations, round pairings, drill sets, judge decisions, counsel-panel
  * assessments, coach-material versions and review-log entries) against a real
  * SQLite database: PUT validates the record against the URL and upserts per account,
- * DELETE removes only the caller's copy.
+ * DELETE removes only the caller's copy, and a failed session lookup answers
+ * `503 busy` (never the 401 the clients read as "signed out") and writes nothing.
  */
 
 import { NextRequest } from "next/server";
@@ -16,10 +17,25 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
+/** When true, the session lookup itself fails (D1 overloaded) instead of answering. */
+let lookupFails = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserIdOrUnavailable: async () => {
+      if (lookupFails) throw new SessionUnavailableError();
+      return signedInAs;
+    },
+  };
+});
 
 const results = await import("@/app/api/tournament-results/[resultId]/route");
 const recommendations = await import("@/app/api/strategy-recommendations/[recommendationId]/route");
@@ -29,6 +45,17 @@ const judgeDecisions = await import("@/app/api/judge-decisions/[decisionId]/rout
 const counselAssessments = await import("@/app/api/counsel-panel-assessments/[assessmentId]/route");
 const coachVersions = await import("@/app/api/coach-material-versions/[versionId]/route");
 const reviewLog = await import("@/app/api/learn-review-log/[entryId]/route");
+
+const listRoutes = {
+  "/api/tournament-results": await import("@/app/api/tournament-results/route"),
+  "/api/strategy-recommendations": await import("@/app/api/strategy-recommendations/route"),
+  "/api/round-pairings": await import("@/app/api/round-pairings/route"),
+  "/api/drill-sets": await import("@/app/api/drill-sets/route"),
+  "/api/judge-decisions": await import("@/app/api/judge-decisions/route"),
+  "/api/counsel-panel-assessments": await import("@/app/api/counsel-panel-assessments/route"),
+  "/api/coach-material-versions": await import("@/app/api/coach-material-versions/route"),
+  "/api/learn-review-log": await import("@/app/api/learn-review-log/route"),
+};
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 const call = (handler: unknown, key: string, id: string, method: string, body?: unknown) =>
@@ -63,6 +90,7 @@ const counselResult = {
 
 beforeEach(async () => {
   signedInAs = "alex";
+  lookupFails = false;
   db = drizzle(await freshSchemaClient(), { schema });
   const now = new Date();
   await db.insert(schema.user).values(["alex", "sam"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
@@ -177,6 +205,19 @@ describe.each([
     expect((await del(url)).status).toBe(401);
   });
 
+  it("answers 503 busy, not 401, when the session lookup fails, and writes nothing", async () => {
+    await put(url, body(make("r1")));
+    lookupFails = true;
+    for (const res of [await put(url, body({ ...make("r1"), edited: true })), await del(url)]) {
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("5");
+      expect(await res.json()).toMatchObject({ busy: true });
+    }
+    const row = await rowOf("alex", url);
+    expect(row).toBeDefined();
+    expect(JSON.parse(row.data)).not.toHaveProperty("edited");
+  });
+
   it("validates the body, the record, the id and the size", async () => {
     expect((await put(url, "{nope")).status).toBe(400);
     expect((await put(url, null)).status).toBe(400);
@@ -205,6 +246,29 @@ describe.each([
     expect(await (await del(url)).json()).toEqual({ success: true });
     expect(await rowOf("sam", url)).toBeUndefined();
     expect(await rowOf("alex", url)).toBeDefined();
+  });
+});
+
+describe.each(Object.entries(listRoutes))("GET %s", (path, handlers) => {
+  const list = () => (handlers.GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
+
+  it("lists the caller's records (none yet)", async () => {
+    const res = await list();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+  });
+
+  it("answers 401 when signed out", async () => {
+    signedInAs = null;
+    expect((await list()).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails", async () => {
+    lookupFails = true;
+    const res = await list();
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("5");
+    expect(await res.json()).toMatchObject({ busy: true });
   });
 });
 

@@ -105,14 +105,24 @@ export async function getUserIdFromRequest(request: Request): Promise<string | n
  *   an account-only route can answer 503 (try again) rather than 401 (signed out).
  */
 export async function getUserIdOrUnavailable(): Promise<string | null> {
-  let session: AuthSession | null;
+  const session = await getSessionOrUnavailable();
+  return session?.user?.id ?? null;
+}
+
+/**
+ * The caller's session, or `null` when signed out — for a route that needs
+ * more than the id (the user's name) and must not mistake a failed lookup
+ * for "signed out".
+ *
+ * @throws {SessionUnavailableError} When the session lookup itself failed.
+ */
+export async function getSessionOrUnavailable(): Promise<AuthSession | null> {
   try {
-    session = await lookupSession();
+    return await lookupSession();
   } catch (error) {
     console.error("Session retrieval error:", describeError(error));
     throw new SessionUnavailableError(error);
   }
-  return session?.user?.id ?? null;
 }
 
 export async function requireUserId(): Promise<string> {
