@@ -676,13 +676,22 @@ describe("toolRecordItemHref", () => {
     expect(href("pinnedDebates", { roundId: { id: 5 } }, "")).toBe("/tool");
   });
 
-  it("opens an AI Outcome Responses run on its round or flow", () => {
+  it("opens an AI Outcome Responses run on its round or flow, with the dialog on its speech", () => {
     const run = { id: "round-1733500000000:1AC", scope: "round-1733500000000", speechName: "1AC", side: "aff" };
-    expect(href("aiOutcomeResponses", run, run.id)).toBe("/debate?roundId=1733500000000");
-    expect(href("aiOutcomeResponses", { id: "flow-88:2NR", scope: "flow-88", speechName: "2NR" }, "flow-88:2NR")).toBe("/debate?flowId=88");
+    expect(href("aiOutcomeResponses", run, run.id)).toBe("/debate?roundId=1733500000000&outcomeResponses=1AC");
+    expect(href("aiOutcomeResponses", { id: "flow-88:2NR", scope: "flow-88", speechName: "2nr" }, "flow-88:2NR")).toBe(
+      "/debate?flowId=88&outcomeResponses=2NR",
+    );
     // Falls back to the record's id, then to the row's client id (the collection's idField is id).
-    expect(href("aiOutcomeResponses", { id: "round-5:1NC", speechName: "1NC" }, "")).toBe("/debate?roundId=5");
-    expect(href("aiOutcomeResponses", "not json", " flow-9:1AR ")).toBe("/debate?flowId=9");
+    expect(href("aiOutcomeResponses", { id: "round-5:1NC" }, "")).toBe("/debate?roundId=5&outcomeResponses=1NC");
+    expect(href("aiOutcomeResponses", "not json", " flow-9:1AR ")).toBe("/debate?flowId=9&outcomeResponses=1AR");
+    expect(href("aiOutcomeResponses", { id: "round-5:Final Focus" }, "")).toBe("/debate?roundId=5&outcomeResponses=FINAL%20FOCUS");
+  });
+
+  it("opens an AI Outcome Responses run's round or flow alone when it names no usable speech", () => {
+    expect(href("aiOutcomeResponses", { scope: "round-5" }, "round-5")).toBe("/debate?roundId=5");
+    expect(href("aiOutcomeResponses", { scope: "flow-9", speechName: "1AC&flowId=2" }, "flow-9:")).toBe("/debate?flowId=9");
+    expect(href("aiOutcomeResponses", { scope: "flow-9", speechName: 7 }, "")).toBe("/debate?flowId=9");
   });
 
   it("opens the tool page for an AI Outcome Responses run without a usable scope", () => {

@@ -46,9 +46,11 @@ import {
 import { speechDocLinkScope } from "../state/speechDocLinks"
 import {
   getSavedOutcomeResponses,
+  OUTCOME_RESPONSES_EVENT,
   saveOutcomeResponses,
   type SavedOutcomeResponses,
 } from "../state/outcomeResponsesHistory"
+import { matchesOutcomeResponsesLink, withoutOutcomeResponsesParam } from "../state/outcomeResponsesLinks"
 import {
   loadPriorSpeeches,
   requestSpeechOutcomeResponses,
@@ -449,6 +451,7 @@ export function useAiOutcomeResponsesAction(speechName: string): {
   dialog: React.ReactNode
 } {
   const [open, setOpen] = useState(false)
+  useOpenOutcomeResponsesFromLink(speechName, setOpen)
   return {
     action: {
       key: "ai-outcome-responses",
@@ -458,4 +461,32 @@ export function useAiOutcomeResponsesAction(speechName: string): {
     },
     dialog: <AiOutcomeResponsesDialog open={open} onOpenChange={setOpen} speechName={speechName} />,
   }
+}
+
+/**
+ * Opens `speechName`'s dialog from a Settings → Saved data → **Manage** link
+ * (`/debate?roundId=<id>&outcomeResponses=<SPEECH>`, built by
+ * `buildOutcomeResponsesOpenHref`) once that round or flow is the selected
+ * one and its saved run is on this device — re-checked when the selection
+ * changes and when runs sync in. It never opens on a speech with no saved run,
+ * since that would start a paid simulation. Once opened, the param is dropped
+ * from the URL, so a reload — or another timer bar showing the same speech —
+ * doesn't open it again.
+ */
+export function useOpenOutcomeResponsesFromLink(speechName: string, setOpen: (open: boolean) => void): void {
+  const { flows, selected } = useFlowStore()
+  const scope = speechDocLinkScope(flows[selected])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const tryOpen = () => {
+      if (!matchesOutcomeResponsesLink(window.location.search, scope, speechName)) return
+      if (!getSavedOutcomeResponses(scope, speechName)) return
+      window.history.replaceState(window.history.state, "", withoutOutcomeResponsesParam(window.location.href))
+      setOpen(true)
+    }
+    tryOpen()
+    window.addEventListener(OUTCOME_RESPONSES_EVENT, tryOpen)
+    return () => window.removeEventListener(OUTCOME_RESPONSES_EVENT, tryOpen)
+  }, [scope, speechName, setOpen])
 }

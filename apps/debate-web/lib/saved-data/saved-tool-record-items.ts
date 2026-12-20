@@ -34,7 +34,7 @@ import {
   parseOpponentTeamLinkId,
 } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
 import { buildOwnRoundOpenHref, parseOwnRoundLinkId } from "@debate-ai/round/src/state/ownRoundHistoryLinks";
-import { buildOutcomeResponsesOpenHref, parseOutcomeResponsesScope } from "@debate-ai/round/src/state/outcomeResponsesLinks";
+import { buildOutcomeResponsesOpenHref, parseOutcomeResponsesScope, parseOutcomeResponsesSpeech } from "@debate-ai/round/src/state/outcomeResponsesLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -954,7 +954,8 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   },
   aiOutcomeResponses: (data, clientId) => {
     const scope = parseOutcomeResponsesScope(data.scope) ?? parseOutcomeResponsesScope(data.id) ?? parseOutcomeResponsesScope(clientId);
-    return scope === null ? null : buildOutcomeResponsesOpenHref(scope);
+    const speech = parseOutcomeResponsesSpeech(data.speechName) ?? parseOutcomeResponsesSpeech(data.id) ?? parseOutcomeResponsesSpeech(clientId);
+    return scope === null ? null : buildOutcomeResponsesOpenHref(scope, speech);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);

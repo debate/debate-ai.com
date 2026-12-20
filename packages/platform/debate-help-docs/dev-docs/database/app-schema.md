@@ -294,8 +294,14 @@ else the scope part of its `id` or the row's client id, must be
 `round-<id>` or `flow-<id>` with a positive safe-integer id, and opens
 `/debate?roundId=<id>` or `/debate?flowId=<id>` (`parseOutcomeResponsesScope` /
 `buildOutcomeResponsesOpenHref` in `@debate-ai/round`'s
-`state/outcomeResponsesLinks.ts`), where the timer menu's dialog reopens the
-saved run; anything else opens the tool page;
+`state/outcomeResponsesLinks.ts`), plus `&outcomeResponses=<SPEECH>` when its
+`speechName` (else the speech part of its `id` or client id) is 1–32 letters,
+digits, spaces, `-` or `/` (`parseOutcomeResponsesSpeech`): that speech's timer
+menu (`useOpenOutcomeResponsesFromLink`) opens the dialog on the stored run once
+the linked round or flow is selected — only when the run is on the device, so
+a link never starts a paid simulation — and drops the param; without a usable
+speech the dialog reopens from the timer menu by hand; anything else opens the
+tool page;
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
