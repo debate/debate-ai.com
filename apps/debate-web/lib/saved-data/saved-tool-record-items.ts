@@ -18,6 +18,7 @@ import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/f
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
+import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
 import {
@@ -902,6 +903,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   practiceRounds: (data, clientId) => {
     const roundId = parsePracticeRoundLinkId(data.roundId) ?? parsePracticeRoundLinkId(clientId);
     return roundId === null ? null : buildPracticeRoundOpenHref(roundId);
+  },
+  vulnerabilityReports: (data, clientId) => {
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
+    return roundId === null ? null : buildOutcomeChartOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
