@@ -17,7 +17,10 @@ PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): fix the speech top 
       - [x] Tests: `test/DateRangeSelector.test.tsx` (default / explicit-undefined / given range),
         `test/SpeechControlsTopBar.test.tsx` (date-range regression; root-scoped height checks)
       - [x] `bun run typecheck` — 34/34 (needs the `debate-rankings-sync-data` submodule, as CI does)
-      - [ ] `bun run coverage`, `bun run build`, PR review and merge
+      - [x] `bun run build` — passed (4/4)
+      - [x] `bun run coverage` — 33,580 passed, 5 failed, all pre-existing on master and tracked below
+        (`d1-ip-rate-limit`, `history-december-changelog`, 3 sidebar-rail cases); the 4 top-bar cases now pass
+      - [ ] PR review and merge
 
 ## Completed
 
