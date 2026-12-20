@@ -6,7 +6,7 @@ PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Para
 ## In Progress
 
 - [ ] **Open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in** — branch
-      `claude/gifted-babbage-wqu25o` (started 2026-12-20).
+      `claude/gifted-babbage-wqu25o`, PR #3170 (started 2026-12-20).
   - Goal: Settings → Saved data → **Judge Paradigms** → **Manage** opens each saved selection at
     `/practice/judge-decision?roundId=<roundId>`, where `JudgeDecisionPanel` fills the round and shows its paradigm,
     instead of the bare tool page.
