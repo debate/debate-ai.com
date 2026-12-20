@@ -85,6 +85,20 @@ with any malformed grade is rejected (400 on save). Tests: `test/judge-rubric.te
 `test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
 `test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
 
+Flows get the same treatment: `isValidFlow` (`state/savedFlows.ts`, used by
+`PUT /api/flows/[clientId]` and Saved data → Restore) checks the required
+fields and, when present, every optional one — `speechDocs` (a plain object of
+strings), `sharedSpeeches` (a plain object of `{ timestamp: number, emails:
+string[] }`), `archived` (boolean), `roundId` / `speechNumber` (finite
+numbers), `winner` (`aff` / `neg` / `undecided`), `savedDocId` (a positive
+safe integer) — and on every box in the tree `empty` / `crossed` / `isHeading`
+(booleans), `placeholder` / `authorId` (strings), `argumentType` and
+`evidenceStatus` (their `types/flow.ts` unions). `null` is not "absent", so a
+`null` optional field is rejected too; unknown extra fields pass. A flow with
+any malformed field is rejected (400 on save, "Not a valid flow." on Restore)
+rather than stored where every device would read it back. Tests:
+`test/savedFlows.test.ts`.
+
 ## Response AI (sidebar)
 
 `layout/SpeechFallacyHintsButton.tsx` sits on every speech row in

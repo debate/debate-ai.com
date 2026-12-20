@@ -1,33 +1,38 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, thirteenth): list and count Group Lessons sessions in Settings →
-Saved data.
+PRs #3034–#3198 merged. This run (2026-12-20, fourteenth): validate the optional fields on flows saved to the
+account.
 
 ## In Progress
 
-- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, started 2026-12-20) — #3196 put sessions in Download everything, but
-      Saved data neither counted nor listed them, so they were only findable inside the file.
-      - Goal: a **Group lessons** `sqlTools` entry in the saved-data summary (count of sessions hosted or joined, link to Teamwork's
-        Practice tab) with a Manage list whose rows open `/practice/watch/<id>` and a per-row Export.
-      - Non-goals: deleting or ending sessions from Settings; restoring them; client UI — #2542 removed the
-        Settings Manage list, so (like topic notes and rebuttal drills) this is API-only; see follow-up.
-      - Acceptance: count/list/export read only sessions the caller hosts or joined; `?code=` only on hosted
-        rows; one-session export keeps only the caller's part (same as Export all); missing tables read as 0 /
-        empty / 404; Vitest coverage; docs updated.
-      - [x] `saved-group-lessons.ts`: `GROUP_LESSONS_TOOL`, `groupLessonTitle`, `groupLessonHref`,
-        `countOwnGroupLessons`, `listOwnGroupLessonsPage`, `exportOwnGroupLesson` (shared `withCallerPart`)
-      - [x] Wire `TEXT_ID_TABLES` in `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`
-      - [x] Tests: `saved-group-lessons.test.ts`, `settings-saved-data-more-route.test.ts`
-      - [x] Docs: `dev-docs/database/app-schema.md` (feature pages unchanged: no user-visible change)
-      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
-        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,571 passed, 10 failed — 9 pre-existing
-        (tracked below) and one from this change's first doc wording (`removed-settings-sections`), fixed
-        and re-run
+- [ ] **Validate the optional fields on flows saved to the account** (branch `claude/gifted-babbage-x9ps49`, started
+      2026-12-20) — `isValidFlow` (gate for `PUT /api/flows/[clientId]` and Restore) checked only the required
+      fields, though its comment said optional ones were checked "when present": a `winner: "draw"`,
+      `roundId: "42"`, `sharedSpeeches: null` or a box `argumentType: "rebuttal"` was stored in `saved_flows`
+      and read back by every device. The flow half of #3185 (round grades).
+      - Goal: a flow with any optional field in the wrong shape is refused (400 / "Not a valid flow.").
+      - Non-goals: repairing flows already stored; validating `saved_flows` rows on read (readers already
+        tolerate a bad row); changing the client's save UI.
+      - Acceptance: well-formed flows with every optional field, and unknown extra fields, still pass; each
+        malformed optional flow / box field is rejected, `null` included; Vitest coverage; docs updated.
+      - [x] `state/savedFlows.ts`: check `speechDocs`, `sharedSpeeches`, `archived`, `roundId`, `speechNumber`,
+        `winner`, `savedDocId` and box `empty` / `crossed` / `isHeading` / `placeholder` / `authorId` /
+        `argumentType` / `evidenceStatus` (enums keyed by `Record<Union, true>` so a new value fails typecheck)
+      - [x] Tests: `test/savedFlows.test.ts` (58 pass)
+      - [x] Docs: `dev-docs/packages/debate-round.mdx`, `features/flow.mdx`
+      - [x] Verification: `bun run build` passed; `bunx turbo typecheck --continue` red only on the pre-existing
+        `SpeechControlsTopBar.tsx:134` TS2322 (follow-up below), in every package that compiles it;
+        `bun run coverage` 33,598 passed, 9 failed — all pre-existing and tracked below (D1 caps, December
+        changelog, `SpeechControlsTopBar` ×4, sidebar rail ×3); `vp lint` clean on the changed files
       - [ ] PR review and merge
 
 ## Completed
+
+- [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `groupLessons` `sqlTools` entry, `more/[key]` list and
+      per-row export, API-only (see the "More saved work" follow-up). `bun run build` passed; coverage failures
+      pre-existing.
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -168,7 +173,7 @@ Saved data.
   `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
   `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
   commit is fresh in-progress work, so left to its author.
-- ~~**List and count Group Lessons sessions in Manage**~~ — in progress this run (see In Progress), API-only.
+- ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)
