@@ -1,33 +1,33 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, thirteenth): list and count Group Lessons sessions in Settings →
-Saved data.
+PRs #3034–#3196 merged. This run (2026-12-20, fourteenth): fix the speech top bar's date-range picker crash.
 
 ## In Progress
 
-- [ ] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, started 2026-12-20) — #3196 put sessions in Download everything, but
-      Saved data neither counted nor listed them, so they were only findable inside the file.
-      - Goal: a **Group lessons** `sqlTools` entry in the saved-data summary (count of sessions hosted or joined, link to Teamwork's
-        Practice tab) with a Manage list whose rows open `/practice/watch/<id>` and a per-row Export.
-      - Non-goals: deleting or ending sessions from Settings; restoring them; client UI — #2542 removed the
-        Settings Manage list, so (like topic notes and rebuttal drills) this is API-only; see follow-up.
-      - Acceptance: count/list/export read only sessions the caller hosts or joined; `?code=` only on hosted
-        rows; one-session export keeps only the caller's part (same as Export all); missing tables read as 0 /
-        empty / 404; Vitest coverage; docs updated.
-      - [x] `saved-group-lessons.ts`: `GROUP_LESSONS_TOOL`, `groupLessonTitle`, `groupLessonHref`,
-        `countOwnGroupLessons`, `listOwnGroupLessonsPage`, `exportOwnGroupLesson` (shared `withCallerPart`)
-      - [x] Wire `TEXT_ID_TABLES` in `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`
-      - [x] Tests: `saved-group-lessons.test.ts`, `settings-saved-data-more-route.test.ts`
-      - [x] Docs: `dev-docs/database/app-schema.md` (feature pages unchanged: no user-visible change)
-      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
-        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,571 passed, 10 failed — 9 pre-existing
-        (tracked below) and one from this change's first doc wording (`removed-settings-sections`), fixed
-        and re-run
+- [ ] **Fix master: the speech top bar's date-range picker crashes on render** (branch
+      `claude/gifted-babbage-6lb4fa`, started 2026-12-20) — `7c98aef4` seeded `DateRangeSelector` with
+      `useState<…|null>(null)`; a `null` prop skips the selector's default range, so `value.from` threw a
+      `TypeError` whenever `SpeechControlsTopBar` rendered (TS2322 in `@debate-ai/round` and every package that
+      typechecks it; 4 `SpeechControlsTopBar.test.tsx` cases red). Its `SelectTrigger` also kept
+      `data-[size=default]:h-9`, which outranks `h-7`, so the h-7 bar would grow to 36px.
+      - Goal: the round's top bar renders again, at h-7, with the picker defaulting to the last 7 days.
+      - Non-goals: wiring the picked range to any list (the picker filters nothing yet — follow-up below).
+      - Acceptance: no TS2322; the bar renders with From/To inputs; no child stretches the bar; Vitest coverage.
+      - [x] `SpeechControlsTopBar`: `useState<DateRange | undefined>(undefined)`
+      - [x] `DateRangeSelector`: trigger overrides `data-[size=default]:h-7`
+      - [x] Tests: regression case for the default range; padding checks scoped to the bar's root class
+            (the picker's own `px-2` no longer trips them)
+      - [x] Verification: `bun run typecheck` 34/34 (after `git submodule update --init`); `bun run build`
+            passed; `bun run coverage` 33,577 passed, 5 failed — all pre-existing on master and tracked below
+            (D1 rate-limit caps, December changelog, 3 sidebar-rail cases)
       - [ ] PR review and merge
 
 ## Completed
+
+- [x] **List and count Group Lessons sessions in the saved-data API** (PR #3198, branch
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` count + `more/groupLessons` list
+      and per-row export of sessions the caller hosts or joined; API-only (see "More saved work" follow-up).
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -163,12 +163,12 @@ Saved data.
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
-  `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
-  `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
-  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
-  commit is fresh in-progress work, so left to its author.
-- ~~**List and count Group Lessons sessions in Manage**~~ — in progress this run (see In Progress), API-only.
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress this run: it was a
+  render crash, not only a type error (see In Progress).
+- **Decide what the speech top bar's date-range picker filters** — `7c98aef4` added `DateRangeSelector` to
+  `SpeechControlsTopBar`, but the picked range is held in local state and nothing reads it. Either pass it to the
+  host (an `onDateRangeChange` prop) to filter recordings / speech history, or drop it; product call.
+- ~~**List and count Group Lessons sessions in Manage**~~ — done (PR #3198).
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)
@@ -194,7 +194,7 @@ Saved data.
   `D1_IP_BURST_LIMIT` / `D1_IP_SUSTAINED_LIMIT` (150→300, 600→1200) in `apps/debate-web/lib/http/d1-ip-rate-limit.ts`
   but not the `ratelimits` bindings in `wrangler.jsonc` / `cloudflare.config.ts`, so
   `lib/http/__tests__/d1-ip-rate-limit.test.ts` fails. Deploy config, so the maintainer picks which caps are right.
-- **Fix master: Teamwork sidebar tests miss the new `practice-profile` tab** — `f1a7bf60` (2026-12-20) added a
+- ~~**Fix master: Teamwork sidebar tests miss the new `practice-profile` tab**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — `f1a7bf60` (2026-12-20) added a
   `practice-profile` Research Workspace tab; `debate-webview` `test/components/layout/teamwork-sidebar-sections.test.ts`
   and `test/components/research/cov-app-research-hub.test.tsx` still expect 26 tabs. If the tab is meant to be in the
   Teamwork sidebar, the tests' expected lists are the fix.
@@ -211,7 +211,7 @@ Saved data.
   sections" — `79536a99` trimmed `routes/about/page.tsx`). Needs the maintainer to say whether the tests or the
   pages are right; not taken automatically.
 
-- **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
+- ~~**Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — commit `cd0a446cf`
   (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its
   `packages/README.md` section and the `"scholar-rank": ["out"]` entry in `debate-help-docs/lib/code-graph/index.ts`.
   Needs the maintainer to say whether the package is gone for good (drop the page, README section and entry) or

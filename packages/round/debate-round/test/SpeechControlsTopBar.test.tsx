@@ -7,6 +7,9 @@ import { SpeechControlsTopBar } from "../src/layout/SpeechControlsTopBar";
 
 const noop = () => {};
 
+/** The bar's own root `class` — child controls (e.g. the date picker) carry their own padding. */
+const rootClass = (html: string) => /^<div class="([^"]*)"/.exec(html)?.[1] ?? "";
+
 const render = (leadingActions?: React.ReactNode, showViewControls?: boolean) =>
   renderToStaticMarkup(
     <SpeechControlsTopBar
@@ -59,17 +62,32 @@ describe("SpeechControlsTopBar showViewControls", () => {
 
   it("still renders a compact bar when the host supplies leading actions", () => {
     const html = render(<span data-testid="sync-badge">Saved</span>, false);
-    expect(html).toContain("h-7");
-    expect(html).toContain("px-1");
+    const bar = rootClass(html).split(" ");
+    expect(bar).toContain("h-7");
+    expect(bar).toContain("px-1");
     expect(html).not.toContain("h-9");
     expect(html).toContain('data-testid="sync-badge"');
   });
 
   it("uses a compact height when the view controls stay in the bar", () => {
     const html = render();
-    expect(html).toContain("h-7");
-    expect(html).toContain("px-1");
+    const bar = rootClass(html).split(" ");
+    expect(bar).toContain("h-7");
+    expect(bar).toContain("px-1");
+    expect(bar).not.toContain("px-2");
+    // No child control may stretch the h-7 row (e.g. a default-size select trigger).
     expect(html).not.toContain("h-9");
-    expect(html).not.toContain("px-2");
+  });
+});
+
+describe("SpeechControlsTopBar date range", () => {
+  // Regression: the bar seeded the picker with `null`, which skips
+  // DateRangeSelector's default range and threw on `value.from`.
+  it("renders the date-range picker with the default last-7-days range", () => {
+    const html = render();
+    const today = new Date().toISOString().slice(0, 10);
+    expect(html).toContain('aria-label="From date"');
+    expect(html).toContain('aria-label="To date"');
+    expect(html).toContain(`value="${today}"`);
   });
 });
