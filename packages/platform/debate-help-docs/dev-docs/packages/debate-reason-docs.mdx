@@ -163,6 +163,18 @@ with bodies (only the names-only file index). Hard document loads of
 `/vcx27` and `/reason-editor` still 500 on production (RSC soft navigations
 succeed); that is separate from the client nav loop.
 
+## Sidebar tree rows
+
+`TopicStarterTree` and `FileTree` share row chrome in
+`src/docs/tree-row-style.ts`. Rows keep the expand chevron and drop the
+folder and file icons. Nested levels indent by `TREE_INDENT_PX` (10px, down
+from 14–16px) and an open folder draws a `data-testid="tree-indent-guide"`
+line aligned with its chevron. Folder titles use `folderNameClass(depth)`:
+bold small caps, larger at the top of the tree. File titles stay
+`FILE_NAME_CLASS`. The argument-type badge on a Topic Starter and the quote
+count stay. Tests: `test/docs/tree-row-style.test.ts`, the appearance cases
+in `test/docs/topic-starter-tree.test.tsx` and `test/docs/FileTree.test.tsx`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

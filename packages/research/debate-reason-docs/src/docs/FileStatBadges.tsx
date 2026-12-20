@@ -1,6 +1,6 @@
 /**
- * @fileoverview The small quote-count badge a file row shows between its icon
- * and its name, in both the Topic Starters tree and My Personal Documents. The
+ * @fileoverview The small quote-count badge a file row shows before its name,
+ * in both the Topic Starters tree and My Personal Documents. The
  * same number is in the row's hover text
  * (`lib/file-stats/file-stats.ts#formatFileHoverText`); a count of zero, or
  * one not counted yet, shows no badge so empty rows stay quiet. Badges are

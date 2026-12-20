@@ -29,6 +29,10 @@
  * size — pages, quotes and characters — from the row (filled from the My
  * Files index), never by loading the file
  * (`lib/file-stats/file-stats.ts#formatFileHoverText`).
+ *
+ * Rows have no folder or file icon; the expand chevron stays. Nested rows
+ * indent with a vertical guide, and folder names are bold small caps that
+ * shrink with depth (`docs/tree-row-style.ts`).
  */
 
 import { type DragEvent, type ReactNode, useMemo, useState } from "react"
@@ -39,10 +43,7 @@ import {
   Download,
   ExternalLink,
   FilePlus2,
-  FileText,
-  FolderIcon,
   FolderInput,
-  FolderOpenIcon,
   FolderPlus,
   Globe,
   MoreHorizontal,
@@ -72,6 +73,7 @@ import { DOCUMENT_DRAG_TYPE, TOPIC_DRAG_TYPE, draggedId } from "../../lib/reason
 import { isSelfOrDescendant } from "../../lib/reason-docs/doc-parent"
 import { formatFileHoverText, yearOf } from "../../lib/file-stats/file-stats"
 import { FileStatBadges } from "../FileStatBadges"
+import { FILE_NAME_CLASS, TREE_GUIDE_CLASS, folderNameClass, treeGuideLeft, treeRowPaddingLeft } from "../tree-row-style"
 import type { ReasonDocument } from "../types"
 import { DeleteFileDialog } from "./DeleteFileDialog"
 
@@ -331,14 +333,14 @@ export function FileTree({
     const isRenaming = renamingId === doc.id
 
     return (
-      <div key={doc.id}>
+      <div key={doc.id} className="relative">
         <div
           className={cn(
             "group flex items-center gap-1 rounded-md py-1.5 pr-1 text-sm truncate cursor-pointer",
             activeId === doc.id ? "bg-primary/10 text-primary" : "hover:bg-muted",
             dragOverId === doc.id && doc.isFolder && "ring-1 ring-primary",
           )}
-          style={{ paddingLeft: 8 + depth * 16 }}
+          style={{ paddingLeft: treeRowPaddingLeft(depth) }}
           title={
             doc.isFolder || isRenaming
               ? undefined
@@ -395,16 +397,6 @@ export function FileTree({
             <span className="w-4 shrink-0" />
           )}
 
-          {doc.isFolder ? (
-            isOpen ? (
-              <FolderOpenIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-            ) : (
-              <FolderIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-            )
-          ) : (
-            <FileText className="h-4 w-4 shrink-0 opacity-60" />
-          )}
-
           {!doc.isFolder && !isRenaming && <FileStatBadges quoteCount={doc.quoteCount} />}
 
           {isRenaming ? (
@@ -423,7 +415,7 @@ export function FileTree({
           ) : (
             // Every file is a Debate Editor file however it arrived, so the row
             // carries no ".docx"/".cmir" badge — the name is the whole label.
-            <span className="flex-1 truncate">{doc.title || "Untitled"}</span>
+            <span className={cn("flex-1 truncate", doc.isFolder ? folderNameClass(depth) : FILE_NAME_CLASS)}>{doc.title || "Untitled"}</span>
           )}
 
           <DropdownMenu open={menuId === doc.id} onOpenChange={(open) => setMenuId(open ? doc.id : null)}>
@@ -441,7 +433,17 @@ export function FileTree({
           </DropdownMenu>
         </div>
 
-        {doc.isFolder && isOpen && node.children.map((child) => renderNode(child, depth + 1))}
+        {doc.isFolder && isOpen && node.children.length > 0 && (
+          <div className="relative">
+            <span
+              aria-hidden
+              data-testid="tree-indent-guide"
+              className={TREE_GUIDE_CLASS}
+              style={{ left: treeGuideLeft(depth) }}
+            />
+            {node.children.map((child) => renderNode(child, depth + 1))}
+          </div>
+        )}
       </div>
     )
   }
@@ -451,20 +453,25 @@ export function FileTree({
   const renderSampleNode = (node: TreeNode, depth: number): ReactNode => {
     const { doc } = node
     return (
-      <div key={doc.id}>
+      <div key={doc.id} className="relative">
         <div
           className="flex items-center gap-1 rounded-md py-1.5 pr-1 text-sm truncate text-muted-foreground"
-          style={{ paddingLeft: 8 + depth * 16 }}
+          style={{ paddingLeft: treeRowPaddingLeft(depth) }}
         >
           <span className="w-4 shrink-0" />
-          {doc.isFolder ? (
-            <FolderOpenIcon className="h-4 w-4 shrink-0" />
-          ) : (
-            <FileText className="h-4 w-4 shrink-0 opacity-60" />
-          )}
-          <span className="flex-1 truncate">{doc.title}</span>
+          <span className={cn("flex-1 truncate", doc.isFolder ? folderNameClass(depth) : FILE_NAME_CLASS)}>{doc.title}</span>
         </div>
-        {node.children.map((child) => renderSampleNode(child, depth + 1))}
+        {node.children.length > 0 && (
+          <div className="relative">
+            <span
+              aria-hidden
+              data-testid="tree-indent-guide"
+              className={TREE_GUIDE_CLASS}
+              style={{ left: treeGuideLeft(depth) }}
+            />
+            {node.children.map((child) => renderSampleNode(child, depth + 1))}
+          </div>
+        )}
       </div>
     )
   }
