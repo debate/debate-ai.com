@@ -29,6 +29,7 @@ import {
   VIDEO_TITLED_COLLECTIONS,
 } from "../saved-tool-record-items";
 import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
+import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -888,6 +889,24 @@ describe("toolRecordItemHref", () => {
     for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
       expect(href("judgeRoundRecords", { ...round, id }, ""), String(id)).toBe("/tool");
     }
+  });
+
+  it("opens a vulnerability report on AI Response-Outcome Charts with that round's chart outlined", () => {
+    const report = { roundId: "Quarters", vulnerabilities: [], generatedAt: "2026-12-19T00:00:00.000Z" };
+    // Same link the outcome charts page builds, so the panel's ?outcomeRound= deep link outlines it.
+    expect(href("vulnerabilityReports", report, "Quarters")).toBe(buildOutcomeChartOpenHref("Quarters"));
+    expect(href("vulnerabilityReports", report, "Quarters")).toBe("/coaching/outcomes?outcomeRound=Quarters");
+    // Free-text round ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("vulnerabilityReports", { ...report, roundId: " Semis & Finals/2 " }, "x")).toBe(
+      "/coaching/outcomes?outcomeRound=Semis%20%26%20Finals%2F2",
+    );
+    expect(href("vulnerabilityReports", { ...report, roundId: undefined }, " r-2 ")).toBe("/coaching/outcomes?outcomeRound=r-2");
+    expect(href("vulnerabilityReports", "not json", "r-3")).toBe("/coaching/outcomes?outcomeRound=r-3");
+    // No usable round id anywhere → the tool page.
+    for (const roundId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("vulnerabilityReports", { ...report, roundId }, ""), String(roundId)).toBe("/tool");
+    }
+    expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
   });
 
   it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {

@@ -855,6 +855,12 @@ function summaryRoundId(value: unknown): string | null {
  *   `/research?section=judges&judgeRound=<id>` (`buildJudgeRoundOpenHref`).
  *   The round id is the record's `id`, else the row's client id, with the same
  *   checks.
+ * - A vulnerability report (`vulnerabilityReports`, `{ roundId, vulnerabilities,
+ *   … }`) opens AI Response-Outcome Charts with that round's chart outlined,
+ *   `/coaching/outcomes?outcomeRound=<roundId>` (`buildOutcomeChartOpenHref`,
+ *   the same link an Outcome charts row uses). Its round id is free text, so
+ *   it gets the same checks as a flow summary's; the row's client id (the
+ *   store keys reports by round) is the fallback.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -955,9 +961,10 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
  *   pre-round briefing, a Debate Versus AI round, a speech document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
- *   judge profile or a logged judged round opens its round, flow, round
- *   summary, briefing card, Versus AI round, document, outlined favorite,
- *   outlined roster row or outlined logged round
+ *   judge profile, a logged judged round or a vulnerability report opens its
+ *   round, flow, round summary, briefing card, Versus AI round, document,
+ *   outlined favorite, outlined roster row, outlined logged round or outlined
+ *   outcome chart
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
