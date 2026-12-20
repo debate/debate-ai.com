@@ -212,7 +212,7 @@ routes when the session lookup fails.
   `D1_IP_BURST_LIMIT` / `D1_IP_SUSTAINED_LIMIT` (150→300, 600→1200) in `apps/debate-web/lib/http/d1-ip-rate-limit.ts`
   but not the `ratelimits` bindings in `wrangler.jsonc` / `cloudflare.config.ts`, so
   `lib/http/__tests__/d1-ip-rate-limit.test.ts` fails. Deploy config, so the maintainer picks which caps are right.
-- **Fix master: Teamwork sidebar tests miss the new `practice-profile` tab** — `f1a7bf60` (2026-12-20) added a
+- ~~**Fix master: Teamwork sidebar tests miss the new `practice-profile` tab**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — `f1a7bf60` (2026-12-20) added a
   `practice-profile` Research Workspace tab; `debate-webview` `test/components/layout/teamwork-sidebar-sections.test.ts`
   and `test/components/research/cov-app-research-hub.test.tsx` still expect 26 tabs. If the tab is meant to be in the
   Teamwork sidebar, the tests' expected lists are the fix.
@@ -229,7 +229,7 @@ routes when the session lookup fails.
   sections" — `79536a99` trimmed `routes/about/page.tsx`). Needs the maintainer to say whether the tests or the
   pages are right; not taken automatically.
 
-- **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
+- ~~**Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — commit `cd0a446cf`
   (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its
   `packages/README.md` section and the `"scholar-rank": ["out"]` entry in `debate-help-docs/lib/code-graph/index.ts`.
   Needs the maintainer to say whether the package is gone for good (drop the page, README section and entry) or
