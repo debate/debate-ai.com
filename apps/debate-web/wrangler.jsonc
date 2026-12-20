@@ -304,6 +304,24 @@
 					"database_name": "debate-ai-db-corpus",
 					"database_id": "f38559f6-f76d-42bd-8db0-910e39e75267"
 				}
+			],
+			"ratelimits": [
+				{
+					"name": "D1_IP_BURST_LIMITER",
+					"namespace_id": "20261220",
+					"simple": {
+						"limit": 150,
+						"period": 10
+					}
+				},
+				{
+					"name": "D1_IP_SUSTAINED_LIMITER",
+					"namespace_id": "20261221",
+					"simple": {
+						"limit": 600,
+						"period": 60
+					}
+				}
 			]
 		}
 	},
@@ -343,6 +361,27 @@
 			"binding": "debate_db_corpus",
 			"database_name": "debate-ai-db-corpus",
 			"database_id": "f38559f6-f76d-42bd-8db0-910e39e75267"
+		}
+	],
+	// Shared per-IP budget for Worker requests that can query D1
+	// (lib/http/d1-ip-rate-limit.ts). Limits must match D1_IP_BURST_LIMIT /
+	// D1_IP_SUSTAINED_LIMIT. Not inherited by named environments.
+	"ratelimits": [
+		{
+			"name": "D1_IP_BURST_LIMITER",
+			"namespace_id": "20261220",
+			"simple": {
+				"limit": 150,
+				"period": 10
+			}
+		},
+		{
+			"name": "D1_IP_SUSTAINED_LIMITER",
+			"namespace_id": "20261221",
+			"simple": {
+				"limit": 600,
+				"period": 60
+			}
 		}
 	]
 }

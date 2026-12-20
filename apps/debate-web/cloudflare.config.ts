@@ -95,6 +95,16 @@ export default defineConfig((ctx) => {
 						ASSETS: bindings.assets(),
 						// Sentry release tagging — see worker/index.ts withSentry.
 						CF_VERSION_METADATA: bindings.versionMetadata(),
+						// Per-IP D1 request budget — lib/http/d1-ip-rate-limit.ts.
+						// Numbers must match D1_IP_BURST_LIMIT / D1_IP_SUSTAINED_LIMIT.
+						D1_IP_BURST_LIMITER: bindings.rateLimit({
+							namespace: "20261220",
+							simple: { limit: 150, period: 10 },
+						}),
+						D1_IP_SUSTAINED_LIMITER: bindings.rateLimit({
+							namespace: "20261221",
+							simple: { limit: 600, period: 60 },
+						}),
 					},
 					exports: {
 						DebateRoomSignal: exports.durableObject({ storage: "sqlite" }),
@@ -157,6 +167,16 @@ export default defineConfig((ctx) => {
 						IMAGES: bindings.images({}),
 						ASSETS: bindings.assets(),
 						CF_VERSION_METADATA: bindings.versionMetadata(),
+						// Per-IP D1 request budget — lib/http/d1-ip-rate-limit.ts.
+						// Numbers must match D1_IP_BURST_LIMIT / D1_IP_SUSTAINED_LIMIT.
+						D1_IP_BURST_LIMITER: bindings.rateLimit({
+							namespace: "20261220",
+							simple: { limit: 150, period: 10 },
+						}),
+						D1_IP_SUSTAINED_LIMITER: bindings.rateLimit({
+							namespace: "20261221",
+							simple: { limit: 600, period: 60 },
+						}),
 					},
 					exports: {
 						DebateRoomSignal: exports.durableObject({ storage: "sqlite" }),

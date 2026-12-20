@@ -2,9 +2,10 @@
  * Cloudflare Worker entry point (`main` in wrangler.jsonc).
  *
  * vinext scaffolded this file once, but it is hand-maintained source now: it
- * wires the crons, the Durable Object, the Turnstile gate, redirects and D1
- * sessions around vinext's app-router handler. vinext only generates an entry
- * when `worker/index.ts` is missing, so this file must stay committed — do not
+ * wires the crons, the Durable Object, the Turnstile gate, the per-IP D1
+ * rate limit, redirects and D1 sessions around vinext's app-router handler.
+ * vinext only generates an entry when `worker/index.ts` is missing, so this
+ * file must stay committed — do not
  * gitignore it, and do not delete it to "regenerate" it. The real build output
  * (`dist/`, `.wrangler/`, `.vinext/`) is already gitignored.
  */
@@ -15,6 +16,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { getCorpusDBFromContext, getDBFromContext, runWithContext, sourceBrowseWasBusy } from "../lib/database/context";
 import { withSourceBrowseBusyStatus } from "../lib/search/source-browse-status";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
+import { enforceD1IpRateLimit, type D1IpRateLimitEnv } from "../lib/http/d1-ip-rate-limit";
 import { getUserIdFromRequest } from "../lib/auth/session";
 import { handleGuestWatchBeaconPost } from "../lib/videos/guest-watch-beacon-handler";
 import { describeError } from "../lib/database/errors";
@@ -65,7 +67,7 @@ import { verifySessionAuthorization } from "../lib/mcp/verify";
 // Durable Object classes must be exported from the Worker's main module.
 export { DebateRoomSignal } from "../lib/webcam/debate-room";
 
-interface Env extends TurnstileEnv {
+interface Env extends TurnstileEnv, D1IpRateLimitEnv {
   ASSETS: Fetcher;
   IMAGES: {
     input(stream: ReadableStream): {
@@ -253,6 +255,14 @@ const worker = {
     // See lib/turnstile/gate.ts.
     const gated = await handleTurnstileGate(request, env);
     if (gated) return gated;
+
+    // Per-IP budget for requests that can query D1. Runs on the pristine
+    // inbound Request so CF-Connecting-IP is the key — stampVisitorLocationHeaders
+    // may copy a trusted fallback onto that header for analytics, and a
+    // spoofed X-Forwarded-For must not become the rate-limit identity.
+    // Rejected here, before a D1 session opens. See lib/http/d1-ip-rate-limit.ts.
+    const rateLimited = await enforceD1IpRateLimit(request, env);
+    if (rateLimited) return rateLimited;
 
     // Stamp visitor IP/geo from the pristine inbound Request before vinext
     // rebuilds it for App Router (`new Request()` drops `request.cf`). ALS

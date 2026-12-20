@@ -137,6 +137,26 @@ keeps local dev, previews and CI unchallenged. `TURNSTILE_ENABLED=false` turns
 it off with the keys still in place. Full write-up:
 [debate-help-docs → Internals → Turnstile first-load gate](packages/platform/debate-help-docs/content/docs/internals/turnstile-bot-gate.mdx).
 
+## Per-IP D1 rate limit
+
+After Turnstile, `worker/index.ts` applies a shared per-IP budget
+(`lib/http/d1-ip-rate-limit.ts`) to requests that can query D1: API routes and
+page loads share one allowance. The cap is **150 requests / 10 seconds** and
+**600 requests / 60 seconds** per Cloudflare connecting IP. Over the cap the
+Worker answers **429** with `Retry-After` and never opens a D1 session.
+
+The key is `CF-Connecting-IP` on the pristine inbound request. Spoofable
+headers such as `X-Forwarded-For` are ignored. Counters live in the
+`D1_IP_BURST_LIMITER` / `D1_IP_SUSTAINED_LIMITER` bindings
+(`wrangler.jsonc` and `cloudflare.config.ts`); they are not stored in D1.
+A limiter outage fails open. D1 overload itself still answers 503 and is not
+retried.
+
+Left unlimited: static assets and redirects that return before the app
+handler, `/_vinext/image`, `/api/stripe/webhook`, health checks, robots /
+sitemap / manifests, cron `scheduled()` work, and requests with no
+`CF-Connecting-IP`.
+
 ## Database
 
 Drizzle + D1, with **one config**, `drizzle.config.ts`: a local SQLite/libSQL

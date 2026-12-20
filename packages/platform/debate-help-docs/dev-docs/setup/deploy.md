@@ -378,6 +378,17 @@ The Imports card **Cache caselist as CardMirror + index cites**
 (`/api/admin/caselist-cmir-index`) and **Sync Aff / Neg / Elim win rates**
 (`/api/admin/side-win-rates-sync`) are admin-driven, not crons.
 
+## Per-IP D1 rate limit
+
+`worker/index.ts` rate-limits requests that can query D1 by Cloudflare
+`CF-Connecting-IP` (`lib/http/d1-ip-rate-limit.ts`): 150 requests per 10 seconds
+and 600 per 60 seconds, shared across API routes and page loads. Over the cap
+the Worker answers 429 with `Retry-After` and does not open a D1 session.
+Counters use the `D1_IP_BURST_LIMITER` and `D1_IP_SUSTAINED_LIMITER` bindings
+in `wrangler.jsonc` and `cloudflare.config.ts` — keep those numbers in step
+with the constants in the rate-limit module. D1 overload still answers 503;
+that path is not retried.
+
 ## Troubleshooting
 
 - **`Failed: error occurred while updating repository submodules` (Workers Builds clone).** A
@@ -394,6 +405,9 @@ The Imports card **Cache caselist as CardMirror + index cites**
   were set on a different environment than the one you deploy.
 - **Content-table backups fail with `exceededCpu`.** Keep `limits.cpu_ms` at 120000; that requires
   the Workers Standard usage model.
+- **D1 answers `D1 DB is overloaded`.** The Worker already 503s with `Retry-After` and does not
+  retry that fault. A single address is also capped at 150 D1-bound requests per 10 seconds
+  (and 600 per minute); a 429 with `Retry-After` means that budget is spent.
 - **A user's saved item is missing from a list, or opening it says it is damaged.** Its row's
   `data` column can't be parsed. List routes skip such a row; fix or delete the row in D1.
 - **Offline mode does not work.** The build skipped `build:sw`; use `bun run build`.

@@ -47,6 +47,7 @@ function convertEnv(env = {}) {
 	const kv_namespaces = [];
 	const send_email = [];
 	const durable_objects = { bindings: [] };
+	const ratelimits = [];
 	let ai;
 	let images;
 	let assets;
@@ -91,6 +92,16 @@ function convertEnv(env = {}) {
 			case "version_metadata":
 				version_metadata = { binding: name };
 				break;
+			case "rate-limit":
+			case "ratelimit":
+			case "ratelimits":
+				ratelimits.push({
+					name,
+					namespace_id: String(binding.namespace ?? binding.namespace_id),
+					simple: binding.simple,
+					...(binding.scope ? { scope: binding.scope } : {}),
+				});
+				break;
 			default:
 				throw new Error(
 					`emit-wrangler: unsupported binding type ${JSON.stringify(binding?.type)} for ${name}`,
@@ -108,6 +119,7 @@ function convertEnv(env = {}) {
 		images,
 		assets,
 		version_metadata,
+		ratelimits,
 	};
 }
 
@@ -225,6 +237,7 @@ function main() {
 		durable_objects: converted.durable_objects.bindings.length
 			? converted.durable_objects
 			: undefined,
+		ratelimits: converted.ratelimits.length ? converted.ratelimits : undefined,
 		migrations: migrationsFromExports(workerConfig.exports),
 	};
 
