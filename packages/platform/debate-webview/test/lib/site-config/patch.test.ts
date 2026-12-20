@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { applyCodeChangesToSource, applyCodeLocator, parseEditValue } from "../src/patch/apply";
-import { patchTsNumberExport, patchTsStringExport } from "../src/patch/ts-export";
-import { patchTsArrayField, patchTsObjectField, patchTsRecordField } from "../src/patch/ts-object";
+import { applyCodeChangesToSource, applyCodeLocator, parseEditValue } from "../../../src/lib/site-config/patch/apply";
+import { patchTsNumberExport, patchTsStringExport } from "../../../src/lib/site-config/patch/ts-export";
+import { patchTsArrayField, patchTsObjectField, patchTsRecordField } from "../../../src/lib/site-config/patch/ts-object";
 
 const SITE = `export const APP_NAME = "Debate AI";
 export const APP_EMAIL = "support@debate-ai.com";

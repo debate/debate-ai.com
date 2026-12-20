@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { missingRequiredItems, needsFirstRunSetup } from "../empty";
-import type { SiteConfigChange, SiteConfigPart, SiteConfigSaveResult } from "../types";
-import { Button } from "./primitives/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./primitives/dialog";
-import { Input } from "./primitives/input";
-import { Label } from "./primitives/label";
+import { missingRequiredItems, needsFirstRunSetup } from "../../../lib/site-config/empty";
+import type { SiteConfigChange, SiteConfigPart, SiteConfigSaveResult } from "../../../lib/site-config/types";
+import { Button } from "../../../ui/primitives/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/primitives/dialog";
+import { Input } from "../../../ui/primitives/input";
+import { Label } from "../../../ui/primitives/label";
 
 export interface FirstRunConfigGateProps {
   /** Full config report parts (or just the ones with required fields). */

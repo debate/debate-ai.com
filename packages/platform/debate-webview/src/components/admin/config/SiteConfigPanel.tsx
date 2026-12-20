@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  SiteConfigEditor,
-  type SiteConfigChange,
-  type SiteConfigPart,
-  type SiteConfigPartKey,
-  type SiteConfigReport,
-  type SiteConfigSaveResult,
-} from "@debate-ai/site-config";
+import type {
+  SiteConfigChange,
+  SiteConfigPart,
+  SiteConfigPartKey,
+  SiteConfigReport,
+  SiteConfigSaveResult,
+} from "../../../lib/site-config";
+import { SiteConfigEditor } from "./SiteConfigEditor";
 
 export type { SiteConfigPartKey };
 

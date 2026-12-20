@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { SiteConfigChange, SiteConfigPart, SiteConfigSaveResult } from "../types";
-import { Badge } from "./primitives/badge";
-import { Button } from "./primitives/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./primitives/card";
-import { Input } from "./primitives/input";
-import { Label } from "./primitives/label";
+import type { SiteConfigChange, SiteConfigPart, SiteConfigSaveResult } from "../../../lib/site-config/types";
+import { Badge } from "../../../ui/primitives/badge";
+import { Button } from "../../../ui/primitives/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../../../ui/primitives/card";
+import { Input } from "../../../ui/primitives/input";
+import { Label } from "../../../ui/primitives/label";
 
 const PART_TITLES: Record<SiteConfigPart["key"], string> = {
   site: "Site name and domain",

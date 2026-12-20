@@ -5,11 +5,11 @@
 import { createElement } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { FirstRunConfigGate } from "../src/ui/FirstRunConfigGate";
-import { SiteConfigEditor } from "../src/ui/SiteConfigEditor";
-import { cn } from "../src/ui/lib/utils";
-import { Button } from "../src/ui/primitives/button";
-import type { SiteConfigPart } from "../src/types";
+import { FirstRunConfigGate } from "../../../src/components/admin/config/FirstRunConfigGate";
+import { SiteConfigEditor } from "../../../src/components/admin/config/SiteConfigEditor";
+import { cn } from "../../../src/ui/lib/utils";
+import { Button } from "../../../src/ui/primitives/button";
+import type { SiteConfigPart } from "../../../src/lib/site-config/types";
 import { cleanup, click, flush, installDomShims, mount } from "./ui-helpers";
 
 beforeEach(installDomShims);

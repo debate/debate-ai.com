@@ -5,7 +5,7 @@
  * variables go through the same Cloudflare apply + rebuild path as
  * Config → Environment.
  */
-import { needsFirstRunSetup, type SiteConfigGroup, type SiteConfigItem, type SiteConfigPart, type SiteConfigPartKey, type SiteConfigReport } from "@debate-ai/site-config";
+import { needsFirstRunSetup, type SiteConfigGroup, type SiteConfigItem, type SiteConfigPart, type SiteConfigPartKey, type SiteConfigReport } from "@debate-ai/webview/lib/site-config/index";
 import { FEEDBACK_COOLDOWN_SECONDS } from "@debate-ai/webview/lib/feedback/feedback";
 import { APP_EMAIL, APP_NAME, APP_ORIGIN } from "@debate-ai/webview/lib/config/site";
 import { PLANS } from "@debate-ai/webview/lib/stripe/plans";
