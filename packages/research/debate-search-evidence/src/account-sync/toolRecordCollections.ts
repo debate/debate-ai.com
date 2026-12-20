@@ -430,6 +430,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     key: "argumentTrees",
     storageKey: "argumentTrees",
     idField: "roundId",
+    // Manage opens each outline on this page with its round's card outlined
+    // (`?outlineRound=<roundId>`, `LINKED_RECORD_COLLECTIONS` in the web app's
+    // `saved-tool-record-items.ts`).
     label: "Argument Tree Outline",
     href: "/outline",
     section: "Flowing and writing",

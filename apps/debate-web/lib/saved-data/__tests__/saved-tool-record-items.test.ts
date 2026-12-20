@@ -784,6 +784,19 @@ describe("toolRecordItemHref", () => {
     expect(href("aiVersusRounds", { ...round, roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
+  it("opens an Argument Tree Outline on the outline page with its round outlined", () => {
+    const outline = { roundId: "42", tree: [] };
+    expect(href("argumentTrees", outline, "42")).toBe("/outline?outlineRound=42");
+    // Free-text ids are trimmed and encoded; the row's client id (the idField) is the fallback.
+    expect(href("argumentTrees", { ...outline, roundId: "  Semis & #2  " }, "x")).toBe("/outline?outlineRound=Semis%20%26%20%232");
+    expect(href("argumentTrees", { ...outline, roundId: 42 }, "r-9")).toBe("/outline?outlineRound=r-9");
+    expect(href("argumentTrees", "not json", "r-9")).toBe("/outline?outlineRound=r-9");
+    // A blank, overlong or control-character id opens the tool page instead.
+    expect(href("argumentTrees", { ...outline, roundId: "" }, " ")).toBe("/tool");
+    expect(href("argumentTrees", { ...outline, roundId: "x".repeat(SUMMARY_ROUND_ID_MAX + 1) }, "")).toBe("/tool");
+    expect(href("argumentTrees", { ...outline, roundId: "a\u0000b" }, "")).toBe("/tool");
+  });
+
   it("opens a Practice Round Simulator round on the practice page's Round simulator section", () => {
     const round = { roundId: "r-12", setup: {}, createdAt: 1 };
     expect(href("practiceRounds", round, "r-12")).toBe("/practice/versus-ai?simRound=r-12#round-simulator");

@@ -189,6 +189,22 @@ Known gaps:
   link always goes to the practice page.
 - The link outlines the round; it doesn't select its flow for feedback.
 
+Settings → Saved data → **Argument Tree Outline** → **Manage** links each saved
+outline (`argumentTrees`, keyed by `roundId`) to `/outline?outlineRound=<roundId>`
+— `ARGUMENT_TREE_LINK_PARAM`, `buildArgumentTreeOpenHref` and
+`parseArgumentTreeLinkId` (blank, over 200 characters or control characters →
+`null`, so Manage falls back to the tool page) in `src/state/argumentTreeLinks.ts`,
+which has no browser access so the app's `LINKED_RECORD_COLLECTIONS` can import
+it. `ArgumentTreePanel` passes its round ids to `useLinkedItem` and outlines the
+round's card (`data-linked`, `aria-current`, scrolled to once). Like the
+simulator it waits on `useToolRecordPullStatus("argumentTrees")`: until that
+pull reaches the collection a missing outline reads "Looking for the outline of
+Round … in your account…"; afterwards the `role="status"` note says whether the
+account was checked. The param isn't `round` (Word Count Rounds) or `roundId`
+(AI Judge Decision). Tests: `test/ArgumentTreePanel.deep-link.test.tsx`.
+The Coach Workspace hub mounts the same panel, but the link always goes to
+`/outline`.
+
 ## Deep links that wait for the account merge
 
 Three panels run their own one-time account merge and link straight to one

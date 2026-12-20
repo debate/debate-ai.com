@@ -1,11 +1,22 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3164 merged. This run (2026-12-20, third): open a Pasted-speech verdict from Manage, outlined under AI Judge Decision's Saved verdicts.
+PRs #3034–#3173 merged. This run (2026-12-20, fourth): open a saved Argument Tree Outline from Manage, outlined on /outline.
 
 ## In Progress
 
-_Nothing in progress._
+- [ ] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (branch
+      `claude/gifted-babbage-c8lyhg`, started 2026-12-20)
+  - Goal: Settings → Saved data → Argument Tree Outline → Manage rows open that round's outline instead of the
+    bare `/outline` page.
+  - Non-goals: the Coach Workspace hub's copy of the panel; selecting the round's flow.
+  - [x] `state/argumentTreeLinks.ts` in `debate-practice-drills` (`?outlineRound=`, id checks like the simulator's)
+  - [x] `LINKED_RECORD_COLLECTIONS.argumentTrees` in the web app's `saved-tool-record-items.ts`
+  - [x] `ArgumentTreePanel` outlines, marks `aria-current` and scrolls to the linked card; "looking in your
+        account" / missing note keyed on `useToolRecordPullStatus("argumentTrees")`
+  - [x] Vitest: `ArgumentTreePanel.deep-link.test.tsx`, Manage href case in `saved-tool-record-items.test.ts`
+  - [x] Docs: features `research.mdx`, dev-docs `debate-practice-drills.mdx` and `database/app-schema.md`
+  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`; PR
 
 ## Completed
 

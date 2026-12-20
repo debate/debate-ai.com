@@ -103,6 +103,17 @@
  * orphaned by the rounds it removed, behind a `window.confirm` since it is a
  * hard delete in both the local store and the account copy with no undo.
  *
+ * A `?outlineRound=<roundId>` deep link (`buildArgumentTreeOpenHref` in
+ * `state/argumentTreeLinks.ts`, the link Settings → Saved data → **Argument
+ * Tree Outline** → **Manage** puts on each saved outline) outlines that
+ * round's card, marks it `aria-current` and scrolls it into view once. The
+ * store has no account merge of its own — the shared tool-record sync pulls
+ * `argumentTrees` (`useToolRecordPullStatus`) and its write fires the
+ * `storage` event this panel already refreshes on — so until that pull has
+ * reached the collection, an outline not found yet reads as being looked for
+ * in the account; afterwards a `role="status"` note says whether the account
+ * was checked. The note shows even when no outlines are saved.
+ *
  * @module panels/ArgumentTreePanel
  */
 
@@ -158,6 +169,9 @@ import { useOutlineFilterPresets } from "../hooks/useOutlineFilterPresets"
 import { resolvePresetJumpRoundId } from "../state/outlineFilterPresetJump"
 import type { OutlineFilterPreset } from "@debate-ai/round/src/state/outlineFilterPresets"
 import { isArgumentTreePanelLiveUpdateStorageEvent } from "../state/live-update"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
+import { ARGUMENT_TREE_LINK_PARAM } from "../state/argumentTreeLinks"
 import { useFlowStore } from "@debate-ai/round/src/state/store"
 import { parseArgumentTreeViewMode, type ArgumentTreeViewMode } from "../flow/argument-map"
 import { ArgumentMapView, ArgumentTreeViewSwitcher } from "./argument-map/ArgumentMapView"
@@ -242,6 +256,12 @@ export function ArgumentTreePanel() {
   const [tagDraft, setTagDraft] = useState<ArgumentTags>({})
   const [selectedRows, setSelectedRows] = useState<Record<string, number[]>>({})
   const roundCardRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const outlinesPull = useToolRecordPullStatus("argumentTrees")
+  const linkedOutline = useLinkedItem<HTMLDivElement>(
+    ARGUMENT_TREE_LINK_PARAM,
+    records === null ? null : records.map((record) => record.roundId),
+    outlinesPull !== "pending",
+  )
   const [viewMode, setViewMode] = useState<ArgumentTreeViewMode>("tree")
 
   useEffect(() => {
@@ -535,6 +555,19 @@ export function ArgumentTreePanel() {
         </div>
       )}
 
+      {(linkedOutline.pending || linkedOutline.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedOutline.pending
+            ? `Looking for the outline of Round ${linkedOutline.linkedId} in your account…`
+            : outlinesPull === "checked"
+              ? `The outline of Round ${linkedOutline.linkedId} isn't on this device or in your account. It may have been cleared — generate it again from the round's flow above.`
+              : `The outline of Round ${linkedOutline.linkedId} isn't on this device, and your account couldn't be checked (signed out or offline).`}
+        </p>
+      )}
+
       {records.length === 0 && (
         <EmptyState
           title="No argument outlines yet."
@@ -560,13 +593,18 @@ export function ArgumentTreePanel() {
             .map((node) => [node.id, node.children.filter((child) => !child.isHeading).map((child) => child.rowIndex)]),
         )
 
+        const isLinked = record.roundId === linkedOutline.linkedId
+
         return (
           <div
             key={record.roundId}
             ref={(el) => {
               roundCardRefs.current[record.roundId] = el
+              if (isLinked) linkedOutline.ref.current = el
             }}
-            className="rounded-lg border border-border p-4 space-y-3"
+            data-linked={isLinked || undefined}
+            aria-current={isLinked ? "true" : undefined}
+            className={`rounded-lg border p-4 space-y-3 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground">Round {record.roundId}</h2>
