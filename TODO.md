@@ -5,23 +5,13 @@ PRs #3034–#3177 merged. This run (2026-12-20, fifth): open a saved Flow Annota
 
 ## In Progress
 
-- [ ] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (branch
-      `claude/gifted-babbage-ap76yu`, started 2026-12-20)
-  - Goal: Settings → Saved data → Flow Annotations → Manage rows open that annotation outlined on the
-    Flow-in-Speech Annotations page instead of the bare `/annotations` page.
-  - Non-goals: seeking the video to the annotation; selecting its flow box in the round workspace.
-  - Acceptance: `?annotation=<id>` outlines, marks `aria-current` and scrolls to the annotation once;
-    "looking in your account" / missing note keyed on `useToolRecordPullStatus("flowAnnotations")`;
-    blank / overlong / control-character ids fall back to the tool page.
-  - [x] `state/flowAnnotationLinks.ts` in `debate-practice-drills`
-  - [x] `LINKED_RECORD_COLLECTIONS.flowAnnotations` in the web app's `saved-tool-record-items.ts`
-  - [x] `FlowAnnotationsPanel` outlines the linked annotation with the pull-status note
-  - [x] Vitest: `FlowAnnotationsPanel.deep-link.test.tsx`, Manage href case in `saved-tool-record-items.test.ts`
-  - [x] Docs: features page, dev-docs `debate-practice-drills.mdx` and `database/app-schema.md`
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`; PR
+_Nothing in progress._
 
 ## Completed
 
+- [x] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (PR #3178, opened 2026-12-20,
+      awaiting review) — `/annotations?annotation=<id>`; `bun run typecheck` and `bun run build` passed;
+      `bun run coverage` 33,390 passed, 4 failed (pre-existing on master, follow-up below).
 - [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, opened 2026-12-20,
       awaiting review) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
       0 failed) and `bun run build` passed.
