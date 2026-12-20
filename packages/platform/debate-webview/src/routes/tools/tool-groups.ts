@@ -194,11 +194,12 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/practice/debates", label: "Practice Debates", icon: Trophy,
-        description: "Practice against other people and the AI on one tabbed page: written Online Challenges, Practice Drills from a round's flow, and Practice Partners with the Judge Pool.",
+        description: "Practice against other people and the AI on one tabbed page: written Online Challenges, Practice Drills from a round's flow, Practice Partners, Topic Sign-ups and Judge Sign-ups.",
         highlights: [
           "Online Challenges: written debates against players or the AI on any resolution, for XP, win-streak boosts and trophies",
           "Practice Drills: overview, frontline, cross-ex and collapse prompts generated from a round's flow",
-          "Practice Partners: challenge debaters to a virtual round, volunteer to debate or judge, and hire judges from the Judge Pool",
+          "Practice Partners: challenge debaters to a virtual round, or volunteer to debate, judge or coach",
+          "Judge Sign-ups: sign up to judge tournament weekends, and hire judges from the Judge Pool",
         ],
       },
       {
