@@ -1,11 +1,24 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3173 merged. This run (2026-12-20, fourth): open a saved Argument Tree Outline from Manage, outlined on /outline.
+PRs #3034–#3177 merged. This run (2026-12-20, fifth): open a saved Flow Annotation from Manage, outlined on /annotations.
 
 ## In Progress
 
-_Nothing in progress._
+- [ ] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (branch
+      `claude/gifted-babbage-ap76yu`, started 2026-12-20)
+  - Goal: Settings → Saved data → Flow Annotations → Manage rows open that annotation outlined on the
+    Flow-in-Speech Annotations page instead of the bare `/annotations` page.
+  - Non-goals: seeking the video to the annotation; selecting its flow box in the round workspace.
+  - Acceptance: `?annotation=<id>` outlines, marks `aria-current` and scrolls to the annotation once;
+    "looking in your account" / missing note keyed on `useToolRecordPullStatus("flowAnnotations")`;
+    blank / overlong / control-character ids fall back to the tool page.
+  - [x] `state/flowAnnotationLinks.ts` in `debate-practice-drills`
+  - [x] `LINKED_RECORD_COLLECTIONS.flowAnnotations` in the web app's `saved-tool-record-items.ts`
+  - [x] `FlowAnnotationsPanel` outlines the linked annotation with the pull-status note
+  - [x] Vitest: `FlowAnnotationsPanel.deep-link.test.tsx`, Manage href case in `saved-tool-record-items.test.ts`
+  - [x] Docs: features page, dev-docs `debate-practice-drills.mdx` and `database/app-schema.md`
+  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`; PR
 
 ## Completed
 
@@ -95,6 +108,13 @@ _Nothing in progress._
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: sidebar rail and About page tests** — on master at `79536a99` (2026-12-20), `bun run coverage` fails
+  4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
+  Journal and Learn to Debate in the Learn stack"), `test/sidebar-rail-sections.test.ts` (two `getSidebarRailApps`
+  cases), and `debate-webview` `test/routes/about/page.test.tsx` ("expands into purpose, mission and values
+  sections" — `79536a99` trimmed `routes/about/page.tsx`). Needs the maintainer to say whether the tests or the
+  pages are right; not taken automatically.
 
 - **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
   (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its

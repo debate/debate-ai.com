@@ -797,6 +797,19 @@ describe("toolRecordItemHref", () => {
     expect(href("argumentTrees", { ...outline, roundId: "a\u0000b" }, "")).toBe("/tool");
   });
 
+  it("opens a Flow-in-Speech annotation on the annotations page with it outlined", () => {
+    const annotation = { id: "anno-1-abc", flowId: 3, boxPath: [0], speechId: "1AC", timestampMs: 5000, createdAt: 1 };
+    expect(href("flowAnnotations", annotation, "anno-1-abc")).toBe("/annotations?annotation=anno-1-abc");
+    // Ids are trimmed and encoded; the row's client id (the idField) is the fallback.
+    expect(href("flowAnnotations", { ...annotation, id: "  a & #2  " }, "x")).toBe("/annotations?annotation=a%20%26%20%232");
+    expect(href("flowAnnotations", { ...annotation, id: 7 }, "anno-9")).toBe("/annotations?annotation=anno-9");
+    expect(href("flowAnnotations", "not json", "anno-9")).toBe("/annotations?annotation=anno-9");
+    // A blank, overlong or control-character id opens the tool page instead.
+    expect(href("flowAnnotations", { ...annotation, id: "" }, " ")).toBe("/tool");
+    expect(href("flowAnnotations", { ...annotation, id: "x".repeat(201) }, "")).toBe("/tool");
+    expect(href("flowAnnotations", { ...annotation, id: "a\u0000b" }, "")).toBe("/tool");
+  });
+
   it("opens a Practice Round Simulator round on the practice page's Round simulator section", () => {
     const round = { roundId: "r-12", setup: {}, createdAt: 1 };
     expect(href("practiceRounds", round, "r-12")).toBe("/practice/versus-ai?simRound=r-12#round-simulator");

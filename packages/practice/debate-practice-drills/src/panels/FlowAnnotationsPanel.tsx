@@ -27,6 +27,17 @@
  * `isFlowLiveUpdateStorageEvent`-driven grid badge refresh, which only
  * force-refreshes AG Grid cells, not this standalone list view.
  *
+ * A `?annotation=<id>` deep link (`buildFlowAnnotationOpenHref` in
+ * `state/flowAnnotationLinks.ts`, the link Settings → Saved data → **Flow
+ * Annotations** → **Manage** puts on each saved annotation) outlines that
+ * annotation, marks it `aria-current` and scrolls it into view once. The
+ * store has no account merge of its own — the shared tool-record sync pulls
+ * `flowAnnotations` (`useToolRecordPullStatus`) and its write fires the
+ * `storage` event this panel already refreshes on — so until that pull has
+ * reached the collection, an annotation not found yet reads as being looked
+ * for in the account; afterwards a `role="status"` note says whether the
+ * account was checked. The note shows even when no annotations are saved.
+ *
  * @module panels/FlowAnnotationsPanel
  */
 
@@ -64,6 +75,9 @@ import {
   saveFlowAnnotation,
 } from "../state/flowAnnotations"
 import type { AnnotationFilter, FlowAnnotation } from "@debate-ai/round/src/flow/flow-annotations"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
+import { FLOW_ANNOTATION_LINK_PARAM } from "../state/flowAnnotationLinks"
 
 const ANY_VALUE = "__any__"
 
@@ -126,6 +140,12 @@ export function FlowAnnotationsPanel() {
   const [manualTimestamp, setManualTimestamp] = useState("0:00")
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<AnnotationFilter>({})
+  const annotationsPull = useToolRecordPullStatus("flowAnnotations")
+  const linkedAnnotation = useLinkedItem<HTMLDivElement>(
+    FLOW_ANNOTATION_LINK_PARAM,
+    annotations === null ? null : annotations.map((annotation) => annotation.id),
+    annotationsPull !== "pending",
+  )
 
   useEffect(() => {
     setAnnotations(buildFlowAnnotationsPanelView())
@@ -365,6 +385,19 @@ export function FlowAnnotationsPanel() {
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
 
+      {(linkedAnnotation.pending || linkedAnnotation.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linkedAnnotation.pending
+            ? "Looking for the linked annotation in your account…"
+            : annotationsPull === "checked"
+              ? "The linked annotation isn't on this device or in your account. It may have been cleared — drop it again above."
+              : "The linked annotation isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      )}
+
       {annotations.length === 0 ? (
         <EmptyState
           title="No flow annotations yet."
@@ -482,10 +515,14 @@ export function FlowAnnotationsPanel() {
             <div className="space-y-2">
               {filteredAnnotations.map((annotation) => {
                 const canJump = Boolean(annotation.videoId)
+                const isLinked = annotation.id === linkedAnnotation.linkedId
                 return (
                   <div
                     key={annotation.id}
-                    className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-border px-3 py-2"
+                    ref={isLinked ? linkedAnnotation.ref : undefined}
+                    data-linked={isLinked || undefined}
+                    aria-current={isLinked ? "true" : undefined}
+                    className={`flex flex-wrap items-start justify-between gap-2 rounded-md border px-3 py-2 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
