@@ -6,7 +6,7 @@ PRs #3034–#3157 merged. This run (2026-12-20): point Your Round History's tool
 ## In Progress
 
 - [ ] **Point Your Round History's catalog tool page at Debater Stats; restore Manage's lost vulnerability-report
-      link** — branch `claude/gifted-babbage-bdww3l` (started 2026-12-20).
+      link** — branch `claude/gifted-babbage-bdww3l`, PR #3164 (started 2026-12-20).
   - Goal: Settings → Saved data → **Your Round History**'s tool page (and the fallback for a row whose id fails the
     link checks) opens Debater Stats, which lists those rounds, instead of `/practice/versus-ai`, which doesn't.
     Also fix master's red `saved-tool-record-items.test.ts`: a merge dropped
@@ -21,7 +21,7 @@ PRs #3034–#3157 merged. This run (2026-12-20): point Your Round History's tool
   - [x] Restore vulnerability-report link (existing `saved-tool-record-items.test.ts` case now passes)
   - [x] Docs
   - [x] `bun run typecheck` passed; `bun run coverage` 33,336 passed, 0 failed; `bun run build` passed
-  - [ ] PR opened; move to Completed once merged.
+  - [x] PR #3164 opened; move to Completed once merged.
 
 ## Completed
 
