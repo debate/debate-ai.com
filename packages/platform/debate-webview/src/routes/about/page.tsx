@@ -97,14 +97,7 @@ export default function AboutPage() {
                     Cards, cites and AI suggestions should lead back to sources.
                     Persuasion without accountability is not debate.
                 </li>
-                <li>
-                    <span className="font-medium text-foreground">
-                        Privacy for minors.
-                    </span>{" "}
-                    Many users are high-school students. Rosters, recordings and
-                    round history are personal data — we treat them that way and
-                    do not widen sharing by default.
-                </li>
+               
                 <li>
                     <span className="font-medium text-foreground">
                         Crowdsourced improvement.
