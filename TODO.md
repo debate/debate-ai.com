@@ -5,7 +5,7 @@ PRs #3034–#3196 merged. This run (2026-12-20, fourteenth): fix the speech top 
 
 ## In Progress
 
-- [ ] **Fix master: the speech top bar's date-range picker crashes on render** (branch
+- [ ] **Fix master: the speech top bar's date-range picker crashes on render** (PR #3203, branch
       `claude/gifted-babbage-6lb4fa`, started 2026-12-20) — `7c98aef4` seeded `DateRangeSelector` with
       `useState<…|null>(null)`; a `null` prop skips the selector's default range, so `value.from` threw a
       `TypeError` whenever `SpeechControlsTopBar` rendered (TS2322 in `@debate-ai/round` and every package that
