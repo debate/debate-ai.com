@@ -6,20 +6,15 @@
  * a practice round or received at least one judge award.
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Award, CreditCard, Trophy, X } from "lucide-react"
 import { Button } from "@debate-ai/research-evidence/src/ui/primitives/button"
 import { Input } from "@debate-ai/research-evidence/src/ui/primitives/input"
 import { Label } from "@debate-ai/research-evidence/src/ui/primitives/label"
 import { PanelShell } from "@debate-ai/research-evidence/src/ui/panels/panel-shell"
-import { DebaterLevelState, computeLevelProgress, rankTitleForLevel } from "@debate-ai/community"
-import { JUDGE_AWARDS_BY_KIND } from "@debate-ai/community"
+import { type DebaterLevelState, computeLevelProgress } from "@debate-ai/community"
 import { listJudgeAwardsForDebater } from "@debate-ai/community"
-import {
-  DEBATER_LEVEL_STORAGE_KEY,
-  loadDebaterLevelState,
-} from "@debate-ai/community"
-import { TiltBadge } from "./TiltBadge"
+import { loadDebaterLevelState } from "@debate-ai/community"
 
 /** Rank -> debater-level imgur logo mapping. */
 const LEVEL_LOGOS: Record<string, string> = {
@@ -51,7 +46,7 @@ export function StickerShopPanel() {
     setState(loadDebaterLevelState())
     if (state) {
       setPracticeWinCount(state.lifetimeCounts.practice_win ?? 0)
-      const awards = listJudgeAwardsForDebater(state.id ?? "")
+      const awards = listJudgeAwardsForDebater((state as { id?: string }).id ?? "")
       setAwardCount(awards.length)
     }
   }, [])
@@ -173,13 +168,13 @@ export function StickerShopPanel() {
                 <Trophy className="h-4 w-4" aria-hidden="true" />
                 <span>
                   Won a round{" "}
-                  {(practiceWinCount > 0 ? "(earned)" : "(not yet)"}
+                  {practiceWinCount > 0 ? "(earned)" : "(not yet)"}
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <Award className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  Judge award{(awardCount > 0 ? `(earned ×${awardCount})` : "(not yet)"}
+                  Judge award{awardCount > 0 ? ` (earned ×${awardCount})` : " (not yet)"}
                 </span>
               </li>
             </ul>

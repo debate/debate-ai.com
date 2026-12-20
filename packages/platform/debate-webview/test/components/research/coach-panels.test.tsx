@@ -19,6 +19,7 @@ describe("Teamwork Coaching sections", () => {
       ["predictions", "Prediction Markets"],
       ["laptopless", "Laptop-less Debating"],
       ["institute", "Debate Institute"],
+      ["stickers", "Sticker Shop"],
     ])
     expect(COACHING_SECTIONS.every((section) => section.group === GROUP_COACHING)).toBe(true)
   })

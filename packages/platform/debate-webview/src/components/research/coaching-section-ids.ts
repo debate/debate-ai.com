@@ -18,6 +18,7 @@ export type CoachingSectionId =
   | "predictions"
   | "laptopless"
   | "institute"
+  | "stickers"
 
 /**
  * The Teamwork URL for one coaching tab.
