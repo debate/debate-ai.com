@@ -136,6 +136,10 @@ you've loaded==.
   too. A title or text edit made at
   the same time is still saved. A refused save isn't retried, so the header
   doesn't stay on **Couldn't save**.
+- ==A save made while the server is busy is kept and retried==, never
+  dropped: if the site can't check that you're signed in for a moment, your
+  edit waits and goes through once it can, and a new file isn't created until
+  then (it never lands outside your account).
 - ==A file deleted on another device or in another tab leaves My Files the
   next time this tab tries to save it==: it (and anything filed under it)
   comes out of the tree and its tab closes, and the line under your files
