@@ -69,11 +69,11 @@ export const PUT = withRouteErrors("PUT /api/card-ratings", async (req: NextRequ
       : isCardRatingStars(rawStars)
         ? rawStars
         : Number.isFinite(Number(rawStars)) && isCardRatingStars(Number(rawStars))
-          ? (Number(rawStars) as 1 | 2 | 3)
+          ? (Number(rawStars) as 1 | 2 | 3 | 4 | 5)
           : ("invalid" as const);
 
   if (stars === "invalid") {
-    return NextResponse.json({ error: "Rate the card 1, 2, or 3 stars (or null to clear)." }, { status: 400 });
+    return NextResponse.json({ error: "Rate the card 1, 2, 3, 4, or 5 stars (or null to clear)." }, { status: 400 });
   }
 
   const db = await getDBFromContext();
