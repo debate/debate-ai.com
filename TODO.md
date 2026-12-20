@@ -10,7 +10,7 @@ _(none — see Follow-ups)_
 
 ## Completed
 
-- [x] **Fix master: card-ratings "bad stars" test expects the old message** (branch `claude/gifted-babbage-efhufi`,
+- [x] **Fix master: card-ratings "bad stars" test expects the old message** (PR #3192, branch `claude/gifted-babbage-efhufi`,
       2026-12-20) — `setCardRating` and `PUT /api/card-ratings` intentionally accept `stars: null` to clear, so
       `lib/card-ratings/__tests__/queries.test.ts` now expects "… 5 stars (or null to clear).", also rejects `0`,
       and checks a rejected write stores nothing; the stale "1–3 stars" doc comments in `queries.ts` / `route.ts`
