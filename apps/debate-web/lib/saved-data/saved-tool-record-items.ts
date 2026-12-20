@@ -16,7 +16,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
-import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
+import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
 import {
@@ -818,6 +818,13 @@ function summaryRoundId(value: unknown): string | null {
  *   (`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`,
  *   `buildAiVersusRoundOpenHref`). Its round id is free text, so it gets the
  *   same checks as a flow summary's.
+ * - A Practice Round Simulator round (`practiceRounds`, `{ roundId, setup,
+ *   … }`) opens on the practice page's Round simulator section with that
+ *   round's card outlined,
+ *   `/practice/versus-ai?simRound=<roundId>#round-simulator`
+ *   (`buildPracticeRoundOpenHref` in `@debate-ai/practice-rounds`). The round
+ *   id is the record's `roundId`, else the row's client id, with the same
+ *   checks as a flow summary's (`parsePracticeRoundLinkId`).
  * - A Favorite Reference (`docsFavoriteReferences`, `{ id: "ref-<hash>",
  *   citation, … }`) opens on the Research Workspace's References tab with
  *   that favorite outlined,
@@ -886,9 +893,9 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildAiVersusRoundOpenHref(roundId);
   },
-  vulnerabilityReports: (data, clientId) => {
-    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
-    return roundId === null ? null : buildOutcomeChartOpenHref(roundId);
+  practiceRounds: (data, clientId) => {
+    const roundId = parsePracticeRoundLinkId(data.roundId) ?? parsePracticeRoundLinkId(clientId);
+    return roundId === null ? null : buildPracticeRoundOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);

@@ -162,6 +162,32 @@ Known gaps:
 - A persona shared with the team appears under **Shared by your team** for
   teammates; the link only targets the owner's own library.
 
+Settings → Saved data → **Practice Round Simulator** → **Manage** links each
+saved simulator round (`practiceRounds`, keyed by `roundId`) to
+`/practice/versus-ai?simRound=<roundId>#round-simulator` —
+`PRACTICE_ROUND_LINK_PARAM`, `buildPracticeRoundOpenHref` and
+`parsePracticeRoundLinkId` (blank, over 200 characters or control characters →
+`null`, so Manage falls back to the tool page) in
+`src/state/practiceRoundLinks.ts`, which has no browser access so the app's
+`LINKED_RECORD_COLLECTIONS` can import it. `PracticeRoundSimulatorPanel`
+passes its round ids to `useLinkedItem`, opens the same `<details>` once per
+linked persona/round pair, and outlines the card (`data-linked`,
+`aria-current`, scrolled to once). The store has no merge of its own, so the
+panel waits on `useToolRecordPullStatus("practiceRounds")`: until that pull
+reaches the collection a missing round reads "Looking for practice round … in
+your account…"; afterwards the `role="status"` note says whether the account
+was checked. The account write fires the `storage` event the panel's
+live-update listener already refreshes on, so a round that arrives with the
+pull is outlined. The param isn't `round` (Word Count Rounds), `versusRound`
+(Online Debate Versus AI) or `debate` (Debate History on the same page).
+Tests: `test/PracticeRoundSimulatorPanel.round-deep-link.test.tsx`.
+
+Known gaps:
+
+- The Coach Workspace hub (`CoachHub`) mounts the same panel, but the Manage
+  link always goes to the practice page.
+- The link outlines the round; it doesn't select its flow for feedback.
+
 ## Deep links that wait for the account merge
 
 Three panels run their own one-time account merge and link straight to one

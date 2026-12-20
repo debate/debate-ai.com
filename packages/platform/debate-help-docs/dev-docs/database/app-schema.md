@@ -298,11 +298,13 @@ Workspace's Practice stage,
 (`buildAiVersusRoundOpenHref` in `debate-practice-drills`), where
 `AiVersusRoundPanel` makes it the active round — the catalog's
 `/practice/versus-ai` runs the timed Practice vs AI round and doesn't mount that
-panel. A vulnerability report (`vulnerabilityReports`, its `roundId` or the
-row's client id, same id checks) opens AI Response-Outcome Charts at
-`/coaching/outcomes?outcomeRound=<roundId>` (`buildOutcomeChartOpenHref` in
-`debate-practice-drills`, the link an Outcome charts row uses), where
-`VulnerabilityChartsPanel` outlines that round's chart. A judge award (`judgeAwards`) opens its debater's
+panel. A Practice Round Simulator round (`practiceRounds`, its `roundId` or
+the row's client id, same id checks via `parsePracticeRoundLinkId`) opens on
+the practice page's Round simulator section,
+`/practice/versus-ai?simRound=<roundId>#round-simulator`
+(`buildPracticeRoundOpenHref` in `debate-practice-drills`), where
+`PracticeRoundSimulatorPanel` opens the collapsed section and outlines the
+round's card. A judge award (`judgeAwards`) opens its debater's
 leaderboard page at that award, `/coaching/leaderboard/<debaterId>?award=<id>`
 (`buildJudgeAwardOpenHref` in `debate-contributor-progress`; the debater id is
 encoded, and blank, over `PLAYLIST_ID_MAX` (100) characters or with control
