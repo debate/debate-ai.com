@@ -1,7 +1,7 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3164 merged. This run (2026-12-20, third): open a Pasted-speech verdict from Manage, outlined under AI Judge Decision's Saved verdicts.
+PRs #3034–#3173 merged. This run (2026-12-20, fourth): open a saved Argument Tree Outline from Manage, outlined on /outline.
 
 ## In Progress
 
@@ -9,6 +9,9 @@ _Nothing in progress._
 
 ## Completed
 
+- [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, opened 2026-12-20,
+      awaiting review) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
+      0 failed) and `bun run build` passed.
 - [x] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** (PR #3173, merged
       2026-12-20) — `/practice/judge-decision?verdict=<id>`; `bun run typecheck`, `bun run coverage` (33,349 passed,
       0 failed) and `bun run build` passed.

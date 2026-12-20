@@ -312,7 +312,10 @@ the practice page's Round simulator section,
 `/practice/versus-ai?simRound=<roundId>#round-simulator`
 (`buildPracticeRoundOpenHref` in `debate-practice-drills`), where
 `PracticeRoundSimulatorPanel` opens the collapsed section and outlines the
-round's card. A saved judge paradigm (`judgeParadigmSelections`, its `roundId`
+round's card. An Argument Tree Outline (`argumentTrees`, its `roundId` or the
+row's client id, same id checks via `parseArgumentTreeLinkId`) opens on the
+outline page, `/outline?outlineRound=<roundId>` (`buildArgumentTreeOpenHref` in
+`debate-practice-drills`), where `ArgumentTreePanel` outlines the round's card. A saved judge paradigm (`judgeParadigmSelections`, its `roundId`
 or the row's client id, same id checks) opens AI Judge Decision with that round
 filled in, `/practice/judge-decision?roundId=<roundId>`
 (`buildJudgeDecisionDeepLink` in `debate-practice-drills`), where

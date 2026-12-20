@@ -19,6 +19,7 @@ import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
+import { buildArgumentTreeOpenHref, parseArgumentTreeLinkId } from "@debate-ai/practice-rounds/src/state/argumentTreeLinks";
 import {
   buildSpeechJudgeVerdictOpenHref,
   parseSpeechJudgeVerdictLinkId,
@@ -832,6 +833,12 @@ function summaryRoundId(value: unknown): string | null {
  *   (`buildPracticeRoundOpenHref` in `@debate-ai/practice-rounds`). The round
  *   id is the record's `roundId`, else the row's client id, with the same
  *   checks as a flow summary's (`parsePracticeRoundLinkId`).
+ * - An Argument Tree Outline (`argumentTrees`, `{ roundId, tree }`) opens on
+ *   the outline page with that round's card outlined,
+ *   `/outline?outlineRound=<roundId>` (`buildArgumentTreeOpenHref` in
+ *   `@debate-ai/practice-rounds`). The round id is the record's `roundId`,
+ *   else the row's client id, with the same checks
+ *   (`parseArgumentTreeLinkId`).
  * - A Favorite Reference (`docsFavoriteReferences`, `{ id: "ref-<hash>",
  *   citation, … }`) opens on the Research Workspace's References tab with
  *   that favorite outlined,
@@ -928,6 +935,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   practiceRounds: (data, clientId) => {
     const roundId = parsePracticeRoundLinkId(data.roundId) ?? parsePracticeRoundLinkId(clientId);
     return roundId === null ? null : buildPracticeRoundOpenHref(roundId);
+  },
+  argumentTrees: (data, clientId) => {
+    const roundId = parseArgumentTreeLinkId(data.roundId) ?? parseArgumentTreeLinkId(clientId);
+    return roundId === null ? null : buildArgumentTreeOpenHref(roundId);
   },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
