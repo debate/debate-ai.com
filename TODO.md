@@ -20,8 +20,9 @@ PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Para
     `dev-docs/packages/debate-practice-drills.mdx`) say so.
   - [x] Link handler + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`
-  - [ ] PR opened; move to Completed once merged.
+  - [x] `bun run typecheck` passed; `bun run build` passed; `bun run coverage` 33,333 passed, 1 failed — the
+        failure is master's `docs-dev-code-graph.test.ts` (stale `scholar-rank` page, follow-up below), not this change
+  - [x] PR opened; move to Completed once merged.
 
 ## Completed
 
@@ -104,6 +105,11 @@ PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Para
 
 ## Follow-ups (Ideas)
 
+- **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
+  (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its
+  `packages/README.md` section and the `"scholar-rank": ["out"]` entry in `debate-help-docs/lib/code-graph/index.ts`.
+  Needs the maintainer to say whether the package is gone for good (drop the page, README section and entry) or
+  moving (restore it); not taken automatically.
 - **Open a Practice Round Simulator round in the Coach Workspace hub's copy of the panel** — `CoachHub` mounts
   `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
   the hub becomes the simulator's main home.
