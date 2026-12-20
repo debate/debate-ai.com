@@ -1,6 +1,6 @@
 /**
  * The editor's command chrome: a Microsoft Word-style ribbon — tablist
- * (Home / Insert / Format / Debate / View / Tools) above labeled icon
+ * (Home / More) above labeled two-row
  * groups — with the dropdown menu bar's categories covering every
  * command group.
  *
@@ -28,6 +28,31 @@ function ribbon(): HTMLElement {
 }
 
 describe("Word-style ribbon tabs", () => {
+  it("has just two tabs: Home and More", () => {
+    expect([...RIBBON_TAB_IDS]).toEqual(["home", "more"]);
+    expect(RIBBON_TAB_IDS.map((id) => RIBBON_TAB_LABELS[id])).toEqual(["Home", "More"]);
+  });
+
+  it("merges every non-Home group into More", () => {
+    const more = ribbon().querySelector("[data-ribbon-panel='more']")!;
+    const labels = [...more.querySelectorAll(":scope > .ribbon-group > .ribbon-group-label")].map((el) => el.textContent);
+    expect(labels).toEqual([
+      "File",
+      "Clipboard",
+      "Speech",
+      "Quick Cards",
+      "Comments",
+      "Styles",
+      "Size and shading",
+      "Document",
+      "Numbering",
+      "Reading",
+      "Chrome",
+      "Custom",
+    ]);
+    expect(more.querySelector(".ribbon-tools-hint")).toBeNull();
+  });
+
   it("exposes a tablist with the product tab set", () => {
     const host = ribbon();
     const tablist = host.querySelector("#ribbon-tabs[role='tablist']");
@@ -56,15 +81,16 @@ describe("Word-style ribbon tabs", () => {
     const host = ribbon();
     document.body.appendChild(host);
     initRibbonTabs(host);
-    selectRibbonTab("format", host);
-    const format = host.querySelector<HTMLElement>("[data-ribbon-panel='format']")!;
+    selectRibbonTab("more", host);
+    const more = host.querySelector<HTMLElement>("[data-ribbon-panel='more']")!;
     const home = host.querySelector<HTMLElement>("[data-ribbon-panel='home']")!;
-    expect(format.hasAttribute("hidden")).toBe(false);
+    expect(more.hasAttribute("hidden")).toBe(false);
     expect(home.hasAttribute("hidden")).toBe(true);
-    expect(host.querySelector("#style-pocket-btn")).not.toBeNull();
-    expect(host.querySelector("#undo-btn")).not.toBeNull();
-    selectRibbonTab("insert", host);
-    expect(host.querySelector("#qc-add-btn")).not.toBeNull();
+    expect(more.querySelector("#style-pocket-btn")).not.toBeNull();
+    expect(more.querySelector("#undo-btn")).not.toBeNull();
+    expect(more.querySelector("#qc-add-btn")).not.toBeNull();
+    selectRibbonTab("home", host);
+    expect(home.querySelector("#font-family-select")).not.toBeNull();
     host.remove();
   });
 });
@@ -168,10 +194,10 @@ describe("toolbar strip", () => {
     );
     expect(host.querySelector("#fontcolor-btn")?.closest(".ribbon-group-standard")).not.toBeNull();
     expect(host.querySelector("#shading-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "format",
+      "more",
     );
     expect(host.querySelector("#font-size-up-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "format",
+      "more",
     );
   });
 
@@ -227,7 +253,7 @@ describe("labeled Lucide command buttons", () => {
   it("places each major panel on the expected tab", () => {
     const host = ribbon();
     const panelOf = (id: string) => host.querySelector(`#${id}`)?.closest<HTMLElement>("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel");
-    expect(panelOf("file-stack")).toBe("tools");
+    expect(panelOf("file-stack")).toBe("more");
     const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
       (el) => el.textContent,
     );
@@ -252,12 +278,12 @@ describe("labeled Lucide command buttons", () => {
       "Formatting",
     );
     expect(panelOf("color-panel")).toBe("home");
-    expect(panelOf("quickcards-stack")).toBe("insert");
-    expect(panelOf("numbering-panel")).toBe("insert");
-    expect(panelOf("formatting-panel")).toBe("format");
+    expect(panelOf("quickcards-stack")).toBe("more");
+    expect(panelOf("numbering-panel")).toBe("more");
+    expect(panelOf("formatting-panel")).toBe("more");
     expect(panelOf("cite-panel")).toBe("home");
-    expect(panelOf("speech-stack")).toBe("speech");
-    expect(panelOf("view-ops-panel")).toBe("view");
+    expect(panelOf("speech-stack")).toBe("more");
+    expect(panelOf("view-ops-panel")).toBe("more");
     expect(panelOf("highlight-btn")).toBe("home");
     expect(panelOf("find-btn")).toBe("home");
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group-standard")).not.toBeNull();

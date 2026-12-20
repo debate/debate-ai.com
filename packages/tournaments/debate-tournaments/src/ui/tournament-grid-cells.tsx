@@ -1,6 +1,8 @@
 /**
  * Shared header and data cells for the upcoming and results tournament grids.
- * Column order: Name, Location, Teams entered, LD / PF, Debate, Speech, Date.
+ * Column order: Name, Location, Debate teams, Speakers, Debate, Speech, Date.
+ * Debate lists LD, PF, Policy and every other debate code; Congress sits
+ * with the speech events because its entries are individual speakers.
  * Online tournaments show Online in Location; hybrid tournaments show Hybrid
  * plus the city. Both modes put the icon before the label.
  */
@@ -12,6 +14,7 @@ import {
   TOURNAMENT_GRID_COLUMNS,
   formatColumnLabel,
   teamsEnteredLabel,
+  tournamentEntryCounts,
   tournamentFormatColumns,
   tournamentGridMode,
   tournamentLocation,
@@ -28,8 +31,8 @@ export function TournamentGridHead() {
       <tr className="border-b text-left text-xs text-muted-foreground">
         <th className="px-3 py-2 font-medium">Name</th>
         <th className="px-3 py-2 font-medium">Location</th>
-        <th className="px-3 py-2 font-medium">Teams entered</th>
-        <th className="px-3 py-2 font-medium">LD / PF</th>
+        <th className="px-3 py-2 font-medium">Debate teams</th>
+        <th className="px-3 py-2 font-medium">Speakers</th>
         <th className="px-3 py-2 font-medium">Debate</th>
         <th className="px-3 py-2 font-medium">Speech</th>
         <th className="px-3 py-2 font-medium">Date</th>
@@ -65,7 +68,9 @@ export function TournamentGridDataCells({
   const mode = tournamentGridMode(tourn);
   const where = tournamentLocation(tourn);
   const label = tournamentLocationLabel(tourn);
-  const teams = teamsEnteredLabel(tourn);
+  const counts = tournamentEntryCounts(tourn);
+  // Without per-event counts, fall back to Tabroom's registered-school total.
+  const schools = counts.teams == null ? teamsEnteredLabel(tourn) : "";
   const formats = tournamentFormatColumns(tourn);
   const when = dates || tourn.fullDates || tourn.dates || shortRangeDates(tourn.start, tourn.end) || "";
   return (
@@ -73,8 +78,18 @@ export function TournamentGridDataCells({
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {label ? <TournamentLocationCell mode={mode} where={where} label={label} /> : "—"}
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground">{teams || "—"}</td>
-      <FormatCell codes={formats.ldpf} />
+      <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground" data-grid-count="teams">
+        {counts.teams != null ? (
+          counts.teams
+        ) : schools ? (
+          <span title="Schools registered (per-event entries not published yet)">{schools}</span>
+        ) : (
+          "—"
+        )}
+      </td>
+      <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground" data-grid-count="speakers">
+        {counts.speakers ?? "—"}
+      </td>
       <FormatCell codes={formats.debate} />
       <FormatCell codes={formats.speech} />
       <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">

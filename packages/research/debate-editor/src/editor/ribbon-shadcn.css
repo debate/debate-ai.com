@@ -1173,3 +1173,192 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
     transition: none;
   }
 }
+
+/* ── Compact two-row ribbon (Home + More) ────────────────────────────────
+   Every group lays its buttons out on two short rows (icon left of the
+   label) instead of one row of tall icon-over-label buttons, with tighter
+   padding so more fits before the strip scrolls. Wrapper panels inside a
+   group (stacks, doc-ops, numbering, cite...) use display:contents so
+   their buttons join the group's two-row grid; a wrapper the engine hides
+   with `.hidden` keeps display:none. Comes last so it wins over the
+   one-row rules above. */
+
+.dec-cardmirror-root {
+  --ribbon-height: 6.6rem;
+}
+
+#ribbon.dec-ribbon .ribbon-strip {
+  min-height: 0;
+  padding-block: 0.1rem;
+  padding-inline: 0.2rem;
+  gap: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group {
+  gap: 0;
+  padding-inline: 0.2rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-label {
+  padding-bottom: 0;
+  font-size: 0.625rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group:not(.ribbon-group-standard):not(.ribbon-group-search):not(.ribbon-group-styles) > .ribbon-group-controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content;
+  align-content: start;
+  align-items: center;
+  gap: 0.0625rem 0.125rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-controls :is(
+  .ribbon-button-stack,
+  .ribbon-doc-ops-panel,
+  .ribbon-numbering-panel,
+  .ribbon-cite-panel,
+  .ribbon-doc-menu-panel,
+  .ribbon-right,
+  .ribbon-right-grid
+):not(.hidden):not([hidden]) {
+  display: contents;
+}
+
+#ribbon.dec-ribbon .ribbon-cmd-btn[data-slot="button"][data-slot="button"] {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+}
+
+#ribbon.dec-ribbon .ribbon-cmd-btn .ribbon-btn-label {
+  max-width: none;
+  white-space: nowrap;
+  text-align: left;
+}
+
+#ribbon.dec-ribbon .ribbon-cmd-btn .pmd-icon,
+#ribbon.dec-ribbon .ribbon-cmd-btn .ribbon-verbatim-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-numbering-glyph,
+#ribbon.dec-ribbon .ribbon-font-size-step-glyph {
+  font-size: 0.75rem;
+}
+
+/* Split buttons: the caret sits beside the button, not under it. */
+#ribbon.dec-ribbon .ribbon-group:not(.ribbon-group-standard) .ribbon-split-stack {
+  flex-direction: row;
+  align-items: center;
+}
+
+#ribbon.dec-ribbon .ribbon-group:not(.ribbon-group-standard) .ribbon-split-stack .ribbon-flyout-trigger[data-slot="button"][data-slot="button"] {
+  min-width: 0.85rem;
+  width: 0.85rem;
+  min-height: 1.5rem;
+  height: 1.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-font-size-step.ribbon-cmd-btn .ribbon-font-size-step-arrow {
+  position: static;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: -0.2rem;
+}
+
+#ribbon.dec-ribbon .ribbon-doc-menu-btn.ribbon-cmd-btn .ribbon-doc-menu-arrow {
+  position: static;
+}
+
+#ribbon.dec-ribbon .ribbon-doc-menu-btn.ribbon-cmd-btn {
+  padding-right: 0.3rem;
+}
+
+/* Styles: the six structural styles as a 3×2 block on the same two rows. */
+#ribbon.dec-ribbon .ribbon-group-styles .ribbon-formatting-panel {
+  grid-template-columns: repeat(3, minmax(3.75rem, auto));
+  gap: 0.0625rem 0.125rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-styles .formatting-panel-btn[data-slot="button"][data-slot="button"] {
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding-block: 0;
+}
+
+/* Standard: Font and Paragraph rows on the left, the Font / Paragraph /
+   Page / Style dialogs as a 2×2 block beside them. */
+#ribbon.dec-ribbon .ribbon-standard-menu {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: repeat(2, auto);
+  gap: 0.0625rem 0.25rem;
+  min-width: 0;
+  padding: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialogs {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: repeat(2, auto);
+  gap: 0.0625rem 0.125rem;
+  align-content: center;
+}
+
+#ribbon.dec-ribbon .ribbon-standard-dialog[data-slot="button"][data-slot="button"] {
+  min-height: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Show Quality over File Search, matching the two button rows. */
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-group-controls {
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-quality-stack {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-quality-select[data-slot="button"][data-slot="button"] {
+  width: 5.5rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search .ribbon-search-caption {
+  display: none;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search {
+  align-items: flex-start;
+  min-width: 0;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search .ribbon-file-search-btn[data-slot="button"][data-slot="button"] {
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search .ribbon-file-search-btn .ribbon-verbatim-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+#ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search .ribbon-btn-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+}

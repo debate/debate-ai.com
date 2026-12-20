@@ -81,6 +81,7 @@ import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
 import { ParliAllTimeRankings } from "./ParliAllTimeRankings"
 import { ParliEliteSchoolsSection } from "./profile/ParliEliteSchoolsChart"
 import { ParliRankingsSection } from "./ParliRankingsSection"
+import { HsArchiveExplorer } from "./profile/HsTournamentArchive"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
 import type { SchoolSeasonEvent } from "../school-seasons"
@@ -555,6 +556,7 @@ return (
                       </p>
                     )}
                     {division === "NDT" && <NdtAllSeasonsSection className="mt-6" />}
+                    {division === "VCX" && <HsArchiveExplorer />}
                   </>
                 )}
               </>
@@ -573,11 +575,14 @@ return (
                 <CollegeHistoryTable year={year} query={query} />
               </>
             ) : !hasRankings || (isSchools && !hasSchoolRankings) ? (
+              <>
               <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground text-center">
                 Rankings start with the 2015-16 season. Historical champion and
                 topic data is shown above when available for the selected
                 season.
               </div>
+              {division === "VCX" && <HsArchiveExplorer key={year} initialSeason={Number(year)} />}
+              </>
             ) : loading ? (
               <div className="flex items-center justify-center min-h-[400px]">
                 <div className="text-center">

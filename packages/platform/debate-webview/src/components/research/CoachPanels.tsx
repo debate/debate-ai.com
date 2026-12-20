@@ -19,6 +19,7 @@ import { CoachingProgramRosterAnalyticsWithDrills } from "../../routes/coaching-
 import { CoachHub } from "../coach/CoachHub"
 import { DebateInstitutePanel } from "../coach/DebateInstitutePanel"
 import MobileSetupPage from "../../routes/coaching/laptopless/page"
+import { StickerShopPanel } from "./StickerShopPanel"
 import { coachingHref, type CoachingSectionId } from "./coaching-section-ids"
 import { preferredCoachingSection } from "./coaching-preferred-section"
 import {
@@ -67,6 +68,7 @@ export function CoachingSectionPanels({ section }: { section: CoachingSectionId 
       {section === "predictions" ? <PredictionMarketsPanel /> : null}
       {section === "laptopless" ? <MobileSetupPage embedded /> : null}
       {section === "institute" ? <DebateInstitutePanel /> : null}
+      {section === "stickers" ? <StickerShopPanel /> : null}
     </>
   )
 }

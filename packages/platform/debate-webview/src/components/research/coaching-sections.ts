@@ -7,7 +7,7 @@
  * @module components/research/coaching-sections
  */
 
-import { Bot, CalendarCheck, CalendarDays, Coins, FolderOpen, Presentation, Smartphone, Users } from "lucide-react"
+import { Bot, CalendarCheck, CalendarDays, Coins, FolderOpen, Gift, Presentation, Smartphone, Users } from "lucide-react"
 import { panel, type HubSection } from "../hubs/hub-sections"
 import type { CoachingSectionId } from "./coaching-section-ids"
 
@@ -90,6 +90,15 @@ export const COACHING_SECTIONS: readonly HubSection<CoachingSectionId>[] = [
     description: "Run your own debate camp online: daily instruction videos, live video chats, squad assignments, research tasks, and custom tournaments — all on your schedule.",
     guide: "training-tools",
     panels: [panel("Debate Institute")],
+  },
+  {
+    id: "stickers",
+    group: GROUP_COACHING,
+    label: "Sticker Shop",
+    icon: Gift,
+    description: "Buy printed laptop stickers with your debater level logo, name, judge, and tournament.",
+    guide: "training-tools",
+    panels: [panel("Sticker Shop")],
   },
 ]
 

@@ -1,5 +1,5 @@
 {
-  "inputs": "66d9324934ef4b401dd2abd5b403de294a7624bb28be14bac28bcdb28d948107",
+  "inputs": "d9f8d06d5f7f48fe9413b36af1f1d0768ed6352d12ac02682f9aabd5d80a1968",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -343,8 +343,8 @@
     "editor/ribbon-lucide-icons.ts": "9dbd2fc53626425ddc273e20f630499bbb7032c5ff8c0033f9600d6c401f85f6",
     "editor/ribbon-menus.ts": "957eee8664ef3a831fc4985a8fb8fd0b5eafec57d7e07b0a870f8b9246940c2e",
     "editor/ribbon-pairing-dock.ts": "ec12df107c9f74446211034db23af16439923c8abe3a0333b72a3694104ca067",
-    "editor/ribbon-shadcn.css": "6c4a235d4a062a8a21dab06ae3a63b70099b652f733783d2c9fe42e0c2a0a7de",
-    "editor/ribbon-tabs.ts": "eb035c3776a88608280a5a1d12d195e8b3cac1e2e763157acd8bce001659cfae",
+    "editor/ribbon-shadcn.css": "b969b0168a9ddd1e08fb0d7a8a3bcb337084a1199c01ca185be9901ed6b83db1",
+    "editor/ribbon-tabs.ts": "8d4a201aa893a08f10e340a300bdc90d98da6b72482d581e4988145638d3d1dd",
     "editor/ribbon-tooltips.ts": "4474eb095d38047b0ddad6a3e0a3d9c1a8423a8ddb18f6668bbb404a893ea64d",
     "editor/ribbon-verbatim-icons.ts": "3be6edce103bb1484be4bdd01aaf039eee418bdc680199a2e7d3e840a83fd2b5",
     "editor/round-mode/round-hash.ts": "65a9b1c095a7fcf747fe675a71dff2a53bc69265cae5c991ffdf232a5ced24c6",
@@ -484,7 +484,7 @@
     "react/html-bridge.ts": "64b2ff70c4e4ed622babf7bb8bc40533e78db37be7e5965ef63be1ecbdd7f02a",
     "react/index.tsx": "32b45756701a26daa48e465aa8998f1115180077e01dfedad5a957ed91668cbd",
     "react/menu-bar-categories.ts": "3614264cb7a8b20969417aa500c080b5f58117a64fcf3c3b5e775870b8483af6",
-    "react/ribbon-template.ts": "a7b87c1beb27f55f8bb8745fc058ce5d09a49b3a2a014634f62aa23f551a4c22",
+    "react/ribbon-template.ts": "fd653c07cdad6558c5152bc0969f4f62e33e9822ed43c6bd78a3ebf654e7d31b",
     "react/singleton.ts": "ff22590176f42c80da551a455cce7708c39ffcc790dab9db9d6724c00ae91c66",
     "schema/footnotes.ts": "a0a3cd0c81ea01021a5a3eb2d2330e2eb31fb56f09e9a297098570f43895ab7d",
     "schema/ids.ts": "26eb8eb99ea9bc7e19d7db26332fc0d492c7fed6083b8e35fc7d959e26e05311",

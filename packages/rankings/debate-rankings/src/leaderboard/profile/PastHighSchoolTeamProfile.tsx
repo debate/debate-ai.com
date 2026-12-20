@@ -34,6 +34,7 @@ import {
 import { TeamLabel } from "../team-label/TeamLabel"
 import { ProfileCaselistTeam } from "./ProfileCaselistTeam"
 import { ProfileTeamRecords } from "./ProfileTeamRecords"
+import { HsArchiveTeamRecordsFor } from "./HsTournamentArchive"
 import { ProfileVideos } from "./ProfileVideosSlot"
 import { seasonLabel } from "./programStrength"
 import { schoolHref, teamVideoSearch } from "./rankingProfileHelpers"
@@ -42,6 +43,7 @@ import {
   enrichPastHighSchoolSeasonRatings,
   findPastHighSchoolTeam,
   pastHighSchoolSchoolKeys,
+  pastHighSchoolTeamHandle,
   type PastHighSchoolTeam,
   type PastHighSchoolTeamSeason,
 } from "./pastHighSchoolTeam"
@@ -178,6 +180,7 @@ export function PastHighSchoolTeamView({
         school={school}
         team={team.name}
       />
+      <HsArchiveTeamRecordsFor handle={pastHighSchoolTeamHandle(team.schoolKey, team.name)} />
       {/* Round videos above caselist: full debates and one-side disclosures follow. */}
       <ProfileVideos search={search} />
       {caselistFormats.map((format) => (

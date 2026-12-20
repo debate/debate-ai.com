@@ -1,29 +1,22 @@
 /**
- * Word-style ribbon tabs: the strip's panels are paged into named tabs
- * (Home / Insert / Format / Speech / View / Tools). Every control stays in
+ * Word-style ribbon tabs: the strip's panels are paged into two tabs —
+ * Home (the classic debate ribbon) and More (every other group, merged
+ * into one compact two-row panel). Every control stays in
  * the DOM so the engine's `getElementById` wiring and settings that toggle
  * `hidden` on a panel keep working — inactive tabpanels are only `hidden`.
  */
 
-export const RIBBON_TAB_IDS = [
-  'home',
-  'insert',
-  'format',
-  'speech',
-  'view',
-  'tools',
-] as const;
+export const RIBBON_TAB_IDS = ['home', 'more'] as const;
 
 export type RibbonTabId = (typeof RIBBON_TAB_IDS)[number];
 
 export const RIBBON_TAB_LABELS: Record<RibbonTabId, string> = {
   home: 'Home',
-  insert: 'Insert',
-  format: 'Format',
-  speech: 'Debate',
-  view: 'View',
-  tools: 'Tools',
+  more: 'More',
 };
+
+/** Tabs from the old six-tab ribbon; a stored one now opens More. */
+const LEGACY_TAB_IDS = ['insert', 'format', 'speech', 'view', 'tools'];
 
 const STORAGE_KEY = 'dec-ribbon-tab';
 
@@ -57,6 +50,7 @@ function readStoredTab(): RibbonTabId {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isRibbonTabId(stored)) return stored;
+    if (stored != null && LEGACY_TAB_IDS.includes(stored)) return 'more';
   } catch {
     /* ignore */
   }

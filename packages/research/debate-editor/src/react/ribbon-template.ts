@@ -26,15 +26,16 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * an embedded product surface.
  *
  * The product toolbar is one Microsoft Word-style ribbon: command menus on
- * the first row, a tablist (`#ribbon-tabs`: Home / Insert / Format / Debate /
- * View / Tools) on the next, and one row of labeled icon groups. Menus and
+ * the first row, a tablist (`#ribbon-tabs`: Home / More) on the next, and
+ * one row of labeled groups whose buttons sit on two compact rows. More
+ * merges the old Insert / Format / Debate / View / Tools tabs. Menus and
  * tabs share this header so they stay readable. Home follows the classic
  * debate ribbon (Paperless / Standard / Paste / Formatting / Advanced) and
  * reuses the Verbatim glyphs in `@debate-ai/icons/editor`. The Standard
  * group is a compact block inside that row: family and size, indent, and
  * numbering; Bold / Italic / Underline, highlight, font color, spacing,
- * align, and bullets; then Font / Paragraph / Page / Style. File and
- * Undo / Redo sit on Tools so Home stays one row. Send / Receive sit on
+ * align, and bullets; then Font / Paragraph / Page / Style as a 2×2 block.
+ * File and Undo / Redo sit on More so Home stays one row. Send / Receive sit on
  * that tab bar (`#ribbon-pairing-dock`), just under the Tools menu. Every
  * control keeps its stable DOM id so the engine's wiring is unchanged;
  * inactive tabpanels stay in the document and are only `hidden`. The React
@@ -284,261 +285,254 @@ const HOME_PANEL = tabPanel(
   false,
 );
 
-const INSERT_PANEL = tabPanel(
-  "insert",
-  [
-    group(
-      "Quick Cards",
-      [
-        `<div id="quickcards-stack" class="ribbon-button-stack ribbon-button-stack-labeled" role="group" aria-label="Quick Cards">`,
-        cmd("qc-search-btn", "search", "Commands", 'title="Toggle command bar" aria-label="Toggle command bar"'),
-        cmd("qc-tagpicker-btn", "tag", "Tags", 'title="Filter quick cards by tag" aria-label="Quick card tag picker"'),
-        cmd("qc-manage-btn", "manage", "Manage", 'title="Manage quick cards" aria-label="Manage quick cards"'),
-        cmd("qc-add-btn", "add", "Add", 'title="Add quick card from selection" aria-label="Add quick card"'),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "Comments",
-      [
-        `<div id="comments-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comments">`,
-        cmd(
-          "comments-toggle-btn",
-          "comments",
-          "Comments",
-          'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "comments-add-btn",
-          "plus",
-          "Comment",
-          'title="Add a comment on the selection" aria-label="Add comment"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "add-note-btn",
-          "note",
-          "Note",
-          'title="Add a private note on the selection" aria-label="Add note"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "ask-ai-btn",
-          "ai",
-          "Ask AI",
-          'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "Numbering",
-      [
-        `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
-        `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span><span class="ribbon-btn-label">Number</span></button>`,
-        `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span><span class="ribbon-btn-label">Sub</span></button>`,
-        cmd(
-          "num-restart-btn",
-          "restart",
-          "Restart",
-          'aria-pressed="false" title="Restart numbering here"',
-          "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "num-visibility-btn",
-          "list",
-          "Show #",
-          'aria-pressed="true" title="Show or hide card numbering"',
-          "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "Custom",
-      `<div id="custom-ribbon-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Custom buttons" hidden></div>`,
-      "ribbon-group-custom",
-    ),
-  ].join(""),
-  true,
-);
+const INSERT_GROUPS = [
+  group(
+    "Quick Cards",
+    [
+      `<div id="quickcards-stack" class="ribbon-button-stack ribbon-button-stack-labeled" role="group" aria-label="Quick Cards">`,
+      cmd("qc-search-btn", "search", "Commands", 'title="Toggle command bar" aria-label="Toggle command bar"'),
+      cmd("qc-tagpicker-btn", "tag", "Tags", 'title="Filter quick cards by tag" aria-label="Quick card tag picker"'),
+      cmd("qc-manage-btn", "manage", "Manage", 'title="Manage quick cards" aria-label="Manage quick cards"'),
+      cmd("qc-add-btn", "add", "Add", 'title="Add quick card from selection" aria-label="Add quick card"'),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Comments",
+    [
+      `<div id="comments-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Comments">`,
+      cmd(
+        "comments-toggle-btn",
+        "comments",
+        "Comments",
+        'aria-pressed="false" title="Show/hide comments" aria-label="Show or hide comments"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "comments-add-btn",
+        "plus",
+        "Comment",
+        'title="Add a comment on the selection" aria-label="Add comment"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "add-note-btn",
+        "note",
+        "Note",
+        'title="Add a private note on the selection" aria-label="Add note"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "ask-ai-btn",
+        "ai",
+        "Ask AI",
+        'hidden title="Ask AI about selection" aria-label="Ask AI about selection"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Numbering",
+    [
+      `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
+      `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span><span class="ribbon-btn-label">Number</span></button>`,
+      `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span><span class="ribbon-btn-label">Sub</span></button>`,
+      cmd(
+        "num-restart-btn",
+        "restart",
+        "Restart",
+        'aria-pressed="false" title="Restart numbering here"',
+        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "num-visibility-btn",
+        "list",
+        "Show #",
+        'aria-pressed="true" title="Show or hide card numbering"',
+        "ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Custom",
+    `<div id="custom-ribbon-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Custom buttons" hidden></div>`,
+    "ribbon-group-custom",
+  ),
+] as const;
 
-const FORMAT_PANEL = tabPanel(
-  "format",
-  [
-    group(
-      "Styles",
-      [
-        // Column-major order so the 3×2 grid lays out as:
-        //   Pocket   Hat      Analytic
-        //   Tag      Block    Undertag
-        // The engine has six structural styles; Marks stay in the next group.
-        `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
-        styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
-        styleNameCmd("style-tag-btn", "tag", "Tag"),
-        styleNameCmd("style-hat-btn", "hat", "Hat"),
-        styleNameCmd("style-block-btn", "block", "Block"),
-        styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
-        styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
-        `</div>`,
-      ].join(""),
-      "ribbon-group-styles",
-    ),
-    group(
-      "Marks",
-      `<p class="ribbon-tools-hint">Bold, Italic, Underline, Cite, Emphasis, Highlight, and Clear live on the <strong>Home</strong> ribbon.</p>`,
-      "ribbon-group-hint",
-    ),
-    group(
-      "Size and shading",
-      [
-        `<div class="ribbon-color-control" data-control="shading">`,
-        `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
-        `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
-        `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
-        `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
-      ].join(""),
-    ),
-    group(
-      "Document",
-      [
-        `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
-        `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Doc</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Card</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-        `</div>`,
-        `<div id="doc-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Document operations">`,
-        cmd(
-          "paragraph-integrity-btn",
-          "paragraph-integrity",
-          "Integrity",
-          'aria-pressed="true" title="Paragraph Integrity"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-  ].join(""),
-  true,
-);
+const FORMAT_GROUPS = [
+  group(
+    "Styles",
+    [
+      // Column-major order so the 3×2 grid lays out as:
+      //   Pocket   Hat      Analytic
+      //   Tag      Block    Undertag
+      // The engine has six structural styles; Marks stay in the next group.
+      `<div id="formatting-panel" class="ribbon-formatting-panel" role="group" aria-label="Formatting panel">`,
+      styleNameCmd("style-pocket-btn", "pocket", "Pocket"),
+      styleNameCmd("style-tag-btn", "tag", "Tag"),
+      styleNameCmd("style-hat-btn", "hat", "Hat"),
+      styleNameCmd("style-block-btn", "block", "Block"),
+      styleNameCmd("style-analytic-btn", "analytic", "Analytic"),
+      styleNameCmd("style-undertag-btn", "undertag", "Undertag"),
+      `</div>`,
+    ].join(""),
+    "ribbon-group-styles",
+  ),
+  group(
+    "Size and shading",
+    [
+      `<div class="ribbon-color-control" data-control="shading">`,
+      `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
+      `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
+      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
+    ].join(""),
+  ),
+  group(
+    "Document",
+    [
+      `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
+      `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Doc</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Card</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `</div>`,
+      `<div id="doc-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Document operations">`,
+      cmd(
+        "paragraph-integrity-btn",
+        "paragraph-integrity",
+        "Integrity",
+        'aria-pressed="true" title="Paragraph Integrity"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+];
 
-const SPEECH_PANEL = tabPanel(
-  "speech",
-  [
-    group(
-      "Speech",
-      [
-        `<div id="speech-stack" class="ribbon-button-stack ribbon-button-stack-labeled ribbon-speech-stack">`,
-        cmd(
-          "speech-new-btn",
-          "mic",
-          "New speech",
-          'title="New speech document" aria-label="New speech document"',
-        ),
-        cmd(
-          "speech-mark-btn",
-          "speech-mark",
-          "Mark speech",
-          'aria-pressed="false" title="Mark / unmark the active doc as the speech doc" aria-label="Mark active doc as speech doc"',
-        ),
-        cmd(
-          "speech-send-cursor-btn",
-          "send-cursor",
-          "Send here",
-          'title="Send to speech doc at cursor (\`)" aria-label="Send to speech at cursor"',
-        ),
-        cmd(
-          "speech-send-end-btn",
-          "send-end",
-          "Send end",
-          'title="Send to speech doc at end (Alt-\`)" aria-label="Send to speech at end"',
-        ),
-        cmd(
-          "send-dropzone-btn",
-          "dropzone",
-          "Dropzone",
-          'title="Send to dropzone" aria-label="Send to dropzone"',
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-  ].join(""),
-  true,
-);
+const SPEECH_GROUPS = [
+  group(
+    "Speech",
+    [
+      `<div id="speech-stack" class="ribbon-button-stack ribbon-button-stack-labeled ribbon-speech-stack">`,
+      cmd(
+        "speech-new-btn",
+        "mic",
+        "New speech",
+        'title="New speech document" aria-label="New speech document"',
+      ),
+      cmd(
+        "speech-mark-btn",
+        "speech-mark",
+        "Mark speech",
+        'aria-pressed="false" title="Mark / unmark the active doc as the speech doc" aria-label="Mark active doc as speech doc"',
+      ),
+      cmd(
+        "speech-send-cursor-btn",
+        "send-cursor",
+        "Send here",
+        'title="Send to speech doc at cursor (\`)" aria-label="Send to speech at cursor"',
+      ),
+      cmd(
+        "speech-send-end-btn",
+        "send-end",
+        "Send end",
+        'title="Send to speech doc at end (Alt-\`)" aria-label="Send to speech at end"',
+      ),
+      cmd(
+        "send-dropzone-btn",
+        "dropzone",
+        "Dropzone",
+        'title="Send to dropzone" aria-label="Send to dropzone"',
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+];
 
-const VIEW_PANEL = tabPanel(
-  "view",
-  [
-    group(
-      "Reading",
-      [
-        `<div id="view-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="View tools">`,
-        cmd(
-          "read-mode-btn",
-          "read-mode",
-          "Read mode",
-          'title="Read mode" aria-label="Read mode"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        cmd(
-          "reader-view-btn",
-          "book",
-          "Reading",
-          'title="Reading view" aria-label="Reading view"',
-          "ribbon-doc-ops-btn ribbon-cmd-btn",
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "Chrome",
-      [
-        `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
-        cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
-        cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
-        `</div></div>`,
-      ].join(""),
-    ),
-  ].join(""),
-  true,
-);
+const VIEW_GROUPS = [
+  group(
+    "Reading",
+    [
+      `<div id="view-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="View tools">`,
+      cmd(
+        "read-mode-btn",
+        "read-mode",
+        "Read mode",
+        'title="Read mode" aria-label="Read mode"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      cmd(
+        "reader-view-btn",
+        "book",
+        "Reading",
+        'title="Reading view" aria-label="Reading view"',
+        "ribbon-doc-ops-btn ribbon-cmd-btn",
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "Chrome",
+    [
+      `<div class="ribbon-right"><div class="ribbon-right-grid ribbon-button-stack-labeled">`,
+      cmd("reference-btn", "shortcuts", "Shortcuts", 'title="Keyboard shortcuts" aria-label="Keyboard shortcuts"'),
+      cmd("settings-btn", "settings", "Settings", 'title="Settings" aria-label="Settings" hidden'),
+      `</div></div>`,
+    ].join(""),
+  ),
+];
 
-const TOOLS_PANEL = tabPanel(
-  "tools",
+const TOOLS_GROUPS = [
+  group(
+    "Clipboard",
+    [
+      `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+      cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
+      cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
+      `</div>`,
+    ].join(""),
+  ),
+  group(
+    "File",
+    [
+      `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+      cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
+      cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
+      cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
+      cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
+      cmd(
+        "autosave-btn",
+        "autosave",
+        "Autosave",
+        'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
+      ),
+      `</div>`,
+    ].join(""),
+  ),
+] as const;
+
+/**
+ * Every non-Home group on one compact tab. Order: file work first, then
+ * the debate workflow (speech, quick cards, comments), formatting, and
+ * view/chrome; Custom stays last so user buttons trail the built-ins.
+ */
+const [QUICK_CARDS_GROUP, COMMENTS_GROUP, NUMBERING_GROUP, CUSTOM_GROUP] = INSERT_GROUPS;
+const [CLIPBOARD_GROUP, FILE_GROUP] = TOOLS_GROUPS;
+const MORE_PANEL = tabPanel(
+  "more",
   [
-    group(
-      "Clipboard",
-      [
-        `<div id="undo-redo-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("undo-btn", "undo", "Undo", 'title="Undo" aria-label="Undo"'),
-        cmd("redo-btn", "redo", "Redo", 'title="Redo" aria-label="Redo"'),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "File",
-      [
-        `<div id="file-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        cmd("open-btn", "open", "Open", 'title="Open a document" aria-label="Open"'),
-        cmd("new-btn", "new", "New", 'title="New document" aria-label="New document"'),
-        cmd("export-btn", "save", "Save", 'disabled title="Save" aria-label="Save"'),
-        cmd("save-as-btn", "save-as", "Save as", 'title="Save As…" aria-label="Save As"'),
-        cmd(
-          "autosave-btn",
-          "autosave",
-          "Autosave",
-          'aria-pressed="false" title="Autosave is off — click to turn on" aria-label="Toggle autosave"',
-        ),
-        `</div>`,
-      ].join(""),
-    ),
-    group(
-      "Menus",
-      `<p class="ribbon-tools-hint">Use the <strong>File</strong>, <strong>Speech</strong>, <strong>Card</strong>, and other menus above for every command — including ones without a ribbon button. The command bar (<strong>Insert → Commands</strong>) also searches them.</p>`,
-      "ribbon-group-hint",
-    ),
+    FILE_GROUP,
+    CLIPBOARD_GROUP,
+    ...SPEECH_GROUPS,
+    QUICK_CARDS_GROUP,
+    COMMENTS_GROUP,
+    ...FORMAT_GROUPS,
+    NUMBERING_GROUP,
+    ...VIEW_GROUPS,
+    CUSTOM_GROUP,
   ].join(""),
   true,
 );
@@ -554,11 +548,7 @@ const RIBBON_MARKUP = `
   <section id="timer-panel" class="ribbon-section pmd-timer-panel" hidden></section>
   <div class="ribbon-tab-panels">
   ${HOME_PANEL}
-  ${INSERT_PANEL}
-  ${FORMAT_PANEL}
-  ${SPEECH_PANEL}
-  ${VIEW_PANEL}
-  ${TOOLS_PANEL}
+  ${MORE_PANEL}
   </div>
   <div class="ribbon-section ribbon-center">
     <div id="doc-name-chip" class="pmd-doc-name-chip" title="" hidden>

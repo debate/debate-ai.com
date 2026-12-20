@@ -296,6 +296,8 @@ export {
   type TournamentEventFormat,
 } from "./tournament-lookup";
 export {
+  elimLevel,
+  elimLevelFromCounts,
   formatTeamRecord,
   isCollegeMajorTournament,
   isHsMajorTournament,
@@ -307,5 +309,6 @@ export {
   type TeamRecordSourceStatus,
   type TeamRecordsQuery,
   type TeamRecordsResult,
+  type TeamSpeakerAward,
   type TeamTournamentRecord,
 } from "./team-records";

@@ -98,13 +98,17 @@ function tooltipStyle(x: number, y: number, width: number) {
  *
  * @param props.history - Saved weeks from `/api/rankings/elo-history`, if any.
  * @param props.current - The team's live rating and rank in this division.
+ * @param props.compact - Shorter chart with tighter padding, for the team
+ *   page's stats header.
  */
 export function TeamRankingsChart({
   history,
   current,
+  compact = false,
 }: {
   history: readonly EloHistoryPoint[] | undefined
   current?: { rating: number; rank: number } | null
+  compact?: boolean
 }) {
   const points = useMemo(() => teamRankingsChartPoints(history, current), [history, current])
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -137,8 +141,12 @@ export function TeamRankingsChart({
             : `${saved} saved periods`
 
   return (
-    <section aria-label="Ranking progress" className="border-t px-4 py-3" data-testid="team-rankings-chart">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+    <section
+      aria-label="Ranking progress"
+      className={compact ? "min-w-0 px-3 py-1.5" : "border-t px-4 py-3"}
+      data-testid="team-rankings-chart"
+    >
+      <div className={`${compact ? "mb-0.5" : "mb-2"} flex flex-wrap items-baseline justify-between gap-2`}>
         <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Ranking progress
         </h3>
@@ -155,8 +163,8 @@ export function TeamRankingsChart({
           if (!(event.target as Element).classList?.contains("cursor-pointer")) setHovered(null)
         }}
       >
-        <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
-          <LineChart data={points} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+        <ChartContainer config={chartConfig} className={`aspect-auto w-full ${compact ? "h-[150px]" : "h-[220px]"}`}>
+          <LineChart data={points} margin={{ top: compact ? 4 : 8, right: 12, left: 0, bottom: compact ? 0 : 4 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="label"
