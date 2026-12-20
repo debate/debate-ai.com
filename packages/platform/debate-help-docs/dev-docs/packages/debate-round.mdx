@@ -131,6 +131,15 @@ remove it" comes through as is), anything else a generic "try again". The line i
 round fetches its missing flows with `.catch(() => null)`, so a flow that fails to load
 is skipped like one that was never saved instead of failing the whole round.
 
+The four account routes behind this tab (`GET /api/flows`, `GET /api/rounds`, and
+`GET` / `PUT` / `DELETE` on `/api/flows/[clientId]` and `/api/rounds/[clientId]`) read
+the caller with `getUserIdOrUnavailable` and are wrapped in `withRouteErrors`, so a
+failed session lookup (better-auth's "Failed to get session", usually D1 overloaded)
+answers `503 busy` with `Retry-After` and writes nothing. Before, `getUserId` read it as
+signed out: the 401 made the list fall back to "sign in to sync", Load report a saved
+flow as "no longer in your account", and a save fail as if refused. A real sign-out is
+still a 401. Tests: `apps/debate-web/lib/api/__tests__/saved-flows-rounds-routes.test.ts`.
+
 ### Removing a saved round with its flows
 
 A plain `DELETE /api/rounds/[clientId]` touches only `saved_rounds`. With
