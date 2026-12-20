@@ -3,7 +3,7 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedQuickCards } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
@@ -30,7 +30,7 @@ import { withRouteErrors } from "@/lib/api/route-errors"
 export const GET = withRouteErrors(
   "GET /api/quick-cards",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to view your synced quick cards." }, { status: 401 })
     }
@@ -49,7 +49,7 @@ export const GET = withRouteErrors(
 export const DELETE = withRouteErrors(
   "DELETE /api/quick-cards",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced quick cards." }, { status: 401 })
     }
