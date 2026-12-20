@@ -29,6 +29,10 @@ vi.mock("@debate-ai/community", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/community")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["NewsStreamPanel"]),
 }))
+vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@debate-ai/team-collaboration")>()),
+  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["GroupLessonsPanel"]),
+}))
 
 import { ResearchHub } from "../../../src/components/research/ResearchHub"
 import {
@@ -58,6 +62,7 @@ describe("Teamwork Practice sections", () => {
       ["practice", "Practice", "Practice"],
     ])
     expect(PRACTICE_SECTIONS[0].panels.map((item) => item.anchor)).toEqual([
+      "panel-group-lessons",
       "panel-practice-partners",
       "panel-practice-round-simulator",
       "panel-practice-vs-ai",
@@ -66,6 +71,7 @@ describe("Teamwork Practice sections", () => {
       "panel-forums",
     ])
     expect(PRACTICE_SECTIONS[0].panels.map((item) => item.label)).toEqual([
+      "Group Lessons",
       "Practice Partners",
       "Practice Round Simulator",
       "Practice vs AI",
@@ -98,6 +104,7 @@ describe("ResearchHub Practice tab", () => {
     window.history.replaceState({}, "", "/research?section=practice")
     mount(<ResearchHub />)
     expect(stubs()).toEqual([
+      "GroupLessonsPanel",
       "PracticePartnersPanel",
       "PracticeRoundSimulatorPanel",
       "AiVersusRoundPanel",

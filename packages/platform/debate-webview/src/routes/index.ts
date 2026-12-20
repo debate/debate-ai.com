@@ -92,6 +92,7 @@ export const PAGE_ROUTES: AppRoute[] = [
   { pattern: "/practice/features", load: () => import("./features/page") },
   { pattern: "/practice/forums", load: () => import("./forums/page") },
   { pattern: "/practice/forums/[threadId]", load: () => import("./forums/[threadId]/page") },
+  { pattern: "/practice/watch/[sessionId]", load: () => import("./practice/watch/[sessionId]/page") },
   { pattern: "/practice/judge-decision", load: () => import("./judge-decision/page") },
   { pattern: "/practice/judges", load: () => import("./judges/page") },
   { pattern: "/lectures", load: () => import("./videos/page") },

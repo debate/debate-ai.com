@@ -4726,3 +4726,81 @@ export const teammateInvites = sqliteTable(
 );
 
 export type TeammateInviteRow = typeof teammateInvites.$inferSelect;
+
+// Team group lessons: one row per planned or live watch of a round or lecture.
+// Members of the host's active organization can join; anyone else needs the
+// join code. Playback is a host snapshot (`playing` + `position_seconds` +
+// `playback_updated_at`) that followers poll — see `/api/group-watch-sessions`.
+export const groupWatchSessions = sqliteTable(
+  "group_watch_sessions",
+  {
+    id: text("id").primaryKey(),
+    hostUserId: text("host_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hostName: text("host_name").notNull(),
+    organizationId: text("organization_id"),
+    joinCode: text("join_code").notNull(),
+    title: text("title").notNull(),
+    videoId: text("video_id").notNull(),
+    videoTitle: text("video_title").notNull(),
+    videoKind: text("video_kind").notNull(),
+    status: text("status").notNull().default("scheduled"),
+    scheduledDate: text("scheduled_date"),
+    scheduledTime: text("scheduled_time"),
+    playing: integer("playing", { mode: "boolean" }).notNull().default(false),
+    positionSeconds: real("position_seconds").notNull().default(0),
+    playbackUpdatedAt: integer("playback_updated_at").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => ({
+    hostIdx: index("idx_group_watch_sessions_host").on(table.hostUserId),
+    orgIdx: index("idx_group_watch_sessions_org").on(table.organizationId),
+    joinCodeIdx: uniqueIndex("idx_group_watch_sessions_join_code").on(table.joinCode),
+    dateIdx: index("idx_group_watch_sessions_date").on(table.scheduledDate),
+  }),
+);
+
+export type GroupWatchSessionRow = typeof groupWatchSessions.$inferSelect;
+
+export const groupWatchSessionMembers = sqliteTable(
+  "group_watch_session_members",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => groupWatchSessions.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    joinedAt: integer("joined_at").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.sessionId, table.userId] }),
+    userIdx: index("idx_group_watch_session_members_user").on(table.userId),
+  }),
+);
+
+export type GroupWatchSessionMemberRow = typeof groupWatchSessionMembers.$inferSelect;
+
+export const groupWatchMessages = sqliteTable(
+  "group_watch_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => groupWatchSessions.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => ({
+    sessionIdx: index("idx_group_watch_messages_session").on(table.sessionId, table.createdAt),
+  }),
+);
+
+export type GroupWatchMessageRow = typeof groupWatchMessages.$inferSelect;

@@ -18,7 +18,8 @@
 # debate-team-collaboration
 
 Team Prep & Collaboration — task inbox, collaboration prep room, team collaboration mode
-(topic sprints), team brainstorm assist, group challenges, research progress tracking, and
+(topic sprints), team brainstorm assist, group challenges, research progress tracking,
+group lessons (watch a round or lecture with the team), and
 (from `debate-round`) prep notes and account/prep-note notifications.
 
 ```tsx

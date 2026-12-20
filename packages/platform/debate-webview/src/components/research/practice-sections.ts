@@ -25,9 +25,10 @@ export const PRACTICE_SECTIONS: readonly HubSection<PracticeSectionId>[] = [
     label: "Practice",
     icon: PlayCircle,
     description:
-      "Run practice rounds between tournaments: challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
+      "Run practice rounds between tournaments: group lessons, challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
     guide: "practice-tools",
     panels: [
+      panel("Group Lessons"),
       panel("Practice Partners", "/practice/debates?section=partners"),
       panel("Practice Round Simulator", "/practice"),
       panel("Practice vs AI", "/practice/versus-ai"),
