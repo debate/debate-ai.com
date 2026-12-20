@@ -28,6 +28,7 @@ import {
   AiOutcomeResponsesDialog,
   describeSavedRun,
   formatOutcomeSavedAt,
+  useAiOutcomeResponsesAction,
 } from "../src/dialogs/AiOutcomeResponsesDialog"
 import { getSavedOutcomeResponses, saveOutcomeResponses } from "../src/state/outcomeResponsesHistory"
 import { bodyText, buttonByText, cleanup, click, flush, mount } from "./dom-helpers"
@@ -55,7 +56,72 @@ beforeEach(() => {
   requestMock.mockReset()
 })
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, "", "/")
+})
+
+function saveRun(title: string) {
+  saveOutcomeResponses("round-9", {
+    speechName: "2AC",
+    side: "aff",
+    paradigmId: "auto",
+    judgeLabel: "Jane Doe (Tabula Rasa)",
+    focus: "",
+    result: result(title),
+  })
+}
+
+function TimerMenu({ speechName }: { speechName: string }) {
+  return <>{useAiOutcomeResponsesAction(speechName).dialog}</>
+}
+
+describe("opening a saved run from a Manage link", () => {
+  it("opens the linked speech's saved run once and drops the param", async () => {
+    saveRun("Linked approach")
+    window.history.replaceState(null, "", "/debate?roundId=9&outcomeResponses=2AC#top")
+    await mount(<TimerMenu speechName="2AC" />)
+    await flush()
+
+    expect(requestMock).not.toHaveBeenCalled()
+    expect(bodyText()).toContain("Linked approach")
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/debate?roundId=9#top")
+  })
+
+  it("leaves another speech's timer menu closed", async () => {
+    saveRun("Linked approach")
+    window.history.replaceState(null, "", "/debate?roundId=9&outcomeResponses=2AC")
+    await mount(<TimerMenu speechName="1NC" />)
+    await flush()
+
+    expect(bodyText()).not.toContain("AI outcome responses")
+    expect(window.location.search).toBe("?roundId=9&outcomeResponses=2AC")
+  })
+
+  it("waits for the selected round to match the link", async () => {
+    saveRun("Linked approach")
+    window.history.replaceState(null, "", "/debate?roundId=10&outcomeResponses=2AC")
+    await mount(<TimerMenu speechName="2AC" />)
+    await flush()
+
+    expect(bodyText()).not.toContain("Linked approach")
+  })
+
+  it("never starts a paid run for a speech with nothing saved, and opens once the run syncs in", async () => {
+    window.history.replaceState(null, "", "/debate?roundId=9&outcomeResponses=2AC")
+    await mount(<TimerMenu speechName="2AC" />)
+    await flush()
+
+    expect(requestMock).not.toHaveBeenCalled()
+    expect(bodyText()).not.toContain("AI outcome responses")
+
+    saveRun("Synced approach")
+    await flush()
+    expect(bodyText()).toContain("Synced approach")
+    expect(requestMock).not.toHaveBeenCalled()
+    expect(window.location.search).toBe("?roundId=9")
+  })
+})
 
 describe("AiOutcomeResponsesDialog saved runs", () => {
   it("reopens the saved run for the speech without asking the AI again", async () => {

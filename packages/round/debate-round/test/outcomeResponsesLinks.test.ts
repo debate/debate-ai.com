@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   buildOutcomeResponsesOpenHref,
+  matchesOutcomeResponsesLink,
   parseOutcomeResponsesScope,
+  parseOutcomeResponsesSpeech,
+  withoutOutcomeResponsesParam,
 } from "../src/state/outcomeResponsesLinks";
 import { outcomeResponsesId } from "../src/state/outcomeResponsesHistory";
 import { speechDocLinkScope } from "../src/state/speechDocLinks";
@@ -54,5 +57,62 @@ describe("buildOutcomeResponsesOpenHref", () => {
   it("opens the round for a round-scoped run and the flow for a flow-scoped one", () => {
     expect(buildOutcomeResponsesOpenHref({ kind: "round", id: 3 })).toBe("/debate?roundId=3");
     expect(buildOutcomeResponsesOpenHref({ kind: "flow", id: 7 })).toBe("/debate?flowId=7");
+  });
+
+  it("adds the speech whose dialog opens, upper-cased and encoded", () => {
+    expect(buildOutcomeResponsesOpenHref({ kind: "round", id: 3 }, "1ac")).toBe("/debate?roundId=3&outcomeResponses=1AC");
+    expect(buildOutcomeResponsesOpenHref({ kind: "flow", id: 7 }, "Final Focus")).toBe(
+      "/debate?flowId=7&outcomeResponses=FINAL%20FOCUS",
+    );
+  });
+
+  it("leaves the speech off when it isn't a usable speech name", () => {
+    for (const speech of [null, undefined, "", "  ", "1AC&roundId=4", "round-3"]) {
+      expect(buildOutcomeResponsesOpenHref({ kind: "round", id: 3 }, speech)).toBe("/debate?roundId=3");
+    }
+  });
+});
+
+describe("parseOutcomeResponsesSpeech", () => {
+  it("reads a speech name, or the speech out of a run id", () => {
+    expect(parseOutcomeResponsesSpeech(" 2nr ")).toBe("2NR");
+    expect(parseOutcomeResponsesSpeech(outcomeResponsesId("round-3", "1ac"))).toBe("1AC");
+    expect(parseOutcomeResponsesSpeech("flow-7:Second Rebuttal")).toBe("SECOND REBUTTAL");
+    expect(parseOutcomeResponsesSpeech("CX-1/2")).toBe("CX-1/2");
+  });
+
+  it("rejects non-strings, blanks, bare scopes and names that could smuggle params", () => {
+    for (const value of [undefined, null, 7, {}, "", "round-3:", "round-3", "flow-9", "-1AC", "1AC&x=1", "1AC?", "a".repeat(33)]) {
+      expect(parseOutcomeResponsesSpeech(value), JSON.stringify(value) ?? "undefined").toBeNull();
+    }
+  });
+});
+
+describe("matchesOutcomeResponsesLink", () => {
+  it("matches the linked speech in the linked round or flow, in any case", () => {
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1AC", "round-3", "1AC")).toBe(true);
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1ac", "round-3", "1Ac")).toBe(true);
+    expect(matchesOutcomeResponsesLink("flowId=7&outcomeResponses=FINAL%20FOCUS", "flow-7", "Final Focus")).toBe(true);
+  });
+
+  it("doesn't match another speech, another or unselected round or flow, or a link without the param", () => {
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1AC", "round-3", "1NC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1AC", "round-4", "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1AC", "flow-3", "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=1AC", null, "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3", "round-3", "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3x&outcomeResponses=1AC", "round-3", "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?outcomeResponses=1AC", "round-3", "1AC")).toBe(false);
+    expect(matchesOutcomeResponsesLink("?roundId=3&outcomeResponses=", "round-3", "")).toBe(false);
+  });
+});
+
+describe("withoutOutcomeResponsesParam", () => {
+  it("drops only the outcomeResponses param, keeping the rest and the hash", () => {
+    expect(withoutOutcomeResponsesParam("https://debate-ai.com/debate?roundId=3&outcomeResponses=1AC#x")).toBe(
+      "/debate?roundId=3#x",
+    );
+    expect(withoutOutcomeResponsesParam("/debate?outcomeResponses=1AC")).toBe("/debate");
+    expect(withoutOutcomeResponsesParam("/debate?flowId=7")).toBe("/debate?flowId=7");
   });
 });
