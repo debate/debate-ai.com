@@ -312,6 +312,28 @@ runs past 200 characters still opens the bare tab; profiles and rounds aren't
 shared between accounts, so a teammate opening the link sees the "not here"
 note.
 
+## Debater Stats deep link
+
+`DebaterStatsPanel` (Coach Workspace → Prep stage) lists the rounds in
+`state/ownRoundHistory.ts` under "Logged rounds". `state/ownRoundHistoryLinks.ts`
+builds a link to one of them:
+`/research?section=workspace&stage=prep&ownRound=<id>#panel-debater-stats`
+(`buildOwnRoundOpenHref`, `OWN_ROUND_LINK_PARAM`, `parseOwnRoundLinkId` —
+trimmed, non-empty, at most 200 characters, no control characters). Manage uses
+it for every **Your Round History** row
+(`LINKED_RECORD_COLLECTIONS.ownRoundHistory`, from the record's `id`, else the
+row's client id). The panel reads it with `useLinkedItem`, waiting on the
+`ownRoundHistory` pull (`useToolRecordPullStatus`), outlines the row, marks it
+`aria-current` and scrolls to it once. A row past the five-row preview opens
+the full list on its own until the user collapses it, so it is rendered in the
+same commit the scroll runs. The "not here" note sits above the stats, so it
+shows even with no logged rounds. Tests:
+`test/DebaterStatsPanel.round-link.test.tsx`.
+
+Known gaps: rounds aren't shared between accounts, so a teammate opening the
+link sees the "not here" note; the catalog's tool page for the collection is
+still `/practice/versus-ai`, used only when a row's id fails the checks.
+
 ## Open flow as doc (helpers)
 
 The FIAT sidebar **Tools for this round** dropdown (and its **Open flow as
