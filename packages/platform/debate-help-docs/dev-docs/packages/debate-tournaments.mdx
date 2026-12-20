@@ -37,7 +37,9 @@ tournaments, orders the rest by tournament count, most first, and shows that
 count after each circuit name. Upcoming, Results, and Recent results share
 one grid (`tournament-grid.ts`): Debate teams, Speakers, Debate (LD, PF,
 Policy, WSD and every other debate code) and Speech (speech codes plus
-Congress, via `formatColumnOf` / `isCongressEvent`). Live upcoming rows
+Congress, via `formatColumnOf` / `isCongressEvent`). A recent-results
+tournament name links to `hrefs.results` (the results listings page); the
+chevron still expands the in-place preview. Live upcoming rows
 classify by abbreviation; invite-filled rows prefer Tabroom `event.type`.
 Unclassified codes stay in Debate. `tournamentEntryCounts` sums invite
 `entryCount` per column: debate events into Debate teams, speech and

@@ -9,6 +9,10 @@
  * and an "Expand …/Collapse …" label) matches that grid; the indent numbers
  * are the same as its `tree-indent`.
  *
+ * The chevron is its own button and the heading sits beside it, so a
+ * tournament name can be a link without nesting an `<a>` inside the expand
+ * control. Clicking the rest of the row still toggles.
+ *
  * Rows open on their own state, seeded from `defaultOpen`. Children render only
  * while open, so whatever they load is not requested until a row is expanded.
  */
@@ -71,20 +75,22 @@ export function ExpandableGroupRow({
         )}
       >
         <td className="py-2 pr-3 align-middle" style={treeIndentStyle(depth)}>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${open ? "Collapse" : "Expand"} ${kind} ${label}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              toggle();
-            }}
-            className="flex w-full items-center gap-2 text-left"
-          >
-            <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} aria-hidden />
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={`${open ? "Collapse" : "Expand"} ${kind} ${label}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                toggle();
+              }}
+              className="shrink-0 rounded-md p-0.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <ChevronRight className={cn("h-4 w-4 transition-transform", open && "rotate-90")} aria-hidden />
+            </button>
             {Icon ? <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
             {heading}
-          </button>
+          </div>
         </td>
         {cells}
       </tr>
