@@ -11,6 +11,7 @@ import { useState } from "react";
 import { ChevronRight, ListOrdered } from "lucide-react";
 import { isElimRound } from "../bracket";
 import {
+  recentRowFromInvite,
   tournamentTime,
   type PublishedRound,
   type ResultsIndexEvent,
@@ -21,7 +22,7 @@ import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
 import { TournamentGridDataCells } from "../tournament-grid-cells";
-import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
+import { TOURNAMENT_GRID_COLUMNS, tournamentEntryCounts } from "../tournament-grid";
 import { pickResultSets } from "../top-formats";
 import type { TournamentHrefs } from "../../routes";
 import { ElimBracket } from "./ElimBracket";
@@ -157,6 +158,18 @@ export function UpcomingTournamentRow({
           client.results(tourn.tournId, signal).catch((): Record<string, ResultsIndexEvent> => ({})),
         ]).then(([rounds, results]) => ({ rounds, results })),
   );
+  // The upcoming list only has a school total; the invite's per-event entry
+  // counts split it into debate teams and speakers.
+  const needsCounts = tournamentEntryCounts(tourn).teams == null;
+  const counts = useApi(`upcoming-counts:${needsCounts ? "" : "off:"}${tourn.tournId}`, (signal) =>
+    needsCounts
+      ? client
+          .invite(tourn.tournId, signal)
+          .then((invite) => recentRowFromInvite(tourn, invite))
+          .catch(() => tourn)
+      : Promise.resolve(tourn),
+  );
+  const row = counts.status === "ready" ? counts.data : tourn;
   const expandable = !past && probe.status === "ready" && hasUpcomingPreview(probe.data.rounds, probe.data.results);
   const href = past ? hrefs.results(tourn.tournId) : hrefs.tournament(tourn.tournId);
   const name = (
@@ -210,7 +223,7 @@ export function UpcomingTournamentRow({
             {name}
           </div>
         </td>
-        <TournamentGridDataCells tourn={tourn} />
+        <TournamentGridDataCells tourn={row} />
       </tr>
       {open && expandable && probe.status === "ready" ? (
         <tr className="border-b border-border bg-background" data-upcoming-preview="">
