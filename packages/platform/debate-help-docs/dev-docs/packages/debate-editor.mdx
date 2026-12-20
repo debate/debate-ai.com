@@ -142,10 +142,13 @@ The product embed is one toolbar when `showToolbar` is on:
 1. **`MenuBar`** — File / Speech / Card / Edit / … dropdowns over every
    `RIBBON_GROUPS` command (including ones with no strip button), portaled
    into `#ribbon-command-menus` on the ribbon header.
-2. **Word-style ribbon** — `#ribbon-tabs` (Home / Insert / Format / Debate /
-   View / Tools) under those menus, then one row of labeled icon groups in
-   `#ribbon-strip`. Home leads with `@debate-ai/icons/editor` glyphs, the
-   label under the icon, and a caret under dropdown commands. Paperless
+2. **Word-style ribbon** — `#ribbon-tabs` (Home / More) under those menus,
+   then one row of labeled groups in `#ribbon-strip`. More merges the old
+   Insert / Format / Debate / View / Tools tabs (a stored old tab id opens
+   More). Every group lays its buttons on two compact rows (icon left of
+   the label, caret beside dropdowns); wrapper panels use
+   `display: contents` so their buttons join the group's two-row grid.
+   Home leads with `@debate-ai/icons/editor` glyphs. Paperless
    is Windows / Speech / Tubs. The Standard group is a compact block in
    that same row and matches the classic Font menu. The font select
    applies a `font_family` mark, which now paints inline. Align writes
@@ -155,7 +158,7 @@ The product embed is one toolbar when `showToolbar` is on:
    writes the paragraph `spacing` attr and paints `line-height`.
    Paragraph opens alignment and indent; Page sets the editor paper size
    and margins. Font color sits next to Highlight on Standard; shading
-   and the font-size steppers stay on Format. A fresh document shows
+   and the font-size steppers stay on More. A fresh document shows
    Georgia and 11 in that Standard block. Show Quality and File Search
    are captions over a compact dropdown and magnifier. An embed
    `updateState` refreshes the size box, because that swap skips the

@@ -39,21 +39,28 @@ describe("initRibbonTabs", () => {
   });
 
   it("restores the last selected tab from localStorage", () => {
+    localStorage.setItem("dec-ribbon-tab", "more");
+    const host = mountRibbon();
+    initRibbonTabs(host);
+    expect(host.querySelector('[data-ribbon-panel="more"]')?.hasAttribute("hidden")).toBe(false);
+    expect(host.querySelector('[data-ribbon-tab="more"]')?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("opens More for a tab id saved by the old six-tab ribbon", () => {
     localStorage.setItem("dec-ribbon-tab", "speech");
     const host = mountRibbon();
     initRibbonTabs(host);
-    expect(host.querySelector('[data-ribbon-panel="speech"]')?.hasAttribute("hidden")).toBe(false);
-    expect(host.querySelector('[data-ribbon-tab="speech"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector('[data-ribbon-tab="more"]')?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("switches tabs on click and keeps every control mounted", () => {
     const host = mountRibbon();
     initRibbonTabs(host);
-    host.querySelector<HTMLElement>('[data-ribbon-tab="format"]')!.click();
-    expect(host.querySelector('[data-ribbon-panel="format"]')?.hasAttribute("hidden")).toBe(false);
+    host.querySelector<HTMLElement>('[data-ribbon-tab="more"]')!.click();
+    expect(host.querySelector('[data-ribbon-panel="more"]')?.hasAttribute("hidden")).toBe(false);
     expect(host.querySelector("#style-pocket-btn")).not.toBeNull();
     expect(host.querySelector("#undo-btn")).not.toBeNull();
-    expect(localStorage.getItem("dec-ribbon-tab")).toBe("format");
+    expect(localStorage.getItem("dec-ribbon-tab")).toBe("more");
   });
 
   it("moves selection with arrow keys", () => {
@@ -61,16 +68,16 @@ describe("initRibbonTabs", () => {
     initRibbonTabs(host);
     const tablist = host.querySelector("#ribbon-tabs")!;
     tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(host.querySelector('[data-ribbon-tab="insert"]')?.getAttribute("aria-selected")).toBe("true");
-    tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-    expect(host.querySelector('[data-ribbon-tab="tools"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector('[data-ribbon-tab="more"]')?.getAttribute("aria-selected")).toBe("true");
+    tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    expect(host.querySelector('[data-ribbon-tab="home"]')?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("selectRibbonTab is a no-op-safe imperative API", () => {
     const host = mountRibbon();
-    selectRibbonTab("view", host);
-    expect(host.querySelector('[data-ribbon-panel="view"]')?.hasAttribute("hidden")).toBe(false);
-    expect(host.querySelector('[data-ribbon-tab="view"]')?.getAttribute("aria-selected")).toBe("true");
+    selectRibbonTab("more", host);
+    expect(host.querySelector('[data-ribbon-panel="more"]')?.hasAttribute("hidden")).toBe(false);
+    expect(host.querySelector('[data-ribbon-tab="more"]')?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("writes the painted ribbon height onto the editor root", () => {
