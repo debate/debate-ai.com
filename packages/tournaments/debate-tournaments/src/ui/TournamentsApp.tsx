@@ -250,7 +250,7 @@ function TournamentRouteView({ route, tournId }: { route: TournamentPageRoute; t
           case "round":
             return <RoundPage tournId={tournId} eventAbbr={route.eventAbbr} roundName={route.roundName} />;
           case "results":
-            return <ResultsPage tournId={tournId} />;
+            return <ResultsPage tournId={tournId} start={invite.start} end={invite.end} />;
           case "resultSet":
             return <ResultSetPage tournId={tournId} resultSetId={route.resultSetId} />;
           case "tabroom":

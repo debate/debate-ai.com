@@ -7,7 +7,7 @@
  * `text-muted-foreground`, …), so the pages pick up whichever theme is active.
  */
 
-import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import type { TournamentHrefs } from "../routes";
 import type { TournamentsClient } from "./client";
@@ -81,6 +81,72 @@ export function useApi<T>(key: string, load: (signal: AbortSignal) => Promise<T>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return state;
+}
+
+/** A polled API state: the last good data stays on screen while a refresh runs. */
+export interface LiveState<T> {
+  state: State<T>;
+  /** When the shown data was fetched (ms since epoch), or null before the first answer. */
+  updatedAt: number | null;
+  refreshing: boolean;
+  /** Fetch again now. */
+  refresh: () => void;
+}
+
+/**
+ * Like {@link useApi}, but re-fetches every `intervalMs` (null = load once)
+ * while the page is visible, and right away when the tab comes back into
+ * view. A failed refresh keeps the last good data instead of blanking it.
+ */
+export function useLiveApi<T>(key: string, load: (signal: AbortSignal) => Promise<T>, intervalMs: number | null): LiveState<T> {
+  const [state, setState] = useState<State<T>>({ status: "loading" });
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [tick, setTick] = useState(0);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
+  useEffect(() => {
+    setState({ status: "loading" });
+    setUpdatedAt(null);
+  }, [key]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setRefreshing(true);
+    loadRef.current(controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted) return;
+        setState({ status: "ready", data });
+        setUpdatedAt(Date.now());
+        setRefreshing(false);
+      },
+      (error) => {
+        if (controller.signal.aborted) return;
+        setState((prev) => (prev.status === "ready" ? prev : { status: "error", error }));
+        setRefreshing(false);
+      },
+    );
+    return () => controller.abort();
+  }, [key, tick]);
+
+  useEffect(() => {
+    if (intervalMs === null || typeof window === "undefined") return;
+    const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+    const id = setInterval(() => {
+      if (!hidden()) setTick((t) => t + 1);
+    }, intervalMs);
+    const onVisible = () => {
+      if (!hidden()) setTick((t) => t + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [key, intervalMs]);
+
+  return { state, updatedAt, refreshing, refresh: () => setTick((t) => t + 1) };
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {

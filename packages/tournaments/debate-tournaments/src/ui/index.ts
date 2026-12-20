@@ -56,6 +56,17 @@ export {
   type BracketPredictionTeam,
 } from "./bracket-prediction";
 export { ResultsPage } from "./pages/ResultsPage";
+export { LiveStandings, LiveStandingsView, tournamentIsRunning, LIVE_STANDINGS_INTERVAL_MS } from "./pages/LiveStandings";
+export {
+  computeLiveStandings,
+  isPrelimRound,
+  movement,
+  HIGH_LOW_MIN_ROUNDS,
+  type EventStandings,
+  type TeamStanding,
+  type SpeakerStanding,
+  type RoundResults,
+} from "./live-standings";
 export { ResultSetPage } from "./pages/ResultSetPage";
 export { TournamentsContext, useTournaments, formatDate, type LinkLike } from "./shared";
 export {

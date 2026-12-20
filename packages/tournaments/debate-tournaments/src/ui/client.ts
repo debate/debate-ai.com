@@ -17,6 +17,7 @@ export type { DemoEdit, DemoSection };
 import { htmlParagraphs, readJudgeRecord, readParadigmDetails, type JudgeProfile } from "../paradigms";
 import { tournamentSlugOf, type TournamentSlug } from "../routes";
 import type { TournamentSidebar } from "../sidebar";
+import { computeLiveStandings, isPrelimRound, type EventStandings } from "./live-standings";
 
 /**
  * Live Tabroom's `/pages/invite/upcoming` returns comma-list fields as string
@@ -514,6 +515,9 @@ export function recentRowFromInvite(row: UpcomingTournament, invite: TournamentI
   };
 }
 
+/** How many round results the live standings read at once. */
+const LIVE_ROUND_CONCURRENCY = 4;
+
 /** Rows per page when listing past tournaments (upstream's maximum). */
 const PAST_PAGE_SIZE = 500;
 /** Pages read per source for the Results list. */
@@ -890,6 +894,44 @@ export function createTournamentsClient(
           throw error;
         });
       }
+    },
+    /**
+     * One round's posted results (`/pages/invite/:id/:event/:round/results`):
+     * the round's sections with each judge's ballot, or null when the round
+     * has no public results yet.
+     */
+    roundResults: async (tournId: number, eventAbbr: string, roundName: string | number, signal?: AbortSignal): Promise<RoundSchematic | null> => {
+      const root = await rootFor(tournId, signal);
+      const path = `/pages/invite/${tournId}/${encodeURIComponent(eventAbbr)}/${encodeURIComponent(String(roundName))}/results`;
+      try {
+        return await get<RoundSchematic>(root, path, signal);
+      } catch (error) {
+        if (error instanceof TournamentsApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    /**
+     * Live seeds and top speakers for every event, from the prelim ballots
+     * posted so far (see `./live-standings`). Rounds are read a few at a time;
+     * a round that fails to load is left out of this pass rather than failing
+     * the whole table, so a slow Tabroom answer never blanks the standings.
+     */
+    liveStandings: async (tournId: number, signal?: AbortSignal): Promise<EventStandings[]> => {
+      const root = await rootFor(tournId, signal);
+      const rounds = (await get<PublishedRound[]>(root, `/rest/tourns/${tournId}/rounds`, signal)).filter((r) => r?.Event && isPrelimRound(r));
+      const found: RoundSchematic[] = [];
+      let next = 0;
+      const worker = async () => {
+        while (next < rounds.length) {
+          const round = rounds[next++];
+          const path = `/pages/invite/${tournId}/${encodeURIComponent(round.Event.abbr)}/${encodeURIComponent(String(round.name))}/results`;
+          const res = await get<RoundSchematic>(root, path, signal).catch(() => null);
+          if (res?.Sections) found.push({ ...res, type: res.type ?? round.type, Event: res.Event ?? round.Event, name: res.name ?? round.name });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(LIVE_ROUND_CONCURRENCY, rounds.length) }, worker));
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      return computeLiveStandings(found);
     },
     results: async (tournId: number, signal?: AbortSignal) =>
       get<Record<string, ResultsIndexEvent>>(await rootFor(tournId, signal), `/rest/tourns/${tournId}/results`, signal),
