@@ -322,9 +322,11 @@ builds a link to one of them:
 trimmed, non-empty, at most 200 characters, no control characters). Manage uses
 it for every **Your Round History** row
 (`LINKED_RECORD_COLLECTIONS.ownRoundHistory`, from the record's `id`, else the
-row's client id). The panel reads it with `useLinkedItem`, waiting on the
-`ownRoundHistory` pull (`useToolRecordPullStatus`), outlines the row, marks it
-`aria-current` and scrolls to it once. A row past the five-row preview opens
+row's client id); the catalog's tool page for the collection is the same Prep
+stage (`/research?section=workspace&stage=prep`), so a row whose id fails the
+checks falls back to Debater Stats too. The panel reads it with
+`useLinkedItem`, waiting on the `ownRoundHistory` pull
+(`useToolRecordPullStatus`), outlines the row, marks it `aria-current` and scrolls to it once. A row past the five-row preview opens
 the full list on its own until the user collapses it, so it is rendered in the
 same commit the scroll runs. The "not here" note sits above the stats, so it
 shows even with no logged rounds. Tests:

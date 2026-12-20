@@ -285,8 +285,9 @@ the row's client id, with the same checks) opens on the Coach Workspace's Prep
 stage,
 `/research?section=workspace&stage=prep&ownRound=<id>#panel-debater-stats`
 (`buildOwnRoundOpenHref` in `@debate-ai/round`), where `DebaterStatsPanel`
-outlines it in its "Logged rounds" list — the catalog's `/practice/versus-ai`
-doesn't show those rounds;
+outlines it in its "Logged rounds" list (the catalog's tool page is that
+same stage, `/research?section=workspace&stage=prep`, so a row whose id fails
+the checks still lands on Debater Stats);
 and a speech
 document link opens `/reason-editor?doc=<docId>` (`LINKED_RECORD_COLLECTIONS`;
 positive safe-integer ids only, else the tool page). A round-wide prep note
