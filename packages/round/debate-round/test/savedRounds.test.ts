@@ -111,6 +111,77 @@ describe("isValidRound", () => {
   });
 });
 
+describe("isValidRound — speech and judge grades", () => {
+  const speechGrade = {
+    scores: { organization: 4, evidence: 3, analysis: 5, clash: 2, presentation: 1 },
+    notes: "Extend the turn",
+    updatedAt: 1700000000500,
+  };
+  const judgeGrade = { scores: { flowing: 5, decision: 4, feedback: 3 }, updatedAt: 1700000000600 };
+
+  it("accepts well-formed speech and judge grades", () => {
+    const round = makeRound({ speechGrades: { "1AC": speechGrade }, judgeGrades: { "judge@e.com": judgeGrade } });
+    expect(isValidRound(round)).toBe(true);
+  });
+
+  it("accepts empty grade maps, missing categories, absent notes and unknown category keys", () => {
+    const round = makeRound({
+      speechGrades: {},
+      judgeGrades: { "judge@e.com": { scores: { flowing: 2, extra: 99 } as never, updatedAt: 1 } },
+    });
+    expect(isValidRound(round)).toBe(true);
+  });
+
+  it.each([null, [], "grades", 3])("rejects a speechGrades or judgeGrades map that is %p", (map) => {
+    expect(isValidRound({ ...makeRound(), speechGrades: map })).toBe(false);
+    expect(isValidRound({ ...makeRound(), judgeGrades: map })).toBe(false);
+  });
+
+  it.each([null, "4/5", [], { updatedAt: 1 }, { scores: null, updatedAt: 1 }, { scores: [], updatedAt: 1 }])(
+    "rejects a grade that is %p",
+    (grade) => {
+      expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": grade } })).toBe(false);
+      expect(isValidRound({ ...makeRound(), judgeGrades: { "judge@e.com": grade } })).toBe(false);
+    },
+  );
+
+  it.each([0, 6, 2.5, "4", null, Number.NaN, Number.POSITIVE_INFINITY])("rejects a score of %p", (score) => {
+    const speech = { ...speechGrade, scores: { ...speechGrade.scores, clash: score } };
+    const judge = { ...judgeGrade, scores: { ...judgeGrade.scores, decision: score } };
+    expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": speech } })).toBe(false);
+    expect(isValidRound({ ...makeRound(), judgeGrades: { "judge@e.com": judge } })).toBe(false);
+  });
+
+  it("checks speech grades against the speech rubric and judge grades against the judge rubric", () => {
+    // A judge category on a speech grade (and the reverse) is an unknown key, so it isn't range-checked.
+    expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": { scores: { flowing: 9 }, updatedAt: 1 } } })).toBe(
+      true,
+    );
+    expect(isValidRound({ ...makeRound(), judgeGrades: { j: { scores: { clash: 9 }, updatedAt: 1 } } })).toBe(true);
+  });
+
+  it("rejects non-string notes", () => {
+    expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": { ...speechGrade, notes: 7 } } })).toBe(false);
+    expect(isValidRound({ ...makeRound(), judgeGrades: { j: { ...judgeGrade, notes: ["a"] } } })).toBe(false);
+  });
+
+  it.each([undefined, "1700000000000", Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects an updatedAt of %p",
+    (updatedAt) => {
+      expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": { ...speechGrade, updatedAt } } })).toBe(false);
+      expect(isValidRound({ ...makeRound(), judgeGrades: { j: { ...judgeGrade, updatedAt } } })).toBe(false);
+    },
+  );
+
+  it("rejects the round when only one of several grades is malformed", () => {
+    const round = {
+      ...makeRound(),
+      judgeGrades: { a: judgeGrade, b: { ...judgeGrade, scores: { ...judgeGrade.scores, feedback: 0 } } },
+    };
+    expect(isValidRound(round)).toBe(false);
+  });
+});
+
 describe("deriveRoundLabel", () => {
   it("uses the round's formatted title when present", () => {
     const label = deriveRoundLabel({
