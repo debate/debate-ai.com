@@ -1,11 +1,28 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3177 merged. This run (2026-12-20, fifth): open a saved Flow Annotation from Manage, outlined on /annotations.
+PRs #3034–#3178 merged. This run (2026-12-20, sixth): validate the speech and judge grades a round carries into
+`saved_rounds`.
 
 ## In Progress
 
-_Nothing in progress._
+- [ ] **Validate speech and judge grades on rounds saved to the account** (branch `claude/gifted-babbage-lzmbc4`,
+      started 2026-12-20)
+  - Goal: `saved_rounds.data` only holds `speechGrades` / `judgeGrades` the Fiat grade dialogs can read. #3183 put
+    `Round.judgeGrades` on the round beside `speechGrades`, and both ride into SQL with the round, but `isValidRound`
+    (`PUT /api/rounds/[clientId]`, Saved data → Restore) never looked at either.
+  - Scope: `isValidRound` rejects a round whose `speechGrades` / `judgeGrades` is not a plain object of
+    `{ scores, notes?, updatedAt }` grades, where each known rubric category present in `scores` is an integer 1–5
+    and `updatedAt` is a finite number. Missing categories stay allowed (`normalizeScores` / `normalizeJudgeScores`
+    fill them), as do rounds with no grades.
+  - Non-goals: repairing bad grades server-side; listing grades in Manage; judge-grade stats on Judge Profiles.
+  - Acceptance: [x] well-formed grades accepted; [x] non-object maps, non-object grades, out-of-range / fractional /
+    non-numeric scores, non-string notes and missing `updatedAt` rejected; [x] Vitest coverage in
+    `test/savedRounds.test.ts` (69 passing); [x] dev doc updated (`dev-docs/packages/debate-round.mdx`);
+    [ ] `bun run typecheck`, `bun run coverage` and `bun run build` green — all three red only on master's Sticker
+    Shop / Coaching break (follow-up below): `@debate-ai/round` typechecks, the same 27 tests fail with this change
+    set aside, and the build stops at `StickerShopPanel.tsx:176`.
+  - Remaining: merge once master's Sticker Shop break is fixed and CI goes green on this PR.
 
 ## Completed
 
@@ -98,6 +115,15 @@ _Nothing in progress._
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: half-landed Sticker Shop / Coaching sections break typecheck and 27 tests** — on master at
+  `6d402a21` (2026-12-20) the Tests workflow fails. `5d8391df` added
+  `debate-webview/src/components/research/StickerShopPanel.tsx` with two stray `(` in JSX (lines 176, 182), imports
+  of `rankTitleForLevel`, `JUDGE_AWARDS_BY_KIND` and `DEBATER_LEVEL_STORAGE_KEY` that `@debate-ai/community` doesn't
+  export, a missing `./TiltBadge`, and a `"stickers"` entry not in `CoachingSectionId` (`coaching-sections.ts:95`,
+  `CoachPanels.tsx:71`). `bun run coverage` fails 27 tests in 11 files (webview Teamwork/Coaching/route-loader
+  suites, the videos Learn-rail tests and `history-december-changelog`). Needs the author's missing files or a
+  revert; not taken automatically.
 
 - **Fix master: sidebar rail and About page tests** — on master at `79536a99` (2026-12-20), `bun run coverage` fails
   4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
