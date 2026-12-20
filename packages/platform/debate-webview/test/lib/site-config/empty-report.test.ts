@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isEmptyConfigValue, needsFirstRunSetup, reportNeedsSetup } from "../src/empty";
-import type { SiteConfigPart } from "../src/types";
+import { isEmptyConfigValue, needsFirstRunSetup, reportNeedsSetup } from "../../../src/lib/site-config/empty";
+import type { SiteConfigPart } from "../../../src/lib/site-config/types";
 
 const part = (items: SiteConfigPart["groups"][0]["items"]): SiteConfigPart[] => [
   {

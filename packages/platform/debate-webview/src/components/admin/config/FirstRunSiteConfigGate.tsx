@@ -1,11 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  FirstRunConfigGate,
-  type SiteConfigChange,
-  type SiteConfigReport,
-} from "@debate-ai/site-config";
+import type { SiteConfigChange, SiteConfigReport } from "../../../lib/site-config";
+import { FirstRunConfigGate } from "./FirstRunConfigGate";
 import { loadGithubReady, postSiteConfig } from "./SiteConfigPanel";
 
 /**

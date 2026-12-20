@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { applyCodeChangesToSource } from "@debate-ai/site-config";
+import { applyCodeChangesToSource } from "@debate-ai/webview/lib/site-config/index";
 import { buildSiteConfig } from "../site-config";
 import { SITE_CONFIG_LOCATORS, isCodeLocator } from "../site-config-fields";
 import { validateSiteConfigChanges } from "../site-config-save";

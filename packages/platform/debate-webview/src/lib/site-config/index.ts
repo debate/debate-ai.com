@@ -1,6 +1,9 @@
 /**
- * @fileoverview `@debate-ai/site-config` — admin UI and pure helpers for
- * editing git-backed site config variables, plus a first-run empty-config gate.
+ * @fileoverview Pure helpers and types for editing git-backed site config
+ * variables (name, domain, Stripe links, plan limits) plus the first-run
+ * empty-config check. Formerly the separate `@debate-ai/site-config` package.
+ * The admin UI lives in `components/admin/config/` (SiteConfigEditor,
+ * FirstRunConfigGate); this entry stays React-free so server code can import it.
  */
 
 export {
@@ -32,7 +35,3 @@ export type {
   SiteConfigSaveRequest,
   SiteConfigSaveResult,
 } from "./types";
-export { FirstRunConfigGate } from "./ui/FirstRunConfigGate";
-export type { FirstRunConfigGateProps } from "./ui/FirstRunConfigGate";
-export { SiteConfigEditor } from "./ui/SiteConfigEditor";
-export type { SiteConfigEditorProps } from "./ui/SiteConfigEditor";

@@ -10,7 +10,7 @@ import {
   type CodeLocator,
   type SiteConfigChange,
   type SiteConfigSaveResult,
-} from "@debate-ai/site-config";
+} from "@debate-ai/webview/lib/site-config/index";
 import type { Change } from "@/lib/env-manager/cloudflare";
 import { applyVarChanges, getScriptSettings } from "@/lib/env-manager/cloudflare";
 import { startRebuild } from "@/lib/env-manager/deploy";

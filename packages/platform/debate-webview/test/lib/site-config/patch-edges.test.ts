@@ -3,9 +3,9 @@ import {
   applyCodeLocator,
   groupCodeChangesByFile,
   parseEditValue,
-} from "../src/patch/apply";
-import { patchTsNumberExport, patchTsStringExport } from "../src/patch/ts-export";
-import { patchTsArrayField, patchTsObjectField, patchTsRecordField } from "../src/patch/ts-object";
+} from "../../../src/lib/site-config/patch/apply";
+import { patchTsNumberExport, patchTsStringExport } from "../../../src/lib/site-config/patch/ts-export";
+import { patchTsArrayField, patchTsObjectField, patchTsRecordField } from "../../../src/lib/site-config/patch/ts-object";
 
 const SITE = `export const APP_NAME = "Debate AI";
 export const GUEST_VIDEO_LIMIT = 10;

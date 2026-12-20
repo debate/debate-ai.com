@@ -4,7 +4,7 @@
  * posts `{ id, value }`; paths are never taken from the client.
  */
 
-import type { CodeLocator, EnvLocator, SiteConfigLocator } from "@debate-ai/site-config";
+import type { CodeLocator, EnvLocator, SiteConfigLocator } from "@debate-ai/webview/lib/site-config/index";
 import type { PlanId } from "@debate-ai/webview/lib/stripe/plans";
 import type { TierId, TierLimits } from "@debate-ai/webview/lib/stripe/limits";
 

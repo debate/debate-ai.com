@@ -13,7 +13,7 @@ them. Bun workspaces use `packages/*/*`.
 | `rankings` | Rankings UI/data, school/scholar rank, icons (school wordmarks) |
 | `tournaments` | Tournament hosting, Tabroom, prediction markets |
 | `community` | Contributor progress, team collaboration, file market |
-| `platform` | Webview shell, API client, site config, emails, help docs |
+| `platform` | Webview shell (incl. admin site config editor), API client, emails, help docs |
 
 Excluded from the bun workspace (git submodules / optional upstream clones):
 `rankings/debate-rankings-sync-data`, `research/debate-editor-cardmirror`,
@@ -31,7 +31,7 @@ one scoped stylesheet rather than depending on the host's design system.
 `apps/debate-web-ext`'s Options page is its first host.
 It also holds the app's pure server helpers (Stripe webhook verification, the leaderboard
 resolver, Tabroom proxies, the `/api/tts` backends, QwkSearch connect, `.docx` → `.cmir`
-import, the admin zip/7z/gzip writers and import log, the video title-field reader, the
+import, the admin zip/7z/gzip writers and import log, the git-backed site config patchers and first-run empty-config check (`lib/site-config`, formerly `@debate-ai/site-config`; editor UI in `components/admin/config`), the video title-field reader, the
 Amplitude identity and replay settings, SVG badge rendering, chunk-reload recovery, digest
 content building and schedule/drill mapping, D1 bound-param and query-budget chunking plus
 error/retry helpers, wrangler JSONC parsing, bulk-email batching, docs favicon proxy helpers,
@@ -396,16 +396,6 @@ sync/view-count CLIs (`bun run sync-youtube` and friends), the curated round que
 seed/stack/view-count SQL builders and the video D1 migrations (still
 tracked as `debate-data-sync/<file>` by `migrate-d1.ts`). Depends on `debate-videos`; the admin
 page in `debate-webview` mounts its panels.
-
-## debate-site-config
-
-Package name `@debate-ai/site-config`. Admin UI and pure helpers for editing
-**git-backed site config variables** (name, domain, Stripe Payment Links, plan
-limits, rate limits) and a **first-run empty-config gate** that pops up when
-required identity fields are empty. The package patches TypeScript sources and
-renders shadcn inputs; the host (`apps/debate-web`) owns GitHub commits,
-Cloudflare env apply, and the deploy workflow dispatch. Mounted from Admin →
-Config and documented in the package README.
 
 ## school-rank
 
