@@ -1,28 +1,42 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3193 merged. This run (2026-12-20, eleventh): Manage's Team Calendar rows open the entry on the calendar.
+PRs #3034–#3195 merged. This run (2026-12-20, twelfth): Group Lessons sessions in Download everything; restore the
+group-watch exports the #3195 merge dropped.
 
 ## In Progress
 
-- [ ] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (PR #3194, branch
-      `claude/gifted-babbage-fmnfo1`, started 2026-12-20) — Manage's `teamCalendarItems` rows opened the bare
-      Calendar tab (`/research?section=calendar`), always on today in the first group.
-      - Goal: a row opens `/research?section=calendar&calendarItem=<id>`; `TeamCalendarPanel` selects the
-        entry's group, month, day and kind tab once, outlines its card (`aria-current`) and scrolls to it.
-      - Non-goals: editing an entry from Manage; linking Coaching Programs groups.
-      - Acceptance: link builder/parser with id checks (blank, >200 chars, control chars → tool page); waits for
-        the `teamCalendarItems` / `coachingPrograms` pull; a note when the entry or its group isn't on this
-        device; Vitest coverage; typecheck, coverage and build pass; feature + dev docs updated.
-      - [x] `state/teamCalendarLinks.ts` + package-entry exports
-      - [x] Panel deep-link handling (`test/TeamCalendarPanel.deep-link.test.tsx`)
-      - [x] Manage href (`saved-tool-record-items.ts` + test)
-      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/database/app-schema.md`
-      - [x] Verification: `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,511 passed,
-        7 failed (all pre-existing on master, follow-ups below)
+- [ ] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196, branch
+      `claude/gifted-babbage-l5ses0`, started 2026-12-20) — Group Lessons (#3195) keeps sessions, members and
+      discussion in their own D1 tables (`group_watch_*`), which no account download carried. The #3195 merge
+      (`d2268954`) also kept only #3194's Team Calendar link exports in `debate-team-collaboration/src/index.ts`
+      and dropped the group-watch ones, so the `/api/group-watch-sessions` routes imported `undefined`
+      (`@debate-ai/web` typecheck: TS2305 ×9).
+      - Goal: Export all and `?export=sql&key=groupLessons` carry `moreSavedWork.groupLessons` — sessions the caller
+        hosts or joined, with only their part; Restore skips them with a reason.
+      - Non-goals: listing/counting them in Manage; restoring them; adding them to the Practice Debates download.
+      - Acceptance: host-only join code; `memberCount`, never who; only the caller's own messages; no account or
+        organization ids; missing tables read as `[]`; capped + `truncated`; IN lists chunked under D1's 100-param
+        bound; barrel regression test; Vitest coverage; docs updated.
+      - [x] `lib/saved-data/saved-group-lessons.ts` + Export all / per-key export / Restore skip wiring
+      - [x] Tests: `saved-group-lessons.test.ts`, `saved-data-items.test.ts` key list,
+        `settings-saved-data-sql-export-route.test.ts`, `storage-key-coverage.test.ts` exemption
+      - [x] Restore the group-watch exports in `debate-team-collaboration/src/index.ts`
+        (`test/index-group-watch-exports.test.ts`)
+      - [x] Docs: `features/app-ui.mdx`, `features/team-collaboration.mdx`, `dev-docs/database/app-schema.md`
+      - [x] Verification: `bun run build` passed; `bun run coverage` 33,560 passed, 9 failed (none in touched code:
+        d1-ip-rate-limit, history-december-changelog and the 3 sidebar rail cases are tracked below; the 4
+        `SpeechControlsTopBar` cases come from `7c98aef4`); `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (follow-up below) — the 9 group-watch TS2305 errors are fixed here
       - [ ] PR review and merge
 
 ## Completed
+
+- [x] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (PR #3194, branch
+      `claude/gifted-babbage-fmnfo1`, merged 2026-12-20) — `/research?section=calendar&calendarItem=<id>`;
+      `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,511 passed, 7 failed (all
+      pre-existing on master). Its index exports were later dropped from master's merge of #3195 — kept, and the
+      group-watch ones restored, by the In Progress item above.
 
 - [x] **Open the AI Outcome Responses dialog itself from Manage** (PR #3193, branch `claude/gifted-babbage-4xu1v3`, 2026-12-20)
       — Manage links now add `&outcomeResponses=<SPEECH>` (`buildOutcomeResponsesOpenHref` /
@@ -146,6 +160,16 @@ PRs #3034–#3193 merged. This run (2026-12-20, eleventh): Manage's Team Calenda
 - [x] **Fix `readme-media.test.ts` badge mirror on master** (fixed on master by PR #2967)
 
 ## Follow-ups (Ideas)
+
+- **Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`** — `7c98aef4` (2026-12-20) added
+  `useState<{ from; to } | null>(null)` and `value={dateRange}`; `DateRangeSelector`'s `value` is
+  `DateRange | undefined`, so `@debate-ai/round` (and every package that typechecks it) fails TS2322 at
+  `src/layout/SpeechControlsTopBar.tsx:134`, and 4 `test/SpeechControlsTopBar.test.tsx` cases fail. `value={dateRange ?? undefined}` keeps today's behaviour, but the
+  commit is fresh in-progress work, so left to its author.
+- **List and count Group Lessons sessions in Manage** — the export is in place (`saved-group-lessons.ts`); a
+  `TEXT_ID_TABLES` entry in `/api/settings/saved-data/more/[key]` plus a `loadOwnSqlTools` count, with each row
+  linking to `buildGroupWatchOpenHref(id)` (join code only for the host), would make them findable the way
+  rebuttal drills are.
 
 - **Decide whether named crawlers may read `/api` anonymously (master Build is blocked)** — `7f0d5d04`'s
   `enforceBotCheck` (`apps/debate-web/lib/http/bot-checker.ts`, wired in `worker/index.ts`) treats a named

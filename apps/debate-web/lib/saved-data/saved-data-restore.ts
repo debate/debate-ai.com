@@ -158,6 +158,7 @@ import { isPracticeListingKey, PRACTICE_LISTING_LABELS } from "./saved-practice-
 import { PRACTICE_CHALLENGES_KEY, PRACTICE_CHALLENGES_LABEL } from "./saved-practice-challenges";
 import { JUDGE_HIRE_REQUESTS_KEY, JUDGE_HIRE_REQUESTS_LABEL } from "./saved-judge-hires";
 import { REBUTTAL_REDOS_KEY, REBUTTAL_REDOS_LABEL } from "./saved-rebuttal-redos";
+import { GROUP_LESSONS_KEY, GROUP_LESSONS_LABEL, GROUP_LESSONS_RESTORE_REASON } from "./saved-group-lessons";
 import { isTopicBoardKey, TOPIC_BOARD_LABELS } from "./saved-topic-signups";
 import { hasPredictionData, PREDICTIONS_KEY } from "./saved-predictions";
 import { NOTIFICATIONS_KEY } from "./saved-notifications";
@@ -921,6 +922,10 @@ export async function restoreOwnSqlTools(
     }
     if (key === REBUTTAL_REDOS_KEY) {
       skip(REBUTTAL_REDOS_LABEL, rows.length, "Restore doesn't bring these back; redos are assigned, turned in and reviewed on the Rebuttal Redos board.");
+      continue;
+    }
+    if (key === GROUP_LESSONS_KEY) {
+      skip(GROUP_LESSONS_LABEL, rows.length, GROUP_LESSONS_RESTORE_REASON);
       continue;
     }
     if (!known) {
