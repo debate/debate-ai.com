@@ -1,11 +1,26 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3192 merged. This run (2026-12-20, tenth): Manage's AI Outcome Responses link now opens the dialog itself.
+PRs #3034–#3193 merged. This run (2026-12-20, eleventh): Manage's Team Calendar rows open the entry on the calendar.
 
 ## In Progress
 
-_(none — see Follow-ups)_
+- [ ] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (branch
+      `claude/gifted-babbage-fmnfo1`, started 2026-12-20) — Manage's `teamCalendarItems` rows opened the bare
+      Calendar tab (`/research?section=calendar`), always on today in the first group.
+      - Goal: a row opens `/research?section=calendar&calendarItem=<id>`; `TeamCalendarPanel` selects the
+        entry's group, month, day and kind tab once, outlines its card (`aria-current`) and scrolls to it.
+      - Non-goals: editing an entry from Manage; linking Coaching Programs groups.
+      - Acceptance: link builder/parser with id checks (blank, >200 chars, control chars → tool page); waits for
+        the `teamCalendarItems` / `coachingPrograms` pull; a note when the entry or its group isn't on this
+        device; Vitest coverage; typecheck, coverage and build pass; feature + dev docs updated.
+      - [x] `state/teamCalendarLinks.ts` + package-entry exports
+      - [x] Panel deep-link handling (`test/TeamCalendarPanel.deep-link.test.tsx`)
+      - [x] Manage href (`saved-tool-record-items.ts` + test)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/database/app-schema.md`
+      - [x] Verification: `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,511 passed,
+        7 failed (all pre-existing on master, follow-ups below)
+      - [ ] PR review and merge
 
 ## Completed
 

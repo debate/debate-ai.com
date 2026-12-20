@@ -34,6 +34,7 @@ import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 import { buildSpeechJudgeVerdictOpenHref } from "@debate-ai/practice-rounds/src/state/speechJudgeVerdictLinks";
+import { buildTeamCalendarItemOpenHref } from "@debate-ai/team-collaboration/src/state/teamCalendarLinks";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -995,6 +996,21 @@ describe("toolRecordItemHref", () => {
       expect(href("speechJudgeDecisions", { ...verdict, id }, ""), String(id)).toBe("/tool");
     }
     expect(href("speechJudgeDecisions", { ...verdict, id: "x".repeat(200) }, "")).toBe(buildSpeechJudgeVerdictOpenHref("x".repeat(200)));
+  });
+
+  it("opens a Team Calendar entry on Teamwork's Calendar tab, outlined", () => {
+    const entry = { id: "cal-1", groupId: "g1", kind: "task", title: "Cut cards", date: "2026-12-21", assigneeIds: [], completedBy: [], createdAt: 1 };
+    expect(href("teamCalendarItems", entry, "cal-1")).toBe(buildTeamCalendarItemOpenHref("cal-1"));
+    expect(href("teamCalendarItems", entry, "cal-1")).toBe("/research?section=calendar&calendarItem=cal-1");
+    // Ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("teamCalendarItems", { ...entry, id: " a&b c " }, "x")).toBe("/research?section=calendar&calendarItem=a%26b%20c");
+    expect(href("teamCalendarItems", { ...entry, id: undefined }, " cal-2 ")).toBe("/research?section=calendar&calendarItem=cal-2");
+    expect(href("teamCalendarItems", "not json", "cal-3")).toBe("/research?section=calendar&calendarItem=cal-3");
+    // No usable id anywhere → the tool page.
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("teamCalendarItems", { ...entry, id }, ""), String(id)).toBe("/tool");
+    }
+    expect(href("teamCalendarItems", { ...entry, id: "x".repeat(200) }, "")).toBe(buildTeamCalendarItemOpenHref("x".repeat(200)));
   });
 
   it("declares the vulnerability-report Manage link once", () => {
