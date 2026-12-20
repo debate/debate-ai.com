@@ -1,4 +1,6 @@
 /** @fileoverview Settings → Tool data → Manage: per-record titles, owner-scoped pages and one-record export, against in-memory SQLite. */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
@@ -30,6 +32,7 @@ import {
 } from "../saved-tool-record-items";
 import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
+import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -909,6 +912,33 @@ describe("toolRecordItemHref", () => {
     expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
   });
 
+  it("opens a saved judge paradigm on AI Judge Decision with its round filled in", () => {
+    const selection = { roundId: "Quarters", paradigm: { id: "tab", name: "Tabula Rasa" } };
+    // Same link the paradigm's own "Get AI judge decision →" builds, so the panel's ?roundId= fills the round.
+    expect(href("judgeParadigmSelections", selection, "Quarters")).toBe(buildJudgeDecisionDeepLink("Quarters"));
+    expect(href("judgeParadigmSelections", selection, "Quarters")).toBe("/practice/judge-decision?roundId=Quarters");
+    // Free-text round ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("judgeParadigmSelections", { ...selection, roundId: " Semis & Finals/2 " }, "x")).toBe(
+      "/practice/judge-decision?roundId=Semis%20%26%20Finals%2F2",
+    );
+    expect(href("judgeParadigmSelections", { ...selection, roundId: undefined }, " r-2 ")).toBe("/practice/judge-decision?roundId=r-2");
+    expect(href("judgeParadigmSelections", "not json", "r-3")).toBe("/practice/judge-decision?roundId=r-3");
+    // No usable round id anywhere → the tool page.
+    for (const roundId of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("judgeParadigmSelections", { ...selection, roundId }, ""), String(roundId)).toBe("/tool");
+    }
+    expect(href("judgeParadigmSelections", { ...selection, roundId: "x".repeat(200) }, "")).toBe(buildJudgeDecisionDeepLink("x".repeat(200)));
+  });
+
+  it("declares the vulnerability-report Manage link once", () => {
+    // Merging #3165 re-added the import and handler master already had; tsc
+    // and the RSC build both refuse a duplicate identifier / object key.
+    const source = readFileSync(fileURLToPath(new URL("../saved-tool-record-items.ts", import.meta.url)), "utf8");
+    expect(source.match(/import \{ buildOutcomeChartOpenHref \}/g)).toHaveLength(1);
+    const linked = source.slice(source.indexOf("export const LINKED_RECORD_COLLECTIONS"));
+    expect(linked.match(/^\s+vulnerabilityReports:/gm)).toHaveLength(1);
+  });
+
   it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {
     const round = { id: "o-1", teamId: "Westlake AB", tournamentName: "Glenbrooks" };
     expect(href("opponentRoundRecords", round, "o-1")).toBe("/research?section=opponents&opponentRound=o-1");
@@ -943,6 +973,20 @@ describe("toolRecordItemHref", () => {
 
   it("links every collection it names to a real catalog entry", () => {
     for (const collection of Object.keys(LINKED_RECORD_COLLECTIONS)) expect(findListableToolCollection(collection)).toBeDefined();
+  });
+
+  it("declares each linked collection and the outcome-chart import once", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const source = readFileSync(fileURLToPath(new URL("../saved-tool-record-items.ts", import.meta.url)), "utf8");
+    // Object.keys keeps the last duplicate, so href tests stay green if a merge
+    // copies only the handler. The duplicated import also fails typecheck and
+    // the RSC build, which is how master Tests and Build failed.
+    const linkedStart = source.indexOf("export const LINKED_RECORD_COLLECTIONS");
+    expect(linkedStart).toBeGreaterThan(-1);
+    const keys = [...source.slice(linkedStart).matchAll(/^  ([A-Za-z][A-Za-z0-9]*):/gm)].map((match) => match[1]);
+    expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
+    expect(source.match(/import \{ buildOutcomeChartOpenHref \}/g)).toHaveLength(1);
   });
 });
 
