@@ -50,7 +50,7 @@ describe("cloudflare.config.ts", () => {
   it("binds the per-IP D1 rate limiters in both modes", () => {
     expect(config.match(/D1_IP_BURST_LIMITER:\s*bindings\.rateLimit/g) ?? []).toHaveLength(2);
     expect(config.match(/D1_IP_SUSTAINED_LIMITER:\s*bindings\.rateLimit/g) ?? []).toHaveLength(2);
-    expect(config).toContain("simple: { limit: 150, period: 10 }");
-    expect(config).toContain("simple: { limit: 600, period: 60 }");
+    expect(config).toContain("simple: { limit: 300, period: 10 }");
+    expect(config).toContain("simple: { limit: 1200, period: 60 }");
   });
 });

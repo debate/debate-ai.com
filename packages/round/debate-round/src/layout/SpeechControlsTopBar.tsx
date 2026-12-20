@@ -18,12 +18,14 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useState } from "react"
 import { FileText, Quote, Columns2 } from "lucide-react"
 import type { ViewMode } from "../types/debate-flow"
 import { ViewModeSelector } from "../controls/ViewModeSelector"
 import { Button } from "../ui/primitives/button"
 import { cn } from "../ui/lib/utils"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/primitives/tooltip"
+import { DateRangeSelector } from "./DateRangeSelector"
 import { SpeechRecordingMenu } from "@debate-ai/timer/src/recorder/SpeechRecordingPlayer"
 import { useAiOutcomeResponsesAction } from "../dialogs/AiOutcomeResponsesDialog"
 import { useYouTubeSpeechAction } from "../dialogs/YouTubeSpeechDialog"
@@ -117,6 +119,7 @@ export function SpeechControlsTopBar({
   showViewControls = true,
   leadingActions,
 }: SpeechControlsTopBarProps) {
+  const [dateRange, setDateRange] = useState<{ from: string; to: string } | null>(null)
   const outcomeResponses = useAiOutcomeResponsesAction(speechName)
   const youtubeSpeech = useYouTubeSpeechAction(speechName)
   const clarityRequest = useClarityRequestAction(speechName)
@@ -126,6 +129,11 @@ export function SpeechControlsTopBar({
   return (
     <div className="flex items-center justify-end gap-0.5 w-full h-7 px-1 border-b border-border bg-[var(--background)] shrink-0">
       {leadingActions}
+
+      <DateRangeSelector
+        value={dateRange}
+        onChange={setDateRange}
+      />
 
       {showViewControls && (
         <SpeechViewControls
