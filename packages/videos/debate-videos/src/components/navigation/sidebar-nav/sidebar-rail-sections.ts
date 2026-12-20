@@ -206,11 +206,11 @@ const RAIL_APP_META: Readonly<
  * the journal surface), and Docs at `/docs/features` (the features index).
  */
 function learnRailLinks(): SidebarRailLink[] {
-  const lectures = LEARNING_LINKS.find((link) => link.href === "/lectures")!;
   const forums = LEARNING_LINKS.find((link) => link.href === "/news")!;
+  const lectures = LEARNING_LINKS.find((link) => link.href === "/lectures")!;
   return [
-    lectures,
     forums,
+    lectures,
     {
       href: RAIL_JOURNAL_HOME_HREF,
       title: "AI Journal",
