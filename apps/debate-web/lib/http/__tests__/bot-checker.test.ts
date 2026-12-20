@@ -44,7 +44,7 @@ describe("enforceBotCheck", () => {
   it("leaves auth, MCP and Stripe webhook paths open", async () => {
     expect(await enforceBotCheck(request("/api/auth/signin", { "user-agent": "curl/8" }), noSession)).toBeNull();
     expect(await enforceBotCheck(request("/api/mcp", { "user-agent": "curl/8" }), noSession)).toBeNull();
-    expect(await enforceBotCheck(request("/api/stripe/webhook", { "user-agent": "curl/8" }), "POST")).toBeNull();
+    expect(await enforceBotCheck(request("/api/stripe/webhook", { "user-agent": "curl/8" }), noSession)).toBeNull();
   });
 
   it("blocks an anonymous scraper on a data API route", async () => {
