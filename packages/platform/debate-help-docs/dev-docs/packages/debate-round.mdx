@@ -65,6 +65,18 @@ debate-round/
 └── test/             # Vitest suites for the flow and storage helpers
 ```
 
+## Judge grade (sidebar and Flow History)
+
+`layout/JudgeGradeRow.tsx` lists each non-blank `Round.judges` entry in
+`LiveRoundGroup` and on the Rounds tab of `dialogs/FlowHistoryDialog.tsx`.
+The Grade button opens `dialogs/JudgeGradeDialog.tsx`, which scores
+**Flowing**, **Decision**, and **Feedback** 1–5 on their own (`round/judge-rubric.ts`)
+for a /15 total and a Competent-style band. Grades save to `Round.judgeGrades`,
+keyed by the stored judge string, the same way `speechGrades` keys by speech
+name. Speech grading is unchanged. Tests: `test/judge-rubric.test.ts`,
+`test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
+`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
+
 ## Response AI (sidebar)
 
 `layout/SpeechFallacyHintsButton.tsx` sits on every speech row in

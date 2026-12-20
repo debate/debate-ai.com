@@ -35,6 +35,10 @@ vi.mock("../src/round/saved-rounds-client", () => roundsClient)
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => createElement("img", { src: props.src as string, alt: props.alt as string }),
 }))
+vi.mock("../src/dialogs/JudgeGradeDialog", () => ({
+  JudgeGradeDialog: (props: { judgeLabel: string }) =>
+    createElement("div", { "data-testid": "judge-grade-dialog" }, `grading judge ${props.judgeLabel}`),
+}))
 
 import { FlowHistoryDialog } from "../src/dialogs/FlowHistoryDialog"
 
@@ -147,6 +151,26 @@ describe("FlowHistoryDialog — Rounds tab", () => {
     expect(text).toContain("judy")
     expect(text).toContain("Speech 3")
     expect(byTitle("Open AC")).not.toBeNull()
+  })
+
+  it("lets a debater grade each judge on a round without loading the round", async () => {
+    seed([], [
+      makeRound(11, {
+        judges: ["judy@x.com", "pat@x.com"],
+        judgeGrades: { "judy@x.com": { scores: { flowing: 5, decision: 4, feedback: 2 }, updatedAt: 1 } },
+      }),
+    ])
+    await renderDialog()
+    expect(bodyText()).toContain("judy")
+    expect(bodyText()).toContain("pat")
+    expect(bodyText()).toContain("Flowing 5 · Decision 4 · Feedback 2")
+    expect(bodyText()).toContain("11/15")
+    expect(bodyText()).toContain("Strong")
+    const gradeJudy = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Grade judge judy")
+    expect(gradeJudy).toBeTruthy()
+    await click(gradeJudy)
+    expect(document.querySelector('[data-testid="judge-grade-dialog"]')!.textContent).toContain("grading judge judy")
+    expect(bodyText()).toContain("Debate Round History")
   })
 
   it("filters rounds by tournament, debater, judge and flow name, case-insensitively", async () => {

@@ -41,6 +41,8 @@ import type { Round } from "../types/flow"
 import { findViewerSeat, isViewerSpeech, speechSpeakerEmail } from "../round/my-speeches"
 import { SpeechGradeDialog } from "../dialogs/SpeechGradeDialog"
 import { totalScore, MAX_TOTAL, normalizeScores } from "../round/speech-rubric"
+import { JudgeGradeRow } from "./JudgeGradeRow"
+import { listedJudges } from "../round/judge-rubric"
 import type { DebateStyle, SpeechTimerState, TimerState } from "@debate-ai/timer/src/types"
 import type { SpeechTimerEntry } from "../hooks/useTimerState"
 
@@ -202,6 +204,23 @@ function SelectedSpeechSignpost({ speechName }: { speechName: string }) {
   )
 }
 
+/** Each judge on the round, with the three saved scores once graded. */
+function JudgeGradeList({ round }: { round: Round }) {
+  const live = useFlowStore((s) => s.rounds.find((r) => r.id === round.id)) ?? round
+  const judges = listedJudges(live.judges)
+  if (judges.length === 0) return null
+  return (
+    <div className="mb-2 flex flex-col gap-1" data-testid="round-judges">
+      <p className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Judges</p>
+      {judges.map((judgeKey) => (
+        <div key={judgeKey} className="px-2 py-0.5">
+          <JudgeGradeRow round={live} judgeKey={judgeKey} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** The round's display title, falling back to the tournament/level pair. */
 function roundLabel(round: Round, isLive: boolean): string {
   if (round.title) return round.title
@@ -340,6 +359,8 @@ export function LiveRoundGroup({
               Your speeches are tagged <MineBadge />
             </p>
           )}
+
+          <JudgeGradeList round={round} />
 
           <div className="flex flex-col gap-1">
             {speeches.map((speech) => {
