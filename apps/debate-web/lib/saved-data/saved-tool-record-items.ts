@@ -34,6 +34,7 @@ import {
   parseOpponentTeamLinkId,
 } from "@debate-ai/round/src/state/opponentTeamProfileLinks";
 import { buildOwnRoundOpenHref, parseOwnRoundLinkId } from "@debate-ai/round/src/state/ownRoundHistoryLinks";
+import { buildOutcomeResponsesOpenHref, parseOutcomeResponsesScope } from "@debate-ai/round/src/state/outcomeResponsesLinks";
 import {
   buildJudgeProfileOpenHref,
   buildJudgeRoundOpenHref,
@@ -951,6 +952,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
     const id = parseFlowAnnotationLinkId(data.id) ?? parseFlowAnnotationLinkId(clientId);
     return id === null ? null : buildFlowAnnotationOpenHref(id);
   },
+  aiOutcomeResponses: (data, clientId) => {
+    const scope = parseOutcomeResponsesScope(data.scope) ?? parseOutcomeResponsesScope(data.id) ?? parseOutcomeResponsesScope(clientId);
+    return scope === null ? null : buildOutcomeResponsesOpenHref(scope);
+  },
   speechDocLinks: (data) => {
     const docId = positiveId(data.docId);
     return docId === null ? null : `/reason-editor?doc=${docId}`;
@@ -1017,7 +1022,9 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A docs-page flow chart (`pageFlowCharts`) opens the docs page it charts;
  *   its `pageKey` is that page's path, used only when it is a same-site path.
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
- *   pre-round briefing, a Debate Versus AI round, a speech document link, a
+ *   pre-round briefing, a Debate Versus AI round, an AI Outcome Responses run
+ *   (its round or flow, from the `round-<id>` / `flow-<id>` scope), a speech
+ *   document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
  *   judge profile, a logged judged round, a vulnerability report, a saved
  *   judge paradigm or a Pasted-speech verdict opens its round, flow, round

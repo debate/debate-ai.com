@@ -1,14 +1,21 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3185 merged. This run (2026-12-20, seventh): master's typecheck went red on the new `/api` bot
-checker (`7f0d5d04`), which every account-data PR's Tests job needs green, so this run fixes that first.
+PRs #3034–#3189 merged. This run (2026-12-20, eighth): Manage's AI Outcome Responses rows still opened bare
+`/debate`; they now open the round or flow each run was made for.
 
 ## In Progress
 
 _(none — see Follow-ups for the next slice and the two master breaks that need a maintainer call)_
 
 ## Completed
+
+- [x] **Open a saved AI Outcome Responses run from Manage on its round or flow** (branch
+      `claude/gifted-babbage-19rslm`, 2026-12-20) — `bun run typecheck` (34/34) and `bun run build` passed;
+      `bun run coverage` 33,476 passed, 5 failed (all pre-existing on master, follow-ups below). `aiOutcomeResponses` rows link to `/debate?roundId=<id>` /
+      `/debate?flowId=<id>` from the run's `round-<id>` / `flow-<id>` scope (`state/outcomeResponsesLinks.ts` in
+      `@debate-ai/round`); a malformed scope still opens `/debate`. Tests in `test/outcomeResponsesLinks.test.ts` and
+      `saved-tool-record-items.test.ts`.
 
 - [x] **Fix master: bot-checker test passes `"POST"` as the session lookup** (PR #3188, branch
       `claude/gifted-babbage-l75ge1`, 2026-12-20) — `apps/debate-web/lib/http/__tests__/bot-checker.test.ts`
@@ -124,6 +131,11 @@ _(none — see Follow-ups for the next slice and the two master breaks that need
 - ~~**Fix master: half-landed Sticker Shop / Coaching sections break typecheck and 27 tests**~~ — fixed on master by
   PR #3187 (2026-12-20).
 
+- **Fix master: card-ratings "bad stars" test expects the old message** — `133c4f8a` (2026-12-20) changed
+  `apps/debate-web/lib/card-ratings/queries.ts` to answer "Rate the card 1, 2, 3, 4, or 5 stars (or null to clear)."
+  but `lib/card-ratings/__tests__/queries.test.ts` ("rejects a bad key or stars value") still expects the message
+  without "(or null to clear)". If clearing with `null` is intended, the test's expected string is the fix.
+
 - **Fix master: sidebar rail tests** (About page test passes again as of `7f0d5d04`; the 3 sidebar cases still
   fail) — on master at `79536a99` (2026-12-20), `bun run coverage` fails
   4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
@@ -141,6 +153,10 @@ _(none — see Follow-ups for the next slice and the two master breaks that need
   `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
   the hub becomes the simulator's main home.
 
+- **Open the AI Outcome Responses dialog itself from Manage** — the Manage link opens the run's round or flow, and
+  the user reopens the dialog from the speech timer's ⋮ menu. A `?outcomeResponses=<SPEECH>` param that opens the
+  dialog on load would save that step; needs the timer menu (`debate-round`) to read it. Follows the 2026-12-20
+  AI Outcome Responses link.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
