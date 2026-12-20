@@ -5,21 +5,13 @@ PRs #3034–#3173 merged. This run (2026-12-20, fourth): open a saved Argument T
 
 ## In Progress
 
-- [ ] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (branch
-      `claude/gifted-babbage-c8lyhg`, started 2026-12-20)
-  - Goal: Settings → Saved data → Argument Tree Outline → Manage rows open that round's outline instead of the
-    bare `/outline` page.
-  - Non-goals: the Coach Workspace hub's copy of the panel; selecting the round's flow.
-  - [x] `state/argumentTreeLinks.ts` in `debate-practice-drills` (`?outlineRound=`, id checks like the simulator's)
-  - [x] `LINKED_RECORD_COLLECTIONS.argumentTrees` in the web app's `saved-tool-record-items.ts`
-  - [x] `ArgumentTreePanel` outlines, marks `aria-current` and scrolls to the linked card; "looking in your
-        account" / missing note keyed on `useToolRecordPullStatus("argumentTrees")`
-  - [x] Vitest: `ArgumentTreePanel.deep-link.test.tsx`, Manage href case in `saved-tool-record-items.test.ts`
-  - [x] Docs: features `research.mdx`, dev-docs `debate-practice-drills.mdx` and `database/app-schema.md`
-  - [ ] `bun run typecheck`, `bun run coverage`, `bun run build`; PR
+_Nothing in progress._
 
 ## Completed
 
+- [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, opened 2026-12-20,
+      awaiting review) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
+      0 failed) and `bun run build` passed.
 - [x] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** (PR #3173, merged
       2026-12-20) — `/practice/judge-decision?verdict=<id>`; `bun run typecheck`, `bun run coverage` (33,349 passed,
       0 failed) and `bun run build` passed.
