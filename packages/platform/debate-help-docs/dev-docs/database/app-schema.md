@@ -2157,9 +2157,21 @@ and the GOAT legends ticker have no college teams and fall through to HS
 lists. The client `loadNdtHistory` reads that route only (no client-side JSON
 fallback). Empty after a failed seed is `200` with `schools: []`, not `503`.
 
+#### hs_archive_tournaments / hs_archive_entries
+
+High school policy tournament archive (the3nr, 1982-83 to 2014-15): one row per tournament
+division (season = ending year, division, estimated prelim rounds, team count) and one row per
+team per tournament (school, `school_key` = `schoolHandle`, code, debaters, team `handle`,
+wins/losses, seed, elim finish, speaker awards as JSON). Seeded from
+`packages/rankings/debate-rankings/data/hs-tournament-archive.json` (cleaned by
+`normalizeHsArchive`) on the first `GET /api/rankings/hs-archive`, through the
+`/_data/hs-tournament-archive.json` ASSETS snapshot in production. Bump
+`HS_ARCHIVE_SEED_VERSION` (`lib/rankings/hs-archive-store.ts`) after changing the cleaner to
+re-seed once.
+
 #### rankings_json_seeds
 
-One row per seeded asset (`npdl-rankings`, `ndt-school-history`) with content hash and
+One row per seeded asset (`npdl-rankings`, `ndt-school-history`, `hs-tournament-archive`) with content hash and
 row count so a re-seed can skip an unchanged snapshot.
 
 ### _d1_applied_migrations

@@ -51,6 +51,13 @@ import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../scho
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
 import {
+  HsArchiveSchoolSection,
+  HsArchiveTeamView,
+  hsArchiveSchoolKey,
+  useHsArchiveSchool,
+  useHsArchiveTeam,
+} from "./HsTournamentArchive"
+import {
   PastHighSchoolSeasonsTable,
   PastHighSchoolTeamView,
   usePastHighSchoolTeam,
@@ -525,11 +532,16 @@ export function ProfileHandlePage({ slug, school }: { slug: string; school: Reac
   const past = usePastTeamProfile(slug, unranked)
   // Then a past high school team a school page lists among a season's best entries.
   const pastHighSchool = usePastHighSchoolTeam(slug, unranked && !past.loading && !past.profile, datasets)
-  if (loading || error || past.loading || pastHighSchool.loading) {
+  // Then a team from the high school policy tournament archive (1982-83 to 2014-15).
+  const archive = useHsArchiveTeam(
+    slug,
+    unranked && !past.loading && !past.profile && !pastHighSchool.loading && !pastHighSchool.team,
+  )
+  if (loading || error || past.loading || pastHighSchool.loading || archive.loading) {
     return (
       <ProfileFrame>
         <ProfileStatus
-          loading={loading || past.loading || pastHighSchool.loading}
+          loading={loading || past.loading || pastHighSchool.loading || archive.loading}
           error={error}
           found={false}
           kind="team"
@@ -549,6 +561,13 @@ export function ProfileHandlePage({ slug, school }: { slug: string; school: Reac
     return (
       <ProfileFrame>
         <PastHighSchoolTeamView team={pastHighSchool.team} datasets={datasets} />
+      </ProfileFrame>
+    )
+  }
+  if (archive.lines.length > 0) {
+    return (
+      <ProfileFrame>
+        <HsArchiveTeamView lines={archive.lines} />
       </ProfileFrame>
     )
   }
@@ -599,9 +618,11 @@ export function SchoolProfilePage({
   // the school directory (rebuilt daily on the server) still knows it.
   const unranked = !loading && entries.length === 0
   const directory = useSchoolDirectoryEntry(unranked ? slug : null)
-  const pastName = knownName || directory.entry?.name || null
+  // A school known only from the high school policy tournament archive.
+  const archiveSchool = useHsArchiveSchool(slug, unranked && !knownName && !directory.loading && !directory.entry)
+  const pastName = knownName || directory.entry?.name || archiveSchool.lines[0]?.school || null
 
-  if (unranked && !knownName && directory.loading) {
+  if (unranked && !knownName && (directory.loading || archiveSchool.loading)) {
     return (
       <ProfileFrame>
         <ProfileStatus loading error={null} found={false} kind="school" />
@@ -643,6 +664,7 @@ export function SchoolProfilePage({
         </header>
         {ownerPanel}
         <ProfileHistoricalLegend school={pastName} levels={knownLevels} entries={[]} />
+        {!knownLevels.college && <HsArchiveSchoolSection schoolKey={archiveSchool.lines.length ? slug : hsArchiveSchoolKey(pastName)} />}
       </ProfileFrame>
     )
   }
@@ -791,6 +813,7 @@ export function SchoolProfilePage({
             </div>
           </div>
 
+          {levels.highSchool && <HsArchiveSchoolSection schoolKey={hsArchiveSchoolKey(summary.school)} />}
           {levels.college && (
             <ProfileHistoricalLegend
               school={summary.school}
