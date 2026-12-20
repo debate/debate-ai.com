@@ -5,7 +5,7 @@ PRs #3034–#3193 merged. This run (2026-12-20, eleventh): Manage's Team Calenda
 
 ## In Progress
 
-- [ ] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (branch
+- [ ] **Open a Team Calendar entry from Manage on its group, day and tab, outlined** (PR #3194, branch
       `claude/gifted-babbage-fmnfo1`, started 2026-12-20) — Manage's `teamCalendarItems` rows opened the bare
       Calendar tab (`/research?section=calendar`), always on today in the first group.
       - Goal: a row opens `/research?section=calendar&calendarItem=<id>`; `TeamCalendarPanel` selects the
