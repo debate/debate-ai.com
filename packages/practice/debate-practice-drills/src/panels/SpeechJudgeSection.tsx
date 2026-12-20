@@ -14,12 +14,20 @@
  * account. **Saved verdicts** lists them newest first: show one in full,
  * load its speeches back into the editor, or delete it.
  *
+ * A `?verdict=<id>` query param (`buildSpeechJudgeVerdictOpenHref`, the link
+ * Settings → Saved data → Pasted-speech verdicts → Manage puts on each row)
+ * names one saved verdict: it is outlined, marked `aria-current`, shown in
+ * full and scrolled into view once it renders. The store is synced by the
+ * shared tool-record sync, so until that pull reaches `speechJudgeDecisions`
+ * an id that isn't here yet reads as pending (`useLinkedItem`), and only then
+ * is it reported missing.
+ *
  * @module panels/SpeechJudgeSection
  */
 
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { isToolRecordSyncEnabled } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror"
 import { Badge } from "@debate-ai/round/src/ui/primitives/badge"
 import { Button } from "@debate-ai/round/src/ui/primitives/button"
@@ -39,6 +47,7 @@ import { FallacyHints } from "@debate-ai/speech-writer/src/ui/FallacyHints"
 import { STANDARD_JUDGE_NAME } from "../round/standard-judge-prompt"
 import {
   countJudgedSpeeches,
+  SPEECH_JUDGE_DECISIONS_STORAGE_KEY,
   deleteSpeechJudgeDecision,
   fitsInAccountRow,
   isSpeechJudgeDecisionsStorageEvent,
@@ -47,6 +56,9 @@ import {
   saveSpeechJudgeDecision,
   type SpeechJudgeDecisionRecord,
 } from "../state/speechJudgeDecisions"
+import { SPEECH_JUDGE_VERDICT_LINK_PARAM } from "../state/speechJudgeVerdictLinks"
+import { useLinkedItem } from "../hooks/useLinkedItem"
+import { useToolRecordPullStatus } from "../hooks/useToolRecordPullStatus"
 
 const DRAFT_STORAGE_KEY = "debate-ai:speech-judge-draft"
 
@@ -103,10 +115,24 @@ export function SpeechJudgeSection() {
   const [error, setError] = useState<string | null>(null)
   const [decision, setDecision] = useState<string | null>(null)
   const [saveNote, setSaveNote] = useState<string | null>(null)
-  const [saved, setSaved] = useState<SpeechJudgeDecisionRecord[]>([])
+  // `null` until the saved verdicts are first read on the client.
+  const [saved, setSaved] = useState<SpeechJudgeDecisionRecord[] | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const refreshSaved = useCallback(() => setSaved(listSpeechJudgeDecisions()), [])
+
+  const pull = useToolRecordPullStatus(SPEECH_JUDGE_DECISIONS_STORAGE_KEY)
+  const savedIds = useMemo(() => (saved === null ? null : saved.map((record) => record.id)), [saved])
+  const linked = useLinkedItem<HTMLLIElement>(SPEECH_JUDGE_VERDICT_LINK_PARAM, savedIds, pull !== "pending")
+  const linkedFound = linked.linkedId !== null && savedIds !== null && savedIds.includes(linked.linkedId)
+  const expandedLinkFor = useRef<string | null>(null)
+
+  // Show the linked verdict in full once, when it first appears; the user can still hide it.
+  useEffect(() => {
+    if (!linkedFound || !linked.linkedId || expandedLinkFor.current === linked.linkedId) return
+    expandedLinkFor.current = linked.linkedId
+    setExpandedId(linked.linkedId)
+  }, [linkedFound, linked.linkedId])
 
   useEffect(() => {
     const draft = loadDraft()
@@ -278,7 +304,20 @@ export function SpeechJudgeSection() {
         {saveNote ?? ""}
       </p>
 
-      {saved.length > 0 && (
+      {(linked.pending || linked.missing) && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+        >
+          {linked.pending
+            ? "Looking for the linked verdict in your account…"
+            : pull === "checked"
+              ? "The linked verdict isn't on this device or in your account. It may have been deleted — judge the speeches again to get a new one."
+              : "The linked verdict isn't on this device, and your account couldn't be checked (signed out or offline)."}
+        </p>
+      )}
+
+      {saved !== null && saved.length > 0 && (
         <section aria-labelledby="saved-speech-verdicts-heading" className="space-y-2">
           <h3 id="saved-speech-verdicts-heading" className="text-sm font-medium text-foreground">
             Saved verdicts ({saved.length})
@@ -286,8 +325,15 @@ export function SpeechJudgeSection() {
           <ul className="space-y-2">
             {saved.map((record) => {
               const expanded = expandedId === record.id
+              const isLinked = record.id === linked.linkedId
               return (
-                <li key={record.id} className="rounded-md border border-border/70 p-3 space-y-2">
+                <li
+                  key={record.id}
+                  ref={isLinked ? linked.ref : undefined}
+                  data-linked={isLinked || undefined}
+                  aria-current={isLinked ? "true" : undefined}
+                  className={`rounded-md border p-3 space-y-2 ${isLinked ? "border-primary ring-2 ring-primary/30" : "border-border/70"}`}
+                >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">{record.judgeName}</Badge>
                     <span className="text-xs text-muted-foreground">

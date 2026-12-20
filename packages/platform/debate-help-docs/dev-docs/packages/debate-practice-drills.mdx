@@ -383,6 +383,17 @@ the panel's `?roundId=` fills the Round ID and the round's paradigm shows in
 the select. A round id that is blank, over 200 characters or holds control
 characters opens `/practice/judge-decision` alone.
 
+**Pasted-speech verdicts** (`speechJudgeDecisions`) link the same way:
+Manage opens `/practice/judge-decision?verdict=<id>`
+(`buildSpeechJudgeVerdictOpenHref` / `parseSpeechJudgeVerdictLinkId` in
+`state/speechJudgeVerdictLinks.ts`, browser-free so the app's server-side list
+imports it). `SpeechJudgeSection` reads the param with `useLinkedItem`, outlines
+the verdict, marks it `aria-current`, expands it once and scrolls to it. The
+store has no merge of its own, so `useToolRecordPullStatus("speechJudgeDecisions")`
+holds a not-yet-here id as pending until the shared pull reaches it, then says
+it is gone (account checked) or that the account couldn't be checked. Tests:
+`test/SpeechJudgeSection.verdict-deep-link.test.tsx`.
+
 Known gaps:
 
 - The picker only lists rounds that already have a flow summary or a
