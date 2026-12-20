@@ -641,7 +641,9 @@ export const TOOL_RECORD_COLLECTIONS: readonly ToolRecordCollection[] = [
     storageKey: "ownRoundHistory",
     idField: "id",
     label: "Your Round History",
-    href: "/practice/versus-ai",
+    // The Coach Workspace's Prep stage, which mounts Debater Stats and its
+    // "Logged rounds" list (`DEBATER_STATS_PAGE_HREF` in `@debate-ai/round`).
+    href: "/research?section=workspace&stage=prep",
     section: "Practice",
   },
   // — Research —

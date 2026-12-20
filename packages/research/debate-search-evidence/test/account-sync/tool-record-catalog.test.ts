@@ -186,6 +186,17 @@ describe("the synced collection catalog", () => {
     });
   });
 
+  it("opens Your Round History on the Coach Workspace's Prep stage, where Debater Stats lists it", () => {
+    // `DebaterStatsPanel` shows logged own rounds under "Logged rounds" and is
+    // mounted on that stage; `/practice/versus-ai` never showed them, so a
+    // Manage row whose id failed the link checks used to land on the wrong page.
+    expect(findToolRecordCollection("ownRoundHistory")).toMatchObject({
+      storageKey: "ownRoundHistory",
+      idField: "id",
+      href: "/research?section=workspace&stage=prep",
+    });
+  });
+
   it("syncs the frozen daily/award announcements now that both are keyed by dayKey", () => {
     // `announceDailyBestCard`/`announceContributorAwards` each freeze at most
     // one record per UTC day under `dayKey`, mirroring `dailyBestCardComments`'
