@@ -62,9 +62,15 @@ describe("setCardRating", () => {
       ok: false,
       error: "That is not a card rating key.",
     });
-    expect(await setCardRating(db, { cardKey: key, userId: "ana", stars: 6 as never })).toEqual({
-      ok: false,
-      error: "Rate the card 1, 2, 3, 4, or 5 stars.",
+    for (const stars of [0, 6]) {
+      expect(await setCardRating(db, { cardKey: key, userId: "ana", stars: stars as never })).toEqual({
+        ok: false,
+        error: "Rate the card 1, 2, 3, 4, or 5 stars (or null to clear).",
+      });
+    }
+    expect(await getCardRatingSummary(db, { cardKey: key, userId: "ana" })).toEqual({
+      ok: true,
+      value: emptyCardRatingSummary(key),
     });
   });
 });
