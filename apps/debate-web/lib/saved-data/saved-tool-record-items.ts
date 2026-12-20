@@ -19,6 +19,10 @@ import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
+import {
+  buildSpeechJudgeVerdictOpenHref,
+  parseSpeechJudgeVerdictLinkId,
+} from "@debate-ai/practice-rounds/src/state/speechJudgeVerdictLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
 import {
@@ -870,6 +874,13 @@ function summaryRoundId(value: unknown): string | null {
  *   the link the paradigm's own "Get AI judge decision →" uses), where the
  *   panel shows that round's paradigm ready to change or judge under. Same
  *   round-id checks and client-id fallback as a vulnerability report.
+ * - A Pasted-speech verdict (`speechJudgeDecisions`, `{ id, speeches,
+ *   decision, … }`) opens AI Judge Decision with that verdict outlined and
+ *   shown in full under the "Judge pasted speeches" section's Saved verdicts,
+ *   `/practice/judge-decision?verdict=<id>`
+ *   (`buildSpeechJudgeVerdictOpenHref`). The id is the record's `id`, else the
+ *   row's client id; blank, over 200 characters or with control characters →
+ *   the tool page.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -909,6 +920,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   judgeParadigmSelections: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildJudgeDecisionDeepLink(roundId);
+  },
+  speechJudgeDecisions: (data, clientId) => {
+    const id = parseSpeechJudgeVerdictLinkId(data.id) ?? parseSpeechJudgeVerdictLinkId(clientId);
+    return id === null ? null : buildSpeechJudgeVerdictOpenHref(id);
   },
   practiceRounds: (data, clientId) => {
     const roundId = parsePracticeRoundLinkId(data.roundId) ?? parsePracticeRoundLinkId(clientId);
@@ -982,11 +997,11 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
  *   pre-round briefing, a Debate Versus AI round, a speech document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
- *   judge profile, a logged judged round, a vulnerability report or a saved
- *   judge paradigm opens its round, flow, round summary, briefing card,
- *   Versus AI round, document, outlined favorite, outlined roster row,
- *   outlined logged round, outlined outcome chart or AI Judge Decision with
- *   the round filled in
+ *   judge profile, a logged judged round, a vulnerability report, a saved
+ *   judge paradigm or a Pasted-speech verdict opens its round, flow, round
+ *   summary, briefing card, Versus AI round, document, outlined favorite,
+ *   outlined roster row, outlined logged round, outlined outcome chart, AI
+ *   Judge Decision with the round filled in, or the outlined saved verdict
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the

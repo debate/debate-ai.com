@@ -33,6 +33,7 @@ import {
 import { serializeFlowChart } from "@debate-ai/videos/src/state/flowChartStore";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
 import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
+import { buildSpeechJudgeVerdictOpenHref } from "@debate-ai/practice-rounds/src/state/speechJudgeVerdictLinks";
 
 async function freshDb() {
   const client = createClient({ url: ":memory:" });
@@ -928,6 +929,21 @@ describe("toolRecordItemHref", () => {
       expect(href("judgeParadigmSelections", { ...selection, roundId }, ""), String(roundId)).toBe("/tool");
     }
     expect(href("judgeParadigmSelections", { ...selection, roundId: "x".repeat(200) }, "")).toBe(buildJudgeDecisionDeepLink("x".repeat(200)));
+  });
+
+  it("opens a Pasted-speech verdict outlined under AI Judge Decision's Saved verdicts", () => {
+    const verdict = { id: "speech-judge-1-ab", speeches: [], decision: "Aff wins.", judgeName: "Standard Judge", judgedAt: 1 };
+    expect(href("speechJudgeDecisions", verdict, "speech-judge-1-ab")).toBe(buildSpeechJudgeVerdictOpenHref("speech-judge-1-ab"));
+    expect(href("speechJudgeDecisions", verdict, "speech-judge-1-ab")).toBe("/practice/judge-decision?verdict=speech-judge-1-ab");
+    // Ids are trimmed and encoded; the row's client id is the fallback.
+    expect(href("speechJudgeDecisions", { ...verdict, id: " a&b c " }, "x")).toBe("/practice/judge-decision?verdict=a%26b%20c");
+    expect(href("speechJudgeDecisions", { ...verdict, id: undefined }, " v-2 ")).toBe("/practice/judge-decision?verdict=v-2");
+    expect(href("speechJudgeDecisions", "not json", "v-3")).toBe("/practice/judge-decision?verdict=v-3");
+    // No usable id anywhere → the tool page.
+    for (const id of [undefined, 42, "  ", "a\u0000b", "x".repeat(201)]) {
+      expect(href("speechJudgeDecisions", { ...verdict, id }, ""), String(id)).toBe("/tool");
+    }
+    expect(href("speechJudgeDecisions", { ...verdict, id: "x".repeat(200) }, "")).toBe(buildSpeechJudgeVerdictOpenHref("x".repeat(200)));
   });
 
   it("declares the vulnerability-report Manage link once", () => {

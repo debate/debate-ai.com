@@ -317,7 +317,12 @@ or the row's client id, same id checks) opens AI Judge Decision with that round
 filled in, `/practice/judge-decision?roundId=<roundId>`
 (`buildJudgeDecisionDeepLink` in `debate-practice-drills`), where
 `JudgeDecisionPanel` shows the round's paradigm under **Judge paradigm for this
-round**. A judge award (`judgeAwards`) opens its debater's
+round**. A Pasted-speech verdict (`speechJudgeDecisions`, its `id` or the row's
+client id, same id checks via `parseSpeechJudgeVerdictLinkId`) opens AI Judge
+Decision at that verdict, `/practice/judge-decision?verdict=<id>`
+(`buildSpeechJudgeVerdictOpenHref` in `debate-practice-drills`), where
+`SpeechJudgeSection` outlines it under **Saved verdicts** and shows it in full.
+A judge award (`judgeAwards`) opens its debater's
 leaderboard page at that award, `/coaching/leaderboard/<debaterId>?award=<id>`
 (`buildJudgeAwardOpenHref` in `debate-contributor-progress`; the debater id is
 encoded, and blank, over `PLAYLIST_ID_MAX` (100) characters or with control

@@ -1,31 +1,32 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in.
+PRs #3034–#3164 merged. This run (2026-12-20, third): open a Pasted-speech verdict from Manage, outlined under AI Judge Decision's Saved verdicts.
 
 ## In Progress
 
-- [ ] **Open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in** — branch
-      `claude/gifted-babbage-wqu25o`, PR #3170 (started 2026-12-20).
-  - Goal: Settings → Saved data → **Judge Paradigms** → **Manage** opens each saved selection at
-    `/practice/judge-decision?roundId=<roundId>`, where `JudgeDecisionPanel` fills the round and shows its paradigm,
-    instead of the bare tool page.
-  - Scope: `LINKED_RECORD_COLLECTIONS.judgeParadigmSelections` in `apps/debate-web` via the existing
-    `buildJudgeDecisionDeepLink`; same free-text round-id checks (`summaryRoundId`) and client-id fallback as
-    vulnerability reports.
-  - Non-goals: changing `JudgeDecisionPanel`; linking Pasted-speech verdicts (`speechJudgeDecisions`), which the
-    panel can't outline by id yet.
-  - Acceptance: Manage row opens the deep link; blank / over-200-char / control-char ids open the tool page;
-    Vitest pins both; docs (`features/rounds.mdx`, `dev-docs/database/app-schema.md`,
+- [ ] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** — branch
+      `claude/gifted-babbage-jyh8qs` (started 2026-12-20).
+  - Goal: Settings → Saved data → **Pasted-speech verdicts** → **Manage** opens each verdict at
+    `/practice/judge-decision?verdict=<id>`, where `SpeechJudgeSection` outlines it, marks it `aria-current`, shows it
+    in full and scrolls to it, instead of the bare tool page.
+  - Scope: new browser-free `state/speechJudgeVerdictLinks.ts` (`buildSpeechJudgeVerdictOpenHref`,
+    `parseSpeechJudgeVerdictLinkId`) in `debate-practice-drills`; `useLinkedItem` + `useToolRecordPullStatus` in
+    `SpeechJudgeSection`; `LINKED_RECORD_COLLECTIONS.speechJudgeDecisions` in `apps/debate-web`.
+  - Non-goals: changing how verdicts are saved or titled; the `?decision=` / `?roundId=` links.
+  - Acceptance: Manage row opens the deep link (record `id`, else client id; blank / over-200-char / control-char →
+    tool page); the section outlines + expands + scrolls once, says "looking in your account" while the pull is
+    pending and "not here" after; Vitest pins both; docs (`features/rounds.mdx`, `dev-docs/database/app-schema.md`,
     `dev-docs/packages/debate-practice-drills.mdx`) say so.
-  - [x] Link handler + Vitest (`saved-tool-record-items.test.ts`)
+  - [x] Link helpers + section deep link + Vitest (`SpeechJudgeSection.verdict-deep-link.test.tsx`)
+  - [x] Manage handler + Vitest (`saved-tool-record-items.test.ts`)
   - [x] Docs
-  - [x] `bun run typecheck` passed; `bun run build` passed; `bun run coverage` 33,333 passed, 1 failed — the
-        failure is master's `docs-dev-code-graph.test.ts` (stale `scholar-rank` page, follow-up below), not this change
-  - [x] PR opened; move to Completed once merged.
+  - [ ] Verification, PR; move to Completed once merged.
 
 ## Completed
 
+- [x] **Open a saved Judge Paradigm from Manage on AI Judge Decision with its round filled in** (PR #3170, merged
+      2026-12-20) — `/practice/judge-decision?roundId=<roundId>`.
 - [x] **Point Your Round History's catalog tool page at Debater Stats; restore Manage's lost vulnerability-report
       link** (PR #3164, merged 2026-12-20; the merge-duplicated handler was dropped again by #3166/#3167).
 - [x] **Open a Practice Round Simulator round from Manage, outlined in the Round simulator section** (PR #3163,
@@ -114,9 +115,6 @@ PRs #3034–#3164 merged. This run (2026-12-20, second): open a saved Judge Para
   `PracticeRoundSimulatorPanel` too, but `?simRound=` links always go to `/practice/versus-ai`; only worth doing if
   the hub becomes the simulator's main home.
 
-- **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** —
-  `speechJudgeDecisions` rows still open `/practice/judge-decision`; needs a `?verdict=<id>` param read by
-  `JudgeDecisionPanel` (via `useLinkedItem`) plus a `LINKED_RECORD_COLLECTIONS` entry.
 - **Restore brings back topic-board notes and rebuttal drills, or Manage can delete them** — needs a product
   call (see `dev-docs/database/app-schema.md` Known gap); not taken automatically.
 - **Title the remaining untitled collections** — audit `TOOL_RECORD_COLLECTIONS` for records still listed as
