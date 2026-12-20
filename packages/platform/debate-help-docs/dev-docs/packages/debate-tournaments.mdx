@@ -51,7 +51,19 @@ History and Offer Hired Judging append `person_id` from
 `GET /api/judge-paradigms/me` when the account has linked a Tabroom judge. The package itself still
 depends on no other `debate-*` package.
 
-Known gaps: Prediction uses a site-scale Elo logistic (not full Glicko-2 deviations or side
+Live standings (`ui/live-standings.ts`, shown by `pages/LiveStandings.tsx` on the Results tab):
+`client.liveStandings` reads `/rest/tourns/:id/rounds`, then each prelim round's
+`/pages/invite/:id/:event/:round/results` (4 at a time; a failed round is skipped for that pass),
+and `computeLiveStandings` folds the ballots into per-event seeds (wins, ballots, high-low points,
+total points) and top speakers (high-low, total). A round's points are averaged across its panel;
+high-low drops best and worst once 4 rounds are scored; byes count as wins; elim rounds are
+ignored. `useLiveApi` (in `shared.tsx`) re-polls every 30 s while the tab is visible and the
+invite dates say the tournament is running, keeping the last good data on a failed refresh. The
+Tabroom proxy caches round results and the round list for 15 s (everything else 60 s).
+
+Known gaps: live standings are unofficial: they ignore a tournament's custom tiebreak sets
+(opp wins, ranks, judge variance), and speaker points only appear when the round posts secondary
+results. Prediction uses a site-scale Elo logistic (not full Glicko-2 deviations or side
 effects from `@debate-ai/rankings`), and finishing places within the same exit round are broken
 by rating rather than a full place market. Compact Judge Lookup does not yet include
 speaker-point distributions (Tabroom's public paradigm/record APIs omit speaks). The Judges
