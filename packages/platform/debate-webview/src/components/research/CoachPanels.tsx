@@ -67,6 +67,7 @@ export function CoachingSectionPanels({ section }: { section: CoachingSectionId 
       {section === "predictions" ? <PredictionMarketsPanel /> : null}
       {section === "laptopless" ? <MobileSetupPage embedded /> : null}
       {section === "institute" ? <DebateInstitutePanel /> : null}
+      {section === "stickers" ? <StickerShopPanel /> : null}
     </>
   )
 }
