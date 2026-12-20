@@ -6,7 +6,7 @@ session lookup fails.
 
 ## In Progress
 
-- [ ] **Don't drop REASON file saves, or create files outside the account, when the session lookup fails** (branch
+- [ ] **Don't drop REASON file saves, or create files outside the account, when the session lookup fails** (PR #3202, branch
       `claude/gifted-babbage-b7zpt5`, started 2026-12-20) — `/api/doc/documents/[id]` used `getUserId`, which
       reads a failed session lookup (D1 overloaded) as signed out, so the owner got 403 on their own file and
       `DocumentSaveQueue` treats 403 as a refusal and drops the edit (`isRefusal`). `POST /api/doc/documents`
