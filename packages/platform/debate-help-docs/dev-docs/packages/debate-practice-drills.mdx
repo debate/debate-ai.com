@@ -451,6 +451,22 @@ Each file's imports, types and exports, with links to the source on GitHub.
 
 <FileTreeView package="debate-practice-drills" />
 
+## Account sync when the session lookup fails
+
+The id-keyed account-sync routes this package's clients call (`/api/drill-sets`,
+`/api/judge-decisions`, `/api/counsel-panel-assessments`), and the same-shaped ones for
+tournament results, strategy recommendations, round pairings, coach-material versions and
+the Learn review log, read the caller with `getUserIdOrUnavailable` (`lib/auth/session.ts`)
+on every `GET` list and on `PUT` / `DELETE` of one record. All of them are wrapped in
+`withRouteErrors`, so a failed session lookup (better-auth's "Failed to get session",
+usually D1 overloaded) answers `503 busy` with `Retry-After` and writes nothing. Before,
+`getUserId` read it as signed out and answered 401, the code every account client reads
+as "this browser is signed out". A real sign-out is still a 401. Today's hooks
+(`useDrillSets`, `useJudgeDecisions`, the review-log sync, …) skip the account merge for
+that page load on either answer, so nothing visible changes yet. A client that wants to
+retry a busy server can now tell the two apart. Tests:
+`apps/debate-web/lib/api/__tests__/synced-records-by-id-routes.test.ts`.
+
 ## Judge decision history: account merge and the per-round cap
 
 `hooks/useJudgeDecisions.ts` keeps the AI Judge Decision history local-first in

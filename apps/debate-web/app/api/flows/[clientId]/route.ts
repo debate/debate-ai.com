@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { parseSavedRowData } from "@/lib/api/saved-rows"
 import { deriveFlowLabel, hasFlowSaveConflict, isValidFlow, MAX_SAVED_FLOW_BYTES } from "@debate-ai/round"
 
@@ -29,12 +30,12 @@ function parseClientId(raw: string): number | null {
   return Number.isInteger(id) ? id : null
 }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
+async function handleGet(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
   const { clientId: rawClientId } = await params
   const clientId = parseClientId(rawClientId)
   if (clientId === null) return NextResponse.json({ error: "Invalid flow id." }, { status: 400 })
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to load your saved flows." }, { status: 401 })
   }
@@ -61,12 +62,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ clie
   return NextResponse.json(parsed.value)
 }
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
+async function handlePut(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
   const { clientId: rawClientId } = await params
   const clientId = parseClientId(rawClientId)
   if (clientId === null) return NextResponse.json({ error: "Invalid flow id." }, { status: 400 })
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to save flows to your account." }, { status: 401 })
   }
@@ -124,12 +125,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ clie
   return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
+async function handleDelete(req: NextRequest, { params }: { params: Promise<{ clientId: string }> }) {
   const { clientId: rawClientId } = await params
   const clientId = parseClientId(rawClientId)
   if (clientId === null) return NextResponse.json({ error: "Invalid flow id." }, { status: 400 })
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to manage your saved flows." }, { status: 401 })
   }
@@ -139,3 +140,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
 
   return NextResponse.json({ success: true })
 }
+
+// A failed session lookup (usually D1 overloaded) answers 503 busy with
+// Retry-After (withRouteErrors) rather than the 401 `getUserId` gave it: the
+// saved-flows / saved-rounds clients read 401 as "signed out", so a signed-in
+// user was told to sign in and their save was reported as refused.
+export const GET = withRouteErrors("GET /api/flows/[clientId]", handleGet)
+export const PUT = withRouteErrors("PUT /api/flows/[clientId]", handlePut)
+export const DELETE = withRouteErrors("DELETE /api/flows/[clientId]", handleDelete)
