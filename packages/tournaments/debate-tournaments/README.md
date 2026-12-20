@@ -67,20 +67,20 @@ the window). Each is an expandable row in the video grid's two-tier style: a
 tournament opens onto its PF, LD, Policy and College Policy events (no other
 event is shown), and an event onto its elimination bracket, final places and
 speaker awards in small type. Results load when a row is expanded. Recent
-results, Upcoming and Results share the same columns: name, location, teams
-entered, LD / PF, Debate, Speech, and date. Upcoming rows classify each
-event abbreviation: LD / PF codes (`LD`, `PF`, and division variants such as
-`VPF`, `3LD`, `C-LD`) go in LD / PF; other debate-family codes (CX / Policy,
-Congress, World Schools, Parli, NDT / CEDA) go in Debate; speech codes
-(`OO`, `DI`, `HI`, `DA`, Duo, Poetry, POI, Extemp, Impromptu, Interp,
-Oratory, …) go in Speech.
-Unclassified codes stay in Debate so they remain visible. Recent-results
-invites supply Tabroom `event.type`, which wins over the abbreviation
-(`speech` → Speech; `debate`, `congress`, `wsdc`, `mock_trial`, `academic` →
-the matching debate column). Past `/rest/tourns` rows omit events and
-school counts, so recent results fills those from each tournament's invite.
-Teams entered on a recent-results row is the sum of invite event entry
-counts, because the invite has no school total. Online rows show Online;
+results, Upcoming and Results share the same columns: name, location,
+Debate teams, Speakers, Debate, Speech, and date. Each event abbreviation is
+classified: debate codes (LD, PF and division variants such as `VPF`,
+`3LD`, `C-LD`, CX / Policy, World Schools, Parli, NDT / CEDA) go in Debate;
+speech codes (`OO`, `DI`, `HI`, `DA`, Duo, Poetry, POI, Extemp, Impromptu,
+Interp, Oratory, …) and Congress (`CONG`, `CON`, type `congress`) go in
+Speech, since Congress entries are individual speakers.
+Unclassified codes stay in Debate so they remain visible. Invite-filled
+rows use Tabroom `event.type`, which wins over the abbreviation. Debate
+teams is the sum of invite entry counts in debate events and Speakers the
+sum in speech and Congress events. Past `/rest/tourns` rows omit events and
+counts, so recent results fills those from each invite; upcoming rows fetch
+the invite per row and show the registered-school total in Debate teams
+until it loads. Online rows show Online;
 hybrid rows show Hybrid and then the city, with the mode icon before the
 label.
 

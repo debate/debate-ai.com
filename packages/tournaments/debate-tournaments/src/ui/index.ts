@@ -11,7 +11,9 @@ export {
 export { RecentResultsSection } from "./pages/RecentResults";
 export {
   TOURNAMENT_GRID_COLUMNS,
-  debateColumnOf,
+  formatColumnOf,
+  isCongressEvent,
+  tournamentEntryCounts,
   formatsOffered,
   formatsOfferedLabel,
   formatColumnLabel,
@@ -24,7 +26,8 @@ export {
   tournamentLocationLabel,
   tournamentModeLabel,
   tournamentModeOf,
-  type DebateColumn,
+  type EntryCounts,
+  type FormatColumn,
   type FormatColumns,
   type FormatKind,
   type TournamentMode,

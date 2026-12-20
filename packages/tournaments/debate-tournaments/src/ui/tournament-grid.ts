@@ -1,7 +1,7 @@
 /**
  * Shared column helpers for the upcoming and results tournament grids:
- * location (or Online / Hybrid), teams entered, LD/PF, other debate, speech,
- * and dates.
+ * location (or Online / Hybrid), debate teams, speakers, debate events,
+ * speech events (Congress included), and dates.
  *
  * Live Tabroom's `/pages/invite/upcoming` sends `schoolCount`, `events`,
  * `eventTypes`, and site counts (`online` / `hybrid` / `inPerson`). Past rows
@@ -53,14 +53,41 @@ function hybridCityLabel(t: Pick<UpcomingTournament, "location" | "state">): str
 }
 
 /**
- * Teams entered for the grid. Tabroom's upcoming list exposes registered
- * schools as `schoolCount` (the heatmap already treats that as "teams");
- * there is no separate entry-count on the list endpoints.
+ * Schools registered on Tabroom's upcoming list. Only a fallback for the
+ * Debate teams column: per-event entry counts (from the invite) replace it.
  */
 export function teamsEnteredLabel(t: Pick<UpcomingTournament, "schoolCount">): string {
   const n = Number(t.schoolCount);
   if (!Number.isFinite(n) || n <= 0) return "";
   return String(Math.trunc(n));
+}
+
+export interface EntryCounts {
+  /** Entries in debate divisions (teams, or single debaters in LD). */
+  teams: number | null;
+  /** Entries in speech events and Congress (individual speakers). */
+  speakers: number | null;
+}
+
+/**
+ * Debate-team and speaker totals from per-event invite entry counts. Debate
+ * events add to teams; speech and Congress add to speakers. Null when the row
+ * has no per-event counts, so the grid can show an em dash instead of zero.
+ */
+export function tournamentEntryCounts(t: Pick<UpcomingTournament, "listedEvents">): EntryCounts {
+  let teams = 0;
+  let speakers = 0;
+  let counted = false;
+  for (const event of t.listedEvents ?? []) {
+    if (event.entryCount == null) continue;
+    const n = Number(event.entryCount);
+    if (!Number.isFinite(n) || n < 0) continue;
+    counted = true;
+    if (formatColumnOf(event.abbr, event.type) === "speech") speakers += Math.trunc(n);
+    else teams += Math.trunc(n);
+  }
+  if (!counted) return { teams: null, speakers: null };
+  return { teams, speakers };
 }
 
 /** Debate-family event types Tabroom lists on upcoming rows. */
@@ -74,7 +101,8 @@ const DEBATE_EVENT_TYPES = new Set(["debate", "congress", "wsdc", "wudc", "acade
  */
 const DEBATE_TOKEN =
   /^(?:ld|pf|cx|pfd|pd|pol(?:icy)?|parl(?:i)?|bp|wsd(?:c)?|world|cong(?:ress)?|con|cd|cngrs|bq|ipda|ndt|ceda)[a-z]{0,3}$/i;
-const LD_PF_TOKEN = /^(?:ld|pf|pfd)[a-z]{0,3}$/i;
+/** Congress codes: individual speakers, so the grid lists them under Speech. */
+const CONGRESS_TOKEN = /^(?:cong(?:ress)?|con|cd|cngrs|house|senate|sen)[a-z]{0,3}$/i;
 const SPEECH_TOKEN =
   /^(?:oo|di|hi|da|duo|duet|ext|imp|im|inf(?:o)?|poi|poe|po|pr|pro(?:se)?|ix|dx|fx|nx|usx|oi|oa|opp|spr|dec|ex|sto|st|oratory|extemp|humorous|dramatic|poetry)[a-z]{0,3}$/i;
 
@@ -103,7 +131,8 @@ function stripDivision(token: string): string {
 
 export type FormatKind = "debate" | "speech" | "other";
 
-export type DebateColumn = "ldpf" | "other";
+/** Which grid column an event belongs to: debate, or speech (Congress included). */
+export type FormatColumn = "debate" | "speech";
 
 /** Whether an event abbreviation is debate-family, speech, or unclassified. */
 export function formatKindOf(abbr: string, type?: string | null): FormatKind {
@@ -121,53 +150,59 @@ export function formatKindOf(abbr: string, type?: string | null): FormatKind {
   return "other";
 }
 
-/** LD / PF versus every other debate-family code, used to split the two debate columns. */
-export function debateColumnOf(abbr: string): DebateColumn {
-  const candidates = abbrCandidates(abbr);
-  if (candidates.some((c) => LD_PF_TOKEN.test(c))) return "ldpf";
-  if (/lincoln|forum/i.test(abbr)) return "ldpf";
-  return "other";
+/** Whether an event is Congress (Student Congress / House / Senate). */
+export function isCongressEvent(abbr: string, type?: string | null): boolean {
+  if ((type ?? "").trim().toLowerCase() === "congress") return true;
+  if (abbrCandidates(abbr).some((c) => CONGRESS_TOKEN.test(c))) return true;
+  return /congress/i.test(abbr);
+}
+
+/**
+ * Grid column for one event: speech events and Congress go under Speech;
+ * every other debate-family or unclassified code goes under Debate.
+ */
+export function formatColumnOf(abbr: string, type?: string | null): FormatColumn {
+  if (isCongressEvent(abbr, type)) return "speech";
+  return formatKindOf(abbr, type) === "speech" ? "speech" : "debate";
 }
 
 export interface FormatColumns {
-  ldpf: string[];
   debate: string[];
   speech: string[];
 }
 
-function listedEvents(t: Pick<UpcomingTournament, "events" | "listedEvents">): Array<{ abbr: string; type?: string | null }> {
+function listedEvents(
+  t: Pick<UpcomingTournament, "events" | "listedEvents">,
+): Array<{ abbr: string; type?: string | null }> {
   if (t.listedEvents?.length) return t.listedEvents.filter((e) => e.abbr?.trim());
   return csvParts(t.events).map((abbr) => ({ abbr }));
 }
 
 /**
- * Event abbreviations offered at a tournament, split into LD/PF, other debate,
- * and speech. Unclassified codes stay with other debate so they remain on the
- * list. Relative order inside each bucket is preserved.
+ * Event abbreviations offered at a tournament, split into Debate (LD, PF,
+ * Policy, WSD and every other debate code) and Speech (speech events plus
+ * Congress). Unclassified codes stay under Debate so they remain on the list.
+ * Relative order inside each column is preserved.
  */
 export function tournamentFormatColumns(
   t: Pick<UpcomingTournament, "events" | "eventTypes" | "listedEvents">,
 ): FormatColumns {
-  const ldpf: string[] = [];
   const debate: string[] = [];
   const speech: string[] = [];
   const events = listedEvents(t);
   if (events.length > 0) {
     for (const event of events) {
-      const kind = formatKindOf(event.abbr, event.type);
-      if (kind === "speech") speech.push(event.abbr);
-      else if (kind === "debate" && debateColumnOf(event.abbr) === "ldpf") ldpf.push(event.abbr);
+      if (formatColumnOf(event.abbr, event.type) === "speech") speech.push(event.abbr);
       else debate.push(event.abbr);
     }
-    return { ldpf, debate, speech };
+    return { debate, speech };
   }
   for (const type of csvParts(t.eventTypes)) {
     const kind = type.toLowerCase();
-    if (kind === "speech") speech.push(type);
-    else if (kind === "debate") ldpf.push(type);
+    if (kind === "speech" || kind === "congress") speech.push(type);
     else debate.push(type);
   }
-  return { ldpf, debate, speech };
+  return { debate, speech };
 }
 
 /** Comma-joined codes for one format column, or empty when that bucket is empty. */
@@ -176,12 +211,12 @@ export function formatColumnLabel(codes: readonly string[]): string {
 }
 
 /**
- * Event abbreviations offered at a tournament, debate-family first, then
- * unclassified, then speech — preserving relative order inside each bucket.
+ * Event abbreviations offered at a tournament, debate (and unclassified)
+ * first, then speech and Congress — preserving relative order inside each.
  */
 export function formatsOffered(events: UpcomingCsvField | undefined): string[] {
   const cols = tournamentFormatColumns({ events });
-  return [...cols.ldpf, ...cols.debate, ...cols.speech];
+  return [...cols.debate, ...cols.speech];
 }
 
 /** Comma-joined {@link formatsOffered}, or empty when the row has no events. */
@@ -192,21 +227,22 @@ export function formatsOfferedLabel(events: UpcomingCsvField | undefined): strin
 /**
  * When events are missing but `eventTypes` is present (unusual on live
  * Tabroom, possible on thin past rows), list debate-family types first, then
- * speech.
+ * speech and Congress.
  */
 export function eventTypesOrderedLabel(eventTypes: UpcomingCsvField | undefined): string {
   const parts = csvParts(eventTypes);
   if (parts.length === 0) return "";
-  const debate = parts.filter((t) => DEBATE_EVENT_TYPES.has(t.toLowerCase()));
-  const speech = parts.filter((t) => t.toLowerCase() === "speech");
-  const rest = parts.filter((t) => !DEBATE_EVENT_TYPES.has(t.toLowerCase()) && t.toLowerCase() !== "speech");
+  const isSpeech = (t: string) => t.toLowerCase() === "speech" || t.toLowerCase() === "congress";
+  const debate = parts.filter((t) => DEBATE_EVENT_TYPES.has(t.toLowerCase()) && !isSpeech(t));
+  const speech = parts.filter(isSpeech);
+  const rest = parts.filter((t) => !DEBATE_EVENT_TYPES.has(t.toLowerCase()) && !isSpeech(t));
   return [...debate, ...rest, ...speech].join(", ");
 }
 
 /** Combined formats text: event abbreviations when known, else ordered event types. */
 export function tournamentFormatsLabel(t: Pick<UpcomingTournament, "events" | "eventTypes" | "listedEvents">): string {
   const cols = tournamentFormatColumns(t);
-  return formatColumnLabel([...cols.ldpf, ...cols.debate, ...cols.speech]) || eventTypesOrderedLabel(t.eventTypes);
+  return formatColumnLabel([...cols.debate, ...cols.speech]) || eventTypesOrderedLabel(t.eventTypes);
 }
 
 export type TournamentMode = "online" | "hybrid";
