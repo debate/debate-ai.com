@@ -24,7 +24,10 @@ session lookup fails.
       - [x] `lib/api/__tests__/document-session-unavailable-route.test.ts` (6 of its 8 cases fail on the old
         routes); existing route-test mocks gain `getSessionOrUnavailable`
       - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-reason-docs.mdx`
-      - [ ] Verification, PR review and merge
+      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on the pre-existing
+        `SpeechControlsTopBar` TS2322 (fix open in #3199/#3200); `bun run coverage` 33,582 passed, 9 failed —
+        all pre-existing on master (tracked below); `vp lint` on changed files clean
+      - [ ] PR review and merge
 
 ## Completed
 
