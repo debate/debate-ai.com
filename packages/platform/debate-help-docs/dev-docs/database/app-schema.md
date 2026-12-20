@@ -299,9 +299,9 @@ on the Prep stage, above, when its note id passes). A pre-round briefing
 (`preRoundBriefings`, its `roundId` or the row's client id) opens its card at
 `/research?section=briefings&briefing=<roundId>` (`buildPreRoundBriefingOpenHref`),
 with the same id checks. A Debate Versus AI round (`aiVersusRounds`, its
-`roundId` or the row's client id, same id checks) opens on the Coach
-Workspace's Practice stage,
-`/research?section=workspace&stage=practice&versusRound=<roundId>#panel-practice-vs-ai`
+`roundId` or the row's client id, same id checks) opens on Teamwork's Practice
+tab,
+`/research?section=practice&versusRound=<roundId>#panel-practice-vs-ai`
 (`buildAiVersusRoundOpenHref` in `debate-practice-drills`), where
 `AiVersusRoundPanel` makes it the active round — the catalog's
 `/practice/versus-ai` runs the timed Practice vs AI round and doesn't mount that

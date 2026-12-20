@@ -39,16 +39,11 @@ vi.mock("@debate-ai/round", async (importOriginal) => ({
 vi.mock("@debate-ai/practice-rounds", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/practice-rounds")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule([
-    "AiVersusRoundPanel",
     "ArgumentTreePanel",
     "CoachingSessionsPanel",
     "DrillSetsPanel",
     "FlowAnnotationsPanel",
     "FlowSummariesPanel",
-    "JudgeDecisionPanel",
-    "PracticePartnersPanel",
-    "PracticeRoundSimulatorPanel",
-    "WordCountRoundsPanel",
   ]),
 }));
 vi.mock("@debate-ai/team-collaboration", async (importOriginal) => ({
@@ -59,11 +54,6 @@ vi.mock("@debate-ai/speech-writer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@debate-ai/speech-writer")>()),
   ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["CoachMaterialsPanel", "JudgeProfilesPanel"]),
 }));
-vi.mock("@debate-ai/community", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@debate-ai/community")>()),
-  ...(await import("../../helpers/cov-app-panel-stubs")).stubModule(["NewsStreamPanel"]),
-}));
-
 import { useFlowStore } from "@debate-ai/round";
 import { COACH_SECTIONS, CoachHub, isCoachStageId } from "../../../src/components/coach/CoachHub";
 import { allByText, click, cleanup, flush, installDomShims, mount } from "../../helpers/dom";
@@ -105,6 +95,7 @@ describe("isCoachStageId", () => {
   it("accepts exactly the hub's stage ids", () => {
     for (const section of COACH_SECTIONS) expect(isCoachStageId(section.id)).toBe(true);
     expect(isCoachStageId("programs")).toBe(false);
+    expect(isCoachStageId("practice")).toBe(false);
     expect(isCoachStageId("")).toBe(false);
     expect(isCoachStageId(null)).toBe(false);
     expect(isCoachStageId(undefined)).toBe(false);
@@ -119,10 +110,9 @@ describe("CoachHub sections", () => {
   });
 
   it.each([
-    ["Coaching", ["CoachingSessionsPanel", "CoachingProgramsPanel", "DrillSetsPanel", "CoachMaterialsPanel", "NewsStreamPanel"]],
+    ["Coaching", ["CoachingSessionsPanel", "CoachingProgramsPanel", "DrillSetsPanel", "CoachMaterialsPanel"]],
     ["Prep", ["PreRoundBriefingsPanel", "PrepNotesWithIdentity", "DebaterStatsPanel", "FlowAnnotationsPanel"]],
     ["Scouting", ["OpponentTeamProfilesPanel", "JudgeProfilesPanel", "StrategyPanel"]],
-    ["Practice", ["PracticePartnersPanel", "PracticeRoundSimulatorPanel", "AiVersusRoundPanel", "WordCountRoundsPanel", "JudgeDecisionPanel"]],
   ])("switches to %s and mounts only that stage's panels", async (label, expected) => {
     mount(<CoachHub />);
     await flush();
@@ -148,11 +138,18 @@ describe("CoachHub sections", () => {
 
   it("opens the stage named by ?stage=, over the remembered one", async () => {
     localStorage.setItem("coachHubSection", "prep");
-    mocks.search = new URLSearchParams({ stage: "practice" });
+    mocks.search = new URLSearchParams({ stage: "scouting" });
     mount(<CoachHub />);
     await flush();
-    expect(stubs()).toContain("PracticePartnersPanel");
+    expect(stubs()).toContain("JudgeProfilesPanel");
     expect(stubs()).not.toContain("PreRoundBriefingsPanel");
+  });
+
+  it("does not host a Practice stage", async () => {
+    mount(<CoachHub />);
+    await flush();
+    expect(allByText("Practice", "[role=tab]")).toHaveLength(0);
+    expect(COACH_SECTIONS.map((section) => section.id)).toEqual(["flow", "coaching", "prep", "scouting"]);
   });
 
   it("honours a stage in the legacy ?section= parameter", async () => {

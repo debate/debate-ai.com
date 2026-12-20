@@ -17,14 +17,15 @@ const MATERIAL_PARAM = "material"
 const STAGE_PARAM = "stage"
 
 /** Coach Workspace stage ids (also accepted as a legacy `?section=` value). */
-const COACH_STAGE_IDS = new Set(["flow", "coaching", "prep", "scouting", "practice"])
+const COACH_STAGE_IDS = new Set(["flow", "coaching", "prep", "scouting"])
 
 /**
  * The tab a URL without a known Teamwork `?section=` should open for
  * coaching deep links, ahead of the remembered one.
  *
- * - A pre-tabs stage link (`?section=practice`) or a `?stage=` link names a
- *   Coach Workspace stage, so it opens the hub.
+ * - A pre-tabs stage link (`?section=scouting`) or a `?stage=` link names a
+ *   Coach Workspace stage, so it opens the hub. `practice` is a Teamwork
+ *   tab of its own now, not a hub stage.
  * - A coach material deep link (`?material=<id>`) with neither opens Coach
  *   Materials.
  * - Otherwise the route's own tab (`initialSection`), if any.
