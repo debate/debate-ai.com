@@ -226,8 +226,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "tubs-menu-btn": { label: "Tubs menu", description: "Open saved cards, quick-card tools, and the Dropzone." },
   "warrants-btn": { label: "Warrants", description: "Mark or inspect the reasoning on this line." },
   "warrants-menu-btn": { label: "Warrants menu", description: "Mark or inspect the reasoning on this line." },
-  "page-header-btn": { label: "Page Header", description: "Select the heading that this part of the document sits under.", command: "selectCurrentHeading" },
-  "update-toc-btn": { label: "Update TOC", description: "Show or hide the document outline pane.", command: "toggleNavPane" },
   "show-quality-btn": { label: "Show Quality", description: "Standardize highlighting and shading across the document." },
   "show-quality-menu-btn": { label: "Show Quality menu", description: "Standardize highlighting and shading across the document." },
   "paste-menu-btn": { label: "Paste options", description: "Choose how to paste the clipboard into the document." },

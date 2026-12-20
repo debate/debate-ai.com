@@ -268,8 +268,7 @@ describe("labeled Lucide command buttons", () => {
     expect(searchGroup.querySelector("#find-btn")?.classList.contains("ribbon-file-search-btn")).toBe(true);
     expect(host.querySelector("#tubs-btn")).not.toBeNull();
     expect(host.querySelector("#warrants-btn")).not.toBeNull();
-    expect(host.querySelector("#page-header-btn")).not.toBeNull();
-    expect(host.querySelector("#update-toc-btn")).not.toBeNull();
+
     expect(host.querySelector("#show-quality-btn")).not.toBeNull();
     expect(host.querySelector("#cite-btn")?.closest(".ribbon-group")?.querySelector(".ribbon-group-label")?.textContent).toBe(
       "Paste",

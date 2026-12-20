@@ -276,8 +276,7 @@ const HOME_PANEL = tabPanel(
           "warrants-flyout",
           "warrants-menu-btn",
         ),
-        vcmd("page-header-btn", "block", "Page Header", 'title="Page Header" aria-label="Page Header" data-ribbon-command="selectCurrentHeading"'),
-        vcmd("update-toc-btn", "send", "Update TOC", 'title="Update TOC" aria-label="Update TOC" data-ribbon-command="toggleNavPane"'),
+
       ].join(""),
     ),
     `<div class="ribbon-group ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}<span class="ribbon-btn-label">File Search</span></button></div></div><div class="ribbon-group-label"></div></div>`,
