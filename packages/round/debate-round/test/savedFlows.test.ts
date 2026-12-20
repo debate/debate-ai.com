@@ -43,6 +43,62 @@ describe("isValidFlow", () => {
     expect(isValidFlow(flow)).toBe(true);
   });
 
+  it("accepts a linked doc id and the undecided winner", () => {
+    expect(isValidFlow(makeFlow({ savedDocId: 7, winner: "undecided" }))).toBe(true);
+  });
+
+  it("accepts unknown extra fields, so older and newer clients can still save", () => {
+    const flow = { ...makeFlow(), someFutureField: { x: 1 } };
+    expect(isValidFlow(flow)).toBe(true);
+  });
+
+  it("accepts boxes carrying every optional tag", () => {
+    const box = makeBox({
+      empty: false,
+      crossed: true,
+      isHeading: true,
+      placeholder: "Contention 1",
+      authorId: "user-1",
+      argumentType: "impact",
+      evidenceStatus: "contested",
+    });
+    expect(isValidFlow(makeFlow({ children: [makeBox({ children: [box] })] }))).toBe(true);
+  });
+
+  it.each([
+    ["speechDocs as a string", { speechDocs: "doc" }],
+    ["speechDocs as an array", { speechDocs: ["doc"] }],
+    ["a speechDocs entry that isn't text", { speechDocs: { "1AC": 5 } }],
+    ["sharedSpeeches as null", { sharedSpeeches: null }],
+    ["a sharedSpeeches entry without emails", { sharedSpeeches: { "1AC": { timestamp: 1 } } }],
+    ["a sharedSpeeches entry with a non-string email", { sharedSpeeches: { "1AC": { timestamp: 1, emails: [1] } } }],
+    ["a sharedSpeeches entry with a string timestamp", { sharedSpeeches: { "1AC": { timestamp: "1", emails: [] } } }],
+    ["archived as a string", { archived: "yes" }],
+    ["roundId as a string", { roundId: "42" }],
+    ["roundId as null", { roundId: null }],
+    ["speechNumber as NaN", { speechNumber: Number.NaN }],
+    ["an unknown winner", { winner: "draw" }],
+    ["winner as null", { winner: null }],
+    ["savedDocId as a string", { savedDocId: "7" }],
+    ["savedDocId of 0", { savedDocId: 0 }],
+    ["a fractional savedDocId", { savedDocId: 1.5 }],
+  ])("rejects a flow with %s", (_label, overrides) => {
+    expect(isValidFlow({ ...makeFlow(), ...overrides })).toBe(false);
+  });
+
+  it.each([
+    ["an unknown argumentType", { argumentType: "rebuttal" }],
+    ["an unknown evidenceStatus", { evidenceStatus: "verified" }],
+    ["crossed as a string", { crossed: "true" }],
+    ["isHeading as a number", { isHeading: 1 }],
+    ["empty as null", { empty: null }],
+    ["a non-string placeholder", { placeholder: 3 }],
+    ["a non-string authorId", { authorId: 9 }],
+  ])("rejects a nested box with %s", (_label, overrides) => {
+    const bad = { ...makeBox(), ...overrides } as unknown as Box;
+    expect(isValidFlow(makeFlow({ children: [makeBox({ children: [bad] })] }))).toBe(false);
+  });
+
   it.each([null, undefined, "flow", 42, [], true])("rejects a non-object value %p", (value) => {
     expect(isValidFlow(value)).toBe(false);
   });
