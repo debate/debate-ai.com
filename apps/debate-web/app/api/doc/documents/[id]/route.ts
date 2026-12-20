@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { slugifySegment } from "@debate-ai/reason-docs/lib/reason-docs/doc-path"
 import type { FileStats } from "@debate-ai/reason-docs/lib/file-stats/file-stats"
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns"
@@ -20,6 +21,13 @@ import { loadDocumentTreeRow } from "@/lib/api/document-tree"
  * folders and not the file itself or one of its sub-folders, or the file
  * would drop out of the sidebar's tree. Such a move answers 400 and nothing
  * is written. Field types are checked too (`parseDocumentPatch`).
+ *
+ * The caller is looked up with `getUserIdOrUnavailable`, never `getUserId`:
+ * a failed session lookup would otherwise read as signed out, and the owner
+ * would get 403 on their own file — which the sidebar's save queue treats as
+ * a refusal and drops the edit for good (`save-queue.ts#isRefusal`). A failed
+ * lookup, or a D1 fault, answers `503 busy` instead (`withRouteErrors`), and
+ * the queue keeps the edit and retries.
  */
 
 /** The `[id]` segment as a row id, or null when it isn't one. */
@@ -37,22 +45,24 @@ async function loadOwned(id: number, userId: string | null) {
   return { db, doc, forbidden: false }
 }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+type Params = { params: Promise<{ id: string }> }
+
+export const GET = withRouteErrors("GET /api/doc/documents/[id]", async (_req: NextRequest, { params }: Params) => {
   const id = parseDocumentId((await params).id)
   if (id === null) return NextResponse.json({ error: "Document not found" }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   const { doc, forbidden } = await loadOwned(id, userId)
 
   if (!doc) return NextResponse.json({ error: "Document not found" }, { status: 404 })
   if (forbidden) return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
 
   return NextResponse.json(doc)
-}
+})
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const PUT = withRouteErrors("PUT /api/doc/documents/[id]", async (req: NextRequest, { params }: Params) => {
   const id = parseDocumentId((await params).id)
   if (id === null) return NextResponse.json({ error: "Document not found" }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   const { db, doc, forbidden } = await loadOwned(id, userId)
 
   if (!doc) return NextResponse.json({ error: "Document not found" }, { status: 404 })
@@ -111,12 +121,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     .returning()
 
   return NextResponse.json(updated)
-}
+})
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = withRouteErrors("DELETE /api/doc/documents/[id]", async (_req: NextRequest, { params }: Params) => {
   const id = parseDocumentId((await params).id)
   if (id === null) return NextResponse.json({ error: "Document not found" }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   const { db, doc, forbidden } = await loadOwned(id, userId)
 
   if (!doc) return NextResponse.json({ error: "Document not found" }, { status: 404 })
@@ -125,4 +135,4 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   await db.delete(documents).where(eq(documents.id, id))
 
   return NextResponse.json({ success: true })
-}
+})
