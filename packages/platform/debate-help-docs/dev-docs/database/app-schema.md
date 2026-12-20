@@ -125,7 +125,21 @@ Lost | Cancelled>[ vs AI]`, every row opens that drill on the board
 and an export row carries only the caller's seat (`yourSide`, `yourText`,
 `yourCoachUses`, `startedByYou`) plus the shared outcome — never the other
 debater's id or rebuttal. Same known gaps as topic notes: Restore skips them and
-Manage has no Delete (a waiting drill is cancelled on the board). The Practice
+Manage has no Delete (a waiting drill is cancelled on the board). Group Lessons
+sessions (`group_watch_sessions`) are listed the same way as **Group lessons**
+(key `groupLessons`, `lib/saved-data/saved-group-lessons.ts`): a session counts
+for the user when they host it or have a `group_watch_session_members` row, the
+Manage title is `<title> · <video title> · <Hosting | Joined> · <Planned <date>
+<time> | Live | Ended>`, every row opens the session page
+(`/practice/watch/<id>`, from `buildGroupWatchOpenHref` in
+`@debate-ai/team-collaboration`) with `?code=<join code>` only on sessions the
+caller hosts, the row's **Export** (`?id=<session id>`) downloads that session
+in the `moreSavedWork.groupLessons` export shape, and the summary's `sqlTools`
+entry links to Teamwork's Practice tab (`GROUP_LESSONS_PAGE_HREF`). Known gap:
+since #2542 no page calls the `more/[key]` list or shows `sqlTools`, so these
+reads are API-only until a UI picks them up. Same known gaps:
+Restore skips them and Manage has no Delete (sessions are ended in Group
+Lessons). The Practice
 Partners profile (`practice_profiles`) and Judge Pool listing
 (`judge_pool_listings`) — one row per account at most — aren't listed or counted,
 but **Export all** writes them as `moreSavedWork.practiceProfile` /

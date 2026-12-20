@@ -5,8 +5,9 @@ import { MAX_ITEMS, MAX_QUERY_LENGTH } from "@/lib/saved-data/saved-data-items"
 import { exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage } from "@/lib/saved-data/saved-sql-tool-items"
 import { exportOwnTopicNote, listOwnTopicNotesPage, TOPIC_NOTES_KEY } from "@/lib/saved-data/saved-topic-notes"
 import { exportOwnRebuttalDrill, listOwnRebuttalDrillsPage, REBUTTAL_DRILLS_KEY } from "@/lib/saved-data/saved-rebuttal-drills"
+import { exportOwnGroupLesson, GROUP_LESSONS_KEY, listOwnGroupLessonsPage } from "@/lib/saved-data/saved-group-lessons"
 
-/** Longest text id accepted by `?id=` for topic-board notes and rebuttal drills (theirs are UUIDs). */
+/** Longest text id accepted by `?id=` for topic-board notes, rebuttal drills and Group Lessons sessions (theirs are UUIDs). */
 const MAX_TEXT_ID_LENGTH = 64
 
 /**
@@ -16,6 +17,7 @@ const MAX_TEXT_ID_LENGTH = 64
 const TEXT_ID_TABLES = {
   [TOPIC_NOTES_KEY]: { list: listOwnTopicNotesPage, exportOne: exportOwnTopicNote },
   [REBUTTAL_DRILLS_KEY]: { list: listOwnRebuttalDrillsPage, exportOne: exportOwnRebuttalDrill },
+  [GROUP_LESSONS_KEY]: { list: listOwnGroupLessonsPage, exportOne: exportOwnGroupLesson },
 } as const
 
 /**
@@ -29,7 +31,8 @@ const TEXT_ID_TABLES = {
  *       Export all's `moreSavedWork`; 404 if it isn't theirs.
  * `topicNotes` (topic-board notes, `saved-topic-notes.ts`) and `rebuttalDrills`
  * (Rebuttal Playlists drills the caller started or joined,
- * `saved-rebuttal-drills.ts`) are served here too; their ids are the rows' own
+ * `saved-rebuttal-drills.ts`) and `groupLessons` (Group Lessons sessions the
+ * caller hosts or joined, `saved-group-lessons.ts`) are served here too; their ids are the rows' own
  * text ids, so `?id=` takes that string.
  * 404 for a key that isn't a More saved work table. There is no DELETE: these
  * rows are removed in the tool that made them (see `saved-sql-tool-items.ts`).
