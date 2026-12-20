@@ -1,36 +1,27 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3178 merged. This run (2026-12-20, sixth): validate the speech and judge grades a round carries into
-`saved_rounds`.
+PRs #3034–#3185 merged. This run (2026-12-20, seventh): master's typecheck went red on the new `/api` bot
+checker (`7f0d5d04`), which every account-data PR's Tests job needs green, so this run fixes that first.
 
 ## In Progress
 
-- [ ] **Validate speech and judge grades on rounds saved to the account** (PR #3185, branch `claude/gifted-babbage-lzmbc4`,
-      started 2026-12-20)
-  - Goal: `saved_rounds.data` only holds `speechGrades` / `judgeGrades` the Fiat grade dialogs can read. #3183 put
-    `Round.judgeGrades` on the round beside `speechGrades`, and both ride into SQL with the round, but `isValidRound`
-    (`PUT /api/rounds/[clientId]`, Saved data → Restore) never looked at either.
-  - Scope: `isValidRound` rejects a round whose `speechGrades` / `judgeGrades` is not a plain object of
-    `{ scores, notes?, updatedAt }` grades, where each known rubric category present in `scores` is an integer 1–5
-    and `updatedAt` is a finite number. Missing categories stay allowed (`normalizeScores` / `normalizeJudgeScores`
-    fill them), as do rounds with no grades.
-  - Non-goals: repairing bad grades server-side; listing grades in Manage; judge-grade stats on Judge Profiles.
-  - Acceptance: [x] well-formed grades accepted; [x] non-object maps, non-object grades, out-of-range / fractional /
-    non-numeric scores, non-string notes and missing `updatedAt` rejected; [x] Vitest coverage in
-    `test/savedRounds.test.ts` (69 passing); [x] dev doc updated (`dev-docs/packages/debate-round.mdx`);
-    [ ] `bun run typecheck`, `bun run coverage` and `bun run build` green — all three red only on master's Sticker
-    Shop / Coaching break (follow-up below): `@debate-ai/round` typechecks, the same 27 tests fail with this change
-    set aside, and the build stops at `StickerShopPanel.tsx:176`.
-  - Remaining: merge once master's Sticker Shop break is fixed and CI goes green on this PR.
+_(none — see Follow-ups for the next slice and the two master breaks that need a maintainer call)_
 
 ## Completed
 
-- [x] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (PR #3178, opened 2026-12-20,
-      awaiting review) — `/annotations?annotation=<id>`; `bun run typecheck` and `bun run build` passed;
-      `bun run coverage` 33,390 passed, 4 failed (pre-existing on master, follow-up below).
-- [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, opened 2026-12-20,
-      awaiting review) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
+- [x] **Fix master: bot-checker test passes `"POST"` as the session lookup** (PR #3188, branch
+      `claude/gifted-babbage-l75ge1`, 2026-12-20) — `apps/debate-web/lib/http/__tests__/bot-checker.test.ts`
+      handed `enforceBotCheck` the string `"POST"` where a `GetSignedInUserId` goes (TS2345), so
+      `bun run typecheck` failed for `@debate-ai/web`; it now passes `noSession`. `bun run typecheck` (34/34) and
+      `bun run build` passed; the bot-checker suite is 10/10; `bun run coverage` 33,471 passed, 4 failed
+      (pre-existing on master, follow-ups below).
+- [x] **Validate speech and judge grades on rounds saved to the account** (PR #3185, merged 2026-12-20) —
+      `isValidRound` rejects malformed `speechGrades` / `judgeGrades`; 69 tests in `test/savedRounds.test.ts`.
+- [x] **Open a saved Flow Annotation from Manage, outlined on `/annotations`** (PR #3178, merged 2026-12-20) —
+      `/annotations?annotation=<id>`; `bun run typecheck` and `bun run build` passed; `bun run coverage`
+      33,390 passed, 4 failed (pre-existing on master, follow-up below).
+- [x] **Open a saved Argument Tree Outline from Manage, outlined on `/outline`** (PR #3177, merged 2026-12-20) — `/outline?outlineRound=<roundId>`; `bun run typecheck`, `bun run coverage` (33,384 passed,
       0 failed) and `bun run build` passed.
 - [x] **Open a Pasted-speech verdict from Manage, outlined in AI Judge Decision's Saved verdicts** (PR #3173, merged
       2026-12-20) — `/practice/judge-decision?verdict=<id>`; `bun run typecheck`, `bun run coverage` (33,349 passed,
@@ -116,16 +107,25 @@ PRs #3034–#3178 merged. This run (2026-12-20, sixth): validate the speech and 
 
 ## Follow-ups (Ideas)
 
-- **Fix master: half-landed Sticker Shop / Coaching sections break typecheck and 27 tests** — on master at
-  `6d402a21` (2026-12-20) the Tests workflow fails. `5d8391df` added
-  `debate-webview/src/components/research/StickerShopPanel.tsx` with two stray `(` in JSX (lines 176, 182), imports
-  of `rankTitleForLevel`, `JUDGE_AWARDS_BY_KIND` and `DEBATER_LEVEL_STORAGE_KEY` that `@debate-ai/community` doesn't
-  export, a missing `./TiltBadge`, and a `"stickers"` entry not in `CoachingSectionId` (`coaching-sections.ts:95`,
-  `CoachPanels.tsx:71`). `bun run coverage` fails 27 tests in 11 files (webview Teamwork/Coaching/route-loader
-  suites, the videos Learn-rail tests and `history-december-changelog`). Needs the author's missing files or a
-  revert; not taken automatically.
+- **Decide whether named crawlers may read `/api` anonymously (master Build is blocked)** — `7f0d5d04`'s
+  `enforceBotCheck` (`apps/debate-web/lib/http/bot-checker.ts`, wired in `worker/index.ts`) treats a named
+  crawler UA (`isCrawlerRequest`) and any `cf.verifiedBotCategory` as a bot and 403s it on `/api/*` without a
+  session. The Build workflow's smoke (`.github/scripts/deploy-smoke.mjs`) browses as `CRAWLER_UA` to get past
+  Turnstile, so "Key APIs return data", "Database / data path" (`/api/videos` → 403) and "Videos page loads"
+  fail and the deploy is blocked. The same rule means Googlebot (a Cloudflare-verified bot) gets an empty videos
+  grid. Options: (a) let named/verified crawlers make anonymous `GET`s outside the dump paths, keeping the
+  scraper-UA block — restores SEO, but a UA is spoofable; (b) keep the block and change the smoke to sign in or
+  use a browser UA plus a Turnstile bypass, accepting client-fetched content is invisible to crawlers. Security
+  policy, so not taken automatically.
+- **Fix master: `history-december-changelog` fails again** — on master at `7f0d5d04` (2026-12-20)
+  `packages/platform/debate-help-docs/test/history-december-changelog.test.ts` expects the December 2026 entry to
+  match `/LD \/ PF, Debate, …/` and the regenerated changelog no longer does. Needs whoever regenerates the
+  changelog to say whether the test or the generated text is right.
+- ~~**Fix master: half-landed Sticker Shop / Coaching sections break typecheck and 27 tests**~~ — fixed on master by
+  PR #3187 (2026-12-20).
 
-- **Fix master: sidebar rail and About page tests** — on master at `79536a99` (2026-12-20), `bun run coverage` fails
+- **Fix master: sidebar rail tests** (About page test passes again as of `7f0d5d04`; the 3 sidebar cases still
+  fail) — on master at `79536a99` (2026-12-20), `bun run coverage` fails
   4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
   Journal and Learn to Debate in the Learn stack"), `test/sidebar-rail-sections.test.ts` (two `getSidebarRailApps`
   cases), and `debate-webview` `test/routes/about/page.test.tsx` ("expands into purpose, mission and values
