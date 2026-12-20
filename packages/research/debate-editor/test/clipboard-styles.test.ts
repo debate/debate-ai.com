@@ -115,7 +115,7 @@ describe('frozen clipboard styles', () => {
     expect(style('h2.pmd-hat').textDecoration).toBe('underline double');
     expect(style('h4.pmd-tag').fontSize).toBe(`${DEFAULT_DISPLAY_SIZES.tag}pt`);
     // jsdom's CSSOM drops the quotes Word-style font stacks keep; accept either.
-    expect(style('h4.pmd-tag').fontFamily.replace(/"/g, '')).toBe('Times New Roman');
+    expect(style('h4.pmd-tag').fontFamily.replace(/"/g, '')).toBe('Georgia');
     expect(style('p.pmd-analytic').color).toBe('rgb(31, 56, 100)'); // #1F3864
     expect(style('p.pmd-undertag').color).toBe('rgb(56, 86, 35)'); // #385623
     expect(style('.pmd-underline').textDecoration).toBe('underline');

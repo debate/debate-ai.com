@@ -2849,7 +2849,7 @@ body:not(.pmd-multi-doc) #app {
   /* auto = the font's own underline weight; a pt length when the
      user sets Underline thickness in Appearance. */
   --pmd-underline-size: auto;
-  --pmd-body-font: "Times New Roman";
+  --pmd-body-font: "Georgia";
 
   /* Per-paragraph-type line-height multipliers, updated at runtime
      from the Line spacing settings (see index.ts). Body

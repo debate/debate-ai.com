@@ -36,7 +36,7 @@ manual step. See `apps/debate-web/lib/brand-assets/index.ts`.
 | [`brand/`](brand/) | The Debate AI wordmark, `logo.png` (400 × 89). Import it as `DebateAiLogo` from `@debate-ai/icons/brand` (the login page and dialog, the footer, the privacy page and the docs header all do). The app also keeps serving it at `/logo.png` (see `ROOT_ASSETS` in `apps/debate-web/vite.config.ts`) for links from outside the bundle, such as the offline file list. |
 | [`organizations/`](organizations/) | Tournament and league logos (TOC, NSDA, NDCA, NDT, CEDA, plus a copy of the Debate AI logo as `debate-ai.png`), exported from [`schools.ts`](schools.ts). College and high-school wordmarks live in `@debate-ai/school-rank` (`colleges`, `high-schools`) and are re-exported from the same `@debate-ai/icons/schools` entry so existing imports keep working. Name lookups go through `getSchoolLogo` in `debate-rankings`. |
 | [`mascots.ts`](mascots.ts) | College mascot illustrations hosted on Imgur, exported as `@debate-ai/icons/mascots` (`IconMascotKansas`). The watch page shows a team's mascot above its stats; name lookups go through `getSchoolMascot` in `debate-rankings`. Harvard has no animal mascot, so its art is the Veritas crest. |
-| [`editor/`](editor/) | 37 PNG toolbar icons for the card editor, all prefixed `icon-debate-`. |
+| [`editor/`](editor/) | 38 PNG toolbar icons for the card editor, all prefixed `icon-debate-`. File Search uses `icon-debate-filesearch.png`, cropped from `icons3.png`. |
 
 ## Naming
 

@@ -774,7 +774,7 @@ index 57c9f08..9b8c747 100644
    return (
      getElectronHost() !== null &&
 diff --git a/src/editor/index.ts b/src/editor/index.ts
-index f8d221f..969d05c 100644
+index f8d221f..365270a 100644
 --- a/src/editor/index.ts
 +++ b/src/editor/index.ts
 @@ -36,6 +36,7 @@ import { nativeBytesToDocx } from './native-to-docx.js';
@@ -951,7 +951,7 @@ index f8d221f..969d05c 100644
    } catch (err) {
      console.error('Speech-doc serialization failed:', err);
      void alertDialog(
-@@ -1569,6 +1587,40 @@ export function getActiveView(): EditorView | null {
+@@ -1569,6 +1587,44 @@ export function getActiveView(): EditorView | null {
    return view;
  }
  
@@ -987,12 +987,16 @@ index f8d221f..969d05c 100644
 +  navPanel.scrollToTop();
 +  breadcrumbBar?.attach(v);
 +  breadcrumbBar?.update(v.state.doc);
++  // `updateState` skips `dispatchTransaction`, so the size box still shows
++  // the boot document's pocket size (26) until the next selection. Refresh
++  // it from the document the embed just mounted.
++  refreshFontSizeDisplay();
 +}
 +
  /** Benchmark lifecycle (Settings → Benchmark). The mutating editing test runs
   *  on the live doc, but `dispatchTransaction` checks `isBenchmarkActive()` and
   *  skips the autosave / dirty / nav-rebuild side effects, so nothing touches
-@@ -1640,9 +1692,9 @@ function loadCollabUi(): Promise<typeof import('./collab/collab-ui.js')> {
+@@ -1640,9 +1696,9 @@ function loadCollabUi(): Promise<typeof import('./collab/collab-ui.js')> {
  // user-picked slot; single-pane joins in place (or spawns a window).
  // The returned promise reports success so the pill only consumes the
  // invite (and its share code) when the join actually landed.
@@ -1004,7 +1008,7 @@ index f8d221f..969d05c 100644
    ),
  );
  setCollabInviter((target) => {
-@@ -2041,7 +2093,9 @@ const ribbonContext: RibbonContext = {
+@@ -2041,7 +2097,9 @@ const ribbonContext: RibbonContext = {
    openShortcutsReference: () => openReference(),
    toggleCommentsVisible: () => {
      if (!commentsColumn || !commentsColumnEl) return;
@@ -1015,7 +1019,7 @@ index f8d221f..969d05c 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn?.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -2150,6 +2204,10 @@ const ribbonContext: RibbonContext = {
+@@ -2150,6 +2208,10 @@ const ribbonContext: RibbonContext = {
      if (!view) return;
      runAiCreateCite(view);
    },
@@ -1026,7 +1030,7 @@ index f8d221f..969d05c 100644
    reformatAllCites: () => {
      if (!view) return;
      void runReformatAllCites(view);
-@@ -2368,6 +2426,12 @@ const ribbonContext: RibbonContext = {
+@@ -2368,6 +2430,12 @@ const ribbonContext: RibbonContext = {
      void quickCardsManageUI.open();
    },
    openQuickCardSearch: () => openSearchPalette(),
@@ -1039,7 +1043,7 @@ index f8d221f..969d05c 100644
    insertLiveZone: () => {
      // Same picker, in transclude mode: pick a file, drill to a header, insert a
      // live zone. Needs the current doc's path to build a portable source ref.
-@@ -2519,16 +2583,6 @@ const ribbonContext: RibbonContext = {
+@@ -2519,16 +2587,6 @@ const ribbonContext: RibbonContext = {
    selectSpeechDoc: () => {
      void openSelectSpeechDocModal();
    },
@@ -1056,7 +1060,7 @@ index f8d221f..969d05c 100644
    openHighlightPicker: () => colorPanel?.openPicker('highlight'),
    openShadingPicker: () => colorPanel?.openPicker('shading'),
    openFontColorPicker: () => colorPanel?.openPicker('fontcolor'),
-@@ -2536,13 +2590,33 @@ const ribbonContext: RibbonContext = {
+@@ -2536,13 +2594,33 @@ const ribbonContext: RibbonContext = {
    openDocToolsMenu: () => docMenuBtn?.click(),
    openCardToolsMenu: () => cardMenuBtn?.click(),
    openTableMenu: () => tableMenuBtn?.click(),
@@ -1095,7 +1099,7 @@ index f8d221f..969d05c 100644
  openBtn.addEventListener('mousedown', (e) => e.preventDefault());
  openBtn.addEventListener('click', () => {
    void runOpenFlow();
-@@ -2553,14 +2627,6 @@ if (newBtn) {
+@@ -2553,14 +2631,6 @@ if (newBtn) {
      void onNewDocClicked();
    });
  }
@@ -1110,7 +1114,7 @@ index f8d221f..969d05c 100644
  
  
  /**
-@@ -2955,6 +3021,38 @@ if (strikethroughBtn) {
+@@ -2955,6 +3025,38 @@ if (strikethroughBtn) {
    strikethroughBtn.addEventListener('mousedown', (e) => e.preventDefault());
    strikethroughBtn.addEventListener('click', () => runRibbon('toggleStrikethrough'));
  }
@@ -1149,7 +1153,7 @@ index f8d221f..969d05c 100644
  
  const cardMenuBtn = document.getElementById('card-menu-btn') as HTMLButtonElement | null;
  if (cardMenuBtn) {
-@@ -3050,6 +3148,51 @@ if (navPanePullTab) {
+@@ -3050,6 +3152,51 @@ if (navPanePullTab) {
      else settings.set('navPaneVisible', true);
    });
  }
@@ -1201,7 +1205,7 @@ index f8d221f..969d05c 100644
  applyNavPaneVisible(settings.get('navPaneVisible'));
  
  /** Apply the `formatNavPaneByType` setting. When off, adds the
-@@ -3160,7 +3303,7 @@ export function notifyCommentsForActiveTransaction(
+@@ -3160,7 +3307,7 @@ export function notifyCommentsForActiveTransaction(
  }
  if (commentsToggleBtn && commentsColumn) {
    commentsToggleBtn.addEventListener('click', () => {
@@ -1210,7 +1214,7 @@ index f8d221f..969d05c 100644
      commentsColumn.setVisible(next);
      commentsToggleBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
      commentsColumn.render();
-@@ -3401,7 +3544,22 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
+@@ -3401,7 +3548,22 @@ const FORMATTING_PANEL_BUTTONS: Record<FormattingPanelId, string> = {
    applyEmphasis: 'emphasis-btn',
    clearToNormal: 'normal-btn',
  };
@@ -1233,7 +1237,7 @@ index f8d221f..969d05c 100644
    setPocket: 'Pocket',
    setHat: 'Hat',
    setBlock: 'Block',
-@@ -3411,7 +3569,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
+@@ -3411,7 +3573,7 @@ const FORMATTING_PANEL_SHORT_LABEL: Record<FormattingPanelId, string> = {
    applyCite: 'Cite',
    applyUnderline: 'Underline',
    applyEmphasis: 'Emphasis',
@@ -1242,7 +1246,7 @@ index f8d221f..969d05c 100644
  };
  // Right-clicking a style button selects every instance of that style in
  // the document as a shadow selection (same display + bulk-operation
-@@ -3487,7 +3645,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
+@@ -3487,7 +3649,7 @@ for (const [id, btnId] of Object.entries(FORMATTING_PANEL_BUTTONS) as [Formattin
        const ok = selectAllOfStyle(selectAll)(view.state, view.dispatch.bind(view));
        if (!ok) {
          showToast(
@@ -1251,7 +1255,7 @@ index f8d221f..969d05c 100644
              scoped ? 'in the selection' : 'in this document'
            }.`,
          );
-@@ -3526,12 +3684,17 @@ function applyFormattingPanel(
+@@ -3526,12 +3688,17 @@ function applyFormattingPanel(
      const shortLabel = FORMATTING_PANEL_SHORT_LABEL[id];
      // ' · ' matches the separator used in the status-bar read-time
      // display, so the visual rhythm is consistent across the chrome.
@@ -1270,7 +1274,7 @@ index f8d221f..969d05c 100644
      // Title is managed by the ribbon-tooltip controller (registered
      // for these buttons above) — `reapplyAllRibbonTooltips()` runs
      // from the settings subscriber whenever the relevant inputs
-@@ -3541,8 +3704,10 @@ function applyFormattingPanel(
+@@ -3541,8 +3708,10 @@ function applyFormattingPanel(
  
  // Body-text zoom is PER-EDITOR and transient (not a setting): single-pane keeps
  // the window's live zoom here; multi-pane keeps it per pane on the DocRecord and
@@ -1283,7 +1287,7 @@ index f8d221f..969d05c 100644
  let liveZoomPct = 100;
  let multiDocZoomBy: ((deltaPct: number) => void) | null = null;
  let multiDocZoomResetHook: (() => void) | null = null;
-@@ -3558,6 +3723,7 @@ export function clampZoom(pct: number): number {
+@@ -3558,6 +3727,7 @@ export function clampZoom(pct: number): number {
  function setZoom(pct: number): void {
    liveZoomPct = clampZoom(pct);
    applyZoom(liveZoomPct);
@@ -1291,7 +1295,7 @@ index f8d221f..969d05c 100644
  }
  
  /** The window's live body zoom (single-pane). Exported for the mobile shell. */
-@@ -3570,6 +3736,7 @@ export function getLiveZoomPct(): number {
+@@ -3570,6 +3740,7 @@ export function getLiveZoomPct(): number {
  export function setLiveZoomPct(pct: number): void {
    liveZoomPct = Math.max(ZOOM_MIN_PCT, Math.min(ZOOM_MAX_PCT, Math.round(pct)));
    applyZoom(liveZoomPct);
@@ -1299,7 +1303,7 @@ index f8d221f..969d05c 100644
  }
  
  function applyZoom(pct: number): void {
-@@ -3934,8 +4101,8 @@ systemDarkMedia.addEventListener('change', () => {
+@@ -3934,8 +4105,8 @@ systemDarkMedia.addEventListener('change', () => {
  
  /** Apply the `showDocNameChip` setting to `<html>`. The chip's CSS
   *  display is gated on this class — without it, the chip is
@@ -1310,7 +1314,7 @@ index f8d221f..969d05c 100644
   *
   *  Deliberately does NOT call `updateWindowTitle`: at boot this
   *  runs before `singleDocHost`'s module-level declaration
-@@ -4371,6 +4538,7 @@ settings.subscribe((s) => {
+@@ -4371,6 +4542,7 @@ settings.subscribe((s) => {
    }
    applyNavPaneVisible(s.navPaneVisible);
    applyFormatNavPaneByType(s.formatNavPaneByType);
@@ -1318,7 +1322,7 @@ index f8d221f..969d05c 100644
    applyNavLongHeadings(s.navLongHeadings);
    applyNavFontScale(s.navFontScalePct);
    // Body zoom is NOT re-applied on settings change — it's per-editor and
-@@ -4455,145 +4623,79 @@ settings.subscribe((s) => {
+@@ -4455,145 +4627,79 @@ settings.subscribe((s) => {
    notifyEditorLayoutChanged();
  });
  
@@ -1528,7 +1532,7 @@ index f8d221f..969d05c 100644
  
  initTitleBar(getElectronHost());
  syncSystemTitleBar(settings.get('systemTitleBar'));
-@@ -4669,8 +4771,8 @@ if (timerToggleBtn) {
+@@ -4669,8 +4775,8 @@ if (timerToggleBtn) {
    };
    button('open-btn', 'openFile');
    button('new-btn', 'newDocument');
@@ -1538,7 +1542,7 @@ index f8d221f..969d05c 100644
    button('settings-btn', 'openSettings');
    button('reference-btn', 'openShortcutsReference');
    button('read-mode-btn', 'toggleReadMode');
-@@ -4696,6 +4798,11 @@ if (timerToggleBtn) {
+@@ -4696,6 +4802,11 @@ if (timerToggleBtn) {
    button('superscript-btn', 'toggleSuperscript');
    button('subscript-btn', 'toggleSubscript');
    button('strikethrough-btn', 'toggleStrikethrough');
@@ -1550,7 +1554,7 @@ index f8d221f..969d05c 100644
    button('paragraph-integrity-btn', 'toggleParagraphIntegrity');
    button('num-role-btn', 'toggleNumberRole');
    button('num-sub-role-btn', 'toggleSubRole');
-@@ -4724,10 +4831,9 @@ if (timerToggleBtn) {
+@@ -4724,10 +4835,9 @@ if (timerToggleBtn) {
  }
  
  applyReadMode(settings.get('readMode'));
@@ -1564,7 +1568,7 @@ index f8d221f..969d05c 100644
  applyZoom(liveZoomPct);
  applyChromeScale(settings.get('chromeScalePct'));
  applyDisplaySizes(settings.get('displaySizes'));
-@@ -4857,17 +4963,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
+@@ -4857,17 +4967,23 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
    // Toggling the nav-pane visibility only flips a transient
    // setting + body class; works without an active doc.
    'toggleNavPane',
@@ -1592,7 +1596,7 @@ index f8d221f..969d05c 100644
    // Multi-pane workspace commands — fire on the shell, not a
    // doc. View-less so they work even when no slot has a doc.
    'focusSlot1',
-@@ -4916,12 +5028,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
+@@ -4916,12 +5032,16 @@ function runViewlessRibbon(id: AnyCommandId): void {
      case 'zoomReset': ribbonContext.zoomReset(); return;
      case 'resetDefaultColors': ribbonContext.resetDefaultColors(); return;
      case 'toggleNavPane': ribbonContext.toggleNavPane(); return;
@@ -1610,7 +1614,7 @@ index f8d221f..969d05c 100644
      case 'toggleVoice': ribbonContext.toggleVoice(); return;
      case 'calibrateVoice': ribbonContext.calibrateVoice(); return;
      case 'startFlowHost': ribbonContext.startFlowHost(); return;
-@@ -5667,6 +5783,15 @@ export function getNavPanel(): NavigationPanel {
+@@ -5667,6 +5787,15 @@ export function getNavPanel(): NavigationPanel {
    return navPanel;
  }
  
@@ -1626,7 +1630,7 @@ index f8d221f..969d05c 100644
  function makeStarterDoc(): PMNode {
    const n = schema.nodes;
    const m = schema.marks;
-@@ -5828,7 +5953,7 @@ function makeStarterDoc(): PMNode {
+@@ -5828,7 +5957,7 @@ function makeStarterDoc(): PMNode {
      ),
      blank(),
      paraText(
@@ -1635,7 +1639,7 @@ index f8d221f..969d05c 100644
      ),
      blank(),
  
-@@ -5912,6 +6037,7 @@ function isMobileLayout(): boolean {
+@@ -5912,6 +6041,7 @@ function isMobileLayout(): boolean {
      coarsePointer:
        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
      viewportWidth: window.innerWidth,
@@ -1643,7 +1647,7 @@ index f8d221f..969d05c 100644
    });
  }
  
-@@ -6240,6 +6366,9 @@ export function buildEditorPlugins(
+@@ -6240,6 +6370,9 @@ export function buildEditorPlugins(
    plugins.push(...collabPluginsFor(targetUid));
    // Downfile's change markers: inert outside a Downfile window.
    plugins.push(downfileToPlugin());
@@ -1653,7 +1657,7 @@ index f8d221f..969d05c 100644
    return plugins;
  }
  
-@@ -6510,6 +6639,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
+@@ -6510,6 +6643,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
    }
    currentDoc = doc;
    navPanel.attach(view);
@@ -1661,7 +1665,7 @@ index f8d221f..969d05c 100644
    // Sync visible state with the persisted setting on every mount.
    const startVisible = settings.get('commentsVisible');
    if (commentsColumnEl) commentsColumnEl.hidden = !startVisible;
-@@ -6532,6 +6662,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
+@@ -6532,6 +6666,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
    // Initial paint: do the heavy update synchronously so the user sees
    // the right thing immediately on doc load.
    navPanel.update(doc);
@@ -1669,7 +1673,7 @@ index f8d221f..969d05c 100644
    refreshWordCount();
    refreshFontSizeDisplay();
    refreshFormattingPanelButtonStates();
-@@ -6554,6 +6685,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
+@@ -6554,6 +6689,7 @@ function mountView(doc: PMNode, threads: Thread[] = [], prebuilt?: EditorState):
    // the previous doc was last in.
    navPanel.scrollToTop();
    appEl.scrollTop = 0;
@@ -1677,7 +1681,7 @@ index f8d221f..969d05c 100644
    // Re-resolve this doc's flashcard highlights once the caller has set
    // the doc identity (adoptDocId runs synchronously right after
    // mountView returns, so defer a frame). No-op when the column is
-@@ -6664,6 +6796,7 @@ function scheduleHeavyUpdate(fromPartner = false): void {
+@@ -6664,6 +6800,7 @@ function scheduleHeavyUpdate(fromPartner = false): void {
      heavyBurstHasPartnerEdit = false;
      if (!view) return;
      navPanel.update(view.state.doc);
@@ -1685,7 +1689,7 @@ index f8d221f..969d05c 100644
      // Re-apply the caret highlight now that `update()` has rebuilt
      // `liEntries` with fresh positions. The synchronous `setCaretHeading`
      // in `dispatchTransaction` ran against stale positions (it fires
-@@ -7743,6 +7876,10 @@ async function loadFileInPlace(file: {
+@@ -7743,6 +7880,10 @@ async function loadFileInPlace(file: {
    }
    void clearCurrentJournal();
    mountView(docNode, docThreads);
@@ -1696,7 +1700,7 @@ index f8d221f..969d05c 100644
    singleDocHost.filename = file.filename;
    setCurrentDocHandle(file.handle);
    singleDocHost.format = file.format;
-@@ -8539,8 +8676,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -8539,8 +8680,7 @@ async function createSpeechDocInPlace(): Promise<boolean> {
      okLabel: 'Create',
    });
    if (!speechName) return false;
@@ -1706,7 +1710,7 @@ index f8d221f..969d05c 100644
    const docNode = settings.get('includeSpeechDocPocket')
      ? makeSpeechBlankDoc(filename.replace(/\.(cmir|docx)$/i, ''))
      : makeNewDocBody();
-@@ -8548,7 +8684,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
+@@ -8548,7 +8688,8 @@ async function createSpeechDocInPlace(): Promise<boolean> {
    mountView(docNode);
    singleDocHost.filename = null;
    setCurrentDocHandle(null);
@@ -1716,7 +1720,7 @@ index f8d221f..969d05c 100644
    singleDocHost.uid = newSessionDocUid();
    singleDocHost.docId = null; // new doc → minted on first save
    markCurrentDocClean();
-@@ -10444,17 +10581,26 @@ const BOOT_MOBILE_ENV = {
+@@ -10444,17 +10585,26 @@ const BOOT_MOBILE_ENV = {
      typeof window.matchMedia === 'function' &&
      window.matchMedia('(pointer: coarse)').matches,
    viewportWidth: window.innerWidth,
@@ -1745,7 +1749,7 @@ index f8d221f..969d05c 100644
  // Set when this window bounced itself as a redundant three-pane duplicate
  // (singleton enforcement). A bounced window that lingers (couldn't self-close)
  // must stop claiming to be a workspace, so it never blocks a future window.
-@@ -10857,7 +11003,14 @@ function positionRightTray(): void {
+@@ -10857,7 +11007,14 @@ function positionRightTray(): void {
  
  // Load the per-user Learn annotation store (flashcards / schedules /
  // anchors) so review counts + the comments column have it available.
@@ -1761,7 +1765,7 @@ index f8d221f..969d05c 100644
  // Round Mode: read whether a round is on before anything can ask the AI
  // gate, and put its toggle in the ribbon (not in Lite).
  void loadRoundMode();
-@@ -10931,7 +11084,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10931,7 +11088,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
      // and the shell re-shows it when the last doc closes) — an empty
      // workspace would otherwise land on a bare window with no
      // affordances. Any doc entering a slot hides it.
@@ -1776,7 +1780,7 @@ index f8d221f..969d05c 100644
      // Tell main this window can take OS-opened files into its slot
      // picker (so "Open with…" reuses it instead of spawning a blank
      // window), and wire the forward channel.
-@@ -10966,7 +11125,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
+@@ -10966,7 +11129,13 @@ if (BOOT_MULTI_DOC_WORKSPACE) {
    // Home screen is a single-doc-mode feature (multi-pane has its
    // own workspace layout). Mount it before boot so the overlay is
    // ready when initSingleDocBoot decides whether to show it.
@@ -1791,7 +1795,7 @@ index f8d221f..969d05c 100644
    // Single-pane windows don't take OS-opened files in place — main
    // keeps spawning a fresh window per file. Report the mode so a
    // stale multi-pane registration (from before a mode-toggle reload)
-@@ -11314,8 +11479,9 @@ settings.subscribe((s, meta) => {
+@@ -11314,8 +11483,9 @@ settings.subscribe((s, meta) => {
    if (modeSwitchInFlight) return;
    // The mobile shell forces single-doc rendering without writing the
    // synced `multiDocWorkspace` setting, so the boot constant can
@@ -1803,7 +1807,7 @@ index f8d221f..969d05c 100644
    // A Downfile window never changes layout and is left open by a switch.
    if (IS_DOWNFILE_WINDOW) return;
    // A `multiDocWorkspace` toggle in ANOTHER window reaches us through
-@@ -11543,12 +11709,25 @@ async function runStartupRecovery(): Promise<void> {
+@@ -11543,12 +11713,25 @@ async function runStartupRecovery(): Promise<void> {
  }
  
  async function runStartupRecoveryInner(): Promise<void> {
@@ -1835,7 +1839,7 @@ index f8d221f..969d05c 100644
      return;
    }
    const host = getHost();
-@@ -11593,6 +11772,13 @@ async function runStartupRecoveryInner(): Promise<void> {
+@@ -11593,6 +11776,13 @@ async function runStartupRecoveryInner(): Promise<void> {
      return;
    }
    if (entries.length === 0) return;
@@ -5673,7 +5677,7 @@ index 911f21b..60b50e2 100644
      const cur = settings.get('speechDocFilenameTemplate');
      if (document.activeElement !== input && input.value !== cur) {
 diff --git a/src/editor/settings.ts b/src/editor/settings.ts
-index aad92ac..c1ef423 100644
+index aad92ac..31f26e5 100644
 --- a/src/editor/settings.ts
 +++ b/src/editor/settings.ts
 @@ -70,8 +70,14 @@ const TRANSIENT_SETTING_KEYS = new Set<string>([
@@ -5778,6 +5782,15 @@ index aad92ac..c1ef423 100644
    navLongHeadings: 'end',
    navFontScalePct: 100,
    timerProfile: 'college',
+@@ -2069,7 +2087,7 @@ const DEFAULTS: Settings = {
+   maxTextWidthPx: 0,
+   maxTextWidthAlign: 'center',
+   displayColors: { ...DEFAULT_DISPLAY_COLORS },
+-  bodyFont: 'Times New Roman',
++  bodyFont: 'Georgia',
+   uiFont: '',
+   ribbonTooltipMode: 'both',
+   showDropzonePill: false,
 @@ -2211,6 +2229,8 @@ export function hasCustomizedSettings(
    ignore: readonly (keyof Settings)[] = [
      'hasSeenUiTour',
@@ -6452,7 +6465,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..5794257 100644
+index 09c1c07..7ae5acd 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -6978,6 +6991,15 @@ index 09c1c07..5794257 100644
    background: var(--pmd-c-surface-alt);
    padding: 0.1rem 0.3rem;
    border-radius: 3px;
+@@ -2657,7 +2849,7 @@ code {
+   /* auto = the font's own underline weight; a pt length when the
+      user sets Underline thickness in Appearance. */
+   --pmd-underline-size: auto;
+-  --pmd-body-font: "Times New Roman";
++  --pmd-body-font: "Georgia";
+ 
+   /* Per-paragraph-type line-height multipliers, updated at runtime
+      from the Line spacing settings (see index.ts). Body
 @@ -3109,6 +3301,20 @@ code {
    text-align: var(--pmd-align-cite, start);
  }

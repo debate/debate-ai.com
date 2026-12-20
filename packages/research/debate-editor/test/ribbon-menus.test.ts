@@ -61,6 +61,11 @@ describe("Verbatim flyout catalog", () => {
     expect(host.querySelector("#condense-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.returns);
     expect(host.querySelector("#speech-home-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.readSpeech);
     expect(host.querySelector("#windows-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.sideBySide);
+    expect(host.querySelector("#formatting-highlight-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.highlight);
+    expect(host.querySelector("#format-fixes-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.save);
+    expect(host.querySelector("#page-header-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.block);
+    expect(host.querySelector("#update-toc-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.send);
+    expect(host.querySelector("#find-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.fileSearch);
     expect(host.querySelector("#highlight-btn .ribbon-highlight-ab")?.textContent).toBe("ab");
     expect(host.querySelector("#highlight-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
       "home",
