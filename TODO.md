@@ -1,14 +1,21 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3189 merged. This run (2026-12-20, eighth): Manage's AI Outcome Responses rows still opened bare
-`/debate`; they now open the round or flow each run was made for.
+PRs #3034–#3191 merged. This run (2026-12-20, ninth): fixed the stale card-ratings test on master and logged two
+new master breaks as follow-ups.
 
 ## In Progress
 
-_(none — see Follow-ups for the next slice and the two master breaks that need a maintainer call)_
+_(none — see Follow-ups)_
 
 ## Completed
+
+- [x] **Fix master: card-ratings "bad stars" test expects the old message** (branch `claude/gifted-babbage-efhufi`,
+      2026-12-20) — `setCardRating` and `PUT /api/card-ratings` intentionally accept `stars: null` to clear, so
+      `lib/card-ratings/__tests__/queries.test.ts` now expects "… 5 stars (or null to clear).", also rejects `0`,
+      and checks a rejected write stores nothing; the stale "1–3 stars" doc comments in `queries.ts` / `route.ts`
+      say 1–5. `bun run typecheck` (34/34) and `bun run build` passed; `bun run coverage` 33,487 passed, 7 failed
+      (all pre-existing on master, follow-ups below).
 
 - [x] **Open a saved AI Outcome Responses run from Manage on its round or flow** (PR #3191, branch
       `claude/gifted-babbage-19rslm`, 2026-12-20) — `bun run typecheck` (34/34) and `bun run build` passed;
@@ -128,13 +135,18 @@ _(none — see Follow-ups for the next slice and the two master breaks that need
   `packages/platform/debate-help-docs/test/history-december-changelog.test.ts` expects the December 2026 entry to
   match `/LD \/ PF, Debate, …/` and the regenerated changelog no longer does. Needs whoever regenerates the
   changelog to say whether the test or the generated text is right.
+- **Fix master: D1 IP rate-limit caps disagree with `wrangler.jsonc`** — `c3c7e109` (2026-12-20) doubled
+  `D1_IP_BURST_LIMIT` / `D1_IP_SUSTAINED_LIMIT` (150→300, 600→1200) in `apps/debate-web/lib/http/d1-ip-rate-limit.ts`
+  but not the `ratelimits` bindings in `wrangler.jsonc` / `cloudflare.config.ts`, so
+  `lib/http/__tests__/d1-ip-rate-limit.test.ts` fails. Deploy config, so the maintainer picks which caps are right.
+- **Fix master: Teamwork sidebar tests miss the new `practice-profile` tab** — `f1a7bf60` (2026-12-20) added a
+  `practice-profile` Research Workspace tab; `debate-webview` `test/components/layout/teamwork-sidebar-sections.test.ts`
+  and `test/components/research/cov-app-research-hub.test.tsx` still expect 26 tabs. If the tab is meant to be in the
+  Teamwork sidebar, the tests' expected lists are the fix.
 - ~~**Fix master: half-landed Sticker Shop / Coaching sections break typecheck and 27 tests**~~ — fixed on master by
   PR #3187 (2026-12-20).
 
-- **Fix master: card-ratings "bad stars" test expects the old message** — `133c4f8a` (2026-12-20) changed
-  `apps/debate-web/lib/card-ratings/queries.ts` to answer "Rate the card 1, 2, 3, 4, or 5 stars (or null to clear)."
-  but `lib/card-ratings/__tests__/queries.test.ts` ("rejects a bad key or stars value") still expects the message
-  without "(or null to clear)". If clearing with `null` is intended, the test's expected string is the fix.
+- ~~**Fix master: card-ratings "bad stars" test expects the old message**~~ — fixed this run (see Completed).
 
 - **Fix master: sidebar rail tests** (About page test passes again as of `7f0d5d04`; the 3 sidebar cases still
   fail) — on master at `79536a99` (2026-12-20), `bun run coverage` fails

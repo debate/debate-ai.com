@@ -7,12 +7,12 @@ import { isCardRatingStars } from "@/lib/card-ratings/keys";
 import { getCardRatingSummaries, getCardRatingSummary, setCardRating } from "@/lib/card-ratings/queries";
 
 /**
- * Card star ratings (1–3) for the research quote view and the editor hover menu.
+ * Card star ratings (1–5) for the research quote view and the editor hover menu.
  *
  * GET — `?key=` one card, or `?keys=a,b,c` up to 50. Signed-out readers still
  * get aggregates; `viewerStars` is null without a session.
  *
- * PUT — body `{ cardKey, stars }` where `stars` is 1, 2, 3, or null to clear.
+ * PUT — body `{ cardKey, stars }` where `stars` is 1–5, or null to clear.
  * Requires sign-in. Answers with the settled {@link CardRatingSummary}.
  */
 

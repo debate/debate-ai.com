@@ -23,7 +23,7 @@ export interface CardRatingSummary {
   cardKey: string;
   /** How many distinct people have a rating on this card. */
   ratingCount: number;
-  /** Sum of every person's stars (1–3 each); useful as a "total likes" signal. */
+  /** Sum of every person's stars (1–5 each); useful as a "total likes" signal. */
   starsTotal: number;
   /** Mean stars among raters, or null when nobody has rated. */
   averageStars: number | null;
