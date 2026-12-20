@@ -17,6 +17,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { buildFlowSummaryOpenHref } from "@debate-ai/practice-rounds/src/state/flowSummaries";
 import { buildAiVersusRoundOpenHref } from "@debate-ai/practice-rounds/src/state/aiVersusRoundLinks";
 import { buildOutcomeChartOpenHref } from "@debate-ai/practice-rounds/src/state/savedCounselPanelAssessments";
+import { buildJudgeDecisionDeepLink } from "@debate-ai/practice-rounds/src/state/judgeParadigmSelections";
 import { buildPracticeRoundOpenHref, parsePracticeRoundLinkId } from "@debate-ai/practice-rounds/src/state/practiceRoundLinks";
 import { buildPreRoundBriefingOpenHref } from "@debate-ai/round/src/state/preRoundBriefingLinks";
 import { buildFlowEditOpenHref, parseFlowEditLinkId } from "@debate-ai/round/src/state/flowEditLinks";
@@ -863,6 +864,12 @@ function summaryRoundId(value: unknown): string | null {
  *   the same link an Outcome charts row uses). Its round id is free text, so
  *   it gets the same checks as a flow summary's; the row's client id (the
  *   store keys reports by round) is the fallback.
+ * - A saved judge paradigm (`judgeParadigmSelections`, `{ roundId, paradigm }`)
+ *   opens AI Judge Decision with its round filled in,
+ *   `/practice/judge-decision?roundId=<roundId>` (`buildJudgeDecisionDeepLink`,
+ *   the link the paradigm's own "Get AI judge decision →" uses), where the
+ *   panel shows that round's paradigm ready to change or judge under. Same
+ *   round-id checks and client-id fallback as a vulnerability report.
  */
 export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<string, unknown>, clientId: string) => string | null>> = {
   pinnedDebates: (data, clientId) => {
@@ -898,6 +905,10 @@ export const LINKED_RECORD_COLLECTIONS: Readonly<Record<string, (data: Record<st
   vulnerabilityReports: (data, clientId) => {
     const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
     return roundId === null ? null : buildOutcomeChartOpenHref(roundId);
+  },
+  judgeParadigmSelections: (data, clientId) => {
+    const roundId = summaryRoundId(data.roundId) ?? summaryRoundId(clientId);
+    return roundId === null ? null : buildJudgeDecisionDeepLink(roundId);
   },
   practiceRounds: (data, clientId) => {
     const roundId = parsePracticeRoundLinkId(data.roundId) ?? parsePracticeRoundLinkId(clientId);
@@ -971,10 +982,11 @@ export const COACHING_STYLES_SETTINGS_HREF = "/settings?category=coaching-styles
  * - A pinned debate, a prep note, a Flow Edit Log entry, a flow summary, a
  *   pre-round briefing, a Debate Versus AI round, a speech document link, a
  *   Favorite Reference, an opponent team profile, a scouted opponent round, a
- *   judge profile, a logged judged round or a vulnerability report opens its
- *   round, flow, round summary, briefing card, Versus AI round, document,
- *   outlined favorite, outlined roster row, outlined logged round or outlined
- *   outcome chart
+ *   judge profile, a logged judged round, a vulnerability report or a saved
+ *   judge paradigm opens its round, flow, round summary, briefing card,
+ *   Versus AI round, document, outlined favorite, outlined roster row,
+ *   outlined logged round, outlined outcome chart or AI Judge Decision with
+ *   the round filled in
  *   ({@link LINKED_RECORD_COLLECTIONS}).
  *
  * Anything else — every other collection, or a record missing the id the
