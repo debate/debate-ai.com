@@ -99,11 +99,11 @@ export default defineConfig((ctx) => {
 						// Numbers must match D1_IP_BURST_LIMIT / D1_IP_SUSTAINED_LIMIT.
 						D1_IP_BURST_LIMITER: bindings.rateLimit({
 							namespace: "20261220",
-							simple: { limit: 150, period: 10 },
+							simple: { limit: 300, period: 10 },
 						}),
 						D1_IP_SUSTAINED_LIMITER: bindings.rateLimit({
 							namespace: "20261221",
-							simple: { limit: 600, period: 60 },
+							simple: { limit: 1200, period: 60 },
 						}),
 					},
 					exports: {
@@ -171,11 +171,11 @@ export default defineConfig((ctx) => {
 						// Numbers must match D1_IP_BURST_LIMIT / D1_IP_SUSTAINED_LIMIT.
 						D1_IP_BURST_LIMITER: bindings.rateLimit({
 							namespace: "20261220",
-							simple: { limit: 150, period: 10 },
+							simple: { limit: 300, period: 10 },
 						}),
 						D1_IP_SUSTAINED_LIMITER: bindings.rateLimit({
 							namespace: "20261221",
-							simple: { limit: 600, period: 60 },
+							simple: { limit: 1200, period: 60 },
 						}),
 					},
 					exports: {

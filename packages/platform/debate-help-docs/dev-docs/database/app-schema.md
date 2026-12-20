@@ -147,9 +147,18 @@ statuses), and redos they are the debater of only once sent (`assigned`,
 email (non-anonymous; read only, never claimed). `role` (`judge` / `student`),
 both people by display name (an account-less debater by the email's local
 part, as the board shows them), `hasAudio` instead of the R2 key, no
-`round_key`, ids or emails; `fiatPoints` from `fiatPointsFor`. Known gaps:
-Restore skips all four with a reason (they are edited on the board or answered
-in the Judge Pool). Each `tools` list entry (one `saved_tool_records`
+`round_key`, ids or emails; `fiatPoints` from `fiatPointsFor`. Group Lessons
+(`group_watch_sessions` + `group_watch_session_members` + `group_watch_messages`)
+ride along as `moreSavedWork.groupLessons` (Export all,
+`?export=sql&key=groupLessons`; `lib/saved-data/saved-group-lessons.ts`): every
+session the caller hosts or joined, oldest first and capped, with
+`hostedByYou`, the host's display name, the caller's `joinedAt`, a
+`memberCount` (never who), and `yourMessages` — only the caller's own messages.
+`join_code` only on sessions the caller hosts; no organization or account ids.
+Missing tables read as `[]`. Known gaps: Restore skips all five with a reason
+(they are edited on the board, answered in the Judge Pool or run in Group
+Lessons); group lessons aren't in the Practice Debates download, since they
+live on Teamwork's Practice tab. Each `tools` list entry (one `saved_tool_records`
 collection) gets the same read-only **Manage** list
 (`GET /api/settings/saved-data/tools/[collection]`,
 `lib/saved-data/saved-tool-record-items.ts`): titles are the first non-blank of
