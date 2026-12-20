@@ -6,7 +6,7 @@ selector.
 
 ## In Progress
 
-- [ ] **Fix master: the speech top bar crashes on its date-range selector** (branch `claude/gifted-babbage-ocyxm1`,
+- [ ] **Fix master: the speech top bar crashes on its date-range selector** (PR #3207, branch `claude/gifted-babbage-ocyxm1`,
       started 2026-12-20) — `7c98aef4` passed `null` to `DateRangeSelector`, which reads `value.from`, so every
       `SpeechControlsTopBar` render threw "Cannot read properties of null" (4 tests red, TS2322 at
       `SpeechControlsTopBar.tsx:134`). Its lookback dropdown also rendered at `h-9` inside the `h-7` bar.
