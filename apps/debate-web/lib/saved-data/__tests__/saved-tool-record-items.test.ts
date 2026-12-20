@@ -1,4 +1,5 @@
 /** @fileoverview Settings → Tool data → Manage: per-record titles, owner-scoped pages and one-record export, against in-memory SQLite. */
+import { readFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
@@ -907,6 +908,21 @@ describe("toolRecordItemHref", () => {
       expect(href("vulnerabilityReports", { ...report, roundId }, ""), String(roundId)).toBe("/tool");
     }
     expect(href("vulnerabilityReports", { ...report, roundId: "x".repeat(200) }, "")).toBe(buildOutcomeChartOpenHref("x".repeat(200)));
+  });
+
+  it("declares each linked collection once so a merge cannot redeclare a handler", () => {
+    // Duplicate object keys still type-check as the last writer at runtime, but
+    // tsc and the Workers bundler reject them (TS1117 / PARSE_ERROR). A merge
+    // that kept both copies of vulnerabilityReports failed master that way.
+    const source = readFileSync(new URL("../saved-tool-record-items.ts", import.meta.url), "utf8");
+    const start = source.indexOf("export const LINKED_RECORD_COLLECTIONS");
+    const end = source.indexOf("\n};", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const keys = [...source.slice(start, end).matchAll(/^  ([A-Za-z][A-Za-z0-9]*):/gm)].map((match) => match[1]);
+    expect(keys).toContain("vulnerabilityReports");
+    expect(keys).toEqual([...new Set(keys)]);
+    expect(Object.keys(LINKED_RECORD_COLLECTIONS)).toEqual(keys);
   });
 
   it("opens a scouted opponent round on the Opponents tab with that round outlined", () => {
