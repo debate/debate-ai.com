@@ -4,9 +4,10 @@
  *
  * An in-memory `/api/contacts/messages` server stands in for the Worker route:
  * it keeps the D1 `direct_messages` rows between the signed-in user (`me`) and
- * their contacts, answers `GET ?with=` with the newest page and
- * `GET ?with=&after=` with the oldest page after that id (both capped at
- * `DIRECT_MESSAGE_PAGE_SIZE` and listed oldest first), stores `POST { peerId, body }` and applies
+ * their contacts, answers `GET ?with=` with the newest page,
+ * `GET ?with=&before=` with the newest page before that id (both with
+ * `hasOlder`) and `GET ?with=&after=` with the oldest page after that id (all
+ * capped at `DIRECT_MESSAGE_PAGE_SIZE` and listed oldest first), stores `POST { peerId, body }` and applies
  * `PATCH { peerId, action: "read" }` the way the route does (403 for someone
  * who isn't a contact, 401 signed out). The real dock, hook and state module
  * run against it, with fake timers driving the 4s poll, so a test can play a
@@ -43,6 +44,8 @@ interface MockServer {
   holdGet: Promise<void> | null;
   /** When set, `PATCH` waits on this promise before answering. */
   holdPatch: Promise<void> | null;
+  /** Leave `hasOlder` out of every page, like a Worker that predates it. */
+  omitHasOlder: boolean;
 }
 
 let server: MockServer;
@@ -101,13 +104,15 @@ async function handle(method: string, url: string, body: Record<string, unknown>
       if (!server.contacts.has(peerId)) response = json({ error: "You can only message your contacts." }, 403);
       else {
         const after = params.get("after");
+        const before = params.get("before");
         const thread = threadWith(peerId)
-          .filter((r) => after == null || r.id > Number(after))
+          .filter((r) => (after == null || r.id > Number(after)) && (before == null || r.id < Number(before)))
           .sort((a, b) => a.id - b.id);
         const page =
           after == null ? thread.slice(-DIRECT_MESSAGE_PAGE_SIZE) : thread.slice(0, DIRECT_MESSAGE_PAGE_SIZE);
         const messages = page.map((r) => ({ ...r }));
-        response = json({ peer: user(peerId), online: server.online.has(peerId), messages });
+        const older = after == null && !server.omitHasOlder ? { hasOlder: thread.length > page.length } : {};
+        response = json({ peer: user(peerId), online: server.online.has(peerId), ...older, messages });
       }
     }
     if (held) await held;
@@ -142,6 +147,7 @@ beforeEach(() => {
     fail: {},
     holdGet: null,
     holdPatch: null,
+    omitHasOlder: false,
   };
   vi.stubGlobal(
     "fetch",
@@ -211,6 +217,17 @@ async function sendText(peerId: string, text: string) {
 
 function callsOf(method: string) {
   return server.calls.filter((c) => c.method === method);
+}
+
+function olderButton(peerId: string): HTMLButtonElement | undefined {
+  return Array.from(chatWindow(peerId).querySelectorAll("button")).find((b) =>
+    /older/i.test(b.textContent ?? ""),
+  );
+}
+
+/** Seeds an alternating thread m1…m<count> with `peerId`. */
+function seedThread(peerId: string, count: number) {
+  for (let i = 1; i <= count; i++) addRow(i % 2 ? peerId : ME, i % 2 ? ME : peerId, `m${i}`);
 }
 
 describe("direct messages simulation", () => {
@@ -499,5 +516,172 @@ describe("direct messages simulation", () => {
     await settle();
     expect(latest.current!.messages).toEqual([]);
     expect(server.rows.find((r) => r.body === "late")!.readAt).toBeNull();
+  });
+  it("loads older pages on demand until the first message, then hides the button", async () => {
+    const total = DIRECT_MESSAGE_PAGE_SIZE * 2 + 20;
+    seedThread("alice", total);
+    await dock();
+    await openChat("alice");
+    expect(bubbles("alice")[0].text).toBe(`m${total - DIRECT_MESSAGE_PAGE_SIZE + 1}`);
+    expect(olderButton("alice")?.textContent).toBe("Load older messages");
+
+    await click(olderButton("alice")!);
+    await settle();
+    expect(callsOf("GET").at(-1)!.url).toContain(`before=${total - DIRECT_MESSAGE_PAGE_SIZE + 1}`);
+    let texts = bubbles("alice").map((b) => b.text);
+    expect(texts).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE * 2);
+    expect(texts[0]).toBe("m21");
+    expect(olderButton("alice")).toBeTruthy();
+
+    await click(olderButton("alice")!);
+    await settle();
+    texts = bubbles("alice").map((b) => b.text);
+    expect(texts).toEqual(Array.from({ length: total }, (_, i) => `m${i + 1}`));
+    expect(olderButton("alice")).toBeUndefined();
+
+    // Polls keep asking after the newest id, and append without duplicating older pages.
+    addRow("alice", ME, "fresh");
+    await tick();
+    expect(callsOf("GET").at(-1)!.url).toContain(`after=${total}`);
+    texts = bubbles("alice").map((b) => b.text);
+    expect(texts).toHaveLength(total + 1);
+    expect(new Set(texts).size).toBe(total + 1);
+  });
+
+  it("shows no button for a thread that fits on one page", async () => {
+    seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE);
+    await dock();
+    await openChat("alice");
+    expect(bubbles("alice")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    expect(olderButton("alice")).toBeUndefined();
+  });
+
+  it("falls back to 'the page was full' when the server doesn't say hasOlder", async () => {
+    server.omitHasOlder = true;
+    seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE);
+    await dock();
+    await openChat("alice");
+    expect(olderButton("alice")).toBeTruthy();
+    await click(olderButton("alice")!);
+    await settle();
+    expect(bubbles("alice")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    expect(olderButton("alice")).toBeUndefined();
+  });
+
+  it("asks once while an older page is loading, and shows a failed one", async () => {
+    seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE + 5);
+    await dock();
+    await openChat("alice");
+
+    const gate = deferred();
+    server.holdGet = gate.promise;
+    await click(olderButton("alice")!);
+    expect(olderButton("alice")!.textContent).toBe("Loading older…");
+    expect(olderButton("alice")!.disabled).toBe(true);
+    await click(olderButton("alice")!);
+    expect(callsOf("GET").filter((c) => c.url.includes("before="))).toHaveLength(1);
+    gate.resolve();
+    await settle();
+    expect(bubbles("alice")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE + 5);
+
+    // A failed older page shows an error and leaves the list as it was.
+    await view!.unmount();
+    seedThread("bob", DIRECT_MESSAGE_PAGE_SIZE + 1);
+    await dock();
+    await openChat("bob");
+    server.fail.GET = { status: 500 };
+    await click(olderButton("bob")!);
+    await settle();
+    expect(chatWindow("bob").textContent).toContain("Could not load older messages.");
+    expect(bubbles("bob")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    await click(olderButton("bob")!);
+    await settle();
+    expect(bubbles("bob")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE + 1);
+    expect(chatWindow("bob").textContent).not.toContain("Could not load older messages.");
+  });
+
+  it("keeps the reader's place when older messages are prepended", async () => {
+    // jsdom has no layout: each bubble is 20px tall, and scrollTop is a plain field.
+    const BUBBLE_PX = 20;
+    const tops = new WeakMap<Element, number>();
+    const heightDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    const topDesc = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.querySelectorAll("p.whitespace-pre-wrap").length * BUBBLE_PX;
+      },
+    });
+    Object.defineProperty(Element.prototype, "scrollTop", {
+      configurable: true,
+      get(this: Element) {
+        return tops.get(this) ?? 0;
+      },
+      set(this: Element, value: number) {
+        tops.set(this, value);
+      },
+    });
+    try {
+      seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE + 10);
+      await dock();
+      await openChat("alice");
+      const scroller = chatWindow("alice").querySelector<HTMLElement>(".overflow-y-auto")!;
+      // Opens at the bottom.
+      expect(scroller.scrollTop).toBe(DIRECT_MESSAGE_PAGE_SIZE * BUBBLE_PX);
+
+      // The reader scrolls to the top and loads 10 older messages: the first
+      // message they were looking at stays at the same offset from the top.
+      scroller.scrollTop = 0;
+      await click(olderButton("alice")!);
+      await settle();
+      expect(bubbles("alice")).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE + 10);
+      expect(scroller.scrollTop).toBe(10 * BUBBLE_PX);
+
+      // A new message still scrolls to the bottom.
+      addRow("alice", ME, "fresh");
+      await tick();
+      expect(scroller.scrollTop).toBe((DIRECT_MESSAGE_PAGE_SIZE + 11) * BUBBLE_PX);
+    } finally {
+      if (heightDesc) Object.defineProperty(HTMLElement.prototype, "scrollHeight", heightDesc);
+      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+      if (topDesc) Object.defineProperty(Element.prototype, "scrollTop", topDesc);
+    }
+  });
+
+  it("drops an older page that answers after the thread switched peers", async () => {
+    seedThread("alice", DIRECT_MESSAGE_PAGE_SIZE + 3);
+    addRow("bob", ME, "from bob");
+    const latest: { current: ReturnType<typeof useDirectMessageThread> | null } = { current: null };
+    function Thread({ peerId }: { peerId: string }) {
+      latest.current = useDirectMessageThread(peerId, true, ME);
+      return null;
+    }
+    view = await mount(createElement(Thread, { peerId: "alice" }));
+    await settle();
+    expect(latest.current!.hasOlder).toBe(true);
+
+    const gate = deferred();
+    server.holdGet = gate.promise;
+    let pending!: Promise<void>;
+    await flush(() => {
+      pending = latest.current!.loadOlder();
+    });
+    expect(latest.current!.loadingOlder).toBe(true);
+    await view.rerender(createElement(Thread, { peerId: "bob" }));
+    await settle();
+    gate.resolve();
+    await flush(() => pending);
+    await settle();
+    expect(latest.current!.messages.map((m) => m.body)).toEqual(["from bob"]);
+    expect(latest.current!.hasOlder).toBe(false);
+    expect(latest.current!.loadingOlder).toBe(false);
+
+    // With nothing held, loadOlder has nothing to page back from.
+    const gets = callsOf("GET").length;
+    await view.rerender(createElement(Thread, { peerId: "cara" }));
+    await settle();
+    await flush(() => latest.current!.loadOlder());
+    expect(callsOf("GET").filter((c) => c.url.includes("before="))).toHaveLength(1);
+    expect(callsOf("GET").length).toBe(gets + 1);
   });
 });

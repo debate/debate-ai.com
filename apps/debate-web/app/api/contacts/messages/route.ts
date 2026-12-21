@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, asc, desc, eq, gt, isNull, or } from "drizzle-orm"
+import { and, asc, desc, eq, gt, isNull, lt, or } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { directMessages, userPresence } from "@/lib/database/schema"
 import { getSession } from "@/lib/auth/session"
@@ -23,11 +23,14 @@ import {
 /**
  * 1:1 direct messages between accepted contacts (or active-org teammates).
  *
- * GET   ?with=<userId>&after=<id> — the thread with that peer, oldest→newest.
- *   Without `after` it is the newest page (the last `DIRECT_MESSAGE_PAGE_SIZE`
- *   messages), so a long thread opens on its latest messages; with `after` it
- *   is the oldest page of messages after that id, which a poll catches up on.
- *   Marks nothing as read.
+ * GET   ?with=<userId>[&after=<id> | &before=<id>] — the thread with that
+ *   peer, oldest→newest. Without either it is the newest page (the last
+ *   `DIRECT_MESSAGE_PAGE_SIZE` messages), so a long thread opens on its latest
+ *   messages; with `before` it is the newest page of messages older than that
+ *   id ("Load older messages"); with `after` it is the oldest page of messages
+ *   after that id, which a poll catches up on. The newest and `before` pages
+ *   also answer `hasOlder` (one extra row is read to know). Passing both is a
+ *   400. Marks nothing as read.
  * POST  { peerId, body } — send a message; notifies the peer.
  * PATCH { peerId, action: "read" } — mark every unread message from that peer
  *   as read for the caller.
@@ -35,6 +38,13 @@ import {
 
 function unauthorized(message: string) {
   return NextResponse.json({ error: message }, { status: 401 })
+}
+
+/** `null` when absent, `NaN` when malformed, else a non-negative integer id. */
+function parseMessageId(raw: string | null): number | null {
+  if (raw == null || raw === "") return null
+  const id = Number(raw)
+  return Number.isInteger(id) && id >= 0 ? id : Number.NaN
 }
 
 function iso(d: Date | null | undefined): string | null {
@@ -65,10 +75,12 @@ export async function GET(req: NextRequest) {
   const me = session.user.id
   const peerId = req.nextUrl.searchParams.get("with")?.trim() ?? ""
   if (!peerId) return NextResponse.json({ error: "Pass ?with=<userId>." }, { status: 400 })
-  const afterRaw = req.nextUrl.searchParams.get("after")
-  const afterId = afterRaw != null && afterRaw !== "" ? Number(afterRaw) : null
-  if (afterId != null && (!Number.isFinite(afterId) || afterId < 0)) {
-    return NextResponse.json({ error: "Invalid after id." }, { status: 400 })
+  const afterId = parseMessageId(req.nextUrl.searchParams.get("after"))
+  if (Number.isNaN(afterId)) return NextResponse.json({ error: "Invalid after id." }, { status: 400 })
+  const beforeId = parseMessageId(req.nextUrl.searchParams.get("before"))
+  if (Number.isNaN(beforeId)) return NextResponse.json({ error: "Invalid before id." }, { status: 400 })
+  if (afterId != null && beforeId != null) {
+    return NextResponse.json({ error: "Pass after or before, not both." }, { status: 400 })
   }
 
   try {
@@ -80,7 +92,14 @@ export async function GET(req: NextRequest) {
       and(eq(directMessages.senderId, me), eq(directMessages.recipientId, peerId)),
       and(eq(directMessages.senderId, peerId), eq(directMessages.recipientId, me)),
     )
-    const where = afterId != null ? and(pair, gt(directMessages.id, afterId)) : pair
+    const where =
+      afterId != null
+        ? and(pair, gt(directMessages.id, afterId))
+        : beforeId != null
+          ? and(pair, lt(directMessages.id, beforeId))
+          : pair
+    // A newest-first page (no `after`) reads one extra row to know if older ones exist.
+    const catchUp = afterId != null
 
     const page = await db
       .select({
@@ -93,10 +112,11 @@ export async function GET(req: NextRequest) {
       })
       .from(directMessages)
       .where(where!)
-      .orderBy(afterId != null ? asc(directMessages.id) : desc(directMessages.id))
-      .limit(DIRECT_MESSAGE_PAGE_SIZE)
-    // The newest page is read newest-first; the response is always oldest-first.
-    const rows = afterId != null ? page : [...page].reverse()
+      .orderBy(catchUp ? asc(directMessages.id) : desc(directMessages.id))
+      .limit(catchUp ? DIRECT_MESSAGE_PAGE_SIZE : DIRECT_MESSAGE_PAGE_SIZE + 1)
+    const hasOlder = !catchUp && page.length > DIRECT_MESSAGE_PAGE_SIZE
+    // A newest-first page is reversed; the response is always oldest-first.
+    const rows = catchUp ? page : page.slice(0, DIRECT_MESSAGE_PAGE_SIZE).reverse()
 
     const [presence] = await db
       .select({ lastSeenAt: userPresence.lastSeenAt })
@@ -107,6 +127,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       peer: toContactUser(peer),
       online: isPresenceOnline(presence?.lastSeenAt),
+      ...(catchUp ? {} : { hasOlder }),
       messages: rows.map((row: (typeof rows)[number]) => ({
         id: row.id,
         senderId: row.senderId,

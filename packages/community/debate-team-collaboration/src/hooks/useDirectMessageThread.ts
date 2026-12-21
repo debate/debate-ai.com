@@ -8,7 +8,8 @@
  * or poll that landed while it was in flight — since polls only ask for ids
  * after the newest one held and would never fetch those again. Mark-read runs
  * one request at a time and a failure is retried on the next change instead
- * of surfacing as an unhandled rejection.
+ * of surfacing as an unhandled rejection. `loadOlder` prepends the page before
+ * the oldest message held (one request at a time, same generation rule).
  *
  * @module hooks/useDirectMessageThread
  */
@@ -17,6 +18,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ContactUser } from "../lib/contacts";
+import { DIRECT_MESSAGE_PAGE_SIZE } from "../lib/direct-messages";
 import {
   fetchDirectMessages,
   markDirectMessagesRead,
@@ -33,8 +35,14 @@ export interface UseDirectMessageThreadResult {
   loading: boolean;
   sending: boolean;
   error: string | null;
+  /** Older messages exist before the oldest one held. */
+  hasOlder: boolean;
+  /** A `loadOlder` request is in flight. */
+  loadingOlder: boolean;
   refresh: () => Promise<void>;
   send: (body: string) => Promise<void>;
+  /** Prepends the page before the oldest message held. No-op while one is in flight. */
+  loadOlder: () => Promise<void>;
 }
 
 /** Polls `/api/contacts/messages?with=` while `enabled` and the peer id is set. */
@@ -49,7 +57,11 @@ export function useDirectMessageThread(
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const lastIdRef = useRef(0);
+  const messagesRef = useRef<DirectMessageEntry[]>([]);
+  const loadingOlderRef = useRef(false);
   const generationRef = useRef(0);
   const markingReadRef = useRef(false);
 
@@ -87,6 +99,7 @@ export function useDirectMessageThread(
       setPeer(page.peer);
       setOnline(page.online);
       mergeMessages(page.messages, !incremental);
+      if (!incremental) setHasOlder(pageHasOlder(page.hasOlder, page.messages.length));
     },
     [peerId, mergeMessages],
   );
@@ -94,10 +107,43 @@ export function useDirectMessageThread(
   const refresh = useCallback(() => load(false), [load]);
 
   useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const loadOlder = useCallback(async () => {
+    if (!peerId || loadingOlderRef.current) return;
+    const oldest = messagesRef.current[0]?.id;
+    if (oldest == null) return;
+    const generation = generationRef.current;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    try {
+      const page = await fetchDirectMessages(peerId, { beforeId: oldest });
+      if (generation !== generationRef.current) return;
+      if (!page) {
+        setError("Could not load older messages.");
+        return;
+      }
+      setError(null);
+      setHasOlder(pageHasOlder(page.hasOlder, page.messages.length));
+      mergeMessages(page.messages, false);
+    } finally {
+      if (generation === generationRef.current) {
+        loadingOlderRef.current = false;
+        setLoadingOlder(false);
+      }
+    }
+  }, [peerId, mergeMessages]);
+
+  useEffect(() => {
     generationRef.current += 1;
     markingReadRef.current = false;
+    loadingOlderRef.current = false;
     lastIdRef.current = 0;
+    messagesRef.current = [];
     setMessages([]);
+    setHasOlder(false);
+    setLoadingOlder(false);
     setPeer(null);
     setOnline(false);
     setError(null);
@@ -159,7 +205,12 @@ export function useDirectMessageThread(
     [peerId, mergeMessages],
   );
 
-  return { peer, online, messages, loading, sending, error, refresh, send };
+  return { peer, online, messages, loading, sending, error, hasOlder, loadingOlder, refresh, send, loadOlder };
+}
+
+/** The server's `hasOlder`, or (from a server that predates it) "the page was full". */
+function pageHasOlder(flag: boolean | undefined, count: number): boolean {
+  return typeof flag === "boolean" ? flag : count >= DIRECT_MESSAGE_PAGE_SIZE;
 }
 
 /**

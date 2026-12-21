@@ -8,7 +8,16 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { Minus, X } from "lucide-react";
 import { Button } from "@debate-ai/round/src/ui/primitives/button";
 import { Input } from "@debate-ai/round/src/ui/primitives/input";
@@ -27,6 +36,9 @@ export interface DirectMessageDockProps {
   /** The signed-in user's id (for left/right bubble alignment). */
   meId?: string | null;
 }
+
+/** Layout effect in the browser (no flash before the scroll is fixed), plain effect on the server. */
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface ChatWindowState {
   user: ContactUser;
@@ -51,13 +63,26 @@ function ChatWindow({
   const thread = useDirectMessageThread(user.id, enabled && !minimized, meId);
   const [draft, setDraft] = useState("");
   const scrollerRef = useRef<HTMLDivElement>(null);
+  /** The oldest message id and the content height at the last scroll fix. */
+  const scrollAnchorRef = useRef<{ oldestId: number | null; height: number }>({ oldestId: null, height: 0 });
   const display = thread.peer ?? user;
   const online = thread.online;
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const el = scrollerRef.current;
-    if (!el || minimized) return;
-    el.scrollTop = el.scrollHeight;
+    if (!el || minimized) {
+      scrollAnchorRef.current = { oldestId: null, height: 0 };
+      return;
+    }
+    const oldestId = thread.messages[0]?.id ?? null;
+    const prev = scrollAnchorRef.current;
+    if (prev.oldestId != null && oldestId != null && oldestId < prev.oldestId) {
+      // Older messages were prepended: keep the message the reader was on in place.
+      el.scrollTop += el.scrollHeight - prev.height;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    scrollAnchorRef.current = { oldestId, height: el.scrollHeight };
   }, [thread.messages, minimized]);
 
   const submit = async (event?: FormEvent) => {
@@ -109,6 +134,18 @@ function ChatWindow({
       {!minimized && (
         <>
           <div ref={scrollerRef} className="flex h-[280px] flex-col gap-1.5 overflow-y-auto px-2.5 py-2">
+            {thread.hasOlder && thread.messages.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 shrink-0 self-center text-xs text-muted-foreground"
+                onClick={() => void thread.loadOlder()}
+                disabled={thread.loadingOlder}
+              >
+                {thread.loadingOlder ? "Loading older…" : "Load older messages"}
+              </Button>
+            )}
             {thread.loading && thread.messages.length === 0 ? (
               <p className="text-xs text-muted-foreground">Loading…</p>
             ) : thread.messages.length === 0 ? (

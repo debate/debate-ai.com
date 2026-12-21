@@ -98,6 +98,15 @@ list; expanding reloads it.
   oldest 50 after that id, which is what a poll catches up on. Before this, a
   thread longer than 50 messages opened on its oldest 50 and caught up one page
   per 4s poll.
+- **Older pages load on demand.** `before=<id>` returns the newest 50 messages
+  older than that id, oldest first. The newest page and `before` pages answer
+  `hasOlder`, which the route knows by reading one extra row (`LIMIT 51`); an
+  `after` page leaves it out, and passing both `after` and `before` is a 400.
+  `loadOlder()` pages back from the oldest message held, one request at a time
+  and under the same generation rule, and `ChatWindow` shows **Load older
+  messages** while `hasOlder`. On a prepend the window adds the height that was
+  added above to `scrollTop`, so the reader's message stays put. Against a
+  Worker that predates `hasOlder`, a full page counts as "maybe older".
 - **Mark-read runs one request at a time.** It marks only the ids that request
   covered, and a failure is swallowed and retried the next time the list
   changes. Before this, a failed `PATCH` was an unhandled rejection, and every
@@ -108,8 +117,10 @@ the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
 
 ### Known gaps
 
-- Only the newest 50 messages of a thread are reachable: there's no "load
-  older" control (or `before=` query) yet.
+- Older pages are dropped when the window is minimized or reloaded (expanding
+  reopens on the newest page).
+- A new message still scrolls the window to the bottom, even when the reader
+  had scrolled up into older pages.
 - A send error is cleared by the next successful poll (within 4s), though the
   restored draft stays in the box.
 

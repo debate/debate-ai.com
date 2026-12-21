@@ -9,7 +9,35 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Open a long DM thread on its newest messages** (PR #3245, branch `claude/gifted-babbage-fn624w`,
+- [ ] **"Load older" for long DM threads** (branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
+      Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
+      "user data in SQL" theme of the scheduled idea.
+      - Goal: a chat longer than one page can be scrolled back to its first message.
+      - Non-goals: search inside a thread; unread counts; any change to POST / PATCH.
+      - Acceptance: `GET /api/contacts/messages?with=&before=<id>` returns the newest `DIRECT_MESSAGE_PAGE_SIZE`
+        messages older than that id, oldest first; the newest page and `before` pages carry `hasOlder`;
+        `before` with `after`, or a malformed `before`, is 400; `ChatWindow` shows **Load older messages** while
+        `hasOlder`, prepends the page without duplicates, keeps the scroll position, and a late answer for a
+        previous peer is dropped; route + simulation tests; docs updated.
+      - [x] Route: `before=` query and `hasOlder` (`LIMIT 51` on newest-first pages); ids must now be whole
+        numbers (`after=1.5` is a 400) (`apps/debate-web/app/api/contacts/messages/route.ts`)
+      - [x] State + hook: `fetchDirectMessages({ beforeId })`, `hasOlder` / `loadingOlder` / `loadOlder()` under the
+        generation rule, one request at a time; a Worker without `hasOlder` falls back to "the page was full"
+      - [x] UI: **Load older messages** at the top of `ChatWindow`; a prepend adds the new height to `scrollTop`
+      - [x] Tests: `messages-route.test.ts` (+4: `hasOlder`, paging back with `before`, other pairs kept out,
+        malformed / combined params); `DirectMessageDock.simulation.test.tsx` (+6: page back to m1, no button for
+        one page, no-`hasOlder` fallback, one request in flight + failed page, scroll position kept, late older
+        page dropped after a peer switch). 9 of the 10 fail on the old code (the no-button case passes trivially).
+      - [x] Docs: `features/team-collaboration.mdx` (Contacts → Messages), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Direct message threads; Known gaps now names the two remaining limits)
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34; focused tests 31/31;
+        `bun run build` passed; `bun run coverage` 34,036 passed, 4 failed, all 4 also failing on clean master
+        `138a55a` (`d1-ip-rate-limit`, `storage-key-coverage`, `readme-media`, `site-footer`; tracked under Ideas)
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Open a long DM thread on its newest messages** (PR #3245, branch `claude/gifted-babbage-fn624w`,
       started 2026-12-21) — from the Ideas list; follow-up found by the DM simulation (PR #3244). Part of the
       "user data in SQL" theme of the scheduled idea: `direct_messages` rows are per-user D1 data.
       - Goal: opening a chat with a thread longer than 50 messages shows its latest 50, not its first 50.
@@ -30,9 +58,7 @@ and fake timers, and fixes what the simulation turns up.
         33,518 passed, 7 failed, all on clean master too: the 5 sidebar-rework tests already under Ideas, plus
         `d1-ip-rate-limit.test.ts` ("uses Cloudflare rate-limit bindings") and `readme-media.test.ts` (badge block
         out of sync after `f533390`..`f720f5e` README edits). Follow-up below.
-      - [ ] PR review and merge
-
-## Completed
+      - [x] PR review and merge (merged as `138a55a`)
 
 - [x] **Simulate direct messages and fix what it finds** (PR #3244, branch `claude/gifted-babbage-5r7vwi`, started 2026-12-21)
       — from the Ideas list below; DMs are per-user `direct_messages` rows, the "user data in SQL" theme of the
@@ -198,14 +224,13 @@ and fake timers, and fixes what the simulation turns up.
       gets `aria-current="page"`).
 - [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
       wrap-up against a mock server.
-- [ ] **Fix two more tests red on master** (seen 2026-12-21 on `f720f5e`): `apps/debate-web`
+- [ ] **Fix three more tests red on master** (seen 2026-12-21 on `f720f5e`; re-confirmed on `138a55a`, where
+      `@debate-ai/webview` `test/components/layout/site-footer.test.tsx` > "closes with a Learn column: heading linked
+      to /docs, then its links" fails too, likely the same footer nav rework): `apps/debate-web`
       `lib/http/__tests__/d1-ip-rate-limit.test.ts` > "uses Cloudflare rate-limit bindings when they are present"
       (expected null to be undefined); `@debate-ai/webview` `test/lib/ui/readme-media.test.ts` > "mirrors every
       badge in the root README's badge block, in order" — the root README badge block was edited in `f720f5e`
       ("Update README.md") and `readme-media` wasn't updated to match. Needs the owner to confirm the new badge list.
-- [ ] **"Load older" for long DM threads** (follow-up of the newest-page fix above) — a chat shows only
-      its newest 50 messages. Add `before=<id>` to `GET /api/contacts/messages` (newest page before that id) and
-      a "Load older messages" button at the top of `ChatWindow` that prepends it, keeping scroll position.
 - [ ] **User settings and user data in SQL, tools wired into the UI** (scheduled-routine idea, 2026-12-21) — "integrate
       all the tools, create user settings, link the user DB with the ability to save flows, docs and debates in SQL
       linked to users, add tools where needed in the UI and build better tool UI". Audit on `fa6fede`: the storage
