@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Cover and fix the account-synced contact groups and research goal hooks** (branch
+- [ ] **Cover and fix the account-synced contact groups and research goal hooks** (PR #3237, branch
       `claude/gifted-babbage-2lal1o`, started 2026-12-21) — first slice of the "user settings and user data in SQL"
       idea below; `src/hooks/useContactGroups.ts` was at 7% lines and `src/lib/research-progress-goal-sync-client.ts`
       at 0%.
