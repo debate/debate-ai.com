@@ -23,7 +23,8 @@ profile, match, challenges) when the session lookup fails.
         practice-partners route tests mock the new helper
       - [x] Docs: `dev-docs/database/app-schema.md` (Practice Partners session failures)
       - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
-        39/39 (3 practice-partners route files); `bun run build` passed; `bun run coverage` running (result to follow)
+        39/39 (3 practice-partners route files); `bun run build` passed; `bun run coverage` 33,855 passed, 6 failed (school-logo
+        tests for `valley-high.png`, pre-existing on master and tracked below)
       - [ ] PR review and merge
 
 ## Completed
@@ -338,6 +339,11 @@ profile, match, challenges) when the session lookup fails.
 
 ## Follow-ups (Ideas)
 
+- **Fix master: `valley-high.png` has no school / tournament logo map entry** — `825d88a` (2026-12-20) added
+  `packages/rankings/school-rank/high-schools/valley-high.png` without the matching wordmark entries, so 6 tests fail
+  on master: `debate-rankings` `test/school-logos.test.ts` (4), `school-rank` `test/schools.test.ts` (1) and
+  `debate-videos` `test/tournament-logos.test.ts` (1). Needs the maintainer to say whether the logo stays (add the
+  map entries) or goes; not taken automatically.
 - [x] **Fix master: `cursor-rules-from-claude` expects `debate-predictions` under `rankings/`** — `a968cfb`
   moved `packages/tournaments/debate-predictions` and `packages/tournaments/kuest-prediction-market` to
   `packages/rankings/` without updating path references. Both packages are back under `packages/tournaments/`,
