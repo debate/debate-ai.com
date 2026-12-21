@@ -13,6 +13,7 @@
  */
 
 import type { OutroundFinish, TournamentResult } from "./ndca-standings";
+import type { TournamentLevel } from "./tournament-points";
 
 /** Header names this importer understands, matched case-insensitively and in any column order. */
 const TOURNAMENT_RESULT_CSV_HEADERS = [
@@ -24,6 +25,10 @@ const TOURNAMENT_RESULT_CSV_HEADERS = [
   "finish",
   "prelimWins",
   "prelimLosses",
+  "school",
+  "level",
+  "entries",
+  "schoolCount",
 ] as const;
 
 type TournamentResultCsvHeader = (typeof TOURNAMENT_RESULT_CSV_HEADERS)[number];
@@ -44,6 +49,7 @@ const VALID_FINISHES: OutroundFinish[] = [
   "octofinalist",
   "doubleOctofinalist",
   "tripleOctofinalist",
+  "cleared",
   "prelims",
 ];
 const VALID_FINISH_SET = new Set<string>(VALID_FINISHES);
@@ -218,6 +224,33 @@ export function parseTournamentResultsCsv(rawCsv: string): TournamentResultCsvPa
       skippedCount++;
       continue;
     }
+    const entryCount = parseOptionalNonNegativeInt(get("entries"));
+    if (entryCount === null) {
+      errors.push(`Row ${rowNumber}: "entries" must be a non-negative whole number, got "${get("entries")}".`);
+      skippedCount++;
+      continue;
+    }
+    const schoolCount = parseOptionalNonNegativeInt(get("schoolCount"));
+    if (schoolCount === null) {
+      errors.push(
+        `Row ${rowNumber}: "schoolCount" must be a non-negative whole number, got "${get("schoolCount")}".`,
+      );
+      skippedCount++;
+      continue;
+    }
+    const levelRaw = get("level");
+    let level: TournamentLevel | undefined;
+    if (levelRaw) {
+      const normalized = levelRaw.toLowerCase().replace(/[\s_]+/g, "-");
+      if (normalized === "high-school" || normalized === "hs") level = "high-school";
+      else if (normalized === "college") level = "college";
+      else {
+        errors.push(`Row ${rowNumber}: "level" must be high-school or college, got "${levelRaw}".`);
+        skippedCount++;
+        continue;
+      }
+    }
+    const school = get("school");
 
     entries.push({
       teamId,
@@ -228,6 +261,10 @@ export function parseTournamentResultsCsv(rawCsv: string): TournamentResultCsvPa
       bidLevel: bidLevel ?? 0,
       prelimWins: prelimWins ?? 0,
       prelimLosses: prelimLosses ?? 0,
+      ...(school ? { school } : {}),
+      ...(level ? { level } : {}),
+      ...(entryCount !== undefined ? { entries: entryCount } : {}),
+      ...(schoolCount !== undefined ? { schoolCount } : {}),
     });
   }
 
@@ -236,6 +273,6 @@ export function parseTournamentResultsCsv(rawCsv: string): TournamentResultCsvPa
 
 /** A minimal example CSV, shown in the panel as the expected format. */
 export const TOURNAMENT_RESULT_CSV_TEMPLATE = [
-  "teamId,tournamentName,date,division,bidLevel,finish,prelimWins,prelimLosses",
-  "Westlake AB,Berkeley,2026-01-10,PF,1,quarterfinalist,5,1",
+  "teamId,tournamentName,date,division,finish,prelimWins,prelimLosses,school,level,entries,schoolCount",
+  "Westlake AB,Berkeley,2026-01-10,PF,quarterfinalist,5,1,Westlake,high-school,125,16",
 ].join("\n");

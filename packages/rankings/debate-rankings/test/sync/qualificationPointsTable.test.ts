@@ -36,6 +36,7 @@ const CUSTOM_TABLE: QualificationPointsTable = {
     octofinalist: 30,
     doubleOctofinalist: 15,
     tripleOctofinalist: 5,
+    cleared: 0,
     prelims: 0,
   },
   pointsPerPrelimWin: 2,
