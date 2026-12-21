@@ -20,6 +20,13 @@
  * the extension / native wrapper — passes through, and anything that writes is
  * session-gated by its own route anyway. Pages are left to the Turnstile gate
  * so crawlers stay indexable; this check only touches `/api/`.
+ *
+ * Named crawlers and Cloudflare-verified bots may still GET the public video
+ * library (`/api/videos` and `/api/videos/…`). `/videos` fills its grid from
+ * those reads, so refusing them left Googlebot and the deploy smoke (which
+ * browses as Googlebot to get past Turnstile) with an empty page. Scraper
+ * user-agents stay blocked, and every other anonymous `/api/` read stays
+ * closed to crawlers.
  */
 
 import { isCrawlerRequest } from "../turnstile/request-filter";
@@ -39,6 +46,19 @@ export function isBotRequest(request: Request): boolean {
   if (verifiedBot) return true;
   const ua = request.headers.get("user-agent") ?? "";
   return SCRAPER_UA_PATTERN.test(ua) || isCrawlerRequest(request);
+}
+
+function isScraperUserAgent(request: Request): boolean {
+  return SCRAPER_UA_PATTERN.test(request.headers.get("user-agent") ?? "");
+}
+
+/**
+ * Public library reads the videos pages fetch after HTML loads. GET/HEAD only:
+ * the watch beacon and round-fill POST stay behind the anonymous bot block.
+ */
+export function isPublicVideoLibraryRead(request: Request, path: string): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  return path === "/api/videos" || path.startsWith("/api/videos/");
 }
 
 function deniedResponse(reason: string): Response {
@@ -84,10 +104,19 @@ export async function enforceBotCheck(
   }
 
   // Anonymous automation anywhere else under /api is refused before a D1
-  // session opens. A signed-in caller passes through.
+  // session opens. A signed-in caller passes through. Search crawlers are the
+  // exception on the public video library: those responses are already
+  // anonymous in a browser, and the grid cannot render without them.
   if (isBotRequest(request)) {
     const userId = await getSignedInUserId(request);
     if (!userId) {
+      if (
+        !isScraperUserAgent(request) &&
+        isCrawlerRequest(request) &&
+        isPublicVideoLibraryRead(request, path)
+      ) {
+        return null;
+      }
       return deniedResponse("Automated requests without a signed-in session are not allowed.");
     }
   }
