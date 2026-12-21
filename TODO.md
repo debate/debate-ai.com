@@ -21,7 +21,9 @@ PRs #3034–#3229 merged. This run (2026-12-21, twenty-third): answer 503, not 4
       - [x] Tests: new `lib/api/__tests__/debate-challenges-routes-session-unavailable.test.ts`; the existing
         `lib/debate-challenges/__tests__/debate-challenges-routes.test.ts` mocks the new helper
       - [x] Docs: `dev-docs/database/app-schema.md` (Online Challenges session failures)
-      - [ ] Verification: typecheck, coverage, build
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        23/23 (2 debate-challenges route files); `bun run build` passed; `bun run coverage` 33,892 passed, 9 failed
+        (school-logo tests for `valley-high.png` and `colleyville-heritage.png`, pre-existing on master and tracked below)
       - [ ] PR review and merge
 
 ## Completed
