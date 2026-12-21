@@ -4458,6 +4458,35 @@ export const judgeOwnParadigms = sqliteTable(
 
 export type JudgeOwnParadigmRow = typeof judgeOwnParadigms.$inferSelect;
 
+/**
+ * A judge's certification quiz standing (`/practice/paradigm#certify`), one
+ * row per account. Graded server-side against
+ * `@debate-ai/tournaments/judge-paradigms/certification`. Shown in the judge
+ * dialog's Qualifications only when the account's `judge_own_paradigms` link
+ * is verified. Created at runtime by lib/judge-paradigms/certification.ts.
+ */
+export const judgeCertifications = sqliteTable("judge_certifications", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Question-set version of the last attempt. */
+  version: integer("version").notNull(),
+  score: integer("score").notNull(),
+  total: integer("total").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  /** First pass; stays set after a later failed attempt. */
+  certifiedAt: integer("certified_at", { mode: "timestamp" }),
+  /** Score and version of the pass that `certifiedAt` records. */
+  passedScore: integer("passed_score"),
+  passedTotal: integer("passed_total"),
+  passedVersion: integer("passed_version"),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export type JudgeCertificationRow = typeof judgeCertifications.$inferSelect;
+
 // ─── Collaboration relay ─────────────────────────────────────────────
 // The Debate Editor's card sharing (Send / Receive pills) and real-time
 // co-editing, served by this app instead of the Debate Decoded relay and

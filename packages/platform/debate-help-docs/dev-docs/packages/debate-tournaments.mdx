@@ -31,7 +31,11 @@ equal-odds treatment — and lists champion percents plus a predicted finishing 
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its
 types, Markdown rendering and browser calls (`@debate-ai/tournaments/judge-paradigms/*`) and the
-`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`). The upcoming list's
+`/practice/paradigm` editor (`@debate-ai/tournaments/paradigm-editor`), with the judge
+certification quiz below it (`judge-paradigms/certification.ts` holds the questions and
+grading; the app grades and stores attempts in `judge_certifications` via
+`/api/judge-paradigms/me/certification`, and a verified judge's pass rides on the profile
+as `siteCertification`, shown by `JudgeQualifications` in the full judge dialog). The upcoming list's
 circuit menu (`circuitChoices` in `UpcomingTournamentsPage`) hides circuits with no
 tournaments, orders the rest by tournament count, most first, and shows that
 count after each circuit name. Upcoming, Results, and Recent results share

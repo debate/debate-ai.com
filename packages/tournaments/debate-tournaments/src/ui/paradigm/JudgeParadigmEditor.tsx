@@ -10,6 +10,9 @@
  * paradigm written here replaces the Tabroom one when anyone clicks the
  * judge's name in `/tournament` pairings.
  *
+ * Below the editor, {@link JudgeCertificationQuiz} lets the judge certify
+ * their qualifications by answering a short quiz.
+ *
  * @module debate-tournaments/ui/paradigm/JudgeParadigmEditor
  */
 
@@ -22,6 +25,7 @@ import { Input } from "./primitives/input";
 import { Label } from "./primitives/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./primitives/tabs";
 import { cn } from "./cn";
+import { JudgeCertificationQuiz } from "./JudgeCertificationQuiz";
 import { fetchOwnParadigm, saveOwnParadigm, verifyOwnParadigm } from "../../judge-paradigms/client";
 import { renderParadigmMarkdown } from "../../judge-paradigms/markdown";
 import { MAX_PARADIGM_LENGTH, parseTabroomPersonId, type OwnParadigm } from "../../judge-paradigms/types";
@@ -284,6 +288,7 @@ export function JudgeParadigmEditor() {
           </div>
         </CardContent>
       </Card>
+      <JudgeCertificationQuiz />
     </div>
   );
 }

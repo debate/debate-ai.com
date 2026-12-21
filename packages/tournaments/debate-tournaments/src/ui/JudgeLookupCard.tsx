@@ -8,7 +8,7 @@
  * full-page layout.
  */
 
-import { ExternalLink, Loader2 } from "lucide-react";
+import { Award, ExternalLink, Loader2, Maximize2 } from "lucide-react";
 import { paradigmExcerpt, summarizeJudgeRecord, type JudgeProfile, type JudgeRecordRow } from "../paradigms";
 import {
   Badge,
@@ -106,6 +106,11 @@ export interface JudgeLookupCardProps {
   tabroomUrl?: string | null;
   /** Optional school / affiliation line (e.g. from a tournament judge pool). */
   school?: string | null;
+  /**
+   * Opens the judge's whole paradigm and qualifications in a modal. When
+   * set, the name and a "Full paradigm" button call it.
+   */
+  onOpenFull?: () => void;
   className?: string;
 }
 
@@ -113,7 +118,7 @@ export interface JudgeLookupCardProps {
  * Compact judge lookup body: headline stats, aff/neg progress, paradigm
  * excerpt, and a short recent-round table.
  */
-export function JudgeLookupCard({ name, profile, tabroomUrl, school, className }: JudgeLookupCardProps) {
+export function JudgeLookupCard({ name, profile, tabroomUrl, school, onOpenFull, className }: JudgeLookupCardProps) {
   if (profile === undefined) {
     return (
       <Card className={cn("border-0 shadow-none", className)} data-judge-lookup="">
@@ -149,7 +154,15 @@ export function JudgeLookupCard({ name, profile, tabroomUrl, school, className }
     <Card className={cn("border-0 shadow-none", className)} data-judge-lookup="">
       <CardHeader className="items-start gap-1 border-b-0 px-3 pb-0 pt-3">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <CardTitle className="truncate text-base">{profile.name || name}</CardTitle>
+          <CardTitle className="truncate text-base">
+            {onOpenFull ? (
+              <button type="button" className="truncate text-left hover:text-primary hover:underline" onClick={onOpenFull} title="Full paradigm and qualifications">
+                {profile.name || name}
+              </button>
+            ) : (
+              profile.name || name
+            )}
+          </CardTitle>
           {school ? <p className="truncate text-xs text-muted-foreground">{school}</p> : null}
         </div>
         {tabroomUrl ? (
@@ -167,6 +180,16 @@ export function JudgeLookupCard({ name, profile, tabroomUrl, school, className }
       </CardHeader>
       <CardContent className="space-y-3 px-3 pb-3 pt-2">
         <div className="flex flex-wrap gap-1.5">
+          {profile.siteCertification ? (
+            <Badge
+              variant="secondary"
+              className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              title={`Passed the certification quiz with ${profile.siteCertification.score}/${profile.siteCertification.total}`}
+            >
+              <Award className="size-3" aria-hidden />
+              Certified
+            </Badge>
+          ) : null}
           {summary.yearsJudging ? (
             <Badge variant="outline" title={`${summary.yearsJudging.from}–${summary.yearsJudging.to}`}>
               {summary.yearsJudging.years}y judging
@@ -213,6 +236,18 @@ export function JudgeLookupCard({ name, profile, tabroomUrl, school, className }
         ) : null}
 
         <RecentRounds rows={profile.record} />
+
+        {onOpenFull ? (
+          <button
+            type="button"
+            onClick={onOpenFull}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}
+            data-judge-open-full=""
+          >
+            <Maximize2 className="size-3.5" aria-hidden />
+            Full paradigm &amp; qualifications
+          </button>
+        ) : null}
       </CardContent>
     </Card>
   );
