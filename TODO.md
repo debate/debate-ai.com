@@ -13,7 +13,7 @@ _Nothing in progress. Next slice: pick from Ideas below._
 
 ## Completed
 
-- [x] **Only trust YouTube player messages from the session iframe** (branch `claude/gifted-babbage-mnw8x2`,
+- [x] **Only trust YouTube player messages from the session iframe** (PR #3242, branch `claude/gifted-babbage-mnw8x2`,
       started 2026-12-21) — security follow-up from the Group Lessons simulation (PR #3236).
       - Goal: a Group Lessons page only acts on `infoDelivery` messages that the session's own YouTube iframe
         sent, so another frame or window can't move the host's published position or make a follower seek.
@@ -31,7 +31,7 @@ _Nothing in progress. Next slice: pick from Ideas below._
         page); package suite 1,115/1,115; `bun run build` passed; `bun run coverage` 34,003 passed, 6 failed — the
         rice.png / wordmark logo tests in `@debate-ai/rankings`, `@debate-ai/videos`, `school-rank` and the dev-docs
         package-page test in `@debate-ai/ai-web`, which fail the same way with this change reverted (follow-up below)
-      - [ ] PR review and merge
+      - [ ] PR review and merge (PR #3242)
 
 - [x] **Cover and fix the account-synced contact groups and research goal hooks** (PR #3237, branch
       `claude/gifted-babbage-2lal1o`, started 2026-12-21) — first slice of the "user settings and user data in SQL"
