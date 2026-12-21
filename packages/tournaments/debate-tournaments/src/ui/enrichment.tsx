@@ -211,7 +211,16 @@ const SIDE_SURFACE: Record<EntrySide, string> = {
  * hover text. When the host supplies a {@link TeamHoverCardComponent},
  * hovering the pill opens the team's stats card.
  */
-export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: EntrySide | null }) {
+export function EntryLabel({
+  query,
+  side,
+  ratingInside = false,
+}: {
+  query: TeamRatingQuery;
+  side?: EntrySide | null;
+  /** Print the rating inside the label's border (the bracket's team cards) instead of beside it. */
+  ratingInside?: boolean;
+}) {
   const team = useTeamRating(query);
   const HoverCard = useOptionalTournaments()?.TeamHoverCard;
   const RatingBadge = useOptionalTournaments()?.RatingBadge;
@@ -240,9 +249,27 @@ export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: Ent
   const namesMark = debaters ? (
     <span className={stacked ? "max-w-full whitespace-normal break-words font-medium" : "truncate font-medium"}>{debaters}</span>
   ) : null;
+  const ratingChip =
+    team && ratingInside ? (
+      <span
+        className="shrink-0 rounded bg-muted px-1 text-xs font-medium tabular-nums text-foreground"
+        title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}
+        data-team-rating=""
+        data-rating-inside=""
+      >
+        {team.rating.toFixed(1)}
+      </span>
+    ) : null;
   const content = stacked ? (
     <>
-      {schoolMark}
+      {ratingChip ? (
+        <span className="inline-flex max-w-full items-center justify-center gap-1">
+          {schoolMark}
+          {ratingChip}
+        </span>
+      ) : (
+        schoolMark
+      )}
       {namesMark}
     </>
   ) : (
@@ -268,6 +295,7 @@ export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: Ent
           <RatingBadge rating={adjusted} />
         </span>
       ) : null}
+      {ratingChip && !stacked ? ratingChip : null}
     </span>
   );
   return (
@@ -279,7 +307,7 @@ export function EntryLabel({ query, side }: { query: TeamRatingQuery; side?: Ent
       ) : (
         pill
       )}
-      {team ? (
+      {team && !ratingInside ? (
         <span
           className="ml-1.5 rounded bg-muted px-1 align-middle text-xs font-medium tabular-nums text-foreground"
           title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}

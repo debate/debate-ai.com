@@ -16,7 +16,7 @@ import { Card, cn } from "../primitives";
 import { Loaded, useApi, useOptionalTournaments, useTournaments } from "../shared";
 
 /** Height of one first-round slot; every later round's slots are a multiple of it. */
-const SLOT_HEIGHT = 96;
+const SLOT_HEIGHT = 136;
 
 /**
  * One event's elimination rounds as a single bracket: the published elim
@@ -436,24 +436,42 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
           {matchup.entries.length === 0 ? <p className="px-2.5 py-1.5 text-muted-foreground">TBD</p> : null}
           {matchup.entries.map((entry) => {
             const won = entry.id === matchup.winnerId;
+            const voters = votersFor(matchup, entry.id);
+            const score = matchup.decidedBy === "ballots" ? entryScore(matchup, entry.id) : null;
             return (
               <div
                 key={entry.id}
                 data-winner={won ? "" : undefined}
-                className={cn("flex min-w-0 items-center gap-1.5 px-2 py-1.5", decided && !won && "opacity-55", won && "font-semibold")}
+                className={cn(
+                  "px-2 py-1.5 first:rounded-t-lg last:rounded-b-lg",
+                  decided && !won && "opacity-55",
+                  won && "bg-primary/10 font-semibold shadow-[inset_3px_0_0_var(--color-primary)]",
+                )}
               >
-                <span className="min-w-0 flex-1 overflow-hidden">
-                  {debate ? (
-                    <EntryLabel
-                      side={entry.side}
-                      query={{ code: entry.code, name: entry.name, school: entry.school, event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType } }}
-                    />
-                  ) : (
-                    entry.code
-                  )}
-                </span>
-                {matchup.decidedBy === "ballots" ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{entry.wins}</span> : null}
-                {won ? <Check aria-label="Advanced" className="size-3.5 shrink-0 text-primary" /> : null}
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="min-w-0 flex-1 overflow-hidden">
+                    {debate ? (
+                      <EntryLabel
+                        side={entry.side}
+                        ratingInside
+                        query={{ code: entry.code, name: entry.name, school: entry.school, event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType } }}
+                      />
+                    ) : (
+                      entry.code
+                    )}
+                  </span>
+                  {won ? <Check aria-label="Advanced" className="size-3.5 shrink-0 text-primary" /> : null}
+                </div>
+                {score ? (
+                  <p
+                    data-entry-ballots=""
+                    className={cn("mt-0.5 truncate text-xs font-normal tabular-nums", won ? "text-foreground" : "text-muted-foreground")}
+                    title={voters.length > 0 ? `Ballots from ${voters.join(", ")}` : undefined}
+                  >
+                    <span className={cn(won && "font-semibold text-primary")}>{score}</span>
+                    {voters.length > 0 ? <span> · {voters.join(", ")}</span> : null}
+                  </p>
+                ) : null}
               </div>
             );
           })}
@@ -480,6 +498,23 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
       </HoverCardContent>
     </HoverCard>
   );
+}
+
+/** Last names of the judges whose ballots went to `entryId`, chairs first. */
+export function votersFor(matchup: BracketMatchup, entryId: number): string[] {
+  return matchup.ballots
+    .filter((ballot) => ballot.winnerId === entryId)
+    .sort((a, b) => Number(Boolean(b.judge.chair)) - Number(Boolean(a.judge.chair)))
+    .map((ballot) => ballot.judge.last?.trim() || ballot.judge.first?.trim() || "")
+    .filter(Boolean);
+}
+
+/** An entry's ballot count against the rest of the panel, its own first ("2–1", "1–2"). */
+export function entryScore(matchup: BracketMatchup, entryId: number): string | null {
+  const entry = matchup.entries.find((candidate) => candidate.id === entryId);
+  if (!entry) return null;
+  const others = matchup.entries.filter((candidate) => candidate.id !== entryId).map((candidate) => candidate.wins);
+  return [entry.wins, ...others].join("–");
 }
 
 /** Marker colors for a judge's vote: the site's aff blue and neg red, as on the team pills. */
