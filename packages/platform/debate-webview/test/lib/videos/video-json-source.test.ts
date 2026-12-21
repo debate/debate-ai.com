@@ -28,4 +28,9 @@ describe("getVideoRowsFromJson", () => {
     const rows = await getVideoRowsFromJson();
     expect(rows.map((row) => row.videoId)).toContain("qx7Xx_6exzk");
   });
+
+  it("includes a redo video so the local watch page can show the judging vote", async () => {
+    const rows = await getVideoRowsFromJson();
+    expect(rows.map((row) => row.videoId)).toContain("B0xEo-aIFHg");
+  });
 });

@@ -309,6 +309,9 @@ describe("VideoWatchPage reveal decision", () => {
           decisionRequests.push(url);
           return new Response(JSON.stringify(body), { status: 200 });
         }
+        if (url.startsWith("/api/videos/votes")) {
+          return new Response(JSON.stringify({ aff: 0, neg: 0, signedIn: false, myVote: null }), { status: 200 });
+        }
         throw new Error("offline");
       }),
     );
@@ -457,6 +460,37 @@ describe("VideoWatchPage reveal decision", () => {
     stubDecision({});
     mount(createElement(VideoWatchPage, { video: lecture }));
     expect(scales()).toBeNull();
+    expect(container.querySelector('[data-testid="watch-round-vote"]')).toBeNull();
+    unmount();
+  });
+
+  it("offers community voting in the judging panel after Reveal decision", async () => {
+    stubDecision({ status: "unknown", source: null, affWin: null, decision: null, judges: [], url: null });
+    mount(createElement(VideoWatchPage, { video: round(null, null) }));
+    expect(container.querySelector('[data-testid="watch-round-vote"]')).toBeNull();
+    await click(scales()!);
+    expect(container.querySelector('[data-testid="watch-decision"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="watch-round-vote"]')).not.toBeNull();
+    unmount();
+  });
+
+  it("offers community voting on a redo video without Reveal decision", async () => {
+    stubDecision({});
+    const redo = [
+      VIDEO_ID,
+      "Practice Speech 2AR | 2016 Tournament of Champions LD Round 4",
+      "2016-08-26",
+      "DebateDrills",
+      608,
+      "A redo.",
+      "Judge & Tournament Skills",
+    ] as unknown as VideoType;
+    mount(createElement(VideoWatchPage, { video: redo }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scales()).toBeNull();
+    expect(container.querySelector('[data-testid="watch-round-vote"]')).not.toBeNull();
     unmount();
   });
 });
