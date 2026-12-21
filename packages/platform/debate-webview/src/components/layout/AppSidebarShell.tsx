@@ -53,9 +53,9 @@ import { SidebarAccount } from "./app-sidebar/sidebar-account"
  * Debate, Research, and Learn apps as labelled squares (Forums, Lectures, AI
  * Journal, Docs in the Learn stack). On editor, `/docs`, Shared Cites, and the
  * Teamwork hub (`/research`) the wide column beside the rail still carries
- * document / fdocs panels or the Teamwork section list. Expanding the rail
- * swaps it for the full tree for the rest of the session (`sidebar-rail`);
- * collapsing back is the "Collapse to icons" control. The fully-hidden choice
+ * document / fdocs panels or the Teamwork section list. The rail does not
+ * draw an expand control. Once the rail is expanded, collapsing back is the
+ * "Collapse to icons" control. The fully-hidden choice
  * (Ctrl/Cmd+B) is still app-wide and persisted (`sidebar-collapse`).
  *
  * `/debate` and `/research/docs` fill the viewport with a workspace sidebar
@@ -107,16 +107,10 @@ export function AppSidebarShell({
     return <>{children}</>
   }
 
-  const expandRail = () => {
-    setSidebarRailExpanded(true)
-    setSidebarCollapsed(false)
-  }
-
   // `null` keeps the rail wrapper while the reader has the tree out, so
   // swapping modes does not remount the page beside the sidebar.
   const rail = showRail ? (
     <SidebarIconRail
-      onExpand={expandRail}
       // The wide column carries the account row; with it hidden, the rail does.
       footer={columnHidden || hideGenericColumn ? <SidebarAccount compact /> : undefined}
     />

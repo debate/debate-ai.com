@@ -289,6 +289,8 @@ export interface VideoWatchPageProps {
   dockSlot?: React.ReactNode
   /** App-owned account menu for the sidebar's foot; see `LecturesSidebarShell`. */
   accountSlot?: React.ReactNode
+  /** Compact account menu for the icon rail; see `LecturesSidebarShell`. */
+  railAccountSlot?: React.ReactNode
   /** App-specific toolbar buttons — see `SlowSpreadButton`. */
   extraControls?: React.ReactNode
   /**
@@ -315,6 +317,7 @@ export function VideoWatchPage({
   stack = NO_VIDEOS,
   dockSlot,
   accountSlot,
+  railAccountSlot,
   extraControls,
   sideTabs,
   titleRanks,
@@ -1797,6 +1800,7 @@ export function VideoWatchPage({
         <LecturesSidebarShell
           dockSlot={dockSlot}
           accountSlot={accountSlot}
+          railAccountSlot={railAccountSlot}
           counts={quickLinkCounts}
         >
           {page}

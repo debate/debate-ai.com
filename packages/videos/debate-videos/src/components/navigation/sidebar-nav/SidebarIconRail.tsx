@@ -36,7 +36,6 @@ import React, {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { PanelLeftOpen } from "lucide-react";
 import { formatCount } from "@debate-ai/rankings/src/format-count";
 import { cn } from "../../../ui/lib/utils";
 import {
@@ -65,12 +64,9 @@ import {
 } from "../../../ui/layout/sidebar-rail-fisheye";
 
 export interface SidebarIconRailProps {
-  /** Present to show the foot button that expands the rail into the full sidebar. */
-  onExpand?: () => void;
   /**
-   * Pinned at the very foot of the rail, below the expand button — where the
-   * app puts its compact account menu while the wide column that normally
-   * carries it is hidden.
+   * Pinned at the very foot of the rail — where the app puts its compact
+   * account menu while the wide column that normally carries it is hidden.
    */
   footer?: React.ReactNode;
   /**
@@ -179,7 +175,6 @@ function usePointerY(): PointerY {
 }
 
 function SidebarIconRailInner({
-  onExpand,
   footer,
   lectureCount: lectureCountProp,
   className,
@@ -253,25 +248,10 @@ function SidebarIconRailInner({
               ))}
             </div>
 
-            {onExpand ? (
-              <button
-                type="button"
-                onClick={onExpand}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
-                className="mt-1 inline-flex size-[50px] shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-[border-radius,colors] duration-200 hover:rounded-[1.15rem] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <PanelLeftOpen className="size-[22px]" aria-hidden="true" />
-              </button>
-            ) : null}
-
             {footer ? (
               <div
                 data-sidebar-rail-footer
-                className={cn(
-                  "flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-1.5",
-                  onExpand ? "mt-1" : "mt-auto",
-                )}
+                className="mt-auto flex w-full shrink-0 flex-col items-center gap-1 border-t border-border/60 pt-1.5"
               >
                 {footer}
               </div>

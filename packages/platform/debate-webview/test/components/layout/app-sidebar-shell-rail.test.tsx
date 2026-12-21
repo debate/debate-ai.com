@@ -62,9 +62,8 @@ vi.mock("@debate-ai/videos", async () => {
         </div>
       )
     },
-    SidebarIconRail: ({ onExpand, footer }: { onExpand?: () => void; footer?: ReactNode }) => (
+    SidebarIconRail: ({ footer }: { footer?: ReactNode }) => (
       <nav data-testid="rail">
-        <button type="button" aria-label="Expand sidebar" onClick={onExpand} />
         {footer != null && <div data-testid="rail-footer">{footer}</div>}
       </nav>
     ),
@@ -101,7 +100,9 @@ async function render(always = false) {
 
 const layout = () => container.querySelector<HTMLElement>('[data-testid="layout"]')
 const rail = () => container.querySelector('[data-testid="rail"]')
-const expand = () => container.querySelector<HTMLButtonElement>('button[aria-label="Expand sidebar"]')
+async function expandRail() {
+  await act(async () => setSidebarRailExpanded(true))
+}
 
 beforeEach(() => {
   nav.pathname = "/research"
@@ -128,6 +129,7 @@ describe("AppSidebarShell defaults to the icon rail", () => {
       await render()
       expect(rail()).not.toBeNull()
       expect(layout()!.dataset.rail).toBe("node")
+      expect(container.querySelector('button[aria-label="Expand sidebar"]')).toBeNull()
     },
   )
 
@@ -163,12 +165,12 @@ describe("AppSidebarShell defaults to the icon rail", () => {
   it("swaps the rail for the full tree when expanded, and back", async () => {
     nav.pathname = "/tournament"
     await render()
-    await act(async () => expand()!.click())
+    expect(container.querySelector('button[aria-label="Expand sidebar"]')).toBeNull()
+    await expandRail()
 
     expect(rail()).toBeNull()
     expect(layout()!.dataset.rail).toBe("null")
     expect(layout()!.dataset.autoCollapse).toBe("false")
-    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
     const collapseToRail = sidebar.props.onCollapseToRail as () => void
     expect(collapseToRail).toBeTypeOf("function")
 
@@ -181,14 +183,14 @@ describe("AppSidebarShell defaults to the icon rail", () => {
     await render()
     expect(sidebar.props.teamworkNav).toBe(true)
 
-    await act(async () => expand()!.click())
+    await expandRail()
     expect(sidebar.props.teamworkNav).toBe(false)
     expect(sidebar.props.onCollapseToRail).toBeTypeOf("function")
   })
 
   it("keeps the expand choice across ordinary navigations", async () => {
     await render()
-    await act(async () => expand()!.click())
+    await expandRail()
     expect(rail()).toBeNull()
 
     nav.pathname = "/tournament"
@@ -214,7 +216,7 @@ describe("AppSidebarShell with Debate Editor open", () => {
   it("hides docs panels while the editor has the full tree expanded", async () => {
     nav.pathname = "/reason-editor"
     await render()
-    await act(async () => expand()!.click())
+    await expandRail()
     expect(sidebar.props.docsPanels).toBe(false)
     expect(sidebar.props.onCollapseToRail).toBeTypeOf("function")
   })
