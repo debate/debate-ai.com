@@ -6,7 +6,7 @@ referrals (`/api/notifications`, `/api/referrals`) when the session lookup fails
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on notifications and referrals when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on notifications and referrals when the session lookup fails** (PR #3235, branch
       `claude/gifted-babbage-t1c774`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. `/api/notifications` (feed `GET`, mark-read `PATCH`), `/api/referrals` (`GET`) and
       `/api/referrals/claim` (`POST`) — the user's account notification feed and their referral link / claimed code —
