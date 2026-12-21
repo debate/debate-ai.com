@@ -7,7 +7,7 @@ data search) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the saved-data API when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on the saved-data API when the session lookup fails** (PR #3216, branch
       `claude/gifted-babbage-x0ilve`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. The 6 route files under `/api/settings/saved-data` (counts + every `?export=`, restore
       `POST`, `[kind]` list / download / `DELETE`, `more/[key]`, `recent`, `tools`, `tools/[collection]`) read a
