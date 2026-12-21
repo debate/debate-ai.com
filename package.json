@@ -15,7 +15,6 @@
   ],
   "scripts": {
     "up": "bash .github/scripts/update-submodules.sh",
-    "merge": "bash .github/scripts/merge.sh",
     "dev": "turbo dev",
     "build": "turbo build --filter=@debate-ai/web",
     "build:all": "turbo build --filter='!@debate-ai/help-docs' --filter='!@debate-ai/flow-ebb'",

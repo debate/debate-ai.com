@@ -105,10 +105,10 @@ describe("BracketCard", () => {
   it("shrinks the bracket to the first round still shown", async () => {
     const el = await render(card());
     const height = () => (section(el, "Final").querySelector("[style]") as HTMLElement).style.height;
-    expect(height()).toBe("768px");
+    expect(height()).toBe("1088px");
     await click(section(el, "Octas").querySelector("button"));
     expect(matchups(el)).toHaveLength(7);
-    expect(height()).toBe("384px");
+    expect(height()).toBe("544px");
   });
 
   it("stacks school and competitor names on two rows in each debate matchup cell", async () => {
@@ -168,7 +168,7 @@ describe("BracketCard", () => {
   it("uses plain codes instead of entry labels for a speech event", async () => {
     const el = await render(card({ eventType: "speech" }));
     const first = matchups(el)[0];
-    expect(first.textContent).toBe("Acton-Boxborough AN0Emerald AK3");
+    expect(first.textContent).toBe("Acton-Boxborough AN0–3Emerald AK3–0 · Lois, Wang, Saedi");
     expect(first.querySelectorAll("[data-winner]")).toHaveLength(1);
   });
 
@@ -179,6 +179,33 @@ describe("BracketCard", () => {
     expect(final.querySelector("[data-winner]")?.textContent).toContain("Narayanan");
     expect(final.querySelector('[aria-label="Advanced"]')).not.toBeNull();
     expect(final.querySelector("div:not([data-winner]).opacity-55")).not.toBeNull();
+    expect(final.querySelector("[data-winner]")?.className).toContain("bg-primary/10");
+  });
+
+  it("prints each team's ballot count and the last names of the judges who voted for it", async () => {
+    const el = await render(card({ eventType: "speech" }));
+    const [loser, winner] = [...matchups(el)[0].querySelectorAll("[data-entry-ballots]")];
+    expect(winner.textContent).toBe("3–0 · Lois, Wang, Saedi");
+    expect(winner.closest("[data-winner]")).not.toBeNull();
+    expect(loser.textContent).toBe("0–3");
+  });
+
+  it("puts a ranked team's rating inside its label", async () => {
+    const lookupTeamRating = async () => ({
+      names: "Narayanan",
+      rating: 88.4,
+      rank: 1,
+      school: "Valley Christian",
+      rankingLabel: "HS Lincoln-Douglas",
+    });
+    const el = await render(card(), contextValue({ lookupTeamRating }));
+    await settle();
+    const ratings = [...el.querySelectorAll("[data-team-rating]")];
+    expect(ratings.length).toBeGreaterThan(0);
+    for (const rating of ratings) {
+      expect(rating.closest("[data-entry-label]")).not.toBeNull();
+      expect(rating.textContent).toBe("88.4#1");
+    }
   });
 });
 

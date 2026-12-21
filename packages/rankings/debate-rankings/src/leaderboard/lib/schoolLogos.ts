@@ -20,6 +20,7 @@ import {
   IconSchoolCarrolltonSchoolOfTheSacredHeart,
   IconSchoolCeda,
   IconSchoolCollegePrep,
+  IconSchoolColleyvilleHeritage,
   IconSchoolCoppell,
   IconSchoolBaylor,
   IconSchoolCsuFullterton,
@@ -79,6 +80,7 @@ import {
   IconSchoolYale,
   IconSchoolUcBerkeley,
   IconSchoolWakeForest,
+  IconSchoolValleyHigh,
   IconSchoolWalterPayton,
   IconSchoolWestGeorgia,
   IconSchoolWesternKentucky,
@@ -120,6 +122,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "carrollton-school-of-the-sacred-heart": logoSrc(IconSchoolCarrolltonSchoolOfTheSacredHeart),
   "ceda": logoSrc(IconSchoolCeda),
   "college-prep": logoSrc(IconSchoolCollegePrep),
+  "colleyville-heritage": logoSrc(IconSchoolColleyvilleHeritage),
   "coppell": logoSrc(IconSchoolCoppell),
   "baylor": logoSrc(IconSchoolBaylor),
   "csu-fullterton": logoSrc(IconSchoolCsuFullterton),
@@ -179,6 +182,7 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
   "ut-dallas": logoSrc(IconSchoolUtDallas),
   "uc-berkeley": logoSrc(IconSchoolUcBerkeley),
   "wake-forest": logoSrc(IconSchoolWakeForest),
+  "valley-high": logoSrc(IconSchoolValleyHigh),
   "walter-payton": logoSrc(IconSchoolWalterPayton),
   "west-georgia": logoSrc(IconSchoolWestGeorgia),
   "western-kentucky": logoSrc(IconSchoolWesternKentucky),
@@ -198,6 +202,9 @@ export const SCHOOL_LOGO_MAP: Record<string, SchoolLogo> = {
  * of", "High School" and the like; this list covers the rest.
  */
 const SCHOOL_LOGO_ALIASES: Record<string, string> = {
+  // West Des Moines Valley High School (IA)
+  "west-des-moines-valley": "valley-high",
+  "wdm-valley": "valley-high",
   // Bellarmine College Preparatory (San Jose, CA)
   "bellarmine-college-prep": "bellarmine",
   "bellarmine-college-preparatory": "bellarmine",
@@ -503,6 +510,7 @@ export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
   "caddo-magnet",
   "carrollton-school-of-the-sacred-heart",
   "college-prep",
+  "colleyville-heritage",
   "coppell",
   "damien",
   "fairmont",
@@ -531,6 +539,7 @@ export const HIGH_SCHOOL_LOGO_KEYS: ReadonlySet<string> = new Set([
   "strake-jesuit",
   "stuyvesant",
   "taipei-american",
+  "valley-high",
   "walter-payton",
   "westminster",
   "westwood",
