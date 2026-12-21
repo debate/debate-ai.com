@@ -92,7 +92,7 @@ function TeamworkSidebarLink({
     <Link
       href={section.href}
       aria-current={active ? "page" : undefined}
-      title={section.label}
+      title={section.description ?? section.label}
       data-teamwork-section={section.id}
       className={cn(
         "group flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",

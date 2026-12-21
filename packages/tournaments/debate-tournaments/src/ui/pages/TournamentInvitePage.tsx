@@ -1,14 +1,25 @@
 "use client";
 
+import { useMemo } from "react";
 import { FileText, Mail } from "lucide-react";
 import type { TournamentInvite } from "../client";
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "../primitives";
 import { Empty, Section, formatDate, useTournaments } from "../shared";
+import { SCHEDULE, SCHEDULE_NOTE, ScheduleCalendar } from "../schedule";
 
 /** A tournament's public invitation: dates, events, documents and contacts. */
 export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
   const { client } = useTournaments();
   const place = [invite.city, invite.state, invite.country].filter(Boolean).join(", ");
+  // The published schedule days that fall inside the tournament's own
+  // dates; the calendar below shows only those, so an invite whose window
+  // covers none of them gets the empty state.
+  const scheduleDays = useMemo(() => {
+    if (!invite.start || !invite.end) return [];
+    const from = invite.start.slice(0, 10);
+    const to = invite.end.slice(0, 10);
+    return SCHEDULE.filter((day) => day.date >= from && day.date <= to);
+  }, [invite.start, invite.end]);
   return (
     <div className="space-y-4">
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -23,6 +34,14 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
         Use <span className="font-medium text-foreground">Register</span> above to sign up your interest on Debate AI.
         Official entry still happens on Tabroom when the tournament uses it.
       </p>
+
+      <Section title="Schedule">
+        {scheduleDays.length === 0 ? (
+          <Empty>No schedule posted yet.</Empty>
+        ) : (
+          <ScheduleCalendar days={scheduleDays} note={SCHEDULE_NOTE} tz={invite.tz} />
+        )}
+      </Section>
 
       <Section title={`Events (${invite.Events.length})`}>
         {invite.Events.length === 0 ? (
@@ -126,6 +145,7 @@ function htmlToText(html: string | null): string {
   return (html ?? "")
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, "\n")
     .replace(/<[^>]+>/g, "")
+    .replace(/&shy;/gi, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")

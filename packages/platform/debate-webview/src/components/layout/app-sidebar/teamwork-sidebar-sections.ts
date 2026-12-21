@@ -1,11 +1,10 @@
 /**
  * @fileoverview Slim nav rows for the Teamwork secondary sidebar.
  *
- * Mirrors {@link RESEARCH_WORKSPACE_SECTIONS} (id / label / group / icon) without
- * importing the heavy panel modules — the sidebar mounts from the root layout.
- * `teamwork-sidebar-sections.test.ts` fails if these drift from the hub tabs.
- *
- * @module components/layout/app-sidebar/teamwork-sidebar-sections
+ * Mirrors {@link RESEARCH_WORKSPACE_SECTIONS} (id, label, group, href).
+ * `teamworkSidebarGroups()` splits into contiguous group runs, in order.
+ * `teamworkSidebarSections` mirrors every Research Workspace tab (id, label, group, href)
+ * plus its hub-section `description`, shown as the tooltip text when hovering.
  */
 
 import type { LucideIcon } from "lucide-react"
@@ -47,6 +46,8 @@ export interface TeamworkSidebarSection {
   group: string
   /** Destination: `/research?section=<id>`. */
   href: string
+  /** One sentence describing what this section does, shown on hover. */
+  description: string
 }
 
 /** Group headings, in sidebar order. */
@@ -70,25 +71,27 @@ export function teamworkSectionHref(sectionId: string): string {
  * Keep in lockstep with `RESEARCH_WORKSPACE_SECTIONS` in `ResearchHub.tsx`.
  */
 export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
-  { id: "sprint", group: "Team & Research", label: "Sprint", icon: Presentation, href: teamworkSectionHref("sprint") },
-  { id: "routing", group: "Team & Research", label: "Routing", icon: Inbox, href: teamworkSectionHref("routing") },
-  { id: "quests", group: "Team & Research", label: "Quests", icon: CheckSquare, href: teamworkSectionHref("quests") },
+  { id: "sprint", group: "Team & Research", label: "Sprint", icon: Presentation, href: teamworkSectionHref("sprint"), description: "Work a topic together: the prep room, the sprint composition, live prep notes, and the brainstorm board." },
+  { id: "routing", group: "Team & Research", label: "Routing", icon: Inbox, href: teamworkSectionHref("routing"), description: "Research tasks routed to contributors by skill level, grouped by topic, with peer verification." },
+  { id: "quests", group: "Team & Research", label: "Quests", icon: CheckSquare, href: teamworkSectionHref("quests"), description: "Daily team goals, quest streaks, and squad challenges that keep the sprint moving." },
   {
     id: "coverage",
     group: "Team & Research",
     label: "Research Coverage",
     icon: PieChart,
     href: teamworkSectionHref("coverage"),
+    description: "Start here: which arguments are well-covered, thin, or missing, so the squad knows where to work.",
   },
-  { id: "review", group: "Team & Research", label: "Review", icon: MessageSquareText, href: teamworkSectionHref("review") },
-  { id: "scoring", group: "Team & Research", label: "Scoring", icon: Gauge, href: teamworkSectionHref("scoring") },
-  { id: "references", group: "Team & Research", label: "References", icon: BookMarked, href: teamworkSectionHref("references") },
+  { id: "review", group: "Team & Research", label: "Review", icon: MessageSquareText, href: teamworkSectionHref("review"), description: "Move submitted cards through peer review: comment, request changes, approve, publish." },
+  { id: "scoring", group: "Team & Research", label: "Scoring", icon: Gauge, href: teamworkSectionHref("scoring"), description: "Score cards for relevance, clarity, uniqueness, evidence quality, and usability." },
+  { id: "references", group: "Team & Research", label: "References", icon: BookMarked, href: teamworkSectionHref("references"), description: "The sources you starred from the docs' References panels: filter them, open them, copy a citation." },
   {
     id: "briefings",
     group: "Round Prep",
     label: "Pre-Round Briefings",
     icon: ClipboardList,
     href: teamworkSectionHref("briefings"),
+    description: "One briefing per upcoming round: opponent scouting, judge tendencies, head-to-head record, and team prep notes.",
   },
   {
     id: "strategy",
@@ -96,6 +99,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Scout-to-Strategy",
     icon: Crosshair,
     href: teamworkSectionHref("strategy"),
+    description: "Turn the saved opponent and judge profiles into a ranked list of case options and a matchup risk level.",
   },
   {
     id: "opponents",
@@ -103,22 +107,25 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Opponent Team Profiles",
     icon: Users,
     href: teamworkSectionHref("opponents"),
+    description: "Records, Aff/Neg side tendencies, and the arguments and cases each scouted team runs most.",
   },
-  { id: "judges", group: "Round Prep", label: "Judge Profiles", icon: Gavel, href: teamworkSectionHref("judges") },
+  { id: "judges", group: "Round Prep", label: "Judge Profiles", icon: Gavel, href: teamworkSectionHref("judges"), description: "Side-vote bias, average speaker points, speed tolerance, and theory receptiveness for every saved judge." },
   {
     id: "workspace",
     group: "Coaching",
     label: "Coach Workspace",
     icon: Presentation,
     href: teamworkSectionHref("workspace"),
+    description: "Every round and coaching panel, grouped by the stage of a round: flow, coaching, prep, and scouting.",
   },
-  { id: "ai-coach", group: "Coaching", label: "AI Coach Mode", icon: Bot, href: teamworkSectionHref("ai-coach") },
+  { id: "ai-coach", group: "Coaching", label: "AI Coach Mode", icon: Bot, href: teamworkSectionHref("ai-coach"), description: "Extension, refutation, collapse, and weighing prompts generated from each round's flow." },
   {
     id: "programs",
     group: "Coaching",
     label: "Coaching Programs",
     icon: CalendarCheck,
     href: teamworkSectionHref("programs"),
+    description: "Group coaching spaces scoped to a squad roster, with roster analytics and drill reviews.",
   },
   {
     id: "calendar",
@@ -126,6 +133,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Team Calendar",
     icon: CalendarDays,
     href: teamworkSectionHref("calendar"),
+    description: "Schedule research tasks, assignments, deadlines, and group-only virtual tournaments for each group you coach.",
   },
   {
     id: "materials",
@@ -133,6 +141,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Coach Materials",
     icon: FolderOpen,
     href: teamworkSectionHref("materials"),
+    description: "Upload grounding materials for the team coach AI and preview which ones answer a question.",
   },
   {
     id: "predictions",
@@ -140,6 +149,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Prediction Markets",
     icon: Coins,
     href: teamworkSectionHref("predictions"),
+    description: "Bet play-money points on who wins a debate, who wins a tournament, and whose team rating goes up.",
   },
   {
     id: "laptopless",
@@ -147,6 +157,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Laptop-less Debating",
     icon: Smartphone,
     href: teamworkSectionHref("laptopless"),
+    description: "Round-day setup for debating off just a phone: the recommended gear and a step-by-step prep, flow, and speaking guide.",
   },
   {
     id: "institute",
@@ -154,6 +165,7 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Debate Institute",
     icon: Users,
     href: teamworkSectionHref("institute"),
+    description: "Run your own debate camp online: daily instruction videos, live video chats, squad assignments, research tasks, and custom tournaments — all on your schedule.",
   },
   {
     id: "stickers",
@@ -161,25 +173,23 @@ export const TEAMWORK_SIDEBAR_SECTIONS: readonly TeamworkSidebarSection[] = [
     label: "Sticker Shop",
     icon: Gift,
     href: teamworkSectionHref("stickers"),
+    description: "Buy printed laptop stickers with your debater level logo, name, judge, and tournament.",
   },
-  { id: "practice", group: "Practice", label: "Practice", icon: PlayCircle, href: teamworkSectionHref("practice") },
-  { id: "progress", group: "Progress & Rewards", label: "Progress", icon: Award, href: teamworkSectionHref("progress") },
+  {
+    id: "practice", group: "Practice", label: "Practice", icon: PlayCircle, href: teamworkSectionHref("practice"), description: "Run practice rounds between tournaments: group lessons, challenge other debaters or volunteer to judge, simulated rounds, rounds against the AI, and word-count speeches.",
+  },
+  { id: "progress", group: "Progress & Rewards", label: "Progress", icon: Award, href: teamworkSectionHref("progress"), description: "Each contributor's history, task completion rate, and unlock tier." },
   {
     id: "research-progress",
     group: "Progress & Rewards",
     label: "Research Progress",
     icon: TrendingUp,
     href: teamworkSectionHref("research-progress"),
+    description: "Each contributor's contribution history and per-topic task completion.",
   },
-  { id: "rewards", group: "Progress & Rewards", label: "Rewards", icon: Trophy, href: teamworkSectionHref("rewards") },
-  {
-    id: "leaderboard",
-    group: "Progress & Rewards",
-    label: "Leaderboard",
-    icon: Trophy,
-    href: teamworkSectionHref("leaderboard"),
-  },
-  { id: "level", group: "Progress & Rewards", label: "Debater Level", icon: Star, href: teamworkSectionHref("level") },
+  { id: "rewards", group: "Progress & Rewards", label: "Rewards", icon: Trophy, href: teamworkSectionHref("rewards"), description: "Recognition for the work: the leaderboard, awards, the contributions feed, and revision rewards." },
+  { id: "leaderboard", group: "Progress & Rewards", label: "Leaderboard", icon: Trophy, href: teamworkSectionHref("leaderboard"), description: "Rank contributors by helpfulness score, tier, badges, and quest streak." },
+  { id: "level", group: "Progress & Rewards", label: "Debater Level", icon: Star, href: teamworkSectionHref("level"), description: "Level up like a video game: earn XP for cutting cards, redoing rebuttals, and practice rounds." },
 ]
 
 /**
