@@ -76,6 +76,39 @@ Each guards against an answer that arrives too late:
 Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.tsx`,
 `test/research-progress-goal-sync-client.test.ts`.
 
+## Direct message threads
+
+`DirectMessageDock` mounts one `ChatWindow` per open chat, and each one runs
+`hooks/useDirectMessageThread(peerId, enabled, meId)` against
+`/api/contacts/messages` (`direct_messages`). A full load on open, then a poll
+every 4s for ids after the newest one held (skipped while the tab is hidden).
+A minimized window passes `enabled: false`, which stops the poll and clears the
+list; expanding reloads it.
+
+- **Late answers are dropped.** Each load, send and mark-read records the
+  generation it started in. Changing peer or turning the thread off bumps it,
+  so an answer for the previous peer or a closed window can't land.
+- **A full load keeps newer messages.** It replaces the list with its snapshot
+  plus anything already held with a higher id. Before this, a message sent (or
+  polled in) while the first load was in flight vanished when that load
+  answered, and never came back, because polls only ask for `after=<newest id>`.
+- **Mark-read runs one request at a time.** It marks only the ids that request
+  covered, and a failure is swallowed and retried the next time the list
+  changes. Before this, a failed `PATCH` was an unhandled rejection, and every
+  poll during a slow `PATCH` fired another one.
+
+Covered by `test/DirectMessageDock.simulation.test.tsx` (an in-memory route with
+the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
+
+### Known gaps
+
+- The route pages oldest first (`DIRECT_MESSAGE_PAGE_SIZE` = 50, `ORDER BY id ASC`),
+  so a thread longer than 50 messages opens on its oldest 50 and catches up one
+  page per poll. Fixing it means the route returning the newest page when there's
+  no `after`.
+- A send error is cleared by the next successful poll (within 4s), though the
+  restored draft stays in the box.
+
 ## Round-wide prep note links
 
 `PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a

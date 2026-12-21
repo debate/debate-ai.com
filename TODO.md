@@ -9,7 +9,40 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Fix the failing logo, dev-docs and sidebar-width tests on master** (PR #3243, branch
+- [ ] **Simulate direct messages and fix what it finds** (branch `claude/gifted-babbage-5r7vwi`, started 2026-12-21)
+      — from the Ideas list below; DMs are per-user `direct_messages` rows, the "user data in SQL" theme of the
+      scheduled idea. `useDirectMessageThread.ts` was at 60% lines, `DirectMessageDock.tsx` 56%, `directMessages.ts` 37%.
+      The other slices of the "user settings and user data in SQL" idea are still waiting on the owner.
+      - Goal: two contacts trade messages through the real dock, hook and state module against an in-memory
+        `/api/contacts/messages` (oldest-first, 50-row page, 403 non-contact, 401 signed out) with fake timers, and
+        the bugs that turns up are fixed.
+      - Non-goals: the Worker route (newest-page fix is a follow-up below); unread badges elsewhere in the app.
+      - Acceptance: new `test/DirectMessageDock.simulation.test.tsx` covers load / alignment / mark read, polling
+        with `after=`, send by button and Enter, blank draft, failed send (server error and no body), failed
+        load and recovery, minimize / expand, hidden tab, the 4-window cap, sign-out and a non-contact; the
+        regression tests fail on the old hook; docs updated.
+      - [x] Fix: a message sent (or polled in) while the first load was in flight vanished when that load
+        answered, and never came back, since polls only ask for newer ids. A full load now keeps held messages
+        newer than its snapshot.
+      - [x] Fix: a failed mark-read `PATCH` was an unhandled rejection; it's now swallowed and retried on the next
+        change.
+      - [x] Fix: every poll during a slow mark-read fired another `PATCH`; one runs at a time, marking only the ids
+        it covered.
+      - [x] Fix: a load, send or mark-read that answered after the peer changed or the thread was turned off
+        still wrote state (the previous peer's messages under the new one). Each is tagged with a generation.
+      - [x] Tests: `test/DirectMessageDock.simulation.test.tsx` (17); 4 fail on the old hook (3 assertions, 1
+        unhandled rejection)
+      - [x] Docs: `features/team-collaboration.mdx` (Contacts → Messages), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Direct message threads, with Known gaps)
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 17/17 (4 fail on the old hook); package suite
+        1,132/1,132 — `useDirectMessageThread.ts` 60% → 100% lines, `DirectMessageDock.tsx` 56% → 100%,
+        `state/directMessages.ts` 37% → 89.5%, package lines 94.63%; `bun run build` passed; `bun run coverage`
+        34,020 passed, 5 failed — the 5 sidebar-rework tests already listed under Ideas, unrelated to this change
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Fix the failing logo, dev-docs and sidebar-width tests on master** (PR #3243, branch
       `claude/gifted-babbage-op5i9p`, started 2026-12-21) — picked ahead of the Teamwork simulations because
       `bun run coverage` is red on master, so CI never writes a merged `lcov.info`.
       - Goal: `bun run coverage` on master has no failures caused by stale maps or stale tests.
@@ -31,9 +64,7 @@ and fake timers, and fixes what the simulation turns up.
         2,617/2,617; dev-docs package-page test passes; `bun run build` passed; `bun run coverage` 33,999 passed,
         9 failed before the count fix — 4 of them were the Rice count / fixture tests fixed above, the other 5 fail
         the same way on clean `f533390` (follow-up below)
-      - [ ] PR review and merge (PR #3243)
-
-## Completed
+      - [x] PR review and merge (merged as `bd7efcd`)
 
 - [x] **Only trust YouTube player messages from the session iframe** (PR #3242, branch `claude/gifted-babbage-mnw8x2`,
       started 2026-12-21) — security follow-up from the Group Lessons simulation (PR #3236).
@@ -144,8 +175,10 @@ and fake timers, and fixes what the simulation turns up.
       gets `aria-current="page"`).
 - [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
       wrap-up against a mock server.
-- [ ] **Simulate direct messages** — `src/hooks/useDirectMessageThread.ts` (60%), `src/panels/DirectMessageDock.tsx`
-      (56%), `src/state/directMessages.ts` (37%): two contacts exchanging messages with polling and send failures.
+- [ ] **Open a long DM thread on its newest messages** (found by the DM simulation above) — `GET
+      /api/contacts/messages` without `after` returns the oldest 50 (`ORDER BY id ASC LIMIT 50`), so a thread past 50
+      messages opens months back and catches up one page per 4s poll. Return the newest page when there's no
+      `after` (route in `apps/debate-web`, plus a route test), and consider a "load older" control.
 - [ ] **User settings and user data in SQL, tools wired into the UI** (scheduled-routine idea, 2026-12-21) — "integrate
       all the tools, create user settings, link the user DB with the ability to save flows, docs and debates in SQL
       linked to users, add tools where needed in the UI and build better tool UI". Audit on `fa6fede`: the storage
