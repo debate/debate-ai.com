@@ -7,7 +7,7 @@ rebuttal redos and the speech-document send log when the session lookup fails.
 ## In Progress
 
 - [ ] **Answer 503, not 401, on rebuttal drills, rebuttal redos and the speech send log when the session lookup
-      fails** (branch `claude/gifted-babbage-u2tyl9`, started 2026-12-21) — next slice of the "Move the remaining
+      fails** (PR #3209, branch `claude/gifted-babbage-u2tyl9`, started 2026-12-21) — next slice of the "Move the remaining
       account routes off `getUserId`" follow-up. The 7 route files behind `/api/rebuttal-drills` (+ `[drillId]`),
       `/api/rebuttal-redos` (+ `[redoId]`, `[redoId]/audio`) and `/api/speech-send-log` (+ `[entryId]`) still read
       a failed session lookup as "signed out" and answered 401; the redo audio and send-log routes were not in
