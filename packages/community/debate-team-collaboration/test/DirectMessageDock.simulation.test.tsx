@@ -4,8 +4,9 @@
  *
  * An in-memory `/api/contacts/messages` server stands in for the Worker route:
  * it keeps the D1 `direct_messages` rows between the signed-in user (`me`) and
- * their contacts, answers `GET ?with=&after=` oldest first (capped at
- * `DIRECT_MESSAGE_PAGE_SIZE`), stores `POST { peerId, body }` and applies
+ * their contacts, answers `GET ?with=` with the newest page and
+ * `GET ?with=&after=` with the oldest page after that id (both capped at
+ * `DIRECT_MESSAGE_PAGE_SIZE` and listed oldest first), stores `POST { peerId, body }` and applies
  * `PATCH { peerId, action: "read" }` the way the route does (403 for someone
  * who isn't a contact, 401 signed out). The real dock, hook and state module
  * run against it, with fake timers driving the 4s poll, so a test can play a
@@ -100,11 +101,12 @@ async function handle(method: string, url: string, body: Record<string, unknown>
       if (!server.contacts.has(peerId)) response = json({ error: "You can only message your contacts." }, 403);
       else {
         const after = params.get("after");
-        const messages = threadWith(peerId)
+        const thread = threadWith(peerId)
           .filter((r) => after == null || r.id > Number(after))
-          .sort((a, b) => a.id - b.id)
-          .slice(0, DIRECT_MESSAGE_PAGE_SIZE)
-          .map((r) => ({ ...r }));
+          .sort((a, b) => a.id - b.id);
+        const page =
+          after == null ? thread.slice(-DIRECT_MESSAGE_PAGE_SIZE) : thread.slice(0, DIRECT_MESSAGE_PAGE_SIZE);
+        const messages = page.map((r) => ({ ...r }));
         response = json({ peer: user(peerId), online: server.online.has(peerId), messages });
       }
     }
@@ -250,6 +252,24 @@ describe("direct messages simulation", () => {
     expect(lastGet.url).toContain("after=1");
     expect(bubbles("alice").map((b) => b.text)).toEqual(["first", "second"]);
     expect(server.rows.every((r) => r.readAt)).toBe(true);
+  });
+
+  it("opens a thread longer than one page on its newest messages", async () => {
+    const total = DIRECT_MESSAGE_PAGE_SIZE + 10;
+    for (let i = 1; i <= total; i++) addRow(i % 2 ? "alice" : ME, i % 2 ? ME : "alice", `m${i}`);
+    await dock();
+    await openChat("alice");
+
+    const texts = bubbles("alice").map((b) => b.text);
+    expect(texts).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    expect(texts[0]).toBe("m11");
+    expect(texts.at(-1)).toBe(`m${total}`);
+
+    // The next poll asks only for messages after the newest one: nothing to catch up.
+    addRow("alice", ME, "fresh");
+    await tick();
+    expect(callsOf("GET").at(-1)!.url).toContain(`after=${total}`);
+    expect(bubbles("alice").map((b) => b.text).at(-1)).toBe("fresh");
   });
 
   it("sends with the Send button and Enter, clearing the draft", async () => {
