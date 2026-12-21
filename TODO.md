@@ -35,7 +35,7 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] PR review and merge
 
 - [ ] **Simulate account notifications against a mock server and fix what it finds** (branch
-      `claude/gifted-babbage-j8jrcv`, started 2026-12-21) — second slice of the "user settings and user data in SQL,
+      `claude/gifted-babbage-j8jrcv`, PR #3239, started 2026-12-21) — second slice of the "user settings and user data in SQL,
       tools wired into the UI" idea (planned in PR #3237); `src/panels/AccountNotificationsPanel.tsx` was at 7.7% lines.
       - Goal: the `/notifications` panel and `useAccountNotifications` run against an in-memory `/api/notifications`
         (GET newest first + unread count, `PATCH { id }` / `{ all: true }`, 400 / 401 / 500) with fake timers, and the
