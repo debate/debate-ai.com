@@ -83,6 +83,21 @@ describe("GET /api/caselist-documents", () => {
     expect(body.total).toBe(0);
   });
 
+  it("searches the NOCASE school and team indexes instead of scanning", async () => {
+    const client = createClient({ url: ":memory:" });
+    await applySchema(client);
+    const plan = async (query: string) =>
+      (await client.execute(`EXPLAIN QUERY PLAN ${query}`)).rows.map((row) => String(row.detail)).join(" ");
+    const schoolAndTeam = await plan(
+      `select id from caselist_documents where school = 'Liberty North' COLLATE NOCASE and team = 'Team' COLLATE NOCASE order by ingested_at desc limit 50`,
+    );
+    expect(schoolAndTeam).toMatch(/idx_caselist_documents_(school|team)_nocase/);
+    expect(schoolAndTeam).not.toContain("SCAN caselist_documents");
+    expect(await plan(`select count(*) from caselist_documents where school = 'Liberty North' COLLATE NOCASE`)).toContain(
+      "idx_caselist_documents_school_nocase",
+    );
+  });
+
   it("requires a school or a team", async () => {
     expect((await get("limit=5")).status).toBe(400);
   });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  debateDivisionAbbrs,
   formatColumnOf,
   isCongressEvent,
   tournamentEntryCounts,
+  uniqueDebateSchoolCount,
   formatKindOf,
   formatsOffered,
   formatsOfferedLabel,
@@ -76,6 +78,44 @@ describe("tournamentEntryCounts", () => {
     expect(tournamentEntryCounts({})).toEqual({ teams: null, speakers: null });
     expect(tournamentEntryCounts({ listedEvents: [{ abbr: "LD", type: "debate" }] })).toEqual({ teams: null, speakers: null });
     expect(tournamentEntryCounts({ listedEvents: [{ abbr: "LD", type: "debate", entryCount: 9 }] })).toEqual({ teams: 9, speakers: 0 });
+  });
+});
+
+describe("debate schools", () => {
+  it("lists only debate-column divisions, leaving speech and Congress out", () => {
+    expect(
+      debateDivisionAbbrs({
+        listedEvents: [
+          { abbr: "LD", type: "debate" },
+          { abbr: "PF", type: "debate" },
+          { abbr: "OO", type: "speech" },
+          { abbr: "CONG", type: "congress" },
+        ],
+      }),
+    ).toEqual(["LD", "PF"]);
+    expect(debateDivisionAbbrs({ events: ["OO", "LD", "CONG", "PF"] })).toEqual(["LD", "PF"]);
+  });
+
+  it("counts unique trimmed school names and ignores blank schools", () => {
+    expect(
+      uniqueDebateSchoolCount([
+        {
+          Entries: [
+            { School: { name: "Alpha High" } },
+            { School: { name: " Beta High " } },
+            { School: { name: "" } },
+            { School: null },
+          ],
+        },
+        { Entries: [{ School: { name: "Alpha High" } }, { School: { name: "Gamma Prep" } }] },
+      ]),
+    ).toBe(3);
+  });
+
+  it("is null when no field published an Entries list, and zero for empty published fields", () => {
+    expect(uniqueDebateSchoolCount([])).toBeNull();
+    expect(uniqueDebateSchoolCount([null, { Entries: null }])).toBeNull();
+    expect(uniqueDebateSchoolCount([{ Entries: [] }])).toBe(0);
   });
 });
 

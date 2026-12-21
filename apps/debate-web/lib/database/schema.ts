@@ -2598,6 +2598,11 @@ export const caselistDocuments = sqliteTable(
   (table) => ({
     schoolIdx: index("idx_caselist_documents_school").on(table.school),
     teamIdx: index("idx_caselist_documents_team").on(table.team),
+    // `/api/caselist-documents` matches `school` / `team` with COLLATE NOCASE.
+    // The BINARY indexes above cannot serve that comparison (EXPLAIN: SCAN
+    // caselist_documents); these match the query collation.
+    schoolNocaseIdx: index("idx_caselist_documents_school_nocase").on(sql`${table.school} COLLATE NOCASE`),
+    teamNocaseIdx: index("idx_caselist_documents_team_nocase").on(sql`${table.team} COLLATE NOCASE`),
     caselistSlugIdx: index("idx_caselist_documents_caselist_slug").on(table.caselistSlug),
     pathHashIdx: uniqueIndex("idx_caselist_documents_path_hash").on(table.pathHash),
   }),

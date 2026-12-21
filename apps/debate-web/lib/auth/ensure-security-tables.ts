@@ -6,10 +6,9 @@
  * Same approach as lib/organizations/ensure-tables.ts: most package
  * `migrations/` folders are gitignored (including Tabroom's under
  * `debate-tournaments/`), while `apps/debate-web/migrations/` (including
- * `0001_auth_schema.sql`) is tracked and applied by deploy. `getAuth()` still
- * checks once per isolate before auth handles anything, sending DDL only for a
- * missing object. The `user.two_factor_enabled` column is added by
- * `ensureTableColumns(db, user)`, which ./index already runs.
+ * `0001_auth_schema.sql`) is tracked and applied by deploy. `getAuth()` does
+ * not probe these tables on the request path. The `user.two_factor_enabled`
+ * column is part of that migration.
  *
  * The DDL matches the `passkey` and `twoFactor` definitions in
  * lib/database/schema.ts; an operator can also run {@link SECURITY_DDL} by hand
@@ -46,7 +45,7 @@ export const SECURITY_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_two_factor_secret" ON "two_factor" ("secret")`,
 ]
 
-/** The `ensureSchemaOnce` key; `getAuth()` reads it to know the check finished. */
+/** The `ensureSchemaOnce` key for the passkey / two-factor table check. */
 export const SECURITY_TABLES_GUARD = "security-tables"
 
 /**

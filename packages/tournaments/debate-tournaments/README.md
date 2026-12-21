@@ -71,7 +71,7 @@ results listings (`/tournament/<year>/<slug>/results`, or the id form until
 the name is known). The chevron and the rest of the row still expand in place.
 Results load when a row is expanded. Recent
 results, Upcoming and Results share the same columns: name, location,
-Debate teams, Speakers, Debate, Speech, and date. Each event abbreviation is
+Debate schools, Debate teams, Speakers, Debate, Speech, and date. Each event abbreviation is
 classified: debate codes (LD, PF and division variants such as `VPF`,
 `3LD`, `C-LD`, CX / Policy, World Schools, Parli, NDT / CEDA) go in Debate;
 speech codes (`OO`, `DI`, `HI`, `DA`, Duo, Poetry, POI, Extemp, Impromptu,
@@ -80,7 +80,9 @@ Speech, since Congress entries are individual speakers.
 Unclassified codes stay in Debate so they remain visible. Invite-filled
 rows use Tabroom `event.type`, which wins over the abbreviation. Debate
 teams is the sum of invite entry counts in debate events and Speakers the
-sum in speech and Congress events. Past `/rest/tourns` rows omit events and
+sum in speech and Congress events. Debate schools is the number of unique
+school names in the debate divisions, read from each division's published
+field report. Past `/rest/tourns` rows omit events and
 counts, so recent results fills those from each invite; upcoming rows fetch
 the invite per row and show the registered-school total in Debate teams
 until it loads. Online rows show Online;

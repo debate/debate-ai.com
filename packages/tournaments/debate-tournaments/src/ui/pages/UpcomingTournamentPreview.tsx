@@ -11,7 +11,6 @@ import { useState } from "react";
 import { ChevronRight, ListOrdered } from "lucide-react";
 import { isElimRound } from "../bracket";
 import {
-  recentRowFromInvite,
   tournamentTime,
   type PublishedRound,
   type ResultsIndexEvent,
@@ -23,6 +22,7 @@ import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
 import { TournamentGridDataCells } from "../tournament-grid-cells";
 import { TOURNAMENT_GRID_COLUMNS, tournamentEntryCounts } from "../tournament-grid";
+import { fillTournamentGridCounts } from "../tournament-grid-fill";
 import { pickResultSets } from "../top-formats";
 import type { TournamentHrefs } from "../../routes";
 import { ElimBracket } from "./ElimBracket";
@@ -159,15 +159,11 @@ export function UpcomingTournamentRow({
         ]).then(([rounds, results]) => ({ rounds, results })),
   );
   // The upcoming list only has a school total; the invite's per-event entry
-  // counts split it into debate teams and speakers.
-  const needsCounts = tournamentEntryCounts(tourn).teams == null;
+  // counts split it into debate teams and speakers, and each debate
+  // division's field report supplies the unique debate-school names.
+  const needsCounts = tournamentEntryCounts(tourn).teams == null || tourn.debateSchoolCount == null;
   const counts = useApi(`upcoming-counts:${needsCounts ? "" : "off:"}${tourn.tournId}`, (signal) =>
-    needsCounts
-      ? client
-          .invite(tourn.tournId, signal)
-          .then((invite) => recentRowFromInvite(tourn, invite))
-          .catch(() => tourn)
-      : Promise.resolve(tourn),
+    needsCounts ? fillTournamentGridCounts(client, tourn, signal).catch(() => tourn) : Promise.resolve(tourn),
   );
   const row = counts.status === "ready" ? counts.data : tourn;
   const expandable = !past && probe.status === "ready" && hasUpcomingPreview(probe.data.rounds, probe.data.results);

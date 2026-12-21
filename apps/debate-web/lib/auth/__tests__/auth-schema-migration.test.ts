@@ -5,9 +5,10 @@
  * Production trace 8be6b85d…: the session lookup behind
  * `GET /api/doc/documents/file-index` waited 34 s on `CREATE TABLE IF NOT
  * EXISTS "organization"` and failed with "D1 DB is overloaded". These tests
- * hold the migration to the runtime DDL, check that a migrated database gets
- * no DDL at all from the runtime checks, and that an overloaded database is
- * not retried on every request.
+ * hold the migration to the helper DDL, check that a migrated database gets
+ * no DDL at all from those helpers, and that an overloaded database is
+ * not retried on every request. `getAuth()` itself no longer runs the
+ * helpers: schema checks belong to migrate time, not `/api/auth/get-session`.
  */
 import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"

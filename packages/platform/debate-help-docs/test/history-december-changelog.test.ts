@@ -32,7 +32,7 @@ describe("history changelog December 2026", () => {
 
     expect(start).toBeGreaterThan(-1)
     expect(end).toBeGreaterThan(start)
-    expect(december).toMatch(/Debate teams, Speakers, Debate, Speech/)
+    expect(december).toMatch(/Debate schools, Debate teams, Speakers, Debate, Speech/)
     expect(december).toMatch(/circuit's tournament count/)
     expect(december).toMatch(/padded top-row Download/)
     expect(december).toMatch(/Send \/ Receive just under the Tools menu/)

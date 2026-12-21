@@ -7,10 +7,9 @@
  * column in an insert: with the plugin registered, better-auth writes
  * `active_organization_id` on every new session, so a D1 without that column
  * would fail every sign-in. The tracked migration
- * `apps/debate-web/migrations/0001_auth_schema.sql` creates them on deploy;
- * `getAuth()` still checks once per isolate as a safety net, but only sends
- * DDL for an object `sqlite_master` does not list (lib/database/schema-guard.ts),
- * so a migrated database pays one read and no writes.
+ * `apps/debate-web/migrations/0001_auth_schema.sql` creates them on deploy.
+ * `getAuth()` no longer probes `sqlite_master` / `PRAGMA table_info` on the
+ * request path — those reads belong to migration time.
  *
  * The DDL matches the `organization`, `member` and `invitation` definitions in
  * lib/database/schema.ts; an operator can also run {@link ORGANIZATION_DDL}
@@ -53,14 +52,13 @@ export const ORGANIZATION_DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_invitation_email" ON "invitation" ("email")`,
 ]
 
-/** The `ensureSchemaOnce` key; `getAuth()` reads it to know the check finished. */
+/** The `ensureSchemaOnce` key for the organization table check. */
 export const ORGANIZATION_TABLES_GUARD = "organization-tables"
 
 /**
  * Creates whichever organization tables are missing and adds the session
- * column, once per isolate. On a migrated database this is one
- * `sqlite_master` read and one `PRAGMA`; a failure is retried only after a
- * cooldown (lib/database/schema-guard.ts).
+ * column, once per isolate. Used by tests and local upgrades; deploy applies
+ * `migrations/0001_auth_schema.sql` instead of calling this from `getAuth()`.
  */
 export function ensureOrganizationTables(db: unknown): Promise<void> {
   return ensureSchemaOnce(ORGANIZATION_TABLES_GUARD, async () => {

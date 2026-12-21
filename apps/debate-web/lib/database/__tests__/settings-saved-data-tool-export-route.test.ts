@@ -24,8 +24,8 @@ let signedInAs: string | null = "user-1";
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
-  getUserId: async () => signedInAs,
-  getSession: async () => (signedInAs ? { user: { id: signedInAs, name: "Ada" } } : null),
+  getUserIdOrUnavailable: async () => signedInAs,
+  getSessionOrUnavailable: async () => (signedInAs ? { user: { id: signedInAs, name: "Ada" } } : null),
 }));
 
 const { GET, POST } = await import("@/app/api/settings/saved-data/route");

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { listRecentSavedWork, parseRecentWorkLimit, parseRecentWorkQuery, RECENT_WORK_MAX_LIMIT, RECENT_WORK_QUERY_MAX } from "@/lib/saved-data/saved-recent-work"
 
 /**
@@ -17,7 +18,7 @@ import { listRecentSavedWork, parseRecentWorkLimit, parseRecentWorkQuery, RECENT
  * A static segment, so it wins over the sibling `[kind]` route; `recent` is
  * not an item kind.
  */
-export async function GET(req: NextRequest) {
+export const GET = withRouteErrors("GET /api/settings/saved-data/recent", async (req: NextRequest) => {
   const limit = parseRecentWorkLimit(req.nextUrl.searchParams.get("limit"))
   if (limit === null) {
     return NextResponse.json({ error: `Limit must be a whole number from 1 to ${RECENT_WORK_MAX_LIMIT}.` }, { status: 400 })
@@ -26,8 +27,8 @@ export async function GET(req: NextRequest) {
   if (query === null) {
     return NextResponse.json({ error: `Search text must be at most ${RECENT_WORK_QUERY_MAX} characters.` }, { status: 400 })
   }
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to see your recent work." }, { status: 401 })
   const db = await getDBFromContext()
   return NextResponse.json({ items: await listRecentSavedWork(db, userId, limit, query) })
-}
+})
