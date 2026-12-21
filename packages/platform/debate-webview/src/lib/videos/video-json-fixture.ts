@@ -101,6 +101,15 @@ const LECTURES = [
   ],
   ["lecKritik01", "Kritik basics explained", "2024-09-01", "Coach", 7000, "kritik lecture", "Kritiks"],
   ["demoPf00001", "PF demo: a full round", "2025-03-03", "Coach", 400, "", "Demo Debates"],
+  [
+    "B0xEo-aIFHg",
+    "Practice Speech 2AR | 2016 Tournament of Champions LD Round 4",
+    "2016-08-26",
+    "DebateDrills",
+    608,
+    "Parker Whitfill practices the 2ar, redo'ing a possible 2AR from 2016 TOC.",
+    "Judge & Tournament Skills",
+  ],
 ] as unknown as VideoTuple[];
 
 /** Built once — the JSON fallback is read-only for the Worker lifetime. */

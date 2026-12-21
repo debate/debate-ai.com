@@ -52,6 +52,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   { name: "video_documents", group: "videos", pageSize: 50 },
   { name: "video_transcripts", group: "videos", pageSize: 50 },
   { name: "video_ai_results", group: "videos", pageSize: 100 },
+  { name: "round_video_votes", group: "videos" },
   { name: "youtube_round_videos", group: "videos" },
   { name: "youtube_channels", group: "videos" },
   { name: "youtube_video_exclusions", group: "videos" },

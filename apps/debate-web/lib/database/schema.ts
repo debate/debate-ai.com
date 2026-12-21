@@ -3966,6 +3966,34 @@ export const profileFollows = sqliteTable(
 
 export type ProfileFollowRow = typeof profileFollows.$inferSelect;
 
+// One signed-in user's ballot on a round or redo video. Keyed on (video, user)
+// so voting again replaces the earlier ballot. `side` is aff or neg; `reason`
+// is the voter's written why, returned only to that user. No display name is
+// stored. Created by apps/debate-web/migrations/0021_round_video_votes.sql.
+export const roundVideoVotes = sqliteTable(
+  "round_video_votes",
+  {
+    videoId: text("video_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    side: text("side").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.videoId, table.userId] }),
+    videoIdx: index("idx_round_video_votes_video").on(table.videoId),
+  }),
+);
+
+export type RoundVideoVoteRow = typeof roundVideoVotes.$inferSelect;
+
 // ── School ownership (claims, profiles, rosters) ─────────────────────────
 // A user claims to coach or run a school's program from Settings → Debate Account → My school;
 // a moderator approves or rejects the claim in /admin, and an approved claim

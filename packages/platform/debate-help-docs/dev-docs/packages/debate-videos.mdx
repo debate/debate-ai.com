@@ -349,6 +349,21 @@ Parliamentary rounds can also fall back to stored NPDL Tabroom payloads
 when those rows exist in D1. Ambiguous tournament names stay unmatched
 rather than guessed.
 
+## Community votes on the judging panel
+
+After Reveal decision, `WatchDecision` also mounts `WatchRoundVote`. Redo
+videos (`isRedoVideo` in `src/lib/redo-video.ts`: Practice Speech titles that
+name a tournament round) show the same vote without a reveal. Lectures do
+not. `GET`/`PUT /api/videos/votes` store one ballot per (`video_id`,
+`user_id`) in `round_video_votes` on the app DB: side (`aff` or `neg`) and
+the voter's reason. The public answer is the tally; `myVote` (including the
+reason) is returned only to the signed-in author. No display name is stored,
+and reasons are not logged.
+
+Known gaps: redo videos are recognised from the upload title, so a Practice
+Speech whose title omits the tournament or round stays a lecture and does
+not take votes.
+
 ## Watch page HTML embeds
 
 Copy → **Embed HTML…** builds an iframe via `lib/video-embed.ts` that loads the same watch URL
