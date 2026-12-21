@@ -10,13 +10,13 @@ import {
   type BracketPrediction,
 } from "../bracket-prediction";
 import type { PublishedRound, RoundSchematic, TournamentSource } from "../client";
-import { EntryLabel, JudgeName, useTeamRating } from "../enrichment";
+import { EntryLabel, JudgeName } from "../enrichment";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoverCard, HoverCardContent, HoverCardTrigger } from "../hover-card";
 import { Card, cn } from "../primitives";
 import { Loaded, useApi, useOptionalTournaments, useTournaments } from "../shared";
 
 /** Height of one first-round slot; every later round's slots are a multiple of it. */
-const SLOT_HEIGHT = 96;
+const SLOT_HEIGHT = 136;
 
 /**
  * One event's elimination rounds as a single bracket: the published elim
@@ -77,57 +77,50 @@ interface BracketContext {
   source?: TournamentSource;
 }
 
-function TeamRow({
-  entry,
-  matchup,
-  column,
-  ctx,
-}: {
-  entry: BracketEntry;
-  matchup: BracketMatchup;
-  column: BracketColumn;
-  ctx: BracketContext;
-}) {
+/**
+ * One team in a bracket card: its label (rating inside the border), and under
+ * it the ballot count with the last names of the judges who voted for it. The
+ * winner's row is highlighted; a loser's is faded once the debate is decided.
+ */
+function TeamRow({ entry, matchup, ctx }: { entry: BracketEntry; matchup: BracketMatchup; ctx: BracketContext }) {
   const debate = ctx.eventType !== "speech" && ctx.eventType !== "congress";
   const decided = matchup.winnerId !== null;
-  const team = useTeamRating({
-    code: entry.code,
-    name: entry.name,
-    school: entry.school,
-    event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType },
-  });
   const won = entry.id === matchup.winnerId;
-  const opponentWins = matchup.entries.find((e) => e.id !== entry.id)?.wins ?? 0;
-  const votingJudges = matchup.ballots.filter((ballot) => ballot.winnerId === entry.id)
-    .map((ballot) => ballot.judge.last)
-    .filter(Boolean);
+  const voters = votersFor(matchup, entry.id);
+  const score = matchup.decidedBy === "ballots" ? entryScore(matchup, entry.id) : null;
   return (
     <div
-      key={entry.id}
       data-winner={won ? "" : undefined}
       className={cn(
-        "flex min-w-0 flex-col gap-0.5 px-2 py-1.5",
+        "px-2 py-1.5 first:rounded-t-lg last:rounded-b-lg",
         decided && !won && "opacity-55",
-        won && "font-semibold bg-primary/5",
+        won && "bg-primary/10 font-semibold shadow-[inset_3px_0_0_var(--color-primary)]",
       )}
     >
-      <span className="min-w-0 flex-1 overflow-hidden">
-        {debate ? (
-          <EntryLabel
-            side={entry.side}
-            query={{ code: entry.code, name: entry.name, school: entry.school, event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType } }}
-            rating={false}
-          />
-        ) : (
-          entry.code
-        )}
-      </span>
-      {team ? <span className="text-[10px] text-muted-foreground">#{team.rank}</span> : null}
-      {matchup.decidedBy === "ballots" ? (
-        <span className="text-xs tabular-nums text-muted-foreground">{entry.wins}–{opponentWins}</span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="min-w-0 flex-1 overflow-hidden">
+          {debate ? (
+            <EntryLabel
+              side={entry.side}
+              ratingInside
+              query={{ code: entry.code, name: entry.name, school: entry.school, event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType } }}
+            />
+          ) : (
+            entry.code
+          )}
+        </span>
+        {won ? <Check aria-label="Advanced" className="size-3.5 shrink-0 text-primary" /> : null}
+      </div>
+      {score ? (
+        <p
+          data-entry-ballots=""
+          className={cn("mt-0.5 truncate text-xs font-normal tabular-nums", won ? "text-foreground" : "text-muted-foreground")}
+          title={voters.length > 0 ? `Ballots from ${voters.join(", ")}` : undefined}
+        >
+          <span className={cn(won && "font-semibold text-primary")}>{score}</span>
+          {voters.length > 0 ? <span> · {voters.join(", ")}</span> : null}
+        </p>
       ) : null}
-      {votingJudges.length > 0 ? <span className="text-[10px] text-muted-foreground">{votingJudges.join(", ")}</span> : null}
-      {won ? <Check aria-label="Advanced" className="size-3.5 shrink-0 text-primary" /> : null}
     </div>
   );
 }
@@ -461,7 +454,6 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
   // Clicking inside the card (a judge's name opens their paradigm) keeps it
   // open until the pointer goes down somewhere else.
   const [pinned, setPinned] = useState(false);
-  const debate = ctx.eventType !== "speech" && ctx.eventType !== "congress";
   return (
     <HoverCard
       open={open}
@@ -489,13 +481,7 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
         >
           {matchup.entries.length === 0 ? <p className="px-2.5 py-1.5 text-muted-foreground">TBD</p> : null}
           {matchup.entries.map((entry) => (
-            <TeamRow
-              key={entry.id}
-              entry={entry}
-              matchup={matchup}
-              column={column}
-              ctx={ctx}
-            />
+            <TeamRow key={entry.id} entry={entry} matchup={matchup} ctx={ctx} />
           ))}
           {matchup.bye ? (
             <p className="px-2.5 py-1 text-xs text-muted-foreground">Bye</p>
@@ -520,6 +506,23 @@ function MatchupCard({ matchup, column, ctx }: { matchup: BracketMatchup; column
       </HoverCardContent>
     </HoverCard>
   );
+}
+
+/** Last names of the judges whose ballots went to `entryId`, chairs first. */
+export function votersFor(matchup: BracketMatchup, entryId: number): string[] {
+  return matchup.ballots
+    .filter((ballot) => ballot.winnerId === entryId)
+    .sort((a, b) => Number(Boolean(b.judge.chair)) - Number(Boolean(a.judge.chair)))
+    .map((ballot) => ballot.judge.last?.trim() || ballot.judge.first?.trim() || "")
+    .filter(Boolean);
+}
+
+/** An entry's ballot count against the rest of the panel, its own first ("2–1", "1–2"). */
+export function entryScore(matchup: BracketMatchup, entryId: number): string | null {
+  const entry = matchup.entries.find((candidate) => candidate.id === entryId);
+  if (!entry) return null;
+  const others = matchup.entries.filter((candidate) => candidate.id !== entryId).map((candidate) => candidate.wins);
+  return [entry.wins, ...others].join("–");
 }
 
 /** Marker colors for a judge's vote: the site's aff blue and neg red, as on the team pills. */
