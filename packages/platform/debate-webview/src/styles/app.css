@@ -118,7 +118,7 @@
   --gap: 8px;
   --button-size: 20px;
   --line-width: 4px;
-  --sidebar-width: 184px;
+  --sidebar-width: 160px;
 
   --main-margin: var(--gap);
   --main-height: calc(100vh - var(--main-margin) * 2);

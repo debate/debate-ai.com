@@ -3,7 +3,7 @@
 /**
  * Site-side Register control for tournament detail / invite surfaces (not the
  * main upcoming list). Posts interest to Debate AI
- * (`/api/tournament-registrations`), distinct from Tabroom entry registration.
+ * (`/api/tournament-registrations`) via the registration API.
  * Signed-out visitors are pointed at `/login`.
  */
 
@@ -193,7 +193,6 @@ export function TournamentRegisterButton({
         >
           <p className="text-xs text-muted-foreground">
             Register your interest on Debate AI for <span className="font-medium text-foreground">{target.tournName}</span>.
-            Official Tabroom entry is separate.
           </p>
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">School / team (optional)</span>
