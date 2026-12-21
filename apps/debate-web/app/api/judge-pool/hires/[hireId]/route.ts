@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { describeHire, getHire, notifyJudgePool, transitionHire } from "@/lib/judge-pool/queries";
 import { applyHireAction, parseHireAction, parseHireId } from "@debate-ai/practice-rounds/src/judge-pool/validation";
@@ -21,7 +21,7 @@ const VERBS = { accepted: "accepted", declined: "declined", cancelled: "called o
 export const PATCH = withRouteErrors(
   "PATCH /api/judge-pool/hires/[hireId]",
   async (req: NextRequest, context: { params: Promise<{ hireId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) {
       return NextResponse.json({ error: "Sign in to answer hire requests." }, { status: 401 });
     }

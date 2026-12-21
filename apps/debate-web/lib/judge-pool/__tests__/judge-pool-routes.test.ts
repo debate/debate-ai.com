@@ -15,7 +15,7 @@ let signedInAs: string | null = "judge";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({ getUserIdOrUnavailable: async () => signedInAs }));
 
 const { GET } = await import("@/app/api/judge-pool/route");
 const { PUT } = await import("@/app/api/judge-pool/listing/route");

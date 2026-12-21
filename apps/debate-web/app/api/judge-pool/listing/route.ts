@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer } from "@/lib/practice-partners/queries";
 import { upsertListing } from "@/lib/judge-pool/queries";
@@ -20,7 +20,7 @@ import { parseJudgeListing } from "@debate-ai/practice-rounds/src/judge-pool/val
  */
 
 export const PUT = withRouteErrors("PUT /api/judge-pool/listing", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to volunteer as a judge." }, { status: 401 });
   }
