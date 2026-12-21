@@ -30,6 +30,7 @@ export { default as IconSchoolNorthTexas } from "../school-rank/colleges/north-t
 export { default as IconSchoolNorthwestern } from "../school-rank/colleges/northwestern.png";
 export { default as IconSchoolOklahoma } from "../school-rank/colleges/oklahoma.png";
 export { default as IconSchoolRedlands } from "../school-rank/colleges/redlands.png";
+export { default as IconSchoolRice } from "../school-rank/colleges/rice.png";
 export { default as IconSchoolSouthernCalifornia } from "../school-rank/colleges/southern-california.png";
 export { default as IconSchoolTexas } from "../school-rank/colleges/texas.png";
 export { default as IconSchoolTowson } from "../school-rank/colleges/towson.png";

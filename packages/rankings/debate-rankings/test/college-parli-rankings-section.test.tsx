@@ -31,7 +31,7 @@ const seasonBody = {
     schools: [
       {
         rank: 1,
-        school: "Rice University",
+        school: "Stanford University",
         teams: 8,
         wins: 90,
         losses: 40,
@@ -74,20 +74,20 @@ describe("CollegeParliRankingsSection", () => {
         ...seasonBody.rankings,
         schools: [
           { ...seasonBody.rankings.schools[0], school: "UC Berkeley" },
-          { ...seasonBody.rankings.schools[0], rank: 2, school: "Rice University" },
+          { ...seasonBody.rankings.schools[0], rank: 2, school: "Stanford University" },
         ],
       },
     }
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(withWordmark)))
     view = await mount(<CollegeParliRankingsSection season="2025-2026" view="schools" />)
-    for (let i = 0; i < 50 && !view.container.textContent?.includes("Rice University"); i++) {
+    for (let i = 0; i < 50 && !view.container.textContent?.includes("Stanford University"); i++) {
       await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
     }
     const berkeley = [...view.container.querySelectorAll("tr")].find((row) => row.textContent?.includes("UC Berkeley"))
-    const rice = [...view.container.querySelectorAll("tr")].find((row) => row.textContent?.includes("Rice University"))
+    const stanford = [...view.container.querySelectorAll("tr")].find((row) => row.textContent?.includes("Stanford University"))
     expect(berkeley?.querySelector("img")?.getAttribute("src")).toMatch(/uc-berkeley/)
-    expect(rice?.querySelector("img")).toBeNull()
-    expect(rice?.textContent).toContain("Rice University")
+    expect(stanford?.querySelector("img")).toBeNull()
+    expect(stanford?.textContent).toContain("Stanford University")
   })
 })
 
@@ -130,7 +130,7 @@ describe("CollegeParliAllTimeList", () => {
         schools: [
           {
             rank: 1,
-            school: "Rice University",
+            school: "Stanford University",
             wins: 452,
             losses: 293,
             rounds: 745,
@@ -142,7 +142,7 @@ describe("CollegeParliAllTimeList", () => {
         ],
       }),
     )
-    expect(schools).toContain("Rice University")
+    expect(schools).toContain("Stanford University")
     expect(schools).toContain("452–293")
     expect(schools).not.toContain("<img")
     const withWordmark = renderToStaticMarkup(

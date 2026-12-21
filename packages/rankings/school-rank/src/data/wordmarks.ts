@@ -35,6 +35,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["colleges/northwestern.png", "college", "Northwestern University", "IL"],
   ["colleges/oklahoma.png", "college", "University of Oklahoma", "OK"],
   ["colleges/redlands.png", "college", "University of Redlands", "CA"],
+  ["colleges/rice.png", "college", "Rice University", "TX"],
   ["colleges/southern-california.png", "college", "University of Southern California", "CA"],
   ["colleges/texas.png", "college", "University of Texas–Austin", "TX"],
   ["colleges/towson.png", "college", "Towson University", "MD"],
