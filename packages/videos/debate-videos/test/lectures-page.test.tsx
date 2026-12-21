@@ -272,6 +272,21 @@ describe("LecturesPage filters", () => {
     await page.unmount()
   })
 
+  it("lists only rounds on Watch Debates and only lectures on Mock Trial lectures", async () => {
+    const rounds = await renderPage("/videos/rounds", "rounds")
+    expect(lastFilters()).toMatchObject({ source: "round", lecturesOnly: false })
+    await rounds.unmount()
+
+    const lectures = await renderPage("/lectures/mock_trial", "mock_trial", "/lectures/mock_trial")
+    expect(captured.grid?.selectedCategory).toBe("mock_trial")
+    expect(lastFilters()).toMatchObject({ lecturesOnly: true, categoryKey: "mock_trial" })
+    await lectures.unmount()
+
+    const mtRounds = await renderPage("/videos/mock_trial", "mock_trial", "/videos/mock_trial")
+    expect(lastFilters()).toMatchObject({ style: 10, lecturesOnly: false })
+    await mtRounds.unmount()
+  })
+
   it("reads an unknown slug as a lecture category id", async () => {
     const page = await renderPage("/lectures/topic_lectures", "Topic_Lectures")
     expect(captured.grid?.selectedCategory).toBe("topic_lectures")

@@ -67,7 +67,8 @@ describe("lecture category sections", () => {
     expect(sectionOf(html, "Topics &amp; ideas")).toContain("Topic Lectures");
     expect(sectionOf(html, "Topics &amp; ideas")).toContain("PF Topic Lectures");
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
-    expect(sectionOf(html, "Formats")).toContain('href="/lectures/mock_trial"');
+    expect(sectionOf(html, "General")).toContain('href="/lectures/mock_trial"');
+    expect(sectionOf(html, "Formats")).not.toContain('href="/lectures/mock_trial"');
     expect(sectionOf(html, "Speech events")).toContain('href="/lectures/nsda_speech"');
     expect(sectionOf(html, "Speech events")).toContain('href="/lectures/original_oratory"');
     expect(sectionOf(html, "Topics &amp; ideas")).not.toContain("NSDA Speech");
@@ -78,9 +79,37 @@ describe("lecture category sections", () => {
   it("shows only the Formats section on the rounds scope", () => {
     const html = renderToStaticMarkup(createElement(LectureCategoryGridGallery, { categories, scope: "rounds" }));
     expect(sectionOf(html, "Formats")).toContain('href="/lectures/wsd"');
+    expect(html).not.toContain('href="/lectures/mock_trial"');
     for (const title of ["General", "Strategy", "Topics &amp; ideas", "Speech events", "More"]) {
       expect(html).not.toContain(`<section aria-label="${title}"`);
     }
+  });
+
+  it("lists Mock Trial practice lectures on the lectures scope, not Formats", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "mock_trial", label: "Mock Trial", count: 155, newCount: 0, maxViews: 1 }],
+        scope: "lectures",
+      }),
+    );
+    expect(sectionOf(html, "General")).toContain('href="/lectures/mock_trial"');
+    expect(sectionOf(html, "General")).toContain(">155<");
+    expect(html).not.toContain('<section aria-label="Formats"');
+  });
+
+  it("links the rounds-scope Mock Trial collection to courtroom rounds", () => {
+    const html = renderToStaticMarkup(
+      createElement(LectureCategoryGridGallery, {
+        categories: [...categories, { key: "mock_trial", label: "Mock Trial", count: 155, newCount: 0, maxViews: 1 }],
+        scope: "rounds",
+        extraLinks: [{ id: "mock_trial", title: "Mock Trial", href: "/videos/mock_trial", count: 37, icon: null }],
+      }),
+    );
+    const formats = sectionOf(html, "Formats");
+    expect(formats).toContain('href="/videos/mock_trial"');
+    expect(formats).toContain(">37<");
+    expect(formats).not.toContain('href="/lectures/mock_trial"');
+    expect(formats).not.toContain(">155<");
   });
 
   it("links the GOAT trophy on the rounds gallery to Greatest of All Time 300", () => {

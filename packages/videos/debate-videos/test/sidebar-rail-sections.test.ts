@@ -150,6 +150,7 @@ describe("isSidebarRailAppActive", () => {
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures")).toBe(true);
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/topic_lectures")).toBe(true);
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/wsd")).toBe(false);
+    expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/mock_trial")).toBe(true);
   });
 
   it("lights AI Journal under /journal and Docs under any help /docs path", () => {
@@ -192,6 +193,7 @@ describe("railSectionForPath", () => {
   it("follows the tree's own matching", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
+    expect(railSectionForPath("/lectures/mock_trial")).toBe(LEARNING_SECTION_ID);
     // Former Debates tools now open the merged Debates section.
     expect(railSectionForPath("/debate")).toBe("videos");
     expect(railSectionForPath("/tournament")).toBe("videos");
