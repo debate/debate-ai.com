@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
-import { getUserId } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import {
   MAX_UPLOAD_BYTES,
+  type RoundRecordingsBucket,
   getRoundRecordingsBucket,
   isAllowedContentType,
   isRoundId,
@@ -17,9 +19,15 @@ import {
  *   Called only from the "Save to cloud" button of the round recording
  *   dialog; the recorder never uploads on its own.
  * GET ?roundId=… — the user's files for that round: `{ files: [{ key, name, size, uploaded }] }`.
+ *
+ * A failed session lookup answers `503 busy` (not 401) and saves nothing.
  */
-async function resolve(request: Request) {
-  const userId = await getUserId()
+type Resolved =
+  | { error: Response }
+  | { userId: string; bucket: RoundRecordingsBucket; roundId: string; name: string }
+
+async function resolve(request: Request): Promise<Resolved> {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return { error: NextResponse.json({ error: "Sign in to save round recordings." }, { status: 401 }) }
   const bucket = getRoundRecordingsBucket()
   if (!bucket) {
@@ -34,7 +42,7 @@ async function resolve(request: Request) {
   return { userId, bucket, roundId: params.get("roundId") ?? "", name: params.get("name") ?? "" }
 }
 
-export async function PUT(request: Request) {
+export const PUT = withRouteErrors("PUT /api/round-recordings", async (request: Request) => {
   const resolved = await resolve(request)
   if ("error" in resolved) return resolved.error
   const { userId, bucket, roundId, name } = resolved
@@ -56,9 +64,9 @@ export async function PUT(request: Request) {
   if (body.byteLength > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "File too large." }, { status: 413 })
   await bucket.put(key, body, { httpMetadata: { contentType: contentType ?? undefined } })
   return NextResponse.json({ key })
-}
+})
 
-export async function GET(request: Request) {
+export const GET = withRouteErrors("GET /api/round-recordings", async (request: Request) => {
   const resolved = await resolve(request)
   if ("error" in resolved) return resolved.error
   const { userId, bucket, roundId } = resolved
@@ -75,4 +83,4 @@ export async function GET(request: Request) {
     cursor = page.truncated ? page.cursor : undefined
   } while (cursor)
   return NextResponse.json({ files })
-}
+})
