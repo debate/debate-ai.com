@@ -14,7 +14,7 @@
  * this page load. Each key is sync bookkeeping, classified as device-local in
  * the `storage-key-coverage` guard.
  *
- * @module lib/pending-account-deletes
+ * @module account-sync/pending-account-deletes
  */
 
 /** Most ids kept; past this the oldest are dropped, so a long-offline browser can't grow the entry without bound. */

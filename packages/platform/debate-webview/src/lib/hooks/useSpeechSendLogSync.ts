@@ -38,12 +38,12 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { speechSendLogStore, type SpeechSendLogEntry } from "@debate-ai/editor/engine"
+import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes"
 import {
   deleteSavedSpeechSendLogEntryFromAccount,
   listSavedSpeechSendLog,
   saveSpeechSendLogEntryToAccount,
 } from "../speech-send-log-client"
-import { createPendingAccountDeletes } from "../pending-account-deletes"
 
 /** `localStorage` key for the removed entries the account hasn't confirmed removing yet. */
 export const PENDING_SPEECH_SEND_LOG_DELETES_KEY = "speechSendLog:pendingAccountDeletes"

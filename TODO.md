@@ -281,9 +281,25 @@ and fake timers, and fixes what the simulation turns up.
             - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
                   0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
             - [ ] PR review and merge
-      - [ ] Same delete-comes-back bug in `debate-speech-writer`'s `useCoachMaterialsSync`: a coach material (or its
-            versions) deleted during the merge, or whose `DELETE` failed, is adopted back on the next load. Reuse the
-            pending-delete pattern above.
+      - [ ] **In progress — Keep a deleted coach material deleted** (branch `claude/gifted-babbage-v3d89f`,
+            stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
+            - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
+            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
+            - Acceptance: a material deleted during the account merge, or whose `DELETE` failed, isn't adopted back
+              (nor are its versions), is deleted on the next page load, then forgotten; saving it again cancels the
+              pending delete; signed out records nothing; the regression tests fail on the old hook; docs updated.
+            - [x] `useCoachMaterialsSync` keeps pending material ids; the account's `DELETE` removes the versions
+            - [x] `pending-account-deletes.ts` (PR #3252) moved from `debate-webview` to `debate-search-evidence`'s
+                  `account-sync/`, so both hooks share it; key classified device-local
+            - [x] Tests: `useCoachMaterialsSync.test.tsx` (+6)
+            - [x] Docs: `features/ai-coach.mdx`, `dev-docs/packages/debate-speech-writer.mdx`, `debate-webview.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,077 passed,
+                  0 failed; `vp lint` clean; 4 of the 6 new tests fail on the old hook
+            - [ ] PR review and merge
+      - [ ] Show and retry a failed coach-material delete in `CoachMaterialsPanel` (today it retries only on the next
+            page load, and the panel says nothing).
+      - [ ] Move `debate-practice-drills`' `pendingWordCountDeletes.ts` (and PR #3249's `pendingSprintSessionDeletes.ts`
+            once merged) onto the shared `account-sync/pending-account-deletes.ts`; they are near-copies.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.

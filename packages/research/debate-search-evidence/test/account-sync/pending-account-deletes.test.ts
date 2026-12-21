@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
-import { MAX_PENDING_ACCOUNT_DELETES, createPendingAccountDeletes } from "../../src/lib/pending-account-deletes"
+import { MAX_PENDING_ACCOUNT_DELETES, createPendingAccountDeletes } from "../../src/account-sync/pending-account-deletes"
 
 const KEY = "test:pending"
 const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "null")

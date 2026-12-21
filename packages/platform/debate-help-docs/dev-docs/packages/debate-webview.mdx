@@ -525,14 +525,16 @@ and the `settled` cases in `test/lib/hooks/useSpeechSendLogSync.test.tsx`.
 ### Removing a sent speech
 
 A removed or cleared entry's id is kept in `localStorage`
-(`speechSendLog:pendingAccountDeletes`, through `lib/pending-account-deletes.ts`)
+(`speechSendLog:pendingAccountDeletes`, through `debate-search-evidence`'s
+`account-sync/pending-account-deletes.ts`)
 until the account confirms its `DELETE`. The account merge reads that list
 first: a pending id is never adopted back or pushed up, and its delete is sent
 again. That covers a removal made while the merge is in flight, a failed
 request (a 5xx or an expired login) and a page whose merge itself failed. Once
 the account has answered that the browser is signed out, removals record nothing.
 Tests: `useSpeechSendLogSync keeps removed entries removed` in the hook's test
-file and `test/lib/pending-account-deletes.test.ts`.
+file and `debate-search-evidence`'s
+`test/account-sync/pending-account-deletes.test.ts`.
 
 Known gaps:
 
