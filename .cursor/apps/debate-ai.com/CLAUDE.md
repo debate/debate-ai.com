@@ -62,6 +62,10 @@ there when a page moves.
   429 + `Retry-After` before a D1 session opens. Paths that never query D1
   (assets, image optimization, the Stripe webhook, health/robots) stay
   unlimited.
+- **An API bot check runs after that** (`lib/http/bot-checker.ts`). Anonymous
+  scrapers and named crawlers get 403 on `/api/*`. Named crawlers and
+  Cloudflare-verified bots may still `GET` `/api/videos` and `/api/videos/…`
+  so `/videos` can fill its grid; scraper user-agents stay blocked.
 
 ## This app holds the repo's only Vitest config
 

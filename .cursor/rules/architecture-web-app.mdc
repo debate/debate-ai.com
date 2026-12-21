@@ -157,6 +157,20 @@ handler, `/_vinext/image`, `/api/stripe/webhook`, health checks, robots /
 sitemap / manifests, cron `scheduled()` work, and requests with no
 `CF-Connecting-IP`.
 
+## API bot check
+
+After the rate limit, `worker/index.ts` calls `enforceBotCheck`
+(`lib/http/bot-checker.ts`). An anonymous request that looks like a scraper
+or a named crawler is answered **403** on `/api/*` before a D1 session opens.
+Signed-in callers pass through. SQL dump paths need a session even from a
+browser.
+
+Named crawlers and Cloudflare-verified bots may still `GET` the public video
+library (`/api/videos` and `/api/videos/…`). `/videos` fills its grid from
+those reads, and the deploy smoke browses as Googlebot to get past Turnstile.
+Scraper user-agents stay blocked on that library, and crawlers stay blocked
+on every other anonymous `/api/` read.
+
 ## Database
 
 Drizzle + D1, with **one config**, `drizzle.config.ts`: a local SQLite/libSQL
