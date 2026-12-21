@@ -111,7 +111,7 @@ describe("/blog chrome", () => {
       "utf8",
     )
     expect(homepage).toContain('href: "/blog"')
-    expect(footer).toContain('"/blog"')
+    expect(footer).toContain('"/docs"')
   })
 
   it("allows the remote image hosts the first posts and authors use", () => {

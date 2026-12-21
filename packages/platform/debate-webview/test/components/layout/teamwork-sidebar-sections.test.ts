@@ -13,22 +13,21 @@ import {
 } from "../../../src/components/layout/app-sidebar/teamwork-sidebar-sections"
 
 describe("TEAMWORK_SIDEBAR_SECTIONS", () => {
-  it("lists the four Teamwork groups in hub order", () => {
+  it("lists the five Teamwork groups in hub order", () => {
     expect([...TEAMWORK_SIDEBAR_GROUPS]).toEqual([
       "Team & Research",
       "Round Prep",
       "Coaching",
+      "Practice",
       "Progress & Rewards",
     ])
   })
 
-  it("mirrors every Research Workspace tab except Practice (moved to the practice app icon)", () => {
-    const expectedIds = RESEARCH_WORKSPACE_SECTIONS
-      .map((section) => section.id)
-      .filter((id) => id !== "practice")
-    expect(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id)).toEqual(expectedIds)
+  it("mirrors every Research Workspace tab (id, label, group, href)", () => {
+    expect(TEAMWORK_SIDEBAR_SECTIONS.map((section) => section.id)).toEqual(
+      RESEARCH_WORKSPACE_SECTIONS.map((section) => section.id),
+    )
     for (const hub of RESEARCH_WORKSPACE_SECTIONS) {
-      if (hub.id === "practice") continue
       const row = TEAMWORK_SIDEBAR_SECTIONS.find((section) => section.id === hub.id)
       expect(row, hub.id).toBeDefined()
       expect(row!.label).toBe(hub.label)
