@@ -93,11 +93,17 @@ export function useAccountNotifications(
   const [loading, setLoading] = useState(false);
   const lastSeenIdRef = useRef<number>(0);
   const initializedRef = useRef(false);
+  // Bumped whenever the polling effect is torn down (sign-out, unmount): a
+  // load that answers after that belongs to the account that just left, so
+  // it must not put its list or unread count back.
+  const generationRef = useRef(0);
   const router = useRouter();
 
   const load = useCallback(async (force = false) => {
+    const generation = generationRef.current;
     setLoading(true);
     const page = await fetchNotificationsShared(force);
+    if (generation !== generationRef.current) return;
     setLoading(false);
     if (!page) return;
 
@@ -129,8 +135,14 @@ export function useAccountNotifications(
 
   useEffect(() => {
     if (!enabled) {
-      // Signed out: a request made for the last account must not be reused.
+      // Signed out: a request made for the last account must not be reused,
+      // and its list and unread badge must not outlive the session. The next
+      // sign-in starts a fresh watermark from storage, like a first load.
       fetchNotificationsShared.reset();
+      setNotifications([]);
+      setUnreadCount(0);
+      setLoading(false);
+      initializedRef.current = false;
       return;
     }
     void load();
@@ -142,6 +154,7 @@ export function useAccountNotifications(
     return () => {
       clearInterval(interval);
       if (typeof window !== "undefined") window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, onChanged);
+      generationRef.current++;
     };
   }, [enabled, load]);
 
@@ -167,7 +180,9 @@ export function useAccountNotifications(
     await announce();
   }, [announce]);
 
-  const refresh = useCallback(() => load(true), [load]);
+  // Signed out there is no account to load for; a refresh then would put a
+  // stale shared request's list back.
+  const refresh = useCallback(() => (enabled ? load(true) : Promise.resolve()), [enabled, load]);
 
   return { notifications, unreadCount, loading, refresh, markRead, markAllRead };
 }
