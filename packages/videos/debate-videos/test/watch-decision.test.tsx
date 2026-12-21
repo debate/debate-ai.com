@@ -38,6 +38,12 @@ describe("WatchDecision", () => {
     expect(html).toContain("Cy Diaz*");
   });
 
+  it("renders the vote panel under the judges when the watch page passes one", () => {
+    const html = render({ decision: known, votePanel: createElement("div", { "data-testid": "watch-round-vote" }, "Your vote") });
+    expect(html).toContain('data-testid="watch-round-vote"');
+    expect(html).toContain("Your vote");
+  });
+
   it("shows ? for a round with no findable result", () => {
     const html = render({});
     expect(html).toContain('data-testid="decision-unknown"');

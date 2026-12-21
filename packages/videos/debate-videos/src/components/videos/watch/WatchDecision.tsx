@@ -7,10 +7,13 @@
  * groups also sit under those team cards in the watch header. A round whose
  * result can't be found shows a "?" — unknown, not an error.
  *
- * Rendered only after the click; nothing in it exists in the initial markup.
+ * After the judges, the panel also offers a community vote (Aff or Neg plus a
+ * written reason). Rendered only after the click; nothing in it exists in the
+ * initial markup.
  * @module components/videos/watch/WatchDecision
  */
 
+import type { ReactNode } from "react"
 import { Loader2 } from "lucide-react"
 import { cn } from "../../../ui/lib/utils"
 import { decisionSummary } from "../../../lib/decision-summary"
@@ -29,6 +32,8 @@ interface WatchDecisionProps {
   /** True until the server has answered. */
   loading: boolean
   className?: string
+  /** Community voting, shown under the judges once the decision is revealed. */
+  votePanel?: ReactNode
 }
 
 /** The side a team plays, as "Harker LL (Aff)" — or just "Aff" when the team is unnamed. */
@@ -45,6 +50,7 @@ export function WatchDecision({
   decision,
   loading,
   className,
+  votePanel,
 }: WatchDecisionProps) {
   const affWin = typeof storedAffWin === "boolean" ? storedAffWin : decision.affWin
   const text = storedDecision?.trim() ? storedDecision : decision.decision
@@ -142,6 +148,8 @@ export function WatchDecision({
           Results on {DECISION_SOURCE_LABELS[decision.source]}
         </a>
       )}
+
+      {votePanel}
     </div>
   )
 }

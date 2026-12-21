@@ -124,6 +124,8 @@ import { useVideoState } from "../../hooks/useVideoState"
 import { useDecisionReveal } from "../../hooks/useDecisionReveal"
 import { useRoundDecision } from "../../hooks/useRoundDecision"
 import { WatchDecision } from "../../components/videos/watch/WatchDecision"
+import { WatchRoundVote } from "../../components/videos/watch/WatchRoundVote"
+import { isRedoVideo } from "../../lib/redo-video"
 import { SIDE_TEXT } from "../../components/videos/watch/JudgeVotes"
 import type { RoundDecisionJudge } from "../../lib/round-decision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
@@ -351,7 +353,7 @@ export function VideoWatchPage({
 
   const [
     videoId,
-    ,
+    uploadTitle,
     date,
     channel,
     viewCount,
@@ -440,6 +442,9 @@ export function VideoWatchPage({
   // Tabroom / College Debate Results, and shows "?" when nothing is found.
   const [decisionRevealed, revealDecision] = useDecisionReveal(videoId)
   const isRound = styleNumber !== undefined
+  // Redo videos are lectures in the library (no numeric style) but still get
+  // the judging panel's community vote. Lectures do not.
+  const isRedo = !isRound && isRedoVideo(uploadTitle)
   const roundDecision = useRoundDecision(videoId, decisionRevealed && isRound)
   // The winner the gold border marks: the video's own, else the looked-up one.
   const winnerAffWin = typeof affWin === "boolean" ? affWin : roundDecision.decision.affWin
@@ -1498,7 +1503,17 @@ export function VideoWatchPage({
                 storedDecision={judgeDecision}
                 decision={roundDecision.decision}
                 loading={roundDecision.loading}
+                votePanel={<WatchRoundVote videoId={videoId} affTeam={affTeam} negTeam={negTeam} />}
               />
+            )}
+
+            {/* Redo videos have no official ballot to reveal; the judging
+                panel is the community vote. Lectures never get this. */}
+            {isRedo && (
+              <div className="flex flex-col gap-1 text-xs" data-testid="watch-decision">
+                <span className="font-medium text-foreground">Judging</span>
+                <WatchRoundVote videoId={videoId} affTeam={affTeam} negTeam={negTeam} />
+              </div>
             )}
 
             <div
