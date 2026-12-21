@@ -1,0 +1,39 @@
+{
+  "name": "UCLA Invitational",
+  "categories": [
+    {
+      "events": [
+        {
+          "abbr": "OPLD",
+          "name": "Lincoln Douglas (Open)",
+          "type": "debate",
+          "rounds": [
+            {
+              "type": "highhigh",
+              "label": "Round 6",
+              "name": 6,
+              "sections": []
+            },
+            {
+              "type": "elim",
+              "label": "Finals",
+              "name": 10,
+              "sections": [
+                {
+                  "ballots": [
+                    { "entry_code": "Westlake SS", "side": 1, "scores": [{ "tag": "winloss", "value": 0 }] },
+                    { "entry_code": "Westlake SS", "side": 1, "scores": [{ "tag": "winloss", "value": 0 }] },
+                    { "entry_code": "Westlake SS", "side": 1, "scores": [{ "tag": "winloss", "value": 1 }] },
+                    { "entry_code": "Valley Christian YN", "side": 2, "scores": [{ "tag": "winloss", "value": 1 }] },
+                    { "entry_code": "Valley Christian YN", "side": 2, "scores": [{ "tag": "winloss", "value": 1 }] },
+                    { "entry_code": "Valley Christian YN", "side": 2, "scores": [{ "tag": "winloss", "value": 0 }] }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

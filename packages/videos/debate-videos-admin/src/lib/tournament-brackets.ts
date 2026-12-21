@@ -9,9 +9,9 @@
  * not to one pairing. Nothing here reads captions, transcripts or recordings.
  *
  * College Debate Results is a public JSON API. Tabroom's tournament list is
- * public; published rounds and round results need the site's Tabroom session
- * (`tabroomFetch`). A 401/403 throws {@link TabroomAuthError} rather than
- * reading as an empty bracket.
+ * public. Published rounds and round results need a Tabroom session; when
+ * that API answers 401/403, the bracket is read from Tabroom's public
+ * results instead of asking the viewer to sign in.
  */
 
 import {
@@ -23,7 +23,8 @@ import {
   type CollegeTournament,
 } from "./college-results";
 import { pickHsTournament, TABROOM_API, TABROOM_SITE, TabroomAuthError, type TabroomTourn } from "./hs-results";
-import { eventMatchesStyle, seasonDateRange } from "./tabroom-results";
+import { seasonDateRange } from "./tabroom-results";
+import { eventFitsBracketStyle, loadTabroomPublicBracket } from "./tabroom-public-brackets";
 
 export { TabroomAuthError };
 
@@ -354,7 +355,7 @@ function isElimRound(round: TabroomRoundRow): boolean {
 
 /**
  * The Tabroom tournament's elimination bracket for the video's format.
- * Throws {@link TabroomAuthError} when Tabroom refuses the signed-in reads.
+ * A 401/403 from the signed-in API falls back to public Tabroom results.
  */
 export async function loadTabroomBracket(
   tournamentId: number,
@@ -362,13 +363,27 @@ export async function loadTabroomBracket(
   style: number | null | undefined,
   fetcher: FetchLike = fetch,
 ): Promise<TournamentBracket> {
+  try {
+    return await loadTabroomApiBracket(tournamentId, tournamentName, style, fetcher);
+  } catch (error) {
+    if (!(error instanceof TabroomAuthError)) throw error;
+    return loadTabroomPublicBracket(tournamentId, tournamentName, style, fetcher);
+  }
+}
+
+async function loadTabroomApiBracket(
+  tournamentId: number,
+  tournamentName: string,
+  style: number | null | undefined,
+  fetcher: FetchLike,
+): Promise<TournamentBracket> {
   const invite = await getJson<TabroomInvite>(fetcher, `${TABROOM_API}/rest/tourns/${tournamentId}/invite`);
   const rounds = await getJson<TabroomRoundRow[]>(fetcher, `${TABROOM_API}/rest/tourns/${tournamentId}/rounds`, true);
-  const events = (invite.Events ?? []).filter((event) => eventMatchesStyle(event, style));
+  const events = (invite.Events ?? []).filter((event) => eventFitsBracketStyle(event, style));
   const allowed = new Set(events.map((event) => event.abbr).filter(Boolean));
   const elimRounds = (Array.isArray(rounds) ? rounds : []).filter((round) => {
     if (!isElimRound(round)) return false;
-    if (allowed.size === 0) return eventMatchesStyle(round.Event ?? {}, style);
+    if (allowed.size === 0) return eventFitsBracketStyle(round.Event ?? {}, style);
     return !!round.Event?.abbr && allowed.has(round.Event.abbr);
   });
 

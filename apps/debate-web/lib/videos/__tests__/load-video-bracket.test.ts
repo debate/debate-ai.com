@@ -56,7 +56,7 @@ describe("loadVideoBracket", () => {
     expect(result.bracket?.rounds.at(-1)?.debates[0]).toMatchObject({ aff: "Michigan BS", neg: "Emory GY" });
   });
 
-  it("reports needs_auth when Tabroom refuses a high school bracket", async () => {
+  it("loads a high school bracket from public Tabroom results when the API returns 401", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string | URL | Request) => {
@@ -65,7 +65,44 @@ describe("loadVideoBracket", () => {
         if (href === `${TABROOM_API}/rest/tourns/35001/invite`) {
           return new Response(JSON.stringify({ id: 35001, name: "UCLA Invitational", Events: [{ id: 384229, abbr: "OPLD", name: "Lincoln Douglas (Open)", type: "debate" }] }), { status: 200 });
         }
-        return new Response("{}", { status: 401 });
+        if (href.startsWith(TABROOM_API)) return new Response("{}", { status: 401 });
+        if (href.includes("/index/tourn/results/index.mhtml")) {
+          return new Response("", { status: 302, headers: { location: "/user/login/login.mhtml?err=You must log in to access this area" } });
+        }
+        if (href.includes("/api/download_data.mhtml?tourn_id=35001")) {
+          return new Response(
+            JSON.stringify({
+              name: "UCLA Invitational",
+              categories: [
+                {
+                  events: [
+                    {
+                      abbr: "OPLD",
+                      name: "Lincoln Douglas (Open)",
+                      type: "debate",
+                      rounds: [
+                        {
+                          type: "elim",
+                          label: "Finals",
+                          sections: [
+                            {
+                              ballots: [
+                                { entry_code: "Westlake SS", side: 1, scores: [{ tag: "winloss", value: 0 }] },
+                                { entry_code: "Valley Christian YN", side: 2, scores: [{ tag: "winloss", value: 1 }] },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response("{}", { status: 404 });
       }),
     );
     await db.insert(videos).values({
@@ -79,7 +116,8 @@ describe("loadVideoBracket", () => {
     });
     const { loadVideoBracket } = await import("../load-video-bracket");
     const result = await loadVideoBracket(db, "ucla-ld");
-    expect(result.status).toBe("needs_auth");
-    expect(result.match).toMatchObject({ source: "tabroom", tournamentId: 35001 });
+    expect(result.status).toBe("matched");
+    expect(result.message).not.toMatch(/log in|login/i);
+    expect(result.bracket?.rounds[0]?.debates[0]).toMatchObject({ aff: "Westlake SS", neg: "Valley Christian YN", winnerSide: "neg" });
   });
 });
