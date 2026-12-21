@@ -7,6 +7,7 @@
 
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import type { LeaderboardView } from "./leaderboardTypes"
 import {
@@ -19,6 +20,17 @@ import { Button } from "./ui/primitives/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/primitives/table"
 import { cn } from "./ui/lib/utils"
 import { ParliSchoolName } from "./ParliSchoolName"
+
+function schoolSlug(school: string): string {
+  return school
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}
 
 const PREVIEW = 25
 
@@ -62,21 +74,27 @@ export function CollegeParliRankingsTable({
             <TableRow key={`${row.rank}-${row.school}-${"debaters" in row ? row.debaters : ""}-${i}`}>
               <TableCell className="text-right tabular-nums text-muted-foreground">{row.rank}</TableCell>
               <TableCell className="font-medium">
-                {"debaters" in row ? row.debaters : <ParliSchoolName school={row.school} level="college" variant="cell" />}
+                {"debaters" in row ? (
+                  row.debaters
+                ) : (
+                  <Link href={`/schools/${schoolSlug(row.school)}`}>
+                    <ParliSchoolName school={row.school} level="college" variant="cell" />
+                  </Link>
+                )}
               </TableCell>
               {kind === "teams" && (
                 <TableCell className="text-muted-foreground">
-                  <ParliSchoolName school={row.school} level="college" variant="cell" />
+                  <Link href={`/schools/${schoolSlug(row.school)}`}>
+                    <ParliSchoolName school={row.school} level="college" variant="cell" />
+                  </Link>
                 </TableCell>
               )}
               {kind === "schools" && (
                 <TableCell className="text-right tabular-nums">{(row as CollegeParliSchoolRow).teams}</TableCell>
               )}
               <TableCell className="text-right tabular-nums">{record(row.wins, row.losses)}</TableCell>
-              <TableCell className="hidden text-right tabular-nums sm:table-cell">{pct(row.winPct)}</TableCell>
-              <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                {record(row.elimWins, row.elimLosses)}
-              </TableCell>
+              <TableCell className="text-right tabular-nums">{pct(row.winPct)}</TableCell>
+              <TableCell className="hidden text-right tabular-nums sm:table-cell">{record(row.elimWins, row.elimLosses)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

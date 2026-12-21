@@ -170,7 +170,7 @@ export function UpcomingTournamentRow({
   const href = past ? hrefs.results(tourn.tournId) : hrefs.tournament(tourn.tournId);
   const name = (
     <span className="flex min-w-0 flex-wrap items-center gap-2">
-      <span onClick={(event) => event.stopPropagation()}>
+      <span className="min-w-0" onClick={(event) => event.stopPropagation()}>
         <Link href={href} className="truncate font-medium text-foreground hover:underline">
           {tourn.name}
         </Link>
@@ -197,7 +197,7 @@ export function UpcomingTournamentRow({
         className={cn("border-b border-border transition-colors", expandable && "cursor-pointer hover:bg-muted/50")}
         onClick={expandable ? () => setOpen((value) => !value) : undefined}
       >
-        <td className="px-3 py-2 align-middle">
+        <td className="max-w-[200px] min-w-0 px-2 py-2 align-middle">
           <div className="flex min-w-0 items-center gap-2">
             {expandable ? (
               <button
