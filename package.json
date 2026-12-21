@@ -14,7 +14,6 @@
     "apps/*"
   ],
   "scripts": {
-    "up": "bash .github/scripts/update-submodules.sh",
     "dev": "turbo dev",
     "build": "turbo build --filter=@debate-ai/web",
     "build:all": "turbo build --filter='!@debate-ai/help-docs' --filter='!@debate-ai/flow-ebb'",
