@@ -211,11 +211,11 @@ describe("Forums (/news)", () => {
     expect(hasEmbeddedDock("/news")).toBe(true);
   });
 
-  it("leads the Learning pinned rows as Forums, with the forums alias folded into it", () => {
+  it("lists Forums second in the Learning pinned rows (after Lectures), with the forums alias folded into it", () => {
     const tools = SIDEBAR_TOOL_SECTIONS.flatMap((section) => section.tools);
     const row = LEARNING_LINKS.find((tool) => tool.href === "/news");
 
-    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "Forums" });
+    expect(LEARNING_LINKS[1]).toMatchObject({ href: "/news", title: "Forums" });
     expect(row?.aliases).toContain("/practice/forums");
     expect(tools.some((tool) => tool.href === "/news")).toBe(false);
     expect(tools.filter((tool) => tool.href === "/practice/forums")).toHaveLength(0);
