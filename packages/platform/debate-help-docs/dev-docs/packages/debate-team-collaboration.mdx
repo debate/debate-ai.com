@@ -56,6 +56,26 @@ with `Retry-After` and writes nothing. A real sign-out is still a 401.
 else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
 
+## Account-synced contact groups and research goals
+
+Both hooks load the signed-in user's rows from D1 and write back on every edit.
+Each guards against an answer that arrives too late:
+
+- `useContactGroups(enabled)` (`/api/contacts/groups`, `contact_groups` /
+  `contact_group_members`) numbers its loads. A load writes state only if it is
+  still the latest and the user is still signed in. A refetch fired by
+  `CONTACT_GROUPS_CHANGED_EVENT` can overtake the mount load, and a load still
+  in flight at sign-out can't bring the previous user's groups back. `refresh()`
+  does nothing while signed out, and sign-out clears `loading` as well as the list.
+- `useResearchProgressGoalSync(contributorId)` (`/api/settings`,
+  `user_settings.research_progress_goal`) remembers a save or clear made
+  before the first account load answers. When the load comes back, the hook
+  pushes the local goal (or `null`) instead of overwriting it with the older
+  account goal. Edits made after that are pushed straight away, as before.
+
+Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.tsx`,
+`test/research-progress-goal-sync-client.test.ts`.
+
 ## Round-wide prep note links
 
 `PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a

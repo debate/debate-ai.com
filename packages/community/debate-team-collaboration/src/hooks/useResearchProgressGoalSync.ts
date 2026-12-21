@@ -12,6 +12,10 @@
  * `researchProgressGoal` field, mirroring `useSavedArgumentCollections.ts`'s
  * split.
  *
+ * A save or clear made while that first account load is still in flight wins
+ * over the goal the load brings back: the load then pushes the local goal (or
+ * the clear) to the account instead of overwriting it with the older value.
+ *
  * Unlike that hook, this one is keyed by `contributorId` (the free-form id
  * `ResearchProgressPanel` highlights as "You", derived from the real signed-in
  * session by the caller — see `lib/session-identity.ts`) rather than holding
@@ -26,6 +30,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   clearGoalForContributor,
+  getGoalForContributor,
   getPersistedGoalProgressForContributor,
   setGoalForContributor,
 } from "../state/researchProgressGoals";
@@ -57,6 +62,8 @@ export function useResearchProgressGoalSync(contributorId: string | undefined): 
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const remoteAvailableRef = useRef(false);
+  // Set by a save/clear before the account load answers, so that load doesn't undo it.
+  const editedBeforeLoadRef = useRef(false);
 
   const refresh = useCallback(() => {
     setGoalProgress(contributorId ? getPersistedGoalProgressForContributor(contributorId) : undefined);
@@ -64,6 +71,7 @@ export function useResearchProgressGoalSync(contributorId: string | undefined): 
 
   useEffect(() => {
     remoteAvailableRef.current = false;
+    editedBeforeLoadRef.current = false;
     refresh();
     setLoaded(true);
     if (!contributorId) return;
@@ -73,6 +81,16 @@ export function useResearchProgressGoalSync(contributorId: string | undefined): 
       .then((remote) => {
         if (cancelled || remote === null) return;
         remoteAvailableRef.current = true;
+        if (editedBeforeLoadRef.current) {
+          const local = getGoalForContributor(contributorId);
+          const payload = local
+            ? { targetCompletedTaskCount: local.targetCompletedTaskCount, topic: local.topic, targetDate: local.targetDate }
+            : null;
+          saveResearchProgressGoal(payload).catch(() => {
+            // Best-effort, like every other push from this hook.
+          });
+          return;
+        }
         if (remote.goal) {
           setGoalForContributor({ contributorId, ...remote.goal });
           refresh();
@@ -99,7 +117,8 @@ export function useResearchProgressGoalSync(contributorId: string | undefined): 
         return false;
       }
       refresh();
-      if (remoteAvailableRef.current) {
+      if (!remoteAvailableRef.current) editedBeforeLoadRef.current = true;
+      else {
         saveResearchProgressGoal({ targetCompletedTaskCount, topic, targetDate }).catch(() => {
           // Best-effort — the local apply above already succeeded.
         });
@@ -113,7 +132,8 @@ export function useResearchProgressGoalSync(contributorId: string | undefined): 
     if (!contributorId) return;
     clearGoalForContributor(contributorId);
     refresh();
-    if (remoteAvailableRef.current) {
+    if (!remoteAvailableRef.current) editedBeforeLoadRef.current = true;
+    else {
       saveResearchProgressGoal(null).catch(() => {
         // Best-effort — the local clear above already succeeded.
       });

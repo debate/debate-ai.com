@@ -9,7 +9,33 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Simulate a group watch session (Group Lessons) end to end with mock data** (PR #3236, branch
+- [ ] **Cover and fix the account-synced contact groups and research goal hooks** (branch
+      `claude/gifted-babbage-2lal1o`, started 2026-12-21) — first slice of the "user settings and user data in SQL"
+      idea below; `src/hooks/useContactGroups.ts` was at 7% lines and `src/lib/research-progress-goal-sync-client.ts`
+      at 0%.
+      - Goal: both hooks that read and write the signed-in user's D1 rows (`contact_groups`,
+        `user_settings.research_progress_goal`) are driven by a mock server, and the races that turns up are fixed.
+      - Non-goals: `AccountNotificationsPanel` (follow-up below); the `/api/settings` and `/api/contacts/groups`
+        routes (covered in `apps/debate-web`); changing how a local goal merges with the account goal on first
+        sign-in.
+      - Acceptance: new tests cover load, sign-out, failed load / write, cross-copy refetch and the client's 401 /
+        error / body handling; the regression tests fail on the old hooks and pass on the fix; docs updated.
+      - [x] Fix: `useContactGroups` let a load that answered after sign-out put the previous user's groups back,
+        and an older load that answered last replace a newer one. Loads are now numbered and dropped once stale or
+        signed out; `refresh()` is a no-op while signed out; sign-out clears `loading`.
+      - [x] Fix: `useResearchProgressGoalSync` never pushed a goal saved (or cleared) before the first account load
+        answered, and that load then overwrote it with the older account goal. The load now pushes the local edit
+        instead.
+      - [x] Tests: `test/useContactGroups.test.tsx` (9), `test/useResearchProgressGoalSync.test.tsx` (10),
+        `test/research-progress-goal-sync-client.test.ts` (8); 5 fail on the old hooks
+      - [x] Docs: `features/team-collaboration.mdx` (Contacts → groups), `features/research.mdx` (Research
+        Progress), `dev-docs/packages/debate-team-collaboration.mdx`
+      - [ ] Verification: `bun run typecheck` 34/34; focused tests 27/27 (5 fail on the old hooks); `bun run coverage` and `bun run build` running
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Simulate a group watch session (Group Lessons) end to end with mock data** (PR #3236, branch
       `claude/gifted-babbage-qiad28`, started 2026-12-21) — `src/panels/GroupWatchSession.tsx` had 1% line coverage.
       - Goal: a host and a follower play a whole lesson against a mock `/api/group-watch-sessions` (join, start,
         play / pause, poll, discuss, end), and anything the simulation exposes is fixed.
@@ -32,7 +58,7 @@ and fake timers, and fixes what the simulation turns up.
         7 failed — sidebar / footer nav tests in `@debate-ai/videos` (`sidebar-routes`, `tool-nav-tree-sections`)
         and `@debate-ai/webview` (`site-footer`, `dock-menu-sections`), which fail the same way on clean master
         (follow-up below). No lint script exists since root `vite.config.ts` was removed in `47aa100`.
-      - [ ] PR review and merge
+      - [x] PR review and merge (merged as `65420a5`)
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
@@ -40,8 +66,21 @@ and fake timers, and fixes what the simulation turns up.
       wrap-up against a mock server.
 - [ ] **Simulate direct messages** — `src/hooks/useDirectMessageThread.ts` (60%), `src/panels/DirectMessageDock.tsx`
       (56%), `src/state/directMessages.ts` (37%): two contacts exchanging messages with polling and send failures.
-- [ ] **Cover contact groups and goal sync clients** — `src/hooks/useContactGroups.ts` (7%),
-      `src/lib/research-progress-goal-sync-client.ts` (0%), `src/panels/AccountNotificationsPanel.tsx` (12%).
+- [ ] **User settings and user data in SQL, tools wired into the UI** (scheduled-routine idea, 2026-12-21) — "integrate
+      all the tools, create user settings, link the user DB with the ability to save flows, docs and debates in SQL
+      linked to users, add tools where needed in the UI and build better tool UI". Audit on `fa6fede`: the storage
+      half already exists. `user_settings` holds the account settings (Settings page and `/api/settings`); flows,
+      rounds, docs and vs-AI debates are per-user D1 rows (`saved_flows`, `saved_rounds`, `documents`,
+      `practice_vs_ai_debates`); every other tool's list syncs through `saved_tool_records`
+      (`toolRecordCollections.ts`); `storage-key-coverage.test.ts` fails if a new localStorage store joins neither;
+      Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
+      sync hooks and the UI half, split into slices:
+      - [ ] Contact groups and research goal hooks — **In Progress** above.
+      - [ ] `src/panels/AccountNotificationsPanel.tsx` (12% lines): drive it against a mock notifications server.
+      - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
+            when the account has none. Needs the owner to choose local-wins or account-wins.
+      - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
+            be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 - [ ] **Fix the 7 failing sidebar / footer nav tests on master** — `@debate-ai/videos` `test/sidebar-routes.test.ts`
       (Forums pinned row) and `test/tool-nav-tree-sections.test.tsx` (Learning links, Research section order), and
       `@debate-ai/webview` `site-footer.test.tsx` (Learn column) and `dock-menu-sections.test.ts` (Learn order). They
