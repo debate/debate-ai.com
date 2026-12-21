@@ -30,7 +30,9 @@ and fake timers, and fixes what the simulation turns up.
         `test/research-progress-goal-sync-client.test.ts` (8); 5 fail on the old hooks
       - [x] Docs: `features/team-collaboration.mdx` (Contacts → groups), `features/research.mdx` (Research
         Progress), `dev-docs/packages/debate-team-collaboration.mdx`
-      - [ ] Verification: `bun run typecheck` 34/34; focused tests 27/27 (5 fail on the old hooks); `bun run coverage` and `bun run build` running
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 27/27 (5 fail on the old hooks); `bun run build`
+        passed; `bun run coverage` 33,963 passed, 7 failed — the same sidebar / footer nav tests that fail on clean
+        master (follow-up below), so no merged `lcov.info` was written
       - [ ] PR review and merge
 
 ## Completed
