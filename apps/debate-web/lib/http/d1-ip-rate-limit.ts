@@ -125,34 +125,28 @@ async function takeBinding(limiter: D1IpRateLimiter | undefined, key: string): P
   }
 }
 
-function limitedResponse(request: Request, retryAfterSeconds: number): Response {
-  const headers = {
-    "Retry-After": String(retryAfterSeconds),
-    "Cache-Control": "no-store",
-  };
-  const wantsHtml = (request.headers.get("accept") ?? "").includes("text/html");
-  if (wantsHtml && !new URL(request.url).pathname.startsWith("/api/")) {
-    return new Response("Too many requests from this address. Try again shortly.", {
-      status: 429,
-      headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
-    });
-  }
-  return new Response(
-    JSON.stringify({
-      error: "Too many requests from this address. Try again shortly.",
-      rateLimited: true,
-    }),
-    {
-      status: 429,
-      headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+/**
+ * Returns a redirect to the referer (the page the user was on before the
+ * click) so the rate limit does not surface as an error page. Falls back to
+ * the site root when no referer is present.
+ */
+function limitedResponse(request: Request): Response {
+  const referer = request.headers.get("referer") ?? "/";
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "Location": referer,
+      "Cache-Control": "no-store",
     },
-  );
+  });
 }
 
 /**
- * Count this request against the caller's IP budget. Returns a 429 Response
- * when the burst or sustained window is exhausted, otherwise null.
+ * Count this request against the caller's IP budget. Returns a redirect to
+ * the referring page when the burst or sustained window is exhausted,
+ * otherwise null.
  *
+ * Pass `enabled` as false to disable enforcement entirely (admin toggle).
  * Pass the pristine inbound Request so a stamped fallback IP cannot become
  * the key. Requests with no Cloudflare connecting IP are left unlimited:
  * production always sets that header, and local requests without it are not
@@ -161,8 +155,10 @@ function limitedResponse(request: Request, retryAfterSeconds: number): Response 
 export async function enforceD1IpRateLimit(
   request: Request,
   env: D1IpRateLimitEnv | undefined | null,
+  enabled = true,
   now = Date.now(),
 ): Promise<Response | null> {
+  if (!enabled) return null;
   if (!requestHitsD1RateLimit(request)) return null;
 
   const ip = d1RateLimitClientIp(request);
@@ -171,13 +167,13 @@ export async function enforceD1IpRateLimit(
   const burstBinding = await takeBinding(env?.D1_IP_BURST_LIMITER, ip);
   const burstOk =
     burstBinding ?? takeMemory(memoryBurst, ip, D1_IP_BURST_LIMIT, D1_IP_BURST_PERIOD_SECONDS, now);
-  if (!burstOk) return limitedResponse(request, D1_IP_BURST_PERIOD_SECONDS);
+  if (!burstOk) return limitedResponse(request);
 
   const sustainedBinding = await takeBinding(env?.D1_IP_SUSTAINED_LIMITER, ip);
   const sustainedOk =
     sustainedBinding ??
     takeMemory(memorySustained, ip, D1_IP_SUSTAINED_LIMIT, D1_IP_SUSTAINED_PERIOD_SECONDS, now);
-  if (!sustainedOk) return limitedResponse(request, D1_IP_SUSTAINED_PERIOD_SECONDS);
+  if (!sustainedOk) return limitedResponse(request);
 
   return null;
 }
