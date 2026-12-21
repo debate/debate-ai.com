@@ -83,15 +83,14 @@ describe("enforceD1IpRateLimit", () => {
     }
   });
 
-  it("returns 429 with Retry-After once one IP exceeds the burst window", async () => {
+  it("returns 302 redirect to referer once one IP exceeds the burst window", async () => {
     for (let i = 0; i < D1_IP_BURST_LIMIT; i++) {
       expect(await hit("/research/cards", "203.0.113.10")).toBeNull();
     }
     const limited = await hit("/api/videos", "203.0.113.10");
     expect(limited).not.toBeNull();
-    expect(limited!.status).toBe(429);
-    expect(limited!.headers.get("Retry-After")).toBe(String(D1_IP_BURST_PERIOD_SECONDS));
-    expect(await limited!.json()).toMatchObject({ rateLimited: true });
+    expect(limited!.status).toBe(302);
+    expect(limited!.headers.get("Location")).toBe("/");
   });
 
   it("does not share a budget across IP addresses", async () => {
@@ -108,7 +107,7 @@ describe("enforceD1IpRateLimit", () => {
     }
     expect(await hit("/videos", "203.0.113.10")).toBeNull();
     const limited = await hit("/api/rankings", "203.0.113.10");
-    expect(limited?.status).toBe(429);
+    expect(limited?.status).toBe(302);
   });
 
   it("keys only on CF-Connecting-IP when a client also sends X-Forwarded-For", async () => {
@@ -118,7 +117,8 @@ describe("enforceD1IpRateLimit", () => {
       ).toBeNull();
     }
     const limited = await hit("/api/search", "203.0.113.10", {}, { "x-forwarded-for": "192.0.2.1" });
-    expect(limited?.status).toBe(429);
+    expect(limited?.status).toBe(302);
+    expect(limited?.headers.get("Location")).toBe("/");
   });
 
   it("leaves a request with no connecting IP unlimited rather than trusting X-Forwarded-For", async () => {
@@ -139,39 +139,56 @@ describe("enforceD1IpRateLimit", () => {
     expect(await hit("/api/search", "203.0.113.10")).toBeNull();
   });
 
-  it("answers HTML navigations with plain text and APIs with JSON", async () => {
+  it("redirects to the referer instead of showing an error page", async () => {
     for (let i = 0; i < D1_IP_BURST_LIMIT; i++) {
       expect(await hit("/research/cards", "203.0.113.10")).toBeNull();
     }
     const page = await enforceD1IpRateLimit(
-      request("/research/cards", connecting("203.0.113.10", { accept: "text/html" })),
+      request("/research/cards", connecting("203.0.113.10", { accept: "text/html", referer: "https://debate-ai.com/videos" })),
       {},
     );
-    expect(page?.headers.get("Content-Type")).toMatch(/text\/plain/);
-    expect(await page!.text()).toMatch(/Too many requests/);
+    expect(page?.status).toBe(302);
+    expect(page?.headers.get("Location")).toBe("https://debate-ai.com/videos");
 
     resetD1IpRateLimitForTests();
     for (let i = 0; i < D1_IP_BURST_LIMIT; i++) {
       expect(await hit("/api/search", "203.0.113.11")).toBeNull();
     }
-    const api = await hit("/api/search", "203.0.113.11");
-    expect(api?.headers.get("Content-Type")).toMatch(/application\/json/);
+    const api = await enforceD1IpRateLimit(
+      request("/api/search", connecting("203.0.113.11", { referer: "https://debate-ai.com/research" })),
+      {},
+    );
+    expect(api?.status).toBe(302);
+    expect(api?.headers.get("Location")).toBe("https://debate-ai.com/research");
+  });
+
+  it("does not limit when disabled via the admin toggle", async () => {
+    for (let i = 0; i < D1_IP_BURST_LIMIT + 10; i++) {
+      expect(
+        await enforceD1IpRateLimit(
+          request("/api/search", connecting("203.0.113.10")),
+          {},
+          false,
+        ),
+      ).toBeNull();
+    }
   });
 
   it("resets the in-memory burst window after the period", async () => {
     const start = 1_000_000;
     for (let i = 0; i < D1_IP_BURST_LIMIT; i++) {
       expect(
-        await enforceD1IpRateLimit(request("/api/search", connecting("203.0.113.10")), {}, start),
+        await enforceD1IpRateLimit(request("/api/search", connecting("203.0.113.10")), {}, true, start),
       ).toBeNull();
     }
     expect(
-      await enforceD1IpRateLimit(request("/api/search", connecting("203.0.113.10")), {}, start),
+      await enforceD1IpRateLimit(request("/api/search", connecting("203.0.113.10")), {}, true, start),
     ).not.toBeNull();
     expect(
       await enforceD1IpRateLimit(
         request("/api/search", connecting("203.0.113.10")),
         {},
+        true,
         start + D1_IP_BURST_PERIOD_SECONDS * 1000,
       ),
     ).toBeNull();
@@ -187,12 +204,12 @@ describe("enforceD1IpRateLimit", () => {
       const res = await enforceD1IpRateLimit(
         request("/api/search", connecting("203.0.113.10")),
         {},
+        true,
         now,
       );
       if (res === null) allowed += 1;
       else {
-        expect(res.status).toBe(429);
-        expect(res.headers.get("Retry-After")).toBe(String(D1_IP_SUSTAINED_PERIOD_SECONDS));
+        expect(res.status).toBe(302);
         break;
       }
     }
@@ -215,10 +232,11 @@ describe("enforceD1IpRateLimit", () => {
       D1_IP_BURST_LIMITER: burstDenied,
       D1_IP_SUSTAINED_LIMITER: sustainedUnused,
     });
-    expect(burstLimited?.headers.get("Retry-After")).toBe(String(D1_IP_BURST_PERIOD_SECONDS));
+    expect(burstLimited?.status).toBe(302);
+    expect(burstLimited?.headers.get("Location")).toBe("/");
     expect(sustainedUnused.limit).not.toHaveBeenCalled();
-    expect(limited?.status).toBe(429);
-    expect(limited?.headers.get("Retry-After")).toBe(String(D1_IP_SUSTAINED_PERIOD_SECONDS));
+    expect(limited?.status).toBe(302);
+    expect(limited?.headers.get("Retry-After")).not.toBeDefined();
   });
 
   it("fails open when a binding throws, so a limiter outage does not 500 the site", async () => {

@@ -168,6 +168,8 @@ interface Env extends TurnstileEnv, D1IpRateLimitEnv {
   SENTRY_PROJECT?: string;
   SENTRY_REPORT_EMAIL?: string;
   ADMIN_EMAIL?: string;
+  /** Admin toggle: set to "false" in the Cloudflare dashboard to disable the per-IP D1 rate limit entirely. Defaults to enabled. */
+  D1_IP_RATE_LIMIT_ENABLED?: string;
 }
 
 interface ExecutionContext {
@@ -263,7 +265,7 @@ const worker = {
     // may copy a trusted fallback onto that header for analytics, and a
     // spoofed X-Forwarded-For must not become the rate-limit identity.
     // Rejected here, before a D1 session opens. See lib/http/d1-ip-rate-limit.ts.
-    const rateLimited = await enforceD1IpRateLimit(request, env);
+    const rateLimited = await enforceD1IpRateLimit(request, env, env.D1_IP_RATE_LIMIT_ENABLED !== "false");
     if (rateLimited) return rateLimited;
 
     // Stamp visitor IP/geo from the pristine inbound Request before vinext
