@@ -9,7 +9,7 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as schoolIcons from "@debate-ai/icons/schools";
 import { WORDMARK_ROWS } from "../../school-rank/src/data/wordmarks";
-import { getHighSchoolWordmark, getSchoolLogo, HIGH_SCHOOL_LOGO_KEYS, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLogos";
+import { getCollegeWordmark, getHighSchoolWordmark, getSchoolLogo, HIGH_SCHOOL_LOGO_KEYS, SCHOOL_LOGO_MAP } from "../src/leaderboard/lib/schoolLogos";
 
 /** The `@handle` slug a school page lives at (`schoolSeasonKey` / `profileSlug`). */
 const handleOf = (name: string) =>
@@ -49,6 +49,19 @@ describe("getSchoolLogo", () => {
       expect(getHighSchoolWordmark(college), college).toBeNull();
     }
     expect(getHighSchoolWordmark(null)).toBeNull();
+  });
+
+  it("gives a college its college wordmark, never a high school's", () => {
+    expect(getCollegeWordmark("UC Berkeley")).toBe(getSchoolLogo("UC Berkeley"));
+    expect(getCollegeWordmark("Macalester College")).toBe(getSchoolLogo("Macalester"));
+    expect(getCollegeWordmark("California State University Long Beach")).toBe(getSchoolLogo("CSU Long Beach"));
+    expect(getCollegeWordmark("University of Texas")).toBe(getSchoolLogo("Texas"));
+    expect(getCollegeWordmark("Berkeley")).toBe(getSchoolLogo("UC Berkeley"));
+    expect(getCollegeWordmark("Berkeley")).not.toBe(getHighSchoolWordmark("Berkeley"));
+    for (const name of ["Nueva", "Stuyvesant", "Loyola", "Rice University", ""]) {
+      expect(getCollegeWordmark(name), name).toBeNull();
+    }
+    expect(getCollegeWordmark(null)).toBeNull();
   });
 
   it("gives Berkeley Preparatory School its own logo, not Cal's", () => {

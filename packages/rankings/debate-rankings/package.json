@@ -133,6 +133,8 @@
     "./src/leaderboard/ParliAllTimeRankings.tsx": "./src/leaderboard/ParliAllTimeRankings.tsx",
     "./src/leaderboard/ParliRankingsSection": "./src/leaderboard/ParliRankingsSection.tsx",
     "./src/leaderboard/ParliRankingsSection.tsx": "./src/leaderboard/ParliRankingsSection.tsx",
+    "./src/leaderboard/ParliSchoolName": "./src/leaderboard/ParliSchoolName.tsx",
+    "./src/leaderboard/ParliSchoolName.tsx": "./src/leaderboard/ParliSchoolName.tsx",
     "./src/leaderboard/profile/CaselistCiteCards": "./src/leaderboard/profile/CaselistCiteCards.tsx",
     "./src/leaderboard/profile/CaselistCiteCards.tsx": "./src/leaderboard/profile/CaselistCiteCards.tsx",
     "./src/leaderboard/profile/CaselistMarkdown": "./src/leaderboard/profile/CaselistMarkdown.tsx",

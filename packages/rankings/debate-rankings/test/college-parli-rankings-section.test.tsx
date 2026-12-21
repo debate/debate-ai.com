@@ -63,6 +63,31 @@ describe("CollegeParliRankingsSection", () => {
     expect(view.container.textContent).toContain("College Parli")
     expect(view.container.textContent).toContain("Adrian Lossada & Jasper Pacheco")
     expect(view.container.textContent).toContain("53–19")
+    expect(view.container.textContent).toContain("Diablo Valley College")
+    expect(view.container.querySelector("img")).toBeNull()
+  })
+
+  it("shows a college wordmark on the schools table when one exists", async () => {
+    const withWordmark = {
+      ...seasonBody,
+      rankings: {
+        ...seasonBody.rankings,
+        schools: [
+          { ...seasonBody.rankings.schools[0], school: "UC Berkeley" },
+          { ...seasonBody.rankings.schools[0], rank: 2, school: "Rice University" },
+        ],
+      },
+    }
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(withWordmark)))
+    view = await mount(<CollegeParliRankingsSection season="2025-2026" view="schools" />)
+    for (let i = 0; i < 50 && !view.container.textContent?.includes("Rice University"); i++) {
+      await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    }
+    const berkeley = [...view.container.querySelectorAll("tr")].find((row) => row.textContent?.includes("UC Berkeley"))
+    const rice = [...view.container.querySelectorAll("tr")].find((row) => row.textContent?.includes("Rice University"))
+    expect(berkeley?.querySelector("img")?.getAttribute("src")).toMatch(/uc-berkeley/)
+    expect(rice?.querySelector("img")).toBeNull()
+    expect(rice?.textContent).toContain("Rice University")
   })
 })
 
@@ -94,6 +119,9 @@ describe("CollegeParliAllTimeList", () => {
     expect(html).toContain("Greatest of all time")
     expect(html).toContain("Arjun Banerjee &amp; Holden Carrillo")
     expect(html).toContain("128–28")
+    expect(html).toContain("<img")
+    expect(html).toContain("uc-berkeley")
+    expect(html).toContain('<span class="sr-only">UC Berkeley</span>')
     const schools = renderToStaticMarkup(
       createElement(CollegeParliAllTimeList, {
         view: "schools",
@@ -116,5 +144,30 @@ describe("CollegeParliAllTimeList", () => {
     )
     expect(schools).toContain("Rice University")
     expect(schools).toContain("452–293")
+    expect(schools).not.toContain("<img")
+    const withWordmark = renderToStaticMarkup(
+      createElement(CollegeParliAllTimeList, {
+        view: "schools",
+        seasons: ["2025-2026"],
+        teams: [],
+        schools: [
+          {
+            rank: 1,
+            school: "Macalester College",
+            wins: 10,
+            losses: 2,
+            rounds: 12,
+            winPct: 83.3,
+            seasons: 2,
+            bestRank: 1,
+            firstPlaces: 1,
+          },
+        ],
+      }),
+    )
+    expect(withWordmark).toContain("<img")
+    expect(withWordmark).toContain("macalester")
+    expect(withWordmark).toContain('<span class="sr-only">Macalester College</span>')
+    expect(withWordmark).not.toContain("truncate font-medium\">Macalester College")
   })
 })

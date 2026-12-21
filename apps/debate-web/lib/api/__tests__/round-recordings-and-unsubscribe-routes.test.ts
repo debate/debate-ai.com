@@ -51,6 +51,7 @@ vi.mock("@/lib/database/context", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs,
+  getUserIdOrUnavailable: async () => signedInAs,
   getSession: async () => (signedInAs ? { user: { id: signedInAs, email: sessionEmail } } : null),
 }));
 vi.mock("@/lib/round-recordings/storage", async (importOriginal) => ({

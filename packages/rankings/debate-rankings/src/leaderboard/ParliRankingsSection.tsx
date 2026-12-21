@@ -20,6 +20,7 @@ import type { NpdlRankingRow, NpdlSeasonRankings } from "../sync/sync-npdl-ranki
 import { Button } from "./ui/primitives/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/primitives/table"
 import { cn } from "./ui/lib/utils"
+import { ParliSchoolName } from "./ParliSchoolName"
 
 /** Rows shown before "Show all". */
 const PREVIEW = 25
@@ -93,7 +94,9 @@ export function ParliRankingsTable({ rows, kind }: { rows: NpdlRankingRow[]; kin
           {visible.map((row, i) => (
             <TableRow key={`${row.rank}-${row.school}-${row.debater1 ?? ""}-${row.debater2 ?? ""}-${i}`}>
               <TableCell className="text-right tabular-nums text-muted-foreground">{row.rank}</TableCell>
-              <TableCell className="font-medium">{row.school}</TableCell>
+              <TableCell className="font-medium">
+                <ParliSchoolName school={row.school} variant="cell" />
+              </TableCell>
               {kind === "teams" && <TableCell>{npdlDebaters(row)}</TableCell>}
               <TableCell className="hidden sm:table-cell text-muted-foreground">{row.region ?? ""}</TableCell>
               <TableCell className="text-right tabular-nums">{row.points}</TableCell>

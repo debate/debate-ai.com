@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server"
-import { getUserId } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { getRoundRecordingsBucket, isOwnRoundFileKey } from "@/lib/round-recordings/storage"
 
 /**
  * GET ?key=round-recordings/<userId>/<roundId>/<file> — streams one of the
  * signed-in user's own round files back. The bucket is private; this is the
- * only way in.
+ * only way in. A failed session lookup answers `503 busy`, not 401.
  */
-export async function GET(request: Request) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/round-recordings/file", async (request: Request) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to open round recordings." }, { status: 401 })
   const bucket = getRoundRecordingsBucket()
   if (!bucket) return NextResponse.json({ error: "Recording storage is not configured" }, { status: 503 })
@@ -25,4 +26,4 @@ export async function GET(request: Request) {
       "Cache-Control": "private, no-store",
     },
   })
-}
+})

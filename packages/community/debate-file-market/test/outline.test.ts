@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { MAX_HEADING_LENGTH, outlineFromHtml, sanitizeOutline } from "../src/outline";
+import {
+  MAX_HEADING_LENGTH,
+  isImpactFileTitle,
+  outlineFromHtml,
+  previewOutlineForFile,
+  sanitizeOutline,
+  shortenImpactPreviewCite,
+} from "../src/outline";
 
 describe("outlineFromHtml", () => {
   it("keeps pocket, hat, block and tag headings and drops the cards", () => {
@@ -26,6 +33,38 @@ describe("outlineFromHtml", () => {
   it("caps a heading's length", () => {
     const [entry] = outlineFromHtml(`<h4>${"x".repeat(500)}</h4>`);
     expect(entry.text).toHaveLength(MAX_HEADING_LENGTH);
+  });
+});
+
+describe("impact file cite preview", () => {
+  const ratner = "Ratner 84 – Professor of Law, USC (Leonard, 12 Hofstra L. Rev. 723, AG)";
+
+  it("names impact files from the title", () => {
+    expect(isImpactFileTitle("impact Util Good preseason.docx")).toBe(true);
+    expect(isImpactFileTitle("Impacts — warming")).toBe(true);
+    expect(isImpactFileTitle("Cap K")).toBe(false);
+    expect(isImpactFileTitle("impaction notes")).toBe(false);
+  });
+
+  it("keeps only the short cite on a cite line", () => {
+    expect(shortenImpactPreviewCite(ratner)).toBe("Ratner 84");
+    expect(shortenImpactPreviewCite("Smith & Jones 19 (Smith, 2019)")).toBe("Smith & Jones 19");
+    expect(shortenImpactPreviewCite("Smith et al. 21 (Smith, 2021)")).toBe("Smith et al. 21");
+    expect(shortenImpactPreviewCite("Ratner 84")).toBe("Ratner 84");
+    expect(shortenImpactPreviewCite("Warming causes extinction")).toBe("Warming causes extinction");
+    expect(shortenImpactPreviewCite("Util (see card 3)")).toBe("Util (see card 3)");
+  });
+
+  it("shortens cite lines only on impact files", () => {
+    const outline = [
+      { level: 1 as const, text: "Util" },
+      { level: 4 as const, text: ratner },
+    ];
+    expect(previewOutlineForFile(outline, "impact Util Good preseason.docx")).toEqual([
+      { level: 1, text: "Util" },
+      { level: 4, text: "Ratner 84" },
+    ]);
+    expect(previewOutlineForFile(outline, "Cap K")).toEqual(outline);
   });
 });
 

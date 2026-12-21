@@ -183,6 +183,31 @@ describe("FileMarketPanel", () => {
 describe("ListingView", () => {
   const editorHref = (id: number) => `#doc-${id}`;
 
+  it("shows an impact listing's short cites in the table of contents", async () => {
+    mockFetch([
+      {
+        match: "/listings/l1",
+        respond: {
+          listing: listing({
+            title: "impact Util Good preseason.docx",
+            priceCents: 500,
+            outline: [
+              { level: 1, text: "Util" },
+              { level: 4, text: "Ratner 84" },
+            ],
+          }),
+        },
+      },
+      { match: "/api/market", respond: board() },
+    ]);
+    mount(<ListingView id="l1" editorHref={editorHref} />);
+    await flush();
+    expect(bodyText()).toContain("impact Util Good preseason.docx");
+    expect(bodyText()).toContain("Ratner 84");
+    expect(bodyText()).not.toContain("Hofstra");
+    expect(bodyText()).not.toContain("Professor of Law");
+  });
+
   it("shows the preview and buys the file", async () => {
     const { calls } = mockFetch([
       { match: "/listings/l1/purchase", method: "POST", respond: { listing: listing({ owned: true }), wallet: { balanceCents: 750 }, documentId: 42 } },

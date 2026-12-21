@@ -542,6 +542,11 @@ const HIGH_SCHOOL_LOGO_MAP: Readonly<Record<string, SchoolLogo>> = Object.fromEn
   Object.entries(SCHOOL_LOGO_MAP).filter(([key]) => HIGH_SCHOOL_LOGO_KEYS.has(key)),
 );
 
+/** College wordmarks only: high school pngs and the CEDA/NDT org logos stay out. */
+const COLLEGE_LOGO_MAP: Readonly<Record<string, SchoolLogo>> = Object.fromEntries(
+  Object.entries(SCHOOL_LOGO_MAP).filter(([key]) => !HIGH_SCHOOL_LOGO_KEYS.has(key) && key !== "ceda" && key !== "ndt"),
+);
+
 /**
  * A high school's wordmark, or `null`. For leagues that only have high
  * schools (the NPDL), where a bare name is the high school: "Berkeley" is
@@ -552,6 +557,13 @@ export const getHighSchoolWordmark = (school: string | undefined | null): School
   school
     ? (findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, school) ?? findSchoolAsset(HIGH_SCHOOL_LOGO_MAP, `${school} High School`))
     : null;
+
+/**
+ * A college's wordmark, or `null`. College Parli must not pick up a high
+ * school png for a shared short name ("Loyola" is Loyola High School here).
+ */
+export const getCollegeWordmark = (school: string | undefined | null): SchoolLogo | null =>
+  findSchoolAsset(COLLEGE_LOGO_MAP, school);
 
 export const hasSchoolLogo = (school: string | undefined | null): boolean => {
   return getSchoolLogo(school) !== null;
