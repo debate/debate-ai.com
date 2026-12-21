@@ -1,13 +1,36 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3213 merged. This run (2026-12-21, eighteenth): answer 503, not 401, on every
-`/api/settings/saved-data/*` route (account counts, exports, restore, Manage lists and deletes, recent work, tool
-data search) when the session lookup fails.
+PRs #3034–#3216 merged. This run (2026-12-21, nineteenth): answer 503, not 401, on the account settings routes
+(notifications, privacy, deletion requests, Tabroom login, welcome flag) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the saved-data API when the session lookup fails** (PR #3216, branch
+- [ ] **Answer 503, not 401, on the account settings routes when the session lookup fails** (PR #3219, branch
+      `claude/gifted-babbage-v78x3i`, started 2026-12-21) — next slice of the "Move the remaining account routes off
+      `getUserId`" follow-up. The 5 route files behind `/api/settings/notifications`, `/api/settings/privacy`,
+      `/api/settings/privacy/deletion-requests`, `/api/settings/tabroom` and `/api/settings/welcome` (the user's
+      notification, privacy, Tabroom and welcome settings) read a failed session lookup as "signed out" and answered
+      401, and none were in `withRouteErrors`.
+      - Goal: every verb answers `503 busy` + `Retry-After` and saves nothing (no preference, deletion request,
+        Tabroom sign-in or forget, welcome flag) when the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503; the generic `/api/settings` route; the other route families (still in the
+        follow-up).
+      - Acceptance: all 5 files use `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`;
+        Vitest covers 503 / 401 for all 12 verbs, 200 for every read, and 503-writes-nothing; dev-docs updated.
+      - [x] Swap `getUserId` / `getSession` → the `…OrUnavailable` helpers in the 5 route files; wrap every verb in
+        `withRouteErrors`
+      - [x] Tests: new `lib/api/__tests__/settings-routes-session-unavailable.test.ts` (12 verbs × 503 / 401, 5 reads
+        × 200, writes-nothing incl. no Tabroom fetch); the 4 existing settings route tests mock the new helpers
+      - [x] Docs: `dev-docs/database/app-schema.md` (Account settings API session failures)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        53/53 (5 settings route files); `bun run build` passed; `bun run coverage` 33,793 passed, 1 failed
+        (`cursor-rules-from-claude`, pre-existing on master and tracked below)
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Answer 503, not 401, on the saved-data API when the session lookup fails** (PR #3216, branch
       `claude/gifted-babbage-x0ilve`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. The 6 route files under `/api/settings/saved-data` (counts + every `?export=`, restore
       `POST`, `[kind]` list / download / `DELETE`, `more/[key]`, `recent`, `tools`, `tools/[collection]`) read a
@@ -29,9 +52,7 @@ data search) when the session lookup fails.
       - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
         147/147 (16 saved-data route files); `bun run build` passed; `bun run coverage` 33,751 passed, 1 failed
         (`cursor-rules-from-claude`, pre-existing on master and tracked below)
-      - [ ] PR review and merge
-
-## Completed
+      - [x] Merged 2026-12-21
 
 - [x] **Answer 503, not 401, on the custom persona library, sprint sessions and word-count rounds when the session
       lookup fails** (PR #3213, branch `claude/gifted-babbage-7sboid`, started 2026-12-21) — next slice of the "Move the
@@ -283,9 +304,9 @@ data search) when the session lookup fails.
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
 - **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds),
   #3206 (the 8 id-keyed sync families), #3208 (Learn cards/decks, Quick Cards, coach materials), #3209
-  (rebuttal drills/redos, speech send log), #3213 (custom personas, sprint sessions, word-count rounds) and this
-  run (`settings/saved-data/*`), ~67 `app/api` route files still read a failed session lookup as signed out (e.g.
-  `daily-best-card-comments`, `round-recordings`, `video-playlists/[id]`, `settings/privacy`). Next slice: the remaining
+  (rebuttal drills/redos, speech send log), #3213 (custom personas, sprint sessions, word-count rounds), #3216
+  (`settings/saved-data/*`) and this run (`settings/{notifications,privacy,tabroom,welcome}`), ~62 `app/api` route files still read a failed session lookup as signed out (e.g.
+  `daily-best-card-comments`, `round-recordings`, `video-playlists/[id]`, `judge-ballots`). Next slice: the remaining
   `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and

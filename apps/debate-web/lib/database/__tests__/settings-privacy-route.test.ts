@@ -18,7 +18,7 @@ let signedInAs: string | null = "user-1";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({ getUserIdOrUnavailable: async () => signedInAs }));
 vi.mock("@/lib/auth/admin", () => ({ getAdminEmails: () => ["admin@example.com"] }));
 
 const privacyRoute = await import("@/app/api/settings/privacy/route");
