@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer, loadBlockedIds } from "@/lib/practice-partners/queries";
 import { challengeTextGenerator } from "@/lib/debate-challenges/ai";
@@ -44,7 +44,7 @@ import { MAX_AI_DRILLS_PER_DAY, MAX_OPEN_DRILLS } from "@debate-ai/practice-roun
  */
 
 export const GET = withRouteErrors("GET /api/rebuttal-drills", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to track your rebuttal drills." }, { status: 401 });
 
   const db = await getDBFromContext();
@@ -63,7 +63,7 @@ export const GET = withRouteErrors("GET /api/rebuttal-drills", async (req: NextR
 });
 
 export const POST = withRouteErrors("POST /api/rebuttal-drills", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to start a drill." }, { status: 401 });
 
   let payload: unknown;

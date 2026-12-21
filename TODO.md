@@ -1,12 +1,37 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3206 merged. This run (2026-12-20, fifteenth): answer 503, not 401, on Learn card/deck, Quick Card
-and coach-material sync when the session lookup fails.
+PRs #3034–#3208 merged. This run (2026-12-21, sixteenth): answer 503, not 401, on Rebuttal Playlists drills,
+rebuttal redos and the speech-document send log when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on Learn card/deck, Quick Card and coach-material sync when the session lookup fails**
+- [ ] **Answer 503, not 401, on rebuttal drills, rebuttal redos and the speech send log when the session lookup
+      fails** (PR #3209, branch `claude/gifted-babbage-u2tyl9`, started 2026-12-21) — next slice of the "Move the remaining
+      account routes off `getUserId`" follow-up. The 7 route files behind `/api/rebuttal-drills` (+ `[drillId]`),
+      `/api/rebuttal-redos` (+ `[redoId]`, `[redoId]/audio`) and `/api/speech-send-log` (+ `[entryId]`) still read
+      a failed session lookup as "signed out" and answered 401; the redo audio and send-log routes were not in
+      `withRouteErrors` at all.
+      - Goal: every verb answers `503 busy` + `Retry-After` and writes nothing (no drill, redo, R2 object or
+        send-log row) when the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 (the clients throw on non-401 and their callers catch); the other route
+        families (still in the follow-up).
+      - Acceptance: all 7 files use `getUserIdOrUnavailable` inside `withRouteErrors`; Vitest covers 503-writes-
+        nothing for every verb and 200 / 401 / 503 for the send-log list; dev-docs updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 7 route files; wrap the redo audio `PUT` / `GET`
+        and the send-log `GET` / `PUT` / `DELETE` in `withRouteErrors`
+      - [x] Tests: `rebuttal-drills-routes.test.ts` (GET / POST / GET one / PATCH → 503, nothing changed),
+        `rebuttal-redos-routes.test.ts` (GET / POST / PATCH / audio PUT + GET → 503, no rows or R2 objects),
+        `synced-records-by-id-routes-more.test.ts` (send-log list 200/401/503; PUT / DELETE 503 writes nothing)
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx`, `dev-docs/packages/debate-editor.mdx`
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused
+        tests 40/40; `bun run build` passed; `bun run coverage` 33,677 passed, 5 failed (all pre-existing on master
+        and tracked below: `d1-ip-rate-limit`, `history-december-changelog`, the 3 sidebar-rail cases)
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Answer 503, not 401, on Learn card/deck, Quick Card and coach-material sync when the session lookup fails**
       (PR #3208, branch `claude/gifted-babbage-o0ggco`, started 2026-12-20) — next slice of the "Move the
       remaining account routes off `getUserId`" follow-up. The 8 route files behind `/api/learn-cards`,
       `/api/learn-decks`, `/api/quick-cards` and `/api/coach-materials` (lists, `PUT` / `PATCH` / `DELETE` by id,
@@ -26,9 +51,7 @@ and coach-material sync when the session lookup fails.
         `saved-rows-corrupt-data-route`, `saved-data-restore`)
       - [x] `bun run build` passed; `bun run coverage` 33,673 passed, 5 failed (all pre-existing on master and
         tracked below: `d1-ip-rate-limit`, `history-december-changelog`, the 3 sidebar-rail cases)
-      - [ ] PR review and merge
-
-## Completed
+      - [x] Merged 2026-12-20
 
 - [x] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
       `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
@@ -205,9 +228,10 @@ and coach-material sync when the session lookup fails.
   the bar at runtime too).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
 - **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds),
-  #3206 (the 8 id-keyed sync families) and this run (Learn cards/decks, Quick Cards, coach materials), ~86
-  `app/api` route files still read a failed session lookup as signed out (e.g. `rebuttal-drills`,
-  `rebuttal-redos`, `custom-opponent-personas`, `speech-send-log`, `round-recordings`, `settings/saved-data/*`). Next slice: the remaining
+  #3206 (the 8 id-keyed sync families), #3208 (Learn cards/decks, Quick Cards, coach materials) and this run
+  (rebuttal drills/redos, speech send log), ~79 `app/api` route files still read a failed session lookup as
+  signed out (e.g. `custom-opponent-personas`, `sprint-sessions`, `word-count-rounds`, `round-recordings`,
+  `settings/saved-data/*`). Next slice: the remaining
   `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
