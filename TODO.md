@@ -216,6 +216,29 @@ and fake timers, and fixes what the simulation turns up.
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
+- [ ] **In progress — Get master's test suite green again** (branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
+      Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section. Covers the
+      "Fix three more tests red on master" and "Fix the 5 tests left red" entries below and PR #3248's "Fix 8 more tests red" entry.
+      - Goal: the 12 tests red on master `2a967a1` pass, so the open PRs (#3247–#3250) can be judged on their own changes.
+      - Non-goals: changing the owner's ribbon, footer, README or history edits; skipping or deleting any test.
+      - Acceptance: every one of the 12 passes; real bugs are fixed in source, tests change only where the owner's
+        edit was deliberate; typecheck, coverage and build pass; docs updated.
+      - [x] Build fix cherry-picked unchanged from PR #3248 (master can't install or build without it)
+      - [x] Bug: the icon-only ribbon rework pointed Windows, Speech, Tubs, Remove Returns, Heading and Warrants at
+            `pmd-icon-*` masks that don't exist, so they were blank; they draw their Verbatim images again
+      - [x] Bug: with no label span left, `applyFormattingPanel` overwrote the Create Cite / Underline / Normal /
+            Emphasis icons with text at boot; new `formatting-panel-label.ts` keeps the icon
+      - [x] `@debate-ai/rankings` exports regenerated (`SchoolWikipediaLink`, `school-wikipedia-link` were missing)
+      - [x] `readme-media.ts` mirrors the README badges again; `sidebar-autoclick-hover` classified device-local
+      - [x] Stale tests follow deliberate edits: icon-only ribbon, footer Docs link, 2014 / 2011 history entries;
+            the rate-limit test now expects `null` for a missing header
+      - [x] Docs: `features/index.mdx`, `dev-docs/packages/debate-editor.mdx`
+      - [ ] Verification
+      - [ ] PR review and merge
+- [ ] **"Learn to Debate" points at a page that isn't there** (found 2026-12-21) — the footer and homepage nav link to
+      `/docs/debate-basics/debate-resource-links`, but `debate-help-docs` has no such page and no redirect was found.
+      Needs the owner to pick the target (`tools-organizations`?).
+
 - [ ] **Fix the 5 tests left red by the sidebar rework** (seen 2026-12-21 on `f533390`, after `29abd81` /
       `d992cec`; needs the owner's intent, since they are reworking the sidebar): `@debate-ai/research-evidence`
       `storage-key-coverage.test.ts` (new `sidebar-autoclick-hover` key must be classified synced or device-local);
