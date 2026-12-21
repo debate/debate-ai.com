@@ -27,7 +27,10 @@ referrals (`/api/notifications`, `/api/referrals`) when the session lookup fails
       - [x] Fix master (separate commit): `0016a0b` added `runTabroomHistoricalScrapeCron` calling
         `getDBFromContext`, which `lib/tournaments/tabroom-historical-scrape.ts` imported with `import type` —
         `bun run typecheck` failed (TS1361) and the cron would throw a `ReferenceError`; now a value import
-      - [ ] Verification: typecheck, coverage, build
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule, after the
+        type-import fix); focused tests 37/37 (4 notifications / referrals files); `bun run build` passed;
+        `bun run coverage` 33,908 passed, 9 failed (school-logo tests for `valley-high.png` and
+        `colleyville-heritage.png`, pre-existing on master and tracked below)
       - [ ] PR review and merge
 
 ## Completed
