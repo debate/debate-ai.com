@@ -9,7 +9,11 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
+_Nothing in progress._
+
+## Completed
+
+- [x] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
       Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
       "user data in SQL" theme of the scheduled idea.
       - Goal: a chat longer than one page can be scrolled back to its first message.
@@ -33,9 +37,8 @@ and fake timers, and fixes what the simulation turns up.
       - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34; focused tests 31/31;
         `bun run build` passed; `bun run coverage` 34,036 passed, 4 failed, all 4 also failing on clean master
         `138a55a` (`d1-ip-rate-limit`, `storage-key-coverage`, `readme-media`, `site-footer`; tracked under Ideas)
-      - [ ] PR review and merge
-
-## Completed
+      - [x] PR review and merge (merged as `6ee559f`). Workers Builds: d-ebate-app failed in ~20s on the PR, as on
+        #3242 / #3243 (PR preview build setup, not the diff; it passes on master)
 
 - [x] **Open a long DM thread on its newest messages** (PR #3245, branch `claude/gifted-babbage-fn624w`,
       started 2026-12-21) — from the Ideas list; follow-up found by the DM simulation (PR #3244). Part of the
