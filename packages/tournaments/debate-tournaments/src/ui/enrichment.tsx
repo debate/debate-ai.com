@@ -410,24 +410,8 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
   const url = personId ? tabroomParadigmUrl(personId) : null;
   const className = "cursor-pointer underline decoration-dotted underline-offset-2 hover:text-primary";
   const title = `${name}'s paradigm and voting record`;
-  const trigger = url ? (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={title}
-      className={className}
-      data-judge=""
-      onClick={(event) => {
-        // Modified clicks keep their usual meaning (a new tab or window).
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault();
-        setOpen(true);
-      }}
-    >
-      {name}
-    </a>
-  ) : (
+  // Opens the overlay here; the site does not link out to Tabroom.
+  const trigger = (
     <button type="button" title={title} className={className} data-judge="" onClick={() => setOpen(true)}>
       {name}
     </button>
@@ -443,7 +427,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
             className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden p-0"
             data-judge-lookup-popover=""
           >
-            <JudgeLookupCard name={name} profile={profile} tabroomUrl={url} />
+            <JudgeLookupCard name={name} profile={profile} />
           </HoverCardContent>
         </HoverCard>
       ) : (
@@ -452,7 +436,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
       <FramedOverlay
         open={open}
         onClose={close}
-        url={url ?? extinctionJudgeUrl(name)}
+        url={extinctionJudgeUrl(name)}
         title={`${name} — paradigm`}
         description={
           canLoad
@@ -464,7 +448,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
         content={
           canLoad ? (
             <>
-              <JudgeProfileView name={name} profile={profile} tabroomUrl={url} editHref={ctx?.paradigmEditorHref} />
+              <JudgeProfileView name={name} profile={profile} editHref={ctx?.paradigmEditorHref} />
               <ExtinctionJudgeFrame name={name} />
             </>
           ) : url ? (

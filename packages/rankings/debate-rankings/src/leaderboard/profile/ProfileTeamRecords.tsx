@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { RefreshCw } from "lucide-react"
 import { Button } from "../ui/primitives/button"
+import { linkableUrl } from "../external-links"
 
 /** One tournament line as the API returns it. */
 export interface ProfileTeamRecordRow {
@@ -168,8 +169,8 @@ export function ProfileTeamRecords({
               className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2"
             >
               <span className="min-w-0 text-foreground">
-                {row.url ? (
-                  <a href={row.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                {linkableUrl(row.url) ? (
+                  <a href={row.url ?? undefined} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
                     {row.name}
                   </a>
                 ) : (

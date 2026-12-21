@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ExternalLink, KeyRound } from "lucide-react"
+import { KeyRound } from "lucide-react"
 import { Button } from "../../../ui/primitives/button"
 import { Input } from "../../../ui/primitives/input"
 import { Label } from "../../../ui/primitives/label"
@@ -216,12 +216,6 @@ export function TabroomLoginSection({ signedIn }: { signedIn: boolean }) {
           {message ? (
             <p className={message.kind === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{message.text}</p>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            <a href="https://www.tabroom.com/user/login/login.mhtml" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
-              Open Tabroom login
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </p>
         </>
       )}
     </section>

@@ -674,7 +674,8 @@ describe("TeamProfilePage caselist section", () => {
     expect(root.textContent).toContain("Rounds & files (2)");
     expect(root.textContent).toContain("Cited arguments (1)");
     expect(root.textContent).toContain("Quarters");
-    expect(root.querySelector('a[href="https://opencaselist.com/hspf25/Harker/KiLe"]')).not.toBeNull();
+    // No link out to openCaselist.
+    expect(root.querySelector('a[href^="https://opencaselist.com/"]')).toBeNull();
     const download = root.querySelector('a[download="a.docx"]');
     expect(download?.getAttribute("href")).toBe("/api/caselist-team/file?path=hspf25%2FHarker%2FKiLe%2Fa.docx");
     const editor = [...root.querySelectorAll("a")].find((a) => a.textContent === ".docx")!;

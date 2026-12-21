@@ -10,6 +10,7 @@ import { JudgeVotes } from "@debate-ai/videos/src/components/videos/watch/JudgeV
 import { VideoContentEditor } from "./VideoContentDialog";
 import { parseJudgePanel, roundKey, type CollegeResultsLookup } from "../lib/college-results";
 import { HS_STYLES } from "../lib/hs-results";
+import { linkableUrl } from "@debate-ai/videos/src/lib/external-links";
 import type { TabroomResultsLookup } from "../lib/tabroom-results";
 import { Button } from "../ui/primitives/button";
 import { Input } from "../ui/primitives/input";
@@ -827,17 +828,23 @@ export function VideoEditDialog({
                     <p className={lookup.status === "verified" ? "font-medium" : "text-muted-foreground"}>
                       {lookup.message}
                     </p>
-                    {lookup.tournament && (
-                      <a
-                        href={lookup.tournament.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs underline"
-                      >
-                        {lookup.tournament.name} · {lookup.tournament.season}
-                        {lookup.round ? ` · ${lookup.round}` : ""}
-                      </a>
-                    )}
+                    {lookup.tournament &&
+                      (linkableUrl(lookup.tournament.url) ? (
+                        <a
+                          href={lookup.tournament.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs underline"
+                        >
+                          {lookup.tournament.name} · {lookup.tournament.season}
+                          {lookup.round ? ` · ${lookup.round}` : ""}
+                        </a>
+                      ) : (
+                        <span className="text-xs">
+                          {lookup.tournament.name} · {lookup.tournament.season}
+                          {lookup.round ? ` · ${lookup.round}` : ""}
+                        </span>
+                      ))}
                     {lookup.match && (
                       <ul className="text-muted-foreground text-xs">
                         <li>

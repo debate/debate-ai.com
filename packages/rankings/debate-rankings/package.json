@@ -53,6 +53,8 @@
     "./src/leaderboard/CollegeWinCalculator.tsx": "./src/leaderboard/CollegeWinCalculator.tsx",
     "./src/leaderboard/eloHistory": "./src/leaderboard/eloHistory.ts",
     "./src/leaderboard/eloHistory.ts": "./src/leaderboard/eloHistory.ts",
+    "./src/leaderboard/external-links": "./src/leaderboard/external-links.ts",
+    "./src/leaderboard/external-links.ts": "./src/leaderboard/external-links.ts",
     "./src/leaderboard/follows/profile-follows": "./src/leaderboard/follows/profile-follows.ts",
     "./src/leaderboard/follows/profile-follows.ts": "./src/leaderboard/follows/profile-follows.ts",
     "./src/leaderboard/GoatLegendsBannerSlot": "./src/leaderboard/GoatLegendsBannerSlot.tsx",

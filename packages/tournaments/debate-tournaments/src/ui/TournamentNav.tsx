@@ -35,7 +35,8 @@ export function TournamentNav({
     ["results", "Results", hrefs.results(tournId)],
     // Judges submit ballots here when the host app has a ballot API.
     ...(ballotApiBase ? [["ballot", "Ballot", hrefs.ballot(tournId)] as [TournamentTab, string, string]] : []),
-    source === "hosted" ? ["admin", "Admin", hrefs.admin(tournId)] : ["tabroom", "Tabroom", hrefs.tabroom(tournId)],
+    // No Tabroom tab: the web app does not link out to Tabroom.
+    ...(source === "hosted" ? [["admin", "Admin", hrefs.admin(tournId)] as [TournamentTab, string, string]] : []),
   ];
   return (
     <div className="space-y-3">

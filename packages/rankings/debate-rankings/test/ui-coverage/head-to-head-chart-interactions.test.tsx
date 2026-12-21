@@ -193,7 +193,7 @@ describe("HeadToHeadNetworkChart hover and pinned cards", () => {
     expect(card.textContent).toContain("Northwestern Round 5: result unknown")
   })
 
-  it("caps a hover card's opponents at ten and lists every one when pinned, with rounds as links", async () => {
+  it("caps a hover card's opponents at ten and lists every one when pinned, rounds not linked to Tabroom", async () => {
     view = await render()
     await mouse(nodeOf(view.container, "School 1"), "mouseover")
     const hover = hoverCard(view.container)!
@@ -203,7 +203,8 @@ describe("HeadToHeadNetworkChart hover and pinned cards", () => {
 
     await click(nodeOf(view.container, "School 1"))
     const pinned = pinnedCard(view.container)!
-    expect(pinned.querySelectorAll("a[target=_blank]").length).toBe(13)
+    expect(pinned.querySelectorAll("a[target=_blank]").length).toBe(0)
+    expect(pinned.querySelectorAll("ul > li").length).toBe(13)
     expect(pinned.textContent).not.toContain("more · click to see all")
     expect(pinned.querySelector('a[href="/@school-1-ann0-lee0-bo0-kim0"]') ?? pinned.querySelector("a:not([target])")).not.toBeNull()
     expect(view.container.querySelector("p.mt-1 a")?.textContent).toContain("Open School 1")

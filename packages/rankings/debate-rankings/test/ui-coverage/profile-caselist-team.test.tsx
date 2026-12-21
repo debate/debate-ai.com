@@ -149,11 +149,12 @@ describe("ProfileCaselistTeam rounds", () => {
     expect(badges[2]).toContain("text-muted-foreground")
   })
 
-  it("singularizes the document count and links to the openCaselist page", async () => {
+  it("singularizes the document count and does not link out to openCaselist", async () => {
     await open(base({ rounds: [rounds[0]] }))
     expect(text()).toContain("1 open-source document disclosed.")
     expect(text()).not.toContain("Synced from")
-    expect(view!.container.querySelector('a[href="https://opencaselist.com/hspolicy25/Strake/AB"]')?.textContent).toContain("openCaselist page")
+    expect(view!.container.querySelector('a[href^="https://opencaselist.com/"]')).toBeNull()
+    expect(text()).not.toContain("openCaselist page")
   })
 
   it("expands and collapses a round report", async () => {
@@ -283,7 +284,7 @@ describe("ProfileCaselistTeam opponents and seasons", () => {
       select.dispatchEvent(new Event("change", { bubbles: true }))
     })
     expect(view!.container.querySelector("tbody td")?.textContent).toBe("Tournament 22")
-    expect(view!.container.querySelector('a[href="https://opencaselist.com/two"]')).not.toBeNull()
+    expect(view!.container.querySelector('a[href="https://opencaselist.com/two"]')).toBeNull()
   })
 
   it("shows a single season as plain text rather than a picker", async () => {

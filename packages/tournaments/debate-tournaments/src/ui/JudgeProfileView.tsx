@@ -13,7 +13,7 @@
  */
 
 import { useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { summarizeJudgeRecord, type JudgeProfile, type JudgeRecordRow } from "../paradigms";
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants, tabsListClass, tabsTriggerClass } from "./primitives";
 
@@ -150,23 +150,15 @@ export interface JudgeProfileViewProps {
   name: string;
   /** `undefined` while loading; `null` when nothing could be found. */
   profile: JudgeProfile | null | undefined;
-  /** Tabroom's page for the judge, when their person id is known. */
-  tabroomUrl?: string | null;
   /** Where a judge edits their own paradigm on the host site. */
   editHref?: string | null;
 }
 
 /** The body of the judge overlay: tabs for the paradigm and the voting record. */
-export function JudgeProfileView({ name, profile, tabroomUrl, editHref }: JudgeProfileViewProps) {
+export function JudgeProfileView({ name, profile, editHref }: JudgeProfileViewProps) {
   const [tab, setTab] = useState<Tab>("paradigm");
   const links = (
     <div className="flex flex-wrap items-center gap-2">
-      {tabroomUrl ? (
-        <a href={tabroomUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Tabroom page
-          <ExternalLink aria-hidden />
-        </a>
-      ) : null}
       {editHref ? (
         <a href={editHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Are you {name}? Edit your paradigm

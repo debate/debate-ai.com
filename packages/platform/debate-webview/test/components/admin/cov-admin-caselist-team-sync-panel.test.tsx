@@ -76,7 +76,7 @@ describe("CaselistTeamSyncPanel", () => {
     expect(text).toContain("3 / 4");
     expect(text).toContain(new Date(1_700_000_000 * 1000).toLocaleDateString());
     expect(document.querySelectorAll("tbody tr")).toHaveLength(2);
-    expect(document.querySelector("a[href='https://opencaselist.com/ndtceda26/Emory/GaYo']")).not.toBeNull();
+    expect(document.querySelector("a[href^='https://opencaselist.com/']")).toBeNull();
   });
 
   it("stays quiet and shows no table when the list fails or is empty", async () => {

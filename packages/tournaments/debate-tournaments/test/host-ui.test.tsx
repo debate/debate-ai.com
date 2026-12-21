@@ -117,11 +117,11 @@ describe("FramedOverlay", () => {
     expect(renderToString(<FramedOverlay open={false} onClose={() => {}} />)).toBe("");
   });
 
-  it("frames beta.tabroom.com over the page, with a way out", () => {
+  it("frames beta.tabroom.com over the page, without a link out to Tabroom", () => {
     const html = renderToString(<FramedOverlay open onClose={() => {}} />);
     expect(html).toContain('src="https://beta.tabroom.com"');
     expect(html).toContain("Close Tabroom overlay");
-    expect(html).toContain("Open in a new tab");
+    expect(html).not.toContain("Open in a new tab");
     expect(html).toContain('role="dialog"');
   });
 
@@ -131,6 +131,7 @@ describe("FramedOverlay", () => {
     );
     expect(html).toContain('src="/debate-majors-a-to-z.html"');
     expect(html).toContain("Close Debate Majors overlay");
+    expect(html).toContain("Open in a new tab");
   });
 
   it("is reachable from the tournaments list, next to the demo admin", () => {

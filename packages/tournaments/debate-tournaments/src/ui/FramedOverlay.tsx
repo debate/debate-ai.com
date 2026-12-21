@@ -14,6 +14,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, X } from "lucide-react";
+import { isTabroomUrl } from "../sidebar";
 import { buttonVariants } from "./primitives";
 
 /** Tabroom's beta console, framed in the overlay by default. */
@@ -83,7 +84,7 @@ export function FramedOverlay({
             {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {content ? null : (
+            {content || isTabroomUrl(url) ? null : (
               <a
                 href={url}
                 target="_blank"

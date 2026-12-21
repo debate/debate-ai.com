@@ -142,7 +142,8 @@ describe("ParliWhoDebatedWhom", () => {
     expect(card.textContent).toMatch(/Round 1 \?/)
     expect(card.textContent).toMatch(/Semis L\*/)
     expect(card.querySelector("a[href^='/@']")).toBeNull()
-    expect(card.querySelector("a[href*='tourn_id=39001&round_id=7003']")).not.toBeNull()
+    // Rounds are not linked out to Tabroom.
+    expect(card.querySelector("a[href*='tourn_id=39001&round_id=7003']")).toBeNull()
   })
 
   it("shows the empty state when no pair met", async () => {

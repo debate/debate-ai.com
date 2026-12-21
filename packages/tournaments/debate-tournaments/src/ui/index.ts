@@ -3,10 +3,7 @@ export { TournamentNav, type TournamentTab } from "./TournamentNav";
 export { UpcomingTournamentsPage, HostedTournamentButton } from "./pages/UpcomingTournamentsPage";
 export {
   TournamentJudgeMenu,
-  tabroomJudgeMenuGroups,
   splitJudgeSearchName,
-  type JudgeMenuGroup,
-  type JudgeMenuLink,
 } from "./TournamentJudgeMenu";
 export { RecentResultsSection } from "./pages/RecentResults";
 export {

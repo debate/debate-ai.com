@@ -60,7 +60,6 @@ describe("JudgeLookupCard", () => {
         name="Sam Lee"
         profile={profile()}
         school="Harker"
-        tabroomUrl="https://www.tabroom.com/index/paradigm.mhtml?judge_person_id=777"
       />,
     );
     const card = el.querySelector("[data-judge-lookup]")!;
@@ -73,6 +72,7 @@ describe("JudgeLookupCard", () => {
     expect(card.querySelector("[data-judge-aff-neg] [data-slot='progress']")).not.toBeNull();
     expect(card.querySelector("[data-judge-paradigm-excerpt]")?.textContent).toContain("Tech over truth");
     expect(text(card)).toContain("Glenbrooks");
-    expect(card.querySelector('a[href*="judge_person_id=777"]')).not.toBeNull();
+    // No link out to Tabroom.
+    expect(card.querySelector('a[href*="tabroom.com"]')).toBeNull();
   });
 });

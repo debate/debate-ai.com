@@ -168,7 +168,7 @@ Then, speakers can just respond to that email, attach their speech docs,
 and it will automatically send to everybody in the room.
 
 Alternately, every round has a unique easy to remember URL at
-https://share.tabroom.com where you can upload or download the speech
+`share.tabroom.com` where you can upload or download the speech
 docs (or share with scouts, coaches, etc. without needing to be on the
 email chain). The share room URL will appear on the online ballot for
 judges or the debater's home landing page on Tabroom.

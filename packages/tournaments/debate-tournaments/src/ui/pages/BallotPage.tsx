@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import {
   emailsMatch,
   validateJudgeBallot,
@@ -332,15 +332,6 @@ function BallotForm({
             <Button type="submit" disabled={!match || sending}>
               {sending ? "Submitting…" : "Submit ballot"}
             </Button>
-            <a
-              href={`https://www.tabroom.com/user/home.mhtml`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "link", size: "sm" })}
-            >
-              Open my Tabroom ballots
-              <ExternalLink className="ml-1 h-3.5 w-3.5" />
-            </a>
           </div>
           {status.kind === "error" ? <ErrorNote error={new Error(status.message)} /> : null}
           {status.kind === "done" ? <SubmittedNote ballot={status.ballot} /> : null}

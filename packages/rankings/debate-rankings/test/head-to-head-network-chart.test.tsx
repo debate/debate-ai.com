@@ -108,21 +108,14 @@ const click = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("click"
 const hover = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })))
 
 describe("HeadToHeadNetworkChart", () => {
-  it("pins a clicked entry's card with opponents linked to their rounds", () => {
+  it("pins a clicked entry's card with opponents' rounds, not linked to Tabroom", () => {
     const container = render()
     expect(container.querySelector('button[aria-label="Close"]')).toBeNull()
 
     click(nodeGroup(container, "Emory"))
-    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href*="round.mhtml"]')]
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "https://www.tabroom.com/index/tourn/postings/round.mhtml?round_id=111111",
-      "https://www.tabroom.com/index/tourn/postings/round.mhtml?round_id=111111",
-      "https://www.tabroom.com/index/tourn/postings/round.mhtml?round_id=222222",
-      "https://www.tabroom.com/index/tourn/postings/round.mhtml?round_id=333333",
-    ])
+    expect(container.querySelector('a[href*="tabroom.com"]')).toBeNull()
     expect(container.textContent).toContain("Kentucky RR Round 3 L")
     expect(container.textContent).toContain("Northwestern Finals W")
-    expect(links.every((a) => a.target === "_blank")).toBe(true)
   })
 
   it("shows city and state under the school name once the school lookup loads", async () => {
@@ -150,23 +143,23 @@ describe("HeadToHeadNetworkChart", () => {
     // Pinned Emory card plus a hover card for Kansas.
     expect(container.querySelector('button[aria-label="Close"]')).not.toBeNull()
     expect(container.textContent).toContain("Baxter & Terreros")
-    expect(container.querySelectorAll('a[href*="round_id=222222"]').length).toBe(1)
+    expect(container.querySelectorAll('button[aria-label="Close"]').length).toBe(1)
 
     click(nodeGroup(container, "Kansas"))
-    expect(container.querySelector('a[href*="round_id=222222"]')).toBeNull()
-    expect(container.querySelector('a[href*="round_id=333333"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Close"]')).not.toBeNull()
+    expect(container.querySelector('a[href*="tabroom.com"]')).toBeNull()
 
     click(container.querySelector('button[aria-label="Close"]')!)
     expect(container.querySelector('button[aria-label="Close"]')).toBeNull()
   })
 
-  it("lists and links every meeting of a pinned pairing", () => {
+  it("lists every meeting of a pinned pairing, without Tabroom links", () => {
     const container = render()
     const linkHit = container.querySelectorAll("svg path.cursor-pointer")[0]
     click(linkHit)
     expect(container.textContent).toContain("Kentucky RR Round 3")
     expect(container.textContent).toContain("Northwestern Finals")
-    expect(container.querySelector('a[href*="round_id=222222"]')).not.toBeNull()
+    expect(container.querySelector('a[href*="tabroom.com"]')).toBeNull()
   })
 
   it("shows the videos slot on a pinned entry when the host provides one", () => {

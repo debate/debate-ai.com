@@ -48,7 +48,8 @@ describe("JudgeParadigmSyncPanel", () => {
     for (const text of ["Tabroom session set", "1,200 judges cached", "900 with a paradigm", "40 older than a week", "3 failed", "Discovery at offset 500", "— Tabroom 503", "Waiting", "Verified", "#7"]) {
       expect(bodyText()).toContain(text);
     }
-    expect(document.querySelector('a[href$="judge_person_id=42"]')!.textContent).toBe("Ada L");
+    expect(document.querySelector('a[href*="tabroom.com"]')).toBeNull();
+    expect(document.body.textContent).toContain("Ada L");
   });
 
   it("disables syncing without a Tabroom session", async () => {

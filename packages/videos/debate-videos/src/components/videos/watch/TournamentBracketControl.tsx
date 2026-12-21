@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../ui/primitives/dialog"
+import { linkableUrl } from "../../../lib/external-links"
 
 interface BracketDebate {
   aff: string
@@ -132,7 +133,7 @@ function TournamentBracketDialog({
 
   const rounds = state?.bracket?.rounds ?? []
   const title = state?.bracket?.tournamentName || state?.match?.tournamentName || tournament
-  const sourceUrl = state?.bracket?.url || state?.match?.url
+  const sourceUrl = linkableUrl(state?.bracket?.url || state?.match?.url)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

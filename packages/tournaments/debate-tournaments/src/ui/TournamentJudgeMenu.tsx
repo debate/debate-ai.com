@@ -1,61 +1,13 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ExternalLink, Gavel, Search } from "lucide-react";
-import { createJudgeProfileLookup, fetchOwnParadigm } from "../judge-paradigms/client";
+import { ChevronDown, Gavel, Search } from "lucide-react";
+import { createJudgeProfileLookup } from "../judge-paradigms/client";
 import type { JudgeProfile } from "../paradigms";
-import { TABROOM_CLASSIC_ORIGIN } from "../sidebar";
 import { JudgeLookupCard } from "./JudgeLookupCard";
 import { Button, Input, buttonVariants, cn } from "./primitives";
 import { useOptionalTournaments } from "./shared";
-
-const paradigmUrl = (personId: number) => `https://www.tabroom.com/index/paradigm.mhtml?judge_person_id=${personId}`;
-
-/** One outbound Tabroom link in the Judge menu. */
-export interface JudgeMenuLink {
-  label: string;
-  href: string;
-}
-
-/** A titled group of Tabroom links in the Judge menu. */
-export interface JudgeMenuGroup {
-  title: string;
-  links: JudgeMenuLink[];
-}
-
-/**
- * Tabroom's judge and account pages for the signed-in Debate AI user.
- * `personId` is their linked Tabroom judge id when known; History and Offer
- * Hired Judging append `?person_id=` only then.
- */
-export function tabroomJudgeMenuGroups(personId: number | null): JudgeMenuGroup[] {
-  const withPerson = (path: string) =>
-    personId != null ? `${TABROOM_CLASSIC_ORIGIN}${path}?person_id=${personId}` : `${TABROOM_CLASSIC_ORIGIN}${path}`;
-  return [
-    {
-      title: "Judging",
-      links: [
-        { label: "Upcoming", href: `${TABROOM_CLASSIC_ORIGIN}/user/judge/index.mhtml` },
-        { label: "History", href: withPerson("/user/judge/history.mhtml") },
-        { label: "Standing Conflicts", href: `${TABROOM_CLASSIC_ORIGIN}/user/judge/conflicts.mhtml` },
-        { label: "Your Paradigm", href: `${TABROOM_CLASSIC_ORIGIN}/user/judge/paradigm.mhtml` },
-        { label: "Judge Certifications", href: `${TABROOM_CLASSIC_ORIGIN}/user/judge/certifications.mhtml` },
-        { label: "Offer Hired Judging", href: withPerson("/user/judge/hire.mhtml") },
-      ],
-    },
-    {
-      title: "Your Account",
-      links: [
-        { label: "Edit Live Updates/Parent Memos", href: `${TABROOM_CLASSIC_ORIGIN}/user/unfollow.mhtml` },
-        { label: "Create a new school/team", href: `${TABROOM_CLASSIC_ORIGIN}/user/chapter/create.mhtml` },
-        { label: "Request a new tournament", href: `${TABROOM_CLASSIC_ORIGIN}/user/tourn/request.mhtml` },
-        { label: "Link your account to a judge", href: `${TABROOM_CLASSIC_ORIGIN}/user/judge/search.mhtml` },
-        { label: "Link your account to a competitor", href: `${TABROOM_CLASSIC_ORIGIN}/user/student/search.mhtml` },
-      ],
-    },
-  ];
-}
 
 /** Splits `"First Last"` / `"First Middle Last"` into first + last for the profile API. */
 export function splitJudgeSearchName(raw: string): { first: string; last: string } | null {
@@ -66,9 +18,8 @@ export function splitJudgeSearchName(raw: string): { first: string; last: string
 
 /**
  * Compact Judges control for the tournaments toolbar: Judge Lookup (Tabroom
- * paradigm + voting record) plus the viewer's Tabroom judging and account
- * links. Loads `person_id` from `/api/judge-paradigms/me` when the account
- * has linked a Tabroom judge.
+ * paradigm + voting record). It no longer lists Tabroom's judging and account
+ * pages: the web app does not link out to Tabroom.
  *
  * The menu panel is portalled to `document.body` and positioned `fixed` under
  * the trigger. The upcoming list's sticky controls row uses `overflow-x-auto`,
@@ -76,14 +27,8 @@ export function splitJudgeSearchName(raw: string): { first: string; last: string
  * panel would open clipped and unclickable.
  */
 export function TournamentJudgeMenu({
-  personId: personIdProp,
-  loadPersonId = true,
   lookupJudgeProfile: lookupProp,
 }: {
-  /** Linked Tabroom judge id when already known (tests); otherwise loaded. */
-  personId?: number | null;
-  /** When false, skip the own-paradigm fetch (tests that pass `personId`). */
-  loadPersonId?: boolean;
   /**
    * Optional profile lookup (tests). Defaults to the tournaments context's
    * `lookupJudgeProfile`, then to `/api/judge-paradigms`.
@@ -95,7 +40,6 @@ export function TournamentJudgeMenu({
   const lookup = lookupProp ?? ctx?.lookupJudgeProfile ?? fallbackLookup;
 
   const [open, setOpen] = useState(false);
-  const [personId, setPersonId] = useState<number | null>(personIdProp ?? null);
   const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
   const [query, setQuery] = useState("");
   const [searchedName, setSearchedName] = useState<string | null>(null);
@@ -104,25 +48,6 @@ export function TournamentJudgeMenu({
   const root = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
-
-  useEffect(() => {
-    if (personIdProp !== undefined) setPersonId(personIdProp);
-  }, [personIdProp]);
-
-  useEffect(() => {
-    if (!loadPersonId || personIdProp !== undefined) return;
-    let cancelled = false;
-    fetchOwnParadigm()
-      .then((own) => {
-        if (!cancelled) setPersonId(own?.tabroomPersonId ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setPersonId(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadPersonId, personIdProp]);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -187,8 +112,6 @@ export function TournamentJudgeMenu({
     void runLookup(query);
   };
 
-  const groups = tabroomJudgeMenuGroups(personId);
-  const tabroomUrl = profile?.personId ? paradigmUrl(profile.personId) : null;
 
   const panel =
     open && coords ? (
@@ -200,7 +123,7 @@ export function TournamentJudgeMenu({
         style={{ position: "fixed", top: coords.top, right: coords.right }}
         className="z-50 max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
       >
-        <section className="border-b py-1" data-judge-lookup-search="">
+        <section className="py-1" data-judge-lookup-search="">
           <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">Judge Lookup</h3>
           <form className="flex items-center gap-1 px-1 pb-1" onSubmit={onSubmit}>
             <Input
@@ -218,19 +141,12 @@ export function TournamentJudgeMenu({
           {searchError ? <p className="px-2 pb-1 text-xs text-destructive">{searchError}</p> : null}
           {searchedName ? (
             <div className="mx-1 mb-1 overflow-hidden rounded-md border bg-card">
-              <JudgeLookupCard name={searchedName} profile={profile} tabroomUrl={tabroomUrl} />
+              <JudgeLookupCard name={searchedName} profile={profile} />
             </div>
           ) : (
             <p className="px-2 pb-2 text-[11px] text-muted-foreground">Search any judge for paradigm, aff/neg split, and recent rounds.</p>
           )}
         </section>
-        {groups.map((group) => (
-          <Group key={group.title} title={group.title}>
-            {group.links.map((link) => (
-              <OutLink key={link.href + link.label} link={link} />
-            ))}
-          </Group>
-        ))}
       </div>
     ) : null;
 
@@ -239,7 +155,7 @@ export function TournamentJudgeMenu({
       <button
         type="button"
         className={buttonVariants({ variant: "outline", size: "sm", className: "h-9 shrink-0" })}
-        title="Judges — lookup paradigms and Tabroom judging links"
+        title="Judges — look up paradigms"
         aria-label="Judges"
         aria-expanded={open}
         aria-controls={panelId}
@@ -252,30 +168,5 @@ export function TournamentJudgeMenu({
       </button>
       {typeof document !== "undefined" && panel ? createPortal(panel, document.body) : null}
     </div>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="border-b py-1 last:border-b-0">
-      <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function OutLink({ link }: { link: JudgeMenuLink }) {
-  return (
-    <a
-      href={link.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      role="menuitem"
-      className="flex items-center gap-2 rounded-sm px-2 py-1.5 hover:bg-accent hover:text-accent-foreground"
-      title={link.label}
-    >
-      <span className="min-w-0 flex-1 truncate">{link.label}</span>
-      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-    </a>
   );
 }

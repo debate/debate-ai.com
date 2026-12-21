@@ -6,14 +6,14 @@ import type { TournamentInvite, TournamentSource } from "./client";
 import { buttonVariants, cn } from "./primitives";
 import { formatDate, useTournaments } from "./shared";
 import {
-  TABROOM_CLASSIC_ORIGIN,
+  isTabroomUrl,
   sidebarFromInvite,
   tabroomTournamentLinks,
   type SidebarLink,
   type TournamentSidebar,
 } from "../sidebar";
 
-/** Tabroom's own pages that this site also has, so the menu opens ours and links Tabroom's beside it. */
+/** Tabroom's own pages that this site also has, so the menu opens ours instead (it never links out to Tabroom). */
 const OWN_PAGES: Record<string, "tournament" | "rounds" | "results"> = {
   Invitation: "tournament",
   Pairings: "rounds",
@@ -71,10 +71,7 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
     scraped ??
     sidebarFromInvite(invite, {
       fileUrl: (file) => client.fileUrl(invite.id, file),
-      pageHref: (page) =>
-        live
-          ? `${TABROOM_CLASSIC_ORIGIN}/index/tourn/main.mhtml?webpage_id=${page.id}&tourn_id=${invite.id}`
-          : `${hrefs.tournament(invite.id)}#page-${page.id}`,
+      pageHref: (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`,
       formatDate: (value, withTime) => formatDate(value, invite.tz, withTime),
     });
   const common = live ? tabroomTournamentLinks(invite.id, invite.webname) : [];
@@ -86,13 +83,19 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
     .filter((l) => !commonHrefs.has(l.href) && !/main\.mhtml\?tourn_id=\d+$/.test(l.href));
   const groups = sidebar.groups
     .filter((g) => !COMMON_GROUPS.has(g.title))
+    .map((g) => ({ ...g, links: g.links.filter((l) => !isTabroomUrl(l.href)) }))
+    .filter((g) => g.links.length > 0)
     .sort((a, b) => rank(a.title) - rank(b.title));
   const [leading, trailing] = [
     groups.filter((g) => GROUP_ORDER.includes(g.title)),
     groups.filter((g) => !GROUP_ORDER.includes(g.title)),
   ];
-  const pastEditions = sidebar.pastEditions ?? common.find((l) => l.label === "Past Years' Editions")?.href ?? null;
-  const tabroomLinks = [...common.filter((l) => l.label !== "Past Years' Editions"), ...extraGeneral];
+  const pastEditionsHref = sidebar.pastEditions ?? common.find((l) => l.label === "Past Years' Editions")?.href ?? null;
+  const pastEditions = pastEditionsHref && !isTabroomUrl(pastEditionsHref) ? pastEditionsHref : null;
+  // Only Tabroom pages this site has its own copy of, opened here; no links out to Tabroom.
+  const tabroomLinks = [...common.filter((l) => l.label !== "Past Years' Editions"), ...extraGeneral].filter(
+    (l) => OWN_PAGES[l.label] || !isTabroomUrl(l.href),
+  );
 
   if (groups.length === 0 && sidebar.deadlines.length === 0 && tabroomLinks.length === 0) return null;
 
@@ -145,27 +148,15 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
             </Group>
           )}
           {tabroomLinks.length > 0 && (
-            <Group title="On Tabroom">
+            <Group title="Tournament">
               {tabroomLinks.map((l) => {
                 const own = OWN_PAGES[l.label];
                 if (!own) return <OutLink key={l.href} link={l} />;
                 const href = own === "tournament" ? hrefs.tournament(invite.id) : own === "rounds" ? hrefs.rounds(invite.id) : hrefs.results(invite.id);
                 return (
-                  <div key={l.href} className="flex items-center rounded-sm hover:bg-accent hover:text-accent-foreground">
-                    <Link href={href} className="min-w-0 flex-1 truncate px-2 py-1.5">
-                      {l.label}
-                    </Link>
-                    <a
-                      href={l.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2 py-1.5 text-muted-foreground hover:text-foreground"
-                      title={`${l.label} on Tabroom`}
-                      aria-label={`${l.label} on Tabroom`}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                    </a>
-                  </div>
+                  <Link key={l.href} href={href} className="block truncate rounded-sm px-2 py-1.5 hover:bg-accent hover:text-accent-foreground">
+                    {l.label}
+                  </Link>
                 );
               })}
             </Group>

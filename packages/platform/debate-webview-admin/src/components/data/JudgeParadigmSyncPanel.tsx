@@ -163,14 +163,7 @@ export function JudgeParadigmSyncPanel() {
                         <div className="text-xs text-muted-foreground">{claim.userEmail}</div>
                       </td>
                       <td className="px-3 py-2">
-                        <a
-                          href={`https://www.tabroom.com/index/paradigm.mhtml?judge_person_id=${claim.tabroomPersonId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline underline-offset-2"
-                        >
-                          {claim.tabroomName || `#${claim.tabroomPersonId}`}
-                        </a>
+                        {claim.tabroomName || `#${claim.tabroomPersonId}`}
                       </td>
                       <td className="px-3 py-2">{claim.verified ? "Verified" : "Waiting"}</td>
                       <td className="px-3 py-2 text-right">
