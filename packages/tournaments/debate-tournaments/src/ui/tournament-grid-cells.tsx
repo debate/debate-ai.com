@@ -31,8 +31,8 @@ export function TournamentGridHead() {
   return (
     <thead>
       <tr className="border-b text-left text-xs text-muted-foreground">
-        <th className="px-3 py-2 font-medium">Name</th>
-        <th className="px-3 py-2 font-medium">Location</th>
+        <th className="max-w-[200px] min-w-0 px-2 py-2 font-medium">Name</th>
+        <th className="max-w-[120px] min-w-0 px-2 py-2 font-medium">Location</th>
         <th className="px-3 py-2 font-medium">Debate schools</th>
         <th className="px-3 py-2 font-medium">Debate teams</th>
         <th className="px-3 py-2 font-medium">Speakers</th>
@@ -78,7 +78,7 @@ export function TournamentGridDataCells({
   const when = dates || tourn.fullDates || tourn.dates || shortRangeDates(tourn.start, tourn.end) || "";
   return (
     <>
-      <td className="px-3 py-2 text-xs text-muted-foreground">
+      <td className="max-w-[120px] min-w-0 px-2 py-2 text-xs text-muted-foreground">
         {label ? <TournamentLocationCell mode={mode} where={where} label={label} /> : "—"}
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground" data-grid-count="schools">

@@ -74,7 +74,7 @@ export function ExpandableGroupRow({
           depth === 0 ? "bg-muted/60 hover:bg-muted" : "bg-muted/25 hover:bg-muted/50",
         )}
       >
-        <td className="py-2 pr-3 align-middle" style={treeIndentStyle(depth)}>
+        <td className="max-w-[200px] min-w-0 py-2 pr-2 align-middle" style={treeIndentStyle(depth)}>
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
