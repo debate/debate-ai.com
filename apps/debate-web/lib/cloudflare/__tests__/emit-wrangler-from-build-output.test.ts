@@ -69,7 +69,7 @@ describe("emit-wrangler-from-build-output", () => {
     expect(
       wrangler.ratelimits?.some(
         (b: { name: string; simple: { limit: number; period: number } }) =>
-          b.name === "D1_IP_BURST_LIMITER" && b.simple.limit === 150 && b.simple.period === 10,
+          b.name === "D1_IP_BURST_LIMITER" && b.simple.limit === 300 && b.simple.period === 10,
       ),
     ).toBe(true);
     expect(existsSync(path.join(appRoot, "dist/client"))).toBe(true);

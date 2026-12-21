@@ -310,7 +310,7 @@
 					"name": "D1_IP_BURST_LIMITER",
 					"namespace_id": "20261220",
 					"simple": {
-						"limit": 150,
+						"limit": 300,
 						"period": 10
 					}
 				},
@@ -318,7 +318,7 @@
 					"name": "D1_IP_SUSTAINED_LIMITER",
 					"namespace_id": "20261221",
 					"simple": {
-						"limit": 600,
+						"limit": 1200,
 						"period": 60
 					}
 				}
@@ -371,7 +371,7 @@
 			"name": "D1_IP_BURST_LIMITER",
 			"namespace_id": "20261220",
 			"simple": {
-				"limit": 150,
+				"limit": 300,
 				"period": 10
 			}
 		},
@@ -379,7 +379,7 @@
 			"name": "D1_IP_SUSTAINED_LIMITER",
 			"namespace_id": "20261221",
 			"simple": {
-				"limit": 600,
+				"limit": 1200,
 				"period": 60
 			}
 		}
