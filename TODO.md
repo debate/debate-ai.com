@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Open a long DM thread on its newest messages** (branch `claude/gifted-babbage-fn624w`, PR pending,
+- [ ] **Open a long DM thread on its newest messages** (PR #3245, branch `claude/gifted-babbage-fn624w`,
       started 2026-12-21) — from the Ideas list; follow-up found by the DM simulation (PR #3244). Part of the
       "user data in SQL" theme of the scheduled idea: `direct_messages` rows are per-user D1 data.
       - Goal: opening a chat with a thread longer than 50 messages shows its latest 50, not its first 50.
