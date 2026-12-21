@@ -6,7 +6,7 @@ listing, hires) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the judge pool when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on the judge pool when the session lookup fails** (PR #3229, branch
       `claude/gifted-babbage-fah1iz`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. `/api/judge-pool` (pool `GET`), `/listing` (`PUT`), `/hires` (`POST`) and
       `/hires/[hireId]` (`PATCH`) — the user's judge listing and the hire requests they send and answer — read a failed
