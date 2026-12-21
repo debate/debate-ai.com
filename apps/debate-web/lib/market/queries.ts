@@ -16,7 +16,7 @@
  */
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { ListingDetail, ListingSummary, OutlineEntry, TopUpCredit, Wallet } from "@debate-ai/file-market";
+import { previewOutlineForFile, type ListingDetail, type ListingSummary, type OutlineEntry, type TopUpCredit, type Wallet } from "@debate-ai/file-market";
 import type { getDBFromContext } from "@/lib/database/context";
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns";
 import {
@@ -209,7 +209,7 @@ export async function getListing(db: Db, id: string, viewerId: string | null): P
   if (!row.active && !owned) return null;
   return {
     ...toSummary(row),
-    outline: readOutline(row.outline),
+    outline: previewOutlineForFile(readOutline(row.outline), row.title),
     owned,
     isSeller,
     active: Boolean(row.active),
@@ -259,7 +259,7 @@ export async function upsertListing(
   const now = new Date();
   const values = {
     title: doc.title,
-    outline: JSON.stringify(input.outline),
+    outline: JSON.stringify(previewOutlineForFile(input.outline, doc.title)),
     content: doc.content,
     format: doc.format,
     priceCents: input.priceCents,
