@@ -272,6 +272,17 @@ describe("VideoWatchPage round badge", () => {
     unmount()
   })
 
+  it("offers View tournament bracket when the tournament name is clicked", () => {
+    mount(createElement(VideoWatchPage, { video: roundVideo("Finals") }))
+    const tournamentButton = container.querySelector<HTMLButtonElement>('[data-testid="tournament-name-button"]')
+    expect(tournamentButton).toBeTruthy()
+    act(() => {
+      tournamentButton!.click()
+    })
+    expect(document.querySelector('[data-testid="view-tournament-bracket"]')?.textContent).toBe("View tournament bracket")
+    unmount()
+  })
+
   it("keeps a final on a single row", () => {
     mount(createElement(VideoWatchPage, { video: roundVideo("Finals") }))
     const spans = [...container.querySelectorAll("span")]

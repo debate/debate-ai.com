@@ -65,6 +65,7 @@ export { VideoStaffControls } from "./components/VideoStaffControls";
 export { VideoReportsPanel } from "./components/VideoReportsPanel";
 export { YoutubeChannelsPanel } from "./components/YoutubeChannelsPanel";
 export { YoutubeSyncPanel } from "./components/YoutubeSyncPanel";
+export { TournamentBracketsPanel, formatTournamentBracketsProgress } from "./components/TournamentBracketsPanel";
 export {
   formatRecomputeStacksResult,
   type RecomputeStacksCounts,

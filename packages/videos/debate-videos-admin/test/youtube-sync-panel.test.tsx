@@ -11,6 +11,7 @@ vi.mock("../src/components/TournamentYearsPanel", () => ({ TournamentYearsPanel:
 vi.mock("../src/components/ComputedTitlesPanel", () => ({ ComputedTitlesPanel: () => <div>titles-card</div> }));
 vi.mock("../src/components/CollegeResultsPanel", () => ({ CollegeResultsPanel: () => <div>college-card</div> }));
 vi.mock("../src/components/TabroomResultsPanel", () => ({ TabroomResultsPanel: () => <div>tabroom-card</div> }));
+vi.mock("../src/components/TournamentBracketsPanel", () => ({ TournamentBracketsPanel: () => <div>brackets-card</div> }));
 
 import { YoutubeSyncPanel } from "../src/components/YoutubeSyncPanel";
 import { bodyText, button, change, cleanup, clickAsync, flush, installDomShims, jsonResponse, mockFetch, mount } from "./helpers/dom";
@@ -67,6 +68,7 @@ describe("YoutubeSyncPanel access", () => {
       "titles-card",
       "college-card",
       "tabroom-card",
+      "brackets-card",
     ]) {
       expect(bodyText()).toContain(text);
     }
