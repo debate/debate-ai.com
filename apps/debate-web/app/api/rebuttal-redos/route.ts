@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { challengeTextGenerator } from "@/lib/debate-challenges/ai";
 import { ensureRebuttalRedoTables } from "@/lib/rebuttal-redos/ensure-tables";
@@ -24,7 +24,7 @@ import { parseNewRedoRound } from "@debate-ai/practice-rounds/src/rebuttal-redos
  */
 
 export const GET = withRouteErrors("GET /api/rebuttal-redos", async () => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to see your rebuttal redos." }, { status: 401 });
   const db = await getDBFromContext();
   await ensureRebuttalRedoTables(db);
@@ -34,7 +34,7 @@ export const GET = withRouteErrors("GET /api/rebuttal-redos", async () => {
 });
 
 export const POST = withRouteErrors("POST /api/rebuttal-redos", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to assign rebuttal redos." }, { status: 401 });
   let payload: unknown;
   try {

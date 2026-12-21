@@ -228,6 +228,12 @@ the code the sync clients read as "this browser is signed out". A real sign-out 
 return `null` on a 401 and throw on any other failure, now including the 503; their callers
 catch either and keep the local copy for that page load, so nothing visible changes yet. Tests: `apps/debate-web/lib/api/__tests__/synced-record-routes.test.ts`.
 
+The Speech Documents send-log sync (`GET /api/speech-send-log`, `PUT` / `DELETE
+/api/speech-send-log/[entryId]`) follows the same rule and is now wrapped in
+`withRouteErrors`. `listSavedSpeechSendLog` (`debate-webview` `lib/speech-send-log-client.ts`)
+returns `null` on a 401 and throws on the 503, and its callers keep the local history for that
+page load. Tests: `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

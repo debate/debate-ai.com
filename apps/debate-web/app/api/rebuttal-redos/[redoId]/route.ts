@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { ensureRebuttalRedoTables } from "@/lib/rebuttal-redos/ensure-tables";
 import { applyRedoUpdate, getRedoRow, getRedoViewer, redoViews, viewerRoleFor } from "@/lib/rebuttal-redos/store";
@@ -15,7 +15,7 @@ import { parseRedoUpdate } from "@debate-ai/practice-rounds/src/rebuttal-redos/v
 export const PATCH = withRouteErrors(
   "PATCH /api/rebuttal-redos/[redoId]",
   async (req: NextRequest, context: { params: Promise<{ redoId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to update this redo." }, { status: 401 });
     let payload: unknown;
     try {
