@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Simulate scheduled sprint sessions and fix what it finds** (branch `claude/gifted-babbage-z0nwjs`, started
+- [ ] **Simulate scheduled sprint sessions and fix what it finds** (PR #3248, branch `claude/gifted-babbage-z0nwjs`, started
       2026-12-21) — from the Ideas list ("Simulate a topic sprint", first slice). Scheduled sessions are per-user
       `saved_sprint_sessions` D1 rows, the "user data in SQL" theme of the scheduled idea.
       - Goal: the Topic Sprint panel's **Scheduled sessions** run through the real panel, `useSprintSessionsSync`,
