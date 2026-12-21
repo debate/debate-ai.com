@@ -56,31 +56,25 @@ with `Retry-After` and writes nothing. A real sign-out is still a 401.
 else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
 
-## Account notifications
+## Account-synced contact groups and research goals
 
-`hooks/useAccountNotifications.ts` polls `/api/notifications` every 30s
-(through `lib/shared-fetch`, so every mounted copy shares one request). Only
-the app shell's dock copy toasts (`CategoryDock`, `toastOnArrival` default
-`true`); `AccountNotificationsPanel` and the sidebar account menu pass
-`toastOnArrival: false`, so an arrival toasts once on `/notifications` too.
-The panel catches a failed **Mark read** / **Mark all read** (the
-`state/accountNotifications.ts` writers throw the server's `error`) and shows
-it in a `role="alert"` line instead of leaving an unhandled rejection.
+Both hooks load the signed-in user's rows from D1 and write back on every edit.
+Each guards against an answer that arrives too late:
 
-Signing out (`enabled` → `false`) resets the shared request, clears
-`notifications`, `unreadCount` and `loading`, and restarts the toast
-watermark; every load is tagged with a generation the polling effect bumps
-on teardown, so a load that answers after sign-out (or unmount) is dropped.
-`refresh()` does nothing while signed out. Tests:
-`test/AccountNotificationsPanel.simulation.test.tsx` (an in-memory
-`/api/notifications` server) and `test/polling-hooks.test.tsx`.
+- `useContactGroups(enabled)` (`/api/contacts/groups`, `contact_groups` /
+  `contact_group_members`) numbers its loads. A load writes state only if it is
+  still the latest and the user is still signed in. A refetch fired by
+  `CONTACT_GROUPS_CHANGED_EVENT` can overtake the mount load, and a load still
+  in flight at sign-out can't bring the previous user's groups back. `refresh()`
+  does nothing while signed out, and sign-out clears `loading` as well as the list.
+- `useResearchProgressGoalSync(contributorId)` (`/api/settings`,
+  `user_settings.research_progress_goal`) remembers a save or clear made
+  before the first account load answers. When the load comes back, the hook
+  pushes the local goal (or `null`) instead of overwriting it with the older
+  account goal. Edits made after that are pushed straight away, as before.
 
-Known gaps: the panel is mounted with `enabled: true`, so a signed-out
-visitor on `/notifications` sees "No notifications yet." and polls into 401s;
-a failed load also reads as "No notifications yet." (the read helper returns
-`null` for both); and the `accountNotifications:lastSeenId` watermark is one
-key per browser, not per account, so switching accounts can skip or replay
-arrival toasts.
+Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.tsx`,
+`test/research-progress-goal-sync-client.test.ts`.
 
 ## Round-wide prep note links
 
