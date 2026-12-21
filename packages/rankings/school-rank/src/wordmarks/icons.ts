@@ -48,6 +48,7 @@ export { default as IconSchoolBronx } from "../../high-schools/bronx.png";
 export { default as IconSchoolCaddoMagnet } from "../../high-schools/caddo-magnet.png";
 export { default as IconSchoolCarrolltonSchoolOfTheSacredHeart } from "../../high-schools/carrollton-school-of-the-sacred-heart.png";
 export { default as IconSchoolCollegePrep } from "../../high-schools/college-prep.png";
+export { default as IconSchoolColleyvilleHeritage } from "../../high-schools/colleyville-heritage.png";
 export { default as IconSchoolCoppell } from "../../high-schools/coppell.png";
 export { default as IconSchoolDamien } from "../../high-schools/damien.png";
 export { default as IconSchoolFairmont } from "../../high-schools/fairmont.png";
@@ -76,6 +77,7 @@ export { default as IconSchoolStMarksSchoolOfTexas } from "../../high-schools/st
 export { default as IconSchoolStrakeJesuit } from "../../high-schools/strake-jesuit.png";
 export { default as IconSchoolStuyvesant } from "../../high-schools/stuyvesant.png";
 export { default as IconSchoolTaipeiAmerican } from "../../high-schools/taipei-american.png";
+export { default as IconSchoolValleyHigh } from "../../high-schools/valley-high.png";
 export { default as IconSchoolWalterPayton } from "../../high-schools/walter-payton.png";
 export { default as IconSchoolWestminster } from "../../high-schools/westminster.png";
 export { default as IconSchoolWestwood } from "../../high-schools/westwood.png";

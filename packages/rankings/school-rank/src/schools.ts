@@ -11,7 +11,7 @@
 import { PRIVATE_ACADEMIC_ROWS, PUBLIC_ACADEMIC_ROWS } from "@debate-ai/rankings/src/schools/academic-category-data"
 import { COLLEGES_OUTSIDE_TOP_100, COLLEGE_ROWS } from "./data/colleges-usnews"
 import { US_NEWS_HIGH_SCHOOL_ROWS } from "./data/high-schools-usnews"
-import { HIGH_SCHOOL_ALIASES, PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE, WORDMARK_ROWS } from "./data/wordmarks"
+import { HIGH_SCHOOL_ALIASES, PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE, PUBLIC_HIGH_SCHOOLS_OUTSIDE_NICHE, WORDMARK_ROWS } from "./data/wordmarks"
 import type { Division, RankedSchool, SchoolLevel } from "./types"
 
 /** `"St. Mark’s School & Co."` → `"st-marks-school-and-co"`. */
@@ -74,7 +74,10 @@ function build(): RankedSchool[] {
     nicheRank,
     wordmark: wordmarkFor("high-school", name, state),
   })
-  const publicSchools = PUBLIC_ACADEMIC_ROWS.map(([rank, name, state]) => highSchool(name, state, "public", rank))
+  const publicSchools = [
+    ...PUBLIC_ACADEMIC_ROWS.map(([rank, name, state]) => highSchool(name, state, "public", rank)),
+    ...PUBLIC_HIGH_SCHOOLS_OUTSIDE_NICHE.map(([name, state]) => highSchool(name, state, "public", null)),
+  ]
   const privateSchools = [
     ...PRIVATE_ACADEMIC_ROWS.map(([rank, name, state]) => highSchool(name, state, "private", rank)),
     ...PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE.map(([name, state]) => highSchool(name, state, "private", null)),
