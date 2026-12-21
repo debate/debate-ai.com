@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getSession, getUserId } from "@/lib/auth/session"
+import { getSessionOrUnavailable, getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { loadOwnSavedData } from "@/lib/saved-data/saved-data"
 import { EXPORT_MAX_ITEMS, exportAllOwnSavedData, exportOwnPracticeDebates, exportOwnSavedKind, exportOwnSqlTool, exportOwnToolBundle, isItemKind, PRACTICE_DEBATES_EXPORT } from "@/lib/saved-data/saved-data-items"
 import { MAX_RESTORE_FILE_CHARS, parseRestoreFile, restoreOwnSavedData } from "@/lib/saved-data/saved-data-restore"
@@ -76,8 +77,8 @@ import { exportOwnFileMarket } from "@/lib/saved-data/saved-file-market"
  *     account are skipped. Answers
  *     `{ restored, restoredToolRecords, restoredMoreSavedWork, restoredSettings, skipped }`.
  */
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/settings/saved-data", async (req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to see what is saved to your account." }, { status: 401 })
   }
@@ -154,10 +155,10 @@ export async function GET(req: NextRequest) {
     })
   }
   return NextResponse.json(await loadOwnSavedData(db, userId))
-}
+})
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/settings/saved-data", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   const userId = session?.user?.id
   if (!userId) {
     return NextResponse.json({ error: "Sign in to restore saved data to your account." }, { status: 401 })
@@ -184,4 +185,4 @@ export async function POST(req: NextRequest) {
       settings: parsed.settings,
     }),
   )
-}
+})

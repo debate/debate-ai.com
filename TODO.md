@@ -1,12 +1,39 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3209 merged. This run (2026-12-21, seventeenth): answer 503, not 401, on the custom opponent persona
-library, scheduled sprint sessions and word-count rounds when the session lookup fails.
+PRs #3034–#3213 merged. This run (2026-12-21, eighteenth): answer 503, not 401, on every
+`/api/settings/saved-data/*` route (account counts, exports, restore, Manage lists and deletes, recent work, tool
+data search) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the custom persona library, sprint sessions and word-count rounds when the session
+- [ ] **Answer 503, not 401, on the saved-data API when the session lookup fails** (branch
+      `claude/gifted-babbage-x0ilve`, started 2026-12-21) — next slice of the "Move the remaining account routes off
+      `getUserId`" follow-up. The 6 route files under `/api/settings/saved-data` (counts + every `?export=`, restore
+      `POST`, `[kind]` list / download / `DELETE`, `more/[key]`, `recent`, `tools`, `tools/[collection]`) read a
+      failed session lookup as "signed out" and answered 401, and none were in `withRouteErrors`. These are the routes
+      that link saved flows, docs and debates to the account, so a D1 blip told a signed-in user they were signed out.
+      - Goal: every verb answers `503 busy` + `Retry-After` and restores / deletes nothing when the lookup fails; a
+        real sign-out stays 401.
+      - Non-goals: client retry on 503 (the readers already treat non-OK as "couldn't load"); the other route
+        families (still in the follow-up).
+      - Acceptance: all 6 files use `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`;
+        Vitest covers 503 / 401 / 200 for every read verb and 503-writes-nothing for restore and delete; dev-docs
+        updated.
+      - [x] Swap `getUserId` / `getSession` → the `…OrUnavailable` helpers in the 6 route files; wrap every verb in
+        `withRouteErrors`
+      - [x] Tests: new `lib/api/__tests__/saved-data-routes-session-unavailable.test.ts` (7 reads × 503 / 401 / 200;
+        restore `POST` and item `DELETE` 503 write nothing); the 15 existing saved-data route tests mock the new
+        helpers
+      - [x] Docs: `dev-docs/database/app-schema.md` (Saved-data API session failures)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        147/147 (16 saved-data route files); `bun run build` passed; `bun run coverage` 33,751 passed, 1 failed
+        (`cursor-rules-from-claude`, pre-existing on master and tracked below)
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Answer 503, not 401, on the custom persona library, sprint sessions and word-count rounds when the session
       lookup fails** (PR #3213, branch `claude/gifted-babbage-7sboid`, started 2026-12-21) — next slice of the "Move the
       remaining account routes off `getUserId`" follow-up. The 6 account-only route files behind
       `/api/custom-opponent-personas` (+ `[id]`), `/api/sprint-sessions` (+ `[sessionId]`) and
@@ -29,9 +56,7 @@ library, scheduled sprint sessions and word-count rounds when the session lookup
       - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
         38 passed / 1 skipped (Daily Best Card comments, still on `getUserId`); `bun run build` passed;
         `bun run coverage` 33,718 passed, 0 failed
-      - [ ] PR review and merge
-
-## Completed
+      - [x] Merged 2026-12-21
 
 - [x] **Answer 503, not 401, on rebuttal drills, rebuttal redos and the speech send log when the session lookup
       fails** (PR #3209, branch `claude/gifted-babbage-u2tyl9`, started 2026-12-21) — next slice of the "Move the remaining
@@ -249,14 +274,20 @@ library, scheduled sprint sessions and word-count rounds when the session lookup
 
 ## Follow-ups (Ideas)
 
+- **Fix master: `cursor-rules-from-claude` expects `debate-predictions` under `rankings/`** — on master at
+  `a968cfb` (2026-12-21), `packages/platform/debate-help-docs/test/cursor-rules-from-claude.test.ts` ("keeps a .mdc
+  mirror for every planned .cursor note") expects the predictions rule's globs to be
+  `packages/rankings/debate-predictions/**`, but the `.mdc` says `packages/tournaments/debate-predictions/**` (where
+  the package actually lives). The planned-notes map in the sync script / test is likely stale; needs the maintainer
+  to confirm which path is canonical before regenerating the mirrors. Not taken automatically.
 - ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress in PR #3204 (it crashed
   the bar at runtime too).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
 - **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds),
   #3206 (the 8 id-keyed sync families), #3208 (Learn cards/decks, Quick Cards, coach materials), #3209
-  (rebuttal drills/redos, speech send log) and this run (custom personas, sprint sessions, word-count rounds),
-  ~73 `app/api` route files still read a failed session lookup as signed out (e.g. `daily-best-card-comments`,
-  `round-recordings`, `video-playlists/[id]`, `settings/saved-data/*`). Next slice: the remaining
+  (rebuttal drills/redos, speech send log), #3213 (custom personas, sprint sessions, word-count rounds) and this
+  run (`settings/saved-data/*`), ~67 `app/api` route files still read a failed session lookup as signed out (e.g.
+  `daily-best-card-comments`, `round-recordings`, `video-playlists/[id]`, `settings/privacy`). Next slice: the remaining
   `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
