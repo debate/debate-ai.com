@@ -110,6 +110,9 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
     if (!iframe || !session) return
     listenToYoutubePlayer(iframe)
     if (session.isHost) {
+      // The playback route answers 409 unless the session is live, so an
+      // ended session must stop publishing instead of retrying every second.
+      if (session.status !== "live") return
       const publish = () => {
         void publishGroupWatchPlayback(session.id, {
           playing: hostPlayingRef.current,
@@ -131,6 +134,20 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
     const id = window.setInterval(follow, GROUP_WATCH_POLL_MS)
     return () => window.clearInterval(id)
   }, [session])
+
+  /**
+   * Runs a host control (start, play, pause, end) and shows its failure
+   * instead of leaving an unhandled rejection: a failed start used to leave
+   * the host on the "planned" card with no explanation.
+   */
+  const runHostAction = (action: () => Promise<{ session: GroupWatchSessionView } | void>, fallback: string) => {
+    void action()
+      .then((payload) => {
+        if (payload) setSession(payload.session)
+        setError(null)
+      })
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : fallback))
+  }
 
   const send = async () => {
     if (!draft.trim()) return
@@ -185,7 +202,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
                 <Button
                   type="button"
                   onClick={() =>
-                    void startGroupWatchSession(session.id).then((payload) => setSession(payload.session))
+                    runHostAction(() => startGroupWatchSession(session.id), "Could not start this session.")
                   }
                 >
                   Start watching together
@@ -220,7 +237,13 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
               onClick={() => {
                 if (iframeRef.current) playYoutube(iframeRef.current)
                 hostPlayingRef.current = true
-                void publishGroupWatchPlayback(session.id, { playing: true, positionSeconds: hostTimeRef.current })
+                runHostAction(
+                  () =>
+                    publishGroupWatchPlayback(session.id, { playing: true, positionSeconds: hostTimeRef.current }).then(
+                      () => undefined,
+                    ),
+                  "Could not play for the team.",
+                )
               }}
             >
               Play for the team
@@ -231,7 +254,13 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
               onClick={() => {
                 if (iframeRef.current) pauseYoutube(iframeRef.current)
                 hostPlayingRef.current = false
-                void publishGroupWatchPlayback(session.id, { playing: false, positionSeconds: hostTimeRef.current })
+                runHostAction(
+                  () =>
+                    publishGroupWatchPlayback(session.id, { playing: false, positionSeconds: hostTimeRef.current }).then(
+                      () => undefined,
+                    ),
+                  "Could not pause for the team.",
+                )
               }}
             >
               Pause for the team
@@ -239,7 +268,7 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
             <Button
               type="button"
               variant="outline"
-              onClick={() => void endGroupWatchSession(session.id).then((payload) => setSession(payload.session))}
+              onClick={() => runHostAction(() => endGroupWatchSession(session.id), "Could not end this session.")}
             >
               End session
             </Button>
