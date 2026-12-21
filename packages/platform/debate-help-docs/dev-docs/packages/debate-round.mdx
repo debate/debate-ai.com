@@ -34,8 +34,12 @@ round sidebar. `roundWorkspaceActions`
 (`src/utils/round-workspace-actions.ts`) passes `roundActions` through only while
 a flow is open and the pinned ebb Flow tab isn't active. The web host uses
 `startScreenActions` for the account **Download** (`ViewerDebateFlowPage`); an
-open round does not put that Download in the top bar. Tests:
-`test/round-workspace-actions.test.tsx`, `test/SpeechControlsTopBar.test.tsx`.
+open round does not put that Download in the top bar. The bar also holds a
+`DateRangeSelector` (from / to dates plus a lookback preset); it starts with no
+range so the selector shows its own default (the last 7 days), and nothing reads
+the chosen range yet. Tests:
+`test/round-workspace-actions.test.tsx`, `test/SpeechControlsTopBar.test.tsx`,
+`test/DateRangeSelector.test.tsx`.
 
 The host also supplies `personalFilesPanel` (the My Personal Documents tree)
 and, when a file from that tree is open, `personalFileView` plus
