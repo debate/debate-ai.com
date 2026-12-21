@@ -18,6 +18,7 @@ import {
 import { Button } from "./ui/primitives/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/primitives/table"
 import { cn } from "./ui/lib/utils"
+import { ParliSchoolName } from "./ParliSchoolName"
 
 const PREVIEW = 25
 
@@ -60,8 +61,14 @@ export function CollegeParliRankingsTable({
           {visible.map((row, i) => (
             <TableRow key={`${row.rank}-${row.school}-${"debaters" in row ? row.debaters : ""}-${i}`}>
               <TableCell className="text-right tabular-nums text-muted-foreground">{row.rank}</TableCell>
-              <TableCell className="font-medium">{"debaters" in row ? row.debaters : row.school}</TableCell>
-              {kind === "teams" && <TableCell className="text-muted-foreground">{row.school}</TableCell>}
+              <TableCell className="font-medium">
+                {"debaters" in row ? row.debaters : <ParliSchoolName school={row.school} level="college" variant="cell" />}
+              </TableCell>
+              {kind === "teams" && (
+                <TableCell className="text-muted-foreground">
+                  <ParliSchoolName school={row.school} level="college" variant="cell" />
+                </TableCell>
+              )}
               {kind === "schools" && (
                 <TableCell className="text-right tabular-nums">{(row as CollegeParliSchoolRow).teams}</TableCell>
               )}

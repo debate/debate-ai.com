@@ -204,10 +204,14 @@ describe("rankings All time season", () => {
       }
     })
 
-    it("keeps the text names in the teams list", () => {
+    it("shows a high school wordmark beside a team, and the text name where there is none", () => {
       const html = renderToStaticMarkup(<ParliAllTimeList view="teams" teams={allTime.teams} schools={[]} seasons={allTime.seasons} />)
-      expect(html).not.toContain("<img")
-      expect(html).toContain("Nueva · 2024-2025")
+      expect(html).toContain("<img")
+      expect(html).toContain("nueva")
+      expect(html).toContain('<span class="sr-only">Nueva</span>')
+      expect(html).toContain("2024-2025")
+      expect(html).toContain("Dalton")
+      expect(html).not.toContain("uc-berkeley")
     })
 
     it("offers All time on the Parli tab and shows it from /rank/PARLI?season=all-time", async () => {

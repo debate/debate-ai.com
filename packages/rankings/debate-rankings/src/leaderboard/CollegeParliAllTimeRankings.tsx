@@ -18,6 +18,7 @@ import {
   type CollegeParliAllTimeTeam,
 } from "../sync/college-parli-rankings"
 import { cn } from "./ui/lib/utils"
+import { ParliSchoolName } from "./ParliSchoolName"
 
 const TITLE_ID = "college-parli-all-time-title"
 
@@ -75,7 +76,7 @@ export function CollegeParliAllTimeList({
               ? schools.map((row) => (
                   <li key={row.school} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{row.school}</span>
+                    <ParliSchoolName school={row.school} level="college" />
                     {row.firstPlaces > 0 && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {row.firstPlaces} #1 season{row.firstPlaces === 1 ? "" : "s"}
@@ -93,7 +94,8 @@ export function CollegeParliAllTimeList({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{row.debaters}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {row.school} · {row.firstSeason === row.lastSeason ? row.firstSeason : `${row.firstSeason}–${row.lastSeason}`}
+                        <ParliSchoolName school={row.school} level="college" variant="inline" /> ·{" "}
+                        {row.firstSeason === row.lastSeason ? row.firstSeason : `${row.firstSeason}–${row.lastSeason}`}
                       </span>
                     </span>
                     {row.firstPlaces > 0 && (
