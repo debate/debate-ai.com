@@ -20,6 +20,11 @@ export interface DirectMessageThread {
   peer: ContactUser;
   online: boolean;
   messages: DirectMessageEntry[];
+  /**
+   * On the newest page and `before` pages: whether older messages exist.
+   * Absent on an `after` (catch-up) page.
+   */
+  hasOlder?: boolean;
 }
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -31,14 +36,19 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
   }
 }
 
-/** Loads one conversation with `peerId`. `null` when signed out or on failure. */
+/**
+ * Loads one page of the conversation with `peerId`: the newest page by
+ * default, the page after `afterId` (a poll), or the newest page before
+ * `beforeId` (older history). `null` when signed out or on failure.
+ */
 export async function fetchDirectMessages(
   peerId: string,
-  options: { afterId?: number; endpoint?: string } = {},
+  options: { afterId?: number; beforeId?: number; endpoint?: string } = {},
 ): Promise<DirectMessageThread | null> {
   const endpoint = options.endpoint ?? "/api/contacts/messages";
   const params = new URLSearchParams({ with: peerId });
   if (options.afterId != null) params.set("after", String(options.afterId));
+  else if (options.beforeId != null) params.set("before", String(options.beforeId));
   try {
     const res = await fetch(`${endpoint}?${params}`);
     if (!res.ok) return null;
