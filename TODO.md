@@ -6,7 +6,7 @@ profile, match, challenges) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on Practice Partners when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on Practice Partners when the session lookup fails** (PR #3226, branch
       `claude/gifted-babbage-6npx5x`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. `/api/practice-partners` (board `GET`), `/profile` (`PUT`), `/match` (`POST`),
       `/challenges` (`POST`) and `/challenges/[challengeId]` (`PATCH`) — the user's practice profile and the
