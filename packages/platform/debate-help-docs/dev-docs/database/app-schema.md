@@ -1523,6 +1523,11 @@ _Drizzle export `videos`, `schema.ts:1277`._
 | `missing_checks` | integer | no | `0` | How many consecutive checks have failed to find the video. |
 | `view_count_synced_at` | integer | yes |  | When the view count was last refreshed from YouTube. |
 | `admin_edited` | integer | no | `false` | Set by an admin edit (`updateLibraryVideo`) and never cleared. Once set, `buildVideoSeedStatements` skips re-seeding this row's columns from the JSON assets, so a re-run of `db:seed:videos` can't silently overwrite an admin's correction with the asset's stale value. |
+| `results_tournament_id` | integer | yes |  | College Debate Results or Tabroom tournament id from the round-results fill, when one was settled. |
+| `bracket_status` | text | yes |  | Tournament-bracket match: `matched`, `not_found`, `ambiguous` or `error`. |
+| `bracket_source` | text | yes |  | `college` or `tabroom` when the bracket match succeeded. |
+| `bracket_tournament_id` | integer | yes |  | Tournament id on that results site. |
+| `bracket_checked_at` | integer | yes |  | Unix seconds when the bracket match last ran. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
 - Indexes: `idx_videos_published_ms` on (published_ms); `idx_videos_published_ms_video_id` on (published_ms, video_id); `idx_videos_availability` on (availability); `idx_videos_view_count` on (view_count); `idx_videos_view_count_video_id` on (view_count, video_id); `idx_videos_style` on (style); `idx_videos_season_year` on (season_year); `idx_videos_category_key` on (category_key); `idx_videos_source` on (source); `idx_videos_is_top_pick` on (is_top_pick); `idx_videos_stack_key` on (stack_key)

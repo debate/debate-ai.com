@@ -65,6 +65,7 @@ import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { isWatchTextEntryTarget } from "../../lib/watch-keyboard"
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
+import { TournamentBracketControl } from "../../components/videos/watch/TournamentBracketControl"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
@@ -1251,53 +1252,54 @@ export function VideoWatchPage({
                         const cleanT = tournament.replace(/\d+/g, "").trim();
                         const logo = getTournamentLogo(cleanT);
                         const badge = getTournamentBadge(cleanT);
+                        const control = (className: string, content: React.ReactNode) => (
+                          <TournamentBracketControl
+                            videoId={videoId}
+                            tournament={tournament}
+                            searchName={cleanT}
+                            onSearch={handleBadgeClick}
+                            className={className}
+                          >
+                            {content}
+                          </TournamentBracketControl>
+                        );
                         if (logo) {
                           if (typeof logo === "string") {
-                            return (
-                              <button
-                                onClick={() => handleBadgeClick(cleanT)}
-                                className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                              >
+                            return control(
+                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                              <>
                                 <img src={logo} alt={tournament} className="h-5 w-auto" />
                                 {badge && <TournamentNameBadge label={badge} />}
-                              </button>
+                              </>,
                             );
                           }
                           if (typeof logo === "function") {
                             const LogoComp = logo;
-                            return (
-                              <button
-                                onClick={() => handleBadgeClick(cleanT)}
-                                className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                              >
+                            return control(
+                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                              <>
                                 <LogoComp className="h-5 w-auto" />
                                 {badge && <TournamentNameBadge label={badge} />}
-                              </button>
+                              </>,
                             );
                           }
                           // StaticImageData from Next.js
-                          return (
-                            <button
-                              onClick={() => handleBadgeClick(cleanT)}
-                              className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                            >
+                          return control(
+                            "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                            <>
                               <img src={logo.src} alt={tournament} className="h-5 w-auto" />
                               {badge && <TournamentNameBadge label={badge} />}
-                            </button>
+                            </>,
                           );
                         }
-                        return (
-                          <button
-                            onClick={() => handleBadgeClick(cleanT)}
-                            className={cn(
-                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded [font-variant:small-caps] tracking-wider shadow-lg",
-                              styleNumber && TOURNAMENT_COLORS[styleNumber]
-                                ? TOURNAMENT_COLORS[styleNumber]
-                                : "text-purple-300 bg-purple-900/80 border-purple-400/90",
-                            )}
-                          >
-                            {tournament}
-                          </button>
+                        return control(
+                          cn(
+                            "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded [font-variant:small-caps] tracking-wider shadow-lg",
+                            styleNumber && TOURNAMENT_COLORS[styleNumber]
+                              ? TOURNAMENT_COLORS[styleNumber]
+                              : "text-purple-300 bg-purple-900/80 border-purple-400/90",
+                          ),
+                          tournament,
                         );
                       })()}
                       {roundLabel && (

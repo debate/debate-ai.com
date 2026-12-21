@@ -397,7 +397,8 @@ YouTube ingest that used to live in `debate-data-sync` — channel config, title
 sync/view-count CLIs (`bun run sync-youtube` and friends), the curated round queue, the
 seed/stack/view-count SQL builders and the video D1 migrations (still
 tracked as `debate-data-sync/<file>` by `migrate-d1.ts`). Depends on `debate-videos`; the admin
-page in `debate-webview` mounts its panels.
+page in `debate-webview` mounts its panels. The YouTube sync section also matches
+each round video to a College Debate Results or Tabroom tournament bracket.
 
 ## school-rank
 

@@ -306,6 +306,23 @@ legends ticker). It mounts on the rankings All time listings through
 `GoatLegendsBannerProvider` in `@debate-ai/rankings/leaderboard` — not on the video Hall of
 Fame (`/videos/goat`). Known gaps: Parli All time does not show it.
 
+## Tournament bracket on the watch page
+
+Clicking the tournament name opens `TournamentBracketControl`
+(`src/components/videos/watch/TournamentBracketControl.tsx`). **View tournament
+bracket** fetches `GET /api/videos/bracket?id=` and draws the elimination
+rounds. The match is stored on the video (`bracket_status`,
+`bracket_source`, `bracket_tournament_id`) by the admin **Match tournament
+brackets** job; the route can also match live when the row has not been
+checked yet. Opening the bracket is explicit, so the default watch page still
+hides the round result until Reveal decision.
+
+Known gaps: Tabroom elimination rounds need a signed-in Tabroom session
+(Admin → Service logins, or `TABROOM_API_KEY`). Without it the dialog says a
+login is required. Parliamentary rounds can fall back to stored NPDL Tabroom
+payloads when those rows exist in D1; Policy, PF and LD have no stored
+pairing bracket. Ambiguous tournament names stay unmatched rather than guessed.
+
 ## Watch page HTML embeds
 
 Copy → **Embed HTML…** builds an iframe via `lib/video-embed.ts` that loads the same watch URL

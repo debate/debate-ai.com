@@ -1647,6 +1647,15 @@ export const videos = sqliteTable(
     resultsStatus: text("results_status"),
     resultsTournamentId: integer("results_tournament_id"),
     resultsCheckedAt: integer("results_checked_at"),
+    // Tournament-bracket match for the watch page's "View tournament bracket"
+    // control (`lib/videos/fill-tournament-brackets.ts`). Independent of the
+    // round-results fill above: a video can match a tournament even when its
+    // own debate was not found. `bracket_status` is matched, not_found,
+    // ambiguous or error. `bracket_source` is college or tabroom.
+    bracketStatus: text("bracket_status"),
+    bracketSource: text("bracket_source"),
+    bracketTournamentId: integer("bracket_tournament_id"),
+    bracketCheckedAt: integer("bracket_checked_at"),
     updatedAt: integer("updated_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

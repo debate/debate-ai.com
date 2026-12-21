@@ -57,6 +57,22 @@ request fields are never overwritten. The same college / Tabroom lookups
 power the edit dialog's **Look up results** buttons
 (`/api/videos/{college,hs,tabroom}-results`).
 
+## Tournament brackets
+
+`src/lib/tournament-brackets.ts` matches a round to one College Debate Results
+or Tabroom tournament from its name and season (same conservative picker as
+Look up results) and loads that tournament's elim bracket. The admin
+**Match tournament brackets** card (`TournamentBracketsPanel`) posts
+`/api/admin/videos/tournament-brackets` in batches and lists matched,
+not found, ambiguous and failed videos; **Recheck all** retries. College
+brackets are public. Tabroom round results need the site Tabroom session;
+without it the watch page reports that a login is required, and Parliamentary
+rounds can fall back to the stored NPDL Tabroom payloads.
+
+Known gaps: matching itself only needs the public tournament lists, so the
+admin fill can settle a Tabroom name without a session. Drawing the bracket
+still needs that session.
+
 ## Scripts
 
 | Command | Description |
