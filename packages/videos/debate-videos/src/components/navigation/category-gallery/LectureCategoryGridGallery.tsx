@@ -132,6 +132,9 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
       "Research & Flowing",
       "Speaking & Delivery",
       "Miscellaneous",
+      // Practice lectures (openings, examination, evidence). Competitive
+      // courtroom rounds are the Formats collection at `/videos/mock_trial`.
+      "Mock Trial",
     ],
   },
   {
@@ -176,7 +179,7 @@ export const LECTURE_CATEGORY_SECTIONS: { title: string; labels: string[] }[] = 
   },
   {
     title: "Formats",
-    labels: ["WSD", "Demo Debates", "Open Public", "Congress", "Mock Trial"],
+    labels: ["WSD", "Demo Debates", "Open Public", "Congress"],
   },
 ];
 
@@ -192,7 +195,9 @@ const UNLISTED_FORMAT_LABELS = ["Open Super Debates"];
 
 /**
  * Whether a stored lecture category label sits in the Formats section — the
- * categories Debate Rounds lists, rather than Lectures.
+ * categories Debate Rounds lists, rather than Lectures. Mock Trial practice
+ * lectures are not a Format: they stay on the Lectures bar, while courtroom
+ * rounds use the `/videos/mock_trial` collection.
  */
 export function isFormatsSectionLabel(label: string): boolean {
   return (

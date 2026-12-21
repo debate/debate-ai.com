@@ -31,7 +31,6 @@ export const RESULTS_LABEL_STYLE_BY_ID: Readonly<Record<string, DebateStyle>> = 
 export const RESULTS_LABEL_STYLE_BY_CATEGORY_LABEL: Readonly<Record<string, DebateStyle>> = {
   WSD: 5,
   Congress: 9,
-  "Mock Trial": 10,
 }
 
 function styleIsHidden(
