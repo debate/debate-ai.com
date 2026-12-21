@@ -34,7 +34,7 @@ const iconCount = (meta: FileAnalysis | undefined): number => {
 };
 
 /** Text after the last hyphen in the file name/path (e.g. "argument-tree.ts" → "tree.ts") */
-const afterDash = (name: string): string => name.split("-").pop();
+const afterDash = (name: string): string => name.split("-").pop() ?? "";
 
 function FileRow({
   node,
@@ -194,6 +194,7 @@ function FolderRows({
   forceOpen: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(depth + 1 < collapseDepth);
+  const meta = node.analysis;
   const indent = depth * 1.2;
   const open = forceOpen || isOpen;
   const nameSize = getNodeFontSize(depth, true);
