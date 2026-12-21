@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { getDBFromContext } from "@/lib/database/context"
 import { getOwnParadigm, saveOwnParadigm } from "@/lib/judge-paradigms/queries"
@@ -15,13 +15,13 @@ import { parseOwnParadigmInput } from "@debate-ai/tournaments/judge-paradigms/ty
  */
 
 export const GET = withRouteErrors("GET /api/judge-paradigms/me", async () => {
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to edit your paradigm." }, { status: 401 })
   return NextResponse.json(await getOwnParadigm(await getDBFromContext(), userId))
 })
 
 export const PUT = withRouteErrors("PUT /api/judge-paradigms/me", async (req: NextRequest) => {
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to edit your paradigm." }, { status: 401 })
   let payload: unknown
   try {

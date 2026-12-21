@@ -125,6 +125,35 @@ describe("selling and buying", () => {
     expect((await listListings(q())).map((listing) => listing.id)).toEqual([id]);
   });
 
+  it("shortens impact-file preview cites and leaves the sold file intact", async () => {
+    const cite = "Ratner 84 – Professor of Law, USC (Leonard, 12 Hofstra L. Rev. 723, AG)";
+    const content = `<h1>Util</h1><h4>${cite}</h4><p>${cite}</p><p>Card text a buyer pays for</p>`;
+    const [row] = await db
+      .insert(documents)
+      .values({ title: "impact Util Good preseason.docx", content, userId: "seller" })
+      .returning();
+    const id = await upsertListing(q(), {
+      sellerId: "seller",
+      documentId: row.id,
+      priceCents: 500,
+      outline: [
+        { level: 1, text: "Util" },
+        { level: 4, text: cite },
+      ],
+    });
+
+    const preview = await getListing(q(), id, null);
+    expect(preview?.outline).toEqual([
+      { level: 1, text: "Util" },
+      { level: 4, text: "Ratner 84" },
+    ]);
+    expect(preview?.content).toBeUndefined();
+
+    const sold = await getListing(q(), id, "seller");
+    expect(sold?.content?.content).toContain(cite);
+    expect(sold?.content?.content).toContain("Card text a buyer pays for");
+  });
+
   it("refuses to list someone else's file or a folder", async () => {
     const documentId = await addDocument("seller");
     await expect(upsertListing(q(), { sellerId: "buyer", documentId, priceCents: 500, outline: [] })).rejects.toBeInstanceOf(
