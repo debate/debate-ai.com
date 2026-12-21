@@ -58,6 +58,12 @@ browser calls at `debate-file-market/client`, tests in `test/`. User doc:
 - **The outline of a `.cmir` upload is worked out in the browser** (only the
   Debate Editor engine can read it) and sent with the sell request; the server
   sanitizes it. HTML documents are read server-side when no outline is sent.
+- **Impact files shrink cite lines in the preview** (`previewOutlineForFile`).
+  A title with the word impact or impacts keeps only the short cite
+  (`Ratner 84`): the cite regex drops the parenthetical, and the qualifications
+  between the short cite and that parenthesis go with it. The stored file
+  buyers receive is unchanged. Applied when listing and when reading a listing,
+  so an older snapshot still previews short cites.
 
 ## Research publishers
 

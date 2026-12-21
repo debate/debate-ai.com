@@ -166,6 +166,36 @@ describe("SellFileDialog", () => {
     expect(bodyText()).toBe("");
   });
 
+  it("previews an impact file with short cites only", async () => {
+    hoisted.docs = [
+      {
+        id: 3,
+        title: "impact Util Good preseason.docx",
+        content:
+          "<h1>Util</h1><h4>Ratner 84 – Professor of Law, USC (Leonard, 12 Hofstra L. Rev. 723, AG)</h4><p>Card text</p>",
+        format: "html",
+      },
+    ];
+    hoisted.sellFile.mockResolvedValue({
+      listing: { id: "l1", title: "impact Util Good preseason.docx", priceCents: 500 },
+    });
+    mount(<SellFileDialog documentId={3} onClose={() => {}} />);
+    await flush();
+    expect(bodyText()).toContain("Ratner 84");
+    expect(bodyText()).not.toContain("Hofstra");
+    expect(bodyText()).not.toContain("Professor of Law");
+    click(button(/^Sell/));
+    await flush();
+    expect(hoisted.sellFile).toHaveBeenCalledWith({
+      documentId: 3,
+      priceCents: 500,
+      outline: [
+        { level: 1, text: "Util" },
+        { level: 4, text: "Ratner 84" },
+      ],
+    });
+  });
+
   it("reads the headings of a stored .cmir through the editor engine", async () => {
     hoisted.docs = [{ id: 3, title: "", content: "AAAA", format: "cmir" }];
     hoisted.loadStoredCmir.mockResolvedValue({ storedContentToHtml: () => "<h1>From CMIR</h1>" });

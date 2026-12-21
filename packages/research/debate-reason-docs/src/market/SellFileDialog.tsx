@@ -25,6 +25,7 @@ import {
   dollarsToCents,
   formatCents,
   outlineFromHtml,
+  previewOutlineForFile,
   validatePriceCents,
   type OutlineEntry,
 } from "@debate-ai/file-market"
@@ -93,7 +94,7 @@ export function SellFileDialog({ documentId, onClose }: SellFileDialogProps) {
           html = ""
         }
       }
-      if (!cancelled) setOutline(outlineFromHtml(html))
+      if (!cancelled) setOutline(previewOutlineForFile(outlineFromHtml(html), doc.title ?? ""))
     })()
     return () => {
       cancelled = true
