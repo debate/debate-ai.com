@@ -17,7 +17,7 @@ let signedInAs: string | null = "user-1";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({ getUserIdOrUnavailable: async () => signedInAs }));
 
 const route = await import("@/app/api/notifications/route");
 

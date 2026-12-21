@@ -21,7 +21,7 @@ let staff = false;
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
-  getUserId: async () => signedInAs,
+  getUserIdOrUnavailable: async () => signedInAs,
   getSessionOrUnavailable: async () =>
     signedInAs ? { user: { id: signedInAs, email: `${signedInAs}@example.com`, name: signedInAs } } : null,
 }));
