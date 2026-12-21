@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **"Load older" for long DM threads** (branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
+- [ ] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
       Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
       "user data in SQL" theme of the scheduled idea.
       - Goal: a chat longer than one page can be scrolled back to its first message.
