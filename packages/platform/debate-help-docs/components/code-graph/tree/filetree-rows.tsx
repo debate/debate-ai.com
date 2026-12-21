@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Badge, NpmBadge } from "./badge-tooltip";
-import { Markdown } from "../ui/markdown";
 import type { FileTreeNode } from "../../../lib/code-graph/types";
 import styles from "./filetree-table.module.css";
 import {
