@@ -15,7 +15,11 @@ export default function VideosHome() {
           statistics branch. It used to arrive here as `topicAreasSlot`
           because the definitions lived in this package; the slot stays
           supported on `LecturesPage`, but nothing passes it now. */}
-      <LecturesPage dockSlot={<CategoryDock embedded />} accountSlot={<SidebarAccount />} />
+      <LecturesPage
+        dockSlot={<CategoryDock embedded />}
+        accountSlot={<SidebarAccount />}
+        railAccountSlot={<SidebarAccount compact />}
+      />
     </Suspense>
   )
 }

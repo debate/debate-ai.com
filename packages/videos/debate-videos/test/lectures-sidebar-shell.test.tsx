@@ -40,12 +40,13 @@ vi.mock("next/navigation", () => ({
 
 const { LecturesSidebarShell } = await import("../src/panels/LecturesSidebarShell");
 
-function render(activeId: string): string {
+function render(activeId: string, extra: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
     createElement(LecturesSidebarShell, {
       dockSlot: createElement("div", { "data-testid": "dock-slot" }, "dock"),
       activeId,
       children: createElement("main", null, "page"),
+      ...extra,
     }),
   );
 }
@@ -77,6 +78,24 @@ describe("LecturesSidebarShell", () => {
 
   it("marks the column as app chrome, so the pre-paint rule can hide it in a frame", () => {
     expect(render("dictionary")).toContain("data-app-chrome");
+  });
+
+  it("does not draw an expand-sidebar button on the icon rail", () => {
+    expect(render("dictionary")).not.toContain('aria-label="Expand sidebar"');
+  });
+
+  it("puts the compact account slot on the rail, not the full account row", () => {
+    const html = render("dictionary", {
+      accountSlot: createElement("div", { "data-testid": "account-full" }, "Ada Lovelace"),
+      railAccountSlot: createElement("div", { "data-testid": "account-compact" }, "avatar"),
+    });
+    const railStart = html.indexOf("data-sidebar-rail");
+    expect(railStart).toBeGreaterThan(-1);
+    const railEnd = html.indexOf("</nav>", railStart);
+    const rail = html.slice(railStart, railEnd);
+    expect(rail).toContain('data-testid="account-compact"');
+    expect(rail).not.toContain('data-testid="account-full"');
+    expect(rail).not.toContain("Ada Lovelace");
   });
 });
 

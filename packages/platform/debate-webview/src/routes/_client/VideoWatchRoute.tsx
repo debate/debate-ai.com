@@ -93,6 +93,7 @@ export default function VideoWatchRoute() {
         sideTabs={sideTabs}
         dockSlot={<CategoryDock embedded />}
         accountSlot={<SidebarAccount />}
+        railAccountSlot={<SidebarAccount compact />}
         extraControls={
           <>
             <SlowSpreadButton size="md" />

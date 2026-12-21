@@ -83,6 +83,11 @@ interface LecturesPageProps {
    */
   accountSlot?: React.ReactNode
   /**
+   * Compact account menu for the icon rail's foot (avatar only). The expanded
+   * column still uses `accountSlot`.
+   */
+  railAccountSlot?: React.ReactNode
+  /**
    * Host-owned controls rendered beside the search bar on the video grid.
    */
   headerActionsSlot?: React.ReactNode
@@ -102,7 +107,7 @@ interface LecturesPageProps {
  * API, and rendering is delegated to the three branch view components
  * depending on `state.currentCategory`.
  */
-export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAreasSlot }: LecturesPageProps = {}) {
+export function LecturesPage({ dockSlot, accountSlot, railAccountSlot, headerActionsSlot, topicAreasSlot }: LecturesPageProps = {}) {
   const searchParams = useSearchParams()
   const routeParams = useParams()
 
@@ -607,6 +612,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
   const sidebarShellProps = {
     dockSlot,
     accountSlot,
+    railAccountSlot,
     counts: quickLinkCounts,
   }
 
@@ -718,6 +724,7 @@ export function LecturesPage({ dockSlot, accountSlot, headerActionsSlot, topicAr
       }}
       dockSlot={dockSlot}
       accountSlot={accountSlot}
+      railAccountSlot={railAccountSlot}
       headerActionsSlot={headerActionsSlot}
       playlistManagerSlot={
         state.showFavoritesOnly ? (

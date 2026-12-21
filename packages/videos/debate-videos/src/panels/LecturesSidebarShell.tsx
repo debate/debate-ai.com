@@ -43,7 +43,6 @@ import { ToolNavTree } from "../components/navigation/sidebar-nav/ToolNavTree"
 import { VideoSidebarTree } from "../components/navigation/sidebar-nav/VideoSidebarTree"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
-import { setSidebarCollapsed } from "../ui/layout/sidebar-collapse"
 import {
   setSidebarRailExpanded,
   useSidebarRailExpanded,
@@ -58,6 +57,11 @@ export interface LecturesSidebarShellProps {
    * column drops its own footer link row.
    */
   accountSlot?: React.ReactNode
+  /**
+   * Compact account menu for the icon rail's foot: avatar only, no name.
+   * Falls back to `accountSlot` when the host does not pass one.
+   */
+  railAccountSlot?: React.ReactNode
   /** Per-category video counts, keyed by quick-link id. */
   counts?: Record<string, number>
   /** Quick-link id of the page inside this shell, for highlighting. */
@@ -68,17 +72,13 @@ export interface LecturesSidebarShellProps {
 export function LecturesSidebarShell({
   dockSlot,
   accountSlot,
+  railAccountSlot,
   counts,
   activeId,
   children,
 }: LecturesSidebarShellProps) {
   const railExpanded = useSidebarRailExpanded()
   const showRail = !railExpanded
-
-  const expandRail = () => {
-    setSidebarRailExpanded(true)
-    setSidebarCollapsed(false)
-  }
 
   return (
     // Same resizable column as the grid view's (`ResizableSidebarLayout`): the
@@ -88,7 +88,7 @@ export function LecturesSidebarShell({
       appChrome
       className="bg-background"
       autoCollapse={showRail}
-      rail={showRail ? <SidebarIconRail onExpand={expandRail} footer={accountSlot} /> : null}
+      rail={showRail ? <SidebarIconRail footer={railAccountSlot ?? accountSlot} /> : null}
       footer={accountSlot}
       sidebar={
         <>

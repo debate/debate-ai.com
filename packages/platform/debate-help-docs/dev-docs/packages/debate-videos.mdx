@@ -308,6 +308,10 @@ fisheye curve as the app dock (`ui/layout/sidebar-rail-fisheye.ts`: pointer-Y
 distance falloff, ~1.36× peak / 1.6× cap, fixed hit box + visual `scale`)
 on the squircle; the active left-edge pill stays outside the scale. The
 expanded tree still draws Lucide-only rows via `sidebar-tool-sections`.
+The rail does not draw an expand-sidebar button. Its foot slot is for the
+host's compact account menu (avatar only). Video library pages take that
+compact menu as `railAccountSlot` and keep the full account row
+(`accountSlot`) on the expanded column.
 On Teamwork (`/research`), `AppSidebarShell` in `debate-webview` keeps a
 secondary column beside the rail (`TeamworkSidebarNav`) listing the hub's
 five section groups — that column is the page's section navigation (the

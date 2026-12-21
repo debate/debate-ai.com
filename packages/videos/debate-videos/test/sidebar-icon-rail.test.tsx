@@ -2,14 +2,14 @@
 /**
  * @fileoverview `SidebarIconRail` mounted: one labelled square link per main
  * Debate / Research / Learn app, hover preview tooltips with name + description,
- * the active app highlighted, Lectures count badge, and the expand control.
+ * the active app highlighted, and the Lectures count badge.
  */
 
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement, type ReactNode } from "react";
 
-import { click, flush, mount, type Mounted } from "./helpers/mount";
+import { flush, mount, type Mounted } from "./helpers/mount";
 
 // Radix tooltip measures the trigger; jsdom has no ResizeObserver.
 globalThis.ResizeObserver ??= class {
@@ -122,18 +122,16 @@ describe("SidebarIconRail footer", () => {
     expect(container.querySelector("[data-sidebar-rail-footer]")).toBeNull();
   });
 
-  it("pins the footer at the very foot of the rail, below the expand button", async () => {
-    const container = await render({ onExpand: () => {}, footer: <span data-testid="foot">account</span> });
+  it("pins the footer at the very foot of the rail", async () => {
+    const container = await render({ footer: <span data-testid="foot">account</span> });
     const rail = container.querySelector("nav[data-sidebar-rail]")!;
     const footer = container.querySelector("[data-sidebar-rail-footer]")!;
     expect(rail.lastElementChild).toBe(footer);
     expect(footer.contains(container.querySelector('[data-testid="foot"]'))).toBe(true);
-    expect(footer.previousElementSibling).toBe(
-      container.querySelector('button[aria-label="Expand sidebar"]'),
-    );
+    expect(container.querySelector('button[aria-label="Expand sidebar"]')).toBeNull();
   });
 
-  it("pushes the footer to the bottom itself when there is no expand button", async () => {
+  it("pushes the footer to the bottom of the rail", async () => {
     const container = await render({ footer: <span>account</span> });
     expect(container.querySelector("[data-sidebar-rail-footer]")!.className).toContain("mt-auto");
   });
@@ -503,17 +501,11 @@ describe("SidebarIconRail active app", () => {
   });
 });
 
-describe("SidebarIconRail expand button", () => {
-  it("is absent without a handler", async () => {
-    const container = await render();
+describe("SidebarIconRail expand control", () => {
+  it("does not draw an expand-sidebar button on the rail", async () => {
+    const container = await render({ footer: <span>account</span> });
     expect(container.querySelector('button[aria-label="Expand sidebar"]')).toBeNull();
-  });
-
-  it("calls the handler", async () => {
-    const onExpand = vi.fn();
-    const container = await render({ onExpand });
-    await click(container.querySelector('button[aria-label="Expand sidebar"]')!);
-    expect(onExpand).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain("Expand sidebar");
   });
 });
 

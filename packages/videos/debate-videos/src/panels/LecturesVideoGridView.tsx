@@ -16,7 +16,6 @@ import type { CategoryType, TopicType, VideoFacets, VideoSuggestions } from "../
 import type { LectureCategoryFacet, VideoType } from "../types/videos"
 import { Footer } from "../ui/layout/footer"
 import { ResizableSidebarLayout } from "../ui/layout/ResizableSidebarLayout"
-import { setSidebarCollapsed } from "../ui/layout/sidebar-collapse"
 import {
   setSidebarRailExpanded,
   useSidebarRailExpanded,
@@ -176,6 +175,11 @@ interface LecturesVideoGridViewProps {
    * links, so the column drops its own footer row when this is given.
    */
   accountSlot?: React.ReactNode
+  /**
+   * Compact account menu for the icon rail's foot: avatar only, no name.
+   * Falls back to `accountSlot` when the host does not pass one.
+   */
+  railAccountSlot?: React.ReactNode
   /** Host-owned controls rendered beside the search bar. */
   headerActionsSlot?: React.ReactNode
 }
@@ -233,6 +237,7 @@ export function LecturesVideoGridView({
   onStyleChange,
   dockSlot,
   accountSlot,
+  railAccountSlot,
   headerActionsSlot,
   playlistManagerSlot,
   playlistEmptyState,
@@ -510,10 +515,6 @@ export function LecturesVideoGridView({
 
   const railExpanded = useSidebarRailExpanded()
   const showRail = !railExpanded
-  const expandRail = () => {
-    setSidebarRailExpanded(true)
-    setSidebarCollapsed(false)
-  }
 
   return (
     // Persistent left sidebar (md+): half-collapsed labelled icon rail by
@@ -530,7 +531,7 @@ export function LecturesVideoGridView({
       className="bg-background"
       contentClassName="p-3 sm:p-6"
       autoCollapse={showRail}
-      rail={showRail ? <SidebarIconRail onExpand={expandRail} footer={accountSlot} /> : null}
+      rail={showRail ? <SidebarIconRail footer={railAccountSlot ?? accountSlot} /> : null}
       footer={accountSlot}
       sidebar={
         <>

@@ -12,7 +12,11 @@ export default function VideosCategory() {
           `lib/reason-docs/sidebar-routes.ts`. */}
       {/* Same badge as `/videos`: a category is just another view of the one
           library, and its sync status is the library's. */}
-      <LecturesPage dockSlot={<CategoryDock embedded />} accountSlot={<SidebarAccount />} />
+      <LecturesPage
+        dockSlot={<CategoryDock embedded />}
+        accountSlot={<SidebarAccount />}
+        railAccountSlot={<SidebarAccount compact />}
+      />
     </Suspense>
   )
 }

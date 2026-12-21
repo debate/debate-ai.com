@@ -172,6 +172,7 @@ export async function VideoRoutePage({
         sideTabs={featuredSpeechDocsTabs(video[0] as string)}
         dockSlot={<CategoryDock embedded />}
         accountSlot={<SidebarAccount />}
+        railAccountSlot={<SidebarAccount compact />}
         extraControls={
           <>
             <SlowSpreadButton size="md" />

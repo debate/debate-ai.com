@@ -14,8 +14,9 @@ import { SidebarSettingsButton } from "./sidebar-settings-button"
  *
  * `compact` is the same row stacked into a narrow column (the icon rail, or the
  * slim strip beside a page that draws its own sidebar) for the times the wide
- * column that carries the full row is hidden: the avatar menu and Settings,
- * beside whatever button the host draws to bring the column back.
+ * column that carries the full row is hidden: the avatar menu and Settings.
+ * On the icon rail the trigger is the avatar only — the user name stays on
+ * the expanded row.
  */
 export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) {
   if (compact) {
