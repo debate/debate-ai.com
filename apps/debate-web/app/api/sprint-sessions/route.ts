@@ -3,7 +3,8 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedSprintSessions } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * Account-linked scheduled-sprint-session sync — the "🤝 Team Collaboration
@@ -24,8 +25,8 @@ import { getUserId } from "@/lib/auth/session"
  *   fetch.
  */
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/sprint-sessions", async (_req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your synced sprint sessions." }, { status: 401 })
   }
@@ -38,4 +39,4 @@ export async function GET(req: NextRequest) {
     .orderBy(asc(savedSprintSessions.createdAt))
 
   return NextResponse.json(parseSavedRows(rows))
-}
+})
