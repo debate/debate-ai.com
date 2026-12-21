@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, asc, eq, gt, isNull, or } from "drizzle-orm"
+import { and, asc, desc, eq, gt, isNull, or } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { directMessages, userPresence } from "@/lib/database/schema"
 import { getSession } from "@/lib/auth/session"
@@ -23,8 +23,11 @@ import {
 /**
  * 1:1 direct messages between accepted contacts (or active-org teammates).
  *
- * GET   ?with=<userId>&after=<id> — the thread with that peer (oldest→newest),
- *   optionally only messages after `after`. Marks nothing as read.
+ * GET   ?with=<userId>&after=<id> — the thread with that peer, oldest→newest.
+ *   Without `after` it is the newest page (the last `DIRECT_MESSAGE_PAGE_SIZE`
+ *   messages), so a long thread opens on its latest messages; with `after` it
+ *   is the oldest page of messages after that id, which a poll catches up on.
+ *   Marks nothing as read.
  * POST  { peerId, body } — send a message; notifies the peer.
  * PATCH { peerId, action: "read" } — mark every unread message from that peer
  *   as read for the caller.
@@ -79,7 +82,7 @@ export async function GET(req: NextRequest) {
     )
     const where = afterId != null ? and(pair, gt(directMessages.id, afterId)) : pair
 
-    const rows = await db
+    const page = await db
       .select({
         id: directMessages.id,
         senderId: directMessages.senderId,
@@ -90,8 +93,10 @@ export async function GET(req: NextRequest) {
       })
       .from(directMessages)
       .where(where!)
-      .orderBy(asc(directMessages.id))
+      .orderBy(afterId != null ? asc(directMessages.id) : desc(directMessages.id))
       .limit(DIRECT_MESSAGE_PAGE_SIZE)
+    // The newest page is read newest-first; the response is always oldest-first.
+    const rows = afterId != null ? page : [...page].reverse()
 
     const [presence] = await db
       .select({ lastSeenAt: userPresence.lastSeenAt })

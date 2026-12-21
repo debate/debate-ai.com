@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as schema from "@/lib/database/schema";
 import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 import { resetEnsuredDirectMessageTables } from "@/lib/contacts/ensure-message-tables";
+import { DIRECT_MESSAGE_PAGE_SIZE } from "@debate-ai/team-collaboration";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let me: string | null = "ana";
@@ -137,5 +138,53 @@ describe("send and list", () => {
     await send({ peerId: "ben", body: "second" });
     const page = await (await list("ben", first.message.id)).json();
     expect(page.messages.map((m: { body: string }) => m.body)).toEqual(["second"]);
+  });
+
+  it("opens a long thread on its newest page, oldest first", async () => {
+    const total = DIRECT_MESSAGE_PAGE_SIZE + 5;
+    const now = Date.now();
+    await db.insert(schema.directMessages).values(
+      Array.from({ length: total }, (_, i) => ({
+        senderId: i % 2 ? "ben" : "ana",
+        recipientId: i % 2 ? "ana" : "ben",
+        body: `m${i + 1}`,
+        createdAt: new Date(now + i),
+      })),
+    );
+
+    const page = await (await list("ben")).json();
+    const bodies = page.messages.map((m: { body: string }) => m.body);
+    expect(bodies).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    expect(bodies[0]).toBe("m6");
+    expect(bodies.at(-1)).toBe(`m${total}`);
+    const ids = page.messages.map((m: { id: number }) => m.id);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  });
+
+  it("catches up after an id oldest first, one page at a time", async () => {
+    const total = DIRECT_MESSAGE_PAGE_SIZE + 5;
+    const now = Date.now();
+    await db.insert(schema.directMessages).values(
+      Array.from({ length: total }, (_, i) => ({
+        senderId: "ben",
+        recipientId: "ana",
+        body: `m${i + 1}`,
+        createdAt: new Date(now + i),
+      })),
+    );
+    const rows = await db.select({ id: schema.directMessages.id }).from(schema.directMessages);
+    const firstId = Math.min(...rows.map((r) => r.id));
+
+    const page = await (await list("ben", firstId)).json();
+    const bodies = page.messages.map((m: { body: string }) => m.body);
+    expect(bodies).toHaveLength(DIRECT_MESSAGE_PAGE_SIZE);
+    expect(bodies[0]).toBe("m2");
+    expect(bodies.at(-1)).toBe(`m${DIRECT_MESSAGE_PAGE_SIZE + 1}`);
+  });
+
+  it("rejects a malformed after id", async () => {
+    expect((await list("ben", -1)).status).toBe(400);
+    const res = await GET(new NextRequest(`${base}?with=ben&after=abc`));
+    expect(res.status).toBe(400);
   });
 });

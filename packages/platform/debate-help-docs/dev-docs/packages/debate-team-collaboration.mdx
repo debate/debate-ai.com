@@ -92,6 +92,12 @@ list; expanding reloads it.
   plus anything already held with a higher id. Before this, a message sent (or
   polled in) while the first load was in flight vanished when that load
   answered, and never came back, because polls only ask for `after=<newest id>`.
+- **A thread opens on its newest page.** Without `after` the route returns the
+  last `DIRECT_MESSAGE_PAGE_SIZE` (50) messages (`ORDER BY id DESC LIMIT 50`,
+  reversed so the list is still oldest first); with `after` it returns the
+  oldest 50 after that id, which is what a poll catches up on. Before this, a
+  thread longer than 50 messages opened on its oldest 50 and caught up one page
+  per 4s poll.
 - **Mark-read runs one request at a time.** It marks only the ids that request
   covered, and a failure is swallowed and retried the next time the list
   changes. Before this, a failed `PATCH` was an unhandled rejection, and every
@@ -102,10 +108,8 @@ the 50-message page cap, fake timers) and `test/DirectMessageDock.test.tsx`.
 
 ### Known gaps
 
-- The route pages oldest first (`DIRECT_MESSAGE_PAGE_SIZE` = 50, `ORDER BY id ASC`),
-  so a thread longer than 50 messages opens on its oldest 50 and catches up one
-  page per poll. Fixing it means the route returning the newest page when there's
-  no `after`.
+- Only the newest 50 messages of a thread are reachable: there's no "load
+  older" control (or `before=` query) yet.
 - A send error is cleared by the next successful poll (within 4s), though the
   restored draft stays in the box.
 
