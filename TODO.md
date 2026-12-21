@@ -41,6 +41,26 @@ and fake timers, and fixes what the simulation turns up.
         rankings `package-exports` (follow-up below)
       - [ ] PR review and merge
 
+- [ ] **Keep a failed sprint-session cancel cancelled** (branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
+      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
+      theme of the scheduled idea.
+      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
+        once the account can be reached.
+      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
+      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
+        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
+        nothing; the regression tests fail on the old hook; docs updated.
+      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
+        device-local in `storage-key-coverage.test.ts`
+      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
+      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
+        `pendingSprintSessionDeletes.test.ts` (4)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
+        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
+        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
+      - [ ] PR review and merge
+
 ## Completed
 
 - [x] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
@@ -263,9 +283,11 @@ and fake timers, and fixes what the simulation turns up.
       `toolbar.test.ts` (4) after the ribbon-template rework; `@debate-ai/help-docs` `history-wikipedia-summary.test.ts`
       expects a `## 2014 — NSDA takes over Tabroom` heading the page no longer has; `@debate-ai/rankings`
       `package-exports.test.ts` (a src module without an exact export target).
-- [ ] **Keep a failed sprint-session cancel cancelled** (found by the sessions simulation) — when the `DELETE`
-      fails, the next page load's merge adopts the account row back. Needs a persisted pending-delete list (a new
-      `localStorage` key, classified in `storage-key-coverage.test.ts`) retried on the next merge.
+- [ ] **Tell a cancelled sprint session from one never synced** (from the cancel-retry slice) — a session cancelled
+      on one device is pushed back up by another device that still has it in `localStorage`. Needs a server-side
+      tombstone on `saved_sprint_sessions` (a D1 migration), so the owner should agree to the schema change first.
+- [ ] **Show and retry a failed sprint-session cancel in the panel** (from the cancel-retry slice) — like
+      `useWordCountRounds`' `accountDeleteError` / `retryAccountDeletes`; today the retry waits for the next page load.
 - [ ] **Fix three more tests red on master** (seen 2026-12-21 on `f720f5e`; re-confirmed on `138a55a`, where
       `@debate-ai/webview` `test/components/layout/site-footer.test.tsx` > "closes with a Learn column: heading linked
       to /docs, then its links" fails too, likely the same footer nav rework): `apps/debate-web`

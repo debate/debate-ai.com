@@ -63,10 +63,14 @@ else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 Three guards, all driven by `test/TopicSprintPanel.sessions.simulation.test.tsx`
 against an in-memory `/api/sprint-sessions`:
 
-- A session cancelled before the merge answers is kept in a module-level
-  `cancelledBeforeMerge` set. The merge doesn't adopt it back, and sends the
-  `DELETE` the cancel couldn't send yet (the hook didn't know it was signed in).
-  Before, the cancelled row reappeared as soon as the `GET` answered.
+- A cancelled session's id is kept in `localStorage` under
+  `sprintSessions:pendingAccountDeletes` (`state/pendingSprintSessionDeletes.ts`,
+  newest 500, listed as device-local in the storage-key coverage guard) until
+  the account confirms the `DELETE`. The merge doesn't adopt a pending id back:
+  it sends the `DELETE` again, or forgets the id if the account no longer has
+  the row. This covers a cancel made before the merge answers and a `DELETE`
+  that failed before a reload (offline, a 5xx, an expired login). A 401 keeps
+  the list, so the cancel is sent after the next sign-in.
 - Account rows that fail `isValidSprintSession` are skipped, and a body that
   isn't a list counts as a failed merge. Before, one `null` row threw the merge
   away, and a non-list body still flagged the page as synced.
@@ -77,10 +81,14 @@ against an in-memory `/api/sprint-sessions`:
 
 ### Known gaps
 
-- A cancel whose `DELETE` fails is only removed locally; the next page load's
-  merge adopts the account row back. Fixing it needs a persisted list of
-  pending deletes (a new `localStorage` key, which `storage-key-coverage.test.ts`
-  would have to classify).
+- A failed `DELETE` is retried by the next page load's merge, not within the
+  same page, and the panel doesn't say it failed. Until then other devices
+  still show the session.
+- A cancel made once the browser is known to be signed out isn't recorded, so
+  a session the account also has comes back after signing in.
+- A session cancelled on one device is pushed back up by another device that
+  still has it in `localStorage`: the merge can't tell "cancelled elsewhere"
+  from "never synced".
 - Scheduled session ids are `session-${Date.now()}`; two sessions scheduled in
   the same millisecond on different devices would share a row.
 

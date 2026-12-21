@@ -114,6 +114,13 @@ async function settle() {
   for (let i = 0; i < 5; i++) await flush(async () => {});
 }
 
+/** Reloads the page: this browser's storage stays, the panel and its module state start over. */
+async function reload() {
+  await view!.unmount();
+  vi.resetModules();
+  return open(stored());
+}
+
 const titles = () =>
   Array.from(view!.container.querySelectorAll("[data-sprint-session-id]")).map((row) =>
     row.getAttribute("data-sprint-session-id"),
@@ -325,5 +332,80 @@ describe("TopicSprintPanel scheduled sessions — signed in", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "sprintSessions" }));
     });
     expect(titles()).toEqual(["other-tab"]);
+  });
+});
+
+describe("TopicSprintPanel scheduled sessions — a cancel the account hasn't confirmed", () => {
+  const shared = session("shared", "Neg prep", "2026-01-20");
+  const PENDING_KEY = "sprintSessions:pendingAccountDeletes";
+  const deletes = () => writes().filter((call) => call.method === "DELETE").map((call) => call.id);
+
+  async function cancel() {
+    await click(button(view!.container, "Cancel"));
+    await settle();
+  }
+
+  it("stays cancelled after a reload, and retries until the account confirms", async () => {
+    server.rows = [shared];
+    await open([shared]);
+    server.failWrite = 500;
+    await cancel();
+    expect(titles()).toEqual([]);
+    expect(server.rows).toEqual([shared]);
+
+    // Still failing: not adopted back, still remembered.
+    await reload();
+    expect(titles()).toEqual([]);
+    expect(stored()).toEqual([]);
+    expect(localStorage.getItem(PENDING_KEY)).toBe('["shared"]');
+
+    server.failWrite = null;
+    await reload();
+    expect(titles()).toEqual([]);
+    expect(server.rows).toEqual([]);
+    expect(deletes()).toEqual(["shared", "shared", "shared"]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("is sent on the next load when the account was busy", async () => {
+    server.rows = [shared];
+    server.failGet = 503;
+    await open([shared]);
+    await cancel();
+    expect(deletes()).toEqual([]);
+
+    server.failGet = null;
+    await reload();
+    expect(titles()).toEqual([]);
+    expect(deletes()).toEqual(["shared"]);
+    expect(server.rows).toEqual([]);
+  });
+
+  it("survives an expired login until the next sign-in", async () => {
+    server.rows = [shared];
+    await open([shared]);
+    server.signedIn = false;
+    await cancel();
+    await reload();
+    expect(titles()).toEqual([]);
+
+    server.signedIn = true;
+    await reload();
+    expect(titles()).toEqual([]);
+    expect(server.rows).toEqual([]);
+  });
+
+  it("is forgotten without a request when the account no longer has the session", async () => {
+    localStorage.setItem(PENDING_KEY, '["gone"]');
+    await open();
+    expect(writes()).toEqual([]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("isn't recorded once the browser is known to be signed out", async () => {
+    server.signedIn = false;
+    await open([shared]);
+    await cancel();
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 });
