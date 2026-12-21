@@ -1,6 +1,56 @@
 
 Focus on codecov and imrpvoing tfeatures by trestign each section liek, the teamwork pages with mock data and ru nsimualtions with. mock data
 
+# Test each section with mock data and simulations (scheduled run, 2026-12-21)
+
+Coverage baseline for `debate-team-collaboration` before this run: 88.64% lines / 79.09% branches
+(1,044 tests). Each slice picks the least-covered Teamwork surface, drives it with an in-memory mock server
+and fake timers, and fixes what the simulation turns up.
+
+## In Progress
+
+- [ ] **Simulate a group watch session (Group Lessons) end to end with mock data** (PR #3236, branch
+      `claude/gifted-babbage-qiad28`, started 2026-12-21) — `src/panels/GroupWatchSession.tsx` had 1% line coverage.
+      - Goal: a host and a follower play a whole lesson against a mock `/api/group-watch-sessions` (join, start,
+        play / pause, poll, discuss, end), and anything the simulation exposes is fixed.
+      - Non-goals: the Worker routes themselves (already covered in `apps/debate-web`); origin-checking YouTube
+        `message` events (follow-up below).
+      - Acceptance: new `test/GroupWatchSession.simulation.test.tsx` covers boot errors, join codes, host
+        controls, follower seek / play / pause, polling + poll failure, chat send / blank / failure, and ending;
+        the bugs below fail on the old code and pass on the fix; docs updated.
+      - [x] Fix: host Start / Play / Pause / End had no `.catch` — a failed call was an unhandled rejection and the
+        host saw nothing. Now the page shows the server's error (`runHostAction`).
+      - [x] Fix: after the host ended the session the page kept sending `PATCH …/playback` every second (each a
+        409 plus a session lookup and D1 read) until the tab closed. It now publishes only while `live`.
+      - [x] Tests: `test/GroupWatchSession.simulation.test.tsx` (23 tests); 4 fail with unhandled rejections on the
+        old component
+      - [x] Docs: `features/team-collaboration.mdx` (Group Lessons), `dev-docs/database/app-schema.md`
+        (`group_watch_sessions`)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        23/23; package suite 1,067/1,067 — `debate-team-collaboration` lines 88.64% → 91.57%, branches 79.09% →
+        81.83%, `GroupWatchSession.tsx` 1% → 99% lines; `bun run build` passed; `bun run coverage` 33,936 passed,
+        7 failed — sidebar / footer nav tests in `@debate-ai/videos` (`sidebar-routes`, `tool-nav-tree-sections`)
+        and `@debate-ai/webview` (`site-footer`, `dock-menu-sections`), which fail the same way on clean master
+        (follow-up below). No lint script exists since root `vite.config.ts` was removed in `47aa100`.
+      - [ ] PR review and merge
+
+## Ideas (follow-ups, least-covered Teamwork surfaces first)
+
+- [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
+      wrap-up against a mock server.
+- [ ] **Simulate direct messages** — `src/hooks/useDirectMessageThread.ts` (60%), `src/panels/DirectMessageDock.tsx`
+      (56%), `src/state/directMessages.ts` (37%): two contacts exchanging messages with polling and send failures.
+- [ ] **Cover contact groups and goal sync clients** — `src/hooks/useContactGroups.ts` (7%),
+      `src/lib/research-progress-goal-sync-client.ts` (0%), `src/panels/AccountNotificationsPanel.tsx` (12%).
+- [ ] **Fix the 7 failing sidebar / footer nav tests on master** — `@debate-ai/videos` `test/sidebar-routes.test.ts`
+      (Forums pinned row) and `test/tool-nav-tree-sections.test.tsx` (Learning links, Research section order), and
+      `@debate-ai/webview` `site-footer.test.tsx` (Learn column) and `dock-menu-sections.test.ts` (Learn order). They
+      fail on `21f83c1` with no local changes; either the nav moved on purpose and the tests need updating, or
+      the nav regressed. Needs the owner to say which order is intended.
+- [ ] **Only trust YouTube player messages from the session iframe** — `GroupWatchSessionPage` reads any window
+      `message` shaped like `infoDelivery`; check `event.source === iframe.contentWindow` (and the YouTube origin)
+      so another frame can't move the host's published position.
+
 
 
 <p align="center">

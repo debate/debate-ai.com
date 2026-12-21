@@ -1388,6 +1388,8 @@ _Drizzle exports `topicSignups`, `topicSquads`, `topicSquadMembers`, `topicNotes
 
 Team group lessons: one planned or live watch of a library round or lecture. The host drives `playing` / `position_seconds`; followers poll. Created on first use by `lib/group-watch/ensure-tables.ts` and by `migrations/0020_group_watch_sessions.sql`.
 
+The session page (`GroupWatchSessionPage`) publishes the host's playback (`PATCH …/playback`) once a second only while `status` is `live`: the route answers 409 for a planned or ended session, so an ended session's host tab sends nothing. A failed host control (start, play, pause, end) is shown on the page; a failed background publish is retried on the next tick. `test/GroupWatchSession.simulation.test.tsx` in `debate-team-collaboration` plays a whole lesson against an in-memory mock of these routes (host and follower, fake timers, a fake YouTube iframe).
+
 _Drizzle export `groupWatchSessions`._
 
 | Column | Type | Null | Default | Purpose |
