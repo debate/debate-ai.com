@@ -252,6 +252,8 @@ const DEVICE_LOCAL = new Set([
   "practiceDebatesSection",
   "researchHubSection",
   "sidebar-icon-animations",
+  // Hover auto-click on the sidebar rail: a per-browser pointer preference, like the icon animations.
+  "sidebar-autoclick-hover",
   // Who is using this browser, and per-browser one-time flags.
   "firstLoginWelcomeSynced",
   "guestVideosWatched",

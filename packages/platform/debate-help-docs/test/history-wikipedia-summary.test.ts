@@ -54,8 +54,8 @@ describe("history changelog Wikipedia summary", () => {
     expect(years).toEqual([2005, 2002, 1997, 1980, 1947, 1938, 1931, 1925, 1892])
 
     const tabroom = source.indexOf("## 2016–2026 - Tabroom")
-    const nsdaTabroom = source.indexOf("## 2014 — NSDA takes over Tabroom")
-    const grant = source.indexOf("## About 2011 — Open Society Foundation grant")
+    const nsdaTabroom = source.indexOf("- 2014: The NSDA takes over Tabroom")
+    const grant = source.indexOf("## 2011 — Open Society Foundation grant")
     const paperless = source.indexOf("## 2010 — Paperless debate template")
     expect(tabroom).toBeGreaterThan(-1)
     expect(nsdaTabroom).toBeGreaterThan(tabroom)

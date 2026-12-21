@@ -236,7 +236,7 @@ describe("enforceD1IpRateLimit", () => {
     expect(burstLimited?.headers.get("Location")).toBe("/");
     expect(sustainedUnused.limit).not.toHaveBeenCalled();
     expect(limited?.status).toBe(302);
-    expect(limited?.headers.get("Retry-After")).not.toBeDefined();
+    expect(limited?.headers.get("Retry-After")).toBeNull();
   });
 
   it("fails open when a binding throws, so a limiter outage does not 500 the site", async () => {
