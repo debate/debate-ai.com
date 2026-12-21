@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import {
   getChallenge,
@@ -39,7 +39,7 @@ import { PRACTICE_FORMATS, optionLabel } from "@debate-ai/practice-rounds/src/pr
 export const PATCH = withRouteErrors(
   "PATCH /api/practice-partners/challenges/[challengeId]",
   async (req: NextRequest, context: { params: Promise<{ challengeId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) {
       return NextResponse.json({ error: "Sign in to answer challenges." }, { status: 401 });
     }

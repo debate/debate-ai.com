@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import {
   getProfile,
@@ -19,8 +19,8 @@ import type { PracticeBoardResponse } from "@debate-ai/practice-rounds/src/pract
  *   in (the other debater anonymous until accepted), and — for judge
  *   volunteers only — accepted rounds that still need a judge — plus the
  *   online-coaching board (volunteer coaches and teams that need a coach, by
- *   name). Account-only,
- *   401 without a session. The list of volunteers is deliberately not here:
+ *   name). Account-only, 401 without a session, 503 busy when the session
+ *   lookup itself fails. The list of volunteers is deliberately not here:
  *   partners are found one at a time, anonymously, by `./match`. See
  *   `lib/practice-partners/queries.ts`.
  *
@@ -29,7 +29,7 @@ import type { PracticeBoardResponse } from "@debate-ai/practice-rounds/src/pract
  */
 
 export const GET = withRouteErrors("GET /api/practice-partners", async () => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to find practice partners." }, { status: 401 });
   }
