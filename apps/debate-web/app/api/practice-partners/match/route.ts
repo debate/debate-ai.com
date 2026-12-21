@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import {
@@ -35,7 +35,7 @@ import {
  */
 
 export const POST = withRouteErrors("POST /api/practice-partners/match", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to find a practice partner." }, { status: 401 });
   }

@@ -49,6 +49,11 @@ Locally the same schema runs on SQLite through libSQL.
   or deletes no playlist, and saves or verifies no paradigm (no Tabroom fetch). The
   public playlist `GET` keeps `getUserId().catch(() => null)`: a failed lookup reads
   as a guest, so a private playlist answers 404 to its owner until the next try.
+- **Practice Partners session failures:** `/api/practice-partners` (`GET`, the board),
+  `/profile` (`PUT`), `/match` (`POST`), `/challenges` (`POST`) and
+  `/challenges/[challengeId]` (`PATCH`) read the caller with `getUserIdOrUnavailable`
+  inside `withRouteErrors`, so a failed lookup answers `503 busy` and saves no practice
+  profile, draws no match, sends, accepts or cancels no challenge and notifies nobody.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the
