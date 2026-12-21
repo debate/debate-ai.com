@@ -35,6 +35,12 @@ Locally the same schema runs on SQLite through libSQL.
   `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`, so a
   failed session lookup answers `503 busy` with `Retry-After` and restores or deletes
   nothing; a real sign-out is still a 401.
+- **Account settings API session failures:** `/api/settings/notifications`
+  (`GET` / `PUT`), `/api/settings/privacy` (`GET` / `PUT`),
+  `/api/settings/privacy/deletion-requests` (`GET` / `POST`), `/api/settings/tabroom`
+  (`GET` / `POST` / `DELETE`) and `/api/settings/welcome` (`GET` / `POST`) read the caller
+  the same way, so a failed lookup answers `503 busy` and saves no preference, files no
+  deletion request, never signs in to Tabroom and forgets no saved login.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getSession } from "@/lib/auth/session";
+import { getSessionOrUnavailable } from "@/lib/auth/session";
+import { withRouteErrors } from "@/lib/api/route-errors";
 import { applyNotificationPreferencesPatch } from "@debate-ai/webview/lib/notifications/preferences";
 import { getStaffAccess } from "@/lib/auth/admin";
 import {
@@ -19,9 +20,12 @@ import { resubscribeEmail, unsubscribeEmail } from "@/lib/emails/unsubscribe";
  * moderator-only category).
  * PUT { emailUnsubscribed?, pushEnabled?, preferences? } — update any.
  * `preferences` is a partial `{ [categoryId]: { notices?, emails? } }`.
+ *
+ * A failed session lookup answers `503 busy` (try again), not 401, and saves
+ * nothing; only a real sign-out answers 401.
  */
-export async function GET() {
-  const session = await getSession();
+export const GET = withRouteErrors("GET /api/settings/notifications", async () => {
+  const session = await getSessionOrUnavailable();
   if (!session) {
     return NextResponse.json({ error: "Sign in to load notification settings." }, { status: 401 });
   }
@@ -31,10 +35,10 @@ export async function GET() {
     notifications: await getNotificationSettings(db, session.user.id, session.user.email),
     staff,
   });
-}
+});
 
-export async function PUT(request: Request) {
-  const session = await getSession();
+export const PUT = withRouteErrors("PUT /api/settings/notifications", async (request: Request) => {
+  const session = await getSessionOrUnavailable();
   if (!session) {
     return NextResponse.json({ error: "Sign in to save notification settings." }, { status: 401 });
   }
@@ -69,4 +73,4 @@ export async function PUT(request: Request) {
     notifications: await getNotificationSettings(db, session.user.id, session.user.email),
     staff,
   });
-}
+});

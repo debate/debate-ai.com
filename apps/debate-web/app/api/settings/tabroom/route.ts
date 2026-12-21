@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { getSessionOrUnavailable } from "@/lib/auth/session";
+import { withRouteErrors } from "@/lib/api/route-errors";
 import { getDBFromContext } from "@/lib/database/context";
 import {
   clearUserTabroomLogin,
@@ -18,20 +19,23 @@ import {
  * POST { email, password }               — saves the login and signs in now.
  * POST { action: "signin" }              — signs in again with the saved login.
  * DELETE                                 — forgets the login.
+ *
+ * A failed session lookup answers `503 busy` (try again), not 401, and saves,
+ * signs in with or forgets nothing; only a real sign-out answers 401.
  */
 
 const MAX_FIELD = 320;
 const noStore = { "Cache-Control": "no-store" };
 
-export async function GET() {
-  const session = await getSession();
+export const GET = withRouteErrors("GET /api/settings/tabroom", async () => {
+  const session = await getSessionOrUnavailable();
   if (!session) return NextResponse.json({ error: "Sign in to load your Tabroom login." }, { status: 401 });
   const db = await getDBFromContext();
   return NextResponse.json({ status: await userTabroomLoginStatus(db, session.user.id) }, { headers: noStore });
-}
+});
 
-export async function POST(request: Request) {
-  const session = await getSession();
+export const POST = withRouteErrors("POST /api/settings/tabroom", async (request: Request) => {
+  const session = await getSessionOrUnavailable();
   if (!session) return NextResponse.json({ error: "Sign in to save your Tabroom login." }, { status: 401 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const db = await getDBFromContext();
@@ -53,11 +57,11 @@ export async function POST(request: Request) {
 
   const { status, error } = await saveAndSignInUserTabroom(db, userId, { email, password });
   return NextResponse.json({ ok: !error, error, status }, { status: error ? 502 : 200, headers: noStore });
-}
+});
 
-export async function DELETE() {
-  const session = await getSession();
+export const DELETE = withRouteErrors("DELETE /api/settings/tabroom", async () => {
+  const session = await getSessionOrUnavailable();
   if (!session) return NextResponse.json({ error: "Sign in to remove your Tabroom login." }, { status: 401 });
   const db = await getDBFromContext();
   return NextResponse.json({ ok: true, status: await clearUserTabroomLogin(db, session.user.id) }, { headers: noStore });
-}
+});
