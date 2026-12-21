@@ -105,7 +105,7 @@ describe("rankings season select", () => {
       view = await mount(<LeaderboardPanel />);
       await flush();
       const root = view.container;
-      const parliTab = [...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Parli")!;
+      const parliTab = [...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "HS Parli")!;
       await flush(() => {
         parliTab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
       });
@@ -158,7 +158,7 @@ describe("rankings season select", () => {
     view = await mount(<LeaderboardPanel />);
     await flush();
     const root = view.container;
-    const parliTab = [...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Parli")!;
+    const parliTab = [...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "HS Parli")!;
     await flush(() => {
       parliTab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
     });

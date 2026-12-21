@@ -1,7 +1,7 @@
 /**
  * @fileoverview The rankings page's address: `/rank/<format>?season=…&by=…`.
  *
- * The format (`VPF`, `VLD`, `VCX`, `NDT` or `PARLI`) is a path segment, and
+ * The format (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI` or `COLLEGE-PARLI`) is a path segment, and
  * only the season and the Teams/Schools toggle ride in the query. The page
  * used to live at `/coaching/rankings?format=VCX` (and an older copy at
  * `/practice/rankings`); the Worker 308s those to this form

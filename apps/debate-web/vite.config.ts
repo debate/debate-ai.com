@@ -478,6 +478,12 @@ const ROOT_ASSETS: Record<string, string> = {
     appDir,
     "../../packages/rankings/debate-rankings/data/hs-tournament-archive.json",
   ),
+  // College Parli derived season tables. Empty D1 auto-seeds via ASSETS on
+  // first `/api/rankings/college-parli` (lib/rankings/college-parli-seed.ts).
+  "_data/college-parli-rankings.json": path.resolve(
+    appDir,
+    "../../packages/rankings/debate-rankings/data/college-parli-rankings.json",
+  ),
   // Tournament heatmap gazetteer (~532 KiB). Fetched by the client
   // (city-coordinates.ts); never compiled into a Worker module.
   "_data/us-cities-by-state.json": path.resolve(

@@ -26,6 +26,8 @@ export {
 } from "./rankingsUrl";
 export { ParliRankingsSection } from "./ParliRankingsSection";
 export { ParliAllTimeRankings, ParliAllTimeList } from "./ParliAllTimeRankings";
+export { CollegeParliRankingsSection } from "./CollegeParliRankingsSection";
+export { CollegeParliAllTimeRankings, CollegeParliAllTimeList } from "./CollegeParliAllTimeRankings";
 export { TeamProfilePage, SchoolProfilePage, ProfileHandlePage } from "./profile/RankingProfiles";
 export {
   TEAM_SIDE_CLASS,

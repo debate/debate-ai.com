@@ -25,6 +25,7 @@ export const RANKINGS_DATA_FILE_KINDS = [
   "head-to-head",
   "season-side-win-rates",
   "college-results-records",
+  "college-parli",
 ] as const;
 export type RankingsDataFileKind = (typeof RANKINGS_DATA_FILE_KINDS)[number];
 

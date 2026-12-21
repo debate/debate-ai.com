@@ -2290,6 +2290,13 @@ High-school parliamentary (NPDL) seasons and published team/school rows. Sole so
 `GET /api/rankings/npdl` (and all-time / top-20). The daily cron re-scrapes the newest
 seasons into these tables; never-saved seasons scrape on demand.
 
+#### rankings_data_files kind `college-parli`
+
+College Parli season tables derived from `data/college-parli-h2h.json`. Keys are
+`index` and each source season (`2024-2025`). Served by
+`GET /api/rankings/college-parli` and `/all-time`. Empty D1 one-shot seeds from
+`/_data/college-parli-rankings.json`.
+
 #### ndt_schools / ndt_school_years / ndt_team_results / ndt_speaker_awards / ndt_coaching_awards
 
 NDT school history. Served by `GET /api/rankings/ndt-history`. An empty D1, or

@@ -51,7 +51,7 @@ describe("ParliRankingsSection", () => {
     view = await mount(<ParliRankingsSection />)
     const root = view.container
     await settle(root, "aren't available")
-    expect(root.textContent).toContain("Parliamentary rankings aren't available right now.")
+    expect(root.textContent).toContain("HS Parli rankings aren't available right now.")
 
     await click([...root.querySelectorAll("button")].find((b) => b.textContent === "Try again")!)
     await settle(root, "Gordon & Langdon")

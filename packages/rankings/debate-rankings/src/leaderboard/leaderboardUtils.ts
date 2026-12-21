@@ -99,7 +99,7 @@ export const DIVISION_CONFIG: {
 
 /**
  * The four event tabs of the rankings page, in display order
- * (College Policy, HS Policy, Forum, Individual; Parli is separate).
+ * (College Policy, HS Policy, Forum, Individual; HS Parli and College Parli are separate).
  */
 export const LEADERBOARD_TABS: { value: LeaderboardTab; label: string }[] = DIVISION_CONFIG.map(
   ({ value, label }) => ({ value, label }),

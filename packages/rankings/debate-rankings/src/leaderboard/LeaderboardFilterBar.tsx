@@ -22,8 +22,15 @@ import { LEADERBOARD_TABS, seasonLabel, stepSeason } from "./leaderboardUtils"
 import type { Division, LeaderboardView } from "./leaderboardTypes"
 import { ALL_TIME_SEASON } from "./AllTimeRankingsView"
 
-/** Tab value of the Parli tab, after Individual; it shows the NPDL rankings instead of a division. */
+/** Tab value of the HS Parli tab, after Individual; it shows the NPDL rankings instead of a division. */
 export const PARLI_TAB = "PARLI"
+/** Alias kept for callers that still name the high-school tab `PARLI`. */
+export const HS_PARLI_TAB = PARLI_TAB
+/** Tab value of the College Parli tab. */
+export const COLLEGE_PARLI_TAB = "COLLEGE-PARLI"
+
+/** Which extra rankings tab is active, if any. */
+export type ParliTab = "hs" | "college"
 
 /** Props for the {@link LeaderboardFilterBar} component. */
 interface LeaderboardFilterBarProps {
@@ -38,12 +45,16 @@ interface LeaderboardFilterBarProps {
   /** Called when the user switches division tabs. */
   onChangeDivision: (val: Division) => void
   /**
-   * Whether the Parli tab is active. The Teams/Schools toggle and the season
-   * select (including "All time") drive the Parli section too.
+   * Whether an HS Parli or College Parli tab is active. The Teams/Schools
+   * toggle and the season select (including "All time") drive those sections too.
    */
   parli?: boolean
-  /** Called when the user picks the Parli tab. Omitted hides the tab. */
+  /** Which extra tab is showing when {@link parli} is true. Defaults to HS Parli. */
+  parliTab?: ParliTab
+  /** Called when the user picks the HS Parli tab. Omitted hides the tab. */
   onSelectParli?: () => void
+  /** Called when the user picks the College Parli tab. Omitted hides the tab. */
+  onSelectCollegeParli?: () => void
   /** Called when the user toggles between Teams and Schools. */
   onChangeView: (val: LeaderboardView) => void
   /** Called when the user picks a new year, or {@link ALL_TIME_SEASON}. */
@@ -56,7 +67,7 @@ function steppedSeason(years: string[], year: string, direction: "older" | "newe
 }
 
 /**
- * Renders a responsive row with the four event tabs (plus Parli), a Teams/Schools toggle,
+ * Renders a responsive row with the four event tabs (plus HS Parli and College Parli), a Teams/Schools toggle,
  * and a season `<Select>` whose first option, "All time", shows the greatest
  * of all time for the division in place of a season; an icon-only trophy
  * button beside the season stepper jumps to the same All time view. The
@@ -75,7 +86,9 @@ export function LeaderboardFilterBar({
   onChangeView,
   onChangeYear,
   parli = false,
+  parliTab = "hs",
   onSelectParli,
+  onSelectCollegeParli,
 }: LeaderboardFilterBarProps) {
   /** Neighbouring seasons (wrapping); `null` when stepping would not change the selection. */
   const olderSeason = steppedSeason(years, year, "older")
@@ -84,8 +97,14 @@ export function LeaderboardFilterBar({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Tabs
-        value={parli ? PARLI_TAB : division}
-        onValueChange={(val) => (val === PARLI_TAB ? onSelectParli?.() : onChangeDivision(val as Division))}
+        value={parli ? (parliTab === "college" ? COLLEGE_PARLI_TAB : PARLI_TAB) : division}
+        onValueChange={(val) =>
+          val === PARLI_TAB
+            ? onSelectParli?.()
+            : val === COLLEGE_PARLI_TAB
+              ? onSelectCollegeParli?.()
+              : onChangeDivision(val as Division)
+        }
         className="w-auto"
       >
         <TabsList className="h-9" aria-label="Debate event">
@@ -96,7 +115,12 @@ export function LeaderboardFilterBar({
           ))}
           {onSelectParli && (
             <TabsTrigger value={PARLI_TAB} className="px-3 text-xs">
-              Parli
+              HS Parli
+            </TabsTrigger>
+          )}
+          {onSelectCollegeParli && (
+            <TabsTrigger value={COLLEGE_PARLI_TAB} className="px-3 text-xs">
+              College Parli
             </TabsTrigger>
           )}
         </TabsList>

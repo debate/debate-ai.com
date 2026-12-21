@@ -122,7 +122,7 @@ describe("ParliWhoDebatedWhom", () => {
     const root = view.container
     expect(root.querySelector('[data-testid="h2h-network"]')).not.toBeNull()
     expect(root.textContent).not.toContain("Who debated whom")
-    expect(root.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
+    expect(root.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 HS Parli entries and 1 head-to-head pairings")
     expect(root.querySelector('[data-testid="parli-graph-note"]')?.textContent).toContain("only 1 of them have a known result")
     expect(root.querySelector("#parli-sheets-title")).toBeNull()
     expect(root.textContent).not.toContain("Record sheets")
@@ -184,7 +184,7 @@ describe("ParliWhoDebatedWhom", () => {
     })
     await settle()
     expect(loadSeason).toHaveBeenCalledWith("parli", 2025)
-    expect(view.container.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 Parli entries and 1 head-to-head pairings")
+    expect(view.container.querySelector("svg[role=img]")?.getAttribute("aria-label")).toBe("Network of 2 HS Parli entries and 1 head-to-head pairings")
     expect(view.container.querySelector('[data-testid="h2h-season-note"]')?.textContent).toContain("ranked by NPDL points")
     expect(view.container.querySelector('[data-testid="parli-record-sheets"]')).toBeNull()
     const pick = async (value: string) => {
@@ -196,7 +196,7 @@ describe("ParliWhoDebatedWhom", () => {
       await settle()
     }
     await pick("2018")
-    expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toBe("No head-to-head rounds have been synced for Parli 2017-18 yet.")
+    expect(view.container.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toBe("No head-to-head rounds have been synced for HS Parli 2017-18 yet.")
     await pick("2027")
     expect(view.container.querySelector('[data-testid="parli-graph-note"]')).not.toBeNull()
   })

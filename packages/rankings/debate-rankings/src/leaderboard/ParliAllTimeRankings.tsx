@@ -1,6 +1,6 @@
 /**
- * @fileoverview The "All time" season on the Parli tab: the greatest
- * parliamentary teams and schools of all time, from
+ * @fileoverview The "All time" season on the HS Parli tab: the greatest
+ * high school parliamentary teams and schools of all time, from
  * `/api/rankings/npdl/all-time` ({@link buildNpdlAllTime}). The Teams/Schools
  * toggle picks the list. Scored with the high school all-time Schools
  * formula over the National Parliamentary Debate League's published ranks
@@ -82,7 +82,7 @@ export function ParliAllTimeList({
   const spanLabel = span === "decade" ? "last decade" : "all time"
   const titleSpan = span === "decade" ? "of the last decade" : "of all time"
   const kind = view === "schools" ? "schools" : "teams"
-  const fullTitle = `Greatest ${titleSpan} · parliamentary ${kind}`
+  const fullTitle = `Greatest ${titleSpan} · HS Parli ${kind}`
   return (
     <div className={cn("flex max-h-[calc(100dvh-10rem)] min-h-[24rem] flex-col", className)}>
       <div className="border-b px-4 py-3">
@@ -103,7 +103,7 @@ export function ParliAllTimeList({
                   : oldest && newest
                     ? `, summed over ${oldest} to ${newest}`
                     : ""}
-                . The league publishes no national finishes, so those points are not part of the Parli score.
+                . The league publishes no national finishes, so those points are not part of the HS Parli score.
                 {view === "schools"
                   ? " Momentum (−9 to +9) compares a 3-year EMA of yearly strength share to all-time, 30-year and 10-year baselines."
                   : ""}
@@ -137,7 +137,7 @@ export function ParliAllTimeList({
         {rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No {view} have scored yet.</p>
         ) : (
-          <ol aria-label={`Greatest parliamentary ${view} of ${view === "schools" ? spanLabel : "all time"}`} className="divide-y text-sm">
+          <ol aria-label={`Greatest HS Parli ${view} of ${view === "schools" ? spanLabel : "all time"}`} className="divide-y text-sm">
             {view === "schools"
               ? schoolRows.map((row) => (
                   <li key={row.school} className="flex items-center gap-3 px-1.5 py-1.5">
@@ -230,8 +230,8 @@ export function ParliAllTimeRankings({ view = "teams" }: { view?: LeaderboardVie
         <div className="px-4 py-6 text-center text-sm text-muted-foreground">
           <p id={TITLE_ID}>
             {state.status === "loading"
-              ? "Loading all-time parliamentary rankings..."
-              : "All-time parliamentary rankings are unavailable right now."}
+              ? "Loading all-time HS Parli rankings..."
+              : "All-time HS Parli rankings are unavailable right now."}
           </p>
           {state.status === "error" && (
             <button type="button" className="mt-2 underline underline-offset-4" onClick={() => setAttempt((n) => n + 1)}>

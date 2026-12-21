@@ -87,16 +87,18 @@ submodule. Two entry points with different rules:
   both drivers). There is **no JSON production fallback**.
   Every JSON under `data/` (NPDL, NDT, topics, champions, tournaments, side
   bias, college participants, head-to-head, season-side-win-rates, Parli
-  Tabroom rounds, legacy topics) is a one-shot seed input. Refresh with the
+  Tabroom rounds, College Parli h2h/rankings, legacy topics) is a one-shot seed input. Refresh with the
   matching `bun run sync-*` / `build-ndt-history` script, then
   `bun run db:seed:rankings` / `db:seed:rankings:d1` (from `apps/debate-web`)
   via `migrations/0001_rankings_json.sql` + `0002_rankings_catalog.sql` +
   `.github/scripts/seed-rankings.ts`. Runtime readers use D1 only
   (`rankings-catalog-store.ts`, `npdl-rankings-store.ts`,
   `ndt-school-history-store.ts`) through `/api/rankings/*`, `/api/history`,
-  `/api/videos/meta`, `/api/tournaments`. Empty NDT D1 is one-shot seeded from
+  `/api/videos/meta`, `/api/tournaments`.   Empty NDT D1 is one-shot seeded from
   the `/_data/ndt-school-history.json` ASSETS snapshot
-  (`ndt-school-history-seed.ts`). `loadNdtHistory`, `loadHeadToHeadSeason`,
+  (`ndt-school-history-seed.ts`). Empty College Parli D1 is one-shot seeded
+  from `/_data/college-parli-rankings.json` (`college-parli-seed.ts`).
+  Refresh College Parli with `bun run sync-college-parli`. `loadNdtHistory`, `loadHeadToHeadSeason`,
   `loadParliRounds`, `loadSeasonSideWinRates*`, and `loadSideBiasDataset` read
   those routes — **no JSON production fallback**. Sync client catalogs that
   need topic rows at module init (reason-docs topic codes, videos topic-areas,
