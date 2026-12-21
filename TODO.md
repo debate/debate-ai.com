@@ -7,7 +7,7 @@ library, scheduled sprint sessions and word-count rounds when the session lookup
 ## In Progress
 
 - [ ] **Answer 503, not 401, on the custom persona library, sprint sessions and word-count rounds when the session
-      lookup fails** (branch `claude/gifted-babbage-7sboid`, started 2026-12-21) — next slice of the "Move the
+      lookup fails** (PR #3213, branch `claude/gifted-babbage-7sboid`, started 2026-12-21) — next slice of the "Move the
       remaining account routes off `getUserId`" follow-up. The 6 account-only route files behind
       `/api/custom-opponent-personas` (+ `[id]`), `/api/sprint-sessions` (+ `[sessionId]`) and
       `/api/word-count-rounds` (+ `[roundId]`) still read a failed session lookup as "signed out" and answered 401;
