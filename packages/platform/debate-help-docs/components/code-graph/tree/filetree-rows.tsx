@@ -13,6 +13,29 @@ import {
   getExportStyle,
   type ImportFilter, type InternalFilter, type ExportFilter
 } from "./filetree-utils";
+import type { AnalysisItem, FileAnalysis } from "../../../lib/code-graph/types";
+
+const TYPE_ICON: Record<string, string> = {
+  file: "file",
+  folder: "folder",
+};
+
+/**
+ * Total number of badges/icons rendered in the row (imports + local imports +
+ * types + functions + exported non-type symbols).
+ */
+const iconCount = (meta: FileAnalysis | undefined): number => {
+  if (!meta) return 0;
+  const npmImports = meta.npmImports ?? [];
+  const localImports = meta.localImports ?? [];
+  const types = meta.types ?? [];
+  const functions = meta.functions ?? [];
+  const exports = meta.exports ?? [];
+  return npmImports.length + localImports.length + types.length + functions.length + exports.filter((e: AnalysisItem) => e.kind !== "type").length;
+};
+
+/** Text after the last hyphen in the file name/path (e.g. "argument-tree.ts" → "tree.ts") */
+const afterDash = (name: string): string => name.split("-").pop();
 
 function FileRow({
   node,
@@ -54,11 +77,11 @@ function FileRow({
             <Highlight text={node.name} query={query} />
           </a>
         </span>
-        {node.description && (
-          <div className={styles.descLine} style={{ paddingLeft: `${16 + 2}px` }}>
-            <Markdown text={node.description} query={query} />
-          </div>
-        )}
+        <div className={styles.nameMetaLine}>
+          <span className={styles.typeBadge}>{TYPE_ICON[node.type]}</span>
+          <span>{iconCount(meta)} icons</span>
+          <span>{afterDash(node.name)}</span>
+        </div>
       </td>
       <td className={styles.cellBadges}>
         {meta && (
@@ -188,11 +211,11 @@ function FolderRows({
               <Highlight text={node.name} query={query} />
             </span>
           </span>
-          {node.description && (
-            <div className={styles.descLine} style={{ paddingLeft: `${16 + 2}px` }}>
-              <Markdown text={node.description} query={query} />
-            </div>
-          )}
+          <div className={styles.nameMetaLine}>
+            <span className={styles.typeBadge}>{TYPE_ICON[node.type]}</span>
+            <span>{iconCount(meta)} icons</span>
+            <span>{afterDash(node.name)}</span>
+          </div>
         </td>
         <td className={styles.cellBadges}>
           {node.packageDependencies && (
