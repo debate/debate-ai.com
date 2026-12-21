@@ -271,11 +271,12 @@ and plan the next session on a calendar==. Open **Group Lessons** on Teamwork's
 
 ==Rankings of debate teams and debaters for every season since 2015-16==, for
 PF, LD, Policy and college policy (NDT), at **/rank**. Each format has its own
-address, such as **/rank/VCX** for Policy or **/rank/PARLI** for Parli, and
+address, such as **/rank/VCX** for Policy, **/rank/PARLI** for HS Parli, or
+**/rank/COLLEGE-PARLI** for College Parli, and
 `?season=all-time` opens the All time view. The Debates sidebar's **Rankings**
 row shows a season total badge (same abbreviated style as Lectures, e.g.
 `23.0k`) counting every ranked entry this season across College Policy, HS
-Policy, Forum, Individual, and Parli. Ratings
+Policy, Forum, Individual, HS Parli, and College Parli. Ratings
 come from Tabroom results and openCaselist; see
 [How Team Ratings Are Computed](/docs/features/ai-coach#bradley-terry-debate-rankings).
 
@@ -306,7 +307,8 @@ come from Tabroom results and openCaselist; see
   the greatest teams ever, as the whole page, in the event tab showing: the
   **All seasons** NDT ranking for College Policy, the high school
   **Greatest of all time** top 100 for Forum, Individual (LD) and Policy, or
-  Parli's greatest NPDL teams and schools. College Policy and the three high
+  HS Parli's greatest NPDL teams and schools, or College Parli's greatest
+  teams and schools by counted wins. College Policy and the three high
   school divisions open with the **All Time Greatest Legends** banner
   (Hall of Fame trophy, links to each division's All time list, and a
   scrolling legends ticker). The Teams/Schools toggle stays:
@@ -324,15 +326,24 @@ come from Tabroom results and openCaselist; see
   finish. Partners never inherit each other's college credit.
   The link keeps it (`?season=all-time`).
 - **Event tabs:** College Policy, then HS Policy, Forum, Individual, then
-  Parli.
-- **Parli:** the last event tab on **/rank**, after Individual, lists the
-  National Parliamentary Debate League's national team and school rankings
-  for a season, with ranks and ties as the league publishes them. It uses
-  the same Teams/Schools toggle and season picker as the other events
-  (every season the league has published, 2017-18 on, including **All
-  time**), and the link keeps it (**/rank/PARLI**, `?by=schools` for
-  Schools). If a season can't be loaded, **Try again** asks for it once
-  more.
+  HS Parli, then College Parli.
+- **HS Parli:** after Individual, lists the National Parliamentary Debate
+  League's national team and school rankings for a season, with ranks and
+  ties as the league publishes them. It uses the same Teams/Schools toggle
+  and season picker as the other events (every season the league has
+  published, 2017-18 on, including **All time**), and the link keeps it
+  (**/rank/PARLI**, `?by=schools` for Schools). If a season can't be
+  loaded, **Try again** asks for it once more.
+- **College Parli:** the last event tab, at **/rank/COLLEGE-PARLI**, lists
+  college parliamentary teams and schools from NPTE head-to-head results
+  (seasons named as the source publishes them, 2021-2022 on). The source
+  file has no points or published ranks, so a season ranks teams by counted
+  wins, then win rate, then elimination wins, and schools by the same
+  totals across their teams. **All time** sums those records over finished
+  seasons. Walkovers, forfeits, double wins, and rounds with no opponent
+  or result are left out of the records. These lists follow the NPTE
+  head-to-head file, so they are not the same as the league's published
+  points rankings, and some tournaments still have missing elim rounds.
 
 ### Tournament results and standings [#team-rankings-tournament-results]
 

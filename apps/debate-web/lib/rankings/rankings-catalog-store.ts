@@ -224,6 +224,23 @@ export async function readCollegeResultsRecords(
   return body ? parseJson<CollegeResultsRecordsFile>(body, `college-results-records/${season}`) : null;
 }
 
+/** College Parli season index (`college-parli` / `index`). */
+export async function readCollegeParliIndex(
+  db: Database,
+): Promise<{ seasons: string[]; fetchedAt: string; sourceUrl: string } | null> {
+  const body = await readDataFile(db, "college-parli", "index");
+  return body ? parseJson(body, "college-parli/index") : null;
+}
+
+/** One College Parli season table. */
+export async function readCollegeParliSeason(
+  db: Database,
+  season: string,
+): Promise<import("@debate-ai/rankings/src/sync/college-parli-rankings").CollegeParliSeasonRankings | null> {
+  const body = await readDataFile(db, "college-parli", season);
+  return body ? parseJson(body, `college-parli/${season}`) : null;
+}
+
 /** One Parli Tabroom rounds season. */
 export async function readParliRoundsSeason(db: Database, season: string): Promise<ParliRoundsSeason | null> {
   await ensureTables(db);

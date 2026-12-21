@@ -76,6 +76,7 @@ function loadCatalogSample(): RankingsCatalogSeedInput {
       "head-to-head": h2h,
       "season-side-win-rates": sideRates,
       "college-results-records": {},
+      "college-parli": {},
     },
     parliRounds: JSON.parse(readFileSync(join(DATA, "npdl-tabroom-rounds.json"), "utf8")) as Record<
       string,

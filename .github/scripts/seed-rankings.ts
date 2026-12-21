@@ -32,6 +32,7 @@ import {
   type SeasonSideWinRatesFile,
 } from "../../packages/rankings/debate-rankings/src/sync/season-side-win-rates";
 import type { NpdlSeasonRankings } from "../../packages/rankings/debate-rankings/src/sync/sync-npdl-rankings";
+import type { CollegeParliRankingsSnapshot } from "../../packages/rankings/debate-rankings/src/sync/college-parli-rankings";
 import {
   buildRankingsCatalogSeedStatements,
   RANKINGS_CATALOG_DDL,
@@ -46,7 +47,7 @@ import {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const APP_DIR = join(REPO_ROOT, "apps", "debate-web");
-const DATA_DIR = join(REPO_ROOT, "packages", "debate-rankings", "data");
+const DATA_DIR = join(REPO_ROOT, "packages", "rankings", "debate-rankings", "data");
 const SEED_FILE = join(APP_DIR, "drizzle", "seed", "rankings-seed.sql");
 
 function readJson<T>(path: string): T {
@@ -112,6 +113,24 @@ function loadDataFiles(kind: RankingsDataFileKind, dirName: string): Record<stri
   return out;
 }
 
+function loadCollegeParliFiles(): Record<string, string> {
+  const snapshot = readJson<CollegeParliRankingsSnapshot>(join(DATA_DIR, "college-parli-rankings.json"));
+  const out: Record<string, string> = {
+    index: JSON.stringify({
+      seasons: snapshot.seasons,
+      fetchedAt: snapshot.fetchedAt,
+      sourceUrl: snapshot.sourceUrl,
+      coverage: snapshot.coverage,
+    }),
+  };
+  for (const season of snapshot.seasons) {
+    const table = snapshot.bySeason[season];
+    if (!table) throw new Error(`rankings: college-parli snapshot missing ${season}`);
+    out[season] = JSON.stringify(table);
+  }
+  return out;
+}
+
 function loadCatalog(): RankingsCatalogSeedInput {
   const topics = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-topics.json"));
   const champions = readJson<{ data: Record<string, unknown>[] }>(join(DATA_DIR, "debate-champions.json"));
@@ -132,6 +151,7 @@ function loadCatalog(): RankingsCatalogSeedInput {
       "head-to-head": loadDataFiles("head-to-head", "head-to-head"),
       "season-side-win-rates": loadDataFiles("season-side-win-rates", "season-side-win-rates"),
       "college-results-records": loadDataFiles("college-results-records", "college-results-records"),
+      "college-parli": loadCollegeParliFiles(),
     },
     parliRounds: readJson<Record<string, ParliRoundsSeason>>(join(DATA_DIR, "npdl-tabroom-rounds.json")),
   };
@@ -172,12 +192,13 @@ async function main() {
   const sideFiles = Object.keys(catalog.dataFiles["season-side-win-rates"]).length;
   const collegeRecords = Object.keys(catalog.dataFiles["college-results-records"]).length;
   const parliSeasons = Object.keys(catalog.parliRounds).length;
+  const collegeParliFiles = Object.keys(catalog.dataFiles["college-parli"]).length;
   console.log(
     `rankings: npdl ${npdlSeasons} seasons / ${npdlRows} rows; ndt ${ndt.length} schools; ` +
       `topics ${catalog.debateTopics.length}+legacy; champions ${catalog.debateChampions.length}; ` +
       `tournaments ${catalog.debateTournaments.length}; side-bias ${catalog.sideBias.records.length}; ` +
       `college ${catalog.collegeParticipants.length}; h2h ${h2hFiles}; side-rates ${sideFiles}; ` +
-      `college-records ${collegeRecords}; parli ${parliSeasons}`,
+      `college-records ${collegeRecords}; parli ${parliSeasons}; college-parli ${collegeParliFiles}`,
   );
 
   // Core (NPDL/NDT) + catalog; dedupe identical DDL (both create rankings_json_seeds).

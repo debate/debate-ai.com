@@ -17,8 +17,9 @@ describe("SIDEBAR_RANKING_DATASET_IDS", () => {
 });
 
 describe("seasonRankedEntryTotal", () => {
-  it("sums Elo entry counts with the Parli team table", () => {
+  it("sums Elo entry counts with the HS Parli and College Parli team tables", () => {
     expect(seasonRankedEntryTotal([1200, 3400, 8900, 5600], 877)).toBe(19_977);
+    expect(seasonRankedEntryTotal([1200, 3400, 8900, 5600], 877, 153)).toBe(20_130);
   });
 
   it("ignores missing, zero, and non-finite Elo parts", () => {

@@ -4,7 +4,8 @@
  * rates merged into the current season) for VPF, VLD, VCX and NDT (college
  * policy) from 2015-16 to now, with historical champion data,
  * plus a Schools tab that rolls every division's entries up by school,
- * and a Parli tab (`/rank/PARLI`) with the NPDL parliamentary rankings.
+ * an HS Parli tab (`/rank/PARLI`) with the NPDL parliamentary rankings,
+ * and a College Parli tab (`/rank/COLLEGE-PARLI`) with NPTE debate records.
  *
  * The active tab is the path segment of `/rank/<format>` (see
  * {@link rankingsHref}); `?season=` and `?by=` stay in the query.
@@ -77,10 +78,17 @@ import { RankingsTable } from "./RankingsTable"
 import { TeamHoverProvider } from "./team-label/TeamLabel"
 import { legendaryCount } from "./rowTier"
 import { RankingsFieldSummary } from "./RankingsFieldSummary"
-import { LeaderboardFilterBar, PARLI_TAB } from "./LeaderboardFilterBar"
+import { COLLEGE_PARLI_TAB, LeaderboardFilterBar, PARLI_TAB, type ParliTab } from "./LeaderboardFilterBar"
+import {
+  collegeParliSeasonEndYear,
+  collegeParliSeasonForYear,
+  collegeParliSeasonYears,
+} from "../sync/college-parli-rankings"
 import { ParliAllTimeRankings } from "./ParliAllTimeRankings"
 import { ParliEliteSchoolsSection } from "./profile/ParliEliteSchoolsChart"
 import { ParliRankingsSection } from "./ParliRankingsSection"
+import { CollegeParliAllTimeRankings } from "./CollegeParliAllTimeRankings"
+import { CollegeParliRankingsSection } from "./CollegeParliRankingsSection"
 import { HsArchiveExplorer } from "./profile/HsTournamentArchive"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
@@ -195,24 +203,38 @@ export function LeaderboardPanel({
     const params = new URLSearchParams(searchParams.toString())
     if (nextAllTime || val !== String(currentSeasonYear())) params.set("season", val)
     else params.delete("season")
-    replaceUrl(parli ? PARLI_TAB : division, params)
+    replaceUrl(parliTab === "college" ? COLLEGE_PARLI_TAB : parliTab === "hs" ? PARLI_TAB : division, params)
   }
 
   /**
-   * The Parli tab (`/rank/PARLI`) shows the NPDL rankings in place of a
-   * division, driven by the same Teams/Schools toggle and season select.
+   * The HS Parli tab (`/rank/PARLI`) shows the NPDL rankings, and College
+   * Parli (`/rank/COLLEGE-PARLI`) shows NPTE records, in place of a division.
    */
-  const [parli, setParli] = useState(() => urlFormat === PARLI_TAB)
-  /** The NPDL season the Parli section last showed (`"2025-26"`), so the season select can name it. */
+  const [parliTab, setParliTab] = useState<ParliTab | null>(() =>
+    urlFormat === COLLEGE_PARLI_TAB ? "college" : urlFormat === PARLI_TAB ? "hs" : null,
+  )
+  const parli = parliTab !== null
+  /** The NPDL season the HS Parli section last showed (`"2025-26"`), so the season select can name it. */
   const [parliShown, setParliShown] = useState<string | null>(null)
+  /** The College Parli season last shown (`"2025-2026"`). */
+  const [collegeParliShown, setCollegeParliShown] = useState<string | null>(null)
+  /** Seasons the College Parli API listed, newest first. */
+  const [collegeParliSeasons, setCollegeParliSeasons] = useState<string[]>([])
   /** The Parli table's rankings, which the "Who debated whom" graph beside it is built for. */
   const [parliRankings, setParliRankings] = useState<NpdlSeasonRankings | null | undefined>(undefined)
-  /** Opens the Parli tab and writes `/rank/PARLI`, keeping `?by=` and an "All time" season. */
+  /** Opens the HS Parli tab and writes `/rank/PARLI`, keeping `?by=` and an "All time" season. */
   const selectParli = () => {
-    setParli(true)
+    setParliTab("hs")
     const params = new URLSearchParams(searchParams.toString())
     if (!allTime) params.delete("season")
     replaceUrl(PARLI_TAB, params)
+  }
+  /** Opens the College Parli tab and writes `/rank/COLLEGE-PARLI`. */
+  const selectCollegeParli = () => {
+    setParliTab("college")
+    const params = new URLSearchParams(searchParams.toString())
+    if (!allTime) params.delete("season")
+    replaceUrl(COLLEGE_PARLI_TAB, params)
   }
 
   const [internalDivision, setInternalDivision] = useState<Division>(initialDivision)
@@ -242,7 +264,7 @@ export function LeaderboardPanel({
 
   /** Changes division, resets sort, and writes the new value to the URL. */
   const changeDivision = (val: Division) => {
-    setParli(false)
+    setParliTab(null)
     setDivisionRaw(val)
     setSort({ key: "rank", dir: "asc" })
     setSchoolSort({ key: "rank", dir: "asc" })
@@ -261,7 +283,7 @@ export function LeaderboardPanel({
     const params = new URLSearchParams(searchParams.toString())
     if (val === "schools") params.set("by", "schools")
     else params.delete("by")
-    replaceUrl(parli ? PARLI_TAB : division, params)
+    replaceUrl(parliTab === "college" ? COLLEGE_PARLI_TAB : parliTab === "hs" ? PARLI_TAB : division, params)
   }
 
   /** Rank and text columns start ascending; numeric columns start highest-first. */
@@ -291,8 +313,15 @@ export function LeaderboardPanel({
 
   /** The NPDL season for the shared year; `null` (newest with rows) until a season is picked or when the league has none that year. */
   const parliSeason = yearPicked ? (npdlSeasonForYear(year) ?? null) : null
-  /** What the season select shows on the Parli tab: the picked season, else the one the section ended up showing. */
+  /** What the season select shows on the HS Parli tab: the picked season, else the one the section ended up showing. */
   const parliYear = parliSeason ? year : parliShown ? npdlSeasonEndYear(parliShown) : (NPDL_SEASON_YEARS[0] ?? year)
+  const collegeParliSeason = yearPicked ? (collegeParliSeasonForYear(year, collegeParliSeasons) ?? null) : null
+  const collegeParliYear = collegeParliSeason
+    ? year
+    : collegeParliShown
+      ? (collegeParliSeasonEndYear(collegeParliShown) ?? year)
+      : (collegeParliSeasonYears(collegeParliSeasons)[0] ?? year)
+  const collegeParliYears = collegeParliSeasonYears(collegeParliSeasons)
 
   // ---------------------------------------------------------------------------
   // Data loading (delegated to hook)
@@ -442,20 +471,31 @@ return (
             <LeaderboardFilterBar
               division={division}
               view={view}
-              year={allTime ? ALL_TIME_SEASON : parli ? parliYear : year}
-              years={parli ? NPDL_SEASON_YEARS : years}
+              year={allTime ? ALL_TIME_SEASON : parliTab === "college" ? collegeParliYear : parli ? parliYear : year}
+              years={parliTab === "college" ? (collegeParliYears.length ? collegeParliYears : years) : parli ? NPDL_SEASON_YEARS : years}
               onChangeDivision={changeDivision}
               onChangeView={changeView}
               onChangeYear={setYear}
               parli={parli}
+              parliTab={parliTab ?? "hs"}
               onSelectParli={selectParli}
+              onSelectCollegeParli={selectCollegeParli}
             />
           </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="max-w-[1600px] mx-auto">
-            {parli && allTime && showInternalFilters ? (
+            {parliTab === "college" && allTime && showInternalFilters ? (
+              <CollegeParliAllTimeRankings view={view} onSeasons={setCollegeParliSeasons} />
+            ) : parliTab === "college" && showInternalFilters ? (
+              <CollegeParliRankingsSection
+                season={collegeParliSeason}
+                view={view}
+                onSeasonShown={setCollegeParliShown}
+                onSeasons={setCollegeParliSeasons}
+              />
+            ) : parli && allTime && showInternalFilters ? (
               <ParliAllTimeRankings view={view} />
             ) : parli && showInternalFilters ? (
               <>

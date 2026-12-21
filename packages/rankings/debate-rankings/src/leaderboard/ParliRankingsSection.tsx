@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Parli tab of the `/rank` page (after College Policy):
+ * @fileoverview The HS Parli tab of the `/rank` page:
  * the National Parliamentary Debate League's national team and school
  * rankings for a season, from `/api/rankings/npdl` (D1, refreshed daily
  * from the league's published sheets; scrape-on-miss for never-saved
@@ -149,17 +149,17 @@ export function ParliRankingsSection({ season = null, view = "teams", onSeasonSh
     <section className={cn("rounded-lg border p-4", className)} aria-labelledby="parli-rankings-heading" id="parliamentary">
       <div className="mb-3">
         <h2 id="parli-rankings-heading" className="text-base font-semibold">
-          Parliamentary
+          HS Parli
         </h2>
         <p className="text-xs text-muted-foreground">
           National Parliamentary Debate League rankings{shownSeason ? `, ${shownSeason}` : ""}
         </p>
       </div>
       {state.status === "loading" ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Loading parliamentary rankings…</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">Loading HS Parli rankings…</p>
       ) : !rankings ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
-          <p>Parliamentary rankings aren't available{season ? ` for ${season}` : ""} right now.</p>
+          <p>HS Parli rankings aren't available{season ? ` for ${season}` : ""} right now.</p>
           <Button variant="outline" size="sm" onClick={retry}>
             Try again
           </Button>

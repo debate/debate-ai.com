@@ -68,8 +68,9 @@ teams". Profile pages get their Round videos section from the host through `Prof
 The Debates sidebar's Rankings row badge is
 `useSeasonRankingsSidebarCount` / `seasonRankedEntryTotal`: current-season entry
 counts from College Policy (`cpd`), HS Policy (`hscx`), Forum (`hspf`), and
-Individual (`hsld`, full season — not the Sep–Oct slice), plus NPDL Parli team
-rows from `/api/rankings/npdl`, abbreviated with `formatCount` the same way as
+Individual (`hsld`, full season — not the Sep–Oct slice), plus NPDL HS Parli team
+rows from `/api/rankings/npdl` and College Parli team rows from
+`/api/rankings/college-parli`, abbreviated with `formatCount` the same way as
 Lectures. Elo loads share `loadFullSeasonRankingDatasets` with profile pages.
 The All time listings (`AllTimeRankingsView` for College Policy / HS Policy / Forum /
 Individual) show the **All Time Greatest Legends** banner when the host wraps the rankings
@@ -142,7 +143,7 @@ appear under several spellings and a few rows have no record; the prelim round c
 estimated from points totals. Schema:
 `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
-the leaderboard's Parli tab (`/rank/PARLI`, after College Policy); it has no pickers of its own, and
+the leaderboard's HS Parli tab (`/rank/PARLI`, after Individual); it has no pickers of its own, and
 the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`). "All time"
 (`/rank/PARLI?season=all-time`) shows `ParliAllTimeRankings`: `src/sync/npdl-all-time.ts`
 (`buildNpdlAllTime`) applies the high school program-strength formula (`schoolRankingPoints`: `(101 - rank) / 20` for a
@@ -152,6 +153,26 @@ seasons, joined on surnames), served by `/api/rankings/npdl/all-time` from D1. T
 TOC/NDCA-style national finishes in the app, so Parli scores have no finish or college-credit
 components. Known gaps: season slugs are a hand-kept list (add next season's page to
 `NPDL_SEASON_SLUGS`), and a page with two team sheets keeps only the first.
+
+College Parli is a separate ranking. `bun run sync-college-parli` fetches
+`data/h2h.json` from `debate/debate-ranking-college-parli` into seed-input
+`data/college-parli-h2h.json` and writes derived season tables to
+`data/college-parli-rankings.json` (`src/sync/college-parli-rankings.ts`).
+Each source row is a matchup; seasons are the source labels (`2021-2022` …).
+Counted debates are `CONFIRMED` or `INFERRED` with winner `a` or `b`. The
+source publishes no points, Elo, or ranks, so season teams rank by counted
+wins, then win rate, then elim wins; schools sum their teams. All-time lists
+sum finished seasons (`GET /api/rankings/college-parli/all-time`, last year =
+current season year − 1). Runtime reads D1 `rankings_data_files` kind
+`college-parli`; empty D1 one-shot seeds from `/_data/college-parli-rankings.json`.
+The tab is `/rank/COLLEGE-PARLI`. Known gaps: the source publishes matchups
+only, so these lists are counted wins rather than NPTE points; four UNKNOWN
+rows have no opponent school (Mound High pt 1 2024 quarters, GGI 2025 semis)
+and stay out of records; Mile High pt 1 2023 is skipped in the source
+build (no matchups); missing elim rounds the source still lists (Big Red
+2026 octos, Mile High pt 2 2023 octo results, GGI 2025 past quarters, Big
+Tent 2023 varsity elims, some SpeechWire OCR elims) are not filled in.
+College Parli All time also does not mount the Greatest Legends banner.
 
 Each row of the all-time Teams view (`/rank/<format>?season=all-time`) lists its debaters' speaker awards inline
 (`TeamSpeakerAwards`, data from `src/leaderboard/profile/topSpeakers.ts`: `hsTeamSpeakers` for high school Policy,
@@ -168,7 +189,7 @@ are season ends; e.g. Gulakov → University of Texas at Austin, 1 pt). The coll
 table still uses `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for its own HS part; only the high
 school GOAT list uses the 3× nationals / personal NDT balance.
 
-The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`), with only `?season=all-time`
+The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`, `COLLEGE-PARLI`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel
 writes it with `history.replaceState` so switching tabs does not remount the page, and the Worker
 (`apps/debate-web/lib/redirects/rankings.ts`) 308s the old `/coaching/rankings?format=…`,

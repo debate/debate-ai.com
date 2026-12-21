@@ -282,11 +282,12 @@ describe("LeaderboardPanel", () => {
       view = await mount(<LeaderboardPanel />);
       await flush();
       const root = view.container;
-      await pressTab(root, "Parli");
+      await pressTab(root, "HS Parli");
       expect(m.replace).toHaveBeenCalledWith("/rank/PARLI");
       for (let i = 0; i < 50 && !root.textContent?.includes("Parli Prep"); i++) {
         await flush(() => new Promise((resolve) => setTimeout(resolve, 10)));
       }
+      expect(root.textContent).toContain("HS Parli");
       expect(root.textContent).toContain("National Parliamentary Debate League rankings, 2024-25");
       expect(root.textContent).toContain("Ada & Bo");
       // No Tabroom rounds are synced for this season, so the card says so instead of drawing the graph.
@@ -295,7 +296,7 @@ describe("LeaderboardPanel", () => {
       }
       expect(root.querySelector('[data-testid="rankings-split-right"] [data-testid="h2h-network"]')).not.toBeNull();
       expect(root.textContent).not.toContain("Who debated whom");
-      expect(root.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds for the top Parli teams in 2024-25");
+      expect(root.querySelector('[data-testid="h2h-network-empty"]')?.textContent).toContain("No Tabroom rounds for the top HS Parli teams in 2024-25");
       // Parli reuses the shared Teams/Schools toggle and season select; the section has none of its own.
       expect(root.querySelector('[aria-label="Rankings view"]')).not.toBeNull();
       expect(root.querySelector('[aria-label="Parliamentary season"]')).toBeNull();
@@ -312,6 +313,55 @@ describe("LeaderboardPanel", () => {
       await pressTab(root, "HS Policy");
       expect(m.replace).toHaveBeenCalledWith("/rank/VCX");
       expect(root.querySelector('[aria-label="Rankings view"]')).not.toBeNull();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("opens College Parli from /rank/COLLEGE-PARLI and lists counted-debate teams", async () => {
+    m.pathname = "/rank/COLLEGE-PARLI";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/rankings/college-parli")) {
+        return new Response(
+          JSON.stringify({
+            source: "database",
+            seasons: ["2026-2027"],
+            rankings: {
+              season: "2026-2027",
+              teams: [
+                {
+                  rank: 1,
+                  school: "UC Berkeley",
+                  debaters: "Elisandra Moulitsas-Batista & Hannah Schroers",
+                  wins: 38,
+                  losses: 8,
+                  rounds: 46,
+                  winPct: 82.6,
+                  elimWins: 13,
+                  elimLosses: 4,
+                },
+              ],
+              schools: [{ rank: 1, school: "Rice University", teams: 6, wins: 95, losses: 42, rounds: 137, winPct: 69.3, elimWins: 22, elimLosses: 14 }],
+              coverage: { meetings: 1, counted: 1, skippedStatus: 0, missingWinner: 0, incomplete: 0, tournaments: 1 },
+            },
+          }),
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+    try {
+      view = await mount(<LeaderboardPanel />);
+      await flush();
+      const root = view.container;
+      for (let i = 0; i < 50 && !root.textContent?.includes("Elisandra Moulitsas-Batista"); i++) {
+        await flush(() => new Promise((resolve) => setTimeout(resolve, 10)));
+      }
+      expect(root.textContent).toContain("College Parli");
+      expect(root.textContent).toContain("College parliamentary rankings from counted NPTE debates, 2026-2027");
+      expect(root.textContent).toContain("38–8");
+      await pressTab(root, "Schools");
+      expect(m.replace).toHaveBeenCalledWith("/rank/COLLEGE-PARLI?by=schools");
+      expect(root.textContent).toContain("Rice University");
     } finally {
       fetchSpy.mockRestore();
     }
@@ -334,7 +384,7 @@ describe("LeaderboardPanel", () => {
       const root = view.container;
 
       const eventTabs = [...root.querySelectorAll('[aria-label="Debate event"] [role="tab"]')].map((t) => t.textContent?.trim());
-      expect(eventTabs).toEqual(["College Policy", "HS Policy", "Forum", "Individual", "Parli"]);
+      expect(eventTabs).toEqual(["College Policy", "HS Policy", "Forum", "Individual", "HS Parli", "College Parli"]);
       const viewTabs = [...root.querySelectorAll('[aria-label="Rankings view"] [role="tab"]')].map((t) => t.textContent?.trim());
       expect(viewTabs).toEqual(["Teams", "Schools"]);
       expect(root.textContent).not.toContain("All events");

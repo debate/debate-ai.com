@@ -161,7 +161,7 @@ export function ParliWhoDebatedWhom({
           controls={controls}
           colorMode={colorMode}
           onColorModeChange={setColorMode}
-          formatLabel="Parli"
+          formatLabel="HS Parli"
           entryDetail={(entry) => `${entry.adjustedRating} points`}
           entryHref={() => null}
           footnote={
@@ -181,7 +181,7 @@ export function ParliWhoDebatedWhom({
             rankings === undefined || (rankings && !snapshotLoaded)
               ? "Loading Tabroom rounds…"
               : rankings
-                ? `No Tabroom rounds for the top Parli teams in ${rankings.season} yet. The league publishes points per team, not the ballots or pairings behind them; the graph appears here once its Tabroom tournaments are synced.`
+                ? `No Tabroom rounds for the top HS Parli teams in ${rankings.season} yet. The league publishes points per team, not the ballots or pairings behind them; the graph appears here once its Tabroom tournaments are synced.`
                 : undefined
           }
         />

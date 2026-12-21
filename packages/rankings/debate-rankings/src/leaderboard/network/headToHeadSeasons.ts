@@ -28,7 +28,7 @@ export const HEAD_TO_HEAD_FORMAT_LABELS: Record<HeadToHeadFormat, string> = {
   ld: "Lincoln-Douglas",
   policy: "HS Policy",
   college: "College Policy",
-  parli: "Parli",
+  parli: "HS Parli",
 }
 
 /** The format each rankings dataset's graph draws (LD's Sep–Oct slice shares LD's seasons). */

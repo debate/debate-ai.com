@@ -161,7 +161,7 @@ describe("rankings All time season", () => {
         <ParliAllTimeList view="teams" teams={allTime.teams} schools={allTime.schools} seasons={allTime.seasons} />,
       )
       expect(teams).toContain("Greatest of all time")
-      expect(teams).toContain('aria-label="About Greatest of all time · parliamentary teams"')
+      expect(teams).toContain('aria-label="About Greatest of all time · HS Parli teams"')
       expect(teams).toContain("Patel &amp; Rao")
       expect(teams).toContain("2024-2025")
       expect(teams).toContain("1 #1 season<")
@@ -171,7 +171,7 @@ describe("rankings All time season", () => {
         <ParliAllTimeList view="schools" teams={allTime.teams} schools={allTime.schools} seasons={allTime.seasons} />,
       )
       expect(schools).toContain("Greatest of all time")
-      expect(schools).toContain('aria-label="About Greatest of all time · parliamentary schools"')
+      expect(schools).toContain('aria-label="About Greatest of all time · HS Parli schools"')
       expect(schools).toContain("2 #1 seasons")
       expect(schools).toContain("14.8 pts")
     })
@@ -222,7 +222,7 @@ describe("rankings All time season", () => {
         const text = view.container.textContent ?? ""
         expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("/api/rankings/npdl/all-time")
         expect(text).toContain("Greatest of all time")
-        expect(view.container.querySelector('[aria-label="About Greatest of all time · parliamentary teams"]')).not.toBeNull()
+        expect(view.container.querySelector('[aria-label="About Greatest of all time · HS Parli teams"]')).not.toBeNull()
         expect(text).toContain("Patel & Rao")
         expect(view.container.querySelector('[aria-label="Season"]')?.textContent).toContain("All time")
         expect(view.container.querySelector("tbody")).toBeNull()
@@ -250,7 +250,7 @@ describe("rankings All time season", () => {
           await flush(() => new Promise((resolve) => setTimeout(resolve, 10)))
         }
         expect(view.container.textContent).toContain("Greatest of all time")
-        expect(view.container.querySelector('[aria-label="About Greatest of all time · parliamentary schools"]')).not.toBeNull()
+        expect(view.container.querySelector('[aria-label="About Greatest of all time · HS Parli schools"]')).not.toBeNull()
         const calls = fetchSpy.mock.calls.filter(([url]) => String(url) === "/api/rankings/npdl/all-time")
         expect(calls).toHaveLength(2)
         expect(calls[1]?.[1]).toEqual({ cache: "reload" })
