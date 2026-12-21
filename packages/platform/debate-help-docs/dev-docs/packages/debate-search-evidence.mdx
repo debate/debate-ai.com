@@ -44,7 +44,10 @@ Known gaps: classification is heuristic (host fragments + cite aliases), not
 a stored column on `debate_cards`, so a mistyped cite can miss its outlet
 page until the URL is backfilled. The source filter MATCHes `debate_cards_fts`
 on `cite`/`fullcite` and SEARCHEs `idx_debate_cards_source_url` with a prefix
-range (`https://…` / `http://…`, with and without `www`). A `LIKE '%…%'` over
+range (`https://…` / `http://…`, with and without `www`) on
+`idx_debate_cards_source_url` (`migrations/0021_d1_query_indexes.sql` creates
+that index when a populated database is missing it; without it the prefix
+range SCANs `debate_cards`). A `LIKE '%…%'` over
 those columns scanned the table (D1 insights: ~6 s average). URL prefix
 literals are inlined so the statement stays under D1's 100 bound-parameter
 cap. The OR of those matches stays a balanced tree (`balancedOr`) because

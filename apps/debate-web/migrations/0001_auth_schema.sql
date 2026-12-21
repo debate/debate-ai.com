@@ -4,11 +4,11 @@
 -- `user` / `session` columns the anonymous, admin, organization and
 -- two-factor plugins name in every query.
 --
--- `getAuth()` used to send all of this as DDL on the first request of every
--- Worker isolate. Applied here on deploy (.github/scripts/migrate-d1.ts), the
--- runtime check only reads `sqlite_master` / `PRAGMA table_info` and finds
--- nothing to do. Every statement is idempotent: creates are IF NOT EXISTS and
--- the runner forgives "duplicate column name" on a column add.
+-- `getAuth()` used to send all of this as DDL, then as `sqlite_master` /
+-- `PRAGMA table_info` reads, on the first request of every Worker isolate.
+-- Applied here on deploy (.github/scripts/migrate-d1.ts); request handlers
+-- no longer re-check the schema. Every statement is idempotent: creates are
+-- IF NOT EXISTS and the runner forgives "duplicate column name" on a column add.
 --
 -- `user` and `session` are created here (base columns only) before anything
 -- REFERENCES them or ALTERs them. Production already had those tables from
