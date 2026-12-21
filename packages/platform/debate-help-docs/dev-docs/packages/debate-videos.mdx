@@ -29,6 +29,12 @@ counts matches with a one-minute cache rather than `COUNT(*)` on every scroll.
 503 with `Retry-After` when D1 is overloaded, serving a stale cache entry when one
 is still warm.
 
+The Worker's API bot check (`apps/debate-web/lib/http/bot-checker.ts`) still
+lets named crawlers and Cloudflare-verified bots `GET` this public library
+without a session. `/videos` fills its grid from those reads, so refusing them
+left Googlebot and the deploy smoke with an empty page. Scraper user-agents
+stay blocked.
+
 ## Watch page preferences
 
 The watch page's remembered choices — copy format, auto-scroll, skip breaks, the live

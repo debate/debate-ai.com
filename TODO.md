@@ -240,16 +240,12 @@ rebuttal redos and the speech-document send log when the session lookup fails.
   Tool data) or retire the endpoints; product call, so not taken automatically. Until then, stop adding
   `more/[key]` lists.
 
-- **Decide whether named crawlers may read `/api` anonymously (master Build is blocked)** — `7f0d5d04`'s
-  `enforceBotCheck` (`apps/debate-web/lib/http/bot-checker.ts`, wired in `worker/index.ts`) treats a named
-  crawler UA (`isCrawlerRequest`) and any `cf.verifiedBotCategory` as a bot and 403s it on `/api/*` without a
-  session. The Build workflow's smoke (`.github/scripts/deploy-smoke.mjs`) browses as `CRAWLER_UA` to get past
-  Turnstile, so "Key APIs return data", "Database / data path" (`/api/videos` → 403) and "Videos page loads"
-  fail and the deploy is blocked. The same rule means Googlebot (a Cloudflare-verified bot) gets an empty videos
-  grid. Options: (a) let named/verified crawlers make anonymous `GET`s outside the dump paths, keeping the
-  scraper-UA block — restores SEO, but a UA is spoofable; (b) keep the block and change the smoke to sign in or
-  use a browser UA plus a Turnstile bypass, accepting client-fetched content is invisible to crawlers. Security
-  policy, so not taken automatically.
+- [x] **Let named crawlers GET the public video library (master Build was blocked)** — `7f0d5d04`'s
+  `enforceBotCheck` treated a named crawler UA and any `cf.verifiedBotCategory` as a bot and 403'd anonymous
+  `/api/*`. The Build smoke browses as Googlebot to get past Turnstile, so `/api/videos` returned 403 and the
+  videos grid never grew. Named crawlers and verified bots may now `GET` `/api/videos` and `/api/videos/…`
+  without a session; scraper user-agents stay blocked, and crawlers stay blocked on other anonymous `/api/`
+  reads.
 - **Fix master: `history-december-changelog` fails again** — on master at `7f0d5d04` (2026-12-20)
   `packages/platform/debate-help-docs/test/history-december-changelog.test.ts` expects the December 2026 entry to
   match `/LD \/ PF, Debate, …/` and the regenerated changelog no longer does. Needs whoever regenerates the
