@@ -314,7 +314,6 @@ const LECTURE_FORMATS_PATH_KEYS = new Set([
   "open_public",
   "congress",
   "speech",
-  "mock_trial",
   "open_super_debates",
   "parli",
   "acc",

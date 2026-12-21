@@ -227,6 +227,23 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
 
+## Mock Trial lectures and rounds
+
+Practice mock-trial videos (step-by-step, openings, testimony, examination,
+judge feedback, Masterclass and OJEN coaching) are lecture category
+`Mock Trial` with no debate style, listed at `/lectures/mock_trial`.
+Competitive courtroom recordings (`isMockTrialRound`: AMTA One Last Time
+`OLT - R# - Courtroom`, Final Round, similar) are style 10 with no lecture
+category, listed at `/videos/mock_trial`. `STYLE_FOR_CATEGORY_KEY` omits
+`mock_trial`, so the two shelves never OR together.
+
+Watch Debates (`/videos/rounds`) queries `source=round`. The Formats bar on
+that page links Mock Trial to `/videos/mock_trial` with the style-10 count.
+The lecture card lives on the Lectures gallery (General), not in Formats, so
+`/lectures/mock_trial` is a Lectures route rather than a Round Videos format.
+`computeLectureCategories` still counts the practice videos; they stay in the
+product.
+
 ## Category “new in 2 weeks” badges
 
 `/api/videos/meta` (and the in-browser index via `queryVideoIndexMeta`) counts videos whose

@@ -80,7 +80,7 @@ uses the public results path when that session is missing.
 
 | Command | Description |
 | --- | --- |
-| `bun run sync-youtube` | Pull new videos from configured YouTube channels and classify them as rounds vs. lectures. |
+| `bun run sync-youtube` | Pull new videos from configured YouTube channels and classify them as rounds vs. lectures. Mock Trial coaching playlists and titles file as lectures (`Mock Trial`, style null). AMTA courtroom rounds (`isMockTrialRound`) file as style 10 with no lecture category. |
 | `bun run youtube-update-views` | Refresh view counts for previously synced videos in batches. |
 
 Set `YOUTUBE_API_KEY` in the environment before running any of these.
