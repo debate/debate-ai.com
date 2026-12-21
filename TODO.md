@@ -6,7 +6,7 @@ PRs #3034–#3229 merged. This run (2026-12-21, twenty-third): answer 503, not 4
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on Online Challenges when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on Online Challenges when the session lookup fails** (PR #3231, branch
       `claude/gifted-babbage-y6r7ao`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. `/api/debate-challenges` (board `GET`, send `POST`) and `/[challengeId]` (`GET`,
       `PATCH`) — the user's asynchronous written debates and their XP — read a failed session lookup as "signed out"
