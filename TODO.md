@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-_Nothing in progress._
+_Nothing in progress. Next slice: pick from Ideas below._
 
 ## Completed
 
@@ -37,7 +37,8 @@ _Nothing in progress._
       - [x] Verification: `bun run typecheck` 34/34; focused tests 27/27 (5 fail on the old hooks); `bun run build`
         passed; `bun run coverage` 33,963 passed, 7 failed — the same sidebar / footer nav tests that fail on clean
         master (follow-up below), so no merged `lcov.info` was written
-      - [x] PR review and merge (merged as `7621bed`)
+      - [x] PR review and merge (merged as `7621bed`, 2026-12-21). On the PR, Workers Builds: d-ebate-app failed
+        (log only in the Cloudflare dashboard) and Vitest + coverage failed only on the 7 known nav tests
 
 - [x] **Simulate a group watch session (Group Lessons) end to end with mock data** (PR #3236, branch
       `claude/gifted-babbage-qiad28`, started 2026-12-21) — `src/panels/GroupWatchSession.tsx` had 1% line coverage.
@@ -106,9 +107,8 @@ _Nothing in progress._
       (`toolRecordCollections.ts`); `storage-key-coverage.test.ts` fails if a new localStorage store joins neither;
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
-      - [x] Contact groups and research goal hooks — PR #3237, Completed above.
-      - [x] `src/panels/AccountNotificationsPanel.tsx` (12% lines): drive it against a mock notifications server —
-            PR #3239, Completed above.
+      - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
+      - [ ] `src/panels/AccountNotificationsPanel.tsx` (12% lines): drive it against a mock notifications server.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can

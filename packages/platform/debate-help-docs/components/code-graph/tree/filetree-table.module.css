@@ -221,20 +221,23 @@
   text-decoration: underline;
 }
 
-:global([data-theme="dark"]) .folderName,
-:global(.dark) .folderName {
-  color: #60a5fa;
+
+
+.nameMetaLine {
+  margin-top: 0.15rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
 }
 
-:global([data-theme="dark"]) .fileName,
-:global(.dark) .fileName {
-  color: #5eead4;
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
 }
 
-:global([data-theme="dark"]) .fileName:hover,
-:global(.dark) .fileName:hover {
-  color: #99f6e4;
-}
+
 
 .colName {
   width: 36%;
