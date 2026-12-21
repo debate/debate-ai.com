@@ -41,7 +41,7 @@ and fake timers, and fixes what the simulation turns up.
         rankings `package-exports` (follow-up below)
       - [ ] PR review and merge
 
-- [ ] **Keep a failed sprint-session cancel cancelled** (branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
+- [ ] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
       started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
       theme of the scheduled idea.
       - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
