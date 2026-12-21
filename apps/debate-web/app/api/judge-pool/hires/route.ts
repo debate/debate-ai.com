@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer, loadBlockedIds } from "@/lib/practice-partners/queries";
 import {
@@ -31,7 +31,7 @@ import { parseHireRequest } from "@debate-ai/practice-rounds/src/judge-pool/vali
  */
 
 export const POST = withRouteErrors("POST /api/judge-pool/hires", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to hire a judge." }, { status: 401 });
   }

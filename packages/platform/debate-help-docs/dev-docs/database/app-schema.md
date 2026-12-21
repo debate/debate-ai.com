@@ -54,6 +54,11 @@ Locally the same schema runs on SQLite through libSQL.
   `/challenges/[challengeId]` (`PATCH`) read the caller with `getUserIdOrUnavailable`
   inside `withRouteErrors`, so a failed lookup answers `503 busy` and saves no practice
   profile, draws no match, sends, accepts or cancels no challenge and notifies nobody.
+- **Judge pool session failures:** `/api/judge-pool` (`GET`, the pool), `/listing`
+  (`PUT`), `/hires` (`POST`) and `/hires/[hireId]` (`PATCH`) read the caller with
+  `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`
+  and saves no judge listing, sends, accepts, declines or cancels no hire request and
+  notifies nobody. A real sign-out stays 401.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the
