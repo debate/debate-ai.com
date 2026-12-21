@@ -145,8 +145,8 @@ The product embed is one toolbar when `showToolbar` is on:
 2. **Word-style ribbon** — `#ribbon-tabs` (Home / More) under those menus,
    then one row of labeled groups in `#ribbon-strip`. More merges the old
    Insert / Format / Debate / View / Tools tabs (a stored old tab id opens
-   More). Every group lays its buttons on two compact rows (icon left of
-   the label, caret beside dropdowns); wrapper panels use
+   More). Every group lays its buttons on two compact rows (icon only,
+   caret beside dropdowns); wrapper panels use
    `display: contents` so their buttons join the group's two-row grid.
    Home leads with `@debate-ai/icons/editor` glyphs. Paperless
    is Windows / Speech / Tubs. The Standard group is a compact block in
@@ -179,8 +179,13 @@ Format → Styles is a CardMirror 3×2 grid of text buttons. HTML order stays
 column-major (`Pocket`, `Tag`, `Hat`, `Block`, `Analytic`, `Undertag`) so
 the grid paints Pocket / Hat / Analytic over Tag / Block / Undertag.
 `applyFormattingPanel` writes those full names onto the buttons at boot
-(`FORMATTING_PANEL_SHORT_LABEL`); Marks keep their icon + `.ribbon-btn-label`
-markup. The engine has six structural styles, so the Styles group shows
+(`FORMATTING_PANEL_SHORT_LABEL`). Marks (Create Cite, Underline, Normal,
+Emphasis) are icon-only like the other command buttons:
+`renderFormattingButtonLabel` (`overlay/editor/formatting-panel-label.ts`)
+never writes over an icon, and adds a `.ribbon-btn-label` caption only for the
+shortcut in the Shortcuts and Both modes. Their name lives on `aria-label` and
+the tooltip. `vcmd` buttons must draw `verbatimIconImg`: Verbatim names have no
+`pmd-icon-*` mask, so a span would render blank. The engine has six structural styles, so the Styles group shows
 those six.
 
 ## Tests
