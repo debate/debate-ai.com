@@ -11,6 +11,7 @@
 
 import type { JudgeProfile, JudgeProfileLookup, JudgeProfileQuery } from "../ui/index";
 import type { OwnParadigm, OwnParadigmInput } from "./types";
+import type { CertificationAttemptResult, CertificationStatus } from "./certification";
 
 export const JUDGE_PARADIGMS_API = "/api/judge-paradigms";
 /** Where a judge edits their own paradigm. */
@@ -84,4 +85,26 @@ export async function verifyOwnParadigm(fetchImpl: typeof fetch = (...args) => f
   const res = await fetchImpl(`${JUDGE_PARADIGMS_API}/me/verify`, { method: "POST" });
   if (!res.ok) throw await errorFrom(res, "Could not verify your Tabroom account.");
   return (await res.json()) as OwnParadigm;
+}
+
+/** The viewer's judge certification standing, or `null` when signed out. */
+export async function fetchOwnCertification(fetchImpl: typeof fetch = (...args) => fetch(...args)): Promise<CertificationStatus | null> {
+  const res = await fetchImpl(`${JUDGE_PARADIGMS_API}/me/certification`, { headers: { accept: "application/json" } });
+  if (res.status === 401) return null;
+  if (!res.ok) throw await errorFrom(res, "Could not load your certification.");
+  return (await res.json()) as CertificationStatus;
+}
+
+/** Submits the certification quiz; the server grades it and returns the result. */
+export async function submitCertification(
+  answers: Record<string, number>,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): Promise<CertificationAttemptResult> {
+  const res = await fetchImpl(`${JUDGE_PARADIGMS_API}/me/certification`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ answers }),
+  });
+  if (!res.ok) throw await errorFrom(res, "Could not grade your answers.");
+  return (await res.json()) as CertificationAttemptResult;
 }

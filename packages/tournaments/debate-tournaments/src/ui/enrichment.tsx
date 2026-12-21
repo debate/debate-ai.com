@@ -427,7 +427,7 @@ export function JudgeName({ judge, source }: { judge: PairingJudge; source?: Tou
             className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden p-0"
             data-judge-lookup-popover=""
           >
-            <JudgeLookupCard name={name} profile={profile} />
+            <JudgeLookupCard name={name} profile={profile} onOpenFull={() => setOpen(true)} />
           </HoverCardContent>
         </HoverCard>
       ) : (

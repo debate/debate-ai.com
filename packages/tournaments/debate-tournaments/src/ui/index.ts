@@ -90,7 +90,7 @@ export {
   type TeamRatingLookup,
   type TeamRatingQuery,
 } from "./enrichment";
-export { JudgeProfileView, type JudgeProfileViewProps } from "./JudgeProfileView";
+export { JudgeProfileView, JudgeQualifications, type JudgeProfileViewProps } from "./JudgeProfileView";
 export { JudgeLookupCard, type JudgeLookupCardProps } from "./JudgeLookupCard";
 export {
   summarizeJudgeRecord,

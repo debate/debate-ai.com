@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Gavel, Search } from "lucide-react";
 import { createJudgeProfileLookup } from "../judge-paradigms/client";
 import type { JudgeProfile } from "../paradigms";
+import { FramedOverlay } from "./FramedOverlay";
 import { JudgeLookupCard } from "./JudgeLookupCard";
+import { JudgeProfileView } from "./JudgeProfileView";
 import { Button, Input, buttonVariants, cn } from "./primitives";
 import { useOptionalTournaments } from "./shared";
 
@@ -18,8 +20,9 @@ export function splitJudgeSearchName(raw: string): { first: string; last: string
 
 /**
  * Compact Judges control for the tournaments toolbar: Judge Lookup (Tabroom
- * paradigm + voting record). It no longer lists Tabroom's judging and account
- * pages: the web app does not link out to Tabroom.
+ * paradigm + voting record, with "Full paradigm & qualifications" opening the
+ * whole {@link JudgeProfileView} in a modal). It no longer lists Tabroom's
+ * judging and account pages: the web app does not link out to Tabroom.
  *
  * The menu panel is portalled to `document.body` and positioned `fixed` under
  * the trigger. The upcoming list's sticky controls row uses `overflow-x-auto`,
@@ -45,6 +48,8 @@ export function TournamentJudgeMenu({
   const [searchedName, setSearchedName] = useState<string | null>(null);
   const [profile, setProfile] = useState<JudgeProfile | null | undefined>(undefined);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [fullOpen, setFullOpen] = useState(false);
+  const closeFull = useCallback(() => setFullOpen(false), []);
   const root = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -141,7 +146,14 @@ export function TournamentJudgeMenu({
           {searchError ? <p className="px-2 pb-1 text-xs text-destructive">{searchError}</p> : null}
           {searchedName ? (
             <div className="mx-1 mb-1 overflow-hidden rounded-md border bg-card">
-              <JudgeLookupCard name={searchedName} profile={profile} />
+              <JudgeLookupCard
+                name={searchedName}
+                profile={profile}
+                onOpenFull={() => {
+                  setOpen(false);
+                  setFullOpen(true);
+                }}
+              />
             </div>
           ) : (
             <p className="px-2 pb-2 text-[11px] text-muted-foreground">Search any judge for paradigm, aff/neg split, and recent rounds.</p>
@@ -167,6 +179,15 @@ export function TournamentJudgeMenu({
         <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {typeof document !== "undefined" && panel ? createPortal(panel, document.body) : null}
+      {searchedName ? (
+        <FramedOverlay
+          open={fullOpen}
+          onClose={closeFull}
+          title={`${searchedName} — paradigm`}
+          description="Their whole paradigm, qualifications and voting record."
+          content={<JudgeProfileView name={searchedName} profile={profile} editHref={ctx?.paradigmEditorHref} />}
+        />
+      ) : null}
     </div>
   );
 }

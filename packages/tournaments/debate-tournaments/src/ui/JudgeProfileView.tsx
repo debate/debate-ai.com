@@ -10,10 +10,14 @@
  * `paradigmHtml` is rendered as HTML: hosts sanitize it before it gets here
  * (`sanitizeParadigmHtml` in `../paradigms-server`). A hosted judge's
  * paradigm arrives as plain text instead.
+ *
+ * Above the tabs, {@link JudgeQualifications} lists what qualifies the
+ * judge: this site's certification (passed at `/practice/paradigm#certify`),
+ * Tabroom certifications, years judging, rounds and events judged.
  */
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Award, Loader2 } from "lucide-react";
 import { summarizeJudgeRecord, type JudgeProfile, type JudgeRecordRow } from "../paradigms";
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants, tabsListClass, tabsTriggerClass } from "./primitives";
 
@@ -115,6 +119,78 @@ function RecordTable({ rows }: { rows: readonly JudgeRecordRow[] }) {
   );
 }
 
+/** What qualifies the judge: site certification, Tabroom certifications and judging experience. */
+export function JudgeQualifications({ profile, certifyHref }: { profile: JudgeProfile; certifyHref?: string | null }) {
+  const summary = summarizeJudgeRecord(profile.record);
+  const site = profile.siteCertification;
+  const items: Array<{ label: string; value: string; title?: string }> = [];
+  if (summary.yearsJudging) {
+    items.push({ label: "Experience", value: `${summary.yearsJudging.years} year${summary.yearsJudging.years === 1 ? "" : "s"} judging`, title: `${summary.yearsJudging.from}–${summary.yearsJudging.to}` });
+  }
+  if (summary.rounds) items.push({ label: "Rounds judged", value: String(summary.rounds) });
+  if (summary.events.length) {
+    items.push({
+      label: "Events",
+      value: summary.events
+        .slice(0, 4)
+        .map((e) => e.event)
+        .join(", "),
+      title: summary.events.map((e) => `${e.event} ${e.rounds}`).join(" · "),
+    });
+  }
+  if (summary.latest) items.push({ label: "Last judged", value: `${summary.latest.name}${summary.latest.date ? `, ${shortDate(summary.latest.date)}` : ""}` });
+  const hasCerts = Boolean(site) || profile.certifications.length > 0;
+  return (
+    <section className="space-y-2 rounded-lg border p-3" data-judge-qualifications="">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Qualifications</h3>
+        {!site && certifyHref ? (
+          <a href={certifyHref} className="text-xs text-primary underline underline-offset-2">
+            Judge? Get certified
+          </a>
+        ) : null}
+      </div>
+      {hasCerts ? (
+        <div className="flex flex-wrap gap-1.5">
+          {site ? (
+            <Badge
+              variant="secondary"
+              className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              title={`Passed the certification quiz with ${site.score}/${site.total} on ${shortDate(site.certifiedAt)}`}
+              data-site-certification=""
+            >
+              <Award className="size-3.5" aria-hidden />
+              {site.label}
+            </Badge>
+          ) : null}
+          {profile.certifications.map((cert) => (
+            <Badge key={cert.label} variant="outline" title={cert.description ?? undefined}>
+              {cert.label}
+            </Badge>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">No certifications on file.</p>
+      )}
+      {site ? (
+        <p className="text-xs text-muted-foreground">
+          Certified on this site {shortDate(site.certifiedAt)} · scored {site.score}/{site.total}
+        </p>
+      ) : null}
+      {items.length ? (
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {items.map((item) => (
+            <div key={item.label} className="rounded-md bg-muted/40 px-3 py-2" title={item.title}>
+              <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <dd className="text-sm font-medium">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
 /** The paradigm: the judge's own one written here when verified, else Tabroom's. */
 function Paradigm({ profile }: { profile: JudgeProfile }) {
   const own = profile.ownParadigm;
@@ -186,17 +262,11 @@ export function JudgeProfileView({ name, profile, editHref }: JudgeProfileViewPr
   return (
     <div className="space-y-4 p-4" data-judge-profile="">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {profile.certifications.map((cert) => (
-            <Badge key={cert.label} variant="outline" title={cert.description ?? undefined}>
-              {cert.label}
-            </Badge>
-          ))}
-          {profile.stale ? <Badge variant="outline">Cached copy</Badge> : null}
-        </div>
+        <div className="flex flex-wrap items-center gap-2">{profile.stale ? <Badge variant="outline">Cached copy</Badge> : null}</div>
         {links}
       </div>
       {profile.note ? <p className="text-xs text-muted-foreground">{profile.note}</p> : null}
+      <JudgeQualifications profile={profile} certifyHref={editHref ? `${editHref}#certify` : null} />
       <div className={tabsListClass} role="tablist" aria-label={`${name}'s paradigm and record`}>
         {(
           [

@@ -94,6 +94,34 @@ describe("TournamentJudgeMenu", () => {
     expect(card.querySelector("[data-judge-aff-neg]")?.textContent).toMatch(/Aff/);
   });
 
+  it("opens the whole paradigm and qualifications in a modal from the lookup card", async () => {
+    const long = `<p>${"Tech over truth. ".repeat(80)}</p><h3>Kritiks</h3><p>Fine with them.</p>`;
+    const lookupJudgeProfile = vi.fn(async () =>
+      sampleProfile({
+        paradigmHtml: long,
+        siteCertification: { label: "Debate AI certified judge", score: 11, total: 12, version: 1, certifiedAt: "2026-12-01T00:00:00.000Z" },
+      }),
+    );
+    const el = await render(<TournamentJudgeMenu lookupJudgeProfile={lookupJudgeProfile} />);
+    await click(trigger(el));
+    await typeInto(panel()!.querySelector('input[aria-label="Search judge by name"]')!, "Sam Lee");
+    await click(panel()!.querySelector('button[aria-label="Look up judge"]')!);
+    await settle(10);
+    expect(text(panel()!.querySelector("[data-judge-lookup]"))).toContain("Certified");
+    await click(panel()!.querySelector("[data-judge-open-full]"));
+    expect(panel()).toBeNull();
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.getAttribute("aria-label")).toBe("Sam Lee — paradigm");
+    expect(dialog.querySelector("[data-paradigm]")?.innerHTML).toContain("<h3>Kritiks</h3>");
+    const quals = dialog.querySelector("[data-judge-qualifications]")!;
+    expect(text(quals)).toContain("Debate AI certified judge");
+    expect(text(quals)).toContain("NSDA");
+    expect(text(quals)).toContain("6 years judging");
+    expect(text(quals)).toContain("Rounds judged2");
+    await click(dialog.querySelector('button[aria-label="Close Sam Lee — paradigm overlay"]'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it("asks for a first and last name before searching", async () => {
     const lookupJudgeProfile = vi.fn(async () => null);
     const el = await render(<TournamentJudgeMenu lookupJudgeProfile={lookupJudgeProfile} />);
