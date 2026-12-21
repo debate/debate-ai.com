@@ -478,6 +478,17 @@ seconds." instead of the signed-out state. Tests:
 `apps/debate-web/lib/rebuttal-drills/__tests__/rebuttal-drills-routes.test.ts` and
 `apps/debate-web/lib/rebuttal-redos/__tests__/rebuttal-redos-routes.test.ts`.
 
+The custom opponent persona library (`/api/custom-opponent-personas`,
+`/api/custom-opponent-personas/[id]`) and word-count rounds (`/api/word-count-rounds`,
+`/api/word-count-rounds/[roundId]`) do the same on every verb: a failed session lookup
+answers `503 busy` and writes nothing; a real sign-out is still a 401. The persona routes are
+now wrapped in `withRouteErrors` too. The team-wide `GET /api/custom-opponent-personas/shared`
+is left on `getUserId`: it needs no session, and a failed lookup there only means the viewer's
+own shared personas are not filtered out of the list. Both clients read a 401 as signed out and
+throw on anything else, so their hooks skip that page load's account merge. Tests:
+`apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts` and
+`apps/debate-web/lib/database/__tests__/word-count-rounds-route.test.ts`.
+
 ## Judge decision history: account merge and the per-round cap
 
 `hooks/useJudgeDecisions.ts` keeps the AI Judge Decision history local-first in

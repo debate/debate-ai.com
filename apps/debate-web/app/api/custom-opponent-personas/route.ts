@@ -3,7 +3,8 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCustomOpponentPersonas } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * Account-linked custom-opponent-persona-library sync — the "🤖 AI Practice
@@ -20,8 +21,8 @@ import { getUserId } from "@/lib/auth/session"
  *   (`SavedCustomOpponentPersona[]`).
  */
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/custom-opponent-personas", async (_req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your synced persona library." }, { status: 401 })
   }
@@ -34,4 +35,4 @@ export async function GET(req: NextRequest) {
     .orderBy(asc(savedCustomOpponentPersonas.createdAt))
 
   return NextResponse.json(parseSavedRows(rows))
-}
+})
