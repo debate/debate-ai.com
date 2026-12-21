@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Simulate a group watch session (Group Lessons) end to end with mock data** (branch
+- [ ] **Simulate a group watch session (Group Lessons) end to end with mock data** (PR #3236, branch
       `claude/gifted-babbage-qiad28`, started 2026-12-21) — `src/panels/GroupWatchSession.tsx` had 1% line coverage.
       - Goal: a host and a follower play a whole lesson against a mock `/api/group-watch-sessions` (join, start,
         play / pause, poll, discuss, end), and anything the simulation exposes is fixed.
