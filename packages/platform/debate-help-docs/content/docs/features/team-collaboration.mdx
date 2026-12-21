@@ -352,17 +352,50 @@ come from Tabroom results and openCaselist; see
 ### Tournament results and standings [#team-rankings-tournament-results]
 
 **Coaching → Tournament results** (`/coaching/standings`, also in the **/tools**
-catalog) ==keeps your own teams' tournament results and ranks the teams by
-qualification points==.
+catalog) ==keeps your own teams' tournament results and ranks teams, schools
+and tournaments by tournament points==. High school and college use the same formula:
 
-- **Log a result:** team, tournament, date, division, finish (Champion down to
-  Prelims), bid level and prelim record.
+**Points = min(Entries, Cap) × DTM × PWM × ESM**, rounded to a whole number
+(517.5 becomes 518).
+
+- **Entries:** the division's entry count, capped at 80 for Policy, 100 for
+  Lincoln-Douglas and 125 for Public Forum. Other formats have no cap.
+- **DTM:** distinct schools attending. 1–2 schools is 1.0; 16 or more is 2.0.
+  The values for 3–15 schools are unpublished, so those tournaments stay
+  unscored.
+- **PWM:** preliminary wins. 1 win is 0.2, 5 wins is 0.9, and 6 or more is
+  1.0. The values for 0, 2, 3 and 4 wins are unpublished, so those results
+  stay unscored.
+- **ESM:** 1.0 did not clear, 1.1 cleared with no elim win, 1.2 won octas,
+  1.4 quarters, 1.6 semis, 1.8 finals, 2.3 won the tournament.
+- **School points:** each team's points from a tournament are the school
+  points that performance earns. A school's total adds its teams' scored
+  results.
+- **Tournament weight:** capped entries × DTM, once the school count is a
+  confirmed tier. The team's performance multipliers are PWM × ESM.
+- **Tournament ranking:** the source scores a team's performance at a
+  tournament. It does not publish a separate tournament score. Each
+  tournament occurrence (name, date, division and level) is ranked by the
+  sum of the scored team performances logged there. High school and college
+  stay separate. A result that needs an unpublished multiplier adds nothing.
+
+Worked example: a 125-entry PF tournament with 16 schools, a 5–2 prelim
+record and a finals win is 125 × 2.0 × 0.9 × 2.3 = 517.5, which rounds to
+518.
+
+Season totals still add every scored tournament in the log. The published
+NDCA qualification rule that counts each individual's best five tournaments,
+divides by two and adds both partners is unchanged here.
+
+- **Log a result:** team, school, high school or college, tournament, date,
+  division, finish (Champion down to Prelims, including cleared with no elim
+  win), entries, schools attending and prelim record.
 - **Import from CSV:** paste rows with the header
-  `teamId,tournamentName,date,division,finish,bidLevel,prelimWins,prelimLosses`
-  (the last three are optional). Bad rows are skipped and listed; the rest are
-  imported.
-- **Standings:** every team in the log, ranked by points, with how many
-  tournaments counted and the prelim record.
+  `teamId,tournamentName,date,division,finish,prelimWins,prelimLosses,school,level,entries,schoolCount`.
+  Older rows without the scoring columns still import and stay unscored. Bad
+  rows are skipped and listed; the rest are imported.
+- **Standings:** teams, schools and tournaments ranked by scored points. A
+  result that needs an unpublished multiplier is listed as unscored.
 - **Remove** takes a result out of the log; a result isn't edited in place, so
   to fix one, remove it and log it again.
 

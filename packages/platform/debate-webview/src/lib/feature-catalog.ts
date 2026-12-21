@@ -409,7 +409,7 @@ export const APP_FEATURES: FeatureEntry[] = [
   {
     id: "tournament-results",
     title: "Tournament Results",
-    description: "Log or import your teams' tournament results, saved to your account, and rank the teams by qualification points",
+    description: "Log or import your teams' tournament results, saved to your account, and rank teams, schools and tournaments by tournament points",
     href: "/coaching/standings",
     category: "recognition",
     tags: ["standings", "qualification points", "csv import", "ndca"],

@@ -5,8 +5,8 @@
  * table exists for this repo to hardcode (see `ndca-standings.ts`'s own doc
  * comment), so instead of staying stuck on the illustrative default, a team
  * can now save their own circuit's point weights for this browser.
- * `buildStandingsFromStore` in `tournamentResults.ts` uses this override as
- * its default `pointsTable` whenever a caller doesn't pass one explicitly.
+ * Standings now score with the tournament-points formula. This saved table
+ * remains for callers that still pass an explicit `pointsTable`.
  *
  * @module state/qualificationPointsTable
  */

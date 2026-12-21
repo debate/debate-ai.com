@@ -31,6 +31,7 @@ describe("isValidTournamentResultRecord", () => {
       "octofinalist",
       "doubleOctofinalist",
       "tripleOctofinalist",
+      "cleared",
       "prelims",
     ];
     for (const finish of finishes) {
@@ -40,6 +41,16 @@ describe("isValidTournamentResultRecord", () => {
 
   it("accepts zero bid level/prelim record", () => {
     expect(isValidTournamentResultRecord(makeRecord({ bidLevel: 0, prelimWins: 0, prelimLosses: 0 }))).toBe(true);
+  });
+
+  it("accepts formula fields and still accepts an older record without them", () => {
+    expect(
+      isValidTournamentResultRecord(
+        makeRecord({ school: "Lexington", level: "college", entries: 40, schoolCount: 16 }),
+      ),
+    ).toBe(true);
+    expect(isValidTournamentResultRecord(makeRecord({ entries: -1 }))).toBe(false);
+    expect(isValidTournamentResultRecord(makeRecord({ level: "middle" as never }))).toBe(false);
   });
 
   it.each([null, undefined, "record", 42, [], true])("rejects a non-object value %p", (value) => {

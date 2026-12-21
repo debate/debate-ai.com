@@ -32,6 +32,7 @@ const OUTROUND_FINISHES = new Set<OutroundFinish>([
   "octofinalist",
   "doubleOctofinalist",
   "tripleOctofinalist",
+  "cleared",
   "prelims",
 ]);
 
@@ -58,6 +59,12 @@ export function isValidTournamentResultRecord(value: unknown): value is Tourname
   if (!isNonNegativeInt(record.bidLevel)) return false;
   if (!isNonNegativeInt(record.prelimWins)) return false;
   if (!isNonNegativeInt(record.prelimLosses)) return false;
+  if (record.entries !== undefined && !isNonNegativeInt(record.entries)) return false;
+  if (record.schoolCount !== undefined && !isNonNegativeInt(record.schoolCount)) return false;
+  if (record.school !== undefined && (typeof record.school !== "string" || record.school.trim().length === 0)) {
+    return false;
+  }
+  if (record.level !== undefined && record.level !== "high-school" && record.level !== "college") return false;
 
   return true;
 }

@@ -11,9 +11,12 @@
  * on this browser's copy alone and says so. A result is logged or removed,
  * never edited in place, which is why the merge can key on `id` alone.
  *
- * The standings table ranks every team in the log with the same
- * `buildStandings` / `rankStandings` scoring the package already uses, under
- * the saved custom points table (or the default).
+ * The standings tables rank teams, schools and tournaments with the
+ * tournament-points formula (`Entries × DTM × PWM × ESM`). A result whose
+ * school count or prelim-win tier is unpublished is listed as unscored rather
+ * than guessed. Tournament rank sums the scored team performances logged at
+ * that tournament, because the source scores a performance rather than the
+ * tournament itself.
  *
  * @module leaderboard/standings/TournamentResultsPanel
  */
@@ -22,6 +25,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import type { OutroundFinish } from "../../sync/ndca-standings"
+import { explainTournamentPoints } from "../../sync/ndca-standings"
 import { isValidTournamentResultRecord } from "../../state/savedTournamentResults"
 import {
   deleteSavedTournamentResultFromAccount,
@@ -29,7 +33,9 @@ import {
   saveTournamentResultToAccount,
 } from "../../state/tournament-results-client"
 import {
+  buildSchoolStandingsFromStore,
   buildStandingsFromStore,
+  buildTournamentStandingsFromStore,
   bulkImportTournamentResults,
   deleteTournamentResult,
   listTournamentResults,
@@ -50,6 +56,7 @@ export const TOURNAMENT_FINISH_LABELS: ReadonlyArray<{ id: OutroundFinish; label
   { id: "octofinalist", label: "Octofinalist" },
   { id: "doubleOctofinalist", label: "Double-octofinalist" },
   { id: "tripleOctofinalist", label: "Triple-octofinalist" },
+  { id: "cleared", label: "Cleared, no elim win" },
   { id: "prelims", label: "Prelims" },
 ]
 
@@ -63,7 +70,8 @@ export function buildTournamentResultOpenHref(id: string): string {
   return `${TOURNAMENT_RESULTS_PATH}?result=${encodeURIComponent(id)}`
 }
 
-const CSV_EXAMPLE = "teamId,tournamentName,date,division,finish,bidLevel,prelimWins,prelimLosses"
+const CSV_EXAMPLE =
+  "teamId,tournamentName,date,division,finish,prelimWins,prelimLosses,school,level,entries,schoolCount"
 
 const selectClass = "border-input h-9 w-full rounded-md border bg-transparent px-2 text-sm shadow-xs dark:bg-input/30"
 
@@ -78,6 +86,10 @@ interface Draft {
   bidLevel: string
   prelimWins: string
   prelimLosses: string
+  school: string
+  level: "high-school" | "college"
+  entries: string
+  schoolCount: string
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -89,6 +101,10 @@ const EMPTY_DRAFT: Draft = {
   bidLevel: "0",
   prelimWins: "0",
   prelimLosses: "0",
+  school: "",
+  level: "high-school",
+  entries: "",
+  schoolCount: "",
 }
 
 function toCount(value: string): number {
@@ -108,6 +124,10 @@ export function draftToTournamentResult(draft: Draft, id: string): TournamentRes
     bidLevel: toCount(draft.bidLevel),
     prelimWins: toCount(draft.prelimWins),
     prelimLosses: toCount(draft.prelimLosses),
+    school: draft.school.trim(),
+    level: draft.level,
+    entries: toCount(draft.entries),
+    schoolCount: toCount(draft.schoolCount),
   }
   return isValidTournamentResultRecord(record) ? record : null
 }
@@ -180,7 +200,9 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
     const id = `${draft.teamId.trim()}-${draft.tournamentName.trim()}-${draft.date.trim()}-${Date.now()}`
     const record = draftToTournamentResult(draft, id)
     if (!record) {
-      setFormError("Fill in team, tournament, date and division, and use whole numbers for the bid level and prelim record.")
+      setFormError(
+        "Fill in team, school, tournament, date and division, and use whole numbers for entries, schools attending and the prelim record.",
+      )
       return
     }
     setFormError(null)
@@ -219,6 +241,8 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
 
   // `records` mirrors the store, so re-rank whenever it changes.
   const standings = useMemo(() => (records.length > 0 ? buildStandingsFromStore() : []), [records])
+  const schoolStandings = useMemo(() => (records.length > 0 ? buildSchoolStandingsFromStore() : []), [records])
+  const tournamentStandings = useMemo(() => (records.length > 0 ? buildTournamentStandingsFromStore() : []), [records])
   const sorted = useMemo(() => [...records].sort((a, b) => b.date.localeCompare(a.date)), [records])
 
   const set = (key: keyof Draft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }))
@@ -240,8 +264,13 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
 
       <section aria-labelledby="standings-heading" className="space-y-2">
         <h2 id="standings-heading" className="text-base font-semibold">
-          Standings
+          Team standings
         </h2>
+        <p className="text-xs text-muted-foreground">
+          Points = min(entries, cap) × DTM × PWM × ESM, rounded to a whole number. Caps are 80 Policy, 100 LD and 125 PF.
+          DTM is 1.0 for 1–2 schools and 2.0 for 16 or more. PWM is 0.2 for 1 win, 0.9 for 5 wins, and 1.0 for 6 or more.
+          Results that need an unpublished tier stay unscored.
+        </p>
         {standings.length === 0 ? (
           <p className="text-muted-foreground">Log a result to rank your teams.</p>
         ) : (
@@ -250,6 +279,7 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
               <tr>
                 <th className="py-1 pr-2">#</th>
                 <th className="py-1 pr-2">Team</th>
+                <th className="py-1 pr-2">School</th>
                 <th className="py-1 pr-2">Points</th>
                 <th className="py-1 pr-2">Tournaments</th>
                 <th className="py-1">Prelims</th>
@@ -260,15 +290,92 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
                 <tr key={s.teamId} className="border-t border-border">
                   <td className="py-1 pr-2 tabular-nums">{s.rank}</td>
                   <td className="py-1 pr-2 font-medium">{s.teamId}</td>
-                  <td className="py-1 pr-2 tabular-nums">{Math.round(s.totalPoints * 10) / 10}</td>
+                  <td className="py-1 pr-2">{s.school ?? "—"}</td>
+                  <td className="py-1 pr-2 tabular-nums">{s.tournamentsCounted === 0 ? "—" : s.totalPoints}</td>
                   <td className="py-1 pr-2 tabular-nums">
-                    {s.tournamentsCounted === s.tournamentsAttended
-                      ? s.tournamentsAttended
-                      : `${s.tournamentsCounted} of ${s.tournamentsAttended}`}
+                    {s.tournamentsUnscored > 0
+                      ? `${s.tournamentsCounted} scored, ${s.tournamentsUnscored} unscored`
+                      : s.tournamentsCounted}
                   </td>
                   <td className="py-1 tabular-nums">
                     {s.record.wins}–{s.record.losses}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-labelledby="school-standings-heading" className="space-y-2">
+        <h2 id="school-standings-heading" className="text-base font-semibold">
+          School points
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Each team performance adds that team&apos;s tournament points to its school. High school and college use the same multipliers.
+        </p>
+        {schoolStandings.length === 0 ? (
+          <p className="text-muted-foreground">Log a result with a school to rank schools.</p>
+        ) : (
+          <table className="w-full text-left" aria-label="School points">
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th className="py-1 pr-2">School</th>
+                <th className="py-1 pr-2">Level</th>
+                <th className="py-1 pr-2">Points</th>
+                <th className="py-1">Teams</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schoolStandings.map((s) => (
+                <tr key={`${s.level ?? ""}:${s.school}`} className="border-t border-border">
+                  <td className="py-1 pr-2 font-medium">{s.school}</td>
+                  <td className="py-1 pr-2">{s.level === "college" ? "College" : s.level === "high-school" ? "High school" : "—"}</td>
+                  <td className="py-1 pr-2 tabular-nums">{s.tournamentsCounted === 0 ? "—" : s.totalPoints}</td>
+                  <td className="py-1">{s.teams.join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-labelledby="tournament-standings-heading" className="space-y-2">
+        <h2 id="tournament-standings-heading" className="text-base font-semibold">
+          Tournament rankings
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          The source scores each team performance. A tournament&apos;s rank adds those scored points for the same name, date, division and level. Weight is capped entries × DTM when that tier is confirmed. High school and college stay separate.
+        </p>
+        {tournamentStandings.length === 0 ? (
+          <p className="text-muted-foreground">Log a result to rank tournaments.</p>
+        ) : (
+          <table className="w-full text-left" aria-label="Tournament rankings">
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th className="py-1 pr-2">#</th>
+                <th className="py-1 pr-2">Tournament</th>
+                <th className="py-1 pr-2">Level</th>
+                <th className="py-1 pr-2">Points</th>
+                <th className="py-1 pr-2">Weight</th>
+                <th className="py-1">Teams</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tournamentStandings.map((s, index) => (
+                <tr key={`${s.level ?? ""}:${s.tournamentName}:${s.date}:${s.division}`} className="border-t border-border">
+                  <td className="py-1 pr-2 tabular-nums">{index + 1}</td>
+                  <td className="py-1 pr-2 font-medium">
+                    {s.tournamentName}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {s.date} · {s.division}
+                      {s.resultsUnscored > 0 ? ` · ${s.resultsCounted} scored, ${s.resultsUnscored} unscored` : ""}
+                    </span>
+                  </td>
+                  <td className="py-1 pr-2">{s.level === "college" ? "College" : s.level === "high-school" ? "High school" : "—"}</td>
+                  <td className="py-1 pr-2 tabular-nums">{s.resultsCounted === 0 ? "—" : s.totalPoints}</td>
+                  <td className="py-1 pr-2 tabular-nums">{s.weight ?? "—"}</td>
+                  <td className="py-1">{s.teams.join(", ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -286,6 +393,7 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
           <ul className="divide-y divide-border rounded-md border border-border" aria-label="Tournament results">
             {sorted.map((r) => {
               const highlighted = r.id === highlightId
+              const score = explainTournamentPoints(r)
               return (
                 <li
                   key={r.id}
@@ -299,7 +407,11 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {r.date} · {r.division} · {FINISH_LABEL[r.finish]} · {r.prelimWins}–{r.prelimLosses}
-                      {r.bidLevel > 0 ? ` · bid level ${r.bidLevel}` : ""}
+                      {r.school ? ` · ${r.school}` : ""}
+                      {r.level ? ` · ${r.level === "college" ? "College" : "High school"}` : ""}
+                      {score.points == null
+                        ? ` · unscored (${score.unpublished.join(", ")})`
+                        : ` · ${score.points} pts · weight ${score.weight} · DTM ${score.dtm} · PWM ${score.pwm} · ESM ${score.esm}`}
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => void onRemove(r.id)} aria-label={`Remove ${r.teamId} at ${r.tournamentName}`}>
@@ -320,6 +432,15 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
           <Field label="Team">
             <Input value={draft.teamId} onChange={(e) => set("teamId")(e.target.value)} maxLength={160} />
           </Field>
+          <Field label="School">
+            <Input value={draft.school} onChange={(e) => set("school")(e.target.value)} maxLength={160} />
+          </Field>
+          <Field label="Level">
+            <select className={selectClass} value={draft.level} onChange={(e) => set("level")(e.target.value as Draft["level"])}>
+              <option value="high-school">High school</option>
+              <option value="college">College</option>
+            </select>
+          </Field>
           <Field label="Tournament">
             <Input value={draft.tournamentName} onChange={(e) => set("tournamentName")(e.target.value)} maxLength={200} />
           </Field>
@@ -338,8 +459,11 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
               ))}
             </select>
           </Field>
-          <Field label="Bid level">
-            <Input type="number" min={0} step={1} value={draft.bidLevel} onChange={(e) => set("bidLevel")(e.target.value)} />
+          <Field label="Entries">
+            <Input type="number" min={0} step={1} value={draft.entries} onChange={(e) => set("entries")(e.target.value)} />
+          </Field>
+          <Field label="Schools attending">
+            <Input type="number" min={1} step={1} value={draft.schoolCount} onChange={(e) => set("schoolCount")(e.target.value)} />
           </Field>
           <Field label="Prelim wins">
             <Input type="number" min={0} step={1} value={draft.prelimWins} onChange={(e) => set("prelimWins")(e.target.value)} />
@@ -362,7 +486,7 @@ export function TournamentResultsPanel({ highlightId = null, endpoint = "/api/to
         <summary className="cursor-pointer px-3 py-2 font-medium">Import results from CSV</summary>
         <div className="space-y-2 px-3 pb-3">
           <p className="text-xs text-muted-foreground">
-            First line is a header: <code>{CSV_EXAMPLE}</code>. The last three columns are optional.
+            First line is a header: <code>{CSV_EXAMPLE}</code>. School, level, entries and school count are required to score a row. Older CSVs without those columns still import, and those rows stay unscored.
           </p>
           <textarea
             aria-label="Results CSV"

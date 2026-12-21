@@ -179,7 +179,7 @@ export const TOOL_GROUPS: { heading: string; tools: Tool[] }[] = [
       },
       {
         href: "/coaching/standings", label: "Tournament Results", icon: Medal,
-        description: "Log or import your teams' tournament results, saved to your account, and rank the teams by qualification points.",
+        description: "Log or import your teams' tournament results, saved to your account, and rank teams, schools and tournaments by tournament points.",
         highlights: ["Finish, bid level and prelim record per tournament, logged by hand or pasted as CSV", "Standings ranked from every logged result", "Saved to your account when signed in, so the log follows you to every device"],
       },
       {

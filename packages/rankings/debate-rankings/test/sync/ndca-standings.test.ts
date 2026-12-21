@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_QUALIFICATION_POINTS_TABLE,
+  buildSchoolStandings,
   buildStandings,
+  buildTournamentStandings,
   buildTeamStanding,
   compareFinishes,
   computeTournamentPoints,
@@ -11,6 +13,22 @@ import {
   type TournamentResult,
 } from "../../src/sync/ndca-standings";
 
+const scored = (overrides: Partial<TournamentResult> = {}): TournamentResult => ({
+  teamId: "A",
+  tournamentName: "T",
+  date: "2026-01-01",
+  division: "PF",
+  bidLevel: 0,
+  finish: "prelims",
+  prelimWins: 6,
+  prelimLosses: 1,
+  school: "Example High",
+  level: "high-school",
+  entries: 125,
+  schoolCount: 16,
+  ...overrides,
+});
+
 describe("getFinishRank / compareFinishes", () => {
   it("ranks champion above every other finish", () => {
     expect(getFinishRank("champion")).toBeGreaterThan(getFinishRank("finalist"));
@@ -19,6 +37,7 @@ describe("getFinishRank / compareFinishes", () => {
 
   it("ranks prelims as the lowest finish", () => {
     expect(getFinishRank("prelims")).toBe(1);
+    expect(getFinishRank("cleared")).toBeGreaterThan(getFinishRank("prelims"));
   });
 
   it("compares two finishes by rank difference", () => {
@@ -29,31 +48,24 @@ describe("getFinishRank / compareFinishes", () => {
 });
 
 describe("computeTournamentPoints", () => {
-  it("sums outround points and prelim-win points at a no-bid tournament", () => {
+  it("scores the published tournament-points formula by default", () => {
     expect(
-      computeTournamentPoints({ finish: "prelims", prelimWins: 3, bidLevel: 0 }),
-    ).toBe(3);
+      computeTournamentPoints(scored({ finish: "champion", prelimWins: 5 })),
+    ).toBe(518);
   });
 
-  it("scales points up by the bid-level bonus", () => {
+  it("returns null when a confirmed multiplier is missing", () => {
+    expect(computeTournamentPoints(scored({ schoolCount: 8 }))).toBeNull();
+    expect(computeTournamentPoints({ finish: "prelims", prelimWins: 3, bidLevel: 0, division: "PF" })).toBeNull();
+  });
+
+  it("still honors an explicit illustrative points table", () => {
     expect(
-      computeTournamentPoints({ finish: "champion", prelimWins: 5, bidLevel: 0 }),
+      computeTournamentPoints(
+        { finish: "champion", prelimWins: 5, bidLevel: 0, division: "PF" },
+        DEFAULT_QUALIFICATION_POINTS_TABLE,
+      ),
     ).toBe(35);
-    expect(
-      computeTournamentPoints({ finish: "champion", prelimWins: 5, bidLevel: 2 }),
-    ).toBe(42);
-  });
-
-  it("clamps negative prelim wins and negative bid levels to zero", () => {
-    expect(
-      computeTournamentPoints({ finish: "prelims", prelimWins: -4, bidLevel: 0 }),
-    ).toBe(0);
-    expect(
-      computeTournamentPoints({ finish: "champion", prelimWins: 0, bidLevel: -3 }),
-    ).toBe(DEFAULT_QUALIFICATION_POINTS_TABLE.outroundPoints.champion);
-  });
-
-  it("honors a custom points table", () => {
     const flatTable = {
       outroundPoints: {
         champion: 10,
@@ -63,6 +75,7 @@ describe("computeTournamentPoints", () => {
         octofinalist: 2,
         doubleOctofinalist: 1,
         tripleOctofinalist: 0,
+        cleared: 0,
         prelims: 0,
       },
       pointsPerPrelimWin: 0,
@@ -70,53 +83,46 @@ describe("computeTournamentPoints", () => {
     };
     expect(
       computeTournamentPoints(
-        { finish: "finalist", prelimWins: 100, bidLevel: 5 },
+        { finish: "finalist", prelimWins: 100, bidLevel: 5, division: "PF" },
         flatTable,
       ),
     ).toBe(8);
   });
 });
 
-function result(overrides: Partial<TournamentResult> = {}): TournamentResult {
-  return {
-    teamId: "A",
-    tournamentName: "T",
-    date: "2026-01-01",
-    division: "PF",
-    bidLevel: 0,
-    finish: "prelims",
-    prelimWins: 0,
-    prelimLosses: 0,
-    ...overrides,
-  };
-}
-
 describe("buildTeamStanding", () => {
-  const quarters = result({
+  const quarters = scored({
     tournamentName: "Quarters Bid",
-    bidLevel: 1,
     finish: "quarterfinalist",
     prelimWins: 5,
     prelimLosses: 1,
   });
-  const octos = result({
+  const octos = scored({
     tournamentName: "Octos Bid",
-    bidLevel: 0,
     finish: "octofinalist",
-    prelimWins: 4,
-    prelimLosses: 2,
+    prelimWins: 6,
+    prelimLosses: 1,
   });
 
-  it("sums points across every attended tournament by default", () => {
+  it("sums scored points across every attended tournament by default", () => {
     const standing = buildTeamStanding("A", [quarters, octos]);
-    expect(standing.totalPoints).toBe(39.1);
+    // 125 × 2 × 0.9 × 1.4 = 315; 125 × 2 × 1.0 × 1.2 = 300
+    expect(standing.totalPoints).toBe(615);
     expect(standing.tournamentsAttended).toBe(2);
     expect(standing.tournamentsCounted).toBe(2);
+    expect(standing.tournamentsUnscored).toBe(0);
+  });
+
+  it("leaves unpublished results out of the total", () => {
+    const standing = buildTeamStanding("A", [quarters, scored({ schoolCount: 4, prelimWins: 4 })]);
+    expect(standing.totalPoints).toBe(315);
+    expect(standing.tournamentsUnscored).toBe(1);
+    expect(standing.tournamentsCounted).toBe(1);
   });
 
   it("aggregates the prelim record across all attended tournaments", () => {
     const standing = buildTeamStanding("A", [quarters, octos]);
-    expect(standing.record).toEqual({ wins: 9, losses: 3 });
+    expect(standing.record).toEqual({ wins: 11, losses: 2 });
   });
 
   it("reports the best finish across all attended tournaments", () => {
@@ -127,10 +133,9 @@ describe("buildTeamStanding", () => {
   it("counts only the best N tournaments toward total points when capped", () => {
     const standing = buildTeamStanding("A", [quarters, octos], { countBestN: 1 });
     expect(standing.tournamentsCounted).toBe(1);
-    expect(standing.totalPoints).toBe(23.1);
-    // record and best finish still reflect every tournament attended, not just counted ones
+    expect(standing.totalPoints).toBe(315);
     expect(standing.tournamentsAttended).toBe(2);
-    expect(standing.record).toEqual({ wins: 9, losses: 3 });
+    expect(standing.record).toEqual({ wins: 11, losses: 2 });
   });
 
   it("returns a zeroed standing for a team with no results", () => {
@@ -142,11 +147,94 @@ describe("buildTeamStanding", () => {
   });
 });
 
+describe("buildSchoolStandings", () => {
+  it("adds each team's tournament points to its school, for high school and college", () => {
+    const schools = buildSchoolStandings({
+      "HS A": [scored({ teamId: "HS A", school: "Westlake", finish: "champion", prelimWins: 5 })],
+      "HS B": [scored({ teamId: "HS B", school: "Westlake", finish: "finalist", prelimWins: 6 })],
+      "NU AB": [
+        scored({
+          teamId: "NU AB",
+          school: "Northwestern",
+          level: "college",
+          division: "Policy",
+          entries: 80,
+          schoolCount: 16,
+          finish: "champion",
+          prelimWins: 6,
+        }),
+      ],
+    });
+    expect(schools.map((row) => [row.school, row.level, row.totalPoints])).toEqual([
+      ["Westlake", "high-school", 518 + 450],
+      ["Northwestern", "college", 368],
+    ]);
+  });
+});
+
+describe("buildTournamentStandings", () => {
+  it("ranks high school and college tournaments by the sum of scored formula results", () => {
+    const tournaments = buildTournamentStandings({
+      "HS A": [
+        scored({
+          teamId: "HS A",
+          tournamentName: "Glenbrooks",
+          date: "2024-11-23",
+          finish: "champion",
+          prelimWins: 5,
+        }),
+      ],
+      "HS B": [
+        scored({
+          teamId: "HS B",
+          tournamentName: "Glenbrooks",
+          date: "2024-11-23",
+          finish: "finalist",
+          prelimWins: 6,
+        }),
+      ],
+      "NU AB": [
+        scored({
+          teamId: "NU AB",
+          school: "Northwestern",
+          level: "college",
+          tournamentName: "Harvard",
+          date: "2026-02-14",
+          division: "Policy",
+          entries: 96,
+          schoolCount: 18,
+          finish: "champion",
+          prelimWins: 6,
+        }),
+      ],
+      "Lex AB": [
+        scored({
+          teamId: "Lex AB",
+          tournamentName: "Local",
+          date: "2026-01-10",
+          division: "LD",
+          entries: 40,
+          schoolCount: 8,
+          finish: "finalist",
+          prelimWins: 4,
+        }),
+      ],
+    });
+    expect(
+      tournaments.map((row) => [row.tournamentName, row.level, row.totalPoints, row.weight, row.resultsUnscored]),
+    ).toEqual([
+      ["Glenbrooks", "high-school", 518 + 450, 250, 0],
+      ["Harvard", "college", 368, 160, 0],
+      ["Local", "high-school", 0, null, 1],
+    ]);
+  });
+});
+
 describe("buildStandings", () => {
   it("builds one standing per team keyed in the input", () => {
     const standings = buildStandings({
-      A: [result({ teamId: "A", finish: "champion", bidLevel: 0 })],
-      B: [result({ teamId: "B", finish: "finalist", bidLevel: 0 })],
+      A: [scored({ teamId: "A", finish: "champion" })],
+      B: [scored({ teamId: "B", finish: "finalist" })],
     });
     expect(standings.map((s) => s.teamId).sort()).toEqual(["A", "B"]);
   });
@@ -155,8 +243,8 @@ describe("buildStandings", () => {
 describe("rankStandings", () => {
   it("ranks by total points, descending", () => {
     const standings = buildStandings({
-      low: [result({ teamId: "low", finish: "octofinalist" })],
-      high: [result({ teamId: "high", finish: "champion" })],
+      low: [scored({ teamId: "low", finish: "octofinalist" })],
+      high: [scored({ teamId: "high", finish: "champion" })],
     });
     const ranked = rankStandings(standings);
     expect(ranked.map((s) => s.teamId)).toEqual(["high", "low"]);
@@ -166,8 +254,8 @@ describe("rankStandings", () => {
 
   it("breaks ties by team id for a stable, deterministic order", () => {
     const standings = buildStandings({
-      zeta: [result({ teamId: "zeta", finish: "finalist" })],
-      alpha: [result({ teamId: "alpha", finish: "finalist" })],
+      zeta: [scored({ teamId: "zeta", finish: "finalist" })],
+      alpha: [scored({ teamId: "alpha", finish: "finalist" })],
     });
     const ranked = rankStandings(standings);
     expect(ranked.map((s) => s.teamId)).toEqual(["alpha", "zeta"]);
@@ -181,14 +269,14 @@ describe("rankStandings", () => {
 describe("getQualifiedTeams", () => {
   const ranked = rankStandings(
     buildStandings({
-      champ: [result({ teamId: "champ", finish: "champion" })],
-      finalist: [result({ teamId: "finalist", finish: "finalist" })],
-      early: [result({ teamId: "early", finish: "prelims" })],
+      champ: [scored({ teamId: "champ", finish: "champion" })],
+      finalist: [scored({ teamId: "finalist", finish: "finalist" })],
+      early: [scored({ teamId: "early", finish: "prelims" })],
     }),
   );
 
   it("filters out teams below the minimum points threshold", () => {
-    const qualified = getQualifiedTeams(ranked, { minPoints: 25 });
+    const qualified = getQualifiedTeams(ranked, { minPoints: 400 });
     expect(qualified.map((s) => s.teamId)).toEqual(["champ", "finalist"]);
   });
 
