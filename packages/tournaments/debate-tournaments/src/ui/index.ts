@@ -38,6 +38,7 @@ export { DeleteTournamentButton, confirmDeleteTournament } from "./DeleteTournam
 export { TabroomTournamentPage } from "./pages/TabroomTournamentPage";
 export { BallotPage } from "./pages/BallotPage";
 export { TournamentInvitePage } from "./pages/TournamentInvitePage";
+export { ScheduleCalendar, type ScheduleDay, type ScheduleEntry, type ScheduleEntryKind } from "./schedule";
 export { RoundsPage } from "./pages/RoundsPage";
 export { RoundPage } from "./pages/RoundPage";
 export { ElimBracket, BracketCard, BracketPredictionPanel } from "./pages/ElimBracket";
