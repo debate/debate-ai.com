@@ -192,4 +192,35 @@ describe("TournamentLinksMenu for a live Tabroom tournament", () => {
     expect(requests).toBe(2);
     expect(headings(el)).toContain("Locations");
   });
+
+  it("removes deadlines whose value repeats an earlier one", async () => {
+    const duplicates: TournamentSidebar = {
+      groups: [],
+      pastEditions: null,
+      deadlines: [
+        { label: "Tournament Dates", value: "Dec 19 to Dec 20 2026" },
+        { label: "Registration Opens", value: "Wed Sep 30 at 12:00 PM" },
+        { label: "Registration Closes", value: "Sat Dec 5 at 5:00 PM" },
+        { label: "Fees Freeze After", value: "Fri Dec 11 at 5:00 PM" },
+        { label: "Judge Information Due", value: "Fri Dec 11 at 5:00 PM" },
+        { label: "Drop online until", value: "Fri Dec 18 at 5:00 PM" },
+        { label: "Change fees apply after", value: "Fri Dec 18 at 5:00 PM" },
+      ],
+      tz: "PST",
+    };
+    const client = liveClient(() => duplicates);
+    const el = await render(<TournamentLinksMenu invite={invite} source="tabroom" />, contextValue({ client }));
+    await client.invite(invite.id);
+    await click(trigger(el));
+    await settle();
+    expect(headings(el)).toContain("Dates & DeadlinesPST");
+    const dt = [...panel(el)!.querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(dt).toEqual([
+      "Tournament Dates",
+      "Registration Opens",
+      "Registration Closes",
+      "Fees Freeze After",
+      "Drop online until",
+    ]);
+  });
 });
