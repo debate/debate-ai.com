@@ -65,6 +65,33 @@ _Nothing in progress. Next slice: pick from Ideas below._
         (follow-up below). No lint script exists since root `vite.config.ts` was removed in `47aa100`.
       - [x] PR review and merge (merged as `65420a5`)
 
+- [ ] **Simulate account notifications against a mock server and fix what it finds** (branch
+      `claude/gifted-babbage-j8jrcv`, PR #3239, started 2026-12-21) — second slice of the "user settings and user data in SQL,
+      tools wired into the UI" idea (planned in PR #3237); `src/panels/AccountNotificationsPanel.tsx` was at 7.7% lines.
+      - Goal: the `/notifications` panel and `useAccountNotifications` run against an in-memory `/api/notifications`
+        (GET newest first + unread count, `PATCH { id }` / `{ all: true }`, 400 / 401 / 500) with fake timers, and the
+        bugs that turns up are fixed.
+      - Non-goals: the Worker route (covered in `apps/debate-web`); a signed-out state for the panel; a per-account
+        toast watermark (follow-ups below).
+      - Acceptance: new `test/AccountNotificationsPanel.simulation.test.tsx` covers empty / loading / list, mark one
+        and all read, opening a linked notification, failed writes, polling and a failed poll, one toast with the
+        dock's copy mounted, and sign-out; the regression tests fail on the old code; docs updated.
+      - [x] Fix: on `/notifications` both the dock's copy and the panel's copy of the hook toasted, so every
+        arrival popped up twice. The panel now passes `toastOnArrival: false`.
+      - [x] Fix: **Mark read** / **Mark all read** / opening a linked notification had no `.catch` — a failed write
+        was an unhandled rejection and the user saw nothing. The panel shows the server's error in a `role="alert"`.
+      - [x] Fix: signing out left the previous account's list and unread badge in every mounted copy, a load in
+        flight at sign-out put them back, and `refresh()` fetched while signed out. Loads are now tagged with a
+        generation bumped on teardown; sign-out clears the list, count and loading state; `refresh()` is a no-op.
+      - [x] Tests: `test/AccountNotificationsPanel.simulation.test.tsx` (15); 7 fail on the old code
+      - [x] Docs: `features/rounds.mdx` (invites & notifications), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Account notifications, with Known gaps)
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 15/15; package suite 1,082/1,082 —
+        `AccountNotificationsPanel.tsx` 7.7% → 100% lines, `useAccountNotifications.ts` 93.8% → 98.5% lines,
+        package lines 91.43% → 91.89%; `bun run build` passed; `bun run coverage` 33,958 passed, 7 failed —
+        the same sidebar / footer nav tests that fail on clean master (follow-up below)
+      - [ ] PR review and merge
+
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
 - [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
