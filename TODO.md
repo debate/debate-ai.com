@@ -260,7 +260,7 @@ and fake timers, and fixes what the simulation turns up.
                   (`selectedAfterDelete`); `useRoundEditorForm` and `useRoundFromSlug` now set the selection
             - [x] Tests: `flow-page-hooks`, `DebateRoundPanel`, `useRoundEditorForm`
             - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx` (Which flow is open)
-            - [x] Verification (with #3248's build fix applied locally): `bun run typecheck` 34/34; `bun run build` 4/4;
+            - [x] Verification (with #3248's build fix, cherry-picked here): `bun run typecheck` 34/34; `bun run build` 4/4;
                   package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
                   red on master; the 7 regression tests fail on the old source
             - [ ] PR review and merge
