@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+/**
+ * @fileoverview Simulates the research-progress goal account sync with a
+ * mock `/api/settings` client and the real localStorage goal store: the
+ * account goal merges in on mount, signed-out browsers stay local-only, edits
+ * push once the account answered, and — the regression — a save or clear made
+ * while the first account load is still in flight is pushed to the account
+ * instead of being overwritten by the older goal that load brings back.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { renderHook, settle } from "./helpers/render-hook";
+
+const m = vi.hoisted(() => ({
+  fetchResearchProgressGoal: vi.fn(),
+  saveResearchProgressGoal: vi.fn(),
+}));
+
+vi.mock("../src/lib/research-progress-goal-sync-client", () => ({
+  fetchResearchProgressGoal: m.fetchResearchProgressGoal,
+  saveResearchProgressGoal: m.saveResearchProgressGoal,
+}));
+
+import { useResearchProgressGoalSync } from "../src/hooks/useResearchProgressGoalSync";
+import { getGoalForContributor, setGoalForContributor } from "../src/state/researchProgressGoals";
+
+const ME = "user-1";
+const ACCOUNT_GOAL = { targetCompletedTaskCount: 20, topic: "Account topic" };
+
+/** A pending account load the test resolves when it chooses. */
+function deferredLoad() {
+  let resolve!: (value: { goal: typeof ACCOUNT_GOAL | null } | null) => void;
+  const promise = new Promise<{ goal: typeof ACCOUNT_GOAL | null } | null>((r) => {
+    resolve = r;
+  });
+  m.fetchResearchProgressGoal.mockReturnValueOnce(promise);
+  return resolve;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  m.fetchResearchProgressGoal.mockReset();
+  m.saveResearchProgressGoal.mockReset().mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("useResearchProgressGoalSync", () => {
+  it("is inert without a contributor id", async () => {
+    const hook = await renderHook(() => useResearchProgressGoalSync(undefined));
+    expect(hook.result.current.goalProgress).toBeUndefined();
+    expect(hook.result.current.loaded).toBe(true);
+    expect(hook.result.current.saveGoal(5)).toBe(false);
+    hook.result.current.clearGoal();
+    expect(m.fetchResearchProgressGoal).not.toHaveBeenCalled();
+    expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+    await hook.unmount();
+  });
+
+  it("merges the account goal into the local store on mount", async () => {
+    m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: ACCOUNT_GOAL });
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+
+    expect(getGoalForContributor(ME)).toMatchObject({ contributorId: ME, ...ACCOUNT_GOAL });
+    expect(hook.result.current.goalProgress?.goal.targetCompletedTaskCount).toBe(20);
+    await hook.unmount();
+  });
+
+  it("keeps the local goal when the account has none, and pushes later edits", async () => {
+    setGoalForContributor({ contributorId: ME, targetCompletedTaskCount: 3 });
+    m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null });
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+    expect(hook.result.current.goalProgress?.goal.targetCompletedTaskCount).toBe(3);
+
+    expect(hook.result.current.saveGoal(8, "New topic")).toBe(true);
+    await settle();
+    expect(m.saveResearchProgressGoal).toHaveBeenLastCalledWith({
+      targetCompletedTaskCount: 8,
+      topic: "New topic",
+      targetDate: undefined,
+    });
+
+    hook.result.current.clearGoal();
+    await settle();
+    expect(m.saveResearchProgressGoal).toHaveBeenLastCalledWith(null);
+    expect(getGoalForContributor(ME)).toBeUndefined();
+    expect(hook.result.current.goalProgress).toBeUndefined();
+    await hook.unmount();
+  });
+
+  it("stays local-only when signed out", async () => {
+    m.fetchResearchProgressGoal.mockResolvedValueOnce(null);
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+
+    expect(hook.result.current.saveGoal(4)).toBe(true);
+    hook.result.current.clearGoal();
+    await settle();
+    expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+    await hook.unmount();
+  });
+
+  it("keeps the local goal when the account load fails", async () => {
+    setGoalForContributor({ contributorId: ME, targetCompletedTaskCount: 6 });
+    m.fetchResearchProgressGoal.mockRejectedValueOnce(new Error("Database unavailable"));
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+
+    expect(hook.result.current.goalProgress?.goal.targetCompletedTaskCount).toBe(6);
+    hook.result.current.saveGoal(7);
+    await settle();
+    expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+    await hook.unmount();
+  });
+
+  it("rejects an invalid target without syncing it", async () => {
+    m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null });
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+
+    let saved = true;
+    saved = hook.result.current.saveGoal(0);
+    await settle();
+    expect(saved).toBe(false);
+    expect(hook.result.current.error).toMatch(/positive number/);
+    expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+    await hook.unmount();
+  });
+
+  it("swallows a failed push: the local save still stands", async () => {
+    m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null });
+    m.saveResearchProgressGoal.mockRejectedValue(new Error("offline"));
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await settle();
+
+    expect(hook.result.current.saveGoal(9)).toBe(true);
+    await settle();
+    expect(getGoalForContributor(ME)?.targetCompletedTaskCount).toBe(9);
+    await hook.unmount();
+  });
+
+  it("pushes a goal saved before the account load answers instead of overwriting it", async () => {
+    const resolveLoad = deferredLoad();
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+
+    expect(hook.result.current.saveGoal(50, "Typed while loading", "2027-03-01")).toBe(true);
+    resolveLoad({ goal: ACCOUNT_GOAL });
+    await settle();
+
+    expect(getGoalForContributor(ME)).toMatchObject({ targetCompletedTaskCount: 50, topic: "Typed while loading" });
+    expect(hook.result.current.goalProgress?.goal.targetCompletedTaskCount).toBe(50);
+    expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(1);
+    expect(m.saveResearchProgressGoal).toHaveBeenCalledWith({
+      targetCompletedTaskCount: 50,
+      topic: "Typed while loading",
+      targetDate: "2027-03-01",
+    });
+    await hook.unmount();
+  });
+
+  it("pushes a clear made before the account load answers instead of restoring the old goal", async () => {
+    setGoalForContributor({ contributorId: ME, targetCompletedTaskCount: 2 });
+    const resolveLoad = deferredLoad();
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+
+    hook.result.current.clearGoal();
+    resolveLoad({ goal: ACCOUNT_GOAL });
+    await settle();
+
+    expect(getGoalForContributor(ME)).toBeUndefined();
+    expect(hook.result.current.goalProgress).toBeUndefined();
+    expect(m.saveResearchProgressGoal).toHaveBeenCalledWith(null);
+    await hook.unmount();
+  });
+
+  it("ignores a load that answers after unmount", async () => {
+    const resolveLoad = deferredLoad();
+    const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+    await hook.unmount();
+
+    resolveLoad({ goal: ACCOUNT_GOAL });
+    await settle();
+    expect(getGoalForContributor(ME)).toBeUndefined();
+  });
+});
