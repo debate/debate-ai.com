@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Fix the failing logo, dev-docs and sidebar-width tests on master** (branch
+- [ ] **Fix the failing logo, dev-docs and sidebar-width tests on master** (PR #3243, branch
       `claude/gifted-babbage-op5i9p`, started 2026-12-21) — picked ahead of the Teamwork simulations because
       `bun run coverage` is red on master, so CI never writes a merged `lcov.info`.
       - Goal: `bun run coverage` on master has no failures caused by stale maps or stale tests.
@@ -31,7 +31,7 @@ and fake timers, and fixes what the simulation turns up.
         2,617/2,617; dev-docs package-page test passes; `bun run build` passed; `bun run coverage` 33,999 passed,
         9 failed before the count fix — 4 of them were the Rice count / fixture tests fixed above, the other 5 fail
         the same way on clean `f533390` (follow-up below)
-      - [ ] PR review and merge
+      - [ ] PR review and merge (PR #3243)
 
 ## Completed
 
