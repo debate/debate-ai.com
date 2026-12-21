@@ -239,11 +239,11 @@ export const LEARNING_SECTION_TITLE = "Learn";
  * is the place to start studying.
  */
 export const LEARNING_LINKS: readonly SidebarToolLink[] = [
+  { href: "/lectures", title: "Lectures", icon: Presentation },
   // The community's news feed and forums, one tabbed page. Forum threads
   // keep their `/practice/forums/<id>` addresses, so that prefix is this
   // row's too. Label is Forums; the route stays `/news`.
   { href: "/news", title: "Forums", icon: Rss, aliases: ["/practice/forums"] },
-  { href: "/lectures", title: "Lectures", icon: Presentation },
   { href: "/practice/features", title: "Homepage", icon: Sparkles },
 ];
 
