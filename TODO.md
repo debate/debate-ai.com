@@ -6,7 +6,7 @@ PRs #3034–#3216 merged. This run (2026-12-21, nineteenth): answer 503, not 401
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the account settings routes when the session lookup fails** (branch
+- [ ] **Answer 503, not 401, on the account settings routes when the session lookup fails** (PR #3219, branch
       `claude/gifted-babbage-v78x3i`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. The 5 route files behind `/api/settings/notifications`, `/api/settings/privacy`,
       `/api/settings/privacy/deletion-requests`, `/api/settings/tabroom` and `/api/settings/welcome` (the user's
