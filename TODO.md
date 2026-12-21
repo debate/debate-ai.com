@@ -266,6 +266,26 @@ and fake timers, and fixes what the simulation turns up.
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
+      - [ ] **In progress — Keep a removed sent speech removed** (branch `claude/gifted-babbage-7k6erj`, stacked on
+            PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
+            - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
+            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
+            - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
+              pushed up, is deleted on the next page load, then forgotten; signed out records nothing; the
+              regression tests fail on the old hook; docs updated.
+            - [x] `lib/pending-account-deletes.ts` (persisted ids, storage key as a parameter), used by
+                  `useSpeechSendLogSync`; key classified device-local in `storage-key-coverage.test.ts`
+            - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
+            - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
+            - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
+            - [ ] Verification
+            - [ ] PR review and merge
+      - [ ] Same delete-comes-back bug in `debate-speech-writer`'s `useCoachMaterialsSync`: a coach material (or its
+            versions) deleted during the merge, or whose `DELETE` failed, is adopted back on the next load. Reuse the
+            pending-delete pattern above.
+      - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
+            `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
+            and keyboard users can't see it.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
