@@ -5,8 +5,15 @@
  * Solo watch pages keep their own player. A group session mounts a dedicated
  * iframe so opening a lesson never pauses or remounts someone watching alone.
  *
+ * Both directions are pinned to the player: commands are posted to the
+ * YouTube embed origin rather than `"*"`, and the page only reads a `message`
+ * that {@link isYoutubePlayerMessage} says came from its own iframe.
+ *
  * @module lib/youtube-watch-sync
  */
+
+/** Origin of every embed URL {@link groupWatchEmbedUrl} builds. */
+export const YOUTUBE_EMBED_ORIGIN = "https://www.youtube.com";
 
 /** Embed URL for a group session player. `controls` is off for followers. */
 export function groupWatchEmbedUrl(videoId: string, options: { controls: boolean; origin?: string | null }): string {
@@ -21,16 +28,16 @@ export function groupWatchEmbedUrl(videoId: string, options: { controls: boolean
     params.set("origin", options.origin);
     params.set("widget_referrer", options.origin);
   }
-  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+  return `${YOUTUBE_EMBED_ORIGIN}/embed/${videoId}?${params.toString()}`;
 }
 
 function postCommand(iframe: HTMLIFrameElement, func: string, args: unknown[] = []): void {
-  iframe.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  iframe.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), YOUTUBE_EMBED_ORIGIN);
 }
 
 /** Tell the iframe we want `infoDelivery` messages (currentTime, playerState). */
 export function listenToYoutubePlayer(iframe: HTMLIFrameElement): void {
-  iframe.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+  iframe.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), YOUTUBE_EMBED_ORIGIN);
 }
 
 export function playYoutube(iframe: HTMLIFrameElement): void {
@@ -48,6 +55,22 @@ export function seekYoutube(iframe: HTMLIFrameElement, seconds: number): void {
 export interface YoutubePlayerInfo {
   currentTime?: number;
   playerState?: number;
+}
+
+/**
+ * True only for a `message` the session's own player sent: its `source` is
+ * the iframe's window and its `origin` is the YouTube embed origin. Any other
+ * frame or window can post an `infoDelivery`-shaped message too, and without
+ * this check it would move the host's published position (or make a follower
+ * seek). False while the iframe isn't mounted.
+ */
+export function isYoutubePlayerMessage(
+  event: Pick<MessageEvent, "origin" | "source">,
+  iframe: HTMLIFrameElement | null,
+): boolean {
+  const player = iframe?.contentWindow;
+  if (!player) return false;
+  return event.source === player && event.origin === YOUTUBE_EMBED_ORIGIN;
 }
 
 /** Parse a YouTube `infoDelivery` message; null for anything else. */

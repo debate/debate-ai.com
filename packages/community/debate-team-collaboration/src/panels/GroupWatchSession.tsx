@@ -32,6 +32,7 @@ import {
   YOUTUBE_PAUSED,
   YOUTUBE_PLAYING,
   groupWatchEmbedUrl,
+  isYoutubePlayerMessage,
   listenToYoutubePlayer,
   parseYoutubeInfoMessage,
   pauseYoutube,
@@ -95,6 +96,8 @@ export function GroupWatchSessionPage({ sessionId, joinCode }: { sessionId: stri
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      // Only the session's own player may report time / state.
+      if (!isYoutubePlayerMessage(event, iframeRef.current)) return
       const info = parseYoutubeInfoMessage(event.data)
       if (!info) return
       if (typeof info.currentTime === "number") hostTimeRef.current = info.currentTime

@@ -12,12 +12,15 @@
  *
  * The YouTube iframe is replaced by a fake `contentWindow` that records
  * every JS-API command the page posts (`playVideo`, `seekTo`, …), and host
- * player updates arrive as real `infoDelivery` window messages.
+ * player updates arrive as real `infoDelivery` window messages whose `source`
+ * is that fake window and whose `origin` is YouTube's — the only messages the
+ * page trusts.
  */
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GroupWatchMember, GroupWatchMessage, GroupWatchSessionView } from "../src/lib/group-watch";
 import { GROUP_LESSONS_PAGE_HREF, GROUP_WATCH_POLL_MS } from "../src/lib/group-watch";
+import { YOUTUBE_EMBED_ORIGIN } from "../src/lib/youtube-watch-sync";
 import { GroupWatchSessionPage } from "../src/panels/GroupWatchSession";
 import { button } from "./helpers/dom";
 import { flush, mount, type, type Mounted } from "./helpers/mount";
@@ -48,6 +51,10 @@ let server: MockServer;
 let view: Mounted | null = null;
 let commands: Array<{ func: string; args: unknown[] }> = [];
 let listening = 0;
+/** Target origins the page posted to the player with. */
+let targetOrigins: string[] = [];
+/** Stands in for the YouTube iframe's `contentWindow`. */
+let fakeWindow: { postMessage: (raw: string, targetOrigin: string) => void };
 const originalContentWindow = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
 
 const text = () => view?.container.textContent ?? "";
@@ -164,10 +171,25 @@ function teammateSays(member: GroupWatchMember, body: string) {
   });
 }
 
+/**
+ * Dispatch a window `message` as if `source` posted it from `origin`. jsdom's
+ * `MessageEvent` only takes a real window as `source`, so it is set on the
+ * event afterwards.
+ */
+function postWindowMessage(data: unknown, from: { source?: unknown; origin?: string } = {}) {
+  const event = new MessageEvent("message", { data, origin: from.origin ?? "" });
+  Object.defineProperty(event, "source", { value: from.source ?? null });
+  window.dispatchEvent(event);
+}
+
+function infoDelivery(info: { currentTime?: number; playerState?: number }) {
+  return JSON.stringify({ event: "infoDelivery", info });
+}
+
 /** The local YouTube player reports its time / state, as the real iframe would. */
 async function playerReports(info: { currentTime?: number; playerState?: number }) {
   await flush(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ event: "infoDelivery", info }) }));
+    postWindowMessage(infoDelivery(info), { source: fakeWindow, origin: YOUTUBE_EMBED_ORIGIN });
   });
 }
 
@@ -202,8 +224,10 @@ beforeEach(() => {
   vi.setSystemTime(T0);
   commands = [];
   listening = 0;
-  const fakeWindow = {
-    postMessage: (raw: string) => {
+  targetOrigins = [];
+  fakeWindow = {
+    postMessage: (raw: string, targetOrigin: string) => {
+      targetOrigins.push(targetOrigin);
       const message = JSON.parse(raw) as { event: string; func?: string; args?: unknown[] };
       if (message.event === "listening") listening += 1;
       else commands.push({ func: message.func ?? "", args: message.args ?? [] });
@@ -338,11 +362,48 @@ describe("GroupWatchSessionPage — host simulation", () => {
     startServer(baseSession(), HOST);
     await open();
     await flush(() => {
-      window.dispatchEvent(new MessageEvent("message", { data: "not json" }));
-      window.dispatchEvent(new MessageEvent("message", { data: { event: "other" } }));
+      postWindowMessage("not json", { source: fakeWindow, origin: YOUTUBE_EMBED_ORIGIN });
+      postWindowMessage({ event: "other" }, { source: fakeWindow, origin: YOUTUBE_EMBED_ORIGIN });
     });
     await poll();
     expect(server.session).toMatchObject({ playing: false, positionSeconds: 0 });
+  });
+
+  it("ignores player updates that another frame or window posts", async () => {
+    startServer(baseSession(), HOST);
+    await open();
+    const otherFrame = { postMessage: () => {} };
+    await flush(() => {
+      // Right shape and origin, wrong sender (another embed on the page).
+      postWindowMessage(infoDelivery({ currentTime: 999, playerState: 1 }), {
+        source: otherFrame,
+        origin: YOUTUBE_EMBED_ORIGIN,
+      });
+      // The session's own window object, but from a page that isn't YouTube.
+      postWindowMessage(infoDelivery({ currentTime: 888, playerState: 1 }), {
+        source: fakeWindow,
+        origin: "https://evil.example",
+      });
+      // No source at all (e.g. posted by this window itself).
+      postWindowMessage(infoDelivery({ currentTime: 777, playerState: 1 }), { origin: YOUTUBE_EMBED_ORIGIN });
+    });
+    await poll();
+    expect(server.session).toMatchObject({ playing: false, positionSeconds: 0 });
+
+    // The real player still gets through.
+    await playerReports({ currentTime: 21, playerState: 1 });
+    await poll();
+    expect(server.session).toMatchObject({ playing: true, positionSeconds: 21 });
+  });
+
+  it("posts every player command to the YouTube origin, never to any origin", async () => {
+    startServer(baseSession(), HOST);
+    await open();
+    await click(button(view!.container, "Play for the team"));
+    expect(listening).toBeGreaterThan(0);
+    expect(commands.map((c) => c.func)).toContain("playVideo");
+    expect(targetOrigins.length).toBeGreaterThan(0);
+    expect(new Set(targetOrigins)).toEqual(new Set([YOUTUBE_EMBED_ORIGIN]));
   });
 
   it("swallows a failed background publish and keeps polling", async () => {
@@ -399,6 +460,22 @@ describe("GroupWatchSessionPage — follower simulation", () => {
     expect(text()).toContain("The host will start playback when the team is ready.");
     expect(text()).not.toContain("Start watching together");
     expect(text()).not.toContain("join code");
+  });
+
+  it("does not let another frame's player update force a follower to seek", async () => {
+    startServer(baseSession({ isHost: false, playing: true, positionSeconds: 30, playbackUpdatedAt: T0 }), FOLLOWER);
+    await open();
+    await playerReports({ currentTime: 31, playerState: 1 });
+    commands = [];
+    await flush(() => {
+      postWindowMessage(infoDelivery({ currentTime: 500, playerState: 1 }), {
+        source: { postMessage: () => {} },
+        origin: YOUTUBE_EMBED_ORIGIN,
+      });
+    });
+    await poll();
+    expect(commands.some((c) => c.func === "seekTo")).toBe(false);
+    expect(commands.some((c) => c.func === "playVideo")).toBe(true);
   });
 
   it("tracks the host: seeks when behind, plays while the host plays, pauses when the host pauses", async () => {

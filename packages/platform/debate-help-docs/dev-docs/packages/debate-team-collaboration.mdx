@@ -105,6 +105,26 @@ scrolled into view once — also when it arrives with the account's tool-record
 pull — and an id that isn't on this device gets a `role="status"` note, worded
 by whether the account was checked.
 
+## Group lesson player messages
+
+`GroupWatchSessionPage` (`src/panels/GroupWatchSession.tsx`) drives its own YouTube iframe through the
+JS-API `postMessage` protocol (`src/lib/youtube-watch-sync.ts`). The player's `infoDelivery` messages
+(current time, playing / paused) are what the host publishes to `PATCH …/playback`, and what a follower
+compares with the host's clock before seeking.
+
+- The page reads a window `message` only when `isYoutubePlayerMessage(event, iframe)` is true: its `source`
+  is the session iframe's `contentWindow` and its `origin` is `YOUTUBE_EMBED_ORIGIN`
+  (`https://www.youtube.com`, the origin `groupWatchEmbedUrl` builds). Before this, any frame or window could
+  post an `infoDelivery`-shaped message and move the host's published position or make a follower seek.
+- Commands (`listening`, `playVideo`, `pauseVideo`, `seekTo`) are posted to `YOUTUBE_EMBED_ORIGIN`, not `"*"`.
+- Covered by `test/GroupWatchSession.simulation.test.tsx` (spoofed sender, spoofed origin, no sender, target
+  origin) and `test/group-watch.test.ts`.
+
+### Known gaps
+
+- The embed is always `www.youtube.com`. Switching to `youtube-nocookie.com` would need
+  `YOUTUBE_EMBED_ORIGIN` to change with it, or every player message would be ignored.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
