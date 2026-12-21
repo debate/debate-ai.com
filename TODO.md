@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Simulate direct messages and fix what it finds** (branch `claude/gifted-babbage-5r7vwi`, started 2026-12-21)
+- [ ] **Simulate direct messages and fix what it finds** (PR #3244, branch `claude/gifted-babbage-5r7vwi`, started 2026-12-21)
       — from the Ideas list below; DMs are per-user `direct_messages` rows, the "user data in SQL" theme of the
       scheduled idea. `useDirectMessageThread.ts` was at 60% lines, `DirectMessageDock.tsx` 56%, `directMessages.ts` 37%.
       The other slices of the "user settings and user data in SQL" idea are still waiting on the owner.
@@ -38,7 +38,7 @@ and fake timers, and fixes what the simulation turns up.
         1,132/1,132 — `useDirectMessageThread.ts` 60% → 100% lines, `DirectMessageDock.tsx` 56% → 100%,
         `state/directMessages.ts` 37% → 89.5%, package lines 94.63%; `bun run build` passed; `bun run coverage`
         34,020 passed, 5 failed — the 5 sidebar-rework tests already listed under Ideas, unrelated to this change
-      - [ ] PR review and merge
+      - [ ] PR review and merge (PR #3244)
 
 ## Completed
 
