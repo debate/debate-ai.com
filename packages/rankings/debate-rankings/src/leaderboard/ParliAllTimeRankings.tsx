@@ -22,33 +22,16 @@ import {
 } from "../sync/npdl-all-time"
 import { formatProgramMomentum } from "../program-momentum"
 import { cn } from "./ui/lib/utils"
-import { getHighSchoolWordmark } from "./lib/schoolLogos"
-import { useShowSchoolLogos } from "./lib/school-art-settings"
+import { ParliSchoolName } from "./ParliSchoolName"
 import { seasonLabel } from "./profile/programStrength"
+
+export { ParliSchoolName }
 
 const TITLE_ID = "parli-all-time-title"
 
 /** `"2018-2025"` / `"2023"` from season end years. */
 function yearSpan(first: number, last: number): string {
   return first === last ? String(last) : `${first}-${last}`
-}
-
-/**
- * A school's wordmark logo in place of its name, or the plain text name for a
- * school with no wordmark (or while Settings → Preferences has school logos
- * off). The name stays in the page as screen-reader text beside the wordmark.
- */
-export function ParliSchoolName({ school }: { school: string }) {
-  const showLogos = useShowSchoolLogos()
-  const wordmark = showLogos ? getHighSchoolWordmark(school) : null
-  if (!wordmark || typeof wordmark === "function") return <span className="min-w-0 flex-1 truncate font-medium">{school}</span>
-  const src = typeof wordmark === "string" ? wordmark : wordmark.src
-  return (
-    <span className="flex min-w-0 flex-1 items-center">
-      <img src={src} alt="" aria-hidden className="h-6 w-auto max-w-[10rem] shrink object-contain object-left" />
-      <span className="sr-only">{school}</span>
-    </span>
-  )
 }
 
 type ParliGreatestSpan = "allTime" | "decade"
@@ -169,7 +152,7 @@ export function ParliAllTimeList({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{row.debaters}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {row.school} · {yearSpan(row.firstYear, row.lastYear)}
+                        <ParliSchoolName school={row.school} variant="inline" /> · {yearSpan(row.firstYear, row.lastYear)}
                       </span>
                     </span>
                     {row.firstPlaces > 0 && (
