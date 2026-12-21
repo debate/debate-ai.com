@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, desc, eq, isNull, notInArray } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { notifications } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { hiddenNoticeTypes } from "@/lib/emails/notification-settings"
 
 /**
@@ -15,7 +16,8 @@ import { hiddenNoticeTypes } from "@/lib/emails/notification-settings"
  * (`packages/round/debate-round/src/state/useAccountNotifications.ts` polls this
  * route and the app layer toasts newly-arrived ones). Account data, so both
  * handlers require a session and return 401 without one — same shape as
- * `/api/settings`.
+ * `/api/settings`. A failed session lookup answers 503 busy (with
+ * `Retry-After`) and marks nothing read, so a hiccup never reads as signed out.
  *
  * GET   — the current user's most recent notifications (newest first) plus
  *   `unreadCount`. Types in a category whose Notices switch is off in
@@ -39,8 +41,8 @@ function logNotificationsDBError(message: string, error: unknown) {
   }
 }
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/notifications", async (_req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your notifications." }, { status: 401 })
   }
@@ -77,10 +79,10 @@ export async function GET(req: NextRequest) {
     logNotificationsDBError("Failed to load notifications", error)
     return NextResponse.json({ notifications: [], unreadCount: 0 })
   }
-}
+})
 
-export async function PATCH(req: NextRequest) {
-  const userId = await getUserId()
+export const PATCH = withRouteErrors("PATCH /api/notifications", async (req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to update your notifications." }, { status: 401 })
   }
@@ -124,4 +126,4 @@ export async function PATCH(req: NextRequest) {
     logNotificationsDBError("Failed to update notifications", error)
     return NextResponse.json({ error: "Failed to update notifications." }, { status: 500 })
   }
-}
+})

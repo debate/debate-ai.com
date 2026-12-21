@@ -64,6 +64,11 @@ Locally the same schema runs on SQLite through libSQL.
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`
   and sends, settles, speaks, declines, cancels, concedes or claims nothing, runs no AI
   turn and notifies nobody. A real sign-out stays 401.
+- **Notifications and referrals session failures:** `/api/notifications` (`GET`, the
+  feed; `PATCH`, mark read), `/api/referrals` (`GET`) and `/api/referrals/claim`
+  (`POST`) read the caller with `getUserIdOrUnavailable` inside `withRouteErrors`, so a
+  failed lookup answers `503 busy` and marks no notification read, mints no referral
+  code and claims no referral. A real sign-out stays 401.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the
