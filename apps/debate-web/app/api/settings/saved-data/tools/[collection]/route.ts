@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getCorpusDBFromContext, getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { MAX_ITEMS, MAX_QUERY_LENGTH } from "@/lib/saved-data/saved-data-items"
 import {
   createVideoTitleLookup,
@@ -26,10 +27,10 @@ import {
  * is no DELETE: records are removed in the tool that made them (see
  * `saved-tool-record-items.ts`).
  */
-export async function GET(req: NextRequest, { params }: { params: Promise<{ collection: string }> }) {
+export const GET = withRouteErrors("GET /api/settings/saved-data/tools/[collection]", async (req: NextRequest, { params }: { params: Promise<{ collection: string }> }) => {
   const { collection } = await params
   if (!findListableToolCollection(collection)) return NextResponse.json({ error: "Unknown tool data." }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to see what is saved to your account." }, { status: 401 })
   const db = await getDBFromContext()
   const rawId = req.nextUrl.searchParams.get("id")
@@ -53,4 +54,4 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ coll
   }
   const lookupVideoTitles = VIDEO_TITLED_COLLECTIONS.has(collection) ? createVideoTitleLookup(await getCorpusDBFromContext()) : undefined
   return NextResponse.json(await listOwnToolRecordItemsPage(db, userId, collection, limit, offset, query, lookupVideoTitles))
-}
+})

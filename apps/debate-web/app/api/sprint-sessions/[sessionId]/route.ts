@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedSprintSessions } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai/team-collaboration"
 
 /**
@@ -24,10 +25,10 @@ import { isValidSprintSession, MAX_SAVED_SPRINT_SESSION_BYTES } from "@debate-ai
  * single-session fetch.
  */
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+export const PUT = withRouteErrors("PUT /api/sprint-sessions/[sessionId]", async (req: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) => {
   const { sessionId } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to sync sessions to your account." }, { status: 401 })
   }
@@ -64,12 +65,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ sess
     })
 
   return NextResponse.json({ sessionId, updatedAt: now.toISOString() })
-}
+})
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+export const DELETE = withRouteErrors("DELETE /api/sprint-sessions/[sessionId]", async (_req: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) => {
   const { sessionId } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to manage your synced sessions." }, { status: 401 })
   }
@@ -80,4 +81,4 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ s
     .where(and(eq(savedSprintSessions.userId, userId), eq(savedSprintSessions.clientId, sessionId)))
 
   return NextResponse.json({ success: true })
-}
+})

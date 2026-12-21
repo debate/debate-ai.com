@@ -46,6 +46,16 @@ and `/practice/prep` permanently redirects there with its query string, so an
 old `/practice/prep?section=sprint&sprintSession=<id>` link lands on the
 session too (`apps/debate-web/next.config.mjs`).
 
+## Sprint session sync when the session lookup fails
+
+`/api/sprint-sessions` (the list) and `/api/sprint-sessions/[sessionId]` (`PUT` / `DELETE`)
+read the caller with `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed session
+lookup (better-auth's "Failed to get session", usually D1 overloaded) answers `503 busy`
+with `Retry-After` and writes nothing. A real sign-out is still a 401.
+`lib/sprint-sessions-client.ts` reads a 401 as signed out (`null`) and throws on anything
+else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
+`apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
+
 ## Round-wide prep note links
 
 `PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCustomOpponentPersonas } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import {
   isValidSavedCustomOpponentPersona,
   MAX_SAVED_CUSTOM_OPPONENT_PERSONA_BYTES,
@@ -27,10 +28,10 @@ import {
  * entry in full, so there's no need for a single-entry fetch.
  */
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const PUT = withRouteErrors("PUT /api/custom-opponent-personas/[id]", async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to sync your persona library to your account." }, { status: 401 })
   }
@@ -67,12 +68,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     })
 
   return NextResponse.json({ id, updatedAt: now.toISOString() })
-}
+})
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = withRouteErrors("DELETE /api/custom-opponent-personas/[id]", async (_req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params
 
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to manage your synced persona library." }, { status: 401 })
   }
@@ -83,4 +84,4 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     .where(and(eq(savedCustomOpponentPersonas.userId, userId), eq(savedCustomOpponentPersonas.clientId, id)))
 
   return NextResponse.json({ success: true })
-}
+})

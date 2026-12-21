@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedWordCountRounds } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { parseSavedRows } from "@/lib/api/saved-rows"
 
@@ -20,7 +20,7 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
  */
 
 export const GET = withRouteErrors("GET /api/word-count-rounds", async () => {
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your saved word-count rounds." }, { status: 401 })
   }

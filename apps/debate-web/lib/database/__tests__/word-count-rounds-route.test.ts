@@ -2,7 +2,8 @@
  * @fileoverview `/api/word-count-rounds` and `/api/word-count-rounds/[roundId]`
  * against a real in-memory SQLite database: rows are linked to the signed-in
  * user, upserted per (user, round), never visible to or deletable by another
- * user, and validated before they're written.
+ * user, and validated before they're written. A failed session lookup answers
+ * 503 busy rather than 401.
  */
 
 import { createClient } from "@libsql/client";
@@ -15,16 +16,27 @@ import { savedWordCountRounds, user } from "@/lib/database/schema";
 import { applySchema } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
-const session = vi.hoisted(() => ({ userId: null as string | null }));
+const session = vi.hoisted(() => ({ userId: null as string | null, lookupFails: false }));
 
 vi.mock("@/lib/database/context", () => ({
   getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db,
   getCloudflareContext: () => undefined,
 }));
-vi.mock("@/lib/auth/session", () => ({
-  getUserId: async () => session.userId,
-}));
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserIdOrUnavailable: async () => {
+      if (session.lookupFails) throw new SessionUnavailableError();
+      return session.userId;
+    },
+  };
+});
 
 const { GET } = await import("@/app/api/word-count-rounds/route");
 const { PUT, DELETE } = await import("@/app/api/word-count-rounds/[roundId]/route");
@@ -72,6 +84,7 @@ beforeEach(async () => {
     { id: "u2", name: "Two", email: "u2@example.com", createdAt: now, updatedAt: now },
   ]);
   session.userId = "u1";
+  session.lookupFails = false;
 });
 
 describe("/api/word-count-rounds", () => {
@@ -81,6 +94,17 @@ describe("/api/word-count-rounds", () => {
     expect((await put("r1", { record: record("r1") })).status).toBe(401);
     expect((await remove("r1")).status).toBe(401);
     expect(await db.select().from(savedWordCountRounds)).toEqual([]);
+  });
+
+  it("answers 503 busy to every method when the session lookup fails, and writes nothing", async () => {
+    await put("r1", { record: record("r1") });
+    session.lookupFails = true;
+    for (const res of [await list(), await put("r2", { record: record("r2") }), await remove("r1")]) {
+      expect(res.status).toBe(503);
+      expect(res.body).toMatchObject({ busy: true });
+    }
+    const rows = await db.select().from(savedWordCountRounds);
+    expect(rows.map((row) => row.clientId)).toEqual(["r1"]);
   });
 
   it("saves a round under the signed-in user and lists it back", async () => {

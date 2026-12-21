@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import {
   listRecentOwnToolRecords,
   parseToolRecordSearchLimit,
@@ -25,7 +26,7 @@ import {
  *
  * One collection's records are listed by the sibling `[collection]` route.
  */
-export async function GET(req: NextRequest) {
+export const GET = withRouteErrors("GET /api/settings/saved-data/tools", async (req: NextRequest) => {
   const limit = parseToolRecordSearchLimit(req.nextUrl.searchParams.get("limit"))
   if (limit === null) {
     return NextResponse.json({ error: `Limit must be a whole number from 1 to ${TOOL_RECORD_SEARCH_MAX_LIMIT}.` }, { status: 400 })
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
   if (recent && query) {
     return NextResponse.json({ error: "Ask for recent records or a search, not both." }, { status: 400 })
   }
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to search what is saved to your account." }, { status: 401 })
   const db = await getDBFromContext()
   if (recent) {
@@ -49,4 +50,4 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items: await listRecentOwnToolRecords(db, userId, recentLimit) })
   }
   return NextResponse.json({ items: await searchOwnToolRecords(db, userId, query, limit) })
-}
+})

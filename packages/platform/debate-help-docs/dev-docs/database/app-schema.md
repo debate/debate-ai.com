@@ -29,6 +29,12 @@ Locally the same schema runs on SQLite through libSQL.
   on delete, so deleting an account removes its data. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
+- **Saved-data API session failures:** every `/api/settings/saved-data/*` route
+  (the counts and exports, restore `POST`, `[kind]` lists and `DELETE`, `more/[key]`,
+  `recent`, `tools` and `tools/[collection]`) reads the caller with
+  `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`, so a
+  failed session lookup answers `503 busy` with `Retry-After` and restores or deletes
+  nothing; a real sign-out is still a 401.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the
@@ -1807,7 +1813,7 @@ _Drizzle export `caselistDocuments`, `schema.ts:1903`._
 | `ingested_at` | integer | no | _(SQL expr)_ | ISO timestamp when this document was ingested. |
 | `archive_date` | text | yes |  | ISO timestamp of the archive this document came from. |
 
-- Indexes: `idx_caselist_documents_school` on (school); `idx_caselist_documents_team` on (team); `idx_caselist_documents_caselist_slug` on (caselist_slug); `idx_caselist_documents_path_hash` (unique) on (path_hash)
+- Indexes: `idx_caselist_documents_school` on (school); `idx_caselist_documents_team` on (team); `idx_caselist_documents_school_nocase` on (school COLLATE NOCASE); `idx_caselist_documents_team_nocase` on (team COLLATE NOCASE); `idx_caselist_documents_caselist_slug` on (caselist_slug); `idx_caselist_documents_path_hash` (unique) on (path_hash). The NOCASE indexes match `/api/caselist-documents`, which compares school and team case-insensitively (`apps/debate-web/migrations/0021_d1_query_indexes.sql`).
 
 Original open-source bytes for these rows live in the `CARD_TEXT` R2 bucket as
 `caselist-files/<archive_path>`; converted HTML as `caselist-docs/<id>.html`.
