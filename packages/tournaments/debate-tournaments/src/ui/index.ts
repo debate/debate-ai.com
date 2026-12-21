@@ -14,6 +14,8 @@ export {
   formatColumnOf,
   isCongressEvent,
   tournamentEntryCounts,
+  debateDivisionAbbrs,
+  uniqueDebateSchoolCount,
   formatsOffered,
   formatsOfferedLabel,
   formatColumnLabel,
