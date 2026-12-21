@@ -216,7 +216,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
-- [ ] **In progress — Get master's test suite green again** (branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
+- [ ] **In progress — Get master's test suite green again** (PR #3251, branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
       Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section. Covers the
       "Fix three more tests red on master" and "Fix the 5 tests left red" entries below and PR #3248's "Fix 8 more tests red" entry.
       - Goal: the 12 tests red on master `2a967a1` pass, so the open PRs (#3247–#3250) can be judged on their own changes.
