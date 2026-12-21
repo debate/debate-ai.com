@@ -55,7 +55,6 @@ import {
   Mail,
   MessageSquare,
   MessageSquareText,
-  Rss,
   ScrollText,
 } from "lucide-react";
 import { SiFacebook, SiYoutube } from "@icons-pack/react-simple-icons";
@@ -124,15 +123,14 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
 /**
  * Learn, the footer's last column: the sidebar's pinned Learn rows (Forums
  * first, then Lectures; Homepage is printed here as "AI Journal" at
- * `/journal`), then Blog at `/blog`, then Learn to Debate. The column
+ * `/journal`), then Docs at `/docs`, then Learn to Debate. The column
  * heading still links to `/docs`; Introduction is not a row. Topics is not
  * restated here: the Research column already lists it from
  * `SIDEBAR_TOOL_SECTIONS` at `/topics`, and the old `/docs/topics/…` path is
- * gone. `/docs`, `/journal`, and `/blog` need a real page load, because that
+ * gone. `/docs` and `/journal` need a real page load, because that
  * site renders without the app shell.
  */
 const JOURNAL_HREF = "/journal";
-const BLOG_HREF = "/blog";
 
 const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
   ...LEARNING_LINKS.map((link) => {
@@ -145,7 +143,7 @@ const LEARNING_FOOTER_LINKS: FooterSectionLink[] = [
       hardNavigate: href === "/docs" || href === JOURNAL_HREF,
     };
   }),
-  { href: BLOG_HREF, label: "Blog", icon: Rss, hardNavigate: true },
+  { href: "/docs", label: "Docs", icon: FileText, hardNavigate: true },
   { href: "/docs/debate-basics/debate-resource-links", label: "Learn to Debate", icon: Library },
 ];
 

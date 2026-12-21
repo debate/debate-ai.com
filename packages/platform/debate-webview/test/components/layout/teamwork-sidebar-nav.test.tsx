@@ -24,10 +24,11 @@ describe("TeamworkSidebarNav", () => {
     mount(<TeamworkSidebarNav />)
     const navEl = document.querySelector("[data-teamwork-sidebar]")
     expect(navEl?.getAttribute("aria-label")).toBe("Teamwork sections")
-    expect(document.querySelectorAll("[data-teamwork-group]")).toHaveLength(4)
+    expect(document.querySelectorAll("[data-teamwork-group]")).toHaveLength(5)
     expect(document.querySelector('[data-teamwork-group="Team & Research"]')).not.toBeNull()
     expect(document.querySelector('[data-teamwork-group="Round Prep"]')).not.toBeNull()
     expect(document.querySelector('[data-teamwork-group="Coaching"]')).not.toBeNull()
+    expect(document.querySelector('[data-teamwork-group="Practice"]')).not.toBeNull()
     expect(document.querySelector('[data-teamwork-group="Progress & Rewards"]')).not.toBeNull()
     for (const section of TEAMWORK_SIDEBAR_SECTIONS) {
       const link = document.querySelector<HTMLAnchorElement>(`[data-teamwork-section="${section.id}"]`)
@@ -52,9 +53,10 @@ describe("TeamworkSidebarNav", () => {
     )
   })
 
-  it("does not render the Practice row (moved to the practice app icon)", () => {
+  it("highlights Practice for an old Coach Workspace Practice-stage link", () => {
+    nav.query = "section=workspace&stage=practice"
     mount(<TeamworkSidebarNav />)
-    expect(document.querySelector('[data-teamwork-section="practice"]')).toBeNull()
-    expect(document.querySelector('[data-teamwork-group="Practice"]')).toBeNull()
+    expect(document.querySelector('[data-teamwork-section="practice"]')?.getAttribute("aria-current")).toBe("page")
+    expect(document.querySelector('[data-teamwork-section="workspace"]')?.getAttribute("aria-current")).toBeNull()
   })
 })
