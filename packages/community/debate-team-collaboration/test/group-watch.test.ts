@@ -16,7 +16,12 @@ import {
   shouldSeekToHost,
   type GroupWatchSession,
 } from "../src/lib/group-watch";
-import { groupWatchEmbedUrl, parseYoutubeInfoMessage } from "../src/lib/youtube-watch-sync";
+import {
+  YOUTUBE_EMBED_ORIGIN,
+  groupWatchEmbedUrl,
+  isYoutubePlayerMessage,
+  parseYoutubeInfoMessage,
+} from "../src/lib/youtube-watch-sync";
 
 const VIDEO = "dQw4w9WgXcQ";
 
@@ -178,5 +183,25 @@ describe("youtube watch sync", () => {
       playerState: 1,
     });
     expect(parseYoutubeInfoMessage("nope")).toBeNull();
+  });
+
+  it("embeds from the origin player messages are checked against", () => {
+    expect(new URL(groupWatchEmbedUrl(VIDEO, { controls: true })).origin).toBe(YOUTUBE_EMBED_ORIGIN);
+  });
+
+  it("trusts only messages from the session iframe's window on the YouTube origin", () => {
+    const player = {} as Window;
+    const iframe = { contentWindow: player } as HTMLIFrameElement;
+    expect(isYoutubePlayerMessage({ source: player, origin: YOUTUBE_EMBED_ORIGIN }, iframe)).toBe(true);
+    expect(isYoutubePlayerMessage({ source: {} as Window, origin: YOUTUBE_EMBED_ORIGIN }, iframe)).toBe(false);
+    expect(isYoutubePlayerMessage({ source: player, origin: "https://evil.example" }, iframe)).toBe(false);
+    expect(isYoutubePlayerMessage({ source: player, origin: "https://www.youtube-nocookie.com" }, iframe)).toBe(false);
+    expect(isYoutubePlayerMessage({ source: null, origin: YOUTUBE_EMBED_ORIGIN }, iframe)).toBe(false);
+  });
+
+  it("trusts nothing while the iframe or its window is missing", () => {
+    const event = { source: null, origin: YOUTUBE_EMBED_ORIGIN };
+    expect(isYoutubePlayerMessage(event, null)).toBe(false);
+    expect(isYoutubePlayerMessage(event, { contentWindow: null } as HTMLIFrameElement)).toBe(false);
   });
 });

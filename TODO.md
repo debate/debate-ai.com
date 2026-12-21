@@ -13,6 +13,26 @@ _Nothing in progress. Next slice: pick from Ideas below._
 
 ## Completed
 
+- [x] **Only trust YouTube player messages from the session iframe** (PR #3242, branch `claude/gifted-babbage-mnw8x2`,
+      started 2026-12-21) — security follow-up from the Group Lessons simulation (PR #3236).
+      - Goal: a Group Lessons page only acts on `infoDelivery` messages that the session's own YouTube iframe
+        sent, so another frame or window can't move the host's published position or make a follower seek.
+      - Non-goals: the Worker playback route; any other `message` listener in the app.
+      - Acceptance: messages from another source or another origin are ignored; JS-API commands go to
+        `https://www.youtube.com` instead of `"*"`; regression tests fail on the old page; docs updated.
+      - [x] `isYoutubePlayerMessage(event, iframe)` + target origin in `src/lib/youtube-watch-sync.ts`
+      - [x] `GroupWatchSessionPage` checks it before reading a message
+      - [x] Tests: `test/group-watch.test.ts` (+3), `test/GroupWatchSession.simulation.test.tsx` (+3); the 3
+        simulation regressions (spoofed sender / origin on the host, spoofed sender on a follower, `"*"` target
+        origin) fail on the old page
+      - [x] Docs: `features/team-collaboration.mdx` (Group Lessons), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Group lesson player messages, with Known gaps)
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 41/41 (3 simulation regressions fail on the old
+        page); package suite 1,115/1,115; `bun run build` passed; `bun run coverage` 34,003 passed, 6 failed — the
+        rice.png / wordmark logo tests in `@debate-ai/rankings`, `@debate-ai/videos`, `school-rank` and the dev-docs
+        package-page test in `@debate-ai/ai-web`, which fail the same way with this change reverted (follow-up below)
+      - [ ] PR review and merge (PR #3242)
+
 - [x] **Cover and fix the account-synced contact groups and research goal hooks** (PR #3237, branch
       `claude/gifted-babbage-2lal1o`, started 2026-12-21) — first slice of the "user settings and user data in SQL"
       idea below; `src/hooks/useContactGroups.ts` was at 7% lines and `src/lib/research-progress-goal-sync-client.ts`
@@ -108,19 +128,22 @@ _Nothing in progress. Next slice: pick from Ideas below._
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
-      - [ ] `src/panels/AccountNotificationsPanel.tsx` (12% lines): drive it against a mock notifications server.
+      - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
+      - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
+            (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
+            away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
+            they're remounted, make them skip non-array bodies and rows missing string fields: today one
+            malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
-- [ ] **Fix the 7 failing sidebar / footer nav tests on master** — `@debate-ai/videos` `test/sidebar-routes.test.ts`
-      (Forums pinned row) and `test/tool-nav-tree-sections.test.tsx` (Learning links, Research section order), and
-      `@debate-ai/webview` `site-footer.test.tsx` (Learn column) and `dock-menu-sections.test.ts` (Learn order). They
-      fail on `21f83c1` with no local changes; either the nav moved on purpose and the tests need updating, or
-      the nav regressed. Needs the owner to say which order is intended.
-- [ ] **Only trust YouTube player messages from the session iframe** — `GroupWatchSessionPage` reads any window
-      `message` shaped like `infoDelivery`; check `event.source === iframe.contentWindow` (and the YouTube origin)
-      so another frame can't move the host's published position.
+- [ ] **Fix the 6 failing logo / dev-docs tests on master** (seen 2026-12-21 on `8be8fb5`, unrelated to any open
+      work): `@debate-ai/rankings` `test/school-logos.test.ts` (3, rice.png), `@debate-ai/videos`
+      `test/tournament-logos.test.ts` (rice logo), `school-rank` `test/schools.test.ts` (wordmark map), and
+      `@debate-ai/ai-web` `lib/__tests__/docs-dev-code-graph.test.ts`, which finds
+      `dev-docs/packages/debate-tournaments-schedule.mdx` with no matching package. Either drop the stale page
+      and fix the logo map, or restore what they expect. The 7 sidebar / footer nav tests logged earlier now pass.
 
 
 
