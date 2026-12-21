@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer, upsertProfile } from "@/lib/practice-partners/queries";
 import { parseProfile } from "@debate-ai/practice-rounds/src/practice-partners/validation";
@@ -20,7 +20,7 @@ import { parseProfile } from "@debate-ai/practice-rounds/src/practice-partners/v
  */
 
 export const PUT = withRouteErrors("PUT /api/practice-partners/profile", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to volunteer for practice rounds." }, { status: 401 });
   }

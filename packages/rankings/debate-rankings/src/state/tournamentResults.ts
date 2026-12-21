@@ -17,8 +17,7 @@ import type {
   RankedTeamStanding,
   TournamentResult,
 } from "../sync/ndca-standings";
-import { buildStandings, rankStandings } from "../sync/ndca-standings";
-import { getEffectiveQualificationPointsTable } from "./qualificationPointsTable";
+import { buildSchoolStandings, buildStandings, buildTournamentStandings, rankStandings } from "../sync/ndca-standings";
 import { parseTournamentResultsCsv } from "../sync/tournament-results-csv-import";
 
 /** A `TournamentResult` as persisted: a unique id, since a team can attend many tournaments. */
@@ -117,16 +116,28 @@ function groupResultsByTeam(
  * `buildStandings`/`rankStandings` computation. This is the ready-to-render
  * order for a standings dashboard.
  *
- * Scores with `options.pointsTable` if the caller supplies one; otherwise
- * defaults to `qualificationPointsTable.ts`'s persisted custom table (falling
- * back to `DEFAULT_QUALIFICATION_POINTS_TABLE` when none is saved).
+ * Scores with the tournament-points formula unless `options.pointsTable`
+ * is passed. A saved illustrative table is no longer the default.
  */
 export function buildStandingsFromStore(
   options: BuildStandingsOptions = {},
 ): RankedTeamStanding[] {
   const byTeam = groupResultsByTeam(readAll());
-  const pointsTable = options.pointsTable ?? getEffectiveQualificationPointsTable();
-  return rankStandings(buildStandings(byTeam, { ...options, pointsTable }));
+  return rankStandings(buildStandings(byTeam, options));
+}
+
+/** School totals from the same stored results, for high school and college. */
+export function buildSchoolStandingsFromStore(
+  options: BuildStandingsOptions = {},
+): ReturnType<typeof buildSchoolStandings> {
+  return buildSchoolStandings(groupResultsByTeam(readAll()), options);
+}
+
+/** Tournament totals from the same stored results, for high school and college. */
+export function buildTournamentStandingsFromStore(
+  options: BuildStandingsOptions = {},
+): ReturnType<typeof buildTournamentStandings> {
+  return buildTournamentStandings(groupResultsByTeam(readAll()), options);
 }
 
 /** Replaces this browser's whole tournament-result history, e.g. with {@link mergeTournamentResults}' `merged`. */

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getEnv } from "@/lib/env";
 import { matchTokenSecret, openMatchToken } from "@debate-ai/practice-rounds/src/practice-partners/match-token";
@@ -39,7 +39,7 @@ import {
  */
 
 export const POST = withRouteErrors("POST /api/practice-partners/challenges", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) {
     return NextResponse.json({ error: "Sign in to challenge someone." }, { status: 401 });
   }

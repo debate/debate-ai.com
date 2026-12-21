@@ -109,8 +109,22 @@ browser's copy wins), adopts the account's extra results with `replaceTournament
 browser's unsynced ones, and pushes each log, import and remove to the account when signed in. It
 takes the `?result=` highlight as a prop (`highlightId`), so the package stays free of
 `next/navigation`; `buildTournamentResultOpenHref` is the link `GET /api/settings/saved-data/more/<key>` returns for each result.
-Known gaps: no custom points-table or qualification-cutoff editor on the page (it scores with the
-saved table or the default), and team ids are free text, not linked to ranked teams.
+Default scoring is `sync/tournament-points.ts`: `min(entries, cap) × DTM × PWM × ESM`, rounded
+half-up. Caps are 80 Policy, 100 LD and 125 PF for both high school and college; other divisions
+are uncapped. Confirmed multipliers only: DTM 1.0 for 1–2 schools and 2.0 for 16+, PWM 0.2 / 0.9 /
+1.0 for 1 / 5 / 6+ wins, and the unchanged ESM table including 1.1 for a clear with no elim win.
+DTM for 3–15 schools and PWM for 0 and 2–4 wins are unpublished, so those results stay unscored
+instead of using a guessed tier. School points are the same rounded total, credited to the
+result's school (`buildSchoolStandings`). The source does not score a tournament on its own, so
+`buildTournamentStandings` ranks each name, date, division and level by the sum of the scored
+team performances logged there, and shows the confirmed weight beside that total. `/rank` program-strength weights are unchanged: those
+championship archives do not carry entries, school counts or prelim wins, so applying this formula
+there would invent scores. Season aggregation is unchanged (every scored result, or an explicit
+best-N cap). The older illustrative `QualificationPointsTable` is used only when a caller passes
+`pointsTable`.
+Known gaps: DTM and PWM intermediate tiers are unpublished; doubles and triples have no published
+ESM; team ids are free text, not linked to ranked teams; `/rank` school strength still uses
+championship finish weights.
 
 NPDL (high school parliamentary) rankings come from `src/sync/sync-npdl-rankings.ts`: it reads a
 parliamentarydebate.org season page, which publishes them one of three ways: HTML tables written into
@@ -144,7 +158,10 @@ estimated from points totals. Schema:
 `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's HS Parli tab (`/rank/PARLI`, after Individual); it has no pickers of its own, and
-the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`). "All time"
+the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`).
+`ParliSchoolName` draws a high school wordmark from `getHighSchoolWordmark` in place of the
+school name when one exists (never a college logo of the same short name); otherwise the name
+stays. "All time"
 (`/rank/PARLI?season=all-time`) shows `ParliAllTimeRankings`: `src/sync/npdl-all-time.ts`
 (`buildNpdlAllTime`) applies the high school program-strength formula (`schoolRankingPoints`: `(101 - rank) / 20` for a
 top-100 entry, a school's two best entries a season, summed over every finished season and ranked with
@@ -165,7 +182,9 @@ wins, then win rate, then elim wins; schools sum their teams. All-time lists
 sum finished seasons (`GET /api/rankings/college-parli/all-time`, last year =
 current season year − 1). Runtime reads D1 `rankings_data_files` kind
 `college-parli`; empty D1 one-shot seeds from `/_data/college-parli-rankings.json`.
-The tab is `/rank/COLLEGE-PARLI`. Known gaps: the source publishes matchups
+The tab is `/rank/COLLEGE-PARLI`. `ParliSchoolName` with `level="college"` draws a
+college wordmark from `getCollegeWordmark` when one exists; otherwise the name stays.
+Known gaps: the source publishes matchups
 only, so these lists are counted wins rather than NPTE points; four UNKNOWN
 rows have no opponent school (Mound High pt 1 2024 quarters, GGI 2025 semis)
 and stay out of records; Mile High pt 1 2023 is skipped in the source
