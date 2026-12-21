@@ -9,6 +9,7 @@ import {
   isTabroomUrl,
   sidebarFromInvite,
   tabroomTournamentLinks,
+  type SidebarDeadline,
   type SidebarLink,
   type TournamentSidebar,
 } from "../sidebar";
@@ -74,6 +75,14 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
       pageHref: (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`,
       formatDate: (value, withTime) => formatDate(value, invite.tz, withTime),
     });
+  // Drop deadlines that repeat a date/time already shown higher in the list.
+  const deadlines: SidebarDeadline[] = [];
+  const seenDates = new Set<string>();
+  for (const d of sidebar.deadlines) {
+    if (seenDates.has(d.value)) continue;
+    seenDates.add(d.value);
+    deadlines.push(d);
+  }
   const common = live ? tabroomTournamentLinks(invite.id, invite.webname) : [];
   const commonHrefs = new Set(common.map((l) => l.href));
   // Anything in Tabroom's General box the common list doesn't already carry.
@@ -97,7 +106,7 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
     (l) => OWN_PAGES[l.label] || !isTabroomUrl(l.href),
   );
 
-  if (groups.length === 0 && sidebar.deadlines.length === 0 && tabroomLinks.length === 0) return null;
+  if (groups.length === 0 && deadlines.length === 0 && tabroomLinks.length === 0) return null;
 
   return (
     <div ref={root} className="relative" onPointerEnter={load} onFocus={load}>
@@ -132,10 +141,10 @@ export function TournamentLinksMenu({ invite, source = "hosted" }: { invite: Tou
               <OutLink link={{ label: "Past Years' Editions", href: pastEditions }} strong />
             </Group>
           ) : null}
-          {sidebar.deadlines.length > 0 && (
+          {deadlines.length > 0 && (
             <Group title="Dates & Deadlines" aside={sidebar.tz ?? undefined}>
               <dl className="px-2 pb-1">
-                {sidebar.deadlines.map((d) => (
+                {deadlines.map((d) => (
                   <div key={d.label} className="flex items-baseline justify-between gap-3 py-1" title={d.note}>
                     <dt className="flex items-center gap-1.5 font-medium">
                       <CalendarClock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
