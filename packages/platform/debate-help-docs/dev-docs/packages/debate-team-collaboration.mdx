@@ -56,6 +56,34 @@ with `Retry-After` and writes nothing. A real sign-out is still a 401.
 else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
 
+## Sprint session merge guards
+
+`useSprintSessionsSync` merges the account's `saved_sprint_sessions` rows into
+`localStorage` once per page load (adopt remote-only ids, push local-only ones).
+Three guards, all driven by `test/TopicSprintPanel.sessions.simulation.test.tsx`
+against an in-memory `/api/sprint-sessions`:
+
+- A session cancelled before the merge answers is kept in a module-level
+  `cancelledBeforeMerge` set. The merge doesn't adopt it back, and sends the
+  `DELETE` the cancel couldn't send yet (the hook didn't know it was signed in).
+  Before, the cancelled row reappeared as soon as the `GET` answered.
+- Account rows that fail `isValidSprintSession` are skipped, and a body that
+  isn't a list counts as a failed merge. Before, one `null` row threw the merge
+  away, and a non-list body still flagged the page as synced.
+- `state/sprintSessions.ts`'s read drops local entries without a string `id`,
+  `topic`, `title` and `scheduledDayKey` (it keeps records missing only
+  `createdAt`). Before, one `null` entry threw inside `getSessionsForTopic` and
+  blanked the panel. The next write rewrites the list without them.
+
+### Known gaps
+
+- A cancel whose `DELETE` fails is only removed locally; the next page load's
+  merge adopts the account row back. Fixing it needs a persisted list of
+  pending deletes (a new `localStorage` key, which `storage-key-coverage.test.ts`
+  would have to classify).
+- Scheduled session ids are `session-${Date.now()}`; two sessions scheduled in
+  the same millisecond on different devices would share a row.
+
 ## Account-synced contact groups and research goals
 
 Both hooks load the signed-in user's rows from D1 and write back on every edit.

@@ -9,7 +9,37 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-_Nothing in progress._
+- [ ] **Simulate scheduled sprint sessions and fix what it finds** (branch `claude/gifted-babbage-z0nwjs`, started
+      2026-12-21) — from the Ideas list ("Simulate a topic sprint", first slice). Scheduled sessions are per-user
+      `saved_sprint_sessions` D1 rows, the "user data in SQL" theme of the scheduled idea.
+      - Goal: the Topic Sprint panel's **Scheduled sessions** run through the real panel, `useSprintSessionsSync`,
+        state module and fetch client against an in-memory `/api/sprint-sessions`, and the bugs that turns up are fixed.
+      - Non-goals: the quest board, routing, notes and whiteboard sections of the panel (follow-up below); the
+        Worker routes; a persisted pending-delete list.
+      - Acceptance: new `test/TopicSprintPanel.sessions.simulation.test.tsx` covers signed out, account merge both
+        ways, schedule / cancel / remove-past sync, a failed write, a busy account, scheduling and cancelling during
+        an in-flight merge, malformed account rows, a non-list body, malformed local entries and a cross-tab
+        refresh; the regression tests fail on the old code; docs updated.
+      - [x] Fix: a session cancelled while the account merge was in flight came back when the merge answered, and its
+        `DELETE` was never sent. The hook now remembers those ids, skips adopting them and deletes them remotely.
+      - [x] Fix: one `null` account row threw the whole merge away; a non-list body still flagged the page as
+        synced. Rows failing `isValidSprintSession` are skipped and a non-list body is a failed merge.
+      - [x] Fix: one malformed local entry threw in `getSessionsForTopic` and blanked the panel. The local read now
+        drops entries without string `id` / `topic` / `title` / `scheduledDayKey`.
+      - [x] Tests: `test/TopicSprintPanel.sessions.simulation.test.tsx` (13; 4 fail on the old code) and
+        `sprintSessions.test.ts` (+1)
+      - [x] Docs: `features/team-collaboration.mdx` (Team Collaboration Mode), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Sprint session merge guards, with Known gaps)
+      - [x] Build fix, separate commit: master `2a967a1` left git conflict markers in `features/history.mdx` (the
+        production build failed on it) and an unrecorded `debate-editor/src` edit (the editor's `sync-upstream`
+        guard failed `bun install`, `typecheck` and `build`). Kept the "Stashed changes" side and ran
+        `sync-upstream.mjs --save`.
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (after the build fix);
+        focused tests 13/13 (4 fail on the old code); package suite 1,153/1,153, 95.33% lines; `bun run build`
+        4/4; `bun run coverage` 34,047 passed, 12 failed, all 12 also failing on clean master `2a967a1`: the 4
+        already under Ideas plus 6 `@debate-ai/editor` ribbon/toolbar tests, `history-wikipedia-summary` and
+        rankings `package-exports` (follow-up below)
+      - [ ] PR review and merge
 
 ## Completed
 
@@ -225,8 +255,17 @@ _Nothing in progress._
       `@debate-ai/webview` `cov-app-research-hub.test.tsx` (mobile Teamwork nav has 25 sections, test expects 26),
       `practice-panels.test.tsx` (2) and `research-workspace-render.test.tsx` (Practice nav item no longer
       gets `aria-current="page"`).
-- [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
-      wrap-up against a mock server.
+- [ ] **Simulate the rest of a topic sprint** — `src/panels/TopicSprintPanel.tsx`: the Scheduled sessions slice is
+      in progress above; the quest board, routing, sprint notes, whiteboard drag and retrospective download are
+      still only covered by render tests. Drive them with mock data and fix what that finds.
+- [ ] **Fix 8 more tests red on master `2a967a1`** (seen 2026-12-21; needs the owner, since they are their in-flight
+      ribbon / history / rankings edits): `@debate-ai/editor` `ribbon-menus.test.ts` (1), `toolbar-shadcn.test.ts` (1),
+      `toolbar.test.ts` (4) after the ribbon-template rework; `@debate-ai/help-docs` `history-wikipedia-summary.test.ts`
+      expects a `## 2014 — NSDA takes over Tabroom` heading the page no longer has; `@debate-ai/rankings`
+      `package-exports.test.ts` (a src module without an exact export target).
+- [ ] **Keep a failed sprint-session cancel cancelled** (found by the sessions simulation) — when the `DELETE`
+      fails, the next page load's merge adopts the account row back. Needs a persisted pending-delete list (a new
+      `localStorage` key, classified in `storage-key-coverage.test.ts`) retried on the next merge.
 - [ ] **Fix three more tests red on master** (seen 2026-12-21 on `f720f5e`; re-confirmed on `138a55a`, where
       `@debate-ai/webview` `test/components/layout/site-footer.test.tsx` > "closes with a Learn column: heading linked
       to /docs, then its links" fails too, likely the same footer nav rework): `apps/debate-web`
