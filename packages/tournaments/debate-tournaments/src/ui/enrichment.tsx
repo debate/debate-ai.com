@@ -211,16 +211,7 @@ const SIDE_SURFACE: Record<EntrySide, string> = {
  * hover text. When the host supplies a {@link TeamHoverCardComponent},
  * hovering the pill opens the team's stats card.
  */
-export function EntryLabel({
-  query,
-  side,
-  ratingInside = false,
-}: {
-  query: TeamRatingQuery;
-  side?: EntrySide | null;
-  /** Print the rating inside the label's border (the bracket's team cards) instead of beside it. */
-  ratingInside?: boolean;
-}) {
+export function EntryLabel({ query, side, rating = true }: { query: TeamRatingQuery; side?: EntrySide | null; rating?: boolean }) {
   const team = useTeamRating(query);
   const HoverCard = useOptionalTournaments()?.TeamHoverCard;
   const RatingBadge = useOptionalTournaments()?.RatingBadge;
@@ -307,7 +298,7 @@ export function EntryLabel({
       ) : (
         pill
       )}
-      {team && !ratingInside ? (
+      {rating && team ? (
         <span
           className="ml-1.5 rounded bg-muted px-1 align-middle text-xs font-medium tabular-nums text-foreground"
           title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}
