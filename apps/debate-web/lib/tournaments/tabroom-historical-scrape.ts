@@ -479,7 +479,6 @@ async function listSeasonTournaments(
     const query = new URLSearchParams({
       startAfter: range.startAfter,
       startBefore: range.startBefore,
-      publishedResults: "true",
       limit: String(LIST_PAGE_SIZE),
       offset: String(page * LIST_PAGE_SIZE),
       fields: "id,name,start,end,city,state,webname",
@@ -899,4 +898,17 @@ export async function runHistoricalScrapeBatch(
     seasonsDone: sync.seasons_done,
     error: null,
   });
+}
+
+/** Every hour at :35, off the other crons. Must match wrangler.jsonc's `triggers.crons`. */
+export const TABROOM_HISTORICAL_SCRAPE_CRON = "35 * * * *";
+
+/**
+ * One Worker-sized batch of the all-tournaments Tabroom crawl. Resumes where it
+ * left off, so every cron tick advances the walk without keeping a tab open.
+ */
+export async function runTabroomHistoricalScrapeCron(): Promise<HistoricalScrapeBatch> {
+  const db = await getDBFromContext();
+  const now = Math.floor(Date.now() / 1000);
+  return runHistoricalScrapeBatch(db, { requestDelayMs: DEFAULT_REQUEST_DELAY_MS, now });
 }

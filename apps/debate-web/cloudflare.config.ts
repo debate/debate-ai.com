@@ -60,6 +60,7 @@ export default defineConfig((ctx) => {
 						triggers.scheduled({ schedule: "15 * * * *" }),
 						triggers.scheduled({ schedule: "20 * * * *" }),
 						triggers.scheduled({ schedule: "45 * * * *" }),
+						triggers.scheduled({ schedule: "35 * * * *" }),
 						triggers.scheduled({ schedule: "0 15 1 * *" }),
 						triggers.scheduled({ schedule: "0 14 * * *" }),
 					],

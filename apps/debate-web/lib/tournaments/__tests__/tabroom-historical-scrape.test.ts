@@ -55,7 +55,7 @@ describe("runHistoricalScrapeBatch", () => {
     const db = freshDb();
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/rest/tourns?") && url.includes("publishedResults")) {
+      if (url.includes("/rest/tourns?")) {
         return json([
           {
             id: 42,

@@ -34,6 +34,7 @@ import { RANKED_SCRAPE_CRON, runHourlyRankedScrape } from "../lib/caselist/hourl
 import { PAIRING_INVITE_CRON, runHourlyPairingInvites } from "../lib/pairing-invites/cron";
 import { DIGEST_CRON, runScheduledDigest } from "../lib/digest/cron";
 import { SENTRY_DAILY_REPORT_CRON, runDailySentryReport } from "../lib/sentry/daily-report";
+import { TABROOM_HISTORICAL_SCRAPE_CRON, runTabroomHistoricalScrapeCron } from "../lib/tournaments/tabroom-historical-scrape";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
 import { backfillFileStats } from "../lib/file-stats/backfill";
 import { getSchoolRankings, runDailySchoolRankingsRefresh } from "../lib/rankings/school-rankings-store";
@@ -566,6 +567,17 @@ const worker = {
       ctx.waitUntil(
         runWithPrimaryD1Session(() => runWithContext(env, () => runScheduledDigest())).catch((error) => {
           console.error("Scheduled digest failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
+    if (event.cron === TABROOM_HISTORICAL_SCRAPE_CRON) {
+      ctx.waitUntil(
+        runWithPrimaryD1Session(() =>
+          runWithContext(env, () => runTabroomHistoricalScrapeCron()),
+        ).catch((error) => {
+          console.error("Scheduled tabroom historical scrape failed:", describeError(error), error);
         }),
       );
       return;

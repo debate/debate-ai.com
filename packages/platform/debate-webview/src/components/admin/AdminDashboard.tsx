@@ -91,8 +91,8 @@ interface Overview { stats: { users: number; sessions: number; files: number; pu
  * Reference text and Docs edits, plus, under Users, school
  * claims — the only part of Users a moderator sees.
  */
-type AdminTabKey = "overview" | "users" | "library" | "incomplete" | "queue" | "topic-starters" | "topics" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "paper-concert" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits";
-type AdminSectionKey = "overview" | "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails";
+type AdminTabKey = "overview" | "users" | "library" | "incomplete" | "queue" | "topic-starters" | "topics" | "speech-ai" | "youtube" | "sources" | "duplicates" | "imports" | "url-detection" | "backups" | "video-sheets" | "emails" | "buyers" | "deletion-requests" | "feedback" | "tournament-registrations" | "reference-text" | "docs-edits" | "synergy-mdx" | "paper-concert" | "authors-url-audit" | "authors-shared-cites" | "school-directory" | "service-logins" | "environment" | "site" | "stripe" | "api-limits" | "rate-limits" | "tournaments";
+type AdminSectionKey = "overview" | "videos" | "cards" | "customers" | "school-directory" | "backups" | "config" | "users" | "emails" | "tournaments";
 
 interface AdminTab {
   key: AdminTabKey;
