@@ -1,8 +1,8 @@
 /**
  * @fileoverview Loads the tournament bracket for one round video: the saved
- * match when the admin fill has run, otherwise a live name match. Tabroom
- * brackets need the site session; when that is missing, Parliamentary rounds
- * fall back to the stored NPDL Tabroom payloads.
+ * match when the admin fill has run, otherwise a live name match. High school
+ * brackets use public Tabroom results when the signed-in API is unavailable.
+ * Parliamentary rounds can still fall back to stored NPDL payloads.
  * @module lib/videos/load-video-bracket
  */
 
@@ -10,10 +10,10 @@ import { eq } from "drizzle-orm";
 import {
   loadTournamentBracket,
   matchVideoTournament,
-  TabroomAuthError,
   type BracketMatch,
   type TournamentBracket,
 } from "@debate-ai/videos-admin/src/lib/tournament-brackets";
+import { TabroomPublicError } from "@debate-ai/videos-admin/src/lib/tabroom-public-brackets";
 import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { videos } from "@/lib/database/schema";
 import { tabroomFetch } from "@/lib/judge-paradigms/tabroom";
@@ -24,7 +24,7 @@ import { seasonFor } from "@debate-ai/videos-admin/src/lib/college-results";
 type Db = any;
 
 export interface VideoBracketResponse {
-  status: "matched" | "not_found" | "ambiguous" | "needs_auth" | "error";
+  status: "matched" | "not_found" | "ambiguous" | "error";
   message: string;
   match: BracketMatch | null;
   bracket: TournamentBracket | null;
@@ -144,17 +144,11 @@ export async function loadVideoBracket(db: Db, videoId: string): Promise<VideoBr
     if (bracket && !bracket.tournamentName) bracket.tournamentName = match.tournamentName ?? row.tournament;
     return { status: "matched", message: match.message, match, bracket };
   } catch (error) {
-    if (error instanceof TabroomAuthError && match.tournamentId) {
-      const fallback = row.style === 8 ? await parliFallback(db, match.tournamentId, row.seasonYear || null, row.publishedAt) : null;
+    if (error instanceof TabroomPublicError && row.style === 8 && match.tournamentId) {
+      const fallback = await parliFallback(db, match.tournamentId, row.seasonYear || null, row.publishedAt);
       if (fallback) {
         return { status: "matched", message: "Showing the stored Parliamentary bracket.", match, bracket: fallback };
       }
-      return {
-        status: "needs_auth",
-        message: "Tabroom needs a signed-in session to load this bracket. Save a Tabroom login under Admin → Service logins.",
-        match,
-        bracket: null,
-      };
     }
     return {
       status: "error",

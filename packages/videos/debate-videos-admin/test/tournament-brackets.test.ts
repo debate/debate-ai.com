@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 import { COLLEGE_RESULTS_API } from "../src/lib/college-results";
-import { TABROOM_API, TabroomAuthError } from "../src/lib/hs-results";
+import { TABROOM_API } from "../src/lib/hs-results";
 import {
   bracketSourceForStyle,
   loadCollegeBracket,
@@ -112,7 +112,50 @@ describe("load brackets", () => {
     expect(bracket.rounds.at(-1)?.debates[0]).toMatchObject({ winnerSide: "neg" });
   });
 
-  it("throws TabroomAuthError when Tabroom refuses the bracket", async () => {
-    await expect(loadTabroomBracket(35001, "UCLA Invitational", 3, tabroomFetch(false))).rejects.toBeInstanceOf(TabroomAuthError);
+  it("falls back to public Tabroom results when the signed-in API refuses the bracket", async () => {
+    const api = tabroomFetch(false);
+    const fetcher = vi.fn(async (url: string | URL | Request) => {
+      const href = String(url);
+      if (href.startsWith(TABROOM_API)) return api(href);
+      if (href.includes("/index/tourn/results/index.mhtml")) {
+        return new Response("", { status: 302, headers: { location: "/user/login/login.mhtml" } });
+      }
+      if (href.includes("/api/download_data.mhtml")) {
+        return new Response(
+          JSON.stringify({
+            name: "UCLA Invitational",
+            categories: [
+              {
+                events: [
+                  {
+                    abbr: "OPLD",
+                    name: "Lincoln Douglas (Open)",
+                    type: "debate",
+                    rounds: [
+                      {
+                        type: "elim",
+                        label: "Finals",
+                        sections: [
+                          {
+                            ballots: [
+                              { entry_code: "Westlake SS", side: 1, scores: [{ tag: "winloss", value: 0 }] },
+                              { entry_code: "Valley Christian YN", side: 2, scores: [{ tag: "winloss", value: 1 }] },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+    const bracket = await loadTabroomBracket(35001, "UCLA Invitational", 3, fetcher);
+    expect(bracket.rounds[0]?.debates[0]).toMatchObject({ aff: "Westlake SS", neg: "Valley Christian YN", winnerSide: "neg" });
   });
 });
