@@ -233,7 +233,8 @@ and fake timers, and fixes what the simulation turns up.
       - [x] Stale tests follow deliberate edits: icon-only ribbon, footer Docs link, 2014 / 2011 history entries;
             the rate-limit test now expects `null` for a missing header
       - [x] Docs: `features/index.mdx`, `dev-docs/packages/debate-editor.mdx`
-      - [ ] Verification
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,059 passed, with no
+            failure from the repo's own tests; the affected ribbon buttons checked in Chromium
       - [ ] PR review and merge
 - [ ] **"Learn to Debate" points at a page that isn't there** (found 2026-12-21) — the footer and homepage nav link to
       `/docs/debate-basics/debate-resource-links`, but `debate-help-docs` has no such page and no redirect was found.
