@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Settings } from "lucide-react"
+import { IconSettings } from "@debate-ai/icons/app-icons"
 
 import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { cn } from "../../../ui/lib/utils"
@@ -31,7 +31,14 @@ export function SidebarSettingsButton({ label = false, className }: { label?: bo
         className,
       )}
     >
-      <Settings aria-hidden />
+      <img
+        src={IconSettings}
+        alt="settings"
+        aria-hidden="true"
+        width={24}
+        height={24}
+        className="size-4 shrink-0"
+      />
       {label && "Settings"}
     </Link>
   )

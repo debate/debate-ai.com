@@ -22,11 +22,11 @@ export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) 
   if (compact) {
     return (
       <div data-sidebar-account-compact className="flex w-full flex-col items-center gap-1">
-        <ChromeErrorBoundary label="NavUser">
-          <NavUser compact />
-        </ChromeErrorBoundary>
         <ChromeErrorBoundary label="SidebarSettingsButton">
           <SidebarSettingsButton className="h-10 w-10" />
+        </ChromeErrorBoundary>
+        <ChromeErrorBoundary label="NavUser">
+          <NavUser compact />
         </ChromeErrorBoundary>
       </div>
     )
@@ -34,14 +34,14 @@ export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) 
 
   return (
     <div className="flex min-w-0 items-center gap-1">
+      <ChromeErrorBoundary label="SidebarSettingsButton">
+        <SidebarSettingsButton />
+      </ChromeErrorBoundary>
       <div className="min-w-0 flex-1">
         <ChromeErrorBoundary label="NavUser">
           <NavUser />
         </ChromeErrorBoundary>
       </div>
-      <ChromeErrorBoundary label="SidebarSettingsButton">
-        <SidebarSettingsButton />
-      </ChromeErrorBoundary>
     </div>
   )
 }
