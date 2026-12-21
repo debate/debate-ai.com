@@ -22,7 +22,7 @@ let judgeWinner: "aff" | "neg" = "neg";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => ({ getUserIdOrUnavailable: async () => signedInAs }));
 vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/debate-challenges/ai")>();
   return {
