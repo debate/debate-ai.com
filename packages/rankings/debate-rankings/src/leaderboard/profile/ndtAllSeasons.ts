@@ -112,34 +112,35 @@ export interface NdtPointsCounts {
 export const NDT_MOMENTUM_WINDOWS = [1, 3, 10] as const
 
 /**
- * A school's recent form: its average points per season over its last 1, 3 and
- * 10 seasons (see {@link ndtMomentum}). The UI shows {@link ndtMacd} (3−10)
- * rather than all three averages.
+ * A school's recent form: its EMA points per season over its last 1, 3 and
+ * 10 seasons (see {@link ndtMomentum}). The UI shows the 3-year and 10-year EMA
+ * ({@link ndtMacd}) rather than simple averages.
  */
 export interface NdtMomentum {
-  /** Average over the latest season alone. */
+  /** Points in the latest season alone. */
   last1: number
-  /** Average over the latest 3 seasons. */
+  /** 3-year EMA of yearly strength. */
   last3: number
-  /** Average over the latest 10 seasons. */
+  /** 10-year EMA of yearly strength. */
   last10: number
   /** The latest season in the table (the year its NDT is, or will be, held). */
   through: number
   /** Whether that latest season is the one under way, counted only through the live rankings. */
   partial: boolean
-  /** Seasons since the school first scored, up to 10: how many seasons the 10-season average actually spans. */
+  /** Seasons since the school first scored, up to 10: how many seasons the 10-year EMA actually spans. */
   seasons: number
 }
 
 /**
  * KaTeX (no delimiters) for the school-row MACD: short (3-season) minus long
- * (10-season) average points, the same short−long structure as classic MACD.
+ * (10-season) average points, computed as the difference between the 3-year and
+ * 10-year EMA of yearly strength, the same short−long structure as classic MACD.
  */
 export const NDT_MACD_TEX = String.raw`\mathrm{MACD} = \bar{P}_{3} - \bar{P}_{10}`
 
 /**
- * School MACD from the 1·3·10 averages: 3-season average minus 10-season
- * average ({@link NDT_MACD_TEX}).
+ * School MACD from the 3-year and 10-year EMA of yearly strength:
+ * 3-year EMA minus 10-year EMA ({@link NDT_MACD_TEX}).
  */
 export function ndtMacd(momentum: Pick<NdtMomentum, "last3" | "last10">): number {
   return round2(momentum.last3 - momentum.last10)
@@ -686,18 +687,37 @@ export function buildNdtAllSeasons(
  * @param seasons - Every season in the table, oldest first.
  * @param underway - The season year under way and counted through the live rankings, or `null`.
  */
+/**
+ * Exponential moving average (pandas `ewm(span=N, adjust=False).mean()`).
+ * Recursively applies `alpha * value + (1 - alpha) * previous EMA`, seeded with the
+ * first season's points.
+ */
+function computeEMA(values: readonly number[], alpha: number): number[] {
+  if (values.length === 0) return [];
+  const out: number[] = [values[0]!];
+  for (let i = 1; i < values.length; i++) {
+    out.push(alpha * values[i]! + (1 - alpha) * out[i - 1]!);
+  }
+  return out;
+}
+
 export function ndtMomentum(points: ReadonlyMap<number, number>, seasons: readonly number[], underway: number | null = null): NdtMomentum {
   const first = seasons.find((year) => (points.get(year) ?? 0) > 0) ?? Infinity
   const active = seasons.filter((year) => year >= first)
   const through = seasons.at(-1) ?? NaN
-  const average = (count: number) => {
-    const window = active.slice(-count)
-    return window.length ? round2(window.reduce((sum, year) => sum + (points.get(year) ?? 0), 0) / window.length) : 0
+  if (active.length === 0) {
+    return { last1: 0, last3: 0, last10: 0, through, partial: false, seasons: 0 }
   }
+  const last1 = points.get(active[active.length - 1]) ?? 0
+  const fastAlpha = 2 / (3 + 1) // 0.5 for a 3-year EMA
+  const slowAlpha = 2 / (10 + 1) // 2/11 for a 10-year EMA
+  const ptsSeries = [...active].map((year) => (points.get(year) ?? 0))
+  const emaFast = computeEMA(ptsSeries, fastAlpha)
+  const emaSlow = computeEMA(ptsSeries, slowAlpha)
   return {
-    last1: average(1),
-    last3: average(3),
-    last10: average(10),
+    last1,
+    last3: round2(emaFast[emaFast.length - 1]),
+    last10: round2(emaSlow[emaSlow.length - 1]),
     through,
     partial: underway !== null && through === underway,
     seasons: Math.min(active.length, 10),

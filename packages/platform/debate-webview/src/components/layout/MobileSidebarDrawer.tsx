@@ -72,7 +72,7 @@ export function MobileSidebarDrawer({
                 <ToolSidebarFooter />
               </>
             )}
-            {/* The account row on every view — avatar menu and Settings — as
+            {/* The account row on every view — Settings and avatar menu — as
                 at the foot of the desktop column. A phone has no hide button:
                 the drawer closes itself. Docs is a section of the tree above. */}
             <div className="mt-auto shrink-0 border-t border-border/60 pt-2">

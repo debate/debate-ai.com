@@ -7,7 +7,9 @@ import {
   emaSeries,
   expandingMean,
   formatProgramMomentum,
+  latestProgramMacd,
   latestProgramMomentum,
+  macdFromSeries,
   momentumGapToPoints,
   programMomentumFromSeries,
   rollingMean,
@@ -81,6 +83,80 @@ describe("programMomentumFromSeries", () => {
       vs30: 0,
       vs10: 0,
     });
+  });
+});
+
+describe("macdFromSeries", () => {
+  it("returns null below the minimum history (10 seasons)", () => {
+    const years = Array.from({ length: 9 }, (_, i) => 2015 + i);
+    expect(macdFromSeries(years, years.map(() => 1))).toBeNull();
+  });
+
+  it("matches pandas ewm(span=3, adjust=False) EMA on a rising series", () => {
+    const years = Array.from({ length: 12 }, (_, i) => 2015 + i);
+    const strengths = [120, 130, 125, 140, 150, 145, 160, 180, 210, 230, 240, 260];
+    const m = macdFromSeries(years, strengths)!;
+    expect(m.ema3).toBeCloseTo(242.236328, 6);
+    expect(m.ema10).toBeCloseTo(197.038253, 6);
+    expect(m.momentum).toBeCloseTo(45.198076, 6);
+    expect(m.signal).toBeCloseTo(40.692378, 6);
+    expect(m.histogram).toBeCloseTo(4.505698, 6);
+    expect(m.momentumPct).toBeCloseTo(22.938731, 6);
+    expect(m.through).toBe(2026);
+  });
+
+  it("is zero on a flat series", () => {
+    const years = Array.from({ length: 12 }, (_, i) => 2010 + i);
+    const flat = years.map(() => 0.2);
+    const m = macdFromSeries(years, flat)!;
+    expect(m.momentum).toBe(0);
+    expect(m.signal).toBe(0);
+    expect(m.histogram).toBe(0);
+    expect(m.momentumPct).toBe(0);
+  });
+
+  it("gives negative momentum for a fading series", () => {
+    const years = Array.from({ length: 12 }, (_, i) => 2010 + i);
+    const fading = [...Array(12).keys()].reverse().map((i) => 0.05 + i * 0.02);
+    const m = macdFromSeries(years, fading)!;
+    expect(m.momentum).toBeLessThan(0);
+  });
+});
+
+describe("latestProgramMacd", () => {
+  it("attaches MACD scores only for programs with enough seasons", () => {
+    const table = new Map<string, Map<number, number>>();
+    const long = new Map<number, number>();
+    for (let y = 2000; y <= 2015; y++) { long.set(y, 10); }
+    const short = new Map<number, number>();
+    for (let y = 2018; y <= 2025; y++) { short.set(y, y === 2025 ? 40 : 5); }
+    table.set("long", long);
+    table.set("short", short);
+    const scores = latestProgramMacd(table);
+    expect(scores.has("long")).toBe(true);
+    expect(scores.has("short")).toBe(false);
+  });
+
+  it("lowers the bar when the whole field is younger than ten seasons", () => {
+    const table = new Map<string, Map<number, number>>();
+    const a = new Map<number, number>();
+    for (let y = 2018; y <= 2025; y++) { a.set(y, y === 2025 ? 40 : 5); }
+    table.set("a", a);
+    table.set("b", new Map([[2024, 5], [2025, 5]]));
+    const scores = latestProgramMacd(table);
+    expect(scores.has("a")).toBe(true);
+    expect(scores.has("b")).toBe(false);
+  });
+
+  it("keeps the most recent year as through", () => {
+    const table = new Map<string, Map<number, number>>();
+    const long = new Map<number, number>();
+    for (let y = 2000; y <= 2015; y++) { long.set(y, 10); }
+    table.set("long", long);
+    const score = latestProgramMacd(table).get("long")!;
+    expect(score.through).toBe(2015);
+    expect(score.momentumPct).toBeGreaterThanOrEqual(-3);
+    expect(score.momentumPct).toBeLessThanOrEqual(3);
   });
 });
 

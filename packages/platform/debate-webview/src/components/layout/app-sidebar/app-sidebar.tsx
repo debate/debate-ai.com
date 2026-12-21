@@ -52,8 +52,8 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  * - **The help docs' page tree** on `/docs` ({@link DOCS_SIDEBAR_SLOT_ID}),
  *   at the bottom of the column, below the tool sections' Debates
  *   category. Off /docs the tree ends in a collapsed "Learning" section listing
- *   every docs page instead (`DocsNavTree`); Settings is a button beside the
- *   hide-sidebar button (`SidebarSettingsButton`).
+ * every docs page instead (`DocsNavTree`). Settings is a button leading
+ * the row (`SidebarSettingsButton`).
  */
 export function AppSidebar({
   docsPanels: allowDocsPanels = true,

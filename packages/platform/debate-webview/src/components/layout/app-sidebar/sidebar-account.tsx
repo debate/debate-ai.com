@@ -9,14 +9,14 @@ import { SidebarSettingsButton } from "./sidebar-settings-button"
  * `AppSidebarShell` pins it under every tool page's sidebar, and the video
  * library's pages hand it to `@debate-ai/videos` as `accountSlot`, so the account
  * row (with the Navigation submenu) is the same on both. A Settings button
- * ends the row (`SidebarSettingsButton`), so it sits right beside the
- * layout's hide-sidebar button on every view.
+ * leads the row (`SidebarSettingsButton`), so it sits left of the layout's
+ * hide-sidebar button on every view.
  *
- * `compact` is the same row stacked into a narrow column (the icon rail, or the
- * slim strip beside a page that draws its own sidebar) for the times the wide
- * column that carries the full row is hidden: the avatar menu and Settings.
- * On the icon rail the trigger is the avatar only — the user name stays on
- * the expanded row.
+ * `compact` is the same row stacked into a narrow column (the icon rail, or
+ * the slim strip beside a page that draws its own sidebar) for the times
+ * the wide column that carries the full row is hidden: the Settings button
+ * and the avatar menu. On the icon rail the trigger is the avatar only —
+ * the user name stays on the expanded row.
  */
 export function SidebarAccount({ compact = false }: { compact?: boolean } = {}) {
   if (compact) {

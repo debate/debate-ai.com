@@ -1,7 +1,8 @@
 /**
  * @fileoverview The sidebar's Settings button: an icon link beside the
  * hide-sidebar button that opens the settings tab for the current page, and
- * no Docs link pinned next to it (docs are a section of the tree now).
+ * no Docs link pinned next to it (docs are a section of the tree now). The
+ * icon is the same settings SVG the app dock uses.
  */
 
 import { describe, expect, it, vi } from "vite-plus/test"
@@ -22,6 +23,7 @@ describe("SidebarSettingsButton", () => {
     const html = renderToStaticMarkup(<SidebarSettingsButton />)
     expect(html).toContain(`href="${SETTINGS_ROUTE}"`)
     expect(html).toContain('aria-label="Settings"')
+    expect(html).toContain('alt="settings"')
     expect(html).not.toContain(">Settings<")
     expect(html).not.toContain('href="/docs"')
   })

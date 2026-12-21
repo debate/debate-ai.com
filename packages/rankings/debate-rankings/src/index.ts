@@ -212,8 +212,11 @@ export {
   yearlyStrengthShares,
   programMomentumFromSeries,
   latestProgramMomentum,
+  macdFromSeries,
+  latestProgramMacd,
   formatProgramMomentum,
   type ProgramMomentum,
+  type ProgramMacd,
 } from "./program-momentum";
 export {
   COLLEGE_HISTORY_FIRST_YEAR,
