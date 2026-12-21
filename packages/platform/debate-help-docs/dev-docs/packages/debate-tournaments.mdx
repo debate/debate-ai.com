@@ -88,6 +88,59 @@ cookie on this site.
 `scripts/sync-upstream.mjs` re-clones upstream and re-applies this package's patches and
 overlays, so upstream changes keep flowing in.
 
+## Tournament schedule
+
+The invite page's schedule calendar lives in this package under `src/ui/schedule/` (it is not a
+separate package).
+
+### Schedule data
+
+A tournament's invitation carries a **published schedule** in structured form:
+`ScheduleDay[]` entries each listing a `date`, `label` and `ScheduleEntry[]`. The
+data lives in `packages/tournaments/debate-tournaments/src/ui/schedule/data.ts` as
+`SCHEDULE`, an array of three `ScheduleDay` objects spanning Friday 2026-12-18
+through Sunday 2026-12-20, with entries for registration, postings, prelim rounds,
+lunch break, elim rounds, and the expedite footnote `Elim schedule will be expedited
+if we are able to move along more quickly.`.
+
+The data model in `ScheduleEntry` tracks a time window (`time`), a human label
+(`label`), and a kind (`registration` | `postings` | `prelim` | `elim` | `break`
+| `meal` | `awards`). Each kind gets its own colour dot and badge label —
+registration emerald, postings sky-blue, prelim blue, elim amber, break muted,
+meal violet, awards rose. The schedule's three days each have 9 entries
+covering 7:45 AM postings through 9 PM TOC Finals.
+
+### ScheduleCalendar component
+
+`ScheduleCalendar` (in `ScheduleCalendar.tsx`) renders this as a month grid
+(Monday–Sunday first) with the three competition days highlighted, each showing a
+dot in its kind colour. Clicking a day selects it, and a timeline below shows the
+selected day's entries as a stacked timeline row: time window → kind badge → what
+happens. The "add to Google Calendar" link on each row invokes
+`googleEntryEvent()` / `googleCalendarUrl()` (`google.ts`), which parses the entry's
+time window (`parseTimeWindow`) and emits a Google Calendar `render?action=TEMPLATE`
+URL with the right start/end datetimes and `ctz` timezone parameter.
+
+### Links
+
+- [`ScheduleCalendar` source](https://github.com/debate/debate-ai.com/blob/master/packages/tournaments/debate-tournaments/src/ui/schedule/ScheduleCalendar.tsx)
+- [Schedule data](https://github.com/debate/debate-ai.com/blob/master/packages/tournaments/debate-tournaments/src/ui/schedule/data.ts)
+- [Google URL builder](https://github.com/debate/debate-ai.com/blob/master/packages/tournaments/debate-tournaments/src/ui/schedule/google.ts)
+
+### Known gaps (schedule)
+
+- Times without a ` - ` separator (point entries like `7:45 AM`) are treated as
+  zero-length events, so the Google URL has `dates` equal to the same time twice.
+  Users may see a 0‑minute event in Google Calendar — the link still adds the
+  minute; extending to a default 1‑hour window is a future refinement.
+- The Google `ctz` param currently only accepts IANA timezone names; abbreviations
+  like `CST` are not supported, so if a tournament uses `tz: "America/Chicago"` the
+  link's `ctz=America/Chicago` is correct; but a user whose Google account uses a
+  different default zone may still see the event shift.
+- The calendar currently assumes 2026‑2027 dates hard‑coded in `SCHEDULE`; a
+  dynamic calendar that reads the invite's own `start`/`end` to generate the
+  schedule days is planned.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

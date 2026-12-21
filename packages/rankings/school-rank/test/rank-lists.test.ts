@@ -346,10 +346,10 @@ describe("reconciling the bundled schools with the compiled lists", () => {
 
   it("reports which wordmark schools match the new data", () => {
     const all = wordmarkRankCoverage()
-    expect(all.total).toBe(75)
-    expect(all.matched).toBe(55)
+    expect(all.total).toBe(76)
+    expect(all.matched).toBe(56)
     expect(all.byStatus).toEqual({
-      matched: 55,
+      matched: 56,
       "rank-conflict": 0,
       "in-gap": 0,
       "name-mismatch": 0,
@@ -357,7 +357,7 @@ describe("reconciling the bundled schools with the compiled lists", () => {
     })
 
     const colleges = wordmarkRankCoverage("college")
-    expect(colleges).toMatchObject({ total: 32, matched: 15 })
+    expect(colleges).toMatchObject({ total: 33, matched: 16 })
     expect(colleges.unmatched.map((r) => r.school.name).sort()).toEqual([
       "California State University, Fullerton",
       "California State University, Long Beach",

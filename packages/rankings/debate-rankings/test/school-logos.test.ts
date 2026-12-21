@@ -58,7 +58,7 @@ describe("getSchoolLogo", () => {
     expect(getCollegeWordmark("University of Texas")).toBe(getSchoolLogo("Texas"));
     expect(getCollegeWordmark("Berkeley")).toBe(getSchoolLogo("UC Berkeley"));
     expect(getCollegeWordmark("Berkeley")).not.toBe(getHighSchoolWordmark("Berkeley"));
-    for (const name of ["Nueva", "Stuyvesant", "Loyola", "Rice University", ""]) {
+    for (const name of ["Nueva", "Stuyvesant", "Loyola", "Stanford University", ""]) {
       expect(getCollegeWordmark(name), name).toBeNull();
     }
     expect(getCollegeWordmark(null)).toBeNull();

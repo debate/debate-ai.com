@@ -29,6 +29,7 @@ export { default as IconSchoolNorthTexas } from "../../colleges/north-texas.png"
 export { default as IconSchoolNorthwestern } from "../../colleges/northwestern.png";
 export { default as IconSchoolOklahoma } from "../../colleges/oklahoma.png";
 export { default as IconSchoolRedlands } from "../../colleges/redlands.png";
+export { default as IconSchoolRice } from "../../colleges/rice.png";
 export { default as IconSchoolSouthernCalifornia } from "../../colleges/southern-california.png";
 export { default as IconSchoolTexas } from "../../colleges/texas.png";
 export { default as IconSchoolTowson } from "../../colleges/towson.png";

@@ -86,8 +86,8 @@ describe("wordmarks", () => {
     expect(college.ranking).toBe("U.S. News")
     expect(college.schools).toBe(108)
     expect(college.names).toContain("Harvard University")
-    expect(college.withWordmark).toBe(15)
-    expect(college.share).toBeCloseTo(15 / 108)
+    expect(college.withWordmark).toBe(16)
+    expect(college.share).toBeCloseTo(16 / 108)
 
     const pub = wordmarkCoverage("public-high-school")
     expect(pub.ranking).toBe("Niche")

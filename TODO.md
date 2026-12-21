@@ -9,7 +9,29 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-_Nothing in progress. Next slice: pick from Ideas below._
+- [ ] **Fix the failing logo, dev-docs and sidebar-width tests on master** (PR #3243, branch
+      `claude/gifted-babbage-op5i9p`, started 2026-12-21) — picked ahead of the Teamwork simulations because
+      `bun run coverage` is red on master, so CI never writes a merged `lcov.info`.
+      - Goal: `bun run coverage` on master has no failures caused by stale maps or stale tests.
+      - Non-goals: new logos beyond `rice.png`; the schedule calendar itself; anything in the Teamwork backlog.
+      - Acceptance: the 6 logo / dev-docs tests and the 2 sidebar-width tests logged on `f533390` pass; no other
+        test regresses; typecheck and build pass.
+      - [x] Map `colleges/rice.png` (Rice University, TX) — wordmark row, `@debate-ai/icons/schools` and
+        `school-rank` icon exports, `SCHOOL_LOGO_MAP` key `rice` (fixes 5 tests in rankings / videos / school-rank)
+      - [x] `school-logos.test.ts`: "Rice University" is no longer a college without a wordmark; the negative
+        case now uses Stanford University (no logo)
+      - [x] Fold the orphan `dev-docs/packages/debate-tournaments-schedule.mdx` (no such package, no frontmatter
+        delimiters, `==Heading==` syntax) into `debate-tournaments.mdx` as a "Tournament schedule" section with
+        GitHub links (fixes the dev-docs one-page-per-package test)
+      - [x] `SIDEBAR_DEFAULT_WIDTH` was changed to 195 in `d992cec`; the two tests that pinned 244 now pin 195
+      - [x] Rice now has a wordmark, so the hardcoded coverage counts move (`rank-lists.test.ts`: 76 / 56,
+        colleges 33 / 16; `schools.test.ts`: 16 of 108) and the College Parli "no wordmark" fixtures use
+        Stanford University instead of Rice
+      - [x] Verification: `bun run typecheck` 34/34; `@debate-ai/rankings`, `school-rank` and `@debate-ai/videos`
+        2,617/2,617; dev-docs package-page test passes; `bun run build` passed; `bun run coverage` 33,999 passed,
+        9 failed before the count fix — 4 of them were the Rice count / fixture tests fixed above, the other 5 fail
+        the same way on clean `f533390` (follow-up below)
+      - [ ] PR review and merge (PR #3243)
 
 ## Completed
 
@@ -31,7 +53,7 @@ _Nothing in progress. Next slice: pick from Ideas below._
         page); package suite 1,115/1,115; `bun run build` passed; `bun run coverage` 34,003 passed, 6 failed — the
         rice.png / wordmark logo tests in `@debate-ai/rankings`, `@debate-ai/videos`, `school-rank` and the dev-docs
         package-page test in `@debate-ai/ai-web`, which fail the same way with this change reverted (follow-up below)
-      - [ ] PR review and merge (PR #3242)
+      - [x] PR review and merge (merged as `f533390`)
 
 - [x] **Cover and fix the account-synced contact groups and research goal hooks** (PR #3237, branch
       `claude/gifted-babbage-2lal1o`, started 2026-12-21) — first slice of the "user settings and user data in SQL"
@@ -114,6 +136,12 @@ _Nothing in progress. Next slice: pick from Ideas below._
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
+- [ ] **Fix the 5 tests left red by the sidebar rework** (seen 2026-12-21 on `f533390`, after `29abd81` /
+      `d992cec`; needs the owner's intent, since they are reworking the sidebar): `@debate-ai/research-evidence`
+      `storage-key-coverage.test.ts` (new `sidebar-autoclick-hover` key must be classified synced or device-local);
+      `@debate-ai/webview` `cov-app-research-hub.test.tsx` (mobile Teamwork nav has 25 sections, test expects 26),
+      `practice-panels.test.tsx` (2) and `research-workspace-render.test.tsx` (Practice nav item no longer
+      gets `aria-current="page"`).
 - [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
       wrap-up against a mock server.
 - [ ] **Simulate direct messages** — `src/hooks/useDirectMessageThread.ts` (60%), `src/panels/DirectMessageDock.tsx`
@@ -138,12 +166,6 @@ _Nothing in progress. Next slice: pick from Ideas below._
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
-- [ ] **Fix the 6 failing logo / dev-docs tests on master** (seen 2026-12-21 on `8be8fb5`, unrelated to any open
-      work): `@debate-ai/rankings` `test/school-logos.test.ts` (3, rice.png), `@debate-ai/videos`
-      `test/tournament-logos.test.ts` (rice logo), `school-rank` `test/schools.test.ts` (wordmark map), and
-      `@debate-ai/ai-web` `lib/__tests__/docs-dev-code-graph.test.ts`, which finds
-      `dev-docs/packages/debate-tournaments-schedule.mdx` with no matching package. Either drop the stale page
-      and fix the logo map, or restore what they expect. The 7 sidebar / footer nav tests logged earlier now pass.
 
 
 
