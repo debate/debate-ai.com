@@ -29,6 +29,12 @@ counts matches with a one-minute cache rather than `COUNT(*)` on every scroll.
 503 with `Retry-After` when D1 is overloaded, serving a stale cache entry when one
 is still warm.
 
+The Worker's API bot check (`apps/debate-web/lib/http/bot-checker.ts`) still
+lets named crawlers and Cloudflare-verified bots `GET` this public library
+without a session. `/videos` fills its grid from those reads, so refusing them
+left Googlebot and the deploy smoke with an empty page. Scraper user-agents
+stay blocked.
+
 ## Watch page preferences
 
 The watch page's remembered choices — copy format, auto-scroll, skip breaks, the live
@@ -221,6 +227,23 @@ API gives one for a private playlist the viewer doesn't own too) or `error`; `de
 fetched (`isSharedPlaylistId`). Tests: `test/shared-playlist.test.tsx`, and `debate-webview`'s
 `test/routes/_client/shared-playlist-route.test.tsx`.
 
+## Mock Trial lectures and rounds
+
+Practice mock-trial videos (step-by-step, openings, testimony, examination,
+judge feedback, Masterclass and OJEN coaching) are lecture category
+`Mock Trial` with no debate style, listed at `/lectures/mock_trial`.
+Competitive courtroom recordings (`isMockTrialRound`: AMTA One Last Time
+`OLT - R# - Courtroom`, Final Round, similar) are style 10 with no lecture
+category, listed at `/videos/mock_trial`. `STYLE_FOR_CATEGORY_KEY` omits
+`mock_trial`, so the two shelves never OR together.
+
+Watch Debates (`/videos/rounds`) queries `source=round`. The Formats bar on
+that page links Mock Trial to `/videos/mock_trial` with the style-10 count.
+The lecture card lives on the Lectures gallery (General), not in Formats, so
+`/lectures/mock_trial` is a Lectures route rather than a Round Videos format.
+`computeLectureCategories` still counts the practice videos; they stay in the
+product.
+
 ## Category “new in 2 weeks” badges
 
 `/api/videos/meta` (and the in-browser index via `queryVideoIndexMeta`) counts videos whose
@@ -305,6 +328,41 @@ Greatest Legends banner (trophy, College/HS Policy/Forum/Individual All time lin
 legends ticker). It mounts on the rankings All time listings through
 `GoatLegendsBannerProvider` in `@debate-ai/rankings/leaderboard` — not on the video Hall of
 Fame (`/videos/goat`). Known gaps: Parli All time does not show it.
+
+## Tournament bracket on the watch page
+
+Clicking the tournament name opens `TournamentBracketControl`
+(`src/components/videos/watch/TournamentBracketControl.tsx`). **View tournament
+bracket** fetches `GET /api/videos/bracket?id=` and draws the elimination
+rounds. The match is stored on the video (`bracket_status`,
+`bracket_source`, `bracket_tournament_id`) by the admin **Match tournament
+brackets** job; the route can also match live when the row has not been
+checked yet. Opening the bracket is explicit, so the default watch page still
+hides the round result until Reveal decision.
+
+High school brackets use Tabroom's signed-in rounds API when a site session
+is available. Otherwise they read public Tabroom results: the classic
+results pages when those are served, then the public tournament backup at
+`/api/download_data.mhtml`. The watch dialog does not ask the viewer to log
+in. If a public URL fails, the dialog names that URL and its status.
+Parliamentary rounds can also fall back to stored NPDL Tabroom payloads
+when those rows exist in D1. Ambiguous tournament names stay unmatched
+rather than guessed.
+
+## Community votes on the judging panel
+
+After Reveal decision, `WatchDecision` also mounts `WatchRoundVote`. Redo
+videos (`isRedoVideo` in `src/lib/redo-video.ts`: Practice Speech titles that
+name a tournament round) show the same vote without a reveal. Lectures do
+not. `GET`/`PUT /api/videos/votes` store one ballot per (`video_id`,
+`user_id`) in `round_video_votes` on the app DB: side (`aff` or `neg`) and
+the voter's reason. The public answer is the tally; `myVote` (including the
+reason) is returned only to the signed-in author. No display name is stored,
+and reasons are not logged.
+
+Known gaps: redo videos are recognised from the upload title, so a Practice
+Speech whose title omits the tournament or round stays a lecture and does
+not take votes.
 
 ## Watch page HTML embeds
 

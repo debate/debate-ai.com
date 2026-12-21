@@ -9,6 +9,7 @@ import { Badge, Card } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments } from "../shared";
 import { TournamentGridDataCells, TournamentGridHead, TOURNAMENT_GRID_DATA_CELLS } from "../tournament-grid-cells";
 import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
+import { fillTournamentGridCounts } from "../tournament-grid-fill";
 import { pickResultSets, topFormatEvents, topFormatLabel, type TopFormatEvent } from "../top-formats";
 import { ElimBracket } from "./ElimBracket";
 import { ResultSetView } from "./ResultSetPage";
@@ -82,7 +83,14 @@ export function RecentResultsSection({
 }
 
 function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
-  const { hrefs, Link } = useTournaments();
+  const { client, hrefs, Link } = useTournaments();
+  // Recent rows already carry invite entry counts; Debate schools still needs
+  // each debate division's field report.
+  const needsSchools = tourn.debateSchoolCount == null;
+  const counts = useApi(`recent-schools:${needsSchools ? "" : "off:"}${tourn.tournId}`, (signal) =>
+    needsSchools ? fillTournamentGridCounts(client, tourn, signal).catch(() => tourn) : Promise.resolve(tourn),
+  );
+  const row = counts.status === "ready" ? counts.data : tourn;
   return (
     <ExpandableGroupRow
       depth={0}
@@ -96,7 +104,7 @@ function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
           </Link>
         </span>
       }
-      cells={<TournamentGridDataCells tourn={tourn} dates={shortRangeDates(tourn.start, tourn.end) || tourn.dates || ""} />}
+      cells={<TournamentGridDataCells tourn={row} dates={shortRangeDates(tourn.start, tourn.end) || tourn.dates || ""} />}
     >
       <TournamentFormatRows tournId={tourn.tournId} />
     </ExpandableGroupRow>

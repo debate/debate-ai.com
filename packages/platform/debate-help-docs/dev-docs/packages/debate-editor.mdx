@@ -213,6 +213,27 @@ document until the user has opened or pinned files in a desktop session that
 warms them. There is still no persistent on-disk content index of every
 heading under the search roots.
 
+## Account sync when the session lookup fails
+
+The account-sync routes behind Learn flashcards (`/api/learn-cards`, `/api/learn-cards/[cardId]`),
+Learn custom decks (`/api/learn-decks`, `/api/learn-decks/[deckId]`) and Quick Cards
+(`/api/quick-cards`, `/api/quick-cards/[cardId]`), plus the speech writer's coach materials
+(`/api/coach-materials`, `/api/coach-materials/[materialId]`), read the caller with
+`getUserIdOrUnavailable` (`lib/auth/session.ts`) on every `GET` list, `PUT`, `PATCH` and
+`DELETE`. All of them are wrapped in `withRouteErrors`, so a failed session lookup
+(better-auth's "Failed to get session", usually D1 overloaded) answers `503 busy` with
+`Retry-After` and writes nothing. Before, `getUserId` read it as signed out and answered 401,
+the code the sync clients read as "this browser is signed out". A real sign-out is still a
+401. The list clients (`quick-cards-client.ts`, `coach-materials-client.ts`, the Learn syncs)
+return `null` on a 401 and throw on any other failure, now including the 503; their callers
+catch either and keep the local copy for that page load, so nothing visible changes yet. Tests: `apps/debate-web/lib/api/__tests__/synced-record-routes.test.ts`.
+
+The Speech Documents send-log sync (`GET /api/speech-send-log`, `PUT` / `DELETE
+/api/speech-send-log/[entryId]`) follows the same rule and is now wrapped in
+`withRouteErrors`. `listSavedSpeechSendLog` (`debate-webview` `lib/speech-send-log-client.ts`)
+returns `null` on a 401 and throws on the 503, and its callers keep the local history for that
+page load. Tests: `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
+
 ## Dependency graph
 
 Every file in the package, grouped by folder, with an arrow for each local import. Built from the

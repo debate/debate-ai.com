@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
+import { withRouteErrors } from "@/lib/api/route-errors";
 import { ensureRebuttalRedoTables } from "@/lib/rebuttal-redos/ensure-tables";
 import { getRedoRow, setRedoAudio, viewerRoleFor } from "@/lib/rebuttal-redos/store";
 import { MAX_UPLOAD_BYTES, getRoundRecordingsBucket } from "@/lib/round-recordings/storage";
@@ -20,8 +21,8 @@ const redoAudioKey = (redoId: string) => `rebuttal-redos/${redoId}/take`;
 
 type Params = { params: Promise<{ redoId: string }> };
 
-export async function PUT(request: Request, context: Params) {
-  const userId = await getUserId();
+export const PUT = withRouteErrors("PUT /api/rebuttal-redos/[redoId]/audio", async (request: Request, context: Params) => {
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to upload your redo." }, { status: 401 });
   const bucket = getRoundRecordingsBucket();
   if (!bucket) return NextResponse.json({ error: "Recording storage is not configured." }, { status: 503 });
@@ -48,10 +49,10 @@ export async function PUT(request: Request, context: Params) {
   await bucket.put(key, body, { httpMetadata: { contentType } });
   await setRedoAudio(db, redoId, key, Math.floor(Date.now() / 1000));
   return NextResponse.json({ ok: true });
-}
+});
 
-export async function GET(_request: Request, context: Params) {
-  const userId = await getUserId();
+export const GET = withRouteErrors("GET /api/rebuttal-redos/[redoId]/audio", async (_request: Request, context: Params) => {
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to listen." }, { status: 401 });
   const bucket = getRoundRecordingsBucket();
   if (!bucket) return NextResponse.json({ error: "Recording storage is not configured." }, { status: 503 });
@@ -71,4 +72,4 @@ export async function GET(_request: Request, context: Params) {
       "Cache-Control": "private, no-store",
     },
   });
-}
+});

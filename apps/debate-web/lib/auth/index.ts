@@ -10,13 +10,7 @@ import { APP_NAME, APP_EMAIL, APP_ORIGIN, NEXT_PUBLIC_BASE_URL } from "@debate-a
 import { buildAllowedHosts, buildTrustedOrigins, isAllowedHost } from "./hosts";
 import { OAUTH_STATE_COOKIE_MAX_AGE_SECONDS, SIGN_IN_ERROR_URL } from "./oauth-state";
 import { getEnv } from "../env";
-import { ensureOrganizationTables, ORGANIZATION_TABLES_GUARD } from "../organizations/ensure-tables";
-import { columnsGuardKey, ensureTableColumns } from "../database/ensure-columns";
-import { withD1Timeout } from "../database/d1-retry";
-import { describeError } from "../database/errors";
-import { isSchemaReady } from "../database/schema-guard";
 import { adminPluginGuard, IMPERSONATION_SESSION_SECONDS } from "./impersonation";
-import { ensureSecurityTables, SECURITY_TABLES_GUARD } from "./ensure-security-tables";
 import { relyingPartyFor, securityPlugins, type RelyingParty } from "./security-plugins";
 import { multiSessionPlugins } from "./multi-session";
 
@@ -45,66 +39,6 @@ function buildSocialProviders() {
   }
 
   return socialProviders;
-}
-
-/**
- * Brings the auth tables up to the columns the plugins below read and write.
- *
- * The organization plugin writes `session.active_organization_id` on every
- * sign-in, so its tables and that column have to exist first — see
- * ../organizations/ensure-tables. The admin plugin reads `user.role` /
- * `user.banned` and writes `session.impersonated_by`, and Drizzle names every
- * column, so those have to exist on a live D1 before auth handles anything (no
- * migrations folder ships — see ../database/ensure-columns). A session lookup
- * against a table missing one of them fails on every request with better-auth's
- * bare `INTERNAL_SERVER_ERROR`.
- *
- * All of it is created on deploy by `apps/debate-web/migrations/0001_auth_schema.sql`;
- * this is the safety net for a database the migration has not reached. On a
- * migrated database it is reads only (one `sqlite_master` lookup per table
- * group, one `PRAGMA` per table), never DDL — the per-isolate `CREATE TABLE
- * IF NOT EXISTS` it used to send is what held a request for 34 s and failed
- * with "D1 DB is overloaded".
- *
- * The checks run side by side under {@link AUTH_SCHEMA_BUDGET_MS}. Failures
- * are logged rather than thrown: on a database that already has the schema,
- * auth must still come up. A failed check is retried only after its cooldown
- * (lib/database/schema-guard.ts), so an overloaded D1 never sees one retry
- * per request.
- */
-async function ensureAuthSchema(db: unknown): Promise<void> {
-  const steps: Array<[string, () => Promise<void>]> = [
-    ["organization tables", () => ensureOrganizationTables(db)],
-    // Passkeys and two-factor (./security-plugins); `user.two_factor_enabled`
-    // comes from the `ensureTableColumns(db, schema.user)` below.
-    ["passkey / two-factor tables", () => ensureSecurityTables(db)],
-    ["admin plugin user columns", () => ensureTableColumns(db, schema.user)],
-    ["admin plugin session columns", () => ensureTableColumns(db, schema.session)],
-  ];
-  const settled = Promise.allSettled(steps.map(([, step]) => step())).then((results) => {
-    results.forEach((result, i) => {
-      if (result.status === "rejected") console.error(`Could not ensure ${steps[i][0]}:`, describeError(result.reason));
-    });
-  });
-  try {
-    await withD1Timeout(settled, AUTH_SCHEMA_BUDGET_MS, "auth schema check");
-  } catch (error) {
-    // The checks carry on in the background and settle their own guards.
-    console.warn(describeError(error));
-  }
-}
-
-/** Longest a request waits on {@link ensureAuthSchema} before auth proceeds without it. */
-export const AUTH_SCHEMA_BUDGET_MS = 5000;
-
-/** Whether every check in {@link ensureAuthSchema} has completed in this isolate. */
-export function authSchemaReady(): boolean {
-  return [
-    ORGANIZATION_TABLES_GUARD,
-    SECURITY_TABLES_GUARD,
-    columnsGuardKey("user"),
-    columnsGuardKey("session"),
-  ].every(isSchemaReady);
 }
 
 /** How long a signed session snapshot in a cookie is trusted before D1 is asked again. */
@@ -146,8 +80,11 @@ function resolveHosts() {
  *   one per allowlisted origin so passkey ceremonies match the page's host.
  */
 async function buildAuth(relyingParty?: RelyingParty) {
+  // Auth schema is applied on deploy (`migrations/0001_auth_schema.sql`).
+  // `GET /api/auth/get-session` runs on every page load; a per-isolate
+  // `PRAGMA table_info` / `sqlite_master` check here used to add four D1
+  // statements to that path and piled onto an overloaded primary.
   const db = await getDBFromContext();
-  await ensureAuthSchema(db);
   const { configuredBaseURL, allowedHosts, trustedOrigins } = resolveHosts();
 
   return betterAuth({
@@ -319,11 +256,6 @@ let authInstance: Awaited<ReturnType<typeof buildAuth>> | null = null;
 export async function getAuth() {
   if (!authInstance) {
     authInstance = await buildAuth();
-  } else if (!authSchemaReady()) {
-    // The first attempt failed (D1 busy or unreachable while the isolate
-    // warmed up). Each check is skipped without a query until its cooldown
-    // passes, so this costs nothing on most requests.
-    await ensureAuthSchema(await getDBFromContext());
   }
   return authInstance;
 }

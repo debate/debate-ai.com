@@ -57,11 +57,30 @@ request fields are never overwritten. The same college / Tabroom lookups
 power the edit dialog's **Look up results** buttons
 (`/api/videos/{college,hs,tabroom}-results`).
 
+## Tournament brackets
+
+`src/lib/tournament-brackets.ts` matches a round to one College Debate Results
+or Tabroom tournament from its name and season (same conservative picker as
+Look up results) and loads that tournament's elim bracket. The admin
+**Match tournament brackets** card (`TournamentBracketsPanel`) posts
+`/api/admin/videos/tournament-brackets` in batches and lists matched,
+not found, ambiguous and failed videos; **Recheck all** retries. College
+brackets are public. Tabroom's rounds API needs a session; when it answers
+401, the watch page loads public Tabroom results instead and does not ask
+the viewer to sign in. Classic results pages are tried first. When those
+redirect to login, the public tournament backup supplies the elimination
+rounds. A public URL that fails is reported with its status. Parliamentary
+rounds can also fall back to the stored NPDL Tabroom payloads.
+
+Known gaps: matching itself only needs the public tournament lists, so the
+admin fill can settle a Tabroom name without a session. Drawing the bracket
+uses the public results path when that session is missing.
+
 ## Scripts
 
 | Command | Description |
 | --- | --- |
-| `bun run sync-youtube` | Pull new videos from configured YouTube channels and classify them as rounds vs. lectures. |
+| `bun run sync-youtube` | Pull new videos from configured YouTube channels and classify them as rounds vs. lectures. Mock Trial coaching playlists and titles file as lectures (`Mock Trial`, style null). AMTA courtroom rounds (`isMockTrialRound`) file as style 10 with no lecture category. |
 | `bun run youtube-update-views` | Refresh view counts for previously synced videos in batches. |
 
 Set `YOUTUBE_API_KEY` in the environment before running any of these.

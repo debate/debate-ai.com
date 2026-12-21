@@ -451,6 +451,44 @@ Each file's imports, types and exports, with links to the source on GitHub.
 
 <FileTreeView package="debate-practice-drills" />
 
+## Account sync when the session lookup fails
+
+The id-keyed account-sync routes this package's clients call (`/api/drill-sets`,
+`/api/judge-decisions`, `/api/counsel-panel-assessments`), and the same-shaped ones for
+tournament results, strategy recommendations, round pairings, coach-material versions and
+the Learn review log, read the caller with `getUserIdOrUnavailable` (`lib/auth/session.ts`)
+on every `GET` list and on `PUT` / `DELETE` of one record. All of them are wrapped in
+`withRouteErrors`, so a failed session lookup (better-auth's "Failed to get session",
+usually D1 overloaded) answers `503 busy` with `Retry-After` and writes nothing. Before,
+`getUserId` read it as signed out and answered 401, the code every account client reads
+as "this browser is signed out". A real sign-out is still a 401. Today's hooks
+(`useDrillSets`, `useJudgeDecisions`, the review-log sync, …) skip the account merge for
+that page load on either answer, so nothing visible changes yet. A client that wants to
+retry a busy server can now tell the two apart. Tests:
+`apps/debate-web/lib/api/__tests__/synced-records-by-id-routes.test.ts`.
+
+Rebuttal Playlists drills (`/api/rebuttal-drills`, `/api/rebuttal-drills/[drillId]`) and
+rebuttal redos (`/api/rebuttal-redos`, `/api/rebuttal-redos/[redoId]` and its
+`/audio` upload and stream) do the same on every verb: a failed session lookup answers
+`503 busy` and starts, changes or stores nothing; a real sign-out is still a 401. The redo
+audio route is now wrapped in `withRouteErrors` too. `rebuttal-playlists/client.ts` and
+`rebuttal-redos/client.ts` read a 401 as signed out (`null`) and throw on anything else, so
+a busy server now shows the panel's error with "The server is busy. Try again in a few
+seconds." instead of the signed-out state. Tests:
+`apps/debate-web/lib/rebuttal-drills/__tests__/rebuttal-drills-routes.test.ts` and
+`apps/debate-web/lib/rebuttal-redos/__tests__/rebuttal-redos-routes.test.ts`.
+
+The custom opponent persona library (`/api/custom-opponent-personas`,
+`/api/custom-opponent-personas/[id]`) and word-count rounds (`/api/word-count-rounds`,
+`/api/word-count-rounds/[roundId]`) do the same on every verb: a failed session lookup
+answers `503 busy` and writes nothing; a real sign-out is still a 401. The persona routes are
+now wrapped in `withRouteErrors` too. The team-wide `GET /api/custom-opponent-personas/shared`
+is left on `getUserId`: it needs no session, and a failed lookup there only means the viewer's
+own shared personas are not filtered out of the list. Both clients read a 401 as signed out and
+throw on anything else, so their hooks skip that page load's account merge. Tests:
+`apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts` and
+`apps/debate-web/lib/database/__tests__/word-count-rounds-route.test.ts`.
+
 ## Judge decision history: account merge and the per-round cap
 
 `hooks/useJudgeDecisions.ts` keeps the AI Judge Decision history local-first in

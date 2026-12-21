@@ -1,36 +1,165 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3196 merged. This run (2026-12-20, fourteenth): fix the speech top bar crash from its new date-range
-selector.
+PRs #3034–#3216 merged. This run (2026-12-21, nineteenth): answer 503, not 401, on the account settings routes
+(notifications, privacy, deletion requests, Tabroom login, welcome flag) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Fix master: the speech top bar crashes on its date-range selector** (PR #3207, branch `claude/gifted-babbage-ocyxm1`,
-      started 2026-12-20) — `7c98aef4` passed `null` to `DateRangeSelector`, which reads `value.from`, so every
-      `SpeechControlsTopBar` render threw "Cannot read properties of null" (4 tests red, TS2322 at
-      `SpeechControlsTopBar.tsx:134`). Its lookback dropdown also rendered at `h-9` inside the `h-7` bar.
-      - Goal: the bar renders again with the selector's default range (last 7 days), at `h-7`.
-      - Non-goals: filtering anything by the chosen range (nothing reads it yet); moving or removing the selector.
-      - Acceptance: no TS2322; `SpeechControlsTopBar.test.tsx` green; selector tests for default / passed-in
-        range and height; dev-docs note updated.
-      - [x] `useState<DateRange | undefined>(undefined)` in `SpeechControlsTopBar`
-      - [x] `data-[size=default]:h-7` on the selector's `SelectTrigger`
-      - [x] Tests: `test/DateRangeSelector.test.tsx` (new), `test/SpeechControlsTopBar.test.tsx` (bar-padding check
-        scoped to the bar's root; date-range cases)
-      - [x] Docs: `dev-docs/packages/debate-round.mdx` (Host slots)
-      - [x] Verification: `bun run typecheck` 34/34 (TS2322 gone; needs the `debate-rankings-sync-data`
-        submodule checked out); `bun run build` passed; `bun run coverage` 32,997 passed, 5 failed — all
-        pre-existing and tracked below (d1-ip-rate-limit, history-december-changelog, 3 sidebar rail); 17 suites
-        that failed to load only because the submodule was missing pass on rerun (584 tests)
+- [ ] **Answer 503, not 401, on the account settings routes when the session lookup fails** (PR #3219, branch
+      `claude/gifted-babbage-v78x3i`, started 2026-12-21) — next slice of the "Move the remaining account routes off
+      `getUserId`" follow-up. The 5 route files behind `/api/settings/notifications`, `/api/settings/privacy`,
+      `/api/settings/privacy/deletion-requests`, `/api/settings/tabroom` and `/api/settings/welcome` (the user's
+      notification, privacy, Tabroom and welcome settings) read a failed session lookup as "signed out" and answered
+      401, and none were in `withRouteErrors`.
+      - Goal: every verb answers `503 busy` + `Retry-After` and saves nothing (no preference, deletion request,
+        Tabroom sign-in or forget, welcome flag) when the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503; the generic `/api/settings` route; the other route families (still in the
+        follow-up).
+      - Acceptance: all 5 files use `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`;
+        Vitest covers 503 / 401 for all 12 verbs, 200 for every read, and 503-writes-nothing; dev-docs updated.
+      - [x] Swap `getUserId` / `getSession` → the `…OrUnavailable` helpers in the 5 route files; wrap every verb in
+        `withRouteErrors`
+      - [x] Tests: new `lib/api/__tests__/settings-routes-session-unavailable.test.ts` (12 verbs × 503 / 401, 5 reads
+        × 200, writes-nothing incl. no Tabroom fetch); the 4 existing settings route tests mock the new helpers
+      - [x] Docs: `dev-docs/database/app-schema.md` (Account settings API session failures)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        53/53 (5 settings route files); `bun run build` passed; `bun run coverage` 33,793 passed, 1 failed
+        (`cursor-rules-from-claude`, pre-existing on master and tracked below)
       - [ ] PR review and merge
 
 ## Completed
 
-- [x] **List and count Group Lessons sessions in the saved-data API** (PR #3198, branch
-      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` count/list/export in
-      `/api/settings/saved-data/more/[key]` and `loadOwnSqlTools`; API-only (see "More saved work" follow-up).
-      `bun run build` passed; coverage failures were pre-existing.
+- [x] **Answer 503, not 401, on the saved-data API when the session lookup fails** (PR #3216, branch
+      `claude/gifted-babbage-x0ilve`, started 2026-12-21) — next slice of the "Move the remaining account routes off
+      `getUserId`" follow-up. The 6 route files under `/api/settings/saved-data` (counts + every `?export=`, restore
+      `POST`, `[kind]` list / download / `DELETE`, `more/[key]`, `recent`, `tools`, `tools/[collection]`) read a
+      failed session lookup as "signed out" and answered 401, and none were in `withRouteErrors`. These are the routes
+      that link saved flows, docs and debates to the account, so a D1 blip told a signed-in user they were signed out.
+      - Goal: every verb answers `503 busy` + `Retry-After` and restores / deletes nothing when the lookup fails; a
+        real sign-out stays 401.
+      - Non-goals: client retry on 503 (the readers already treat non-OK as "couldn't load"); the other route
+        families (still in the follow-up).
+      - Acceptance: all 6 files use `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`;
+        Vitest covers 503 / 401 / 200 for every read verb and 503-writes-nothing for restore and delete; dev-docs
+        updated.
+      - [x] Swap `getUserId` / `getSession` → the `…OrUnavailable` helpers in the 6 route files; wrap every verb in
+        `withRouteErrors`
+      - [x] Tests: new `lib/api/__tests__/saved-data-routes-session-unavailable.test.ts` (7 reads × 503 / 401 / 200;
+        restore `POST` and item `DELETE` 503 write nothing); the 15 existing saved-data route tests mock the new
+        helpers
+      - [x] Docs: `dev-docs/database/app-schema.md` (Saved-data API session failures)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        147/147 (16 saved-data route files); `bun run build` passed; `bun run coverage` 33,751 passed, 1 failed
+        (`cursor-rules-from-claude`, pre-existing on master and tracked below)
+      - [x] Merged 2026-12-21
+
+- [x] **Answer 503, not 401, on the custom persona library, sprint sessions and word-count rounds when the session
+      lookup fails** (PR #3213, branch `claude/gifted-babbage-7sboid`, started 2026-12-21) — next slice of the "Move the
+      remaining account routes off `getUserId`" follow-up. The 6 account-only route files behind
+      `/api/custom-opponent-personas` (+ `[id]`), `/api/sprint-sessions` (+ `[sessionId]`) and
+      `/api/word-count-rounds` (+ `[roundId]`) still read a failed session lookup as "signed out" and answered 401;
+      the persona and sprint routes were not in `withRouteErrors` at all.
+      - Goal: every verb answers `503 busy` + `Retry-After` and writes nothing when the lookup fails; a real sign-out
+        stays 401.
+      - Non-goals: client retry on 503 (the three clients return `null` only on 401 and throw otherwise; their hooks
+        catch); the no-auth `GET /api/custom-opponent-personas/shared` (a failed lookup there only stops it filtering
+        out the viewer's own shared personas, so it stays on `getUserId`); the other route families (still in the
+        follow-up).
+      - Acceptance: all 6 files use `getUserIdOrUnavailable` inside `withRouteErrors`; Vitest covers 503-writes-
+        nothing for every verb and 200 / 401 / 503 for each list; dev-docs updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 6 route files; wrap the persona and sprint `GET` /
+        `PUT` / `DELETE` in `withRouteErrors`
+      - [x] Tests: `synced-records-by-id-routes-more.test.ts` (persona / sprint PUT + DELETE → 503, nothing written;
+        persona and sprint list 200 own-rows-only / 401 / 503), `word-count-rounds-route.test.ts` (list / PUT /
+        DELETE → 503, nothing written)
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        38 passed / 1 skipped (Daily Best Card comments, still on `getUserId`); `bun run build` passed;
+        `bun run coverage` 33,718 passed, 0 failed
+      - [x] Merged 2026-12-21
+
+- [x] **Answer 503, not 401, on rebuttal drills, rebuttal redos and the speech send log when the session lookup
+      fails** (PR #3209, branch `claude/gifted-babbage-u2tyl9`, started 2026-12-21) — next slice of the "Move the remaining
+      account routes off `getUserId`" follow-up. The 7 route files behind `/api/rebuttal-drills` (+ `[drillId]`),
+      `/api/rebuttal-redos` (+ `[redoId]`, `[redoId]/audio`) and `/api/speech-send-log` (+ `[entryId]`) still read
+      a failed session lookup as "signed out" and answered 401; the redo audio and send-log routes were not in
+      `withRouteErrors` at all.
+      - Goal: every verb answers `503 busy` + `Retry-After` and writes nothing (no drill, redo, R2 object or
+        send-log row) when the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 (the clients throw on non-401 and their callers catch); the other route
+        families (still in the follow-up).
+      - Acceptance: all 7 files use `getUserIdOrUnavailable` inside `withRouteErrors`; Vitest covers 503-writes-
+        nothing for every verb and 200 / 401 / 503 for the send-log list; dev-docs updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 7 route files; wrap the redo audio `PUT` / `GET`
+        and the send-log `GET` / `PUT` / `DELETE` in `withRouteErrors`
+      - [x] Tests: `rebuttal-drills-routes.test.ts` (GET / POST / GET one / PATCH → 503, nothing changed),
+        `rebuttal-redos-routes.test.ts` (GET / POST / PATCH / audio PUT + GET → 503, no rows or R2 objects),
+        `synced-records-by-id-routes-more.test.ts` (send-log list 200/401/503; PUT / DELETE 503 writes nothing)
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx`, `dev-docs/packages/debate-editor.mdx`
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused
+        tests 40/40; `bun run build` passed; `bun run coverage` 33,677 passed, 5 failed (all pre-existing on master
+        and tracked below: `d1-ip-rate-limit`, `history-december-changelog`, the 3 sidebar-rail cases)
+      - [x] Merged 2026-12-21
+
+- [x] **Answer 503, not 401, on Learn card/deck, Quick Card and coach-material sync when the session lookup fails**
+      (PR #3208, branch `claude/gifted-babbage-o0ggco`, started 2026-12-20) — next slice of the "Move the
+      remaining account routes off `getUserId`" follow-up. The 8 route files behind `/api/learn-cards`,
+      `/api/learn-decks`, `/api/quick-cards` and `/api/coach-materials` (lists, `PUT` / `PATCH` / `DELETE` by id,
+      and Quick Cards' clear-all `DELETE`) still read a failed session lookup as "signed out" and answered 401.
+      - Goal: every verb answers `503 busy` + `Retry-After` and writes nothing when the lookup fails; a real
+        sign-out stays 401.
+      - Non-goals: client retry on 503 (the list clients throw on non-401 and their callers already catch, so no
+        visible change); the other route families (still in the follow-up).
+      - Acceptance: all 8 files use `getUserIdOrUnavailable` (all were already in `withRouteErrors`); Vitest covers
+        503-writes-nothing for each per-record verb, 200 / 401 / 503 for each list `GET`, and the Quick Cards
+        clear-all; dev-doc updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 8 route files
+      - [x] Tests: `lib/api/__tests__/synced-record-routes.test.ts` (failing-session mock, 3 × 503 per-record cases,
+        4 × list GET 200/401/503, quick-cards clear-all 503/401/200)
+      - [x] Docs: `dev-docs/packages/debate-editor.mdx` (feature pages unchanged: no user-visible change)
+      - [x] Verification: `bun run typecheck` 34/34; focused tests 93/93 (`synced-record-routes`,
+        `saved-rows-corrupt-data-route`, `saved-data-restore`)
+      - [x] `bun run build` passed; `bun run coverage` 33,673 passed, 5 failed (all pre-existing on master and
+        tracked below: `d1-ip-rate-limit`, `history-december-changelog`, the 3 sidebar-rail cases)
+      - [x] Merged 2026-12-20
+
+- [x] **Answer 503, not 401, on the id-keyed account-sync routes when the session lookup fails** (PR #3206, branch
+      `claude/gifted-babbage-qoeygw`, started 2026-12-20) — next slice of #3205's follow-up ("move the other
+      `app/api` routes that still call `getUserId` on account data, a few per PR"). The 16 route files behind
+      drill sets, judge decisions, counsel-panel assessments, tournament results, strategy recommendations,
+      round pairings, coach-material versions and the Learn review log still read a failed session lookup
+      (D1 overloaded) as "signed out" and answered 401.
+      - Goal: `GET` lists and `PUT` / `DELETE` by id answer `503 busy` + `Retry-After` and write nothing when
+        the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 (today's hooks skip the merge on any failure, so no visible change);
+        the other route families (#3202 docs, #3205 flows/rounds are open; the rest stay in the follow-up).
+      - Acceptance: every one of the 16 files uses `getUserIdOrUnavailable` (all were already in
+        `withRouteErrors`); Vitest covers 503 / 401 / 200 for each list and 503-writes-nothing for each PUT and
+        DELETE; dev-doc updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 16 route files
+      - [x] Tests: `synced-records-by-id-routes.test.ts` (session mock can fail; 8 × PUT/DELETE 503 case;
+        8 × list GET 200/401/503), `judge-decisions-round-cap-route.test.ts` mock
+      - [x] Docs: `dev-docs/packages/debate-practice-drills.mdx` (feature pages unchanged: no user-visible change)
+      - [x] Verification: `bun run build` passed; `bun run typecheck` red only on `7c98aef4`'s TS2322
+        (`SpeechControlsTopBar`, follow-up below); `bun run coverage` 33,604 passed, 9 failed (all pre-existing,
+        tracked below); the 3 touched test files 77/77
+      - [x] Merged 2026-12-20
+
+- [x] **Fix master: the speech top bar crashes on its unset date range** (PR #3204, branch
+      `claude/gifted-babbage-bdx7yz`, started 2026-12-20) — `7c98aef4` fed `DateRangeSelector` a `null` range;
+      its `value = defaultRange()` default only covers `undefined`, so `value.from` threw (TS2322 in
+      `@debate-ai/round` too). Fix: `value={dateRange ?? undefined}`; the bar's compact-height tests read the
+      bar's own class; a regression test renders the selector. Non-goal: wiring the range into a list.
+      - [x] Fix + tests (`test/SpeechControlsTopBar.test.tsx` 7/7; the new case fails without the fix)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule);
+        `bun run build` passed; `bun run coverage` red only on the 5 pre-existing failures below (CI agrees)
+      - [x] Merged 2026-12-20
+
+- [x] **List and count Group Lessons sessions in Settings → Saved data (Manage)** (PR #3198, branch
+      `claude/gifted-babbage-op8e1w`, merged 2026-12-20) — `GROUP_LESSONS_TOOL` in the saved-data summary,
+      `more/groupLessons` list and per-row export, API-only. `bun run build` passed; coverage failures were all
+      pre-existing (follow-ups below).
 
 - [x] **Put Group Lessons sessions in Download everything; restore the group-watch exports lost in a merge** (PR #3196,
       branch `claude/gifted-babbage-l5ses0`, merged 2026-12-20) — `moreSavedWork.groupLessons` in Export all and
@@ -166,12 +295,19 @@ selector.
 
 ## Follow-ups (Ideas)
 
-- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress this run (it was
-  a runtime crash, not only a type error).
-- **Use the speech top bar's date range, or drop the selector** — `DateRangeSelector` emits a range nobody reads
-  (`SpeechControlsTopBar` only stores it). Needs a decision on what it should filter (speech history? recordings?);
-  not taken automatically.
-- ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (API-only).
+- [x] **Fix master: `cursor-rules-from-claude` expects `debate-predictions` under `rankings/`** — `a968cfb`
+  moved `packages/tournaments/debate-predictions` and `packages/tournaments/kuest-prediction-market` to
+  `packages/rankings/` without updating path references. Both packages are back under `packages/tournaments/`,
+  which matches the remaining docs, migration paths, and the predictions Cursor rule glob.
+- ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress in PR #3204 (it crashed
+  the bar at runtime too).
+- ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
+- **Move the remaining account routes off `getUserId`** — after #3202 (REASON docs), #3205 (flows/rounds),
+  #3206 (the 8 id-keyed sync families), #3208 (Learn cards/decks, Quick Cards, coach materials), #3209
+  (rebuttal drills/redos, speech send log), #3213 (custom personas, sprint sessions, word-count rounds), #3216
+  (`settings/saved-data/*`) and this run (`settings/{notifications,privacy,tabroom,welcome}`), ~62 `app/api` route files still read a failed session lookup as signed out (e.g.
+  `daily-best-card-comments`, `round-recordings`, `video-playlists/[id]`, `judge-ballots`). Next slice: the remaining
+  `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
   `GET /api/settings/saved-data/more/[key]` (topic notes, rebuttal drills, Group Lessons, `SAVED_SQL_TOOLS`)
@@ -179,25 +315,21 @@ selector.
   Tool data) or retire the endpoints; product call, so not taken automatically. Until then, stop adding
   `more/[key]` lists.
 
-- **Decide whether named crawlers may read `/api` anonymously (master Build is blocked)** — `7f0d5d04`'s
-  `enforceBotCheck` (`apps/debate-web/lib/http/bot-checker.ts`, wired in `worker/index.ts`) treats a named
-  crawler UA (`isCrawlerRequest`) and any `cf.verifiedBotCategory` as a bot and 403s it on `/api/*` without a
-  session. The Build workflow's smoke (`.github/scripts/deploy-smoke.mjs`) browses as `CRAWLER_UA` to get past
-  Turnstile, so "Key APIs return data", "Database / data path" (`/api/videos` → 403) and "Videos page loads"
-  fail and the deploy is blocked. The same rule means Googlebot (a Cloudflare-verified bot) gets an empty videos
-  grid. Options: (a) let named/verified crawlers make anonymous `GET`s outside the dump paths, keeping the
-  scraper-UA block — restores SEO, but a UA is spoofable; (b) keep the block and change the smoke to sign in or
-  use a browser UA plus a Turnstile bypass, accepting client-fetched content is invisible to crawlers. Security
-  policy, so not taken automatically.
-- **Fix master: `history-december-changelog` fails again** — on master at `7f0d5d04` (2026-12-20)
+- [x] **Let named crawlers GET the public video library (master Build was blocked)** — `7f0d5d04`'s
+  `enforceBotCheck` treated a named crawler UA and any `cf.verifiedBotCategory` as a bot and 403'd anonymous
+  `/api/*`. The Build smoke browses as Googlebot to get past Turnstile, so `/api/videos` returned 403 and the
+  videos grid never grew. Named crawlers and verified bots may now `GET` `/api/videos` and `/api/videos/…`
+  without a session; scraper user-agents stay blocked, and crawlers stay blocked on other anonymous `/api/`
+  reads.
+- ~~**Fix master: `history-december-changelog` fails again**~~ — passes on master as of 2026-12-21 (`9434ddf`). — on master at `7f0d5d04` (2026-12-20)
   `packages/platform/debate-help-docs/test/history-december-changelog.test.ts` expects the December 2026 entry to
   match `/LD \/ PF, Debate, …/` and the regenerated changelog no longer does. Needs whoever regenerates the
   changelog to say whether the test or the generated text is right.
-- **Fix master: D1 IP rate-limit caps disagree with `wrangler.jsonc`** — `c3c7e109` (2026-12-20) doubled
+- ~~**Fix master: D1 IP rate-limit caps disagree with `wrangler.jsonc`**~~ — `d1-ip-rate-limit.test.ts` passes on master as of 2026-12-21 (`9434ddf`). — `c3c7e109` (2026-12-20) doubled
   `D1_IP_BURST_LIMIT` / `D1_IP_SUSTAINED_LIMIT` (150→300, 600→1200) in `apps/debate-web/lib/http/d1-ip-rate-limit.ts`
   but not the `ratelimits` bindings in `wrangler.jsonc` / `cloudflare.config.ts`, so
   `lib/http/__tests__/d1-ip-rate-limit.test.ts` fails. Deploy config, so the maintainer picks which caps are right.
-- **Fix master: Teamwork sidebar tests miss the new `practice-profile` tab** — `f1a7bf60` (2026-12-20) added a
+- ~~**Fix master: Teamwork sidebar tests miss the new `practice-profile` tab**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — `f1a7bf60` (2026-12-20) added a
   `practice-profile` Research Workspace tab; `debate-webview` `test/components/layout/teamwork-sidebar-sections.test.ts`
   and `test/components/research/cov-app-research-hub.test.tsx` still expect 26 tabs. If the tab is meant to be in the
   Teamwork sidebar, the tests' expected lists are the fix.
@@ -206,7 +338,7 @@ selector.
 
 - ~~**Fix master: card-ratings "bad stars" test expects the old message**~~ — fixed this run (see Completed).
 
-- **Fix master: sidebar rail tests** (About page test passes again as of `7f0d5d04`; the 3 sidebar cases still
+- ~~**Fix master: sidebar rail tests**~~ — all pass on master as of 2026-12-21 (`9434ddf`). (About page test passes again as of `7f0d5d04`; the 3 sidebar cases still
   fail) — on master at `79536a99` (2026-12-20), `bun run coverage` fails
   4 tests unrelated to this backlog: `debate-videos` `test/sidebar-icon-rail.test.tsx` ("lists Forums, Lectures, AI
   Journal and Learn to Debate in the Learn stack"), `test/sidebar-rail-sections.test.ts` (two `getSidebarRailApps`
@@ -214,7 +346,7 @@ selector.
   sections" — `79536a99` trimmed `routes/about/page.tsx`). Needs the maintainer to say whether the tests or the
   pages are right; not taken automatically.
 
-- **Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package** — commit `cd0a446cf`
+- ~~**Fix master: `docs-dev-code-graph.test.ts` expects one dev-docs page per package**~~ — passes on master as of 2026-12-20 (`3ddf060c`). — commit `cd0a446cf`
   (2026-12-19) deleted `packages/rankings/scholar-rank` but kept `dev-docs/packages/scholar-rank.mdx`, its
   `packages/README.md` section and the `"scholar-rank": ["out"]` entry in `debate-help-docs/lib/code-graph/index.ts`.
   Needs the maintainer to say whether the package is gone for good (drop the page, README section and entry) or

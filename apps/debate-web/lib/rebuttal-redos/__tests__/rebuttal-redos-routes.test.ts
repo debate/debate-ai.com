@@ -20,7 +20,22 @@ const objects = new Map<string, { body: ArrayBuffer; type?: string }>();
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db, getCloudflareContext: () => null }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+/** When true, the session lookup itself fails (D1 overloaded) instead of answering. */
+let lookupFails = false;
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserIdOrUnavailable: async () => {
+      if (lookupFails) throw new SessionUnavailableError();
+      return signedInAs;
+    },
+  };
+});
 vi.mock("@/lib/round-recordings/storage", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/round-recordings/storage")>();
   return {
@@ -66,6 +81,13 @@ const act = (userId: string, id: string, body: unknown) =>
     }),
   );
 
+/** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
+async function expectBusy(res: Response) {
+  expect(res.status).toBe(503);
+  expect(res.headers.get("Retry-After")).toBe("5");
+  expect(await res.json()).toMatchObject({ busy: true });
+}
+
 const ROUND = {
   roundId: "1732",
   roundTitle: "Glenbrooks — Octos",
@@ -86,6 +108,7 @@ describe("/api/rebuttal-redos", () => {
     vi.setSystemTime(new Date("2026-11-23T12:00:00Z"));
     modelOnline = true;
     objects.clear();
+    lookupFails = false;
     resetEnsuredRebuttalRedoTables();
     db = drizzle(await freshSchemaClient(), { schema });
     const now = new Date();
@@ -172,6 +195,35 @@ describe("/api/rebuttal-redos", () => {
     const now = new Date();
     await db.insert(schema.user).values({ id: "late2", name: "Ari", email: "AFF1@example.com", createdAt: now, updatedAt: now });
     expect((await board("late2")).body.assignments).toHaveLength(1);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails, and drafts, updates or stores nothing", async () => {
+    const drafted = await draft("judge", ROUND);
+    const redoId = drafted.body.redos[0].id as string;
+    const redosBefore = await db.select().from(schema.rebuttalRedos);
+    const params = { params: Promise.resolve({ redoId }) };
+    lookupFails = true;
+    await expectBusy(await GET());
+    await expectBusy(
+      await POST(
+        new Request("https://d.ebate.app/api/rebuttal-redos", { method: "POST", body: JSON.stringify({ ...ROUND, roundId: "1733" }) }) as never,
+      ),
+    );
+    await expectBusy(
+      await PATCH(
+        new Request(`https://d.ebate.app/api/rebuttal-redos/${redoId}`, { method: "PATCH", body: JSON.stringify({ action: "skip" }) }) as never,
+        params,
+      ),
+    );
+    await expectBusy(
+      await audioRoute.PUT(
+        new Request("https://d.ebate.app/", { method: "PUT", body: new Uint8Array([1, 2, 3]), headers: { "content-type": "audio/webm" } }),
+        params,
+      ),
+    );
+    await expectBusy(await audioRoute.GET(new Request("https://d.ebate.app/"), params));
+    expect(await db.select().from(schema.rebuttalRedos)).toEqual(redosBefore);
+    expect(objects.size).toBe(0);
   });
 
   it("refuses signed-out readers and rounds without debaters", async () => {

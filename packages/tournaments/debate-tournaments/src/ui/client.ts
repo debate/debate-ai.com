@@ -46,9 +46,15 @@ export interface UpcomingTournament {
    * invite. Recent-results rows use this so LD/PF, debate and speech columns
    * can follow `event.type` instead of guessing from the abbreviation alone.
    * `entryCount` (when the invite publishes it) feeds the Debate teams and
-   * Speakers columns.
+   * Speakers columns. Debate schools is counted from each debate division's
+   * published field, not from this list.
    */
   listedEvents?: Array<{ abbr: string; type?: string | null; entryCount?: number | null }>;
+  /**
+   * Unique school names in the debate divisions, from published field
+   * reports. Null or missing when no debate field could be read.
+   */
+  debateSchoolCount?: number | null;
   /**
    * Legacy free-text mode string some hosted rows still send. Live Tabroom
    * uses the site counts below instead.

@@ -3,7 +3,8 @@ import { eq, sql } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { ensureTableColumns } from "@/lib/database/ensure-columns"
 import { userSettings } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * The first-sign-in welcome dialog's account flag
@@ -16,10 +17,13 @@ import { getUserId } from "@/lib/auth/session"
  * Kept off the generic `/api/settings` PUT: the flag is one-way and has no
  * client-side value worth validating, and reading it should not cost the
  * full settings payload on every first page load.
+ *
+ * A failed session lookup answers `503 busy` (try again), not 401, and
+ * writes nothing; only a real sign-out answers 401.
  */
 
-export async function GET() {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/settings/welcome", async () => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to load your account settings." }, { status: 401 })
   }
@@ -33,10 +37,10 @@ export async function GET() {
     .limit(1)
 
   return NextResponse.json({ dismissed: !!row?.welcomeDismissedAt })
-}
+})
 
-export async function POST() {
-  const userId = await getUserId()
+export const POST = withRouteErrors("POST /api/settings/welcome", async () => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to save your account settings." }, { status: 401 })
   }
@@ -56,4 +60,4 @@ export async function POST() {
     })
 
   return NextResponse.json({ dismissed: true })
-}
+})

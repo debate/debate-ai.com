@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedQuickCards } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import {
   hasQuickCardSaveConflict,
   isValidQuickCardRecord,
@@ -35,7 +35,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ cardId: string }> }) => {
     const { cardId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync quick cards to your account." }, { status: 401 })
     }
@@ -100,7 +100,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ cardId: string }> }) => {
     const { cardId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced quick cards." }, { status: 401 })
     }

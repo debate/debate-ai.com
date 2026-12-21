@@ -28,6 +28,16 @@ describe("upcoming expandable rows", () => {
           ],
         };
       }
+      if (path.includes("/events/LD/field")) {
+        return {
+          Entries: [{ School: { name: "Alpha High" } }, { School: { name: "Beta High" } }],
+        };
+      }
+      if (path.includes("/events/PF/field")) {
+        return {
+          Entries: [{ School: { name: "Beta High" } }, { School: { name: "Gamma Prep" } }],
+        };
+      }
       if (path.endsWith("/pages/invite/upcoming")) {
         return [
           {
@@ -102,6 +112,7 @@ describe("upcoming expandable rows", () => {
     expect([...el.querySelectorAll("table[aria-label='Upcoming tournaments'] thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
+      "Debate schools",
       "Debate teams",
       "Speakers",
       "Debate",
@@ -109,6 +120,7 @@ describe("upcoming expandable rows", () => {
       "Date",
     ]);
     expect(text(el)).toContain("Austin, TX");
+    expect(el.querySelector("[data-grid-count='schools']")?.textContent).toBe("3");
     expect(el.querySelector("[data-grid-count='teams']")?.textContent).toBe("42");
     expect(el.querySelector("[data-grid-count='speakers']")?.textContent).toBe("21");
     expect(text(el)).toContain("LD, PF");

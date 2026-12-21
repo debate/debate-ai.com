@@ -1,7 +1,7 @@
 /**
  * Shared column helpers for the upcoming and results tournament grids:
- * location (or Online / Hybrid), debate teams, speakers, debate events,
- * speech events (Congress included), and dates.
+ * location (or Online / Hybrid), debate schools, debate teams, speakers,
+ * debate events, speech events (Congress included), and dates.
  *
  * Live Tabroom's `/pages/invite/upcoming` sends `schoolCount`, `events`,
  * `eventTypes`, and site counts (`online` / `hybrid` / `inPerson`). Past rows
@@ -12,8 +12,8 @@
 
 import { csvParts, type UpcomingCsvField, type UpcomingTournament } from "./client";
 
-/** Columns in the upcoming / results tables (name + six data cells). */
-export const TOURNAMENT_GRID_COLUMNS = 7;
+/** Columns in the upcoming / results tables (name + seven data cells). */
+export const TOURNAMENT_GRID_COLUMNS = 8;
 
 /** A site-count field from Tabroom: number of sites of that kind, or a boolean-ish flag. */
 function siteCount(value: unknown): number {
@@ -203,6 +203,37 @@ export function tournamentFormatColumns(
     else debate.push(type);
   }
   return { debate, speech };
+}
+
+/**
+ * Debate-division abbreviations for the school count: the same Debate column
+ * the grid already uses. Speech events and Congress stay out.
+ */
+export function debateDivisionAbbrs(
+  t: Pick<UpcomingTournament, "events" | "eventTypes" | "listedEvents">,
+): string[] {
+  return tournamentFormatColumns(t).debate;
+}
+
+/**
+ * Unique trimmed school names from published event fields. Entries with no
+ * school name are skipped. Null when none of the fields carried an Entries
+ * list, so the grid can show an em dash instead of inventing zero.
+ */
+export function uniqueDebateSchoolCount(
+  fields: ReadonlyArray<{ Entries?: ReadonlyArray<{ School?: { name?: string | null } | null }> | null } | null | undefined>,
+): number | null {
+  const names = new Set<string>();
+  let sawField = false;
+  for (const field of fields) {
+    if (!field || !Array.isArray(field.Entries)) continue;
+    sawField = true;
+    for (const entry of field.Entries) {
+      const name = entry?.School?.name?.trim();
+      if (name) names.add(name);
+    }
+  }
+  return sawField ? names.size : null;
 }
 
 /** Comma-joined codes for one format column, or empty when that bucket is empty. */

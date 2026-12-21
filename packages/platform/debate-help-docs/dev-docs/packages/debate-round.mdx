@@ -89,6 +89,20 @@ with any malformed grade is rejected (400 on save). Tests: `test/judge-rubric.te
 `test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
 `test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
 
+Flows get the same treatment: `isValidFlow` (`state/savedFlows.ts`, used by
+`PUT /api/flows/[clientId]` and Saved data → Restore) checks the required
+fields and, when present, every optional one — `speechDocs` (a plain object of
+strings), `sharedSpeeches` (a plain object of `{ timestamp: number, emails:
+string[] }`), `archived` (boolean), `roundId` / `speechNumber` (finite
+numbers), `winner` (`aff` / `neg` / `undecided`), `savedDocId` (a positive
+safe integer) — and on every box in the tree `empty` / `crossed` / `isHeading`
+(booleans), `placeholder` / `authorId` (strings), `argumentType` and
+`evidenceStatus` (their `types/flow.ts` unions). `null` is not "absent", so a
+`null` optional field is rejected too; unknown extra fields pass. A flow with
+any malformed field is rejected (400 on save, "Not a valid flow." on Restore)
+rather than stored where every device would read it back. Tests:
+`test/savedFlows.test.ts`.
+
 ## Response AI (sidebar)
 
 `layout/SpeechFallacyHintsButton.tsx` sits on every speech row in
@@ -134,6 +148,15 @@ remove it" comes through as is), anything else a generic "try again". The line i
 `role="alert"` under the row and is cleared when the dialog reopens. Loading a saved
 round fetches its missing flows with `.catch(() => null)`, so a flow that fails to load
 is skipped like one that was never saved instead of failing the whole round.
+
+The four account routes behind this tab (`GET /api/flows`, `GET /api/rounds`, and
+`GET` / `PUT` / `DELETE` on `/api/flows/[clientId]` and `/api/rounds/[clientId]`) read
+the caller with `getUserIdOrUnavailable` and are wrapped in `withRouteErrors`, so a
+failed session lookup (better-auth's "Failed to get session", usually D1 overloaded)
+answers `503 busy` with `Retry-After` and writes nothing. Before, `getUserId` read it as
+signed out: the 401 made the list fall back to "sign in to sync", Load report a saved
+flow as "no longer in your account", and a save fail as if refused. A real sign-out is
+still a 401. Tests: `apps/debate-web/lib/api/__tests__/saved-flows-rounds-routes.test.ts`.
 
 ### Removing a saved round with its flows
 

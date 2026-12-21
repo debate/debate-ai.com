@@ -285,7 +285,8 @@ export function LecturesVideoGridView({
   const browsingRounds = browsingLibrary && isRoundsListing(slug)
   // A lecture category from the gallery's Formats section (Worlds, NSDA
   // Speech, Demo Debates, Open Public …) is part of Debate Rounds, not
-  // Lectures, though its videos list as lectures.
+  // Lectures, though its videos list as lectures. Mock Trial practice
+  // lectures stay on Lectures; only style-10 courtroom rounds are a Format.
   const browsingFormatsCategory = useMemo(() => {
     if (!browsingLibrary || selectedCategory === "all") return false
     const label = lectureCategories.find((category) => category.key === selectedCategory)?.label
@@ -373,6 +374,9 @@ export function LecturesVideoGridView({
     })
     if (!showLectureGallery && !showFormatsList) return nonEmpty
     const inGallery = new Set(galleryCategories.map((category) => category.key.toLowerCase()))
+    // Mock Trial lectures and style-10 rounds are separate shelves, so the
+    // lecture card must not hide the `/videos/mock_trial` collection link.
+    inGallery.delete("mock_trial")
     return nonEmpty.filter((link) => !inGallery.has(link.id))
   }, [
     showsCollections,

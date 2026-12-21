@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCounselPanelAssessments } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { isValidCounselPanelAssessmentRecord, MAX_SAVED_COUNSEL_PANEL_ASSESSMENT_BYTES } from "@debate-ai/practice-rounds"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
@@ -31,7 +31,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ assessmentId: string }> }) => {
     const { assessmentId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync counsel-panel assessments to your account." }, { status: 401 })
     }
@@ -79,7 +79,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ assessmentId: string }> }) => {
     const { assessmentId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced counsel-panel assessments." }, { status: 401 })
     }

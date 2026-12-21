@@ -1,4 +1,5 @@
 import { createClient } from "@libsql/client"
+import { desc } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/libsql"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
@@ -24,6 +25,7 @@ import {
   sourceBrowseWasBusy,
 } from "@/lib/database/context"
 import { D1TimeoutError } from "@/lib/database/d1-retry"
+import { buildCardSearchWhere } from "../debate-card-search"
 import {
   isSourceBrowseUnavailable,
   loadSourceBrowsePage,
@@ -75,6 +77,29 @@ describe("listFeaturedSourceLinks", () => {
     expect(hrefs).toContain("/source/journals")
     expect(hrefs).toContain("/source/nytimes")
     expect(hrefs).toContain("/source/slate")
+  })
+})
+
+describe("source browse query plan", () => {
+  it("SEARCHEs FTS and source_url instead of scanning debate_cards", async () => {
+    const client = createClient({ url: ":memory:" })
+    await applySchema(client)
+    const db = drizzle(client, { schema })
+    await createCardFts(db)
+    const where = buildCardSearchWhere({ source: "migrationpolicy" })
+    const built = db
+      .select({ id: debateCards.id })
+      .from(debateCards)
+      .where(where)
+      .orderBy(desc(debateCards.duplicateCount), desc(debateCards.id))
+      .limit(40)
+      .toSQL()
+    const explained = await client.execute({ sql: `EXPLAIN QUERY PLAN ${built.sql}`, args: built.params as never })
+    const details = explained.rows.map((row) => String(row.detail)).join(" ")
+    expect(built.sql.toLowerCase()).not.toContain("like")
+    expect(details).toContain("debate_cards_fts")
+    expect(details).toContain("idx_debate_cards_source_url")
+    expect(details).not.toMatch(/SCAN debate_cards(?!_)/)
   })
 })
 

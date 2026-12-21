@@ -44,8 +44,8 @@ describe("getSidebarRailApps", () => {
       ...SIDEBAR_TOOL_SECTIONS.flatMap((section) =>
         section.tools.map((tool) => [tool.title, tool.href]),
       ),
-      ["Lectures", "/lectures"],
       ["Forums", "/news"],
+      ["Lectures", "/lectures"],
       ["AI Journal", RAIL_JOURNAL_HOME_HREF],
       ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
@@ -91,11 +91,11 @@ describe("getSidebarRailApps", () => {
     expect(isImageIconSource(byHref("/topics").icon)).toBe(false);
   });
 
-  it("puts Lectures, Forums, AI Journal and Docs on the Learn stack", () => {
+  it("puts Forums, Lectures, AI Journal and Docs on the Learn stack", () => {
     const learn = apps.filter((app) => app.group === "learn");
     expect(learn.map((app) => app.href)).toEqual([
-      "/lectures",
       "/news",
+      "/lectures",
       RAIL_JOURNAL_HOME_HREF,
       RAIL_DOCS_HOME_HREF,
     ]);
@@ -150,6 +150,7 @@ describe("isSidebarRailAppActive", () => {
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures")).toBe(true);
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/topic_lectures")).toBe(true);
     expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/wsd")).toBe(false);
+    expect(isSidebarRailAppActive(byHref("/lectures"), "/lectures/mock_trial")).toBe(true);
   });
 
   it("lights AI Journal under /journal and Docs under any help /docs path", () => {
@@ -192,6 +193,7 @@ describe("railSectionForPath", () => {
   it("follows the tree's own matching", () => {
     expect(railSectionForPath("/videos/rounds")).toBe("videos");
     expect(railSectionForPath("/lectures/wsd")).toBe("videos");
+    expect(railSectionForPath("/lectures/mock_trial")).toBe(LEARNING_SECTION_ID);
     // Former Debates tools now open the merged Debates section.
     expect(railSectionForPath("/debate")).toBe("videos");
     expect(railSectionForPath("/tournament")).toBe("videos");

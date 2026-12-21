@@ -65,6 +65,7 @@ import { ViewCount } from "@debate-ai/rankings/src/view-count"
 
 import { isWatchTextEntryTarget } from "../../lib/watch-keyboard"
 import { WatchToolbar } from "../../components/videos/watch/WatchToolbar"
+import { TournamentBracketControl } from "../../components/videos/watch/TournamentBracketControl"
 import { GetEmbedCodeDialog } from "../../components/videos/watch/GetEmbedCodeDialog"
 import { PlayerIconButton } from "../../components/videos/player/PlayerIconButton"
 import { AddToPlaylistButton, addToPlaylistLabel } from "../../components/videos/playlists/AddToPlaylistButton"
@@ -123,6 +124,8 @@ import { useVideoState } from "../../hooks/useVideoState"
 import { useDecisionReveal } from "../../hooks/useDecisionReveal"
 import { useRoundDecision } from "../../hooks/useRoundDecision"
 import { WatchDecision } from "../../components/videos/watch/WatchDecision"
+import { WatchRoundVote } from "../../components/videos/watch/WatchRoundVote"
+import { isRedoVideo } from "../../lib/redo-video"
 import { SIDE_TEXT } from "../../components/videos/watch/JudgeVotes"
 import type { RoundDecisionJudge } from "../../lib/round-decision"
 import { useVideoFeed, useVideoMeta } from "../../hooks/useVideoFeed"
@@ -350,7 +353,7 @@ export function VideoWatchPage({
 
   const [
     videoId,
-    ,
+    uploadTitle,
     date,
     channel,
     viewCount,
@@ -439,6 +442,9 @@ export function VideoWatchPage({
   // Tabroom / College Debate Results, and shows "?" when nothing is found.
   const [decisionRevealed, revealDecision] = useDecisionReveal(videoId)
   const isRound = styleNumber !== undefined
+  // Redo videos are lectures in the library (no numeric style) but still get
+  // the judging panel's community vote. Lectures do not.
+  const isRedo = !isRound && isRedoVideo(uploadTitle)
   const roundDecision = useRoundDecision(videoId, decisionRevealed && isRound)
   // The winner the gold border marks: the video's own, else the looked-up one.
   const winnerAffWin = typeof affWin === "boolean" ? affWin : roundDecision.decision.affWin
@@ -1251,53 +1257,54 @@ export function VideoWatchPage({
                         const cleanT = tournament.replace(/\d+/g, "").trim();
                         const logo = getTournamentLogo(cleanT);
                         const badge = getTournamentBadge(cleanT);
+                        const control = (className: string, content: React.ReactNode) => (
+                          <TournamentBracketControl
+                            videoId={videoId}
+                            tournament={tournament}
+                            searchName={cleanT}
+                            onSearch={handleBadgeClick}
+                            className={className}
+                          >
+                            {content}
+                          </TournamentBracketControl>
+                        );
                         if (logo) {
                           if (typeof logo === "string") {
-                            return (
-                              <button
-                                onClick={() => handleBadgeClick(cleanT)}
-                                className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                              >
+                            return control(
+                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                              <>
                                 <img src={logo} alt={tournament} className="h-5 w-auto" />
                                 {badge && <TournamentNameBadge label={badge} />}
-                              </button>
+                              </>,
                             );
                           }
                           if (typeof logo === "function") {
                             const LogoComp = logo;
-                            return (
-                              <button
-                                onClick={() => handleBadgeClick(cleanT)}
-                                className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                              >
+                            return control(
+                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                              <>
                                 <LogoComp className="h-5 w-auto" />
                                 {badge && <TournamentNameBadge label={badge} />}
-                              </button>
+                              </>,
                             );
                           }
                           // StaticImageData from Next.js
-                          return (
-                            <button
-                              onClick={() => handleBadgeClick(cleanT)}
-                              className="text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent"
-                            >
+                          return control(
+                            "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded shadow-lg bg-transparent",
+                            <>
                               <img src={logo.src} alt={tournament} className="h-5 w-auto" />
                               {badge && <TournamentNameBadge label={badge} />}
-                            </button>
+                            </>,
                           );
                         }
-                        return (
-                          <button
-                            onClick={() => handleBadgeClick(cleanT)}
-                            className={cn(
-                              "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded [font-variant:small-caps] tracking-wider shadow-lg",
-                              styleNumber && TOURNAMENT_COLORS[styleNumber]
-                                ? TOURNAMENT_COLORS[styleNumber]
-                                : "text-purple-300 bg-purple-900/80 border-purple-400/90",
-                            )}
-                          >
-                            {tournament}
-                          </button>
+                        return control(
+                          cn(
+                            "text-sm font-bold backdrop-blur-md border px-2 py-1 rounded [font-variant:small-caps] tracking-wider shadow-lg",
+                            styleNumber && TOURNAMENT_COLORS[styleNumber]
+                              ? TOURNAMENT_COLORS[styleNumber]
+                              : "text-purple-300 bg-purple-900/80 border-purple-400/90",
+                          ),
+                          tournament,
                         );
                       })()}
                       {roundLabel && (
@@ -1496,7 +1503,17 @@ export function VideoWatchPage({
                 storedDecision={judgeDecision}
                 decision={roundDecision.decision}
                 loading={roundDecision.loading}
+                votePanel={<WatchRoundVote videoId={videoId} affTeam={affTeam} negTeam={negTeam} />}
               />
+            )}
+
+            {/* Redo videos have no official ballot to reveal; the judging
+                panel is the community vote. Lectures never get this. */}
+            {isRedo && (
+              <div className="flex flex-col gap-1 text-xs" data-testid="watch-decision">
+                <span className="font-medium text-foreground">Judging</span>
+                <WatchRoundVote videoId={videoId} affTeam={affTeam} negTeam={negTeam} />
+              </div>
             )}
 
             <div

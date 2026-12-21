@@ -3,7 +3,8 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedSpeechSendLog } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 
 /**
  * Account-linked Speech Documents send-log sync (see `schema.ts`'s
@@ -19,8 +20,8 @@ import { getUserId } from "@/lib/auth/session"
  *   `SpeechSendLogPanel` can both use this one call directly.
  */
 
-export async function GET(req: NextRequest) {
-  const userId = await getUserId()
+export const GET = withRouteErrors("GET /api/speech-send-log", async (_req: NextRequest) => {
+  const userId = await getUserIdOrUnavailable()
   if (!userId) {
     return NextResponse.json({ error: "Sign in to view your synced speech-document history." }, { status: 401 })
   }
@@ -33,4 +34,4 @@ export async function GET(req: NextRequest) {
     .orderBy(asc(savedSpeechSendLog.createdAt))
 
   return NextResponse.json(parseSavedRows(rows))
-}
+})

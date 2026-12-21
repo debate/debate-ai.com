@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { asc, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCoachMaterials } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { parseSavedRows } from "@/lib/api/saved-rows"
 
@@ -36,7 +36,7 @@ import { parseSavedRows } from "@/lib/api/saved-rows"
 export const GET = withRouteErrors(
   "GET /api/coach-materials",
   async (req: NextRequest) => {
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to view your synced coach materials." }, { status: 401 })
     }

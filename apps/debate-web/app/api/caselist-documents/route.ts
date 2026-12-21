@@ -59,7 +59,9 @@ export async function GET(request: Request) {
 
   // Case-insensitive exact match. Not drizzle's `ilike`: it compiles to
   // Postgres' `ILIKE`, which D1/SQLite rejects as a syntax error, so every
-  // request to this route returned a 500.
+  // request to this route returned a 500. COLLATE NOCASE cannot use the
+  // BINARY school/team indexes (`SCAN caselist_documents`); the matching
+  // NOCASE indexes are `idx_caselist_documents_*_nocase`.
   const conditions = [];
   if (school) conditions.push(sql`${caselistDocuments.school} = ${school} COLLATE NOCASE`);
   if (team) conditions.push(sql`${caselistDocuments.team} = ${team} COLLATE NOCASE`);

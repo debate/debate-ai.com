@@ -345,7 +345,9 @@ const worker = {
         // Anonymous bot/scraper traffic to the API is refused before it opens
         // a D1 session, so a scraper cannot pull bulk rows out of the database
         // without a signed-in session. Signed-in callers pass through; pages
-        // are handled by the Turnstile gate. See lib/http/bot-checker.ts.
+        // are handled by the Turnstile gate. Named crawlers may still GET the
+        // public video library so /videos can fill its grid. See
+        // lib/http/bot-checker.ts.
         const botBlocked = await enforceBotCheck(stampedRequest);
         if (botBlocked) return botBlocked;
 

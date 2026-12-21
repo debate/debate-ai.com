@@ -238,6 +238,15 @@ function handler(requested: string[]) {
       if (set[1] === "41") return [{ id: 41, label: "Bracket", tag: "bracket" }];
       return finals(Number(set[1]));
     }
+    if (path.includes("/events/OPLD/field")) {
+      return { Entries: [{ School: { name: "First High" } }, { School: { name: "Second High" } }] };
+    }
+    if (path.includes("/events/PF/field")) {
+      return { Entries: [{ School: { name: "Second High" } }, { School: { name: "Third High" } }] };
+    }
+    if (path.includes("/events/NDT/field")) {
+      return { Entries: [{ School: { name: "First High" } }] };
+    }
     const round = /\/pages\/invite\/40372\/OPLD\/(\d+)$/.exec(path);
     return round ? schematics.find((r) => String(r.name) === round[1]) : new Response("{}", { status: 404 });
   };
@@ -249,6 +258,7 @@ describe("RecentResultsSection", () => {
   it("lists recent tournaments collapsed and requests nothing until one is expanded", async () => {
     const requested: string[] = [];
     const el = await render(<RecentResultsSection tourns={[tourn()]} state="ready" />, contextValue({ client: clientWith(handler(requested)) }));
+    await settle();
     expect(text(el)).toContain("Recent results");
     expect(text(el)).toContain("UCLA Invitational");
     expect(text(el)).toContain("Los Angeles, CA");
@@ -266,14 +276,18 @@ describe("RecentResultsSection", () => {
     expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
+      "Debate schools",
       "Debate teams",
       "Speakers",
       "Debate",
       "Speech",
       "Date",
     ]);
+    expect(el.querySelector("[data-grid-count='schools']")?.textContent).toBe("3");
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
-    expect(requested).toEqual([]);
+    expect(requested.filter((path) => path.includes("/results") || path.includes("/rounds") || path.includes("/pages/invite/"))).toEqual([]);
+    expect(requested.some((path) => path.includes("/events/CONG/field"))).toBe(false);
+    expect(requested.some((path) => path.includes("/events/OPLD/field"))).toBe(true);
   });
 
   it("opens the tournament results listings from the name without expanding the row", async () => {
@@ -284,7 +298,7 @@ describe("RecentResultsSection", () => {
     await click(nameLink);
     expect(toggle(el, "Expand tournament UCLA Invitational").getAttribute("aria-expanded")).toBe("false");
     expect(el.querySelector("tr[data-depth='1']")).toBeNull();
-    expect(requested).toEqual([]);
+    expect(requested.filter((path) => path.includes("/results") || path.includes("/rounds") || path.includes("/pages/invite/"))).toEqual([]);
   });
 
   it("lists Online instead of a city, and Hybrid with the city after it", async () => {

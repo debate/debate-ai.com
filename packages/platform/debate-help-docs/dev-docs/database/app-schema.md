@@ -29,6 +29,18 @@ Locally the same schema runs on SQLite through libSQL.
   on delete, so deleting an account removes its data. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
+- **Saved-data API session failures:** every `/api/settings/saved-data/*` route
+  (the counts and exports, restore `POST`, `[kind]` lists and `DELETE`, `more/[key]`,
+  `recent`, `tools` and `tools/[collection]`) reads the caller with
+  `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`, so a
+  failed session lookup answers `503 busy` with `Retry-After` and restores or deletes
+  nothing; a real sign-out is still a 401.
+- **Account settings API session failures:** `/api/settings/notifications`
+  (`GET` / `PUT`), `/api/settings/privacy` (`GET` / `PUT`),
+  `/api/settings/privacy/deletion-requests` (`GET` / `POST`), `/api/settings/tabroom`
+  (`GET` / `POST` / `DELETE`) and `/api/settings/welcome` (`GET` / `POST`) read the caller
+  the same way, so a failed lookup answers `503 busy` and saves no preference, files no
+  deletion request, never signs in to Tabroom and forgets no saved login.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the
@@ -472,7 +484,7 @@ get created.
 - **User settings and sync:** [`qwksearch_connection`](#qwksearch_connection), [`user_settings`](#user_settings), [`saved_tool_records`](#saved_tool_records)
 - **Learn and cards:** [`saved_quick_cards`](#saved_quick_cards), [`saved_learn_cards`](#saved_learn_cards), [`saved_learn_decks`](#saved_learn_decks), [`saved_learn_review_log`](#saved_learn_review_log), [`saved_daily_best_card_comments`](#saved_daily_best_card_comments), [`docs_question_answers`](#docs_question_answers), [`synergy_slayer_mdx`](#synergy_slayer_mdx), [`paper_concert_docs`](#paper_concert_docs)
 - **Practice:** [`saved_coach_materials`](#saved_coach_materials), [`saved_coach_material_versions`](#saved_coach_material_versions), [`saved_strategy_recommendations`](#saved_strategy_recommendations), [`saved_drill_sets`](#saved_drill_sets), [`saved_custom_opponent_personas`](#saved_custom_opponent_personas), [`practice_vs_ai_debates`](#practice_vs_ai_debates), [`saved_sprint_sessions`](#saved_sprint_sessions), [`practice_profiles`](#practice_profiles), [`practice_challenges`](#practice_challenges), [`topic_signups`](#topic_signups), [`group_watch_sessions`](#group_watch_sessions), [`group_watch_session_members`](#group_watch_session_members), [`group_watch_messages`](#group_watch_messages)
-- **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows)
+- **Video library:** [`youtube_round_videos`](#youtube_round_videos), [`youtube_video_exclusions`](#youtube_video_exclusions), [`youtube_sync_runs`](#youtube_sync_runs), [`youtube_channels`](#youtube_channels), [`videos`](#videos), [`video_durations`](#video_durations), [`video_transcripts`](#video_transcripts), [`video_documents`](#video_documents), [`video_relations`](#video_relations), [`video_issues`](#video_issues), [`video_ai_results`](#video_ai_results), [`topic_area_votes`](#topic_area_votes), [`topic_area_rankings`](#topic_area_rankings), [`profile_follows`](#profile_follows), [`round_video_votes`](#round_video_votes)
 - **Evidence search:** [`evidence_reuse_index`](#evidence_reuse_index), [`reuse_check_log`](#reuse_check_log), [`detected_urls`](#detected_urls), [`debate_cards`](#debate_cards), [`caselist_documents`](#caselist_documents), [`debate_card_imports`](#debate_card_imports), [`card_ai_analyses`](#card_ai_analyses)
 - **Social:** [`notifications`](#notifications), [`contacts`](#contacts), [`user_blocks`](#user_blocks), [`card_shares`](#card_shares), [`collab_relay_*`](#collab_relay_rooms), [`contact_groups`](#contact_groups), [`contact_group_members`](#contact_group_members), [`user_presence`](#user_presence), [`comments`](#comments), [`comment_likes`](#comment_likes), [`forum_threads`](#forum_threads), [`site_feedback`](#site_feedback), [`teammate_invites`](#teammate_invites), [`pairing_debate_invites`](#pairing_debate_invites)
 - **Billing and teams:** [`stripe_subscriptions`](#stripe_subscriptions), [`usage_counters`](#usage_counters), [`team_students`](#team_students), [`team_assignments`](#team_assignments)
@@ -1523,6 +1535,11 @@ _Drizzle export `videos`, `schema.ts:1277`._
 | `missing_checks` | integer | no | `0` | How many consecutive checks have failed to find the video. |
 | `view_count_synced_at` | integer | yes |  | When the view count was last refreshed from YouTube. |
 | `admin_edited` | integer | no | `false` | Set by an admin edit (`updateLibraryVideo`) and never cleared. Once set, `buildVideoSeedStatements` skips re-seeding this row's columns from the JSON assets, so a re-run of `db:seed:videos` can't silently overwrite an admin's correction with the asset's stale value. |
+| `results_tournament_id` | integer | yes |  | College Debate Results or Tabroom tournament id from the round-results fill, when one was settled. |
+| `bracket_status` | text | yes |  | Tournament-bracket match: `matched`, `not_found`, `ambiguous` or `error`. |
+| `bracket_source` | text | yes |  | `college` or `tabroom` when the bracket match succeeded. |
+| `bracket_tournament_id` | integer | yes |  | Tournament id on that results site. |
+| `bracket_checked_at` | integer | yes |  | Unix seconds when the bracket match last ran. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
 - Indexes: `idx_videos_published_ms` on (published_ms); `idx_videos_published_ms_video_id` on (published_ms, video_id); `idx_videos_availability` on (availability); `idx_videos_view_count` on (view_count); `idx_videos_view_count_video_id` on (view_count, video_id); `idx_videos_style` on (style); `idx_videos_season_year` on (season_year); `idx_videos_category_key` on (category_key); `idx_videos_source` on (source); `idx_videos_is_top_pick` on (is_top_pick); `idx_videos_stack_key` on (stack_key)
@@ -1671,6 +1688,24 @@ _Drizzle export `topicAreaRankings`, `schema.ts:2528`._
 - Primary key: (`season`, `user_id`, `rank`)
 - Indexes: `idx_topic_area_rankings_season` on (season)
 
+### round_video_votes
+
+One signed-in user's Aff/Neg ballot on a round or redo video, with their written reason. From `debate-web` migration 0021.
+
+_Drizzle export `roundVideoVotes`, `schema.ts`._
+
+| Column | Type | Null | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `video_id` | text | no |  | YouTube video id. _(PK)_ |
+| `user_id` | text | no |  | Owning account (`user.id`). _(PK, → `user.id` (on delete cascade))_ |
+| `side` | text | no |  | `aff` or `neg`. |
+| `reason` | text | no |  | The voter's written reason; returned only to that user. |
+| `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
+| `updated_at` | integer | no | _(SQL expr)_ | When the ballot was last replaced. |
+
+- Primary key: (`video_id`, `user_id`)
+- Indexes: `idx_round_video_votes_video` on (video_id)
+
 ### profile_follows
 
 Users following a team or school profile; feeds the news stream. From `debate-videos` migration 0002.
@@ -1802,7 +1837,7 @@ _Drizzle export `caselistDocuments`, `schema.ts:1903`._
 | `ingested_at` | integer | no | _(SQL expr)_ | ISO timestamp when this document was ingested. |
 | `archive_date` | text | yes |  | ISO timestamp of the archive this document came from. |
 
-- Indexes: `idx_caselist_documents_school` on (school); `idx_caselist_documents_team` on (team); `idx_caselist_documents_caselist_slug` on (caselist_slug); `idx_caselist_documents_path_hash` (unique) on (path_hash)
+- Indexes: `idx_caselist_documents_school` on (school); `idx_caselist_documents_team` on (team); `idx_caselist_documents_school_nocase` on (school COLLATE NOCASE); `idx_caselist_documents_team_nocase` on (team COLLATE NOCASE); `idx_caselist_documents_caselist_slug` on (caselist_slug); `idx_caselist_documents_path_hash` (unique) on (path_hash). The NOCASE indexes match `/api/caselist-documents`, which compares school and team case-insensitively (`apps/debate-web/migrations/0021_d1_query_indexes.sql`).
 
 Original open-source bytes for these rows live in the `CARD_TEXT` R2 bucket as
 `caselist-files/<archive_path>`; converted HTML as `caselist-docs/<id>.html`.

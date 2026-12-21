@@ -20,7 +20,22 @@ let judgeWinner: "aff" | "neg" = "neg";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+/** When true, the session lookup itself fails (D1 overloaded) instead of answering. */
+let lookupFails = false;
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserIdOrUnavailable: async () => {
+      if (lookupFails) throw new SessionUnavailableError();
+      return signedInAs;
+    },
+  };
+});
 vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/debate-challenges/ai")>();
   return {
@@ -36,6 +51,13 @@ vi.mock("@/lib/debate-challenges/ai", async (importOriginal) => {
 
 const { GET, POST } = await import("@/app/api/rebuttal-drills/route");
 const { GET: GET_ONE, PATCH } = await import("@/app/api/rebuttal-drills/[drillId]/route");
+
+/** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
+async function expectBusy(res: Response) {
+  expect(res.status).toBe(503);
+  expect(res.headers.get("Retry-After")).toBe("5");
+  expect(await res.json()).toMatchObject({ busy: true });
+}
 
 const REBUTTAL =
   "Extend our first contention: they dropped the link turn, so it's offense for us. Weigh it on probability — their impact needs four steps.";
@@ -71,6 +93,7 @@ describe("/api/rebuttal-drills", () => {
     vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
     modelOnline = true;
     judgeWinner = "neg";
+    lookupFails = false;
     resetEnsuredRebuttalDrillTables();
     db = drizzle(await freshSchemaClient(), { schema });
     const now = new Date();
@@ -92,6 +115,34 @@ describe("/api/rebuttal-drills", () => {
 
   it("is account-only", async () => {
     expect((await board(null)).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails, and starts or changes nothing", async () => {
+    const started = await start("alice", { ...VIDEO, side: "aff", partner: "partner" });
+    const id = started.body.drill.id as string;
+    const drillsBefore = await db.select().from(schema.rebuttalDrills);
+    lookupFails = true;
+    await expectBusy(await GET(new Request("https://d.ebate.app/api/rebuttal-drills") as never));
+    await expectBusy(
+      await POST(
+        new Request("https://d.ebate.app/api/rebuttal-drills", {
+          method: "POST",
+          body: JSON.stringify({ ...VIDEO, side: "neg", partner: "ai" }),
+        }) as never,
+      ),
+    );
+    await expectBusy(
+      await GET_ONE(new Request(`https://d.ebate.app/api/rebuttal-drills/${id}`) as never, { params: Promise.resolve({ drillId: id }) }),
+    );
+    await expectBusy(
+      await PATCH(
+        new Request(`https://d.ebate.app/api/rebuttal-drills/${id}`, { method: "PATCH", body: JSON.stringify({ action: "cancel" }) }) as never,
+        { params: Promise.resolve({ drillId: id }) },
+      ),
+    );
+    expect(await db.select().from(schema.rebuttalDrills)).toEqual(drillsBefore);
+    lookupFails = false;
+    expect((await one("alice", id)).body.drill.status).toBe("waiting");
   });
 
   it("pairs two students Aff vs Neg on one video and judges both rebuttals", async () => {

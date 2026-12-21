@@ -10,7 +10,7 @@
  * @module state/savedFlows
  */
 
-import type { Box, Flow } from "../types/flow";
+import type { ArgumentType, Box, EvidenceStatus, Flow } from "../types/flow";
 
 /** Hard cap on a single flow's JSON size, generous for even a very long flow but well short of D1's row-size limits. */
 export const MAX_SAVED_FLOW_BYTES = 2_000_000;
@@ -27,14 +27,72 @@ function isBox(value: unknown, depth: number): value is Box {
   if (typeof box.level !== "number") return false;
   if (typeof box.focus !== "boolean") return false;
   if (!Array.isArray(box.children)) return false;
+  if (!isOptional(box.empty, isBoolean) || !isOptional(box.crossed, isBoolean) || !isOptional(box.isHeading, isBoolean)) return false;
+  if (!isOptional(box.placeholder, isString) || !isOptional(box.authorId, isString)) return false;
+  if (box.argumentType !== undefined && !Object.hasOwn(ARGUMENT_TYPES, box.argumentType as string)) return false;
+  if (box.evidenceStatus !== undefined && !Object.hasOwn(EVIDENCE_STATUSES, box.evidenceStatus as string)) return false;
   return box.children.every((child) => isBox(child, depth + 1));
 }
+
+/** Every `ArgumentType`, keyed so a new one in `types/flow.ts` fails typecheck here until it is accepted. */
+const ARGUMENT_TYPES: Record<ArgumentType, true> = {
+  contention: true,
+  link: true,
+  impact: true,
+  turn: true,
+  answer: true,
+  extension: true,
+};
+
+/** Every `EvidenceStatus`, keyed the same way as {@link ARGUMENT_TYPES}. */
+const EVIDENCE_STATUSES: Record<EvidenceStatus, true> = { cited: true, contested: true, unverified: true };
+
+/** The values `Flow.winner` may hold. */
+const FLOW_WINNERS: ReadonlyArray<NonNullable<Flow["winner"]>> = ["aff", "neg", "undecided"];
+
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+const isString = (value: unknown): value is string => typeof value === "string";
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** An optional field passes when it is absent (`undefined`) or meets `check`; `null` is not absent. */
+function isOptional(value: unknown, check: (value: unknown) => boolean): boolean {
+  return value === undefined || check(value);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** `Flow.speechDocs`: speech name → markdown text. */
+function isSpeechDocs(value: unknown): boolean {
+  return isPlainObject(value) && Object.values(value).every(isString);
+}
+
+/** `Flow.sharedSpeeches`: speech name → when it was sent and to whom. */
+function isSharedSpeeches(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return Object.values(value).every(
+    (shared) =>
+      isPlainObject(shared) &&
+      isFiniteNumber(shared.timestamp) &&
+      Array.isArray(shared.emails) &&
+      shared.emails.every(isString),
+  );
+}
+
+/** `documents.id` and round ids are positive safe integers. */
+const isPositiveId = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) > 0;
 
 /**
  * Structural validator for an untrusted (e.g. parsed request-body JSON)
  * value claiming to be a `Flow`. Checks required fields and recursively
- * validates the `children` `Box` tree; optional fields are only checked
- * when present, since `Flow` treats them as such.
+ * validates the `children` `Box` tree. Optional fields — on the flow
+ * (`speechDocs`, `sharedSpeeches`, `archived`, `roundId`, `speechNumber`,
+ * `winner`, `savedDocId`) and on each box (`empty`, `crossed`, `isHeading`,
+ * `placeholder`, `authorId`, `argumentType`, `evidenceStatus`) — are only
+ * checked when present, but then must have their declared shape: a saved
+ * flow is read back by every device, so a wrong type (a `null`, a string
+ * id, an unknown winner) must not reach D1. Unknown extra fields pass.
  */
 export function isValidFlow(value: unknown): value is Flow {
   if (typeof value !== "object" || value === null) return false;
@@ -49,6 +107,14 @@ export function isValidFlow(value: unknown): value is Flow {
   if (!Array.isArray(flow.lastFocus) || !flow.lastFocus.every((n) => typeof n === "number")) return false;
   if (!Array.isArray(flow.children) || !flow.children.every((child) => isBox(child, 0))) return false;
   if (typeof flow.id !== "number") return false;
+
+  if (!isOptional(flow.speechDocs, isSpeechDocs)) return false;
+  if (!isOptional(flow.sharedSpeeches, isSharedSpeeches)) return false;
+  if (!isOptional(flow.archived, isBoolean)) return false;
+  if (!isOptional(flow.roundId, isFiniteNumber)) return false;
+  if (!isOptional(flow.speechNumber, isFiniteNumber)) return false;
+  if (flow.winner !== undefined && !FLOW_WINNERS.includes(flow.winner as NonNullable<Flow["winner"]>)) return false;
+  if (!isOptional(flow.savedDocId, isPositiveId)) return false;
 
   return true;
 }

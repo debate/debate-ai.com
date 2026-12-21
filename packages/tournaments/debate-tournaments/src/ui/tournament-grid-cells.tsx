@@ -1,10 +1,12 @@
 /**
  * Shared header and data cells for the upcoming and results tournament grids.
- * Column order: Name, Location, Debate teams, Speakers, Debate, Speech, Date.
- * Debate lists LD, PF, Policy and every other debate code; Congress sits
- * with the speech events because its entries are individual speakers.
- * Online tournaments show Online in Location; hybrid tournaments show Hybrid
- * plus the city. Both modes put the icon before the label.
+ * Column order: Name, Location, Debate schools, Debate teams, Speakers,
+ * Debate, Speech, Date. Debate lists LD, PF, Policy and every other debate
+ * code; Congress sits with the speech events because its entries are
+ * individual speakers. Debate schools is the unique school-name count in
+ * those debate divisions. Online tournaments show Online in Location; hybrid
+ * tournaments show Hybrid plus the city. Both modes put the icon before the
+ * label.
  */
 
 import type { ReactNode } from "react";
@@ -31,6 +33,7 @@ export function TournamentGridHead() {
       <tr className="border-b text-left text-xs text-muted-foreground">
         <th className="px-3 py-2 font-medium">Name</th>
         <th className="px-3 py-2 font-medium">Location</th>
+        <th className="px-3 py-2 font-medium">Debate schools</th>
         <th className="px-3 py-2 font-medium">Debate teams</th>
         <th className="px-3 py-2 font-medium">Speakers</th>
         <th className="px-3 py-2 font-medium">Debate</th>
@@ -56,7 +59,7 @@ function FormatCell({ codes }: { codes: readonly string[] }) {
   );
 }
 
-/** The six data cells after Name, in grid column order. */
+/** The seven data cells after Name, in grid column order. */
 export function TournamentGridDataCells({
   tourn,
   dates,
@@ -77,6 +80,9 @@ export function TournamentGridDataCells({
     <>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {label ? <TournamentLocationCell mode={mode} where={where} label={label} /> : "—"}
+      </td>
+      <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground" data-grid-count="schools">
+        {tourn.debateSchoolCount ?? "—"}
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-muted-foreground" data-grid-count="teams">
         {counts.teams != null ? (

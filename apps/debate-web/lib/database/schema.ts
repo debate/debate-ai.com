@@ -1647,6 +1647,15 @@ export const videos = sqliteTable(
     resultsStatus: text("results_status"),
     resultsTournamentId: integer("results_tournament_id"),
     resultsCheckedAt: integer("results_checked_at"),
+    // Tournament-bracket match for the watch page's "View tournament bracket"
+    // control (`lib/videos/fill-tournament-brackets.ts`). Independent of the
+    // round-results fill above: a video can match a tournament even when its
+    // own debate was not found. `bracket_status` is matched, not_found,
+    // ambiguous or error. `bracket_source` is college or tabroom.
+    bracketStatus: text("bracket_status"),
+    bracketSource: text("bracket_source"),
+    bracketTournamentId: integer("bracket_tournament_id"),
+    bracketCheckedAt: integer("bracket_checked_at"),
     updatedAt: integer("updated_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -2589,6 +2598,11 @@ export const caselistDocuments = sqliteTable(
   (table) => ({
     schoolIdx: index("idx_caselist_documents_school").on(table.school),
     teamIdx: index("idx_caselist_documents_team").on(table.team),
+    // `/api/caselist-documents` matches `school` / `team` with COLLATE NOCASE.
+    // The BINARY indexes above cannot serve that comparison (EXPLAIN: SCAN
+    // caselist_documents); these match the query collation.
+    schoolNocaseIdx: index("idx_caselist_documents_school_nocase").on(sql`${table.school} COLLATE NOCASE`),
+    teamNocaseIdx: index("idx_caselist_documents_team_nocase").on(sql`${table.team} COLLATE NOCASE`),
     caselistSlugIdx: index("idx_caselist_documents_caselist_slug").on(table.caselistSlug),
     pathHashIdx: uniqueIndex("idx_caselist_documents_path_hash").on(table.pathHash),
   }),
@@ -3951,6 +3965,34 @@ export const profileFollows = sqliteTable(
 );
 
 export type ProfileFollowRow = typeof profileFollows.$inferSelect;
+
+// One signed-in user's ballot on a round or redo video. Keyed on (video, user)
+// so voting again replaces the earlier ballot. `side` is aff or neg; `reason`
+// is the voter's written why, returned only to that user. No display name is
+// stored. Created by apps/debate-web/migrations/0021_round_video_votes.sql.
+export const roundVideoVotes = sqliteTable(
+  "round_video_votes",
+  {
+    videoId: text("video_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    side: text("side").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.videoId, table.userId] }),
+    videoIdx: index("idx_round_video_votes_video").on(table.videoId),
+  }),
+);
+
+export type RoundVideoVoteRow = typeof roundVideoVotes.$inferSelect;
 
 // ── School ownership (claims, profiles, rosters) ─────────────────────────
 // A user claims to coach or run a school's program from Settings → Debate Account → My school;

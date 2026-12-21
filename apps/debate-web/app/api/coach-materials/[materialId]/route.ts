@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { savedCoachMaterials, savedCoachMaterialVersions } from "@/lib/database/schema"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { isValidCoachMaterialRecord, MAX_SAVED_COACH_MATERIAL_BYTES } from "@debate-ai/speech-writer"
 import { withRouteErrors } from "@/lib/api/route-errors"
 
@@ -31,7 +31,7 @@ export const PUT = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ materialId: string }> }) => {
     const { materialId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to sync coach materials to your account." }, { status: 401 })
     }
@@ -76,7 +76,7 @@ export const DELETE = withRouteErrors(
   async (req: NextRequest, { params }: { params: Promise<{ materialId: string }> }) => {
     const { materialId } = await params
 
-    const userId = await getUserId()
+    const userId = await getUserIdOrUnavailable()
     if (!userId) {
       return NextResponse.json({ error: "Sign in to manage your synced coach materials." }, { status: 401 })
     }

@@ -19,7 +19,7 @@ vi.mock("@/lib/database/context", () => ({
   getCorpusDBFromContext: async () => db,
   getCloudflareContext: () => undefined,
 }));
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
+vi.mock("@/lib/auth/session", () => ({ getSessionOrUnavailable: async () => session }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 
 const route = await import("@/app/api/settings/tabroom/route");

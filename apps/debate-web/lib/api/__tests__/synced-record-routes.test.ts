@@ -3,7 +3,9 @@
  * `/api/quick-cards/[cardId]`, `/api/learn-cards/[cardId]` and
  * `/api/coach-materials/[materialId]`) against a real SQLite database: each
  * needs a session, validates the record against the URL, upserts per account,
- * and the card routes refuse to overwrite a newer edit from another device.
+ * and the card routes refuse to overwrite a newer edit from another device. A
+ * failed session lookup answers `503 busy` (never the 401 the sync clients read
+ * as "signed out") and writes nothing; the list routes are covered at the end.
  */
 
 import { NextRequest } from "next/server";
@@ -16,15 +18,44 @@ import { freshSchemaClient } from "@/lib/database/__tests__/schema-sql";
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
 let signedInAs: string | null = "alex";
+/** When true, the session lookup itself fails (D1 overloaded) instead of answering. */
+let lookupFails = false;
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserIdOrUnavailable: async () => {
+      if (lookupFails) throw new SessionUnavailableError();
+      return signedInAs;
+    },
+  };
+});
 
 const decks = await import("@/app/api/learn-decks/[deckId]/route");
 const quickCards = await import("@/app/api/quick-cards/[cardId]/route");
 const learnCards = await import("@/app/api/learn-cards/[cardId]/route");
 const materials = await import("@/app/api/coach-materials/[materialId]/route");
+
+const listRoutes = {
+  "/api/learn-decks": await import("@/app/api/learn-decks/route"),
+  "/api/quick-cards": await import("@/app/api/quick-cards/route"),
+  "/api/learn-cards": await import("@/app/api/learn-cards/route"),
+  "/api/coach-materials": await import("@/app/api/coach-materials/route"),
+};
+
+/** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
+async function expectBusy(res: Response) {
+  expect(res.status).toBe(503);
+  expect(res.headers.get("Retry-After")).toBe("5");
+  expect(await res.json()).toMatchObject({ busy: true });
+}
 
 type Handler = (req: NextRequest, ctx: { params: Promise<never> }) => Promise<Response>;
 
@@ -43,6 +74,7 @@ async function stored(table: typeof schema.savedLearnDecks, userId: string, clie
 
 beforeEach(async () => {
   signedInAs = "alex";
+  lookupFails = false;
   db = drizzle(await freshSchemaClient(), { schema });
   const now = new Date();
   await db.insert(schema.user).values(["alex", "sam"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
@@ -58,6 +90,15 @@ describe("/api/learn-decks/[deckId]", () => {
     expect((await put({ deck })).status).toBe(401);
     expect((await patch({ rename: "x" })).status).toBe(401);
     expect((await call(decks.DELETE, "d1", "deckId", "DELETE")).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails, and writes nothing", async () => {
+    await put({ deck });
+    lookupFails = true;
+    await expectBusy(await put({ deck: { ...deck, name: "Renamed" } }));
+    await expectBusy(await patch({ rename: "Renamed" }));
+    await expectBusy(await call(decks.DELETE, "d1", "deckId", "DELETE"));
+    expect(await stored(schema.savedLearnDecks, "alex", "d1")).toMatchObject({ name: "Topicality" });
   });
 
   it("validates the PUT body and the id against the URL", async () => {
@@ -147,6 +188,14 @@ describe.each([
     expect((await call(handlers.DELETE, "q1", key, "DELETE")).status).toBe(401);
   });
 
+  it("answers 503 busy, not 401, when the session lookup fails, and writes nothing", async () => {
+    await put({ [field]: make(100, "first") });
+    lookupFails = true;
+    await expectBusy(await put({ [field]: make(200, "second") }));
+    await expectBusy(await call(handlers.DELETE, "q1", key, "DELETE"));
+    expect(await stored(table as never, "alex", "q1")).toMatchObject({ updatedAt: 100 });
+  });
+
   it("validates the body, the id and the size", async () => {
     expect((await put("{nope")).status).toBe(400);
     expect((await put({ [field]: invalid })).status).toBe(400);
@@ -189,6 +238,14 @@ describe("/api/coach-materials/[materialId]", () => {
     expect((await call(materials.DELETE, "m1", "materialId", "DELETE")).status).toBe(401);
   });
 
+  it("answers 503 busy, not 401, when the session lookup fails, and writes nothing", async () => {
+    await put({ record });
+    lookupFails = true;
+    await expectBusy(await put({ record: { ...record, title: "Edited" } }));
+    await expectBusy(await call(materials.DELETE, "m1", "materialId", "DELETE"));
+    expect(await stored(schema.savedCoachMaterials as never, "alex", "m1")).toMatchObject({ title: "Case neg" });
+  });
+
   it("validates the body, the id and the size", async () => {
     expect((await put("{nope")).status).toBe(400);
     expect((await put({ record: { ...record, kind: "gossip" } })).status).toBe(400);
@@ -209,5 +266,52 @@ describe("/api/coach-materials/[materialId]", () => {
     expect(await db.select().from(schema.savedCoachMaterials)).toEqual([]);
     const versions = await db.select().from(schema.savedCoachMaterialVersions);
     expect(versions.map((v) => v.materialId)).toEqual(["m2"]);
+  });
+});
+
+describe.each(Object.entries(listRoutes))("GET %s", (path, handlers) => {
+  const list = () => (handlers.GET as (req: NextRequest) => Promise<Response>)(new NextRequest(`https://debate-ai.com${path}`));
+
+  it("lists the caller's records (none yet)", async () => {
+    const res = await list();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+  });
+
+  it("answers 401 when signed out", async () => {
+    signedInAs = null;
+    expect((await list()).status).toBe(401);
+  });
+
+  it("answers 503 busy, not 401, when the session lookup fails", async () => {
+    lookupFails = true;
+    await expectBusy(await list());
+  });
+});
+
+describe("DELETE /api/quick-cards (every synced quick card)", () => {
+  const clearAll = () =>
+    (listRoutes["/api/quick-cards"].DELETE as (req: NextRequest) => Promise<Response>)(
+      new NextRequest("https://debate-ai.com/api/quick-cards", { method: "DELETE" }),
+    );
+  const card = { id: "q1", name: "a", tags: [], nameLower: "a", tagsLower: [], textLower: "a", sourceName: "src", createdAt: 1, updatedAt: 1 };
+
+  it("clears only the caller's cards, and nothing when the session lookup fails", async () => {
+    await call(quickCards.PUT, "q1", "cardId", "PUT", { card });
+    signedInAs = "sam";
+    await call(quickCards.PUT, "q1", "cardId", "PUT", { card });
+
+    lookupFails = true;
+    await expectBusy(await clearAll());
+    expect(await db.select().from(schema.savedQuickCards)).toHaveLength(2);
+
+    lookupFails = false;
+    signedInAs = null;
+    expect((await clearAll()).status).toBe(401);
+
+    signedInAs = "sam";
+    expect(await (await clearAll()).json()).toEqual({ success: true });
+    expect(await stored(schema.savedQuickCards as never, "sam", "q1")).toBeNull();
+    expect(await stored(schema.savedQuickCards as never, "alex", "q1")).not.toBeNull();
   });
 });

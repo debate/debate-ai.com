@@ -22,7 +22,7 @@ vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
 vi.mock("@/lib/auth/session", () => ({
   getUserId: async () => signedInAs,
-  getSession: async () =>
+  getSessionOrUnavailable: async () =>
     signedInAs ? { user: { id: signedInAs, email: `${signedInAs}@example.com`, name: signedInAs } } : null,
 }));
 vi.mock("@/lib/auth/admin", () => ({ getStaffAccess: async () => ({ canEditContent: staff }) }));
