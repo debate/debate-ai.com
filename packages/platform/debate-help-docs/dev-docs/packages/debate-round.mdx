@@ -23,6 +23,23 @@ behind `useOpenFullDebateFromLink`'s in-flight open). Until those finish it rend
 host (`ViewerDebateFlowPage`) passes a random `LoadingAnimation` so `/debate` never
 flashes empty featured/history lists before IndexedDB hydration completes.
 
+## Which flow is open
+
+The store's `selected` is an **index into `flows`**, never a flow id. Ids are
+timestamps, so passing one to `setSelected` opens nothing and the start screen
+shows instead. Whatever adds, removes or reorders flows sets the index too:
+
+- `useFlowHandlers` `addFlow` selects the appended flow; `deleteFlow` uses
+  `selectedAfterDelete` (keep the open flow, else the nearest un-archived one).
+- `useRoundEditorForm` selects a new round's first flow.
+- `useRoundFromSlug` selects the round's first flow when the open flow isn't one
+  of the round's.
+
+Call `setFlows` before `setSelected`: `setSelected` reads the flow at the new
+index to save it to the history log. After a reload `selected` starts at 0; it
+isn't stored. Tests: `test/flow-page-hooks.test.ts`, `test/DebateRoundPanel.test.tsx`,
+`test/useRoundEditorForm.test.tsx`.
+
 ## Host slots
 
 `DebateFlowPage` takes two host-supplied control slots. `startScreenActions` goes
