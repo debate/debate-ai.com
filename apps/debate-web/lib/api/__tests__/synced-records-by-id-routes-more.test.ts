@@ -3,7 +3,9 @@
  * personas, Daily Best Card comments, speech-document send log, scheduled
  * sprint sessions), against a real SQLite database: PUT validates the record
  * against the URL and upserts per account, DELETE removes only the caller's
- * copy. Companion to `synced-records-by-id-routes.test.ts`.
+ * copy. Personas, the send log and sprint sessions answer `503 busy` (and write
+ * nothing) when the session lookup itself fails. Companion to
+ * `synced-records-by-id-routes.test.ts`.
  */
 
 import { NextRequest } from "next/server";
@@ -42,6 +44,8 @@ const comments = await import("@/app/api/daily-best-card-comments/[commentId]/ro
 const sendLog = await import("@/app/api/speech-send-log/[entryId]/route");
 const sprints = await import("@/app/api/sprint-sessions/[sessionId]/route");
 const sendLogList = await import("@/app/api/speech-send-log/route");
+const personasList = await import("@/app/api/custom-opponent-personas/route");
+const sprintsList = await import("@/app/api/sprint-sessions/route");
 
 /** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
 async function expectBusy(res: Response) {
@@ -72,6 +76,7 @@ describe.each([
   {
     route: "/api/custom-opponent-personas/[id]",
     handlers: personas,
+    busyOnFailedLookup: true,
     key: "id",
     bodyKey: "entry",
     table: schema.savedCustomOpponentPersonas,
@@ -97,6 +102,7 @@ describe.each([
   {
     route: "/api/speech-send-log/[entryId]",
     handlers: sendLog,
+    busyOnFailedLookup: true,
     key: "entryId",
     bodyKey: "entry",
     table: schema.savedSpeechSendLog,
@@ -109,6 +115,7 @@ describe.each([
   {
     route: "/api/sprint-sessions/[sessionId]",
     handlers: sprints,
+    busyOnFailedLookup: true,
     key: "sessionId",
     bodyKey: "session",
     table: schema.savedSprintSessions,
@@ -118,7 +125,7 @@ describe.each([
     invalid: (id: string) => ({ id, topic: "Space", title: "Morning sprint", scheduledDayKey: "tomorrow", createdAt: 1 }),
     huge: (id: string) => ({ id, topic: "t".repeat(5_001), title: "Morning sprint", scheduledDayKey: "2026-05-01", createdAt: 1 }),
   },
-])("$route", ({ handlers, key, bodyKey, table, make, invalid, huge, hugeStatus = 413 }) => {
+])("$route", ({ handlers, key, bodyKey, table, make, invalid, huge, hugeStatus = 413, busyOnFailedLookup = false }) => {
   const body = (value: unknown) => ({ [bodyKey]: value });
   const put = (id: string, payload: unknown) => call(handlers.PUT, key, id, "PUT", payload);
   const del = (id: string) => call(handlers.DELETE, key, id, "DELETE");
@@ -157,6 +164,17 @@ describe.each([
     expect(await db.select().from(table)).toHaveLength(1);
   });
 
+  it.runIf(busyOnFailedLookup)("answers 503 busy to PUT and DELETE when the session lookup fails, and writes nothing", async () => {
+    await put("r1", body(make("r1")));
+    lookupFails = true;
+    await expectBusy(await put("r2", body(make("r2"))));
+    await expectBusy(await put("r1", body(make("r1", { edited: true }))));
+    await expectBusy(await del("r1"));
+    const rows = await db.select().from(table);
+    expect(rows.map((row) => row.clientId)).toEqual(["r1"]);
+    expect(JSON.parse(rows[0].data)).not.toHaveProperty("edited");
+  });
+
   it("deletes only the caller's copy", async () => {
     await put("r1", body(make("r1")));
     signedInAs = "sam";
@@ -187,6 +205,37 @@ describe("/api/speech-send-log on a failed session lookup", () => {
     await expectBusy(await call(sendLog.DELETE, "entryId", "e1", "DELETE"));
     const rows = await db.select().from(schema.savedSpeechSendLog);
     expect(rows.map((row) => row.clientId)).toEqual(["e1"]);
+  });
+});
+
+describe.each([
+  {
+    route: "/api/custom-opponent-personas",
+    list: () => personasList.GET(new NextRequest("https://debate-ai.com/api/custom-opponent-personas")),
+    save: (id: string) =>
+      call(personas.PUT, "id", id, "PUT", {
+        entry: { id, name: "Judge", notes: "Notes", shared: false, createdAt: 1, updatedAt: 1 },
+      }),
+  },
+  {
+    route: "/api/sprint-sessions",
+    list: () => sprintsList.GET(new NextRequest("https://debate-ai.com/api/sprint-sessions")),
+    save: (id: string) =>
+      call(sprints.PUT, "sessionId", id, "PUT", {
+        session: { id, topic: "Space", title: "Sprint", scheduledDayKey: "2026-05-01", createdAt: 1 },
+      }),
+  },
+])("GET $route", ({ list, save }) => {
+  it("lists only the caller's records, 401 signed out, 503 busy when the lookup fails", async () => {
+    await save("a1");
+    signedInAs = "sam";
+    await save("s1");
+    signedInAs = "alex";
+    expect((await (await list()).json()).map((record: { id: string }) => record.id)).toEqual(["a1"]);
+    signedInAs = null;
+    expect((await list()).status).toBe(401);
+    lookupFails = true;
+    await expectBusy(await list());
   });
 });
 
