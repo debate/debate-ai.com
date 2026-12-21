@@ -281,7 +281,7 @@ and fake timers, and fixes what the simulation turns up.
             - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
                   0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
             - [ ] PR review and merge
-      - [ ] **In progress — Keep a deleted coach material deleted** (branch `claude/gifted-babbage-v3d89f`,
+      - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
             - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
             - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
