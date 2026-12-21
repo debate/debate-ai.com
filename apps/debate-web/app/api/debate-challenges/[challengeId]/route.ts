@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer } from "@/lib/practice-partners/queries";
 import { challengeTextGenerator } from "@/lib/debate-challenges/ai";
@@ -45,7 +45,7 @@ import { SPEECH_ORDER } from "@debate-ai/practice-rounds/src/debate-challenges/t
 export const GET = withRouteErrors(
   "GET /api/debate-challenges/[challengeId]",
   async (_req: NextRequest, context: { params: Promise<{ challengeId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to answer challenges." }, { status: 401 });
 
     const { challengeId } = await context.params;
@@ -75,7 +75,7 @@ export const GET = withRouteErrors(
 export const PATCH = withRouteErrors(
   "PATCH /api/debate-challenges/[challengeId]",
   async (req: NextRequest, context: { params: Promise<{ challengeId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to answer challenges." }, { status: 401 });
 
     const { challengeId } = await context.params;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer, loadBlockedIds } from "@/lib/practice-partners/queries";
 import { challengeTextGenerator } from "@/lib/debate-challenges/ai";
@@ -34,7 +34,8 @@ import { eq } from "drizzle-orm";
  * GET — the board: every challenge the viewer is in, their record, the boost
  *   their next win gets, and their trophies. Overdue rounds are expired or
  *   forfeited first, and a couple of waiting AI turns or judgings are run
- *   (`lib/debate-challenges/store.ts`). Account-only, 401 without a session.
+ *   (`lib/debate-challenges/store.ts`). Account-only, 401 without a session
+ *   (503 `busy` when the session lookup itself fails).
  *
  * POST { opponentId | "ai", aiLevel?, format, topic, side, speech?, note? } —
  *   sends a challenge. An Aff challenger's opening speech goes with it. Against
@@ -50,7 +51,7 @@ import { eq } from "drizzle-orm";
  */
 
 export const GET = withRouteErrors("GET /api/debate-challenges", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to see your challenges." }, { status: 401 });
 
   const db = await getDBFromContext();
@@ -68,7 +69,7 @@ export const GET = withRouteErrors("GET /api/debate-challenges", async (req: Nex
 });
 
 export const POST = withRouteErrors("POST /api/debate-challenges", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to send a challenge." }, { status: 401 });
 
   let payload: unknown;

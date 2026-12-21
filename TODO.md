@@ -1,12 +1,34 @@
 # Account data & tool integration (scheduled run, 2026-12-19)
 
 Idea: "integrate all the tools, user settings, link flows/docs/debates to users in SQL, surface tools in the UI."
-PRs #3034–#3226 merged. This run (2026-12-21, twenty-second): answer 503, not 401, on the judge pool (pool,
-listing, hires) when the session lookup fails.
+PRs #3034–#3229 merged. This run (2026-12-21, twenty-third): answer 503, not 401, on Online Challenges
+(`/api/debate-challenges`) when the session lookup fails.
 
 ## In Progress
 
-- [ ] **Answer 503, not 401, on the judge pool when the session lookup fails** (PR #3229, branch
+- [ ] **Answer 503, not 401, on Online Challenges when the session lookup fails** (PR #3231, branch
+      `claude/gifted-babbage-y6r7ao`, started 2026-12-21) — next slice of the "Move the remaining account routes off
+      `getUserId`" follow-up. `/api/debate-challenges` (board `GET`, send `POST`) and `/[challengeId]` (`GET`,
+      `PATCH`) — the user's asynchronous written debates and their XP — read a failed session lookup as "signed out"
+      and answered 401. Both files were already in `withRouteErrors`.
+      - Goal: every verb answers `503 busy` + `Retry-After` and sends, settles or moves no challenge, runs no AI turn
+        and notifies nobody when the lookup fails; a real sign-out stays 401.
+      - Non-goals: client retry on 503 in the Online Challenges board; the other route families (still in the
+        follow-up).
+      - Acceptance: the 2 files use `getUserIdOrUnavailable`; Vitest covers 503 / 401 for all 4 verbs, 200 for the
+        board, and writes-nothing (challenge row, notifications, no model call); dev-docs updated.
+      - [x] Swap `getUserId` → `getUserIdOrUnavailable` in the 2 route files
+      - [x] Tests: new `lib/api/__tests__/debate-challenges-routes-session-unavailable.test.ts`; the existing
+        `lib/debate-challenges/__tests__/debate-challenges-routes.test.ts` mocks the new helper
+      - [x] Docs: `dev-docs/database/app-schema.md` (Online Challenges session failures)
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        23/23 (2 debate-challenges route files); `bun run build` passed; `bun run coverage` 33,892 passed, 9 failed
+        (school-logo tests for `valley-high.png` and `colleyville-heritage.png`, pre-existing on master and tracked below)
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **Answer 503, not 401, on the judge pool when the session lookup fails** (PR #3229, branch
       `claude/gifted-babbage-fah1iz`, started 2026-12-21) — next slice of the "Move the remaining account routes off
       `getUserId`" follow-up. `/api/judge-pool` (pool `GET`), `/listing` (`PUT`), `/hires` (`POST`) and
       `/hires/[hireId]` (`PATCH`) — the user's judge listing and the hire requests they send and answer — read a failed
@@ -23,9 +45,7 @@ listing, hires) when the session lookup fails.
       - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
         17/17 (2 judge-pool route files); `bun run build` passed; `bun run coverage` 33,882 passed, 9 failed (school-logo
         tests for `valley-high.png` and `colleyville-heritage.png`, pre-existing on master and tracked below)
-      - [ ] PR review and merge
-
-## Completed
+      - [x] Merged 2026-12-21
 
 - [x] **Answer 503, not 401, on Practice Partners when the session lookup fails** (PR #3226, branch
       `claude/gifted-babbage-6npx5x`, started 2026-12-21) — next slice of the "Move the remaining account routes off
@@ -375,9 +395,9 @@ listing, hires) when the session lookup fails.
   #3206 (the 8 id-keyed sync families), #3208 (Learn cards/decks, Quick Cards, coach materials), #3209
   (rebuttal drills/redos, speech send log), #3213 (custom personas, sprint sessions, word-count rounds), #3216
   (`settings/saved-data/*`), #3219 (`settings/{notifications,privacy,tabroom,welcome}`), #3223
-  (`round-recordings`, `video-playlists/[id]`, `judge-paradigms/me`), #3226 (`practice-partners/*`) and this
-  run (`judge-pool/*`), ~50 `app/api` route files still read a failed session lookup as signed out (e.g.
-  `daily-best-card-comments`, `debate-challenges/*`, `referrals`, `market/*`). Next slice: the remaining
+  (`round-recordings`, `video-playlists/[id]`, `judge-paradigms/me`), #3226 (`practice-partners/*`), #3229
+  (`judge-pool/*`) and this run (`debate-challenges/*`), ~48 `app/api` route files still read a failed session
+  lookup as signed out (e.g. `daily-best-card-comments`, `referrals`, `market/*`, `predictions/*`). Next slice: the remaining
   `useAccountSync`-style families, a few per PR; check each is in `withRouteErrors` first.
 - **Decide where "More saved work" lists live now that Settings' Manage is gone** — #2542 removed Settings →
   Saved to your account (counts, More saved work, Manage), but `loadOwnSavedData().sqlTools` and
