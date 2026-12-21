@@ -27,6 +27,9 @@ above that division's sheet links. The elimination bracket's **Prediction** cont
 (`BracketPredictionPanel`, odds in `src/ui/bracket-prediction.ts`) Monte Carlo–simulates
 remaining debates from those ratings — posted winners stay locked; unmatched teams get
 equal-odds treatment — and lists champion percents plus a predicted finishing order.
+Bracket team cards (`MatchupCard` in `src/ui/pages/ElimBracket.tsx`) highlight the winner,
+print each entry's ballot count with its voting judges' last names (`entryScore`,
+`votersFor`), and pass `ratingInside` to `EntryLabel` so the rating sits inside the label.
 `@debate-ai/tournaments/paradigms` parses Tabroom's
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its

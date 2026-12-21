@@ -24,7 +24,7 @@ import {
   type TabroomTournament,
 } from "@debate-ai/videos-admin/src/lib/tabroom-results";
 import { siteTabroomCredentials, tabroomFetch } from "@/lib/judge-paradigms/tabroom";
-import type { getDBFromContext } from "@/lib/database/context";
+import { getDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
 
