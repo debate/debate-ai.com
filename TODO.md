@@ -266,8 +266,8 @@ and fake timers, and fixes what the simulation turns up.
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
-      - [ ] **In progress — Keep a removed sent speech removed** (branch `claude/gifted-babbage-7k6erj`, stacked on
-            PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
+      - [ ] **In progress — Keep a removed sent speech removed** (PR #3252, branch `claude/gifted-babbage-7k6erj`,
+            stacked on PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
             - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
             - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
             - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
@@ -278,7 +278,8 @@ and fake timers, and fixes what the simulation turns up.
             - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
             - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
             - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
-            - [ ] Verification
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
+                  0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
             - [ ] PR review and merge
       - [ ] Same delete-comes-back bug in `debate-speech-writer`'s `useCoachMaterialsSync`: a coach material (or its
             versions) deleted during the merge, or whose `DELETE` failed, is adopted back on the next load. Reuse the
