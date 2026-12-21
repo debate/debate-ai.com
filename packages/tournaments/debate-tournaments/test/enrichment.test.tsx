@@ -101,13 +101,11 @@ describe("pairings enrichment", () => {
     expect(lookupTeamRating).toHaveBeenCalledWith(expect.objectContaining({ code: "Harker LL", event: round.Event }));
   });
 
-  it("links judges to their paradigm: from the pairing, or found by name", async () => {
+  it("shows judges as buttons, not links out to Tabroom: from the pairing, or found by name", async () => {
     const el = await render(<Schematic round={round} />);
-    const links = [...el.querySelectorAll("a")].filter((a) => a.href.includes("paradigm"));
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Sam Lee", tabroomParadigmUrl(777)],
-      ["Ann Yu", tabroomParadigmUrl(888)],
-    ]);
+    expect(el.querySelector('a[href*="tabroom.com"]')).toBeNull();
+    const judges = [...el.querySelectorAll("button[data-judge]")].map((b) => b.textContent);
+    expect(judges).toEqual(expect.arrayContaining(["Sam Lee", "Ann Yu"]));
     // Sam Lee's pairing already names their paradigm, so only the others are searched.
     expect(lookupJudgeParadigm).not.toHaveBeenCalledWith("Sam", "Lee");
     expect(lookupJudgeParadigm).toHaveBeenCalledWith("Pat", "Common");
@@ -116,7 +114,7 @@ describe("pairings enrichment", () => {
 
   it("opens a judge's paradigm in an overlay on click", async () => {
     const el = await render(<Schematic round={round} />);
-    const link = [...el.querySelectorAll("a")].find((a) => a.textContent === "Ann Yu")!;
+    const link = [...el.querySelectorAll("button[data-judge]")].find((a) => a.textContent === "Ann Yu")!;
     await act(async () => {
       link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     });
@@ -128,7 +126,7 @@ describe("pairings enrichment", () => {
   it("renders plain names and codes without host lookups", async () => {
     const el = await render(<Schematic round={round} />, context({ lookupTeamRating: undefined, lookupJudgeParadigm: undefined }));
     expect(el.querySelectorAll("[data-team-rating]")).toHaveLength(0);
-    expect([...el.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Sam Lee"]);
+    expect([...el.querySelectorAll("a")].map((a) => a.textContent)).toEqual([]);
   });
 });
 

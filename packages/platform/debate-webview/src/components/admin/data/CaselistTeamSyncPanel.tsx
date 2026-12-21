@@ -253,9 +253,9 @@ export function CaselistTeamSyncPanel() {
                 {pages.map((page) => (
                   <tr key={page.id} className="border-t">
                     <td className="px-2 py-1.5">
-                      <a href={page.pageUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                      <span>
                         {page.school} {page.team}
-                      </a>
+                      </span>
                       {page.debaters.length > 0 && (
                         <span className="block text-xs text-muted-foreground">{page.debaters.join(" & ")}</span>
                       )}

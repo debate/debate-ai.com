@@ -162,11 +162,14 @@ export function CampPublisherDetails({ camp, hideHeading, className }: CampPubli
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <CampFollowButton camp={camp} />
-        <Button asChild size="sm" variant="outline">
-          <a href={camp.website} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" /> Camp website
-          </a>
-        </Button>
+        {/* No link out to openCaselist (where openev-only camps live). */}
+        {/(^|\.)opencaselist\.com$/i.test(hostOf(camp.website)) ? null : (
+          <Button asChild size="sm" variant="outline">
+            <a href={camp.website} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4" /> Camp website
+            </a>
+          </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">
         Details from the camp's own site; check there before applying, as dates and prices change each summer.

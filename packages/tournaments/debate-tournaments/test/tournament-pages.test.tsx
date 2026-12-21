@@ -198,14 +198,12 @@ describe("LiveNowList", () => {
 });
 
 describe("TabroomTournamentPage", () => {
-  it("frames Tabroom's own page for the tournament, with a new-tab link", async () => {
+  it("frames Tabroom's own page for the tournament, without a link out", async () => {
     const el = await render(<TabroomTournamentPage tournId={321} name="Glenbrooks" />);
     const frame = el.querySelector("iframe")!;
     expect(frame.getAttribute("src")).toBe("https://beta.tabroom.com/invite/321");
     expect(frame.getAttribute("title")).toBe("Tabroom: Glenbrooks");
-    const open = [...el.querySelectorAll("a")].find((a) => a.textContent?.includes("Open in new tab"))!;
-    expect(open.getAttribute("href")).toBe("https://beta.tabroom.com/invite/321");
-    expect(open.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(el.querySelector('a[href*="tabroom.com"]')).toBeNull();
     expect(text(el)).toContain("Glenbrooks overview");
   });
 

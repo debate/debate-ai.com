@@ -376,7 +376,8 @@ describe("VideoWatchPage reveal decision", () => {
       [...container.querySelectorAll(`[data-testid="decision-judges-${side}"] li`)].map((li) => li.textContent);
     expect(revealNames("neg")).toEqual(["Ann Lee", "Bo Kim"]);
     expect(revealNames("aff")).toEqual(["Cy Diaz*"]);
-    expect(container.querySelector('a[href*="tabroom.com"]')?.textContent).toContain("Tabroom");
+    // The result's Tabroom page is not linked.
+    expect(container.querySelector('a[href*="tabroom.com"]')).toBeNull();
     const negBadge = container.querySelector<HTMLElement>(`a[title^="Negative: ${SPOILER_TEAM}"]`);
     expect(negBadge?.className).toContain("border-amber-400");
     unmount();

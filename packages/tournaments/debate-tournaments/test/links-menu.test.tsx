@@ -125,27 +125,19 @@ describe("TournamentLinksMenu for a live Tabroom tournament", () => {
       return {};
     }, { liveApiBase: "/api/tabroom-beta" });
 
-  it("builds from the invite with Tabroom's own page links, and the common Tabroom pages", async () => {
+  it("builds from the invite with only this site's own pages, and no links out to Tabroom", async () => {
     const el = await render(<TournamentLinksMenu invite={invite} source="tabroom" />, contextValue({ client: clientWith(() => ({}), { liveApiBase: "/api/live" }) }));
     await click(trigger(el));
-    const onTabroom = [...panel(el)!.querySelectorAll("section")].find((s) => s.querySelector("h3")?.textContent === "On Tabroom")!;
-    const others = [...onTabroom.querySelectorAll("a")].filter((a) => !a.hasAttribute("aria-label") && a.getAttribute("target") === "_blank").map((a) => a.textContent);
-    expect(others).toEqual(["Entries", "Judges", "Live Updates", "Events & Divisions", "Institutions In Attendance", "Email Archive"]);
-    expect(hrefs(panel(el)!)).toContain("https://www.tabroom.com/index/tourn/main.mhtml?webpage_id=5&tourn_id=42");
-    // Our own Invitation, Pairings and Results pages are opened here, with Tabroom's beside them.
-    const own = [...onTabroom.querySelectorAll("div > a:first-child")].map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(own).toEqual([
+    expect(hrefs(panel(el)!).filter((h) => h?.includes("tabroom.com/"))).toEqual([]);
+    expect(hrefs(panel(el)!)).toContain("/tournament/42#page-5");
+    const tournament = [...panel(el)!.querySelectorAll("section")].find((s) => s.querySelector("h3")?.textContent === "Tournament")!;
+    expect([...tournament.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Invitation", "/tournament/42"],
       ["Pairings", "/tournament/42/rounds"],
       ["Results", "/tournament/42/results"],
     ]);
-    expect(onTabroom.querySelector('a[aria-label="Pairings on Tabroom"]')?.getAttribute("href")).toBe(
-      "https://www.tabroom.com/index/tourn/postings/index.mhtml?tourn_id=42",
-    );
-    expect(headings(el)).toContain("Past Years' Editions");
-    expect(hrefs(panel(el)!)).toContain("https://www.tabroom.com/index/tourn/past.mhtml?webname=springopen");
-    expect(text(onTabroom)).toContain("Judges");
-    expect(text(onTabroom)).not.toContain("Past Years' Editions");
+    expect(headings(el)).not.toContain("On Tabroom");
+    expect(headings(el)).not.toContain("Past Years' Editions");
   });
 
   it("loads the scraped sidebar once, on hover, and shows its groups in order", async () => {
@@ -165,11 +157,9 @@ describe("TournamentLinksMenu for a live Tabroom tournament", () => {
     await click(trigger(el));
     expect(requests).toBe(1);
 
-    expect(headings(el)).toEqual(["Pages & Uploads", "Circuits", "Dates & DeadlinesCST", "On Tabroom", "Locations"]);
-    const circuits = [...panel(el)!.querySelectorAll("section")][1];
-    // The circuits group carries the past-editions link.
-    expect([...circuits.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["TFA", "Past Years' Editions"]);
-    expect(circuits.querySelector("a")?.getAttribute("title")).toBe("Texas Forensic Association");
+    // Circuits and past editions only had Tabroom links, so they are left out.
+    expect(headings(el)).toEqual(["Pages & Uploads", "Dates & DeadlinesCST", "Tournament", "Locations"]);
+    expect(hrefs(panel(el)!).filter((h) => h?.includes("tabroom.com/"))).toEqual([]);
 
     const uploads = [...panel(el)!.querySelectorAll("section")][0];
     expect(uploads.querySelector("a")?.getAttribute("href")).toBe("https://s3.amazonaws.com/f/p.pdf");
@@ -179,8 +169,8 @@ describe("TournamentLinksMenu for a live Tabroom tournament", () => {
     expect(text(panel(el)!.querySelector("dl"))).toContain("Entries Due");
     expect(panel(el)!.querySelector("[title='Hard deadline']")).not.toBeNull();
     expect(text(el)).toContain("CST");
-    // An extra General link Tabroom lists is kept; the invitation it already has in common is not repeated.
-    expect(text(el)).toContain("Livestream");
+    // An extra General link on Tabroom is dropped; the invitation is not repeated.
+    expect(text(el)).not.toContain("Livestream");
     expect([...panel(el)!.querySelectorAll("a")].filter((a) => a.textContent === "Invitation")).toHaveLength(1);
   });
 

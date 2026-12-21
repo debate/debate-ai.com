@@ -19,6 +19,7 @@ import { cn } from "../../../ui/lib/utils"
 import { decisionSummary } from "../../../lib/decision-summary"
 import { DECISION_SOURCE_LABELS, type RoundDecision } from "../../../lib/round-decision"
 import { SIDE_TEXT } from "./JudgeVotes"
+import { linkableUrl } from "../../../lib/external-links"
 
 interface WatchDecisionProps {
   affTeam?: string | null
@@ -138,9 +139,9 @@ export function WatchDecision({
         </div>
       )}
 
-      {decision.url && decision.source && (
+      {linkableUrl(decision.url) && decision.source && (
         <a
-          href={decision.url}
+          href={decision.url ?? undefined}
           target="_blank"
           rel="noopener noreferrer"
           className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"

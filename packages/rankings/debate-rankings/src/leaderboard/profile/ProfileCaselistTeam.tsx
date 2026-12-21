@@ -31,6 +31,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react"
 import { ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, Video } from "lucide-react"
+import { linkableUrl } from "../external-links"
 import { Badge } from "../ui/primitives/badge"
 import { Button } from "../ui/primitives/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/primitives/tabs"
@@ -350,7 +351,7 @@ function DebateSide({
     <section className="min-w-0 rounded-lg border bg-background p-3" aria-label={`${label} side`} data-testid={`debate-side-${side}`}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <SideBadge side={side} label={label} />
-        {pageUrl ? (
+        {linkableUrl(pageUrl) ? (
           <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">
             {team}
           </a>
@@ -697,14 +698,20 @@ function RoundsTable({
                         <Badge variant="outline" className="text-xs">
                           Full round
                         </Badge>
-                        <a
-                          href={round.opponentRound.pageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-foreground hover:underline"
-                        >
-                          {round.opponentRound.school} {round.opponentRound.team}
-                        </a>
+                        {linkableUrl(round.opponentRound.pageUrl) ? (
+                          <a
+                            href={round.opponentRound.pageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-foreground hover:underline"
+                          >
+                            {round.opponentRound.school} {round.opponentRound.team}
+                          </a>
+                        ) : (
+                          <span>
+                            {round.opponentRound.school} {round.opponentRound.team}
+                          </span>
+                        )}
                         <SideBadge side={round.opponentRound.side} label={round.opponentRound.sideLabel} />
                       </div>
                       <FileActions
@@ -925,9 +932,9 @@ export function ProfileCaselistTeam({ dataset, school, team }: ProfileCaselistTe
             {view.caselist.displayName} · {view.team.displayName}
           </span>
         )}
-        {view.pageUrl && (
+        {linkableUrl(view.pageUrl) && (
           <a
-            href={view.pageUrl}
+            href={view.pageUrl ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"

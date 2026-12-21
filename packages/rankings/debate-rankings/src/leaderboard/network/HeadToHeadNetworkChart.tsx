@@ -18,10 +18,10 @@ import { teamSearchNames } from "../../team-lookup"
 import type { RankingDatasetId, RankingEntry } from "../../types"
 import type { VideoDebateStyle as DebateStyle } from "../../topics/debate-topics"
 import { teamHref } from "../profile/rankingProfileHelpers"
+import { linkableUrl } from "../external-links"
 import {
   buildHeadToHeadNetwork,
   nodeOpponents,
-  tabroomRoundUrl,
   tournamentLabel,
   type HeadToHeadNetwork,
   type NetworkMeeting,
@@ -116,7 +116,10 @@ const defaultEntryDetail: EntryDetail = (entry) => `rating ${formatSiteRating(en
 /** An entry's own page, or `null` when it has none. */
 type EntryHref = (entry: RankingEntry) => string | null
 
-/** A link to a round's Tabroom pairing, or plain text when its id is unknown. */
+/**
+ * A link to a round's pairing page, or plain text. Tabroom pages are never
+ * linked (the web app does not link out to Tabroom), so most rounds are text.
+ */
 function RoundLink({
   meeting,
   className,
@@ -128,7 +131,7 @@ function RoundLink({
   title?: string
   children: ReactNode
 }) {
-  const href = meeting.url ?? (meeting.roundId ? tabroomRoundUrl(meeting.roundId) : null)
+  const href = linkableUrl(meeting.url)
   if (!href) return <span className={className} title={title}>{children}</span>
   return (
     <a
@@ -136,7 +139,7 @@ function RoundLink({
       target="_blank"
       rel="noopener noreferrer"
       className={`${className ?? ""} hover:underline`}
-      title={title ?? `${meetingLabel(meeting)} on Tabroom`}
+      title={title ?? meetingLabel(meeting)}
     >
       {children}
     </a>
@@ -209,7 +212,7 @@ function FocusCard({
                   <RoundLink
                     meeting={o.meetings[0]}
                     className="min-w-0 flex-1 truncate text-blue-600 dark:text-blue-400"
-                    title={`vs ${nodeLabel(o.node.entry)}: ${meetingLabel(o.meetings[0])} on Tabroom`}
+                    title={`vs ${nodeLabel(o.node.entry)}: ${meetingLabel(o.meetings[0])}`}
                   >
                     {nodeLabel(o.node.entry)}
                   </RoundLink>

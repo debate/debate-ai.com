@@ -13,6 +13,7 @@
  */
 
 import { createPortal } from "react-dom";
+import { isTabroomUrl } from "../../sidebar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn, Input, Select } from "../primitives";
@@ -178,14 +179,17 @@ function DetailModal({ major, close }: { major: DebateMajor; close: () => void }
           </p>
         ) : null}
         <p className="text-sm text-muted-foreground mt-3">{major.note}</p>
-        <a
-          className="inline-block text-primary underline text-sm mt-5"
-          target="_blank"
-          rel="noopener noreferrer"
-          href={major.source}
-        >
-          Open date source ↗
-        </a>
+        {/* Tabroom-hosted sources are not linked: the web app does not link out to Tabroom. */}
+        {isTabroomUrl(major.source) ? null : (
+          <a
+            className="inline-block text-primary underline text-sm mt-5"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={major.source}
+          >
+            Open date source ↗
+          </a>
+        )}
       </div>
     </section>,
     document.body,

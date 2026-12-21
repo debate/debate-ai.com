@@ -18,7 +18,7 @@ If you have a troubleshooting issue, the first place you should look is the:
 
 For first-time Tabroom users, check out these sections of the manual:
 
-[Creating Your School (PDF Doc)](https://docs.tabroom.com/uploads/Creating_and_Connecting_Account_Tabroom_Lisa_Webinar_(1).pdf)
+Creating Your School (PDF Doc)
 
 [Creating And Linking Your School Video Webinar](https://www.speechanddebate.org/creating-linking-account-tabroom/)
 

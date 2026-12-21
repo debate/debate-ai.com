@@ -17,6 +17,20 @@ import type { TournamentInvite } from "./ui/client";
 export const TABROOM_CLASSIC_ORIGIN = "https://www.tabroom.com";
 
 /** Where a tournament's invitation (and its sidebar) lives on classic Tabroom. */
+/**
+ * True for a URL on tabroom.com (any subdomain). The web app no longer links
+ * out to Tabroom, so menus drop these and keep only this site's own pages.
+ */
+export function isTabroomUrl(href: string | null | undefined): boolean {
+  if (!href) return false;
+  try {
+    const host = new URL(href).hostname.toLowerCase();
+    return host === "tabroom.com" || host.endsWith(".tabroom.com");
+  } catch {
+    return false;
+  }
+}
+
 export const tabroomInviteUrl = (tournId: number) => `${TABROOM_CLASSIC_ORIGIN}/index/tourn/main.mhtml?tourn_id=${tournId}`;
 
 export interface SidebarLink {

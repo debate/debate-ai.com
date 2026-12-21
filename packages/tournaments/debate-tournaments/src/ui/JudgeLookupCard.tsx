@@ -8,7 +8,7 @@
  * full-page layout.
  */
 
-import { Award, ExternalLink, Loader2, Maximize2 } from "lucide-react";
+import { Award, Loader2, Maximize2 } from "lucide-react";
 import { paradigmExcerpt, summarizeJudgeRecord, type JudgeProfile, type JudgeRecordRow } from "../paradigms";
 import {
   Badge,
@@ -102,8 +102,6 @@ export interface JudgeLookupCardProps {
   name: string;
   /** `undefined` while loading; `null` when nothing could be found. */
   profile: JudgeProfile | null | undefined;
-  /** Tabroom's paradigm page, when their person id is known. */
-  tabroomUrl?: string | null;
   /** Optional school / affiliation line (e.g. from a tournament judge pool). */
   school?: string | null;
   /**
@@ -118,7 +116,7 @@ export interface JudgeLookupCardProps {
  * Compact judge lookup body: headline stats, aff/neg progress, paradigm
  * excerpt, and a short recent-round table.
  */
-export function JudgeLookupCard({ name, profile, tabroomUrl, school, onOpenFull, className }: JudgeLookupCardProps) {
+export function JudgeLookupCard({ name, profile, school, onOpenFull, className }: JudgeLookupCardProps) {
   if (profile === undefined) {
     return (
       <Card className={cn("border-0 shadow-none", className)} data-judge-lookup="">
@@ -134,12 +132,6 @@ export function JudgeLookupCard({ name, profile, tabroomUrl, school, onOpenFull,
       <Card className={cn("border-0 shadow-none", className)} data-judge-lookup="">
         <CardContent className="space-y-2 p-3 text-sm">
           <p className="text-muted-foreground">No Tabroom paradigm or judging record found for {name}.</p>
-          {tabroomUrl ? (
-            <a href={tabroomUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Open on Tabroom
-              <ExternalLink aria-hidden />
-            </a>
-          ) : null}
         </CardContent>
       </Card>
     );
@@ -165,18 +157,6 @@ export function JudgeLookupCard({ name, profile, tabroomUrl, school, onOpenFull,
           </CardTitle>
           {school ? <p className="truncate text-xs text-muted-foreground">{school}</p> : null}
         </div>
-        {tabroomUrl ? (
-          <a
-            href={tabroomUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "ghost", size: "sm", className: "h-7 shrink-0 px-2" })}
-            title="Open paradigm on Tabroom"
-          >
-            Tabroom
-            <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        ) : null}
       </CardHeader>
       <CardContent className="space-y-3 px-3 pb-3 pt-2">
         <div className="flex flex-wrap gap-1.5">
