@@ -229,7 +229,9 @@ College Debate Results (`team-records.ts`, `/api/rankings/team-records`).
 The rankings UI lives here too, under its own entry point `@debate-ai/rankings/leaderboard`
 (the root stays React-free for the Worker): the `/practice/rankings` leaderboard, team and school
 profile pages, the matchup simulator, team labels and school logos, follows, "my ranked
-teams" and the Tournament results page (`TournamentResultsPanel`, mounted at `/coaching/standings`). Profile pages get their Videos section from the host through `ProfileVideosProvider`
+teams" and the Tournament results page (`TournamentResultsPanel`, mounted at `/coaching/standings`;
+high school and college results score with Entries × DTM × PWM × ESM, unpublished multiplier
+tiers stay unscored, and tournaments rank by the sum of those scored team performances). Profile pages get their Videos section from the host through `ProfileVideosProvider`
 (the grid itself is `ProfileVideos` in `debate-videos`, which depends on this package). Also owns
 what used to be `debate-data-sync`'s rankings half: the ranking/results sync scripts
 (`src/sync/`, including `OpponentTeamProfile`), the qualification and tournament-results

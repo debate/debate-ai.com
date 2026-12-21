@@ -84,6 +84,10 @@ describe("draftToTournamentResult", () => {
     bidLevel: "3",
     prelimWins: "6",
     prelimLosses: "1",
+    school: "Lexington",
+    level: "high-school" as const,
+    entries: "80",
+    schoolCount: "16",
   };
 
   it("trims text and reads whole-number counts", () => {
@@ -97,6 +101,10 @@ describe("draftToTournamentResult", () => {
       bidLevel: 3,
       prelimWins: 6,
       prelimLosses: 1,
+      school: "Lexington",
+      level: "high-school",
+      entries: 80,
+      schoolCount: 16,
     });
   });
 

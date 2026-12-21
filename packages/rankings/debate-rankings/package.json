@@ -487,6 +487,8 @@
     "./src/sync/toc-bids-snapshot.ts": "./src/sync/toc-bids-snapshot.ts",
     "./src/sync/toc-champions": "./src/sync/toc-champions.ts",
     "./src/sync/toc-champions.ts": "./src/sync/toc-champions.ts",
+    "./src/sync/tournament-points": "./src/sync/tournament-points.ts",
+    "./src/sync/tournament-points.ts": "./src/sync/tournament-points.ts",
     "./src/sync/tournament-results-csv-import": "./src/sync/tournament-results-csv-import.ts",
     "./src/sync/tournament-results-csv-import.ts": "./src/sync/tournament-results-csv-import.ts",
     "./src/team-display": "./src/team-display.ts",

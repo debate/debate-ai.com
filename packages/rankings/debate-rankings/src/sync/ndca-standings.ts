@@ -1,14 +1,17 @@
 /**
- * NDCA-style qualification points and standings.
+ * Tournament-points standings for high school and college results.
  *
- * Turns a season's worth of individual tournament results into cumulative,
- * ranked team standings — the computation layer behind a future NDCA-style
- * standings dashboard. This does not encode the *actual* NDCA point table
- * (which varies by circuit/season and isn't public data this repo has); the
- * exported `DEFAULT_QUALIFICATION_POINTS_TABLE` is an illustrative default
- * only. Callers who need accurate qualification points should supply their
- * own `QualificationPointsTable`.
+ * Default scoring is Entries × DTM × PWM × ESM (`tournament-points.ts`).
+ * The older illustrative `QualificationPointsTable` stays available when a
+ * caller passes one explicitly; the standings page no longer uses it.
+ * Unpublished DTM and PWM tiers leave a result unscored instead of guessing.
  */
+
+import {
+  scoreTournamentPoints,
+  type TournamentLevel,
+  type TournamentPointsScore,
+} from "./tournament-points";
 
 /** Furthest elimination round reached at a single tournament. */
 export type OutroundFinish =
@@ -19,17 +22,19 @@ export type OutroundFinish =
   | "octofinalist"
   | "doubleOctofinalist"
   | "tripleOctofinalist"
+  | "cleared"
   | "prelims";
 
 /** Best-to-worst ordering of every outround finish, for comparison. */
 const FINISH_RANK: Record<OutroundFinish, number> = {
-  champion: 8,
-  finalist: 7,
-  semifinalist: 6,
-  quarterfinalist: 5,
-  octofinalist: 4,
-  doubleOctofinalist: 3,
-  tripleOctofinalist: 2,
+  champion: 9,
+  finalist: 8,
+  semifinalist: 7,
+  quarterfinalist: 6,
+  octofinalist: 5,
+  doubleOctofinalist: 4,
+  tripleOctofinalist: 3,
+  cleared: 2,
   prelims: 1,
 };
 
@@ -39,11 +44,19 @@ export interface TournamentResult {
   tournamentName: string;
   date: string;
   division: string;
-  /** Tournament competitiveness tier (0 = no-bid, higher = more prestigious). */
+  /** Kept so older saved results still load. Default scoring does not use it. */
   bidLevel: number;
   finish: OutroundFinish;
   prelimWins: number;
   prelimLosses: number;
+  /** School credited with this performance's points. */
+  school?: string;
+  /** High school or college. Scoring uses the same confirmed multipliers. */
+  level?: TournamentLevel;
+  /** Entries in the division. */
+  entries?: number;
+  /** Distinct schools attending. */
+  schoolCount?: number;
 }
 
 /** Configurable point weights used to score a `TournamentResult`. */
@@ -68,6 +81,7 @@ export const DEFAULT_QUALIFICATION_POINTS_TABLE: QualificationPointsTable = {
     octofinalist: 12,
     doubleOctofinalist: 8,
     tripleOctofinalist: 4,
+    cleared: 0,
     prelims: 0,
   },
   pointsPerPrelimWin: 1,
@@ -89,21 +103,56 @@ export function compareFinishes(a: OutroundFinish, b: OutroundFinish): number {
 }
 
 /**
- * Scores a single tournament result: base points for the outround reached,
- * plus per-prelim-win points, scaled up by the tournament's bid level.
+ * Scores a single tournament result.
+ *
+ * With no table, uses the tournament-points formula and returns `null` when
+ * the result cannot be scored from confirmed multipliers. Passing a table
+ * keeps the older illustrative outround + prelim + bid-level calculation.
  */
 export function computeTournamentPoints(
-  result: Pick<TournamentResult, "finish" | "prelimWins" | "bidLevel">,
-  table: QualificationPointsTable = DEFAULT_QUALIFICATION_POINTS_TABLE,
-): number {
-  const basePoints = table.outroundPoints[result.finish] ?? 0;
-  const prelimPoints = Math.max(0, result.prelimWins) * table.pointsPerPrelimWin;
-  const bidMultiplier = 1 + Math.max(0, result.bidLevel) * table.bidLevelBonusRate;
-  return round2((basePoints + prelimPoints) * bidMultiplier);
+  result: Pick<
+    TournamentResult,
+    "finish" | "prelimWins" | "bidLevel" | "division" | "entries" | "schoolCount" | "level"
+  >,
+  table?: QualificationPointsTable,
+): number | null {
+  if (table) {
+    const basePoints = table.outroundPoints[result.finish] ?? 0;
+    const prelimPoints = Math.max(0, result.prelimWins) * table.pointsPerPrelimWin;
+    const bidMultiplier = 1 + Math.max(0, result.bidLevel) * table.bidLevelBonusRate;
+    return round2((basePoints + prelimPoints) * bidMultiplier);
+  }
+  return scoreTournamentPoints({
+    division: result.division ?? "",
+    finish: result.finish,
+    prelimWins: result.prelimWins,
+    entries: result.entries,
+    schoolCount: result.schoolCount,
+    level: result.level,
+  }).points;
+}
+
+/** Full formula breakdown for one result, including unpublished reasons. */
+export function explainTournamentPoints(
+  result: Pick<
+    TournamentResult,
+    "finish" | "prelimWins" | "division" | "entries" | "schoolCount" | "level"
+  >,
+): TournamentPointsScore {
+  return scoreTournamentPoints({
+    division: result.division,
+    finish: result.finish,
+    prelimWins: result.prelimWins,
+    entries: result.entries,
+    schoolCount: result.schoolCount,
+    level: result.level,
+  });
 }
 
 export interface ScoredTournamentResult extends TournamentResult {
-  points: number;
+  /** Rounded tournament points, or `null` when the result is unscored. */
+  points: number | null;
+  score: TournamentPointsScore;
 }
 
 export interface TeamStanding {
@@ -111,14 +160,46 @@ export interface TeamStanding {
   totalPoints: number;
   tournamentsAttended: number;
   tournamentsCounted: number;
+  /** Results left out of the total because a multiplier is unpublished or inputs are missing. */
+  tournamentsUnscored: number;
   record: { wins: number; losses: number };
   bestFinish: OutroundFinish;
   results: ScoredTournamentResult[];
+  school?: string;
+  level?: TournamentLevel;
+}
+
+export interface SchoolStanding {
+  school: string;
+  level?: TournamentLevel;
+  totalPoints: number;
+  teams: string[];
+  tournamentsCounted: number;
+  tournamentsUnscored: number;
+}
+
+/**
+ * One tournament occurrence ranked from the team performances logged there.
+ * The source scores a team's performance, not the tournament itself, so the
+ * tournament total is the sum of those scored formula results.
+ */
+export interface TournamentStanding {
+  tournamentName: string;
+  date: string;
+  division: string;
+  level?: TournamentLevel;
+  totalPoints: number;
+  /** Capped entries × DTM, when every scored result shares one confirmed weight. */
+  weight: number | null;
+  teams: string[];
+  resultsCounted: number;
+  resultsUnscored: number;
 }
 
 export interface BuildStandingsOptions {
   /** Only the best N tournaments (by points) count toward `totalPoints`. Omit to count all. */
   countBestN?: number;
+  /** When set, score with this illustrative table instead of the tournament-points formula. */
   pointsTable?: QualificationPointsTable;
 }
 
@@ -132,20 +213,30 @@ export function buildTeamStanding(
   results: TournamentResult[],
   options: BuildStandingsOptions = {},
 ): TeamStanding {
-  const table = options.pointsTable ?? DEFAULT_QUALIFICATION_POINTS_TABLE;
-  const scored: ScoredTournamentResult[] = results.map((result) => ({
-    ...result,
-    points: computeTournamentPoints(result, table),
-  }));
+  const scored: ScoredTournamentResult[] = results.map((result) => {
+    const score = options.pointsTable
+      ? {
+          points: computeTournamentPoints(result, options.pointsTable),
+          cappedEntries: null,
+          weight: null,
+          dtm: null,
+          pwm: null,
+          esm: null,
+          unpublished: [],
+        }
+      : explainTournamentPoints(result);
+    return { ...result, points: score.points, score };
+  });
 
-  const sortedByPoints = [...scored].sort((a, b) => b.points - a.points);
+  const scoredOnly = scored.filter((result) => result.points != null);
+  const sortedByPoints = [...scoredOnly].sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
   const countedResults =
     options.countBestN != null
       ? sortedByPoints.slice(0, Math.max(0, options.countBestN))
       : sortedByPoints;
 
   const totalPoints = round2(
-    countedResults.reduce((sum, result) => sum + result.points, 0),
+    countedResults.reduce((sum, result) => sum + (result.points ?? 0), 0),
   );
 
   const record = results.reduce(
@@ -162,15 +253,100 @@ export function buildTeamStanding(
     "prelims",
   );
 
+  const school = results.find((result) => result.school)?.school;
+  const level = results.find((result) => result.level)?.level;
+
   return {
     teamId,
     totalPoints,
     tournamentsAttended: results.length,
     tournamentsCounted: countedResults.length,
+    tournamentsUnscored: scored.length - scoredOnly.length,
     record,
     bestFinish,
     results: scored,
+    ...(school ? { school } : {}),
+    ...(level ? { level } : {}),
   };
+}
+
+/**
+ * School points: each scored team performance adds that team's tournament
+ * points to the school's total. Unscored results are counted, not guessed.
+ */
+export function buildSchoolStandings(
+  resultsByTeam: Record<string, TournamentResult[]>,
+  options: BuildStandingsOptions = {},
+): SchoolStanding[] {
+  const bySchool = new Map<string, SchoolStanding>();
+  for (const standing of buildStandings(resultsByTeam, options)) {
+    const school = standing.school?.trim();
+    if (!school) continue;
+    const key = `${standing.level ?? ""}:${school}`;
+    const current = bySchool.get(key) ?? {
+      school,
+      ...(standing.level ? { level: standing.level } : {}),
+      totalPoints: 0,
+      teams: [],
+      tournamentsCounted: 0,
+      tournamentsUnscored: 0,
+    };
+    current.totalPoints = round2(current.totalPoints + standing.totalPoints);
+    if (!current.teams.includes(standing.teamId)) current.teams.push(standing.teamId);
+    current.tournamentsCounted += standing.tournamentsCounted;
+    current.tournamentsUnscored += standing.tournamentsUnscored;
+    bySchool.set(key, current);
+  }
+  return [...bySchool.values()].sort((a, b) => b.totalPoints - a.totalPoints || a.school.localeCompare(b.school));
+}
+
+/**
+ * Ranks tournament occurrences by the sum of scored team-performance points
+ * logged at that name, date, division and level. Unscored results are counted
+ * and add nothing. High school and college stay separate rows.
+ */
+export function buildTournamentStandings(
+  resultsByTeam: Record<string, TournamentResult[]>,
+  options: BuildStandingsOptions = {},
+): TournamentStanding[] {
+  const byTournament = new Map<string, TournamentStanding & { weights: Set<number> }>();
+  for (const standing of buildStandings(resultsByTeam, options)) {
+    for (const result of standing.results) {
+      const key = `${result.level ?? ""}:${result.tournamentName}:${result.date}:${result.division}`;
+      const current = byTournament.get(key) ?? {
+        tournamentName: result.tournamentName,
+        date: result.date,
+        division: result.division,
+        ...(result.level ? { level: result.level } : {}),
+        totalPoints: 0,
+        weight: null,
+        teams: [],
+        resultsCounted: 0,
+        resultsUnscored: 0,
+        weights: new Set<number>(),
+      };
+      if (result.points == null) {
+        current.resultsUnscored += 1;
+      } else {
+        current.totalPoints = round2(current.totalPoints + result.points);
+        current.resultsCounted += 1;
+        if (result.score.weight != null) current.weights.add(result.score.weight);
+      }
+      if (!current.teams.includes(result.teamId)) current.teams.push(result.teamId);
+      byTournament.set(key, current);
+    }
+  }
+  return [...byTournament.values()]
+    .map(({ weights, ...row }) => ({
+      ...row,
+      weight: weights.size === 1 ? [...weights][0]! : null,
+    }))
+    .sort(
+      (a, b) =>
+        b.totalPoints - a.totalPoints ||
+        a.tournamentName.localeCompare(b.tournamentName) ||
+        a.date.localeCompare(b.date),
+    );
 }
 
 /** Builds a `TeamStanding` for every team keyed in `resultsByTeam`. */

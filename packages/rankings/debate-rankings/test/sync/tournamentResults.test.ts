@@ -10,6 +10,7 @@ import {
 } from "../../src/state/tournamentResults";
 import { savePersistedQualificationPointsTable } from "../../src/state/qualificationPointsTable";
 import type { QualificationPointsTable } from "../../src/sync/ndca-standings";
+import { buildSchoolStandingsFromStore, buildTournamentStandingsFromStore } from "../../src/state/tournamentResults";
 
 /** Minimal in-memory `localStorage` mock — this package's Vitest environment is `node`, with no DOM. */
 class MemoryStorage {
@@ -38,6 +39,10 @@ const WXYZ_BERKELEY: TournamentResultRecord = {
   finish: "quarterfinalist",
   prelimWins: 5,
   prelimLosses: 1,
+  school: "Westlake",
+  level: "high-school",
+  entries: 125,
+  schoolCount: 16,
 };
 
 const WXYZ_HARVARD: TournamentResultRecord = {
@@ -48,8 +53,12 @@ const WXYZ_HARVARD: TournamentResultRecord = {
   division: "PF",
   bidLevel: 2,
   finish: "octofinalist",
-  prelimWins: 4,
-  prelimLosses: 2,
+  school: "Westlake",
+  level: "high-school",
+  entries: 125,
+  schoolCount: 16,
+  prelimWins: 6,
+  prelimLosses: 1,
 };
 
 const ABCD_BERKELEY: TournamentResultRecord = {
@@ -60,8 +69,12 @@ const ABCD_BERKELEY: TournamentResultRecord = {
   division: "PF",
   bidLevel: 1,
   finish: "prelims",
-  prelimWins: 2,
-  prelimLosses: 4,
+  prelimWins: 1,
+  prelimLosses: 5,
+  school: "Harvard-Westlake",
+  level: "high-school",
+  entries: 100,
+  schoolCount: 16,
 };
 
 beforeEach(() => {
@@ -156,10 +169,8 @@ describe("buildStandingsFromStore", () => {
     expect(capped[0].totalPoints).toBeLessThan(uncapped[0].totalPoints);
   });
 
-  it("scores with a persisted custom qualification points table when none is passed explicitly", () => {
+  it("scores with the tournament-points formula even when a custom table is saved", () => {
     saveTournamentResult(WXYZ_BERKELEY);
-    const defaultScored = buildStandingsFromStore();
-
     const customTable: QualificationPointsTable = {
       outroundPoints: {
         champion: 0,
@@ -169,6 +180,7 @@ describe("buildStandingsFromStore", () => {
         octofinalist: 0,
         doubleOctofinalist: 0,
         tripleOctofinalist: 0,
+        cleared: 0,
         prelims: 0,
       },
       pointsPerPrelimWin: 0,
@@ -176,28 +188,18 @@ describe("buildStandingsFromStore", () => {
     };
     savePersistedQualificationPointsTable(customTable);
 
-    const customScored = buildStandingsFromStore();
-    expect(customScored[0].totalPoints).toBe(1000);
-    expect(customScored[0].totalPoints).not.toBe(defaultScored[0].totalPoints);
+    // 125 × 2.0 × 0.9 × 1.4 = 315
+    expect(buildStandingsFromStore()[0].totalPoints).toBe(315);
+    expect(buildSchoolStandingsFromStore()[0]).toMatchObject({ school: "Westlake", totalPoints: 315 });
+    expect(buildTournamentStandingsFromStore()[0]).toMatchObject({
+      tournamentName: "Berkeley",
+      totalPoints: 315,
+      weight: 250,
+    });
   });
 
-  it("still honors an explicitly passed pointsTable over a persisted custom one", () => {
+  it("still honors an explicitly passed pointsTable", () => {
     saveTournamentResult(WXYZ_BERKELEY);
-    savePersistedQualificationPointsTable({
-      outroundPoints: {
-        champion: 999,
-        finalist: 999,
-        semifinalist: 999,
-        quarterfinalist: 999,
-        octofinalist: 999,
-        doubleOctofinalist: 999,
-        tripleOctofinalist: 999,
-        prelims: 999,
-      },
-      pointsPerPrelimWin: 999,
-      bidLevelBonusRate: 999,
-    });
-
     const explicitTable: QualificationPointsTable = {
       outroundPoints: {
         champion: 0,
@@ -207,6 +209,7 @@ describe("buildStandingsFromStore", () => {
         octofinalist: 0,
         doubleOctofinalist: 0,
         tripleOctofinalist: 0,
+        cleared: 0,
         prelims: 0,
       },
       pointsPerPrelimWin: 0,

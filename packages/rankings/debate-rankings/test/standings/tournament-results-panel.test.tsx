@@ -15,11 +15,15 @@ const result = (id: string, overrides: Partial<TournamentResultRecord> = {}): To
   teamId: "Lexington AB",
   tournamentName: "Glenbrooks",
   date: "2026-11-21",
-  division: "Varsity",
+  division: "PF",
   bidLevel: 2,
   finish: "quarterfinalist",
   prelimWins: 5,
   prelimLosses: 2,
+  school: "Lexington",
+  level: "high-school",
+  entries: 125,
+  schoolCount: 16,
   ...overrides,
 });
 
@@ -116,16 +120,32 @@ describe("TournamentResultsPanel", () => {
     const c = await render();
 
     await type(input(c, "Team") as HTMLInputElement, "Westminster MS");
+    await type(input(c, "School") as HTMLInputElement, "Westminster");
     await type(input(c, "Tournament") as HTMLInputElement, "Greenhill");
     await type(input(c, "Date") as HTMLInputElement, "2026-09-20");
-    await type(input(c, "Division") as HTMLInputElement, "Varsity");
+    await type(input(c, "Division") as HTMLInputElement, "PF");
     await choose(input(c, "Finish") as HTMLSelectElement, "finalist");
+    await type(input(c, "Entries") as HTMLInputElement, "125");
+    await type(input(c, "Schools attending") as HTMLInputElement, "16");
     await type(input(c, "Prelim wins") as HTMLInputElement, "6");
     await submit(c.querySelector('form[aria-label="Log a result"]') as HTMLFormElement);
 
     const saved = listTournamentResults();
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ teamId: "Westminster MS", finish: "finalist", prelimWins: 6, prelimLosses: 0 });
+    expect(saved[0]).toMatchObject({
+      teamId: "Westminster MS",
+      school: "Westminster",
+      finish: "finalist",
+      prelimWins: 6,
+      prelimLosses: 0,
+      entries: 125,
+      schoolCount: 16,
+    });
+    // 125 × 2.0 × 1.0 × 1.8 = 450
+    expect(text(c.querySelector('table[aria-label="Standings"]')!)).toContain("450");
+    expect(text(c.querySelector('table[aria-label="School points"]')!)).toContain("Westminster");
+    expect(text(c.querySelector('table[aria-label="Tournament rankings"]')!)).toContain("Greenhill");
+    expect(text(c.querySelector('table[aria-label="Tournament rankings"]')!)).toContain("450");
     expect(calls("PUT")).toEqual([`/api/tournament-results/${encodeURIComponent(saved[0].id)}`]);
     expect(text(c.querySelector('[role="status"]')!)).toContain("saved to your account");
     expect(text(c.querySelector('ul[aria-label="Tournament results"]')!)).toContain("Finalist");
@@ -135,7 +155,7 @@ describe("TournamentResultsPanel", () => {
     serve([]);
     const c = await render();
     await submit(c.querySelector('form[aria-label="Log a result"]') as HTMLFormElement);
-    expect(text(c.querySelector('[role="alert"]')!)).toContain("Fill in team");
+    expect(text(c.querySelector('[role="alert"]')!)).toContain("Fill in team, school");
     expect(listTournamentResults()).toEqual([]);
     expect(calls("PUT")).toEqual([]);
   });
