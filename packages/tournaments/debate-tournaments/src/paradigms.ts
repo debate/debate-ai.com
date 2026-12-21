@@ -66,6 +66,11 @@ export interface JudgeProfile {
    * one only once the account is verified as this Tabroom person.
    */
   ownParadigm?: { html: string; updatedAt: string } | null;
+  /**
+   * The judge passed this site's certification quiz (`/practice/paradigm`).
+   * Shown only once the account is verified as this Tabroom person.
+   */
+  siteCertification?: { label: string; score: number; total: number; version: number; certifiedAt: string } | null;
   source: JudgeProfileSource;
   /** When the Tabroom half was fetched (ISO); `null` when it never was. */
   syncedAt: string | null;

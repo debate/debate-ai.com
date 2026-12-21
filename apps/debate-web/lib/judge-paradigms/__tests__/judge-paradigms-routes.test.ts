@@ -26,6 +26,8 @@ const profileRoute = await import("@/app/api/judge-paradigms/route");
 const meRoute = await import("@/app/api/judge-paradigms/me/route");
 const verifyRoute = await import("@/app/api/judge-paradigms/me/verify/route");
 const adminRoute = await import("@/app/api/admin/judge-paradigms/route");
+const certificationRoute = await import("@/app/api/judge-paradigms/me/certification/route");
+const { CERTIFICATION_QUESTIONS } = await import("@debate-ai/tournaments/judge-paradigms/certification");
 
 /** Tabroom's paradigm text per person id; the stubbed API serves it. */
 const paradigms = new Map<number, string>([[777, "<p>Tech over truth.</p>"]]);
@@ -118,6 +120,40 @@ describe("judge paradigms", () => {
       meRoute.PUT(req("/api/judge-paradigms/me", { method: "PUT", body: JSON.stringify({ tabroomPersonId: 778, markdown: "x" }) })),
     );
     expect(moved.body.verified).toBe(false);
+  });
+
+  it("certifies a judge who passes the quiz and shows it once verified", async () => {
+    const answer = (wrong: number) =>
+      Object.fromEntries(CERTIFICATION_QUESTIONS.map((q, i) => [q.id, i < wrong ? (q.answer + 1) % q.options.length : q.answer]));
+    const post = (user: string | null, body: unknown) =>
+      call<Record<string, any>>(user, () => certificationRoute.POST(req("/api/judge-paradigms/me/certification", { method: "POST", body: JSON.stringify(body) })));
+
+    expect((await call(null, () => certificationRoute.GET())).status).toBe(401);
+    expect((await call<Record<string, any>>("judge", () => certificationRoute.GET())).body).toMatchObject({ passed: false, attempts: 0 });
+    expect((await post("judge", { answers: { flow: 1 } })).status).toBe(400);
+
+    const failed = await post("judge", { answers: answer(4) });
+    expect(failed.body).toMatchObject({ passed: false, score: CERTIFICATION_QUESTIONS.length - 4, status: { passed: false, attempts: 1 } });
+    expect(failed.body.results.filter((r: { correct: boolean }) => !r.correct)).toHaveLength(4);
+
+    const passed = await post("judge", { answers: answer(1) });
+    expect(passed.body).toMatchObject({ passed: true, status: { passed: true, attempts: 2, shownInPairings: false } });
+
+    // A later fail keeps the certification.
+    expect((await post("judge", { answers: answer(6) })).body.status).toMatchObject({ passed: true, attempts: 3 });
+
+    // Shown in the judge dialog only once the account is verified as that Tabroom judge.
+    await call("judge", () => meRoute.PUT(req("/api/judge-paradigms/me", { method: "PUT", body: JSON.stringify({ tabroomPersonId: 777, markdown: "" }) })));
+    expect((await getProfile("personId=777")).body.profile.siteCertification).toBeNull();
+    const code = (await call<Record<string, any>>("judge", () => meRoute.GET())).body.verifyCode;
+    paradigms.set(777, `<p>${code}</p>`);
+    await call("judge", () => verifyRoute.POST());
+    expect((await getProfile("personId=777")).body.profile.siteCertification).toMatchObject({
+      label: "Debate AI certified judge",
+      score: CERTIFICATION_QUESTIONS.length - 1,
+      total: CERTIFICATION_QUESTIONS.length,
+    });
+    expect((await call<Record<string, any>>("judge", () => certificationRoute.GET())).body.shownInPairings).toBe(true);
   });
 
   it("lets admins sync every paradigm and verify claims", async () => {

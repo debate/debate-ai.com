@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { JudgeProfile } from "../src/paradigms";
 import { JudgeLookupCard } from "../src/ui/JudgeLookupCard";
-import { render, text, unmountAll } from "./helpers/dom";
+import { vi } from "vite-plus/test";
+import { click, render, text, unmountAll } from "./helpers/dom";
 
 afterEach(() => unmountAll());
 
@@ -74,5 +75,25 @@ describe("JudgeLookupCard", () => {
     expect(card.querySelector("[data-judge-paradigm-excerpt]")?.textContent).toContain("Tech over truth");
     expect(text(card)).toContain("Glenbrooks");
     expect(card.querySelector('a[href*="judge_person_id=777"]')).not.toBeNull();
+  });
+
+  it("offers the full paradigm when it can open it, and marks certified judges", async () => {
+    const plain = await render(<JudgeLookupCard name="Sam Lee" profile={profile()} />);
+    expect(plain.querySelector("[data-judge-open-full]")).toBeNull();
+    expect(text(plain)).not.toContain("Certified");
+    unmountAll();
+
+    const onOpenFull = vi.fn();
+    const el = await render(
+      <JudgeLookupCard
+        name="Sam Lee"
+        profile={profile({ siteCertification: { label: "Debate AI certified judge", score: 12, total: 12, version: 1, certifiedAt: "2026-12-01T00:00:00.000Z" } })}
+        onOpenFull={onOpenFull}
+      />,
+    );
+    expect(text(el)).toContain("Certified");
+    await click(el.querySelector("[data-judge-open-full]"));
+    await click(el.querySelector('button[title="Full paradigm and qualifications"]'));
+    expect(onOpenFull).toHaveBeenCalledTimes(2);
   });
 });

@@ -13,7 +13,8 @@
  * fetched from Tabroom with the site's session (the Tabroom login saved under
  * Admin → Service logins, else `TABROOM_API_KEY`) and
  * saved. When Tabroom can't be read, an old copy is served marked stale.
- * A verified judge's own paradigm rides along as `ownParadigm`.
+ * A verified judge's own paradigm rides along as `ownParadigm`, and their
+ * passed certification quiz as `siteCertification` (lib/judge-paradigms/certification.ts).
  *
  * @module lib/judge-paradigms/queries
  */
@@ -39,6 +40,7 @@ import {
   type ParadigmSyncStatus,
 } from "@debate-ai/tournaments/judge-paradigms/types";
 import { siteTabroomCredentials, tabroomCredentials, tabroomFetch } from "./tabroom";
+import { siteCertificationFor } from "./certification";
 import { serviceSession } from "@/lib/service-logins";
 import type { getDBFromContext } from "@/lib/database/context";
 import { judgeOwnParadigms, judgeParadigmSync, judgeParadigms, user, type JudgeParadigmRow } from "@/lib/database/schema";
@@ -169,11 +171,11 @@ export async function loadJudgeProfile(
     }
   }
 
-  const ownParadigm = await ownParadigmFor(db, personId);
-  if (row && row.status === "ok") return { ...toProfile(row, !fresh && Boolean(note)), ownParadigm, note: ownParadigm ? null : note };
-  if (ownParadigm) {
+  const [ownParadigm, siteCertification] = await Promise.all([ownParadigmFor(db, personId), siteCertificationFor(db, personId)]);
+  if (row && row.status === "ok") return { ...toProfile(row, !fresh && Boolean(note)), ownParadigm, siteCertification, note: ownParadigm ? null : note };
+  if (ownParadigm || siteCertification) {
     const name = [query.first, query.last].filter(Boolean).join(" ");
-    return { personId, name, paradigmHtml: null, lastReviewed: null, record: [], certifications: [], ownParadigm, source: "none", syncedAt: null };
+    return { personId, name, paradigmHtml: null, lastReviewed: null, record: [], certifications: [], ownParadigm, siteCertification, source: "none", syncedAt: null };
   }
   if (note) {
     const name = [query.first, query.last].filter(Boolean).join(" ");
