@@ -29,6 +29,12 @@ Locally the same schema runs on SQLite through libSQL.
   on delete, so deleting an account removes its data. The many `saved_*` tables share
   one shape: account sync for a client-side store, one row per record, upserted on
   `(user_id, client_id)`, with the record itself JSON-encoded in `data`.
+- **Saved-data API session failures:** every `/api/settings/saved-data/*` route
+  (the counts and exports, restore `POST`, `[kind]` lists and `DELETE`, `more/[key]`,
+  `recent`, `tools` and `tools/[collection]`) reads the caller with
+  `getUserIdOrUnavailable` / `getSessionOrUnavailable` inside `withRouteErrors`, so a
+  failed session lookup answers `503 busy` with `Retry-After` and restores or deletes
+  nothing; a real sign-out is still a 401.
 - **Saved-data API:** `GET /api/settings/saved-data`
   (`apps/debate-ai.com/lib/saved-data/saved-data.ts`) counts a user's rows per table.
   Settings → General no longer shows these lists; the homepage's Continue work, the

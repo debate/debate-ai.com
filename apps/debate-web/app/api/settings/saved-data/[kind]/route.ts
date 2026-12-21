@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { exportOwnOnlineDebate, listOwnOnlineDebatesPage, ONLINE_DEBATES_KEY } from "@/lib/saved-data/saved-online-debates"
 import { deleteOwnSavedItem, exportOwnSavedItem, MAX_ITEMS, MAX_QUERY_LENGTH, isDeletableItemKind, isItemKind, listOwnSavedItemsPage } from "@/lib/saved-data/saved-data-items"
 
@@ -22,11 +23,11 @@ import { deleteOwnSavedItem, exportOwnSavedItem, MAX_ITEMS, MAX_QUERY_LENGTH, is
 
 /** Longest challenge id accepted by `?id=` for online debates (theirs are UUIDs). */
 const MAX_TEXT_ID_LENGTH = 64
-export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
+export const GET = withRouteErrors("GET /api/settings/saved-data/[kind]", async (req: NextRequest, { params }: { params: Promise<{ kind: string }> }) => {
   const { kind } = await params
   const online = kind === ONLINE_DEBATES_KEY
   if (!online && !isItemKind(kind)) return NextResponse.json({ error: "Unknown kind." }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to see what is saved to your account." }, { status: 401 })
   const db = await getDBFromContext()
   const rawId = req.nextUrl.searchParams.get("id")
@@ -59,9 +60,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   }
   if (!isItemKind(kind)) return NextResponse.json(await listOwnOnlineDebatesPage(db, userId, limit, offset, query))
   return NextResponse.json(await listOwnSavedItemsPage(db, userId, kind, limit, offset, query))
-}
+})
 
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
+export const DELETE = withRouteErrors("DELETE /api/settings/saved-data/[kind]", async (req: NextRequest, { params }: { params: Promise<{ kind: string }> }) => {
   const { kind } = await params
   if (kind === ONLINE_DEBATES_KEY) {
     return NextResponse.json({ error: "Cancel, decline or concede online debates on the challenges board." }, { status: 405, headers: { Allow: "GET" } })
@@ -72,11 +73,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ k
   }
   const id = Number(req.nextUrl.searchParams.get("id"))
   if (!Number.isInteger(id)) return NextResponse.json({ error: "Invalid id." }, { status: 400 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to manage your saved data." }, { status: 401 })
   const db = await getDBFromContext()
   if (!(await deleteOwnSavedItem(db, userId, kind, id))) {
     return NextResponse.json({ error: "Saved item not found." }, { status: 404 })
   }
   return NextResponse.json({ ok: true })
-}
+})

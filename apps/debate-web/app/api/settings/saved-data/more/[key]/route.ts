@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getDBFromContext } from "@/lib/database/context"
-import { getUserId } from "@/lib/auth/session"
+import { getUserIdOrUnavailable } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
 import { MAX_ITEMS, MAX_QUERY_LENGTH } from "@/lib/saved-data/saved-data-items"
 import { exportOwnSqlToolItem, findSqlTool, listOwnSqlToolItemsPage } from "@/lib/saved-data/saved-sql-tool-items"
 import { exportOwnTopicNote, listOwnTopicNotesPage, TOPIC_NOTES_KEY } from "@/lib/saved-data/saved-topic-notes"
@@ -37,11 +38,11 @@ const TEXT_ID_TABLES = {
  * 404 for a key that isn't a More saved work table. There is no DELETE: these
  * rows are removed in the tool that made them (see `saved-sql-tool-items.ts`).
  */
-export async function GET(req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
+export const GET = withRouteErrors("GET /api/settings/saved-data/more/[key]", async (req: NextRequest, { params }: { params: Promise<{ key: string }> }) => {
   const { key } = await params
   const textIdTable = Object.hasOwn(TEXT_ID_TABLES, key) ? TEXT_ID_TABLES[key as keyof typeof TEXT_ID_TABLES] : null
   if (!textIdTable && !findSqlTool(key)) return NextResponse.json({ error: "Unknown kind of saved work." }, { status: 404 })
-  const userId = await getUserId()
+  const userId = await getUserIdOrUnavailable()
   if (!userId) return NextResponse.json({ error: "Sign in to see what is saved to your account." }, { status: 401 })
   const db = await getDBFromContext()
   const rawId = req.nextUrl.searchParams.get("id")
@@ -74,4 +75,4 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
   }
   if (textIdTable) return NextResponse.json(await textIdTable.list(db, userId, limit, offset, query))
   return NextResponse.json(await listOwnSqlToolItemsPage(db, userId, key, limit, offset, query))
-}
+})
