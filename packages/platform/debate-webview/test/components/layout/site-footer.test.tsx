@@ -111,8 +111,8 @@ describe("SiteFooter", () => {
       (m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]],
     );
     expect(links).toEqual([
-      ["Forums", "/news"],
       ["Lectures", "/lectures"],
+      ["Forums", "/news"],
       ["AI Journal", "/journal"],
       ["Blog", "/blog"],
       ["Learn to Debate", "/docs/debate-basics/debate-resource-links"],
