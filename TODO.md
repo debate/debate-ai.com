@@ -7,7 +7,7 @@ playlists and the judge's own paradigm when the session lookup fails.
 ## In Progress
 
 - [ ] **Answer 503, not 401, on round recordings, shared video playlists and the own judge paradigm when the session
-      lookup fails** (branch `claude/gifted-babbage-ptgwea`, started 2026-12-21) — next slice of the "Move the remaining
+      lookup fails** (PR #3223, branch `claude/gifted-babbage-ptgwea`, started 2026-12-21) — next slice of the "Move the remaining
       account routes off `getUserId`" follow-up. `/api/round-recordings` (+ `/file`), `/api/video-playlists/[id]`
       (PUT / DELETE) and `/api/judge-paradigms/me` (+ `/verify`) — the user's saved round audio/video in R2, their
       shared playlists and their paradigm — read a failed session lookup as "signed out" and answered 401; the two
