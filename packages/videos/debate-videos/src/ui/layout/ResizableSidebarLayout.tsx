@@ -79,9 +79,9 @@ import { PERSISTENT_VIDEO_PLAYER_DOCK_ID } from "../../components/videos/player/
 /** localStorage key for the sidebar width the user last dragged to, in px. */
 export const SIDEBAR_WIDTH_KEY = "app-sidebar-width"
 /** Default sidebar width, in px — also what a double-click on the handle restores. */
-export const SIDEBAR_DEFAULT_WIDTH = 244
+export const SIDEBAR_DEFAULT_WIDTH = 195
 /** Narrowest the column can be dragged: the dock still fits on one row. */
-export const SIDEBAR_MIN_WIDTH = 220
+export const SIDEBAR_MIN_WIDTH = 195
 /** Widest the column can be dragged. */
 export const SIDEBAR_MAX_WIDTH = 640
 

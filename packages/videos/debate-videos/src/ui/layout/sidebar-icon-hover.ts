@@ -126,6 +126,51 @@ export function subscribeSidebarIconAnimations(onChange: () => void): () => void
   }
 }
 
+/**
+ * localStorage key for the reader's choice of auto-clicking sidebar icons
+ * after they've been hovered for a set number of milliseconds. "0" = never
+ * auto-click. On by default.
+ */
+export const SIDEBAR_AUTOCLICK_HOVER_KEY = "sidebar-autoclick-hover"
+
+/** Same-document change event for the auto-click choice; other tabs get the real `storage` event. */
+const SIDEBAR_AUTOCLICK_CHANGE_EVENT = "sidebar-autoclick-hover-change"
+
+/** How long (ms) the pointer must stay on an icon before it auto-clicks. */
+export const SIDEBAR_AUTOCLICK_HOVER_MS = 2000
+
+/** False only when the reader turned the hover auto-click off in Settings. On by default. */
+export function readSidebarAutoclickHover(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_AUTOCLICK_HOVER_KEY) !== "0"
+  } catch {
+    return true
+  }
+}
+
+/** Turns the hover auto-click on or off in this browser, and remembers it. */
+export function setSidebarAutoclickHover(on: boolean): void {
+  try {
+    localStorage.setItem(SIDEBAR_AUTOCLICK_HOVER_KEY, on ? "1" : "0")
+  } catch {
+    // Blocked storage: the choice just isn't kept.
+  }
+  window.dispatchEvent(new Event(SIDEBAR_AUTOCLICK_CHANGE_EVENT))
+}
+
+/** Calls `onChange` whenever the auto-click choice changes, here or in another tab. */
+export function subscribeSidebarAutoclickHover(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === SIDEBAR_AUTOCLICK_HOVER_KEY) onChange()
+  }
+  window.addEventListener(SIDEBAR_AUTOCLICK_CHANGE_EVENT, onChange)
+  window.addEventListener("storage", onStorage)
+  return () => {
+    window.removeEventListener(SIDEBAR_AUTOCLICK_CHANGE_EVENT, onChange)
+    window.removeEventListener("storage", onStorage)
+  }
+}
+
 /** Every property an effect moves, at rest. */
 const AT_REST = { translateX: 0, translateY: 0, rotate: 0, rotateY: 0, scale: 1, scaleX: 1, scaleY: 1 }
 
