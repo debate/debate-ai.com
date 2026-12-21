@@ -204,7 +204,7 @@ function composeContent(
   if (kind === 'menuItem') {
     return (mode === 'shortcut' || mode === 'both') && shortcut ? { label: '', shortcut } : null;
   }
-  if (mode === 'tooltip') return label ? { label, description } : null;
+  if (mode === 'tooltip') return label ? { label, description, shortcut: shortcut ?? undefined } : null;
   if (mode === 'shortcut') return shortcut ? { label: '', shortcut } : null;
   if (!label && !shortcut) return null;
   return { label, description, shortcut: shortcut ?? undefined };

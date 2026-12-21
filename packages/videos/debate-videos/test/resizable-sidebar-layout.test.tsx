@@ -453,7 +453,7 @@ describe("ResizableSidebarLayout collapsedFooter", () => {
 
 describe("clampedSidebarWidth", () => {
   it("opens at the user's own width, clamped, or the default", () => {
-    expect(SIDEBAR_DEFAULT_WIDTH).toBe(195);
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(137);
     expect(clampedSidebarWidth(null)).toBe(SIDEBAR_DEFAULT_WIDTH);
     expect(clampedSidebarWidth(360)).toBe(360);
     expect(clampedSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH);

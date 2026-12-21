@@ -255,9 +255,11 @@ function groupScore(group: TeamGroup): number {
 /** Teams of one season, each with its tournament lines. */
 function SeasonTeams({ lines, showSchool }: { lines: readonly HsArchiveLine[]; showSchool: boolean }) {
   const groups = useMemo(() => groupHsArchiveTeams(lines).sort((a, b) => groupScore(b) - groupScore(a)), [lines])
+  // Rank teams best-first: #1 is the top-scoring team of the season.
+  const rankedGroups = groups.map((group, idx) => ({ ...group, rank: idx + 1 }))
   const [showAll, setShowAll] = useState(false)
-  if (groups.length === 0) return <p className="py-4 text-sm text-muted-foreground">No teams in the archive for this season.</p>
-  const shown = showAll ? groups : groups.slice(0, TEAMS_SHOWN)
+  if (rankedGroups.length === 0) return <p className="py-4 text-sm text-muted-foreground">No teams in the archive for this season.</p>
+  const shown = showAll ? rankedGroups : rankedGroups.slice(0, TEAMS_SHOWN)
   return (
     <div className="space-y-3" data-testid="hs-archive-season-teams">
       {shown.map((group) => (
@@ -269,6 +271,7 @@ function SeasonTeams({ lines, showSchool }: { lines: readonly HsArchiveLine[]; s
               schoolHref={showSchool ? schoolHref(group.school) : undefined}
               className="text-foreground"
             />
+            <span className="text-xs font-medium text-blue-600">#${group.rank}</span>
             <span className="text-xs text-muted-foreground">
               {group.lines.length} tournament{group.lines.length === 1 ? "" : "s"}
             </span>

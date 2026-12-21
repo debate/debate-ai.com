@@ -185,7 +185,7 @@ const dockVariants = cva(
        * can never reach across the border into the page content beside it —
        * a Debate Editor, in the case of `/reason-editor` and `/doc`. Padding
        * and gap stay tight (`p-1` / `gap-1`) so the current icon set fits
-       * one row inside the default 252px sidebar; the floating form keeps
+       * one row inside the default-width sidebar; the floating form keeps
        * the roomier chrome.
        */
       fluid: {

@@ -87,8 +87,10 @@ import { fetchSchoolDirectoryEntry, type SchoolDirectoryEntry } from "../../scho
 import { formatSchoolLocation, type SchoolLocation } from "../../schools/school-location"
 import { schoolMapUrl } from "../../schools/school-map-link"
 import { schoolInfo } from "../../schools/school-info"
+import { schoolWikipediaUrl } from "../../schools/school-wikipedia-link"
 import { SchoolTypeBadge } from "../SchoolTypeMark"
 import { SchoolWebsiteLink } from "../SchoolWebsiteLink"
+import { SchoolWikipediaLink } from "../SchoolWikipediaLink"
 
 /** School-page mascot: pinned to the top-left of the header. */
 const MASCOT_CLASS = "h-[200px] w-auto shrink-0 self-start sm:h-[250px]"
@@ -174,6 +176,7 @@ function SchoolInfoSection({
         </span>
       )}
       <SchoolWebsiteLink school={school} url={info.website} />
+      <SchoolWikipediaLink school={school} url={schoolWikipediaUrl(school)} iconOnly />
     </div>
   )
 }

@@ -53,11 +53,11 @@ function cmd(
   attrs = "",
   extraClass = "ribbon-cmd-btn",
 ): string {
-  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span><span class="ribbon-btn-label">${label}</span></button>`;
+  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
 }
 
 function styleCmd(id: string, style: string, icon: string, label: string): string {
-  return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style} ribbon-cmd-btn" type="button" aria-label="${label}"><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span><span class="ribbon-btn-label">${label}</span></button>`;
+  return `<button id="${id}" class="formatting-panel-btn formatting-panel-${style} ribbon-cmd-btn" type="button" aria-label="${label}"><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
 }
 
 /** CardMirror-style structural style button: the style name is the label. */
@@ -76,7 +76,7 @@ function vcmd(
   attrs = "",
   extraClass = "ribbon-cmd-btn",
 ): string {
-  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}>${verbatimIconImg(icon)}<span class="ribbon-btn-label">${label}</span></button>`;
+  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
 }
 
 function flyout(menuId: string, triggerId: string): string {
@@ -227,7 +227,7 @@ const HOME_PANEL = tabPanel(
           'title="Condense selection (F3)" aria-label="Remove Returns"',
         ),
         `</div>`,
-        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}<span class="ribbon-btn-label">Create Cite</span></button>`,
+        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}</button>`,
       ].join(""),
     ),
     group(
@@ -237,17 +237,17 @@ const HOME_PANEL = tabPanel(
         // setting still hides Cite / Emphasis / Clear together. Create Cite
         // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
         splitCmd(
-          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}<span class="ribbon-btn-label">Underline</span></button>`,
+          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}</button>`,
           "underline-flyout",
           "underline-menu-btn",
         ),
         `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
         splitCmd(
-          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}<span class="ribbon-btn-label">Normal</span></button>`,
+          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}</button>`,
           "normal-flyout",
           "normal-menu-btn",
         ),
-        `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span><span class="ribbon-btn-label">Emphasis</span></button>`,
+        `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span></button>`,
         `</div>`,
         splitCmd(
           vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
@@ -278,7 +278,7 @@ const HOME_PANEL = tabPanel(
         ),
       ].join(""),
     ),
-    `<div class="ribbon-group ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}<span class="ribbon-btn-label">File Search</span></button></div></div><div class="ribbon-group-label"></div></div>`,
+    `<div class="ribbon-group ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}</button></div></div><div class="ribbon-group-label"></div></div>`,
   ].join(""),
   false,
 );
@@ -334,8 +334,8 @@ const INSERT_GROUPS = [
     "Numbering",
     [
       `<div id="numbering-panel" class="ribbon-numbering-panel ribbon-numbering-panel-labeled" role="group" aria-label="Card numbering">`,
-      `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span><span class="ribbon-btn-label">Number</span></button>`,
-      `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span><span class="ribbon-btn-label">Sub</span></button>`,
+      `<button id="num-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Number this card"><span class="ribbon-numbering-glyph">1.</span></button>`,
+      `<button id="num-sub-role-btn" class="ribbon-doc-ops-btn ribbon-numbering-btn ribbon-cmd-btn" type="button" aria-pressed="false" title="Mark as substructure"><span class="ribbon-numbering-glyph">a)</span></button>`,
       cmd(
         "num-restart-btn",
         "restart",
@@ -386,16 +386,16 @@ const FORMAT_GROUPS = [
       `<button id="shading-btn" class="ribbon-color-main" type="button" title="Background color"><span class="ribbon-color-glyph pmd-icon pmd-icon-shading" aria-hidden="true"></span><span class="ribbon-color-bar" id="shading-bar"></span></button>`,
       `<button id="shading-picker-btn" class="ribbon-color-arrow" type="button" title="Background color" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
       `</div>`,
-      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span><span class="ribbon-btn-label">Larger</span></button>`,
-      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span><span class="ribbon-btn-label">Smaller</span></button>`,
+      `<button id="font-size-up-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Increase font size" aria-label="Increase font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow ribbon-font-size-step-up-arrow pmd-icon pmd-icon-chevron-up" aria-hidden="true"></span></button>`,
+      `<button id="font-size-down-btn" class="ribbon-font-size-step ribbon-cmd-btn" type="button" title="Decrease font size" aria-label="Decrease font size"><span class="ribbon-font-size-step-glyph">A</span><span class="ribbon-font-size-step-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
     ].join(""),
   ),
   group(
     "Document",
     [
       `<div id="doc-menu-panel" class="ribbon-doc-menu-panel" role="group" aria-label="Document utilities">`,
-      `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Doc</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
-      `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-btn-label">Card</span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="doc-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Document utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-doc-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
+      `<button id="card-menu-btn" class="ribbon-doc-menu-btn ribbon-cmd-btn" type="button" title="Card utilities" aria-haspopup="true" aria-expanded="false"><span class="pmd-icon pmd-icon-card-menu" aria-hidden="true"></span><span class="ribbon-doc-menu-arrow pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>`,
       `</div>`,
       `<div id="doc-ops-panel" class="ribbon-doc-ops-panel ribbon-doc-ops-panel-labeled" role="group" aria-label="Document operations">`,
       cmd(
