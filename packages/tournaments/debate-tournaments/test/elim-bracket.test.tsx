@@ -204,7 +204,7 @@ describe("BracketCard", () => {
     expect(ratings.length).toBeGreaterThan(0);
     for (const rating of ratings) {
       expect(rating.closest("[data-entry-label]")).not.toBeNull();
-      expect(rating.textContent).toBe("88.4");
+      expect(rating.textContent).toBe("88.4#1");
     }
   });
 });
