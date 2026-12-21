@@ -65,7 +65,7 @@ _Nothing in progress. Next slice: pick from Ideas below._
         (follow-up below). No lint script exists since root `vite.config.ts` was removed in `47aa100`.
       - [x] PR review and merge (merged as `65420a5`)
 
-- [ ] **Simulate account notifications against a mock server and fix what it finds** (branch
+- [x] **Simulate account notifications against a mock server and fix what it finds** (branch
       `claude/gifted-babbage-j8jrcv`, PR #3239, started 2026-12-21) — second slice of the "user settings and user data in SQL,
       tools wired into the UI" idea (planned in PR #3237); `src/panels/AccountNotificationsPanel.tsx` was at 7.7% lines.
       - Goal: the `/notifications` panel and `useAccountNotifications` run against an in-memory `/api/notifications`
@@ -90,7 +90,7 @@ _Nothing in progress. Next slice: pick from Ideas below._
         `AccountNotificationsPanel.tsx` 7.7% → 100% lines, `useAccountNotifications.ts` 93.8% → 98.5% lines,
         package lines 91.43% → 91.89%; `bun run build` passed; `bun run coverage` 33,958 passed, 7 failed —
         the same sidebar / footer nav tests that fail on clean master (follow-up below)
-      - [ ] PR review and merge
+      - [x] PR review and merge (merged as `dad1d9e`)
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
