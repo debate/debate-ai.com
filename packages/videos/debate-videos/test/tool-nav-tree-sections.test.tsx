@@ -171,13 +171,13 @@ describe("Rankings", () => {
 });
 
 describe("Learning links", () => {
-  it("pins News, Lectures, then Homepage outside the tool sections, and not Introduction", async () => {
+  it("pins Lectures, Forums, then Homepage outside the tool sections, and not Introduction", async () => {
     const { SIDEBAR_TOOL_SECTIONS, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
     expect(LEARNING_LINKS.map((link) => [link.href, link.title])).toEqual([
-      ["/news", "Forums"],
       ["/lectures", "Lectures"],
+      ["/news", "Forums"],
       ["/practice/features", "Homepage"],
     ]);
     expect(LEARNING_LINKS.some((link) => link.href === "/docs" || link.title === "Introduction")).toBe(false);
@@ -203,8 +203,8 @@ describe("Learning links", () => {
     expect(REFERENCE_DOC_LINKS[1]?.aliases).toEqual(["/practice/glossary"]);
     expect(LEARNING_LINKS.some((link) => REFERENCE_DOC_LINKS.some((ref) => ref.href === link.href))).toBe(false);
     expect(ALL_LEARNING_LINKS.map((link) => link.href)).toEqual([
-      "/news",
       "/lectures",
+      "/news",
       "/practice/features",
       "/docs/debate-basics/formats-rules",
       "/docs/debate-basics/glossary",
@@ -215,8 +215,8 @@ describe("Learning links", () => {
     const { LEARNING_LINKS, REFERENCE_DOC_LINKS, matchesLearningLink } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
-    const news = LEARNING_LINKS[0]!;
-    const lectures = LEARNING_LINKS[1]!;
+    const lectures = LEARNING_LINKS[0]!;
+    const news = LEARNING_LINKS[1]!;
     const home = LEARNING_LINKS[2]!;
     expect(matchesLearningLink("/news", news)).toBe(true);
     expect(matchesLearningLink("/practice/forums/t1", news)).toBe(true);
@@ -250,7 +250,7 @@ describe("the Research section", () => {
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
     expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);
-    expect(LEARNING_LINKS[0]).toMatchObject({ href: "/news", title: "Forums" });
+    expect(LEARNING_LINKS[1]).toMatchObject({ href: "/news", title: "Forums" });
     const prep = research?.tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toEqual(
       expect.arrayContaining(["/coaching", "/practice/prep-notes", "/practice/predictions"]),
