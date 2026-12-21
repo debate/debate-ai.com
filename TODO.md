@@ -20,7 +20,9 @@ listing, hires) when the session lookup fails.
       - [x] Tests: new `lib/api/__tests__/judge-pool-routes-session-unavailable.test.ts`; the existing
         `lib/judge-pool/__tests__/judge-pool-routes.test.ts` mocks the new helper
       - [x] Docs: `dev-docs/database/app-schema.md` (Judge pool session failures)
-      - [ ] Verification: typecheck, coverage, build
+      - [x] Verification: `bun run typecheck` 34/34 (with the `debate-rankings-sync-data` submodule); focused tests
+        17/17 (2 judge-pool route files); `bun run build` passed; `bun run coverage` 33,882 passed, 9 failed (school-logo
+        tests for `valley-high.png` and `colleyville-heritage.png`, pre-existing on master and tracked below)
       - [ ] PR review and merge
 
 ## Completed
@@ -356,8 +358,9 @@ listing, hires) when the session lookup fails.
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `valley-high.png` has no school / tournament logo map entry** — `825d88a` (2026-12-20) added
-  `packages/rankings/school-rank/high-schools/valley-high.png` without the matching wordmark entries, so 6 tests fail
+- **Fix master: `valley-high.png` and `colleyville-heritage.png` have no school / tournament logo map entry** —
+  `825d88a` (2026-12-20) added `packages/rankings/school-rank/high-schools/valley-high.png` (and `0c38bd7` later added
+  `colleyville-heritage.png`, 3 more failures) without the matching wordmark entries, so 6 tests fail
   on master: `debate-rankings` `test/school-logos.test.ts` (4), `school-rank` `test/schools.test.ts` (1) and
   `debate-videos` `test/tournament-logos.test.ts` (1). Needs the maintainer to say whether the logo stays (add the
   map entries) or goes; not taken automatically.
