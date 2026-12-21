@@ -249,7 +249,7 @@ and fake timers, and fixes what the simulation turns up.
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
-      - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #{"message":"Validation, branch `claude/gifted-babbage-thckfl`, started
+      - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
             2026-12-21). Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section.
             - Goal: creating, deleting or linking to a flow or round always leaves the right flow open.
             - Non-goals: remembering the open flow across reloads; the account save routes; `FileExportDialog`.
