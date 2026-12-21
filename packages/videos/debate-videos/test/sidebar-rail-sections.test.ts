@@ -44,8 +44,8 @@ describe("getSidebarRailApps", () => {
       ...SIDEBAR_TOOL_SECTIONS.flatMap((section) =>
         section.tools.map((tool) => [tool.title, tool.href]),
       ),
-      ["Forums", "/news"],
       ["Lectures", "/lectures"],
+      ["Forums", "/news"],
       ["AI Journal", RAIL_JOURNAL_HOME_HREF],
       ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
@@ -91,21 +91,21 @@ describe("getSidebarRailApps", () => {
     expect(isImageIconSource(byHref("/topics").icon)).toBe(false);
   });
 
-  it("puts Forums, Lectures, AI Journal and Docs on the Learn stack", () => {
+  it("puts Lectures, Forums, AI Journal and Docs on the Learn stack", () => {
     const learn = apps.filter((app) => app.group === "learn");
     expect(learn.map((app) => app.href)).toEqual([
-      "/news",
       "/lectures",
+      "/news",
       RAIL_JOURNAL_HOME_HREF,
       RAIL_DOCS_HOME_HREF,
     ]);
-    expect(learn.find((app) => app.href === "/news")).toMatchObject({
-      title: "Forums",
-      shortTitle: "Forums",
-    });
     expect(learn.find((app) => app.href === "/lectures")).toMatchObject({
       title: "Lectures",
       shortTitle: "Lectures",
+    });
+    expect(learn.find((app) => app.href === "/news")).toMatchObject({
+      title: "Forums",
+      shortTitle: "Forums",
     });
     expect(learn.find((app) => app.href === RAIL_JOURNAL_HOME_HREF)).toMatchObject({
       title: "AI Journal",
@@ -181,8 +181,8 @@ describe("getSidebarRailSections", () => {
     expect(learning.links.slice(0, LEARNING_LINKS.length).map((link) => link.href)).toEqual(
       LEARNING_LINKS.map((link) => link.href),
     );
-    expect(learning.links[0]).toMatchObject({ href: "/news", title: "Forums" });
-    expect(learning.links[1]).toMatchObject({ href: "/lectures", title: "Lectures" });
+    expect(learning.links[0]).toMatchObject({ href: "/lectures", title: "Lectures" });
+    expect(learning.links[1]).toMatchObject({ href: "/news", title: "Forums" });
     const docs = learning.links.at(-1)!;
     expect(docs.href).toBe(RAIL_DOCS_HOME_HREF);
     expect(docs.reloadDocument).toBe(true);

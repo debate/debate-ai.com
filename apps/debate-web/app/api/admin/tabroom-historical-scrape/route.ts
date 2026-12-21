@@ -3,9 +3,6 @@
  *
  * `GET` — credentials, walk progress (season cursor, pending tournaments,
  * seasons done), and whether the run is paused.
- *
- * `POST { action: "batch" }` — one Worker-sized step: list the current season's
- * tournaments with published results, or scrape the next pending tournament's
  * invite / rounds / result sets / round results into SQL. The admin panel
  * calls this until the walk finishes or Stop is pressed.
  *
