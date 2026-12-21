@@ -295,12 +295,10 @@ PRs #3034–#3216 merged. This run (2026-12-21, nineteenth): answer 503, not 401
 
 ## Follow-ups (Ideas)
 
-- **Fix master: `cursor-rules-from-claude` expects `debate-predictions` under `rankings/`** — on master at
-  `a968cfb` (2026-12-21), `packages/platform/debate-help-docs/test/cursor-rules-from-claude.test.ts` ("keeps a .mdc
-  mirror for every planned .cursor note") expects the predictions rule's globs to be
-  `packages/rankings/debate-predictions/**`, but the `.mdc` says `packages/tournaments/debate-predictions/**` (where
-  the package actually lives). The planned-notes map in the sync script / test is likely stale; needs the maintainer
-  to confirm which path is canonical before regenerating the mirrors. Not taken automatically.
+- [x] **Fix master: `cursor-rules-from-claude` expects `debate-predictions` under `rankings/`** — `a968cfb`
+  moved `packages/tournaments/debate-predictions` and `packages/tournaments/kuest-prediction-market` to
+  `packages/rankings/` without updating path references. Both packages are back under `packages/tournaments/`,
+  which matches the remaining docs, migration paths, and the predictions Cursor rule glob.
 - ~~**Fix master: `SpeechControlsTopBar` passes `null` to `DateRangeSelector`**~~ — in progress in PR #3204 (it crashed
   the bar at runtime too).
 - ~~**List and count Group Lessons sessions in Manage**~~ — done by PR #3198 (see Completed), API-only.
