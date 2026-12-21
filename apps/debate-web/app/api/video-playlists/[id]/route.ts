@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withRouteErrors } from "@/lib/api/route-errors";
-import { getUserId } from "@/lib/auth/session";
+import { getUserId, getUserIdOrUnavailable } from "@/lib/auth/session";
 import { getDBFromContext } from "@/lib/database/context";
 import {
   PlaylistIdTakenError,
@@ -21,6 +21,9 @@ import { moderatePlaylistName, playlistNameModerator } from "@/lib/video-playlis
  *   Setting or keeping `isPublic: true` re-runs the name check; a rejected
  *   name answers 400 and leaves the playlist private. AI outage → 503.
  * DELETE — owner only; removes the share snapshot (local playlist may remain).
+ *
+ * PUT and DELETE answer `503 busy` (not 401) and change nothing when the
+ * session lookup fails. GET stays public: a failed lookup reads as a guest.
  */
 
 type Context = { params: Promise<{ id: string }> };
@@ -66,7 +69,7 @@ export const PUT = withRouteErrors("PUT /api/video-playlists/[id]", async (req: 
   const { id } = await context.params;
   if (!PLAYLIST_ID.test(id)) return NextResponse.json({ error: "No such playlist." }, { status: 404 });
 
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to share a playlist." }, { status: 401 });
 
   let body: unknown;
@@ -142,7 +145,7 @@ export const DELETE = withRouteErrors("DELETE /api/video-playlists/[id]", async 
   const { id } = await context.params;
   if (!PLAYLIST_ID.test(id)) return NextResponse.json({ error: "No such playlist." }, { status: 404 });
 
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: "Sign in to delete a shared playlist." }, { status: 401 });
 
   const db = await getDBFromContext();
