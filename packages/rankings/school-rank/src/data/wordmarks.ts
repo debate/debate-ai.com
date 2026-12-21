@@ -53,6 +53,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/caddo-magnet.png", "high-school", "Caddo Parish Magnet High School", "LA"],
   ["high-schools/carrollton-school-of-the-sacred-heart.png", "high-school", "Carrollton School of the Sacred Heart", "FL"],
   ["high-schools/college-prep.png", "high-school", "The College Preparatory School", "CA"],
+  ["high-schools/colleyville-heritage.png", "high-school", "Colleyville Heritage High School", "TX"],
   ["high-schools/coppell.png", "high-school", "Coppell High School", "TX"],
   ["high-schools/damien.png", "high-school", "Damien High School", "CA"],
   ["high-schools/fairmont.png", "high-school", "Fairmont Preparatory Academy", "CA"],
@@ -81,6 +82,7 @@ export const WORDMARK_ROWS: readonly WordmarkRow[] = [
   ["high-schools/strake-jesuit.png", "high-school", "Strake Jesuit College Preparatory", "TX"],
   ["high-schools/stuyvesant.png", "high-school", "Stuyvesant High School", "NY"],
   ["high-schools/taipei-american.png", "high-school", "Taipei American School", "TW"],
+  ["high-schools/valley-high.png", "high-school", "West Des Moines Valley High School", "IA"],
   ["high-schools/walter-payton.png", "high-school", "Payton College Preparatory High School", "IL"],
   ["high-schools/westminster.png", "high-school", "The Westminster Schools", "GA"],
   ["high-schools/westwood.png", "high-school", "Westwood High IB World School", "TX"],
@@ -97,6 +99,14 @@ export const PRIVATE_HIGH_SCHOOLS_OUTSIDE_NICHE: readonly (readonly [name: strin
   ["Taipei American School", "TW"],
 ]
 
+/**
+ * Public high schools with a wordmark that are in neither the bundled Niche
+ * public list nor the U.S. News rows. They are added to the public division unranked.
+ */
+export const PUBLIC_HIGH_SCHOOLS_OUTSIDE_NICHE: readonly (readonly [name: string, state: string])[] = [
+  ["West Des Moines Valley High School", "IA"],
+]
+
 /** Debate-circuit nicknames for the wordmark high schools, added to their search aliases. */
 export const HIGH_SCHOOL_ALIASES: Readonly<Record<string, readonly string[]>> = {
   "Bellarmine College Preparatory": ["Bellarmine", "Bellarmine College Prep", "BCP"],
@@ -104,7 +114,9 @@ export const HIGH_SCHOOL_ALIASES: Readonly<Record<string, readonly string[]>> = 
   "Caddo Parish Magnet High School": ["Caddo Magnet", "Caddo"],
   "Carrollton School of the Sacred Heart": ["Carrollton", "Carrollton Sacred Heart"],
   "The College Preparatory School": ["College Prep"],
+  "Colleyville Heritage High School": ["Colleyville Heritage", "Colleyville"],
   "Coppell High School": ["Coppell"],
+  "West Des Moines Valley High School": ["West Des Moines Valley", "WDM Valley", "Valley"],
   "The Kinkaid School": ["Kinkaid"],
   "Palos Verdes Peninsula High School": ["Peninsula", "PVP", "Palos Verdes Peninsula"],
   "Glenbrook North High School": ["GBN", "Glenbrook North"],

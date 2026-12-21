@@ -313,7 +313,8 @@ describe("reconciling the bundled schools with the compiled lists", () => {
     const coverage = rankListCoverage("niche-2027-public-high-schools")
     expect(coverage.matched).toBe(985)
     expect(coverage.byStatus["name-mismatch"]).toBe(14)
-    expect(coverage.byStatus["not-compiled"]).toBe(11)
+    // West Des Moines Valley carries a wordmark outside the Niche list.
+    expect(coverage.byStatus["not-compiled"]).toBe(12)
     const used = new Set(
       SCHOOLS.flatMap((s) => (s.division === "public-high-school" ? (matchSchoolToRankList(s)?.entry ?? []) : [])),
     )
@@ -345,14 +346,14 @@ describe("reconciling the bundled schools with the compiled lists", () => {
 
   it("reports which wordmark schools match the new data", () => {
     const all = wordmarkRankCoverage()
-    expect(all.total).toBe(73)
-    expect(all.matched).toBe(54)
+    expect(all.total).toBe(75)
+    expect(all.matched).toBe(55)
     expect(all.byStatus).toEqual({
-      matched: 54,
+      matched: 55,
       "rank-conflict": 0,
       "in-gap": 0,
       "name-mismatch": 0,
-      "not-compiled": 19,
+      "not-compiled": 20,
     })
 
     const colleges = wordmarkRankCoverage("college")
@@ -379,15 +380,15 @@ describe("reconciling the bundled schools with the compiled lists", () => {
     expect(colleges.unmatched.every((r) => r.status === "not-compiled")).toBe(true)
 
     const highSchools = wordmarkRankCoverage("high-school")
-    expect(highSchools).toMatchObject({ total: 41, matched: 39 })
+    expect(highSchools).toMatchObject({ total: 43, matched: 40 })
     expect(
       highSchools.unmatched.filter((r) => r.status !== "in-gap").map((r) => r.school.name).sort(),
-    ).toEqual(["Damien High School", "Taipei American School"])
+    ).toEqual(["Damien High School", "Taipei American School", "West Des Moines Valley High School"])
     expect(highSchools.unmatched.filter((r) => r.status === "in-gap")).toEqual([])
     const matchedNames = SCHOOLS.filter(
       (s) => s.wordmark && s.level === "high-school" && reconcileSchool(s).status === "matched",
     ).map((s) => s.name)
-    expect(matchedNames).toHaveLength(39)
+    expect(matchedNames).toHaveLength(40)
     expect(matchedNames).toContain("Berkeley Preparatory School")
     expect(matchedNames).toContain("Immaculate Heart Middle & High School")
     expect(matchedNames).toContain("Liberal Arts and Science Academy (LASA)")
