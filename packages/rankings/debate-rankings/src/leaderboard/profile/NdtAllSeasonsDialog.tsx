@@ -203,7 +203,7 @@ const MACD_FORMULA_HTML = katex.renderToString(NDT_MACD_TEX, {
   throwOnError: false,
 })
 
-/** School MACD (3-season − 10-season average points) with a KaTeX formula help tip. */
+/** School MACD (3-year EMA − 10-year EMA) with a KaTeX formula help tip. */
 function MacdStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]> }) {
   const value = ndtMacd(momentum)
   const latest = seasonLabel(momentum.through)
@@ -222,7 +222,7 @@ function MacdStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-xs space-y-2 p-3 text-left">
           <p>
-            MACD is the gap between this school&apos;s 3- and 10-season average NDT points (through {latest}
+            MACD is the gap between this school&apos;s 3-year and 10-year EMA of yearly strength points (through {latest}
             {momentum.partial ? ", so far" : ""}
             {momentum.seasons < 10 ? `; only ${momentum.seasons} seasons so far` : ""}).
           </p>
@@ -231,8 +231,8 @@ function MacdStat({ momentum }: { momentum: NonNullable<NdtPointsRow["momentum"]
             dangerouslySetInnerHTML={{ __html: MACD_FORMULA_HTML }}
           />
           <p className="opacity-80">
-            P̄ₙ is average points per season over the latest n seasons, scored like the total. Seasons sat out count 0;
-            a window never reaches before the school&apos;s first points.
+            The EMAs are recursive (pandas `ewm(span=N, adjust=False)`), seeded with the first season&apos;s points;
+            seasons sat out count 0; a window never reaches before the school&apos;s first points.
           </p>
         </TooltipContent>
       </Tooltip>
@@ -435,7 +435,7 @@ export function NdtAllSeasonsScoring() {
           are matched by full name or a known spelling variant, and each result names the high school partner.
         </li>
         <li>
-          MACD (schools): 3-season average NDT points minus 10-season average (short−long, like classic MACD).
+          MACD (schools): 3-year and 10-year EMA of yearly strength points (short−long, like classic MACD).
           Seasons a school sat out count 0, a window never reaches before its first points, and the season under way
           counts only its live rankings points so far.
         </li>

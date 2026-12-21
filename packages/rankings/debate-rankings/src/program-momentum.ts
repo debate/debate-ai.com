@@ -43,6 +43,29 @@ export interface ProgramMomentum {
   through: number;
 }
 
+/** One program's MACD (moving average convergence/divergence) at the latest year:
+ * fast EMA (3 years) minus slow EMA (10 years), plus an EMA signal line (3 years),
+ * the histogram, and the normalized momentum. Pandas ewm(span, adjust=False) seeds
+ * each EMA with its first value, so a series needs ~10 seasons for the slow EMA to
+ * settle.
+ */
+export interface ProgramMacd {
+  /** Fast 3-year EMA of yearly strength at `through`. */
+  ema3: number;
+  /** Slow 10-year EMA of yearly strength at `through`. */
+  ema10: number;
+  /** Momentum line: ema3 − ema10. Positive means recent scoring beats long-term trend. */
+  momentum: number;
+  /** Signal line: 3-year EMA of the momentum line. */
+  signal: number;
+  /** Histogram: momentum − signal; growing positive means accelerating momentum. */
+  histogram: number;
+  /** Normalized momentum: momentum ÷ ema10 × 100, so big and small programs compare. */
+  momentumPct: number;
+  /** Year the score is computed for. */
+  through: number;
+}
+
 /**
  * Convert a fractional gap (e.g. 0.25 = 25% above baseline) to −3..+3.
  * Matches the reference `to_points` helper.
@@ -188,4 +211,81 @@ export function formatProgramMomentum(total: number): string {
   if (total > 0) return `+${total}`;
   if (total < 0) return `−${Math.abs(total)}`;
   return "0";
+}
+
+/**
+ * MACD-style momentum for one program's chronological strength series: fast EMA
+ * (3 years) minus slow EMA (10 years), with an EMA signal line (3 years) of the
+ * momentum itself, the histogram, and the normalized momentum. Pandas
+ * `ewm(span=N, adjust=False)` seeds each EMA with its first value, so a series
+ * needs about ten seasons before the slow EMA is reliable; shorter histories get
+ * `null`.
+ *
+ * @param years - chronological seasons, oldest first.
+ * @param strengths - the series values in the same order as `years`.
+ * @param options.fastSpan - EMA span of the fast line (default 3).
+ * @param options.slowSpan - EMA span of the slow line (default 10).
+ * @param options.signalSpan - EMA span of the signal line over momentum (default 3).
+ * @returns The latest-year MACD values, or `null` when history is too short.
+ */
+export function macdFromSeries(
+  years: readonly number[],
+  strengths: readonly number[],
+  {
+    fastSpan = PROGRAM_MOMENTUM_FAST_SPAN,
+    slowSpan = 10,
+    signalSpan = 3,
+    minYears = PROGRAM_MOMENTUM_MIN_YEARS,
+  }: {
+    fastSpan?: number;
+    slowSpan?: number;
+    signalSpan?: number;
+    minYears?: number;
+  } = {},
+): ProgramMacd | null {
+  if (years.length !== strengths.length || years.length < minYears) return null;
+  const ema3 = emaSeries(strengths, fastSpan);
+  const ema10 = emaSeries(strengths, slowSpan);
+  const momentumSeries = ema3.map((value, i) => value - ema10[i]!);
+  const signalSeries = emaSeries(momentumSeries, signalSpan);
+  const i = years.length - 1;
+  const lastMomentum = momentumSeries[i]!;
+  const lastSignal = signalSeries[i]!;
+  const lastEma10 = ema10[i]!;
+  return {
+    ema3: ema3[i]!,
+    ema10: lastEma10,
+    momentum: lastMomentum,
+    signal: lastSignal,
+    histogram: lastMomentum - lastSignal,
+    momentumPct: lastEma10 !== 0 ? (lastMomentum / lastEma10) * 100 : 0,
+    through: years[i]!,
+  };
+}
+
+/**
+ * Latest MACD for every program in a raw points table (program key → year →
+ * points). Each year's points are first normalized to that year's share of the
+ * field total ({@link yearlyStrengthShares}), then the 3/10/3 EMA MACD runs on the
+ * shares, so programs of different sizes compare. Programs whose history is too
+ * short are omitted, and when the whole field has fewer than ten seasons the bar
+ * drops to the field's length so a program that scored every year can still get a
+ * score.
+ */
+export function latestProgramMacd(
+  table: ReadonlyMap<string, ReadonlyMap<number, number>>,
+  options?: Parameters<typeof macdFromSeries>[2],
+): Map<string, ProgramMacd> {
+  const shares = yearlyStrengthShares(table);
+  const fieldYears = new Set<number>();
+  for (const seasons of shares.values()) for (const year of seasons.keys()) fieldYears.add(year);
+  const minYears = Math.min(options?.minYears ?? PROGRAM_MOMENTUM_MIN_YEARS, Math.max(fieldYears.size, 1));
+  const out = new Map<string, ProgramMacd>();
+  for (const [key, seasons] of shares) {
+    const years = [...seasons.keys()].sort((a, b) => a - b);
+    const strengths = years.map((year) => seasons.get(year)!);
+    const score = macdFromSeries(years, strengths, { ...options, minYears });
+    if (score) out.set(key, score);
+  }
+  return out;
 }

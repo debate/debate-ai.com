@@ -145,20 +145,20 @@ describe("buildNdtAllSeasons", () => {
     expect(old.total).toBe(36 + 10.8 + 3);
   });
 
-  it("gives each school a momentum of 1-, 3- and 10-season average points, scored like its total", () => {
+  it("gives each school a momentum of 1-, 3- and 10-season EMA points, scored like its total", () => {
     const georgetown = table.schools.find((row) => row.school.startsWith("Georgetown"))!;
-    // Seasons in the table: 2012, 2013, 2016, 2017. Georgetown had 30 in 2012 and the rest in 2013, so its latest 3 are 2013 and two zeros.
+    // Seasons in the table: 2012, 2013, 2016, 2017. Georgetown had 30 in 2012 and the rest in 2013; the EMAs are seeded from the first season and drift toward 0 after.
     expect(georgetown.momentum).toEqual({
       last1: 0,
-      last3: round((georgetownTotal - 30) / 3),
-      last10: round(georgetownTotal / 4),
+      last3: 9.5,
+      last10: 22.03,
       through: 2017,
       partial: false,
       seasons: 4,
     });
     const harvard = table.schools.find((row) => row.school.startsWith("Harvard"))!;
-    // Harvard: 2016 title 30, 2017 Finals 18; only 2 seasons, so the 3- and 10-season windows span just those.
-    expect(harvard.momentum).toMatchObject({ last1: 18, last3: 24, last10: 24, seasons: 2 });
+    // Harvard: 2016 title 30, 2017 Finals 18; only 2 seasons, so the 3- and 10-year EMAs are seeded from the first.
+    expect(harvard.momentum).toMatchObject({ last1: 18, last3: 24, last10: 27.82, seasons: 2 });
     expect(table.teams.concat(table.strictTeams, table.debaters).every((row) => row.momentum === undefined)).toBe(true);
   });
 
@@ -169,30 +169,30 @@ describe("buildNdtAllSeasons", () => {
     });
     const georgetown = live.schools.find((row) => row.school.startsWith("Georgetown"))!;
     // Latest season 2018: Georgetown has 5 live points; 2017 and 2016 are zero seasons for it.
-    expect(georgetown.momentum).toMatchObject({ last1: 5, last3: round(5 / 3), through: 2018, partial: true });
+    expect(georgetown.momentum).toMatchObject({ last1: 5, last3: 7.25, through: 2018, partial: true });
     const harvard = live.schools.find((row) => row.school.startsWith("Harvard"))!;
-    expect(harvard.momentum).toMatchObject({ last1: 0, last3: 16, partial: true });
+    expect(harvard.momentum).toMatchObject({ last1: 0, last3: 12, partial: true });
     const old = buildNdtAllSeasons([
       school("Old College", { championships: [{ year: 1999, team: "Ann Old & Bea Old" }] }),
       school("New College", { championships: [{ year: 2000, team: "Cy New & Di New" }] }),
     ]);
     // 1999 title 30 × 0.6 = 18 is Old's only season; seasons are 1999 and 2000.
-    expect(old.schools.find((row) => row.school === "Old College")!.momentum).toMatchObject({ last1: 0, last3: 9, last10: 9 });
+    expect(old.schools.find((row) => row.school === "Old College")!.momentum).toMatchObject({ last1: 0, last3: 9, last10: 14.73 });
     expect(old.schools.find((row) => row.school === "New College")!.momentum).toMatchObject({ last1: 30, last3: 30, last10: 30, seasons: 1 });
   });
 
-  it("averages momentum over the seasons in the table, skipping years with no results at all", () => {
+  it("computes momentum EMAs over the seasons in the table, skipping years with no results at all", () => {
     const points = new Map([
       [2010, 10],
       [2012, 20],
       [2014, 30],
     ]);
     // 2011 and 2013 are other schools' seasons, so they count as zeros; 2015 is a gap nobody played.
-    expect(ndtMomentum(points, [2010, 2011, 2012, 2013, 2014])).toMatchObject({ last1: 30, last3: 16.67, last10: 12, through: 2014, seasons: 5 });
+    expect(ndtMomentum(points, [2010, 2011, 2012, 2013, 2014])).toMatchObject({ last1: 30, last3: 18.13, last10: 12.37, through: 2014, seasons: 5 });
     expect(ndtMomentum(new Map(), [2010])).toMatchObject({ last1: 0, last3: 0, last10: 0 });
   });
 
-  it("computes school MACD as the 3-season average minus the 10-season average", () => {
+  it("computes school MACD as the 3-year EMA minus the 10-year EMA", () => {
     expect(ndtMacd({ last3: 45.98, last10: 35.39 })).toBe(10.59);
     expect(ndtMacd({ last3: 16.67, last10: 12 })).toBe(4.67);
     expect(ndtMacd({ last3: 24, last10: 24 })).toBe(0);

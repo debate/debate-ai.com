@@ -8,12 +8,12 @@ import { settingsHrefForPath } from "@debate-ai/qwksearch/lib/settings-paths"
 import { cn } from "../../../ui/lib/utils"
 
 /**
- * Settings as an icon button in the sidebar's foot row, right beside the
- * hide-sidebar button (`SidebarAccount` is the row's left part, and this is
- * its last item), on every view, signed in or out. It opens the tab that fits
+ * Settings as an icon button in the sidebar's foot row, leading it
+ * (`SidebarAccount` is the row's left part, and this is its first item),
+ * on every view, signed in or out. It opens the tab that fits
  * the current page (`settingsHrefForPath`). With `label` it spells the word
- * out, for the phone drawer, which has no foot row. Docs is not pinned beside
- * it: every docs page is a collapsed "Docs" section at the end of the tree
+ * out, for the phone drawer, which has no foot row. Docs is not pinned here:
+ * every docs page is a collapsed "Docs" section at the end of the tree
  * (`DocsNavTree` in @debate-ai/videos).
  */
 export function SidebarSettingsButton({ label = false, className }: { label?: boolean; className?: string }) {
