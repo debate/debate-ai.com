@@ -42,7 +42,7 @@ export const JUDGE_CERTIFICATIONS_DDL: readonly string[] = [
 )`,
 ];
 
-const GUARD_KEY = "judge-certifications";
+const GUARD_KEY = "judge-certification-table";
 
 /** Creates the table (and any column added since) once per isolate. */
 export function ensureJudgeCertificationTable(db: unknown): Promise<void> {
