@@ -467,6 +467,17 @@ that page load on either answer, so nothing visible changes yet. A client that w
 retry a busy server can now tell the two apart. Tests:
 `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes.test.ts`.
 
+Rebuttal Playlists drills (`/api/rebuttal-drills`, `/api/rebuttal-drills/[drillId]`) and
+rebuttal redos (`/api/rebuttal-redos`, `/api/rebuttal-redos/[redoId]` and its
+`/audio` upload and stream) do the same on every verb: a failed session lookup answers
+`503 busy` and starts, changes or stores nothing; a real sign-out is still a 401. The redo
+audio route is now wrapped in `withRouteErrors` too. `rebuttal-playlists/client.ts` and
+`rebuttal-redos/client.ts` read a 401 as signed out (`null`) and throw on anything else, so
+a busy server now shows the panel's error with "The server is busy. Try again in a few
+seconds." instead of the signed-out state. Tests:
+`apps/debate-web/lib/rebuttal-drills/__tests__/rebuttal-drills-routes.test.ts` and
+`apps/debate-web/lib/rebuttal-redos/__tests__/rebuttal-redos-routes.test.ts`.
+
 ## Judge decision history: account merge and the per-round cap
 
 `hooks/useJudgeDecisions.ts` keeps the AI Judge Decision history local-first in

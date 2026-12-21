@@ -19,12 +19,36 @@ let signedInAs: string | null = "alex";
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }));
-vi.mock("@/lib/auth/session", () => ({ getUserId: async () => signedInAs }));
+/** When true, the session lookup itself fails (D1 overloaded) instead of answering. */
+let lookupFails = false;
+vi.mock("@/lib/auth/session", () => {
+  class SessionUnavailableError extends Error {
+    constructor() {
+      super("Could not look up the session; try again shortly.");
+      this.name = "SessionUnavailableError";
+    }
+  }
+  return {
+    getUserId: async () => signedInAs,
+    getUserIdOrUnavailable: async () => {
+      if (lookupFails) throw new SessionUnavailableError();
+      return signedInAs;
+    },
+  };
+});
 
 const personas = await import("@/app/api/custom-opponent-personas/[id]/route");
 const comments = await import("@/app/api/daily-best-card-comments/[commentId]/route");
 const sendLog = await import("@/app/api/speech-send-log/[entryId]/route");
 const sprints = await import("@/app/api/sprint-sessions/[sessionId]/route");
+const sendLogList = await import("@/app/api/speech-send-log/route");
+
+/** Expects the `503 busy` answer `withRouteErrors` gives a failed session lookup. */
+async function expectBusy(res: Response) {
+  expect(res.status).toBe(503);
+  expect(res.headers.get("Retry-After")).toBe("5");
+  expect(await res.json()).toMatchObject({ busy: true });
+}
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 const call = (handler: unknown, key: string, id: string, method: string, body?: unknown) =>
@@ -38,6 +62,7 @@ const call = (handler: unknown, key: string, id: string, method: string, body?: 
 
 beforeEach(async () => {
   signedInAs = "alex";
+  lookupFails = false;
   db = drizzle(await freshSchemaClient(), { schema });
   const now = new Date();
   await db.insert(schema.user).values(["alex", "sam"].map((id) => ({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })));
@@ -139,6 +164,29 @@ describe.each([
     expect(await (await del("r1")).json()).toEqual({ success: true });
     expect(await rowOf("sam", "r1")).toBeUndefined();
     expect(await rowOf("alex", "r1")).toBeDefined();
+  });
+});
+
+describe("/api/speech-send-log on a failed session lookup", () => {
+  const entry = (id: string) => ({ id, text: "Insert this card", preview: "Insert this card", atEnd: true, sentAt: 1 });
+  const list = () => sendLogList.GET(new NextRequest("https://debate-ai.com/api/speech-send-log"));
+
+  it("lists the caller's entries, 401 signed out, 503 busy when the lookup fails", async () => {
+    await call(sendLog.PUT, "entryId", "e1", "PUT", { entry: entry("e1") });
+    expect(await (await list()).json()).toEqual([entry("e1")]);
+    signedInAs = null;
+    expect((await list()).status).toBe(401);
+    lookupFails = true;
+    await expectBusy(await list());
+  });
+
+  it("PUT and DELETE answer 503 busy and write nothing", async () => {
+    await call(sendLog.PUT, "entryId", "e1", "PUT", { entry: entry("e1") });
+    lookupFails = true;
+    await expectBusy(await call(sendLog.PUT, "entryId", "e2", "PUT", { entry: entry("e2") }));
+    await expectBusy(await call(sendLog.DELETE, "entryId", "e1", "DELETE"));
+    const rows = await db.select().from(schema.savedSpeechSendLog);
+    expect(rows.map((row) => row.clientId)).toEqual(["e1"]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDBFromContext } from "@/lib/database/context";
-import { getUserId } from "@/lib/auth/session";
+import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer } from "@/lib/practice-partners/queries";
 import { challengeTextGenerator } from "@/lib/debate-challenges/ai";
@@ -43,7 +43,7 @@ import { parseChallengeId } from "@debate-ai/practice-rounds/src/practice-partne
 export const GET = withRouteErrors(
   "GET /api/rebuttal-drills/[drillId]",
   async (_req: NextRequest, context: { params: Promise<{ drillId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to work on your drills." }, { status: 401 });
 
     const { drillId } = await context.params;
@@ -64,7 +64,7 @@ export const GET = withRouteErrors(
 export const PATCH = withRouteErrors(
   "PATCH /api/rebuttal-drills/[drillId]",
   async (req: NextRequest, context: { params: Promise<{ drillId: string }> }) => {
-    const userId = await getUserId();
+    const userId = await getUserIdOrUnavailable();
     if (!userId) return NextResponse.json({ error: "Sign in to work on your drills." }, { status: 401 });
 
     const { drillId } = await context.params;
