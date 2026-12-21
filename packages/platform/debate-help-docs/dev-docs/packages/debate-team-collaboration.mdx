@@ -56,6 +56,32 @@ with `Retry-After` and writes nothing. A real sign-out is still a 401.
 else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 `apps/debate-web/lib/api/__tests__/synced-records-by-id-routes-more.test.ts`.
 
+## Account notifications
+
+`hooks/useAccountNotifications.ts` polls `/api/notifications` every 30s
+(through `lib/shared-fetch`, so every mounted copy shares one request). Only
+the app shell's dock copy toasts (`CategoryDock`, `toastOnArrival` default
+`true`); `AccountNotificationsPanel` and the sidebar account menu pass
+`toastOnArrival: false`, so an arrival toasts once on `/notifications` too.
+The panel catches a failed **Mark read** / **Mark all read** (the
+`state/accountNotifications.ts` writers throw the server's `error`) and shows
+it in a `role="alert"` line instead of leaving an unhandled rejection.
+
+Signing out (`enabled` → `false`) resets the shared request, clears
+`notifications`, `unreadCount` and `loading`, and restarts the toast
+watermark; every load is tagged with a generation the polling effect bumps
+on teardown, so a load that answers after sign-out (or unmount) is dropped.
+`refresh()` does nothing while signed out. Tests:
+`test/AccountNotificationsPanel.simulation.test.tsx` (an in-memory
+`/api/notifications` server) and `test/polling-hooks.test.tsx`.
+
+Known gaps: the panel is mounted with `enabled: true`, so a signed-out
+visitor on `/notifications` sees "No notifications yet." and polls into 401s;
+a failed load also reads as "No notifications yet." (the read helper returns
+`null` for both); and the `accountNotifications:lastSeenId` watermark is one
+key per browser, not per account, so switching accounts can skip or replay
+arrival toasts.
+
 ## Round-wide prep note links
 
 `PrepNotesPanel` takes an optional `roundNoteHref(roundId)`. When it is set, a
