@@ -144,7 +144,10 @@ estimated from points totals. Schema:
 `packages/rankings/debate-rankings/migrations/0001_rankings_json.sql`, applied by `bun run db:migrate:d1`.
 2024-25 should give 877 team rows and 25 school rows. `ParliRankingsSection` renders it in
 the leaderboard's HS Parli tab (`/rank/PARLI`, after Individual); it has no pickers of its own, and
-the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`). "All time"
+the panel's shared Teams/Schools toggle and season select drive it (`NPDL_SEASON_YEARS`).
+`ParliSchoolName` draws a high school wordmark from `getHighSchoolWordmark` in place of the
+school name when one exists (never a college logo of the same short name); otherwise the name
+stays. "All time"
 (`/rank/PARLI?season=all-time`) shows `ParliAllTimeRankings`: `src/sync/npdl-all-time.ts`
 (`buildNpdlAllTime`) applies the high school program-strength formula (`schoolRankingPoints`: `(101 - rank) / 20` for a
 top-100 entry, a school's two best entries a season, summed over every finished season and ranked with
@@ -165,7 +168,9 @@ wins, then win rate, then elim wins; schools sum their teams. All-time lists
 sum finished seasons (`GET /api/rankings/college-parli/all-time`, last year =
 current season year − 1). Runtime reads D1 `rankings_data_files` kind
 `college-parli`; empty D1 one-shot seeds from `/_data/college-parli-rankings.json`.
-The tab is `/rank/COLLEGE-PARLI`. Known gaps: the source publishes matchups
+The tab is `/rank/COLLEGE-PARLI`. `ParliSchoolName` with `level="college"` draws a
+college wordmark from `getCollegeWordmark` when one exists; otherwise the name stays.
+Known gaps: the source publishes matchups
 only, so these lists are counted wins rather than NPTE points; four UNKNOWN
 rows have no opponent school (Mound High pt 1 2024 quarters, GGI 2025 semis)
 and stay out of records; Mile High pt 1 2023 is skipped in the source

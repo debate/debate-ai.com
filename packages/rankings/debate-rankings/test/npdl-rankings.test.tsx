@@ -235,4 +235,16 @@ describe("ParliRankingsTable", () => {
     expect(renderToStaticMarkup(createElement(ParliRankingsTable, { rows: [], kind: "schools" }))).toContain("No schools ranked")
     expect(npdlDebaters({ debater1: "A", debater2: null })).toBe("A")
   })
+
+  it("shows a high school wordmark in place of the school name, and the name when there is none", () => {
+    const html = renderToStaticMarkup(createElement(ParliRankingsTable, { rows, kind: "teams" }))
+    const bodyRows = html.split("<tr").slice(1)
+    const lynbrook = bodyRows.find((row) => row.includes("Lynbrook") || row.includes("lynbrook"))
+    const saratoga = bodyRows.find((row) => row.includes("Saratoga"))
+    expect(lynbrook).toContain("<img")
+    expect(lynbrook).toContain("lynbrook")
+    expect(lynbrook).toContain('<span class="sr-only">Lynbrook</span>')
+    expect(saratoga).not.toContain("<img")
+    expect(saratoga).toContain("Saratoga")
+  })
 })
