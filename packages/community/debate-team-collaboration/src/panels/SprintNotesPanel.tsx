@@ -50,6 +50,7 @@ import {
   buildSprintNotesPanelView,
   nextSprintNoteStatus,
   saveSprintNote,
+  subscribeSprintNotes,
   updatePersistedSprintNoteStatus,
   type SprintNotesPanelGroup,
 } from "../state/sprintNotes"
@@ -122,6 +123,9 @@ export function SprintNotesPanel({ signedInContributorId }: SprintNotesPanelProp
 
   const refresh = () => setGroups(buildSprintNotesPanelView())
 
+  // The Topic Sprint panel edits the same notes and can be on the same page.
+  useEffect(() => subscribeSprintNotes(() => setGroups(buildSprintNotesPanelView())), [])
+
   /**
    * Live-update the note wall when another browser tab logs, advances, or
    * reassigns a note, or records a presence heartbeat. A `storage` event
@@ -182,7 +186,8 @@ export function SprintNotesPanel({ signedInContributorId }: SprintNotesPanelProp
       ...(assignedToId ? { assignedToId } : {}),
     })
     setError(null)
-    setDraft(EMPTY_DRAFT)
+    // Keep the author: the next note is almost always from the same person.
+    setDraft({ ...EMPTY_DRAFT, authorId })
     refresh()
   }
 
@@ -193,7 +198,8 @@ export function SprintNotesPanel({ signedInContributorId }: SprintNotesPanelProp
 
   const handleAssign = (id: string) => {
     const assignedToId = (assigneeDrafts[id] ?? "").trim()
-    assignPersistedSprintNote(id, assignedToId.length > 0 ? assignedToId : null, Date.now())
+    if (!assignedToId) return
+    assignPersistedSprintNote(id, assignedToId, Date.now())
     setAssigneeDrafts((prev) => ({ ...prev, [id]: "" }))
     refresh()
   }
@@ -333,7 +339,12 @@ export function SprintNotesPanel({ signedInContributorId }: SprintNotesPanelProp
                           placeholder="Assign to…"
                           className="h-8 max-w-[220px] text-xs"
                         />
-                        <Button size="sm" variant="outline" onClick={() => handleAssign(note.id)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!(assigneeDrafts[note.id] ?? "").trim()}
+                          onClick={() => handleAssign(note.id)}
+                        >
                           {note.assignedToId ? "Reassign" : "Assign"}
                         </Button>
                         {note.assignedToId && (

@@ -92,6 +92,37 @@ against an in-memory `/api/sprint-sessions`:
 - Scheduled session ids are `session-${Date.now()}`; two sessions scheduled in
   the same millisecond on different devices would share a row.
 
+## Sprint notes and whiteboard
+
+`TopicSprintPanel`'s other sections are driven by
+`test/TopicSprintPanel.workspace.simulation.test.tsx` on the real stores.
+Both stores sync through `saved_tool_records`.
+
+- `TopicSprintPanel` and `SprintNotesPanel` edit the same `sprintNotes` and are
+  mounted together on Teamwork's Sprint tab. Each subscribes with
+  `subscribeSprintNotes`, because a `storage` event only reaches other tabs.
+  Status and assignee changes go through the by-id helpers
+  (`updatePersistedSprintNoteStatus`, `assignPersistedSprintNote`); saving the
+  rendered copy could undo a newer edit or bring back a removed note.
+- A press on a button inside a sticky note doesn't start a drag. The drag calls
+  `setPointerCapture`, and a captured pointer's click goes to the note, so
+  **Remove** never fired in Chromium.
+- A drag starts from where the note is drawn, belongs to one pointer, stays
+  fully on the board, and is saved once on release. `pointercancel` puts the
+  note back. Notes are `select-none`: a press on selected text starts the
+  browser's text drag, which cancels the pointer. The board clips its overflow, so CSS also pulls a note stored near
+  the right or bottom edge back in.
+- `nextWhiteboardNotePosition` picks the first free default spot. Placing by
+  count stacked a new note on an existing one after a removal.
+- Both reads drop entries without string `id`, `topic` and `text`, and repair
+  the other fields (unknown status or color, missing position).
+
+### Known gaps
+
+- Sticky notes can't be moved with the keyboard.
+- Quest, routing and progress changes made in this tab show in the panel only
+  after its topic changes or the page reloads; other tabs' changes show at once.
+
 ## Account-synced contact groups and research goals
 
 Both hooks load the signed-in user's rows from D1 and write back on every edit.

@@ -20,6 +20,7 @@ import {
   getWhiteboardNotesForTopic,
   moveWhiteboardNotePosition,
   nextWhiteboardNoteColor,
+  nextWhiteboardNotePosition,
   sortNotesByCreatedAt,
   sortSprintSessionsByDay,
   sprintRetrospectiveFilename,
@@ -827,5 +828,20 @@ describe("nextWhiteboardNoteColor", () => {
     expect(nextWhiteboardNoteColor(1)).toBe(WHITEBOARD_NOTE_COLORS[1]);
     expect(nextWhiteboardNoteColor(WHITEBOARD_NOTE_COLORS.length)).toBe(WHITEBOARD_NOTE_COLORS[0]);
     expect(nextWhiteboardNoteColor(WHITEBOARD_NOTE_COLORS.length + 2)).toBe(WHITEBOARD_NOTE_COLORS[2]);
+  });
+});
+
+describe("nextWhiteboardNotePosition", () => {
+  it("gives every note its own spot, past a full grid too, starting inside the board", () => {
+    const placed: { x: number; y: number }[] = [];
+    for (let i = 0; i < 40; i++) placed.push(nextWhiteboardNotePosition(placed));
+    expect(new Set(placed.map(({ x, y }) => `${x},${y}`)).size).toBe(40);
+    expect(placed.every(({ x, y }) => x < 100 && y < 100)).toBe(true);
+    expect(placed[0]).toEqual(defaultWhiteboardNotePosition(0));
+  });
+
+  it("fills the gap a removed or moved note leaves", () => {
+    const [first, second, third] = [0, 1, 2].map(defaultWhiteboardNotePosition);
+    expect(nextWhiteboardNotePosition([first, third])).toEqual(second);
   });
 });

@@ -59,16 +59,14 @@ import {
   createSprintNote,
   createSprintSession,
   createWhiteboardNote,
-  defaultWhiteboardNotePosition,
-  assignSprintNote,
   getOpenFollowUps,
   getPastSprintSessions,
   getSessionsForTopic,
   getUpcomingSprintSessions,
   getWhiteboardNotesForTopic,
   nextWhiteboardNoteColor,
+  nextWhiteboardNotePosition,
   sprintRetrospectiveFilename,
-  updateSprintNoteStatus,
   WHITEBOARD_NOTE_COLORS,
   type SprintNote,
   type SprintNoteStatus,
@@ -79,7 +77,14 @@ import type { QuestContribution, QuestTemplate } from "../lib/daily-quests";
 import type { ContributorAvailability } from "@debate-ai/research-evidence/src/lib/research-task-routing";
 import type { TrackedTopicAssignment } from "../lib/research-progress";
 import type { TopicCoverageReport } from "@debate-ai/research-evidence/src/lib/topic-coverage";
-import { deleteSprintNote, listSprintNotes, saveSprintNote } from "../state/sprintNotes";
+import {
+  assignPersistedSprintNote,
+  deleteSprintNote,
+  listSprintNotes,
+  saveSprintNote,
+  subscribeSprintNotes,
+  updatePersistedSprintNoteStatus,
+} from "../state/sprintNotes";
 import { useSprintSessionsSync } from "../hooks/useSprintSessionsSync";
 import {
   deleteWhiteboardNote,
@@ -120,6 +125,27 @@ const WHITEBOARD_NOTE_COLOR_CLASSES: Record<WhiteboardNoteColor, string> = {
   green: "bg-emerald-500/15 border-emerald-500/40",
   purple: "bg-purple-500/15 border-purple-500/40",
 };
+
+/**
+ * A sticky note's width (`w-40`) and the least of its height kept on show. The
+ * board clips what hangs over its edge, so a note stored near the right or
+ * bottom edge, or placed on a wider screen, is drawn back inside it.
+ */
+const NOTE_WIDTH = "10rem";
+const NOTE_MIN_VISIBLE_HEIGHT = "6rem";
+
+/** An in-progress sticky note drag; positions are percentages of the board. */
+interface NoteDrag {
+  id: string;
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
 
 /** Renders a "YYYY-MM-DD" day key as a human-readable UTC calendar date, e.g. "Thu, Sep 10, 2026". */
 function formatSprintSessionDay(dayKey: string): string {
@@ -194,6 +220,10 @@ export function TopicSprintPanel({
     [],
   );
   const editable = notes === undefined;
+  // The host's contributor id field can be emptied; a note still needs an author.
+  const noteAuthorId = authorId.trim() || "me";
+  // Sprint Notes edits the same notes and can be on the same page.
+  useEffect(() => subscribeSprintNotes(refresh), [refresh]);
 
   const [noteText, setNoteText] = useState("");
   const [assignTo, setAssignTo] = useState("");
@@ -285,7 +315,7 @@ export function TopicSprintPanel({
       createSprintNote({
         id: `note-${Date.now()}`,
         topic,
-        authorId,
+        authorId: noteAuthorId,
         text: noteText.trim(),
         createdAt: now,
         ...(assignTo.trim() ? { assignedToId: assignTo.trim() } : {}),
@@ -295,13 +325,15 @@ export function TopicSprintPanel({
     refresh();
   };
 
-  const setStatus = (note: SprintNote, status: SprintNoteStatus) => {
-    saveSprintNote(updateSprintNoteStatus(note, status, Date.now()));
+  // These change the stored note by id rather than saving the rendered copy,
+  // which could undo an edit made since, or bring back a removed note.
+  const setStatus = (id: string, status: SprintNoteStatus) => {
+    updatePersistedSprintNoteStatus(id, status, Date.now());
     refresh();
   };
 
-  const reassign = (note: SprintNote, assignedToId: string | null) => {
-    saveSprintNote(assignSprintNote(note, assignedToId, Date.now()));
+  const unassign = (id: string) => {
+    assignPersistedSprintNote(id, null, Date.now());
     refresh();
   };
 
@@ -385,12 +417,12 @@ export function TopicSprintPanel({
 
   const addWhiteboardNote = () => {
     if (!whiteboardNoteText.trim()) return;
-    const position = defaultWhiteboardNotePosition(whiteboardNotesForTopic.length);
+    const position = nextWhiteboardNotePosition(whiteboardNotesForTopic);
     saveWhiteboardNote(
       createWhiteboardNote({
         id: `whiteboard-note-${Date.now()}`,
         topic,
-        authorId,
+        authorId: noteAuthorId,
         text: whiteboardNoteText.trim(),
         color: whiteboardNoteColor,
         createdAt: now,
@@ -408,57 +440,77 @@ export function TopicSprintPanel({
     refreshWhiteboard();
   };
 
-  // Freeform whiteboard dragging: `dragStateRef` tracks the in-progress drag
-  // (pointer id, start client coords, note's start position) without
-  // re-rendering on every pointermove, while `draggingNote` holds just the
-  // live x/y the currently-dragged note should render at. Committing to
-  // `updatePersistedWhiteboardNotePosition` only happens on pointerup, so a
-  // drag that never moves the pointer costs no writes.
+  // Freeform whiteboard dragging: `dragRef` tracks the drag without waiting
+  // for a render, `draggingNote` holds the live x/y to draw. The position is
+  // saved on pointerup only, and only if the note moved. Notes are
+  // `select-none`: pressing on selected text starts the browser's own text
+  // drag, which cancels the pointer.
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{ id: string; startClientX: number; startClientY: number; startX: number; startY: number } | null>(
-    null,
-  );
+  const dragRef = useRef<NoteDrag | null>(null);
   const [draggingNote, setDraggingNote] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const handleNotePointerDown = (event: React.PointerEvent<HTMLDivElement>, note: WhiteboardNote) => {
-    if (!editable) return;
+    if (!editable || event.button !== 0) return;
+    // Capturing the pointer sends its click to the note, so a press on
+    // Remove must not start a drag or the button never gets the click.
+    if ((event.target as Element).closest("button")) return;
+    const current = dragRef.current;
+    // A second finger doesn't take over a drag, unless the dragged note is gone.
+    if (current && current.pointerId !== event.pointerId && whiteboardNotesForTopic.some((n) => n.id === current.id)) {
+      return;
+    }
+    const board = boardRef.current?.getBoundingClientRect();
+    if (!board || board.width === 0 || board.height === 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragStateRef.current = {
+    // Start from where the note is drawn, which can differ from its stored position.
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = clampWhiteboardCoordinate(((rect.left - board.left) / board.width) * 100);
+    const y = clampWhiteboardCoordinate(((rect.top - board.top) / board.height) * 100);
+    dragRef.current = {
       id: note.id,
+      pointerId: event.pointerId,
       startClientX: event.clientX,
       startClientY: event.clientY,
-      startX: note.x,
-      startY: note.y,
+      startX: x,
+      startY: y,
+      x,
+      y,
+      moved: false,
     };
-    setDraggingNote({ id: note.id, x: note.x, y: note.y });
   };
 
   const handleNotePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    const board = boardRef.current;
-    if (!drag || !board) return;
-    const rect = board.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const deltaXPercent = ((event.clientX - drag.startClientX) / rect.width) * 100;
-    const deltaYPercent = ((event.clientY - drag.startClientY) / rect.height) * 100;
-    setDraggingNote({
-      id: drag.id,
-      x: clampWhiteboardCoordinate(drag.startX + deltaXPercent),
-      y: clampWhiteboardCoordinate(drag.startY + deltaYPercent),
-    });
+    const drag = dragRef.current;
+    const board = boardRef.current?.getBoundingClientRect();
+    if (!drag || drag.pointerId !== event.pointerId || !board || board.width === 0 || board.height === 0) return;
+    if (event.clientX === drag.startClientX && event.clientY === drag.startClientY && !drag.moved) return;
+    // Keep the whole note on the board, so it can always be picked up again.
+    const note = event.currentTarget.getBoundingClientRect();
+    const place = (start: number, delta: number, noteSize: number, boardSize: number) => {
+      const max = Math.max(0, ((boardSize - noteSize) / boardSize) * 100);
+      return Math.min(max, clampWhiteboardCoordinate(start + (delta / boardSize) * 100));
+    };
+    drag.x = place(drag.startX, event.clientX - drag.startClientX, note.width, board.width);
+    drag.y = place(drag.startY, event.clientY - drag.startClientY, note.height, board.height);
+    drag.moved = true;
+    setDraggingNote({ id: drag.id, x: drag.x, y: drag.y });
   };
 
   const endNoteDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    const finalPosition = draggingNote && draggingNote.id === drag.id ? draggingNote : { x: drag.startX, y: drag.startY };
-    updatePersistedWhiteboardNotePosition(drag.id, finalPosition.x, finalPosition.y);
-    dragStateRef.current = null;
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
     setDraggingNote(null);
+    if (!drag.moved) return;
+    updatePersistedWhiteboardNotePosition(drag.id, drag.x, drag.y);
     refreshWhiteboard();
+  };
+
+  /** The browser took the pointer away (a system gesture, say): put the note back. */
+  const cancelNoteDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDraggingNote(null);
   };
 
   return (
@@ -552,13 +604,13 @@ export function TopicSprintPanel({
                         variant="ghost"
                         size="sm"
                         disabled={note.status === status}
-                        onClick={() => setStatus(note, status)}
+                        onClick={() => setStatus(note.id, status)}
                       >
                         {status}
                       </Button>
                     ))}
                     {note.assignedToId ? (
-                      <Button variant="ghost" size="sm" onClick={() => reassign(note, null)}>
+                      <Button variant="ghost" size="sm" onClick={() => unassign(note.id)}>
                         Unassign
                       </Button>
                     ) : null}
@@ -616,12 +668,15 @@ export function TopicSprintPanel({
                 <div
                   key={note.id}
                   data-testid={`whiteboard-note-${note.id}`}
-                  className={`absolute flex w-40 flex-col gap-1.5 rounded-md border p-2.5 text-sm shadow-sm ${WHITEBOARD_NOTE_COLOR_CLASSES[note.color]} ${editable ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
-                  style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                  className={`absolute flex w-40 flex-col gap-1.5 rounded-md border p-2.5 text-sm shadow-sm ${WHITEBOARD_NOTE_COLOR_CLASSES[note.color]} ${editable ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} ${draggingNote?.id === note.id ? "z-10" : ""}`}
+                  style={{
+                    left: `min(${position.x}%, max(0px, 100% - ${NOTE_WIDTH}))`,
+                    top: `min(${position.y}%, max(0px, 100% - ${NOTE_MIN_VISIBLE_HEIGHT}))`,
+                  }}
                   onPointerDown={(event) => handleNotePointerDown(event, note)}
                   onPointerMove={handleNotePointerMove}
                   onPointerUp={endNoteDrag}
-                  onPointerCancel={endNoteDrag}
+                  onPointerCancel={cancelNoteDrag}
                 >
                   <p className="whitespace-pre-wrap break-words">{note.text}</p>
                   <div className="flex items-center justify-between gap-1">

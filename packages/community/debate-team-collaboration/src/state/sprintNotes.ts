@@ -24,13 +24,47 @@ import { assignSprintNote, getNotesForTopic, updateSprintNoteStatus } from "../l
 
 const STORAGE_KEY = "sprintNotes";
 
+const STATUSES: readonly SprintNoteStatus[] = ["open", "covered", "needs-follow-up"];
+
+/**
+ * One stored entry as a note the panels can render, or `null` when it has no
+ * string `id`, `topic` and `text`. An unknown status reads as `"open"`.
+ */
+function toSprintNote(entry: unknown): SprintNote | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const note = entry as SprintNote;
+  if (typeof note.id !== "string" || typeof note.topic !== "string" || typeof note.text !== "string") return null;
+  const { assignedToId, ...rest } = note;
+  return {
+    ...rest,
+    authorId: typeof note.authorId === "string" ? note.authorId : "me",
+    status: STATUSES.includes(note.status) ? note.status : "open",
+    createdAt: Number.isFinite(note.createdAt) ? note.createdAt : 0,
+    ...(typeof assignedToId === "string" ? { assignedToId } : {}),
+  };
+}
+
+const listeners = new Set<() => void>();
+
+/**
+ * Calls `listener` after every write made in this tab, so two panels showing
+ * the same notes side by side stay in step (a `storage` event only reaches
+ * other tabs). Returns the unsubscribe function.
+ */
+export function subscribeSprintNotes(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 function readAll(): SprintNote[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SprintNote[]) : [];
+    return Array.isArray(parsed) ? parsed.map(toSprintNote).filter((note) => note !== null) : [];
   } catch {
     return [];
   }
@@ -39,6 +73,7 @@ function readAll(): SprintNote[] {
 function writeAll(notes: SprintNote[]): void {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  for (const listener of listeners) listener();
 }
 
 /** Lists every persisted sprint note, across all topics. */
