@@ -29,6 +29,25 @@ and fake timers, and fixes what the simulation turns up.
         the built Worker with a mocked account API
       - [ ] PR review and merge
 
+- [ ] **Show and retry a failed coach-material delete** (PR #TBD, branch `claude/gifted-babbage-lqdj42`, stacked on PR #3257,
+      started 2026-12-22) — from the "User settings and user data in SQL" idea; materials are per-user
+      `saved_coach_materials` rows.
+      - Goal: in Coach Materials, a delete the account didn't accept is visible and can be retried.
+      - Non-goals: cross-device tombstones; the same notice for sprint sessions (under Ideas); the Worker routes.
+      - Acceptance: a failed `DELETE` (a click or the page-load merge) shows an alert with the count, **Try again** and
+        **Dismiss**, also when no materials are left; a retry that works clears it, one that fails brings it back;
+        dismissing keeps the delete pending for the next load; saving the material again takes it off; docs updated.
+      - [x] `account-sync/failed-account-deletes.ts` in `debate-search-evidence`: the reported-failures list
+      - [x] `useCoachMaterialsSync`: `failedDeleteCount`, `retryFailedDeletes`, `dismissFailedDeletes`
+      - [x] `CoachMaterialsPanel`: the alert
+      - [x] Tests: `failed-account-deletes.test.ts` (3), `useCoachMaterialsSync.test.tsx` (+5),
+        `CoachMaterialsPanel.test.tsx` (+1)
+      - [x] Docs: `features/ai-coach.mdx`, `dev-docs/packages/debate-speech-writer.mdx`
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,120 passed, 0 failed;
+        `vp lint` clean; alert, failed retry and good retry checked in Chromium against the built Worker with a mocked
+        account API
+      - [ ] PR review and merge
+
 ## Completed
 
 - [x] **Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
@@ -384,8 +403,9 @@ and fake timers, and fixes what the simulation turns up.
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
-      - [ ] Show and retry a failed coach-material delete in `CoachMaterialsPanel` (today it retries only on the next
-            page load, and the panel says nothing).
+      - [ ] Show and retry a failed coach-material delete in `CoachMaterialsPanel` — in progress, see In Progress.
+      - [ ] Move `useSpeechSendLogSync`'s own failed-delete list (PR #3257) onto the shared
+            `account-sync/failed-account-deletes.ts`, once both PRs are merged; the two do the same thing.
       - [ ] Move `debate-practice-drills`' `pendingWordCountDeletes.ts` (and PR #3249's `pendingSprintSessionDeletes.ts`
             once merged) onto the shared `account-sync/pending-account-deletes.ts`; they are near-copies.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` — in progress, see In Progress.
