@@ -9,9 +9,27 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-_Nothing in progress._
-
 ## Completed
+
+- [x] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
+      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
+      theme of the scheduled idea.
+      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
+        once the account can be reached.
+      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
+      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
+        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
+        nothing; the regression tests fail on the old hook; docs updated.
+      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
+        device-local in `storage-key-coverage.test.ts`
+      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
+      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
+        `pendingSprintSessionDeletes.test.ts` (4)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
+        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
+        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
+      - [x] PR review and merge (merged as `8b287eb`)
 
 - [x] **Simulate scheduled sprint sessions and fix what it finds** (PR #3248, branch `claude/gifted-babbage-z0nwjs`, started
       2026-12-21) — from the Ideas list ("Simulate a topic sprint", first slice). Scheduled sessions are per-user
@@ -43,28 +61,7 @@ _Nothing in progress._
         4/4; `bun run coverage` 34,047 passed, 12 failed, all 12 also failing on clean master `2a967a1`: the 4
         already under Ideas plus 6 `@debate-ai/editor` ribbon/toolbar tests, `history-wikipedia-summary` and
         rankings `package-exports` (follow-up below)
-      - [x] PR review and merge (merged as `eaa0b1b`). Workers Builds: d-ebate-app failed in ~20s on the PR, like
-        the other branch builds; Vitest + coverage red only on the 12 tests already red on master
-
-- [x] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
-      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
-      theme of the scheduled idea.
-      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
-        once the account can be reached.
-      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
-      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
-        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
-        nothing; the regression tests fail on the old hook; docs updated.
-      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
-        device-local in `storage-key-coverage.test.ts`
-      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
-      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
-        `pendingSprintSessionDeletes.test.ts` (4)
-      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
-      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
-        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
-        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
-      - [x] PR review and merge (merged as `8b287eb`)
+      - [x] PR review and merge (merged as `eaa0b1b`)
 
 - [x] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
       Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
@@ -270,6 +267,22 @@ _Nothing in progress._
         the same sidebar / footer nav tests that fail on clean master (follow-up below)
       - [x] PR review and merge (merged as `dad1d9e`)
 
+- [x] **Keep a removed sent speech removed** (PR #3252, branch `claude/gifted-babbage-7k6erj`,
+      stacked on PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
+      - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
+      - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
+      - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
+        pushed up, is deleted on the next page load, then forgotten; signed out records nothing; the
+        regression tests fail on the old hook; docs updated.
+      - [x] `lib/pending-account-deletes.ts` (persisted ids, storage key as a parameter), used by
+            `useSpeechSendLogSync`; key classified device-local in `storage-key-coverage.test.ts`
+      - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
+      - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
+      - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
+            0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
+      - [x] PR review and merge (merged as `aba2e42`, 2026-12-22)
+
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
 - [ ] **In progress — Get master's test suite green again** (PR #3251, branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
@@ -333,21 +346,6 @@ _Nothing in progress._
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
-      - [ ] **In progress — Keep a removed sent speech removed** (PR #3252, branch `claude/gifted-babbage-7k6erj`,
-            stacked on PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
-            - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
-            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
-            - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
-              pushed up, is deleted on the next page load, then forgotten; signed out records nothing; the
-              regression tests fail on the old hook; docs updated.
-            - [x] `lib/pending-account-deletes.ts` (persisted ids, storage key as a parameter), used by
-                  `useSpeechSendLogSync`; key classified device-local in `storage-key-coverage.test.ts`
-            - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
-            - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
-            - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
-            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
-                  0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
-            - [ ] PR review and merge
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
             - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
