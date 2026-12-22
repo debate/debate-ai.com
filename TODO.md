@@ -48,6 +48,23 @@ and fake timers, and fixes what the simulation turns up.
         account API
       - [ ] PR review and merge
 
+- [ ] **Show and retry a failed sprint-session cancel** (branch `claude/gifted-babbage-lr8qty`, stacked on PR #3258,
+      started 2026-12-22) — from the Ideas list; scheduled sessions are per-user `saved_sprint_sessions` rows, part of the
+      "User settings and user data in SQL" idea.
+      - Goal: in Topic Sprint's **Scheduled sessions**, a cancel the account didn't accept is visible and can be retried.
+      - Non-goals: cross-device tombstones (needs a D1 migration, under Ideas); the Worker routes; moving
+        `pendingSprintSessionDeletes.ts` onto the shared pending-deletes helper (under Ideas).
+      - Acceptance: a failed `DELETE` (Cancel, Remove or the page-load merge) shows an alert with the count, **Try again**
+        and **Dismiss**, also when no sessions are left; a retry that works clears it, one that fails brings it back;
+        dismissing keeps the delete pending for the next load; nothing shows when signed out; docs updated.
+      - [x] `useSprintSessionsSync`: `failedDeleteCount`, `retryFailedDeletes`, `dismissFailedDeletes`, on the shared
+        `account-sync/failed-account-deletes.ts`
+      - [x] `TopicSprintPanel`: the alert
+      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [ ] Verification: `bun run typecheck` 34/34; full coverage run and `bun run build` still to finish
+      - [ ] PR review and merge
+
 ## Completed
 
 - [x] **Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
@@ -390,8 +407,6 @@ and fake timers, and fixes what the simulation turns up.
 - [ ] **Tell a cancelled sprint session from one never synced** (from the cancel-retry slice) — a session cancelled
       on one device is pushed back up by another device that still has it in `localStorage`. Needs a server-side
       tombstone on `saved_sprint_sessions` (a D1 migration), so the owner should agree to the schema change first.
-- [ ] **Show and retry a failed sprint-session cancel in the panel** (from the cancel-retry slice) — like
-      `useWordCountRounds`' `accountDeleteError` / `retryAccountDeletes`; today the retry waits for the next page load.
 - [ ] **User settings and user data in SQL, tools wired into the UI** (scheduled-routine idea, 2026-12-21) — "integrate
       all the tools, create user settings, link the user DB with the ability to save flows, docs and debates in SQL
       linked to users, add tools where needed in the UI and build better tool UI". Audit on `fa6fede`: the storage
