@@ -12,7 +12,6 @@ import { usePathname } from "next/navigation"
 import { toast } from "sonner"
 import { EbbFlowEmbed, type EbbFlowToolAction } from "@debate-ai/flow-ebb"
 import { useFlowStore } from "../state/store"
-import { newFlow } from "../utils/flow-utils"
 import { settings } from "../state/settings"
 import type { Flow, Round } from "../types/flow"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../ui/primitives/resizable"
@@ -339,7 +338,7 @@ export function DebateFlowPage({
   // ============================================================================
   // Handlers
   // ============================================================================
-  const flowHandlers = useFlowHandlers(flows, setFlows, setSelected)
+  const flowHandlers = useFlowHandlers(flows, setFlows, selected, setSelected)
 
   /**
    * Select a database-backed flow tab, leaving the pinned ebb Flow tab.
@@ -402,18 +401,13 @@ export function DebateFlowPage({
   // ============================================================================
 
   /**
-   * Create a new flow using the current debate style and append it to the list.
+   * Create a new flow in the current debate style and open it, leaving the
+   * ebb tab or an opened personal file.
    */
   const handleAddFlow = () => {
-    const debateStyleIndex = settings.data.debateStyle.value as number
-    const flow = newFlow(flows.length, "primary", false, debateStyleIndex)
-    if (!flow) return
-
-    const updatedFlows = [...flows, flow]
-    setFlows(updatedFlows)
     onPersonalFileClose?.()
     setEbbActive(false)
-    setSelected(flow.id)
+    flowHandlers.addFlow()
   }
 
   /**

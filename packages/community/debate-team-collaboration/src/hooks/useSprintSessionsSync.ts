@@ -17,6 +17,17 @@
  * sides already have — a session is scheduled once and only ever cancelled,
  * so there's nothing to reconcile beyond filling gaps.
  *
+ * Two guards keep the merge honest:
+ * - A cancelled session is remembered in `localStorage`
+ *   (`state/pendingSprintSessionDeletes.ts`) until the account confirms the
+ *   `DELETE`. The merge never adopts a remembered id back, and sends its
+ *   `DELETE` (again). That covers a cancel made while the merge is in flight
+ *   and one whose `DELETE` failed before a reload; either used to reappear.
+ *   Only a browser already known to be signed out doesn't record cancels.
+ * - Account rows that fail `isValidSprintSession` are skipped, and a body that
+ *   isn't a list counts as a failed merge, so one bad row no longer throws the
+ *   whole merge away (or gets adopted and renders as "Invalid Date").
+ *
  * @module hooks/useSprintSessionsSync
  */
 
@@ -24,6 +35,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   adoptSprintSession,
   deleteSprintSession,
+  isValidSprintSession,
   listSprintSessions,
   saveSprintSession,
 } from "../state/sprintSessions";
@@ -32,6 +44,11 @@ import {
   listSavedSprintSessions,
   saveSprintSessionToAccount,
 } from "../lib/sprint-sessions-client";
+import {
+  addPendingSprintSessionDelete,
+  listPendingSprintSessionDeletes,
+  removePendingSprintSessionDelete,
+} from "../state/pendingSprintSessionDeletes";
 import type { SprintSession } from "../lib/team-collaboration-mode";
 
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
@@ -39,22 +56,45 @@ import type { SprintSession } from "../lib/team-collaboration-mode";
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+let knownSignedOut = false;
+
+/** Deletes a session from the account. It stays pending, for the next page load's merge to retry, until that succeeds. */
+function sendAccountDelete(id: string): void {
+  deleteSavedSprintSessionFromAccount(id).then(
+    () => removePendingSprintSessionDelete(id),
+    () => {
+      // Best-effort: already cancelled locally, and still pending.
+    },
+  );
+}
 
 /** Merges the account's synced sessions into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedSprintSessions()
-      .then((remoteSessions) => {
-        if (remoteSessions === null) return false;
+      .then((answer) => {
+        if (answer === null) {
+          // Pending deletes stay: an expired login shouldn't undo a cancel.
+          knownSignedOut = true;
+          return false;
+        }
+        if (!Array.isArray(answer)) throw new Error("Unexpected sprint sessions response.");
+        const remoteSessions = answer.filter(isValidSprintSession);
         remoteAvailable = true;
 
         const localSessions = listSprintSessions();
         const localIds = new Set(localSessions.map((session) => session.id));
         const remoteIds = new Set(remoteSessions.map((session) => session.id));
 
+        const cancelledIds = new Set(listPendingSprintSessionDeletes());
+        for (const id of cancelledIds) {
+          if (remoteIds.has(id)) sendAccountDelete(id);
+          else removePendingSprintSessionDelete(id);
+        }
+
         let changed = false;
         for (const remote of remoteSessions) {
-          if (!localIds.has(remote.id)) {
+          if (!localIds.has(remote.id) && !cancelledIds.has(remote.id)) {
             adoptSprintSession(remote);
             changed = true;
           }
@@ -121,11 +161,8 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const cancelSession = useCallback((id: string) => {
     deleteSprintSession(id);
     setSessions(listSprintSessions());
-    if (remoteAvailable) {
-      deleteSavedSprintSessionFromAccount(id).catch(() => {
-        // Best-effort, same as scheduleSession above.
-      });
-    }
+    if (!knownSignedOut) addPendingSprintSessionDelete(id);
+    if (remoteAvailable) sendAccountDelete(id);
   }, []);
 
   const refreshSessions = useCallback(() => {

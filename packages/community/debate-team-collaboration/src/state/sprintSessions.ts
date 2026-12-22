@@ -45,13 +45,33 @@ export function buildSprintSessionOpenHref(sessionId: string): string {
   return `${SPRINT_SESSIONS_PAGE_HREF}&${SPRINT_SESSION_LINK_PARAM}=${encodeURIComponent(sessionId)}`;
 }
 
+/**
+ * Whether a stored entry has the string fields the panel and the account merge
+ * read (`id`, `topic`, `title`, `scheduledDayKey`). Looser than
+ * {@link isValidSprintSession} on purpose: it only drops entries that would
+ * throw or render as "Invalid Date", never an older record that is merely
+ * missing `createdAt`.
+ */
+function isReadableSprintSession(value: unknown): value is SprintSession {
+  if (typeof value !== "object" || value === null) return false;
+  const session = value as Record<string, unknown>;
+  return (
+    typeof session.id === "string" &&
+    typeof session.topic === "string" &&
+    typeof session.title === "string" &&
+    typeof session.scheduledDayKey === "string"
+  );
+}
+
 function readAll(): SprintSession[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SprintSession[]) : [];
+    // One malformed entry (another tab's half-written list, a hand edit) used
+    // to throw inside `getSessionsForTopic` and blank the whole panel.
+    return Array.isArray(parsed) ? parsed.filter(isReadableSprintSession) : [];
   } catch {
     return [];
   }

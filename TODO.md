@@ -9,7 +9,61 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
+- [ ] **Simulate scheduled sprint sessions and fix what it finds** (PR #3248, branch `claude/gifted-babbage-z0nwjs`, started
+      2026-12-21) — from the Ideas list ("Simulate a topic sprint", first slice). Scheduled sessions are per-user
+      `saved_sprint_sessions` D1 rows, the "user data in SQL" theme of the scheduled idea.
+      - Goal: the Topic Sprint panel's **Scheduled sessions** run through the real panel, `useSprintSessionsSync`,
+        state module and fetch client against an in-memory `/api/sprint-sessions`, and the bugs that turns up are fixed.
+      - Non-goals: the quest board, routing, notes and whiteboard sections of the panel (follow-up below); the
+        Worker routes; a persisted pending-delete list.
+      - Acceptance: new `test/TopicSprintPanel.sessions.simulation.test.tsx` covers signed out, account merge both
+        ways, schedule / cancel / remove-past sync, a failed write, a busy account, scheduling and cancelling during
+        an in-flight merge, malformed account rows, a non-list body, malformed local entries and a cross-tab
+        refresh; the regression tests fail on the old code; docs updated.
+      - [x] Fix: a session cancelled while the account merge was in flight came back when the merge answered, and its
+        `DELETE` was never sent. The hook now remembers those ids, skips adopting them and deletes them remotely.
+      - [x] Fix: one `null` account row threw the whole merge away; a non-list body still flagged the page as
+        synced. Rows failing `isValidSprintSession` are skipped and a non-list body is a failed merge.
+      - [x] Fix: one malformed local entry threw in `getSessionsForTopic` and blanked the panel. The local read now
+        drops entries without string `id` / `topic` / `title` / `scheduledDayKey`.
+      - [x] Tests: `test/TopicSprintPanel.sessions.simulation.test.tsx` (13; 4 fail on the old code) and
+        `sprintSessions.test.ts` (+1)
+      - [x] Docs: `features/team-collaboration.mdx` (Team Collaboration Mode), `dev-docs/packages/debate-team-collaboration.mdx`
+        (Sprint session merge guards, with Known gaps)
+      - [x] Build fix, separate commit: master `2a967a1` left git conflict markers in `features/history.mdx` (the
+        production build failed on it) and an unrecorded `debate-editor/src` edit (the editor's `sync-upstream`
+        guard failed `bun install`, `typecheck` and `build`). Kept the "Stashed changes" side and ran
+        `sync-upstream.mjs --save`.
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (after the build fix);
+        focused tests 13/13 (4 fail on the old code); package suite 1,153/1,153, 95.33% lines; `bun run build`
+        4/4; `bun run coverage` 34,047 passed, 12 failed, all 12 also failing on clean master `2a967a1`: the 4
+        already under Ideas plus 6 `@debate-ai/editor` ribbon/toolbar tests, `history-wikipedia-summary` and
+        rankings `package-exports` (follow-up below)
+      - [ ] PR review and merge
+
+- [ ] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
+      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
+      theme of the scheduled idea.
+      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
+        once the account can be reached.
+      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
+      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
+        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
+        nothing; the regression tests fail on the old hook; docs updated.
+      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
+        device-local in `storage-key-coverage.test.ts`
+      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
+      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
+        `pendingSprintSessionDeletes.test.ts` (4)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
+        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
+        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
+      - [ ] PR review and merge
+
+## Completed
+
+- [x] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
       Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
       "user data in SQL" theme of the scheduled idea.
       - Goal: a chat longer than one page can be scrolled back to its first message.
@@ -33,9 +87,8 @@ and fake timers, and fixes what the simulation turns up.
       - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34; focused tests 31/31;
         `bun run build` passed; `bun run coverage` 34,036 passed, 4 failed, all 4 also failing on clean master
         `138a55a` (`d1-ip-rate-limit`, `storage-key-coverage`, `readme-media`, `site-footer`; tracked under Ideas)
-      - [ ] PR review and merge
-
-## Completed
+      - [x] PR review and merge (merged as `6ee559f`). Workers Builds: d-ebate-app failed in ~20s on the PR, as on
+        #3242 / #3243 (PR preview build setup, not the diff; it passes on master)
 
 - [x] **Open a long DM thread on its newest messages** (PR #3245, branch `claude/gifted-babbage-fn624w`,
       started 2026-12-21) — from the Ideas list; follow-up found by the DM simulation (PR #3244). Part of the
@@ -262,8 +315,19 @@ and fake timers, and fixes what the simulation turns up.
       `@debate-ai/webview` `cov-app-research-hub.test.tsx` (mobile Teamwork nav has 25 sections, test expects 26),
       `practice-panels.test.tsx` (2) and `research-workspace-render.test.tsx` (Practice nav item no longer
       gets `aria-current="page"`).
-- [ ] **Simulate a topic sprint** — `src/panels/TopicSprintPanel.tsx` at 53% lines: sprint start / join / timer /
-      wrap-up against a mock server.
+- [ ] **Simulate the rest of a topic sprint** — `src/panels/TopicSprintPanel.tsx`: the Scheduled sessions slice is
+      in progress above; the quest board, routing, sprint notes, whiteboard drag and retrospective download are
+      still only covered by render tests. Drive them with mock data and fix what that finds.
+- [ ] **Fix 8 more tests red on master `2a967a1`** (seen 2026-12-21; needs the owner, since they are their in-flight
+      ribbon / history / rankings edits): `@debate-ai/editor` `ribbon-menus.test.ts` (1), `toolbar-shadcn.test.ts` (1),
+      `toolbar.test.ts` (4) after the ribbon-template rework; `@debate-ai/help-docs` `history-wikipedia-summary.test.ts`
+      expects a `## 2014 — NSDA takes over Tabroom` heading the page no longer has; `@debate-ai/rankings`
+      `package-exports.test.ts` (a src module without an exact export target).
+- [ ] **Tell a cancelled sprint session from one never synced** (from the cancel-retry slice) — a session cancelled
+      on one device is pushed back up by another device that still has it in `localStorage`. Needs a server-side
+      tombstone on `saved_sprint_sessions` (a D1 migration), so the owner should agree to the schema change first.
+- [ ] **Show and retry a failed sprint-session cancel in the panel** (from the cancel-retry slice) — like
+      `useWordCountRounds`' `accountDeleteError` / `retryAccountDeletes`; today the retry waits for the next page load.
 - [ ] **Fix three more tests red on master** (seen 2026-12-21 on `f720f5e`; re-confirmed on `138a55a`, where
       `@debate-ai/webview` `test/components/layout/site-footer.test.tsx` > "closes with a Learn column: heading linked
       to /docs, then its links" fails too, likely the same footer nav rework): `apps/debate-web`
@@ -311,6 +375,24 @@ and fake timers, and fixes what the simulation turns up.
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
+      - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
+            2026-12-21). Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section.
+            - Goal: creating, deleting or linking to a flow or round always leaves the right flow open.
+            - Non-goals: remembering the open flow across reloads; the account save routes; `FileExportDialog`.
+            - Acceptance: New flow opens the new flow (from the start screen too); New round opens the round's flow;
+              `/debate/<slug>` opens a flow of that round; deleting another flow keeps the open one, deleting the open
+              one opens the nearest un-archived flow; regression tests fail on the old code; docs updated.
+            - [x] `useFlowHandlers` / `DebateRoundPanel` pass an index, not a timestamp id, to `setSelected`
+                  (`selectedAfterDelete`); `useRoundEditorForm` and `useRoundFromSlug` now set the selection
+            - [x] Tests: `flow-page-hooks`, `DebateRoundPanel`, `useRoundEditorForm`
+            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx` (Which flow is open)
+            - [x] Verification (with #3248's build fix, cherry-picked here): `bun run typecheck` 34/34; `bun run build` 4/4;
+                  package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
+                  red on master; the 7 regression tests fail on the old source
+            - [ ] PR review and merge
+      - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
+            mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
+            `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 
