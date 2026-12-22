@@ -383,11 +383,28 @@ and fake timers, and fixes what the simulation turns up.
             - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` no findings in the changed files;
                   `bun run coverage` 34,124 passed, 0 failed (with #3257's `storage-key-coverage` fix); not checked in a real browser
             - [ ] PR review and merge
-      - [ ] Keep deleted strategy recommendations and round pairings deleted: `debate-round`'s `useStrategyRecommendations`
-            and `useRoundPairings` have the same bug (a failed or mid-merge delete is adopted back). Use `createAccountDeleteQueue`.
-      - [ ] Tie pending deletes to an account and a time: `pending-account-deletes.ts` stores bare ids, so a record saved
-            again on another device, or another user's record with the same id on a shared browser, is deleted too.
-            `synced-id-baseline.ts` already keys by account.
+      - [ ] **In progress — Keep deleted strategy recommendations and round pairings deleted** (PR #TBD, branch
+            `claude/gifted-babbage-oeu1wv`, stacked on PR #3261, started 2026-12-22). Both are per-user D1 rows.
+            - Goal: a pairing or recommendation deleted while signed in doesn't come back on this device.
+            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes; tying deletes to an account.
+            - Acceptance: a record deleted during the account merge, or whose `DELETE` failed, isn't adopted back, is
+              deleted on a later page load, then forgotten; ids trimmed by the per-matchup cap too; a pairing saved again
+              after the delete, here or on another device, is kept; signed out records nothing; regression tests fail on
+              the old hooks; docs updated.
+            - [x] `useStrategyRecommendations` and `useRoundPairings` use `createAccountDeleteQueue`
+            - [x] The queue can record a deletion time and keep a record saved after it (used by pairings)
+            - [x] Fix: `savePairing` sent the account a copy without `updatedAt`; it now sends the stamped one
+            - [x] Tests: `useRoundPairings.hook.test.ts` (new, 7), `useStrategyRecommendations.hook.test.ts` (+4),
+                  `account-delete-queue` (+1), `pending-account-deletes` (+1); 8 of the 11 hook tests fail on the old hooks
+            - [x] Docs: `features/ai-coach.mdx`, `tournaments-debaters.mdx`, `dev-docs/packages/debate-round.mdx`,
+                  `debate-practice-drills.mdx`
+            - [ ] Verification
+            - [ ] PR review and merge
+      - [ ] Record a deletion time for drill sets too, so a retried delete keeps one saved again on another device: pass
+            `Date.now()` and a `savedAtOf` like `useRoundPairings`. Check first that personas have a save time to compare.
+      - [ ] Tie pending deletes to an account: `pending-account-deletes.ts` doesn't store who deleted, so another user's
+            record with the same id on a shared browser can be deleted too. `synced-id-baseline.ts` already keys by
+            account, but these hooks don't know the signed-in user's id yet.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
