@@ -345,6 +345,28 @@ and fake timers, and fixes what the simulation turns up.
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
+      - [ ] **In progress — Don't play a signed-in Practice vs AI round as a guest** (PR #TBD, branch
+            `claude/gifted-babbage-2vbwi6`, started 2026-12-22; the item is recorded in PR #3268). Rounds are per-user
+            `practice_vs_ai_debates` rows. Listed here because the open PRs edit the sections above.
+            - Goal: when the session lookup fails (D1 overloaded), a round isn't silently left unsaved and Debate History
+              doesn't say "Sign in".
+            - Non-goals: saving an unsaved verdict later; storing the turns missed meanwhile (PR #3268 stores the whole
+              transcript on the next turn); schema changes.
+            - Acceptance: create, concede, debrief and history answer `503 busy`; the client waits and tries twice more; a
+              round in progress plays on; a verdict still comes after the last try, marked as not saved; guest rounds
+              are unaffected; regression tests fail on the old code; docs updated.
+            - [x] `withVsBotBackend` uses `getSessionOrUnavailable`, with a per-route `canRunUnsaved`
+            - [x] Client: `postJson` repeats a `503 busy`; `judgeDebate` sends `allowUnsaved` on its last try
+            - [x] UI: scorecard note for an unsaved result; a failed concede says so, and a second click can't send another
+            - [x] Tests: `session-unavailable.test.ts`, `client-busy-retry.test.ts`, `debate-room-extra`, `judgment-popup`
+            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx`
+            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two
+                  shards 34,128 passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin
+                  cherry-picked); 21 tests fail on the old source; not played through in a browser
+            - [ ] PR review and merge
+      - [ ] Save a Practice vs AI verdict that was given while the account couldn't be reached (from the slice above): the
+            round stays "In progress" in Debate History. Offer **Try saving again** on the scorecard; it needs a way to
+            store the given verdict without judging again, and the server must not trust a client-made win.
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
