@@ -425,7 +425,7 @@ and fake timers, and fixes what the simulation turns up.
                   0 failed; `bun run build` 4/4; `vp lint` no new warnings; auto-save, manual save and removal checked in
                   Chromium against the built Worker with a mocked account API
             - [ ] PR review and merge
-      - [ ] **In progress — Don't put back an item removed on another device** (branch `claude/gifted-babbage-wmkoci`,
+      - [ ] **In progress — Don't put back an item removed on another device** (PR #3270, branch `claude/gifted-babbage-wmkoci`,
             stacked on PR #3264, started 2026-12-22). `saved_flows` / `saved_rounds` are per-user D1 rows.
             - Goal: a flow or round removed from the account on one device isn't re-created by an open tab's next edit.
             - Non-goals: remembering the removal across reloads (mode `"all"` uploads it again, as after a removal made
