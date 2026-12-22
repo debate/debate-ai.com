@@ -70,7 +70,7 @@ describe("saveFlowToAccount", () => {
     expect(result).toEqual({ conflict: true, current });
   });
 
-  it("throws with the server's error message on a non-409 failure", async () => {
+  it("throws with the server's error message and status on a non-409 failure", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
       status: 500,
@@ -78,7 +78,11 @@ describe("saveFlowToAccount", () => {
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(saveFlowToAccount(makeFlow())).rejects.toThrow("Something went wrong.");
+    await expect(saveFlowToAccount(makeFlow())).rejects.toMatchObject({
+      name: "SavedFlowRequestError",
+      message: "Something went wrong.",
+      status: 500,
+    });
   });
 
   it("passes force: true through to the request body", async () => {

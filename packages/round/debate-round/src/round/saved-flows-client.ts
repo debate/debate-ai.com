@@ -24,6 +24,17 @@ export type SaveFlowResult =
   | { conflict: false; summary: SavedFlowSummary }
   | { conflict: true; current: SavedFlowSummary };
 
+/** A saved-flow request the server answered with an error, carrying its HTTP `status`. A request with no answer rejects with `fetch`'s own error instead. */
+export class SavedFlowRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "SavedFlowRequestError";
+    this.status = status;
+  }
+}
+
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const payload = (await res.json()) as { error?: string };
@@ -38,7 +49,7 @@ export async function listSavedFlows(endpoint = "/api/flows"): Promise<SavedFlow
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to load your saved flows."));
+    throw new SavedFlowRequestError(await readErrorMessage(res, "Failed to load your saved flows."), res.status);
   }
   return (await res.json()) as SavedFlowSummary[];
 }
@@ -48,7 +59,7 @@ export async function fetchSavedFlow(clientId: number, endpoint = "/api/flows"):
   const res = await fetch(`${endpoint}/${clientId}`);
   if (res.status === 401 || res.status === 404) return null;
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to load this saved flow."));
+    throw new SavedFlowRequestError(await readErrorMessage(res, "Failed to load this saved flow."), res.status);
   }
   return (await res.json()) as Flow;
 }
@@ -59,7 +70,7 @@ export async function fetchSavedFlow(clientId: number, endpoint = "/api/flows"):
  * caller knows about (`null`/omitted if it has no idea one exists); a
  * mismatch against what's actually saved resolves to `{ conflict: true }`
  * rather than overwriting it, unless `force` is set. Throws on any other
- * failure, `401` included.
+ * failure, `401` included (a `SavedFlowRequestError` when the server answered).
  */
 export async function saveFlowToAccount(
   flow: Flow,
@@ -76,7 +87,7 @@ export async function saveFlowToAccount(
     return { conflict: true, current: payload.current };
   }
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to save this flow to your account."));
+    throw new SavedFlowRequestError(await readErrorMessage(res, "Failed to save this flow to your account."), res.status);
   }
   return { conflict: false, summary: (await res.json()) as SavedFlowSummary };
 }
@@ -85,6 +96,6 @@ export async function saveFlowToAccount(
 export async function deleteSavedFlow(clientId: number, endpoint = "/api/flows"): Promise<void> {
   const res = await fetch(`${endpoint}/${clientId}`, { method: "DELETE" });
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to remove this saved flow."));
+    throw new SavedFlowRequestError(await readErrorMessage(res, "Failed to remove this saved flow."), res.status);
   }
 }

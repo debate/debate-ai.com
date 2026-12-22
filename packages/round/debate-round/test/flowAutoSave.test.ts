@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createFlowAutoSaver } from "../src/state/flowAutoSave";
+import {
+  createFlowAutoSaver,
+  FLOW_AUTO_SAVE_MAX_RETRY_MS,
+  FLOW_AUTO_SAVE_RETRY_MS,
+} from "../src/state/flowAutoSave";
+import { SavedFlowRequestError } from "../src/round/saved-flows-client";
 import {
   getFlowAccountStatus,
   getFlowAccountUpdatedAt,
@@ -160,5 +165,180 @@ describe("createFlowAutoSaver", () => {
     saver.dispose();
     await vi.advanceTimersByTimeAsync(500);
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("createFlowAutoSaver: failed saves", () => {
+  const offline = () => new TypeError("Failed to fetch");
+  const ok = (updatedAt: string) => ({ conflict: false, summary: summary(updatedAt) });
+  const edited = makeFlow({ content: "last edit" });
+
+  beforeEach(() => recordFlowSavedToAccount(makeFlow(), "t1"));
+
+  it("retries an unchanged flow by itself after the connection drops", async () => {
+    const save = vi.fn().mockRejectedValueOnce(offline()).mockResolvedValue(ok("t2"));
+    const saver = createFlowAutoSaver({ save, delayMs: 10 });
+    saver.schedule([edited]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(getFlowAccountStatus(edited)).toBe("unsaved");
+
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(getFlowAccountStatus(edited)).toBe("saved");
+
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS * 2);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("doubles the wait after each failed retry, up to the cap", async () => {
+    const save = vi.fn().mockRejectedValue(offline());
+    const saver = createFlowAutoSaver({ save });
+    saver.schedule([edited]);
+    await saver.flush();
+    let calls = 1;
+    for (let wait = FLOW_AUTO_SAVE_RETRY_MS; wait < FLOW_AUTO_SAVE_MAX_RETRY_MS; wait *= 2) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(save).toHaveBeenCalledTimes(calls);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(save).toHaveBeenCalledTimes(++calls);
+    }
+    for (let i = 0; i < 2; i++) {
+      await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+      expect(save).toHaveBeenCalledTimes(++calls);
+    }
+  });
+
+  it.each([408, 429, 500, 503])("retries a %i answer", async (status) => {
+    const save = vi.fn().mockRejectedValueOnce(new SavedFlowRequestError("busy", status)).mockResolvedValue(ok("t2"));
+    const saver = createFlowAutoSaver({ save });
+    saver.schedule([edited]);
+    await saver.flush();
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_RETRY_MS);
+    expect(getFlowAccountStatus(edited)).toBe("saved");
+  });
+
+  it.each([400, 401, 413])("doesn't retry a %i answer until the flow changes", async (status) => {
+    const save = vi.fn().mockRejectedValueOnce(new SavedFlowRequestError("no", status)).mockResolvedValue(ok("t2"));
+    const saver = createFlowAutoSaver({ save });
+    saver.schedule([edited]);
+    await saver.flush();
+    saver.retry();
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    saver.schedule([makeFlow({ content: "shorter" })]);
+    expect(await saver.flush()).toEqual([1]);
+  });
+
+  it("retry() saves at once when a save is waiting, and does nothing otherwise", async () => {
+    const save = vi.fn().mockRejectedValueOnce(offline()).mockResolvedValue(ok("t2"));
+    const saver = createFlowAutoSaver({ save });
+    saver.schedule([edited]);
+    saver.retry();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).not.toHaveBeenCalled();
+
+    await saver.flush();
+    saver.retry();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(getFlowAccountStatus(edited)).toBe("saved");
+  });
+
+  it("editing another flow doesn't cut a failed flow's wait short", async () => {
+    recordFlowSavedToAccount(makeFlow({ id: 2 }), "t1");
+    const save = vi.fn(async (flow: Flow) => {
+      if (flow.id === 1) throw offline();
+      return ok("t2") as never;
+    });
+    const saver = createFlowAutoSaver({ save, delayMs: 10 });
+    saver.schedule([edited]);
+    await vi.advanceTimersByTimeAsync(10);
+    saver.schedule([edited, makeFlow({ id: 2, content: "b" })]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(save.mock.calls.map(([flow]) => flow.id)).toEqual([1, 2]);
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_RETRY_MS);
+    expect(save.mock.calls.map(([flow]) => flow.id)).toEqual([1, 2, 1]);
+  });
+
+  it("stops retrying a flow that was closed, and one disposed of while its save was running", async () => {
+    const save = vi.fn().mockRejectedValue(offline());
+    const closed = createFlowAutoSaver({ save, delayMs: 10 });
+    closed.schedule([edited]);
+    await closed.flush();
+    closed.schedule([]);
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    const disposed = createFlowAutoSaver({ save, delayMs: 10 });
+    disposed.schedule([edited]);
+    const lastRun = disposed.flush();
+    disposed.dispose();
+    await lastRun;
+    expect(save).toHaveBeenCalledTimes(2);
+    disposed.schedule([edited]);
+    disposed.retry();
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  /** An account that keeps every save it receives; `loseAnswers` drops that many replies. */
+  function account(loseAnswers: number) {
+    const state = { copy: makeFlow(), version: 1, lose: loseAnswers };
+    const save = vi.fn(async (flow: Flow, { baseUpdatedAt }: { baseUpdatedAt: string | null }) => {
+      if (baseUpdatedAt !== `t${state.version}`) {
+        return { conflict: true, current: summary(`t${state.version}`) } as never;
+      }
+      state.copy = JSON.parse(JSON.stringify(flow));
+      state.version += 1;
+      if (state.lose-- > 0) throw offline();
+      return ok(`t${state.version}`) as never;
+    });
+    return { state, save, fetchSaved: vi.fn(async () => state.copy) };
+  }
+
+  it("recognizes its own save when only the answer was lost", async () => {
+    const { save, fetchSaved } = account(1);
+    const saver = createFlowAutoSaver({ save, fetchSaved });
+    saver.schedule([edited]);
+    await saver.flush();
+    expect(await saver.flush()).toEqual([1]);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(getFlowAccountUpdatedAt(edited)).toBe("t2");
+  });
+
+  it("saves a later edit on top of its own unanswered save", async () => {
+    const { state, save, fetchSaved } = account(1);
+    const saver = createFlowAutoSaver({ save, fetchSaved });
+    saver.schedule([edited]);
+    await saver.flush();
+    const later = makeFlow({ content: "later edit" });
+    saver.schedule([later]);
+    expect(await saver.flush()).toEqual([1]);
+    expect(state.copy.content).toBe("later edit");
+    expect(getFlowAccountUpdatedAt(later)).toBe("t3");
+  });
+
+  it("still reports a conflict when the account's copy came from another device", async () => {
+    const { state, save, fetchSaved } = account(1);
+    const saver = createFlowAutoSaver({ save, fetchSaved });
+    saver.schedule([edited]);
+    await saver.flush();
+    state.copy = makeFlow({ content: "from another device" });
+    state.version = 9;
+    expect(await saver.flush()).toEqual([]);
+    expect(state.copy.content).toBe("from another device");
+    expect(getFlowAccountStatus(edited)).toBe("unsaved");
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't read the account's copy on an ordinary conflict", async () => {
+    const { state, save, fetchSaved } = account(0);
+    state.version = 5;
+    const saver = createFlowAutoSaver({ save, fetchSaved });
+    saver.schedule([edited]);
+    await saver.flush();
+    expect(fetchSaved).not.toHaveBeenCalled();
   });
 });

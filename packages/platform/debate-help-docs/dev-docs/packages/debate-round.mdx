@@ -175,6 +175,33 @@ signed out: the 401 made the list fall back to "sign in to sync", Load report a 
 flow as "no longer in your account", and a save fail as if refused. A real sign-out is
 still a 401. Tests: `apps/debate-web/lib/api/__tests__/saved-flows-rounds-routes.test.ts`.
 
+### Flow auto-save
+
+`state/flowAutoSave.ts` (`createFlowAutoSaver`, mounted by `useFlowAutoSave` in
+`OpenTabsGroup`) saves changed account flows 5 seconds after the last edit,
+with the last confirmed `updatedAt` as `baseUpdatedAt` and never `force`.
+
+- **Failed saves.** No answer, 408, 429 and 5xx (`SavedFlowRequestError.status`)
+  are retried after 15 seconds, doubling to 5 minutes, and at once on the
+  window's `online` event. Any other refusal (400, 401, 413) and a conflict wait
+  for the flow's next edit.
+- **Lost answers.** A save can land with only its answer lost, so the retry gets
+  a 409 against this browser's own copy. The saver keeps the content hash of
+  each unanswered attempt; on a conflict it reads the account's copy and, if the
+  hash matches one, takes that copy's `updatedAt` as the base. Any other copy
+  is a real conflict and is left alone.
+- **Unmount.** The hook flushes, then disposes. A disposed saver never retries:
+  its flows are old and could overwrite a newer save.
+
+Tests: `test/flowAutoSave.test.ts`, `test/useFlowAutoSave.test.tsx`.
+
+Known gaps: only flows auto-save; a saved round is saved again from Flow
+History. Unanswered attempts are kept in memory, so after a reload a save whose
+answer was lost shows no account marker until the flow is saved from Flow
+History. Closing the tab doesn't flush the last 5 seconds of edits: a request
+cut off by the close could land unconfirmed the same way. They stay on the
+device and are saved the next time the app is open.
+
 ### Removing a saved round with its flows
 
 A plain `DELETE /api/rounds/[clientId]` touches only `saved_rounds`. With
