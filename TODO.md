@@ -9,7 +9,80 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
+- [ ] **Show and retry a failed sent-speech removal** (branch `claude/gifted-babbage-oxly14`, started 2026-12-22) — from the
+      "User settings and user data in SQL" idea; sent speeches are per-user `saved_speech_send_log` rows.
+      - Goal: on `/speech-documents`, a removal the account didn't accept is visible and can be retried, and every user
+        can find the Remove button.
+      - Non-goals: cross-device tombstones; the same notice for coach materials and sprint sessions (under Ideas); the
+        Worker routes.
+      - Acceptance: a failed `DELETE` (Remove, Clear history or the page-load merge) shows an alert with the count,
+        **Try again** and **Dismiss**; a retry that works clears it, one that fails brings it back; dismissing keeps the
+        delete pending for the next load; Remove shows without hover and has a keyboard focus ring; docs updated.
+      - [x] `useSpeechSendLogSync`: `failedDeleteCount`, `retryFailedDeletes`, `dismissFailedDeletes`
+      - [x] `SpeechSendLogPanel`: the alert, and an always-visible Remove button
+      - [x] Tests: `useSpeechSendLogSync.test.tsx` (+4), `speech-send-log-panel-branches.test.tsx` (+3)
+      - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx`
+      - [x] Fix, separate commit: `storage-key-coverage.test.ts` was red on master; the merges of #3249 / #3253 dropped the
+        `sprintSessions:pendingAccountDeletes` classification. Restored.
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,110 passed, 1 failed (the
+        storage-key test above, 16/16 after its fix); alert, failed retry and good retry checked in Chromium against
+        the built Worker with a mocked account API
+      - [ ] PR review and merge
+
 ## Completed
+
+- [x] **Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
+      stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
+      - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
+      - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
+      - Acceptance: a material deleted during the account merge, or whose `DELETE` failed, isn't adopted back
+        (nor are its versions), is deleted on the next page load, then forgotten; saving it again cancels the
+        pending delete; signed out records nothing; the regression tests fail on the old hook; docs updated.
+      - [x] `useCoachMaterialsSync` keeps pending material ids; the account's `DELETE` removes the versions
+      - [x] `pending-account-deletes.ts` (PR #3252) moved from `debate-webview` to `debate-search-evidence`'s
+            `account-sync/`, so both hooks share it; key classified device-local
+      - [x] Tests: `useCoachMaterialsSync.test.tsx` (+6)
+      - [x] Docs: `features/ai-coach.mdx`, `dev-docs/packages/debate-speech-writer.mdx`, `debate-webview.mdx`
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,077 passed,
+            0 failed; `vp lint` clean; 4 of the 6 new tests fail on the old hook
+      - [x] PR review and merge (merged as `0ae5602`, 2026-12-22)
+
+- [x] **FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
+      2026-12-21). Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section.
+      - Goal: creating, deleting or linking to a flow or round always leaves the right flow open.
+      - Non-goals: remembering the open flow across reloads; the account save routes; `FileExportDialog`.
+      - Acceptance: New flow opens the new flow (from the start screen too); New round opens the round's flow;
+        `/debate/<slug>` opens a flow of that round; deleting another flow keeps the open one, deleting the open
+        one opens the nearest un-archived flow; regression tests fail on the old code; docs updated.
+      - [x] `useFlowHandlers` / `DebateRoundPanel` pass an index, not a timestamp id, to `setSelected`
+            (`selectedAfterDelete`); `useRoundEditorForm` and `useRoundFromSlug` now set the selection
+      - [x] Tests: `flow-page-hooks`, `DebateRoundPanel`, `useRoundEditorForm`
+      - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx` (Which flow is open)
+      - [x] Verification (with #3248's build fix, cherry-picked here): `bun run typecheck` 34/34; `bun run build` 4/4;
+            package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
+            red on master; the 7 regression tests fail on the old source
+      - [x] PR review and merge (merged as `e3d0178`, 2026-12-22)
+
+- [x] **Get master's test suite green again** (PR #3251, branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
+      Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section. Covers the
+      "Fix three more tests red on master" and "Fix the 5 tests left red" entries below and PR #3248's "Fix 8 more tests red" entry.
+      - Goal: the 12 tests red on master `2a967a1` pass, so the open PRs (#3247–#3250) can be judged on their own changes.
+      - Non-goals: changing the owner's ribbon, footer, README or history edits; skipping or deleting any test.
+      - Acceptance: every one of the 12 passes; real bugs are fixed in source, tests change only where the owner's
+        edit was deliberate; typecheck, coverage and build pass; docs updated.
+      - [x] Build fix cherry-picked unchanged from PR #3248 (master can't install or build without it)
+      - [x] Bug: the icon-only ribbon rework pointed Windows, Speech, Tubs, Remove Returns, Heading and Warrants at
+            `pmd-icon-*` masks that don't exist, so they were blank; they draw their Verbatim images again
+      - [x] Bug: with no label span left, `applyFormattingPanel` overwrote the Create Cite / Underline / Normal /
+            Emphasis icons with text at boot; new `formatting-panel-label.ts` keeps the icon
+      - [x] `@debate-ai/rankings` exports regenerated (`SchoolWikipediaLink`, `school-wikipedia-link` were missing)
+      - [x] `readme-media.ts` mirrors the README badges again; `sidebar-autoclick-hover` classified device-local
+      - [x] Stale tests follow deliberate edits: icon-only ribbon, footer Docs link, 2014 / 2011 history entries;
+            the rate-limit test now expects `null` for a missing header
+      - [x] Docs: `features/index.mdx`, `dev-docs/packages/debate-editor.mdx`
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,059 passed, with no
+            failure from the repo's own tests; the affected ribbon buttons checked in Chromium
+      - [x] PR review and merge (merged as `e6875bc`, 2026-12-22)
 
 - [x] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
       started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
@@ -285,56 +358,21 @@ and fake timers, and fixes what the simulation turns up.
 
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
-- [ ] **In progress — Get master's test suite green again** (PR #3251, branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
-      Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section. Covers the
-      "Fix three more tests red on master" and "Fix the 5 tests left red" entries below and PR #3248's "Fix 8 more tests red" entry.
-      - Goal: the 12 tests red on master `2a967a1` pass, so the open PRs (#3247–#3250) can be judged on their own changes.
-      - Non-goals: changing the owner's ribbon, footer, README or history edits; skipping or deleting any test.
-      - Acceptance: every one of the 12 passes; real bugs are fixed in source, tests change only where the owner's
-        edit was deliberate; typecheck, coverage and build pass; docs updated.
-      - [x] Build fix cherry-picked unchanged from PR #3248 (master can't install or build without it)
-      - [x] Bug: the icon-only ribbon rework pointed Windows, Speech, Tubs, Remove Returns, Heading and Warrants at
-            `pmd-icon-*` masks that don't exist, so they were blank; they draw their Verbatim images again
-      - [x] Bug: with no label span left, `applyFormattingPanel` overwrote the Create Cite / Underline / Normal /
-            Emphasis icons with text at boot; new `formatting-panel-label.ts` keeps the icon
-      - [x] `@debate-ai/rankings` exports regenerated (`SchoolWikipediaLink`, `school-wikipedia-link` were missing)
-      - [x] `readme-media.ts` mirrors the README badges again; `sidebar-autoclick-hover` classified device-local
-      - [x] Stale tests follow deliberate edits: icon-only ribbon, footer Docs link, 2014 / 2011 history entries;
-            the rate-limit test now expects `null` for a missing header
-      - [x] Docs: `features/index.mdx`, `dev-docs/packages/debate-editor.mdx`
-      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,059 passed, with no
-            failure from the repo's own tests; the affected ribbon buttons checked in Chromium
-      - [ ] PR review and merge
+- [ ] **The app dock covers the "Back to Reason Editor" link on `/speech-documents`** (seen 2026-12-22 at 1100px wide,
+      signed out) — the floating dock at the top left sits over the link, so it can't be read or clicked there. Check
+      other pages with a top-left back link too. The owner is reworking the sidebar / dock, so confirm the layout first.
 - [ ] **"Learn to Debate" points at a page that isn't there** (found 2026-12-21) — the footer and homepage nav link to
       `/docs/debate-basics/debate-resource-links`, but `debate-help-docs` has no such page and no redirect was found.
       Needs the owner to pick the target (`tools-organizations`?).
 
-- [ ] **Fix the 5 tests left red by the sidebar rework** (seen 2026-12-21 on `f533390`, after `29abd81` /
-      `d992cec`; needs the owner's intent, since they are reworking the sidebar): `@debate-ai/research-evidence`
-      `storage-key-coverage.test.ts` (new `sidebar-autoclick-hover` key must be classified synced or device-local);
-      `@debate-ai/webview` `cov-app-research-hub.test.tsx` (mobile Teamwork nav has 25 sections, test expects 26),
-      `practice-panels.test.tsx` (2) and `research-workspace-render.test.tsx` (Practice nav item no longer
-      gets `aria-current="page"`).
 - [ ] **Simulate the rest of a topic sprint** — `src/panels/TopicSprintPanel.tsx`: the Scheduled sessions slice is
       in progress above; the quest board, routing, sprint notes, whiteboard drag and retrospective download are
       still only covered by render tests. Drive them with mock data and fix what that finds.
-- [ ] **Fix 8 more tests red on master `2a967a1`** (seen 2026-12-21; needs the owner, since they are their in-flight
-      ribbon / history / rankings edits): `@debate-ai/editor` `ribbon-menus.test.ts` (1), `toolbar-shadcn.test.ts` (1),
-      `toolbar.test.ts` (4) after the ribbon-template rework; `@debate-ai/help-docs` `history-wikipedia-summary.test.ts`
-      expects a `## 2014 — NSDA takes over Tabroom` heading the page no longer has; `@debate-ai/rankings`
-      `package-exports.test.ts` (a src module without an exact export target).
 - [ ] **Tell a cancelled sprint session from one never synced** (from the cancel-retry slice) — a session cancelled
       on one device is pushed back up by another device that still has it in `localStorage`. Needs a server-side
       tombstone on `saved_sprint_sessions` (a D1 migration), so the owner should agree to the schema change first.
 - [ ] **Show and retry a failed sprint-session cancel in the panel** (from the cancel-retry slice) — like
       `useWordCountRounds`' `accountDeleteError` / `retryAccountDeletes`; today the retry waits for the next page load.
-- [ ] **Fix three more tests red on master** (seen 2026-12-21 on `f720f5e`; re-confirmed on `138a55a`, where
-      `@debate-ai/webview` `test/components/layout/site-footer.test.tsx` > "closes with a Learn column: heading linked
-      to /docs, then its links" fails too, likely the same footer nav rework): `apps/debate-web`
-      `lib/http/__tests__/d1-ip-rate-limit.test.ts` > "uses Cloudflare rate-limit bindings when they are present"
-      (expected null to be undefined); `@debate-ai/webview` `test/lib/ui/readme-media.test.ts` > "mirrors every
-      badge in the root README's badge block, in order" — the root README badge block was edited in `f720f5e`
-      ("Update README.md") and `readme-media` wasn't updated to match. Needs the owner to confirm the new badge list.
 - [ ] **User settings and user data in SQL, tools wired into the UI** (scheduled-routine idea, 2026-12-21) — "integrate
       all the tools, create user settings, link the user DB with the ability to save flows, docs and debates in SQL
       linked to users, add tools where needed in the UI and build better tool UI". Audit on `fa6fede`: the storage
@@ -346,28 +384,11 @@ and fake timers, and fixes what the simulation turns up.
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
-      - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
-            stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
-            - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
-            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
-            - Acceptance: a material deleted during the account merge, or whose `DELETE` failed, isn't adopted back
-              (nor are its versions), is deleted on the next page load, then forgotten; saving it again cancels the
-              pending delete; signed out records nothing; the regression tests fail on the old hook; docs updated.
-            - [x] `useCoachMaterialsSync` keeps pending material ids; the account's `DELETE` removes the versions
-            - [x] `pending-account-deletes.ts` (PR #3252) moved from `debate-webview` to `debate-search-evidence`'s
-                  `account-sync/`, so both hooks share it; key classified device-local
-            - [x] Tests: `useCoachMaterialsSync.test.tsx` (+6)
-            - [x] Docs: `features/ai-coach.mdx`, `dev-docs/packages/debate-speech-writer.mdx`, `debate-webview.mdx`
-            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,077 passed,
-                  0 failed; `vp lint` clean; 4 of the 6 new tests fail on the old hook
-            - [ ] PR review and merge
       - [ ] Show and retry a failed coach-material delete in `CoachMaterialsPanel` (today it retries only on the next
             page load, and the panel says nothing).
       - [ ] Move `debate-practice-drills`' `pendingWordCountDeletes.ts` (and PR #3249's `pendingSprintSessionDeletes.ts`
             once merged) onto the shared `account-sync/pending-account-deletes.ts`; they are near-copies.
-      - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
-            `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
-            and keyboard users can't see it.
+      - [ ] Show and retry a failed sent-speech removal on `/speech-documents` — in progress, see In Progress.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
@@ -375,21 +396,6 @@ and fake timers, and fixes what the simulation turns up.
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
-      - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
-            2026-12-21). Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section.
-            - Goal: creating, deleting or linking to a flow or round always leaves the right flow open.
-            - Non-goals: remembering the open flow across reloads; the account save routes; `FileExportDialog`.
-            - Acceptance: New flow opens the new flow (from the start screen too); New round opens the round's flow;
-              `/debate/<slug>` opens a flow of that round; deleting another flow keeps the open one, deleting the open
-              one opens the nearest un-archived flow; regression tests fail on the old code; docs updated.
-            - [x] `useFlowHandlers` / `DebateRoundPanel` pass an index, not a timestamp id, to `setSelected`
-                  (`selectedAfterDelete`); `useRoundEditorForm` and `useRoundFromSlug` now set the selection
-            - [x] Tests: `flow-page-hooks`, `DebateRoundPanel`, `useRoundEditorForm`
-            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx` (Which flow is open)
-            - [x] Verification (with #3248's build fix, cherry-picked here): `bun run typecheck` 34/34; `bun run build` 4/4;
-                  package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
-                  red on master; the 7 regression tests fail on the old source
-            - [ ] PR review and merge
       - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
             mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
             `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.

@@ -532,14 +532,21 @@ first: a pending id is never adopted back or pushed up, and its delete is sent
 again. That covers a removal made while the merge is in flight, a failed
 request (a 5xx or an expired login) and a page whose merge itself failed. Once
 the account has answered that the browser is signed out, removals record nothing.
+
+A `DELETE` that fails, from a click or from the merge, also counts in the hook's
+`failedDeleteCount`, and `SpeechSendLogPanel` shows an alert with **Try again**
+(`retryFailedDeletes`, which sends only ids still pending) and **Dismiss**
+(`dismissFailedDeletes`, which hides the alert but leaves the ids pending). The
+count is module-level, so it survives leaving the page and coming back.
+
 Tests: `useSpeechSendLogSync keeps removed entries removed` in the hook's test
-file and `debate-search-evidence`'s
+file, `test/routes/speech-documents/speech-send-log-panel-branches.test.tsx` and `debate-search-evidence`'s
 `test/account-sync/pending-account-deletes.test.ts`.
 
 Known gaps:
 
-- The page doesn't say that an account delete failed, and retries only on the
-  next page load.
+- An entry removed after the page's account merge itself failed isn't sent until
+  the next page load, and the page doesn't say so.
 - Another device that still holds the entry locally pushes it back up on its
   next merge. The account keeps no record of deleted ids.
 - An entry removed after the login expired and the page was reloaded counts as
