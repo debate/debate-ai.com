@@ -373,6 +373,24 @@ and fake timers, and fixes what the simulation turns up.
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
             they're remounted, make them skip non-array bodies and rows missing string fields: today one
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
+      - [ ] **In progress — Keep a brainstorm timer change made before the account answered** (branch
+            `claude/gifted-babbage-wfish0`, started 2026-12-22; the item is recorded in PR #3266). The timer is per-user
+            `user_settings.brainstorm_session_timer` D1 data.
+            - Goal: starting, pausing, resetting or re-timing the session timer while signed in isn't undone by the
+              account load, and reaches the account in the order it was clicked.
+            - Non-goals: remembering a failed save across page loads (below); the Worker route; the timer UI.
+            - Acceptance: a change made during the load is sent, not overwritten; changes still go out after a failed
+              load; overlapping saves go one at a time, newest last; signed out sends nothing; the regression tests
+              fail on the old hook; docs updated.
+            - [x] `useBrainstormSessionTimerSync`
+            - [x] Tests: `useBrainstormSessionTimerSync.test.tsx` (8; 5 fail on the old hook)
+            - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage
+                  in two shards 34,112 passed, 0 failed
+            - [ ] PR review and merge
+      - [ ] Remember a brainstorm timer or research goal change whose save failed (from the timer slice): the next page
+            load brings the older account value back. PR #3266's `pendingLapseReminderChanges.ts` is the pattern; a
+            timer needs an age limit too, so a days-old countdown doesn't replace a newer one from another device.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
