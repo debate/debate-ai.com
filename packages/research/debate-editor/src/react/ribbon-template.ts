@@ -76,7 +76,7 @@ function vcmd(
   attrs = "",
   extraClass = "ribbon-cmd-btn",
 ): string {
-  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
+  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}>${verbatimIconImg(icon)}</button>`;
 }
 
 function flyout(menuId: string, triggerId: string): string {
