@@ -373,7 +373,7 @@ and fake timers, and fixes what the simulation turns up.
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
             they're remounted, make them skip non-array bodies and rows missing string fields: today one
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
-      - [ ] **In progress — Keep a brainstorm timer change made before the account answered** (branch
+      - [ ] **In progress — Keep a brainstorm timer change made before the account answered** (PR #3267, branch
             `claude/gifted-babbage-wfish0`, started 2026-12-22; the item is recorded in PR #3266). The timer is per-user
             `user_settings.brainstorm_session_timer` D1 data.
             - Goal: starting, pausing, resetting or re-timing the session timer while signed in isn't undone by the
