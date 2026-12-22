@@ -55,6 +55,23 @@ describe("createAccountDeleteQueue", () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it("keeps a record saved after its delete, and still deletes one saved before or with no save time", async () => {
+    const send = vi.fn(async (_id: string) => {})
+    const queue = createAccountDeleteQueue(KEY, send)
+    queue.request(["newer", "older", "same", "unstamped"], 100)
+    const records = [
+      { id: "newer", savedAt: 101 },
+      { id: "older", savedAt: 99 },
+      { id: "same", savedAt: 100 },
+      { id: "unstamped" },
+    ]
+    const kept = queue.applyToMerge(records, idOf, (record: { savedAt?: number }) => record.savedAt)
+    expect(kept).toEqual([{ id: "newer", savedAt: 101 }])
+    await settle()
+    expect(send.mock.calls.map(([id]) => id)).toEqual(["older", "same", "unstamped"])
+    expect(stored()).toEqual([])
+  })
+
   it("records and sends nothing once signed out, but keeps earlier deletes for the next sign-in", () => {
     const send = vi.fn(async (_id: string) => {})
     const queue = createAccountDeleteQueue(KEY, send)

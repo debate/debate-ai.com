@@ -65,7 +65,8 @@ in `localStorage` (`createPendingAccountDeletes`, newest 500) until the account 
 
 - `request(ids)` records the ids and, once the merge has found the account, sends their deletes.
 - `applyToMerge(records, idOf)` returns the account's records without the pending ones and sends
-  every pending delete.
+  every pending delete. A caller that gives `request` the deletion time and `applyToMerge` a
+  `savedAtOf` keeps a record saved after its delete (`debate-round`'s pairings; not used here yet).
 - `cancel(id)` keeps a record that was saved again (drill sets by `roundId`, personas by `id`).
 - `markSignedOut()` makes later deletes record nothing, since there is no account copy.
 
