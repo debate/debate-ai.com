@@ -393,6 +393,24 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
             mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
             `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
+      - [ ] **In progress — Retry a flow auto-save that failed** (PR #3260, branch `claude/gifted-babbage-h4repl`, started
+            2026-12-22). Listed here rather than under In Progress because open PRs #3257–#3259 all edit that section.
+            - Goal: the last edit to a `saved_flows` flow before a dropped connection still reaches the account.
+            - Non-goals: auto-saving rounds; flushing on tab close (a cut-off request could land unconfirmed); the routes.
+            - Acceptance: no answer, 408, 429 and 5xx are retried with a growing delay and on `online`; other refusals and
+              conflicts wait for the next edit; a 409 against this browser's own unanswered save is adopted, any other
+              copy is left alone; a closed page's saver never retries old content; regression tests fail on the old code;
+              docs updated.
+            - [x] `createFlowAutoSaver` retries, `retry()`; `useFlowAutoSave` listens for `online`; `SavedFlowRequestError`
+            - [x] Tests: `flowAutoSave`, `useFlowAutoSave`, `saved-flows-client`
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx` (Flow auto-save)
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,120
+                  passed, 1 failed (`storage-key-coverage`, red on master; #3257's fix cherry-picked here, passes now); not
+                  checked in a real browser
+            - [ ] PR review and merge
+      - [ ] Auto-save rounds already on the account, like flows (from the auto-save retry slice): today an edited saved round
+            (judges, winner, grades) stays on the device until it is saved again from Flow History. Reuse the flow saver's
+            retry rules; the auto-save setting would then cover rounds too, so its Settings label needs a new wording.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 
