@@ -368,7 +368,7 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
-      - [ ] **In progress — Keep quest-streak changes that didn't reach the account** (branch
+      - [ ] **In progress — Keep quest-streak changes that didn't reach the account** (PR #3266, branch
             `claude/gifted-babbage-ovs0sd`, started 2026-12-22). Freezes and the reminder choice are per-user
             `user_settings.quest_streak_sync` D1 data. Listed here because the open PRs edit the sections above.
             - Goal: a streak freeze or reminder choice made while signed in reaches the account even if it was made
