@@ -63,6 +63,31 @@ from the quick bot picker, and rounds from before a field was stored, simply
 lack it. The evidence cards stay out of the saved plan on purpose; the Coach
 debrief still reads the plan from the live round, not the saved one.
 
+### When the account can't be reached
+
+The app's routes read the caller with `getSessionOrUnavailable`, so a failed
+session lookup (usually D1 overloaded) isn't mistaken for a signed-out player.
+`withVsBotBackend` (`apps/debate-web/lib/practice-vs-ai/backend.ts`) then decides
+per route, before anything runs:
+
+| Route | Answer |
+| --- | --- |
+| `create`, `concede`, `debrief`, `history` | `503 { busy: true }` with `Retry-After` |
+| `debate` | Plays on with `unsaved: true`; `503 busy` if the request has no `debateId`, since it would create the round |
+| `judge` | `503 busy`, or with `allowUnsaved: true` in the body a verdict marked `unsaved: true` |
+| `prep` | Runs as usual; it saves nothing |
+
+A round whose id starts with `guest_` always runs. The client's `postJson` sends
+a `503 busy` request again up to twice, waiting for `Retry-After` (at most 10
+seconds). That is safe because the host ran nothing. `judgeDebate` adds
+`allowUnsaved` on its last try, and `JudgmentPopup`'s `resultUnsaved` then shows
+the player that the result wasn't saved. The GET, PATCH and DELETE history calls
+aren't repeated; the page shows the busy message.
+
+Known gaps: an unsaved verdict can't be saved later, so the round stays "In
+progress" in Debate History. A bot turn played while the lookup was failing is
+missing from the stored transcript.
+
 ## Finding a round in Debate History
 
 `DebateHistory` lists every row `GET /vsbot/history` returns, newest first.

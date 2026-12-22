@@ -318,6 +318,11 @@ export interface JudgeRequestBody {
    * unrecognised judges in the default voice. Never affects the scores.
    */
   feedbackStyle?: string;
+  /**
+   * Judge the round even when the host can't tell whose it is right now, so
+   * the result can't be saved. The client sends it only on its last try.
+   */
+  allowUnsaved?: boolean;
 }
 
 /**
@@ -371,6 +376,8 @@ export interface JudgeResponse {
   decider?: DeciderOpinion;
   /** Set only when the store implements the gamification hooks. */
   gamification?: GamificationAward;
+  /** The host couldn't reach the player's account, so this result wasn't saved. */
+  unsaved?: boolean;
 }
 
 /** POST /vsbot/concede body. */

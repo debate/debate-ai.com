@@ -7,5 +7,9 @@ import { withVsBotBackend } from "@/lib/practice-vs-ai/backend"
  * (`controllers.JudgeDebate`).
  */
 export async function POST(request: Request) {
-  return withVsBotBackend(request, (backend, actor, body) => backend.judgeDebate(actor, body))
+  return withVsBotBackend(request, (backend, actor, body) => backend.judgeDebate(actor, body), {
+    // The client asks for this only on its last try, so a long outage costs
+    // the round its saved result but not the scorecard.
+    canRunUnsaved: (body) => body.allowUnsaved === true,
+  })
 }
