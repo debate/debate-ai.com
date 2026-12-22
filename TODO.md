@@ -9,7 +9,29 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Simulate scheduled sprint sessions and fix what it finds** (PR #3248, branch `claude/gifted-babbage-z0nwjs`, started
+## Completed
+
+- [x] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
+      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
+      theme of the scheduled idea.
+      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
+        once the account can be reached.
+      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
+      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
+        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
+        nothing; the regression tests fail on the old hook; docs updated.
+      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
+        device-local in `storage-key-coverage.test.ts`
+      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
+      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
+        `pendingSprintSessionDeletes.test.ts` (4)
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
+        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
+        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
+      - [x] PR review and merge (merged as `8b287eb`)
+
+- [x] **Simulate scheduled sprint sessions and fix what it finds** (PR #3248, branch `claude/gifted-babbage-z0nwjs`, started
       2026-12-21) — from the Ideas list ("Simulate a topic sprint", first slice). Scheduled sessions are per-user
       `saved_sprint_sessions` D1 rows, the "user data in SQL" theme of the scheduled idea.
       - Goal: the Topic Sprint panel's **Scheduled sessions** run through the real panel, `useSprintSessionsSync`,
@@ -39,29 +61,7 @@ and fake timers, and fixes what the simulation turns up.
         4/4; `bun run coverage` 34,047 passed, 12 failed, all 12 also failing on clean master `2a967a1`: the 4
         already under Ideas plus 6 `@debate-ai/editor` ribbon/toolbar tests, `history-wikipedia-summary` and
         rankings `package-exports` (follow-up below)
-      - [ ] PR review and merge
-
-- [ ] **Keep a failed sprint-session cancel cancelled** (PR #3249, branch `claude/gifted-babbage-ia0qjn`, stacked on PR #3248,
-      started 2026-12-21) — from the Ideas list; `saved_sprint_sessions` is per-user D1 data, the "user data in SQL"
-      theme of the scheduled idea.
-      - Goal: a scheduled session cancelled while signed in stays cancelled after a reload, and its account row goes
-        once the account can be reached.
-      - Non-goals: a failure notice or same-page retry; cross-device tombstones (both under Ideas); the Worker routes.
-      - Acceptance: a cancel whose `DELETE` failed (5xx, expired login) or was never sent (account busy) isn't adopted
-        back, is retried on each load until confirmed, and is then forgotten; a browser known to be signed out records
-        nothing; the regression tests fail on the old hook; docs updated.
-      - [x] `state/pendingSprintSessionDeletes.ts`: persisted ids (newest 500, memory fallback), key classified as
-        device-local in `storage-key-coverage.test.ts`
-      - [x] `useSprintSessionsSync` uses it in place of the in-memory `cancelledBeforeMerge`
-      - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5; 4 fail on the old hook),
-        `pendingSprintSessionDeletes.test.ts` (4)
-      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
-      - [x] Verification: `vp lint` on the changed files clean; `bun run typecheck` 34/34 (with the
-        `debate-rankings-sync-data` submodule); package suite 1,162/1,162; `bun run build` 4/4; `bun run coverage`
-        34,056 passed, 12 failed, the same 12 already red on master and listed under Ideas
-      - [ ] PR review and merge
-
-## Completed
+      - [x] PR review and merge (merged as `eaa0b1b`)
 
 - [x] **"Load older" for long DM threads** (PR #3246, branch `claude/gifted-babbage-a663bd`, started 2026-12-21) — from the
       Ideas list; follow-up of the newest-page fix (PR #3245). `direct_messages` rows are per-user D1 data, the
