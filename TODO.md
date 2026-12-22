@@ -267,6 +267,22 @@ and fake timers, and fixes what the simulation turns up.
         the same sidebar / footer nav tests that fail on clean master (follow-up below)
       - [x] PR review and merge (merged as `dad1d9e`)
 
+- [x] **Keep a removed sent speech removed** (PR #3252, branch `claude/gifted-babbage-7k6erj`,
+      stacked on PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
+      - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
+      - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
+      - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
+        pushed up, is deleted on the next page load, then forgotten; signed out records nothing; the
+        regression tests fail on the old hook; docs updated.
+      - [x] `lib/pending-account-deletes.ts` (persisted ids, storage key as a parameter), used by
+            `useSpeechSendLogSync`; key classified device-local in `storage-key-coverage.test.ts`
+      - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
+      - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
+      - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
+            0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
+      - [x] PR review and merge (merged as `aba2e42`, 2026-12-22)
+
 ## Ideas (follow-ups, least-covered Teamwork surfaces first)
 
 - [ ] **In progress — Get master's test suite green again** (PR #3251, branch `claude/gifted-babbage-5li9vx`, started 2026-12-21).
@@ -330,21 +346,6 @@ and fake timers, and fixes what the simulation turns up.
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
-      - [ ] **In progress — Keep a removed sent speech removed** (PR #3252, branch `claude/gifted-babbage-7k6erj`,
-            stacked on PR #3251, started 2026-12-21). `/speech-documents` history is per-user `saved_speech_send_log` rows.
-            - Goal: a sent speech removed (or a history cleared) while signed in doesn't come back.
-            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes.
-            - Acceptance: an entry removed during the account merge, or whose `DELETE` failed, isn't adopted back or
-              pushed up, is deleted on the next page load, then forgotten; signed out records nothing; the
-              regression tests fail on the old hook; docs updated.
-            - [x] `lib/pending-account-deletes.ts` (persisted ids, storage key as a parameter), used by
-                  `useSpeechSendLogSync`; key classified device-local in `storage-key-coverage.test.ts`
-            - [x] Fix: a local-only entry was sent twice when the same merge also adopted one
-            - [x] Tests: `useSpeechSendLogSync.test.tsx` (+7), `pending-account-deletes.test.ts` (5)
-            - [x] Docs: `features/flow.mdx`, `dev-docs/packages/debate-webview.mdx` (Removing a sent speech)
-            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,071 passed,
-                  0 failed; `vp lint` clean of errors; 6 of the 7 new hook tests fail on the old hook
-            - [ ] PR review and merge
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
             - Goal: a coach material deleted while signed in, with its versions, doesn't come back.
