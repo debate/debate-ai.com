@@ -224,6 +224,8 @@ const DEVICE_LOCAL = new Set([
   "visitorLocation:v1",
   // Sync bookkeeping: the ids the account held at this browser's last merge, per account (`synced-id-baseline.ts`).
   "toolRecordSyncedIds",
+  // A streak reminder choice made here that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
+  "streakLapseReminders:pendingAccountChanges",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
