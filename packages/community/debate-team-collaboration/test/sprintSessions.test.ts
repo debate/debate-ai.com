@@ -66,6 +66,23 @@ describe("listSprintSessions", () => {
     saveSprintSession(TOPICALITY_SESSION);
     expect(listSprintSessions()).toEqual([SOLVENCY_SESSION, TOPICALITY_SESSION]);
   });
+
+  it("skips entries missing a string id, topic, title or day, keeping older ones without createdAt", () => {
+    const { createdAt: _createdAt, ...noCreatedAt } = TOPICALITY_SESSION;
+    localStorage.setItem(
+      "sprintSessions",
+      JSON.stringify([
+        null,
+        "junk",
+        { id: "no-day", topic: "solvency", title: "No day" },
+        { ...SOLVENCY_SESSION, id: 7 },
+        SOLVENCY_SESSION,
+        noCreatedAt,
+      ]),
+    );
+    expect(listSprintSessions()).toEqual([SOLVENCY_SESSION, noCreatedAt]);
+    expect(listSprintSessionsForTopic("solvency")).toEqual([SOLVENCY_SESSION]);
+  });
 });
 
 describe("listSprintSessionsForTopic", () => {
