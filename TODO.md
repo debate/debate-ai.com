@@ -345,7 +345,7 @@ and fake timers, and fixes what the simulation turns up.
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
-      - [ ] **In progress — Don't play a signed-in Practice vs AI round as a guest** (PR #TBD, branch
+      - [ ] **In progress — Don't play a signed-in Practice vs AI round as a guest** (PR #3269, branch
             `claude/gifted-babbage-2vbwi6`, started 2026-12-22; the item is recorded in PR #3268). Rounds are per-user
             `practice_vs_ai_debates` rows. Listed here because the open PRs edit the sections above.
             - Goal: when the session lookup fails (D1 overloaded), a round isn't silently left unsaved and Debate History
