@@ -9,7 +9,7 @@ and fake timers, and fixes what the simulation turns up.
 
 ## In Progress
 
-- [ ] **Show and retry a failed sent-speech removal** (branch `claude/gifted-babbage-oxly14`, started 2026-12-22) — from the
+- [ ] **Show and retry a failed sent-speech removal** (PR #3257, branch `claude/gifted-babbage-oxly14`, started 2026-12-22) — from the
       "User settings and user data in SQL" idea; sent speeches are per-user `saved_speech_send_log` rows.
       - Goal: on `/speech-documents`, a removal the account didn't accept is visible and can be retried, and every user
         can find the Remove button.
