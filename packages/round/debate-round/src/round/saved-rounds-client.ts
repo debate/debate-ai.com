@@ -98,18 +98,25 @@ export async function fetchSavedRound(clientId: number, endpoint = "/api/rounds"
  * `baseUpdatedAt` should be the `updatedAt` of the last saved version the
  * caller knows about (`null`/omitted if it has no idea one exists); a
  * mismatch against what's actually saved resolves to `{ conflict: true }`
- * rather than overwriting it, unless `force` is set. Throws on any other
+ * rather than overwriting it, unless `force` is set. With `requireExisting` a
+ * round no longer in the account is refused (status 410) rather than put back.
+ * Throws on any other
  * failure, `401` included (a `SavedRoundRequestError` when the server answered).
  */
 export async function saveRoundToAccount(
   round: Round,
-  opts: { baseUpdatedAt?: string | null; force?: boolean } = {},
+  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean } = {},
   endpoint = "/api/rounds",
 ): Promise<SaveRoundResult> {
   const res = await fetch(`${endpoint}/${round.id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ round, baseUpdatedAt: opts.baseUpdatedAt ?? null, force: opts.force ?? false }),
+    body: JSON.stringify({
+      round,
+      baseUpdatedAt: opts.baseUpdatedAt ?? null,
+      force: opts.force ?? false,
+      ...(opts.requireExisting ? { requireExisting: true } : {}),
+    }),
   });
   if (res.status === 409) {
     const payload = (await res.json()) as { current: SavedRoundSummary };

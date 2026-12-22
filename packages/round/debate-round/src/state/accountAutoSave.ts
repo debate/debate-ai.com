@@ -10,6 +10,10 @@
  * one the server refused (signed out, too large, invalid), is tried again only
  * after its content changes.
  *
+ * An item the account held before is saved with `requireExisting`, so one
+ * removed on another device isn't put back by an edit here. The server answers
+ * 410 and the item is marked removed until the user saves it again.
+ *
  * A save that failed for a passing reason (no connection, 408, 429, 5xx) is
  * retried by itself with a growing delay, and at once through `retry()` when
  * the browser comes back online, so the last edit before a dropped connection
@@ -37,9 +41,15 @@ export type AccountSaveResult =
   | { conflict: false; summary: { updatedAt: string } }
   | { conflict: true; current: { updatedAt: string } };
 
+export interface AccountSaveOptions {
+  baseUpdatedAt: string | null;
+  /** Refuse (410) rather than create the row when the account no longer has the item. */
+  requireExisting: boolean;
+}
+
 /** What the saver needs to know about one kind of account item. */
 export interface AccountAutoSaveAdapter<T extends { id: number }> {
-  save: (item: T, opts: { baseUpdatedAt: string | null }) => Promise<AccountSaveResult>;
+  save: (item: T, opts: AccountSaveOptions) => Promise<AccountSaveResult>;
   /** Reads the account's copy of an item; `null` when there is none. */
   fetchSaved: (id: number) => Promise<T | null>;
   /** Whether an item with this status should be saved in this mode. Never asked in mode `"off"`. */
@@ -48,6 +58,8 @@ export interface AccountAutoSaveAdapter<T extends { id: number }> {
   getStatus: (item: T) => FlowAccountStatus;
   getUpdatedAt: (item: T) => string | null;
   recordSaved: (item: T, updatedAt: string) => void;
+  /** Notes that the account no longer has this item. Its status must stop asking for a save. */
+  recordRemoved: (item: T) => void;
   /** Read at each run, so a preference change applies without remounting. */
   getMode: () => FlowAutoSaveMode;
   delayMs?: number;
@@ -64,15 +76,21 @@ export interface AccountAutoSaver<T> {
   dispose: () => void;
 }
 
+/** The HTTP status a failed save was answered with; `null` when there was no answer. */
+function failureStatus(error: unknown): number | null {
+  const status = error instanceof Error ? (error as Error & { status?: unknown }).status : undefined;
+  return typeof status === "number" ? status : null;
+}
+
 /** Whether a failed save is worth repeating unchanged: no answer at all, or a passing server state. */
 function isTransientFailure(error: unknown): boolean {
-  const status = error instanceof Error ? (error as Error & { status?: unknown }).status : undefined;
-  if (typeof status !== "number") return true;
+  const status = failureStatus(error);
+  if (status === null) return true;
   return status === 408 || status === 429 || status >= 500;
 }
 
 export function createAccountAutoSaver<T extends { id: number }>(adapter: AccountAutoSaveAdapter<T>): AccountAutoSaver<T> {
-  const { save, fetchSaved, shouldSave, hash: hashOf, getStatus, getUpdatedAt, recordSaved, getMode } = adapter;
+  const { save, fetchSaved, shouldSave, hash: hashOf, getStatus, getUpdatedAt, recordSaved, recordRemoved, getMode } = adapter;
   const delayMs = adapter.delayMs ?? AUTO_SAVE_DELAY_MS;
   let latest: readonly T[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -99,7 +117,10 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
 
   /** Saves one item, first adopting the account's copy as the base if it is our own unanswered save. */
   const saveOne = async (item: T): Promise<"saved" | "conflict"> => {
-    const result = await save(item, { baseUpdatedAt: getUpdatedAt(item) });
+    const result = await save(item, {
+      baseUpdatedAt: getUpdatedAt(item),
+      requireExisting: getStatus(item) === "unsaved",
+    });
     if (!result.conflict) {
       recordSaved(item, result.summary.updatedAt);
       return "saved";
@@ -110,7 +131,7 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
     if (!accountCopy || !sent.has(hashOf(accountCopy))) return "conflict";
     recordSaved(accountCopy, result.current.updatedAt);
     if (getStatus(item) === "saved") return "saved";
-    const again = await save(item, { baseUpdatedAt: result.current.updatedAt });
+    const again = await save(item, { baseUpdatedAt: result.current.updatedAt, requireExisting: true });
     if (again.conflict) return "conflict";
     recordSaved(item, again.summary.updatedAt);
     return "saved";
@@ -140,7 +161,11 @@ export function createAccountAutoSaver<T extends { id: number }>(adapter: Accoun
           }
           unanswered.delete(item.id);
         } catch (error) {
-          if (isTransientFailure(error)) {
+          if (failureStatus(error) === 410) {
+            recordRemoved(item);
+            blocked.delete(item.id);
+            unanswered.delete(item.id);
+          } else if (isTransientFailure(error)) {
             stillFailed.set(item.id, hash);
             unanswered.set(item.id, (unanswered.get(item.id) ?? new Set()).add(hash));
           } else {

@@ -18,11 +18,14 @@ import { deriveFlowLabel, hasFlowSaveConflict, isValidFlow, MAX_SAVED_FLOW_BYTES
  * account.
  *
  * GET    — the full saved `Flow` for this `clientId`, or 404.
- * PUT    { flow: Flow, baseUpdatedAt?: string | null, force?: boolean } —
+ * PUT    { flow: Flow, baseUpdatedAt?: string | null, force?: boolean,
+ *   requireExisting?: boolean } —
  *   validates (`isValidFlow`) and upserts, keyed by `(userId, clientId)`;
  *   the route's `clientId` must match `flow.id`. Rejects with 409 (see
  *   `hasFlowSaveConflict`) instead of overwriting when a row already exists
  *   and `baseUpdatedAt` doesn't match it, unless `force` is set.
+ *   With `requireExisting` (auto-save) it only updates: when the flow is no
+ *   longer in the account it answers 410 instead of putting it back.
  * DELETE — removes the saved flow for this `clientId`.
  */
 
@@ -93,7 +96,11 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
     return NextResponse.json({ error: "This flow is too large to save to your account." }, { status: 413 })
   }
 
-  const { baseUpdatedAt, force } = body as { baseUpdatedAt?: string | null; force?: boolean }
+  const { baseUpdatedAt, force, requireExisting } = body as {
+    baseUpdatedAt?: string | null
+    force?: boolean
+    requireExisting?: boolean
+  }
 
   const db = await getDBFromContext()
   const [existing] = await db
@@ -114,6 +121,20 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
 
   const label = deriveFlowLabel(flow)
   const now = nextSaveStamp(existing?.updatedAt)
+
+  if (requireExisting === true) {
+    // An update, not an upsert, so a delete that lands after the read above
+    // isn't undone either.
+    const updated = await db
+      .update(savedFlows)
+      .set({ label, data, updatedAt: now })
+      .where(and(eq(savedFlows.userId, userId), eq(savedFlows.clientId, clientId)))
+      .returning({ clientId: savedFlows.clientId })
+    if (updated.length === 0) {
+      return NextResponse.json({ error: "This flow was removed from your account." }, { status: 410 })
+    }
+    return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
+  }
 
   await db
     .insert(savedFlows)

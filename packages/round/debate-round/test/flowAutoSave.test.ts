@@ -59,7 +59,7 @@ describe("createFlowAutoSaver", () => {
     expect(save).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(save).toHaveBeenCalledWith(edited, { baseUpdatedAt: "t1" });
+    expect(save).toHaveBeenCalledWith(edited, { baseUpdatedAt: "t1", requireExisting: true });
     expect(getFlowAccountStatus(edited)).toBe("saved");
     expect(getFlowAccountUpdatedAt(edited)).toBe("t2");
   });
@@ -96,7 +96,7 @@ describe("createFlowAutoSaver", () => {
     const saver = createFlowAutoSaver({ save, getMode: () => "all" });
     saver.schedule([fresh]);
     expect(await saver.flush()).toEqual([7]);
-    expect(save).toHaveBeenCalledWith(fresh, { baseUpdatedAt: null });
+    expect(save).toHaveBeenCalledWith(fresh, { baseUpdatedAt: null, requireExisting: false });
     expect(getFlowAccountStatus(fresh)).toBe("saved");
   });
 
@@ -165,6 +165,42 @@ describe("createFlowAutoSaver", () => {
     saver.dispose();
     await vi.advanceTimersByTimeAsync(500);
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("createFlowAutoSaver: removed on another device", () => {
+  const gone = () => new SavedFlowRequestError("This flow was removed from your account.", 410);
+
+  it.each(["saved", "all"] as const)("stops saving the flow in '%s' mode until the user saves it again", async (mode) => {
+    recordFlowSavedToAccount(makeFlow(), "t1");
+    const save = vi.fn().mockRejectedValueOnce(gone()).mockResolvedValue({ conflict: false, summary: summary("t3") });
+    const saver = createFlowAutoSaver({ save, getMode: () => mode });
+    const edited = makeFlow({ content: "edited" });
+    saver.schedule([edited]);
+    expect(await saver.flush()).toEqual([]);
+    expect(getFlowAccountStatus(edited)).toBe("removed");
+
+    const later = makeFlow({ content: "edited again" });
+    saver.schedule([later]);
+    await saver.flush();
+    await vi.advanceTimersByTimeAsync(FLOW_AUTO_SAVE_MAX_RETRY_MS);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // Saved again from Flow History: auto-save resumes.
+    recordFlowSavedToAccount(later, "t2");
+    const resumed = makeFlow({ content: "resumed" });
+    saver.schedule([resumed]);
+    expect(await saver.flush()).toEqual([1]);
+    expect(save).toHaveBeenLastCalledWith(resumed, { baseUpdatedAt: "t2", requireExisting: true });
+  });
+
+  it("keeps saving the other flows", async () => {
+    recordFlowSavedToAccount(makeFlow({ id: 1 }), "t1");
+    recordFlowSavedToAccount(makeFlow({ id: 2 }), "t1");
+    const save = vi.fn().mockRejectedValueOnce(gone()).mockResolvedValue({ conflict: false, summary: summary("t2") });
+    const saver = createFlowAutoSaver({ save });
+    saver.schedule([makeFlow({ id: 1, content: "a" }), makeFlow({ id: 2, content: "b" })]);
+    expect(await saver.flush()).toEqual([2]);
   });
 });
 

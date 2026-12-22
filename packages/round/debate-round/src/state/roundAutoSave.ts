@@ -16,13 +16,18 @@
 
 import type { Round } from "../types/flow";
 import { fetchSavedRound, saveRoundToAccount, type SaveRoundResult } from "../round/saved-rounds-client";
-import { createAccountAutoSaver, type AccountAutoSaver } from "./accountAutoSave";
-import { getRoundAccountStatus, getRoundAccountUpdatedAt, recordRoundSavedToAccount } from "./flowAccountStatus";
+import { createAccountAutoSaver, type AccountAutoSaver, type AccountSaveOptions } from "./accountAutoSave";
+import {
+  getRoundAccountStatus,
+  getRoundAccountUpdatedAt,
+  recordRoundRemovedFromAccount,
+  recordRoundSavedToAccount,
+} from "./flowAccountStatus";
 import { hashRoundContent } from "./bulkRoundSave";
 import { readFlowAutoSaveMode, type FlowAutoSaveMode } from "./flowAutoSaveSettings";
 
 export interface RoundAutoSaveDeps {
-  save?: (round: Round, opts: { baseUpdatedAt: string | null }) => Promise<SaveRoundResult>;
+  save?: (round: Round, opts: AccountSaveOptions) => Promise<SaveRoundResult>;
   /** Reads the account's copy of a round; `null` when there is none. */
   fetchSaved?: (roundId: number) => Promise<Round | null>;
   delayMs?: number;
@@ -41,6 +46,7 @@ export function createRoundAutoSaver(deps: RoundAutoSaveDeps = {}): RoundAutoSav
     getStatus: getRoundAccountStatus,
     getUpdatedAt: getRoundAccountUpdatedAt,
     recordSaved: recordRoundSavedToAccount,
+    recordRemoved: recordRoundRemovedFromAccount,
     getMode: deps.getMode ?? readFlowAutoSaveMode,
     delayMs: deps.delayMs,
   });

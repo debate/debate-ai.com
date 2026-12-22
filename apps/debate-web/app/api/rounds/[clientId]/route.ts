@@ -24,11 +24,14 @@ import {
  * without a session) mode.
  *
  * GET    — the full saved `Round` for this `clientId`, or 404.
- * PUT    { round: Round, baseUpdatedAt?: string | null, force?: boolean } —
+ * PUT    { round: Round, baseUpdatedAt?: string | null, force?: boolean,
+ *   requireExisting?: boolean } —
  *   validates (`isValidRound`) and upserts, keyed by `(userId, clientId)`;
  *   the route's `clientId` must match `round.id`. Rejects with 409 (see
  *   `hasRoundSaveConflict`) instead of overwriting when a row already
  *   exists and `baseUpdatedAt` doesn't match it, unless `force` is set.
+ *   With `requireExisting` (auto-save) it only updates: when the round is no
+ *   longer in the account it answers 410 instead of putting it back.
  * DELETE — removes the saved round for this `clientId`. With
  *   `?withFlows=1` it also removes the round's saved flows (`flowIds`),
  *   except those another of the user's saved rounds points at
@@ -145,7 +148,11 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
     return NextResponse.json({ error: "This round is too large to save to your account." }, { status: 413 })
   }
 
-  const { baseUpdatedAt, force } = body as { baseUpdatedAt?: string | null; force?: boolean }
+  const { baseUpdatedAt, force, requireExisting } = body as {
+    baseUpdatedAt?: string | null
+    force?: boolean
+    requireExisting?: boolean
+  }
 
   const db = await getDBFromContext()
   const [existing] = await db
@@ -166,6 +173,20 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
 
   const label = deriveRoundLabel(round)
   const now = nextSaveStamp(existing?.updatedAt)
+
+  if (requireExisting === true) {
+    // An update, not an upsert, so a delete that lands after the read above
+    // isn't undone either.
+    const updated = await db
+      .update(savedRounds)
+      .set({ label, data, updatedAt: now })
+      .where(and(eq(savedRounds.userId, userId), eq(savedRounds.clientId, clientId)))
+      .returning({ clientId: savedRounds.clientId })
+    if (updated.length === 0) {
+      return NextResponse.json({ error: "This round was removed from your account." }, { status: 410 })
+    }
+    return NextResponse.json({ clientId, label, updatedAt: now.toISOString() })
+  }
 
   await db
     .insert(savedRounds)

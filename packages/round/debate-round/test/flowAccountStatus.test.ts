@@ -7,7 +7,9 @@ import {
   getRoundAccountStatus,
   getRoundAccountUpdatedAt,
   newerAccountVersion,
+  recordFlowRemovedFromAccount,
   recordFlowSavedToAccount,
+  recordRoundRemovedFromAccount,
   recordRoundSavedToAccount,
   resetFlowAccountStatus,
   restoreFlowAccountBaselines,
@@ -124,6 +126,41 @@ describe("flowAccountStatus", () => {
       expect(getRoundAccountStatus(makeRound({ id: 1 }))).toBe("unknown");
       resetFlowAccountStatus();
       expect(getRoundAccountStatus(makeRound({ id: 2 }))).toBe("unknown");
+    });
+  });
+
+  describe("removed on another device", () => {
+    it("is removed, for flows and rounds apart, until saved, forgotten or reset", () => {
+      recordFlowSavedToAccount(makeFlow());
+      recordFlowRemovedFromAccount(makeFlow());
+      expect(getFlowAccountStatus(makeFlow({ content: "edited" }))).toBe("removed");
+      expect(getRoundAccountStatus(makeRound())).toBe("unknown");
+      recordFlowSavedToAccount(makeFlow());
+      expect(getFlowAccountStatus(makeFlow())).toBe("saved");
+
+      recordRoundRemovedFromAccount(makeRound());
+      expect(getRoundAccountStatus(makeRound())).toBe("removed");
+      recordRoundSavedToAccount(makeRound());
+      expect(getRoundAccountStatus(makeRound())).toBe("saved");
+
+      recordFlowRemovedFromAccount(makeFlow());
+      recordRoundRemovedFromAccount(makeRound());
+      forgetFlowAccountStatus(1);
+      forgetRoundAccountStatus(1);
+      expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+      expect(getRoundAccountStatus(makeRound())).toBe("unknown");
+
+      recordFlowRemovedFromAccount(makeFlow());
+      resetFlowAccountStatus();
+      expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
+    });
+
+    it("is cleared when the account lists the item again", () => {
+      recordFlowRemovedFromAccount(makeFlow());
+      restoreFlowAccountBaselines([]);
+      expect(getFlowAccountStatus(makeFlow())).toBe("removed");
+      restoreFlowAccountBaselines([{ clientId: 1, updatedAt: "2026-01-01T00:00:00.000Z" }]);
+      expect(getFlowAccountStatus(makeFlow())).toBe("unknown");
     });
   });
 

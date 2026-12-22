@@ -69,18 +69,25 @@ export async function fetchSavedFlow(clientId: number, endpoint = "/api/flows"):
  * `baseUpdatedAt` should be the `updatedAt` of the last saved version the
  * caller knows about (`null`/omitted if it has no idea one exists); a
  * mismatch against what's actually saved resolves to `{ conflict: true }`
- * rather than overwriting it, unless `force` is set. Throws on any other
+ * rather than overwriting it, unless `force` is set. With `requireExisting` a
+ * flow no longer in the account is refused (status 410) rather than put back.
+ * Throws on any other
  * failure, `401` included (a `SavedFlowRequestError` when the server answered).
  */
 export async function saveFlowToAccount(
   flow: Flow,
-  opts: { baseUpdatedAt?: string | null; force?: boolean } = {},
+  opts: { baseUpdatedAt?: string | null; force?: boolean; requireExisting?: boolean } = {},
   endpoint = "/api/flows",
 ): Promise<SaveFlowResult> {
   const res = await fetch(`${endpoint}/${flow.id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ flow, baseUpdatedAt: opts.baseUpdatedAt ?? null, force: opts.force ?? false }),
+    body: JSON.stringify({
+      flow,
+      baseUpdatedAt: opts.baseUpdatedAt ?? null,
+      force: opts.force ?? false,
+      ...(opts.requireExisting ? { requireExisting: true } : {}),
+    }),
   });
   if (res.status === 409) {
     const payload = (await res.json()) as { current: SavedFlowSummary };

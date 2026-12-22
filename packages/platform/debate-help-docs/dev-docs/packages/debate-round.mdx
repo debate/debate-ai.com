@@ -199,6 +199,17 @@ shared rules:
   each unanswered attempt; on a conflict it reads the account's copy and, if the
   hash matches one, takes that copy's `updatedAt` as the base. Any other copy
   is a real conflict and is left alone.
+- **Removed elsewhere.** An item with status `"unsaved"` is sent with
+  `requireExisting`, which makes the `PUT` routes update only: if the row is gone
+  they answer 410 instead of creating it. The saver then records status
+  `"removed"`, which no mode saves, and the flow tab and round card say so. A
+  manual save never sends the flag, so saving from Flow History puts the item back
+  and auto-save resumes.
+- **Version stamps.** The routes stamp `updatedAt` with `nextSaveStamp`
+  (`apps/debate-web/lib/api/save-stamp.ts`): whole seconds, because that is what the
+  column holds, and always later than the version replaced. A stamp with
+  milliseconds never matches the row again, so every later save is refused as a
+  conflict.
 - **Unmount.** The hook flushes, then disposes. A disposed saver never retries:
   its items are old and could overwrite a newer save.
 
@@ -214,16 +225,18 @@ shared rules:
   its version alone would report a false conflict.
 
 Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
-`test/useFlowAutoSave.test.tsx`, `test/FlowHistoryDialog.test.tsx` (alongside
-auto-save), `test/DebateRoundPanel.test.tsx` (round auto-save).
+`test/useFlowAutoSave.test.tsx`, `test/flowAccountStatus.test.ts`,
+`test/FlowHistoryDialog.test.tsx` (alongside auto-save),
+`test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
+`saved-flows-rounds-routes.test.ts` and `save-stamp.test.ts`.
 
 Known gaps: in mode `"all"` a flow removed from the account is uploaded again,
 like any flow that isn't on it. Loading a saved flow records no baseline (opening it rewrites
 `archived`, so it would be saved again at once), so it auto-saves only after a
 manual save on that device. Baselines are restored once, when the app opens; if
-the account can't be reached then, edits wait for a later visit. An item removed
-on another device while this one is open is saved again by its next edit here:
-the server accepts a save when no row exists. Unanswered attempts are kept in
+the account can't be reached then, edits wait for a later visit. The `"removed"`
+status is kept in memory, so after a reload mode `"all"` uploads that flow again
+too. Unanswered attempts are kept in
 memory, so after a reload a save whose answer was lost shows no account marker
 until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request
 cut off by the close could land unconfirmed the same way. They stay on the
