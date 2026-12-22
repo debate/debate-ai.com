@@ -315,9 +315,34 @@ and fake timers, and fixes what the simulation turns up.
       `@debate-ai/webview` `cov-app-research-hub.test.tsx` (mobile Teamwork nav has 25 sections, test expects 26),
       `practice-panels.test.tsx` (2) and `research-workspace-render.test.tsx` (Practice nav item no longer
       gets `aria-current="page"`).
-- [ ] **Simulate the rest of a topic sprint** — `src/panels/TopicSprintPanel.tsx`: the Scheduled sessions slice is
-      in progress above; the quest board, routing, sprint notes, whiteboard drag and retrospective download are
-      still only covered by render tests. Drive them with mock data and fix what that finds.
+- [ ] **In progress — Simulate the rest of a topic sprint** (PR #3263, branch `claude/gifted-babbage-81zkpi`, started
+      2026-12-22). Listed here rather than under In Progress because open PRs #3257–#3259 all edit that section. Sprint
+      notes and sticky notes are per-user `saved_tool_records`, part of the "user data in SQL" idea.
+      - Goal: the Topic Sprint panel's quest board, routing, notes, whiteboard and retrospective run on the real stores
+        with mock data, and the bugs that turns up are fixed.
+      - Non-goals: scheduled sessions (PR #3259); moving sticky notes by keyboard; the sync routes.
+      - Acceptance: sticky notes can be removed with a mouse and can't be lost off the board; a drag saves once, on
+        release; editing a note never undoes a newer change; both note panels stay in step; malformed rows don't blank
+        the panel; the regression tests fail on the old code; docs updated.
+      - [x] Bug: **Remove** on a sticky note did nothing in Chromium (the drag captured the pointer, and its click)
+      - [x] Bug: a drag selected the note's text, and the next drag then became a text drag and was cut short
+      - [x] Bug: a note could be dragged fully off the board; a new one could land on top of another after a removal
+      - [x] Bug: status changes and unassign saved the rendered copy, undoing newer edits; the two note panels on the
+            Sprint tab didn't refresh each other
+      - [x] Bug: a blank contributor id made **Add note** throw; one `null` row blanked the panel
+      - [x] Bug: in Sprint Notes, adding a note cleared the signed-in author, and **Reassign** left blank unassigned
+      - [x] Tests: `TopicSprintPanel.workspace.simulation.test.tsx` (new), `SprintNotesPanel`, `team-collaboration-mode`
+      - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,121
+            passed, 0 failed (with #3257's `storage-key-coverage` fix cherry-picked); 13 tests fail on the old source;
+            drag, edge clamp and Remove checked in Chromium against the built Worker, signed out
+      - [ ] PR review and merge
+- [ ] **Move sticky notes with the keyboard** (from the topic sprint simulation) — the whiteboard is drag-only. Make a
+      note focusable and move it with the arrow keys, saving through `updatePersistedWhiteboardNotePosition`.
+- [ ] **Workers Builds: d-ebate-app fails on every PR branch** (seen 2026-12-22 on #3248, #3251, #3252 and #3256–#3262) —
+      it fails after about 20s, too soon for the build to have run, while the same check passes on master. The merge
+      workflow ("Approve and merge") waits for it, so no PR merges by itself. The log is only in the Cloudflare
+      dashboard; the owner needs to check the project's non-production branch build settings there.
 - [ ] **Fix 8 more tests red on master `2a967a1`** (seen 2026-12-21; needs the owner, since they are their in-flight
       ribbon / history / rankings edits): `@debate-ai/editor` `ribbon-menus.test.ts` (1), `toolbar-shadcn.test.ts` (1),
       `toolbar.test.ts` (4) after the ribbon-template rework; `@debate-ai/help-docs` `history-wikipedia-summary.test.ts`
