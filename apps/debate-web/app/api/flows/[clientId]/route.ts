@@ -4,6 +4,7 @@ import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
+import { nextSaveStamp } from "@/lib/api/save-stamp"
 import { parseSavedRowData } from "@/lib/api/saved-rows"
 import { deriveFlowLabel, hasFlowSaveConflict, isValidFlow, MAX_SAVED_FLOW_BYTES } from "@debate-ai/round"
 
@@ -112,7 +113,7 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
   }
 
   const label = deriveFlowLabel(flow)
-  const now = new Date()
+  const now = nextSaveStamp(existing?.updatedAt)
 
   await db
     .insert(savedFlows)

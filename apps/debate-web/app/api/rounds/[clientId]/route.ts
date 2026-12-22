@@ -4,6 +4,7 @@ import { getDBFromContext } from "@/lib/database/context"
 import { savedFlows, savedRounds } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
+import { nextSaveStamp } from "@/lib/api/save-stamp"
 import { parseSavedRowData } from "@/lib/api/saved-rows"
 import {
   deriveRoundLabel,
@@ -164,7 +165,7 @@ async function handlePut(req: NextRequest, { params }: { params: Promise<{ clien
   }
 
   const label = deriveRoundLabel(round)
-  const now = new Date()
+  const now = nextSaveStamp(existing?.updatedAt)
 
   await db
     .insert(savedRounds)
