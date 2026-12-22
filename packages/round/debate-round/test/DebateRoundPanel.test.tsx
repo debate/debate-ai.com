@@ -411,6 +411,33 @@ describe("DebateFlowPage — flow view", () => {
     expect(useFlowStore.getState().flows).toHaveLength(2)
   })
 
+  it("opens the flow New flow just created, also from the start screen", async () => {
+    await renderPage()
+    expect(P().DebateStartPanel).toBeDefined()
+    await run(() => P().DebateStartPanel.onCreateFlow())
+    const first = useFlowStore.getState().flows[0]
+    expect(useFlowStore.getState().selected).toBe(0)
+    expect(P().FlowMainContent.currentFlow.id).toBe(first.id)
+
+    await run(() => P().FlowPageSidebar.onAddFlow())
+    const { flows, selected } = useFlowStore.getState()
+    expect(flows).toHaveLength(2)
+    expect(selected).toBe(1)
+    expect(P().FlowMainContent.currentFlow.id).toBe(flows[1].id)
+  })
+
+  it("keeps a flow open after deleting one", async () => {
+    // Real flow ids are timestamps, so an id used as an index opens nothing.
+    seed([makeFlow(1001), makeFlow(1002), makeFlow(1003)], [], 1)
+    await renderPage()
+    // Deleting another tab leaves the open flow open.
+    await run(() => P().FlowPageSidebar.onDeleteFlow(0))
+    expect(P().FlowMainContent.currentFlow.id).toBe(1002)
+    // Deleting the open one opens its neighbour.
+    await run(() => P().FlowPageSidebar.onDeleteFlow(0))
+    expect(P().FlowMainContent.currentFlow.id).toBe(1003)
+  })
+
   it("updates the left/right speech docs from the split view", async () => {
     seed([makeFlow(1, { speechDocs: {} })])
     await renderPage()

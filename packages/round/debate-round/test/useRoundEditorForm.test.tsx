@@ -178,6 +178,8 @@ describe("useRoundEditorForm — create", () => {
       [1, true],
       [NOW, false],
     ])
+    // The new round's flow is the open one, not the archived flow before it.
+    expect(useFlowStore.getState().selected).toBe(1)
     const created = flows[1]
     expect(created.roundId).toBe(round.id)
     expect(created.content).toMatch(/^TOC - Prelim 1 - /)

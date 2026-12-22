@@ -10,17 +10,33 @@ import { settings } from "../state/settings";
 import { setBulkItem } from "@debate-ai/research-evidence/src/account-sync/bulk-storage";
 
 /**
+ * The index to select once `flows[deletedIndex]` is gone. Deleting another
+ * flow keeps the open one open (its index shifts down when the deleted flow
+ * came first). Deleting the open flow opens the nearest flow with a tab: the
+ * next un-archived one, else the previous, else whatever is adjacent.
+ */
+export function selectedAfterDelete(flows: readonly Flow[], deletedIndex: number, selected: number): number {
+  if (deletedIndex !== selected) return deletedIndex < selected ? selected - 1 : selected;
+  const next = flows.findIndex((f, i) => i > deletedIndex && !f.archived);
+  if (next !== -1) return next - 1;
+  for (let i = deletedIndex - 1; i >= 0; i--) if (!flows[i].archived) return i;
+  return Math.max(0, Math.min(deletedIndex, flows.length - 2));
+}
+
+/**
  * Hook that provides memoized handlers for creating, deleting, and selecting flows.
  *
  * @param flows - Current flows array
  * @param setFlows - State setter for the flows array
- * @param setSelected - Callback to set the currently selected flow by id
+ * @param selected - Index of the open flow in `flows`
+ * @param setSelected - Callback to open a flow by its index in the flows array (not its id)
  * @returns Object containing `addFlow`, `deleteFlow`, and `selectSpeech` handlers
  */
 export function useFlowHandlers(
   flows: Flow[],
   setFlows: (flows: Flow[]) => void,
-  setSelected: (id: number) => void,
+  selected: number,
+  setSelected: (index: number) => void,
 ) {
   /**
    * Create a new flow using the current debate style setting and append it to the list.
@@ -37,12 +53,13 @@ export function useFlowHandlers(
 
     const updatedFlows = [...flows, flow];
     setFlows(updatedFlows);
-    setSelected(flow.id);
+    setSelected(flows.length);
     setBulkItem("flows", JSON.stringify(updatedFlows));
   }, [flows, setFlows, setSelected]);
 
   /**
-   * Remove the flow with the given id and select an adjacent flow if one exists.
+   * Remove the flow with the given id, keeping a flow open if any is left
+   * (see {@link selectedAfterDelete}).
    * Persists the updated list to on-device storage.
    *
    * @param id - The id of the flow to delete
@@ -52,21 +69,14 @@ export function useFlowHandlers(
       const idx = flows.findIndex((f) => f.id === id);
       if (idx === -1) return;
 
-      // Select adjacent flow
-      if (flows.length > 1) {
-        if (idx === flows.length - 1) {
-          setSelected(flows[idx - 1].id);
-        } else {
-          setSelected(flows[idx + 1].id);
-        }
-      }
-
-      // Remove the flow
-      const updatedFlows = flows.filter((f) => f.id !== id);
+      const updatedFlows = flows.filter((_, i) => i !== idx);
       setFlows(updatedFlows);
+      // After setFlows: the store reads the flow at the new index.
+      const nextSelected = selectedAfterDelete(flows, idx, selected);
+      if (updatedFlows.length > 0 && nextSelected !== selected) setSelected(nextSelected);
       setBulkItem("flows", JSON.stringify(updatedFlows));
     },
-    [flows, setFlows, setSelected],
+    [flows, selected, setFlows, setSelected],
   );
 
   /**

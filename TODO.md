@@ -310,6 +310,24 @@ and fake timers, and fixes what the simulation turns up.
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
+      - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
+            2026-12-21). Listed here rather than under In Progress because open PRs #3247–#3249 all edit that section.
+            - Goal: creating, deleting or linking to a flow or round always leaves the right flow open.
+            - Non-goals: remembering the open flow across reloads; the account save routes; `FileExportDialog`.
+            - Acceptance: New flow opens the new flow (from the start screen too); New round opens the round's flow;
+              `/debate/<slug>` opens a flow of that round; deleting another flow keeps the open one, deleting the open
+              one opens the nearest un-archived flow; regression tests fail on the old code; docs updated.
+            - [x] `useFlowHandlers` / `DebateRoundPanel` pass an index, not a timestamp id, to `setSelected`
+                  (`selectedAfterDelete`); `useRoundEditorForm` and `useRoundFromSlug` now set the selection
+            - [x] Tests: `flow-page-hooks`, `DebateRoundPanel`, `useRoundEditorForm`
+            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx` (Which flow is open)
+            - [x] Verification (with #3248's build fix, cherry-picked here): `bun run typecheck` 34/34; `bun run build` 4/4;
+                  package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
+                  red on master; the 7 regression tests fail on the old source
+            - [ ] PR review and merge
+      - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
+            mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
+            `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 
