@@ -368,6 +368,26 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
+      - [ ] **In progress — Keep deleted practice records deleted** (branch `claude/gifted-babbage-khvaxa`, started 2026-12-22).
+            Drill sets, judge decisions, counsel-panel assessments and custom personas are per-user D1 rows.
+            - Goal: one of these deleted while signed in doesn't come back on this device.
+            - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes; the two
+              `debate-round` hooks (follow-up below).
+            - Acceptance: a record deleted during the account merge, or whose `DELETE` failed, isn't adopted back, is
+              deleted on a later page load, then forgotten; ids trimmed by a per-round cap too; saving a drill set or
+              persona again cancels its delete; signed out records nothing; regression tests fail on the old hooks; docs updated.
+            - [x] `account-sync/account-delete-queue.ts` (on `pending-account-deletes.ts`), used by `useDrillSets`,
+                  `useJudgeDecisions`, `useCounselPanelAssessments`, `useCustomOpponentPersonaLibrary`
+            - [x] Tests: `account-delete-queue.test.ts` (4) and 16 across the four hooks' tests; 12 of those fail on the old hooks
+            - [x] Docs: `features/ai-coach.mdx`, `rounds.mdx`, `tournaments-debaters.mdx`, `dev-docs/packages/debate-practice-drills.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` no findings in the changed files;
+                  `bun run coverage` 34,124 passed, 0 failed (with #3257's `storage-key-coverage` fix); not checked in a real browser
+            - [ ] PR review and merge
+      - [ ] Keep deleted strategy recommendations and round pairings deleted: `debate-round`'s `useStrategyRecommendations`
+            and `useRoundPairings` have the same bug (a failed or mid-merge delete is adopted back). Use `createAccountDeleteQueue`.
+      - [ ] Tie pending deletes to an account and a time: `pending-account-deletes.ts` stores bare ids, so a record saved
+            again on another device, or another user's record with the same id on a shared browser, is deleted too.
+            `synced-id-baseline.ts` already keys by account.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If

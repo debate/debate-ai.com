@@ -226,10 +226,17 @@ const DEVICE_LOCAL = new Set([
   "toolRecordSyncedIds",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
+  // Practice records deleted here that the account hasn't confirmed removing yet (`account-delete-queue.ts`).
+  "counselPanelAssessments:pendingAccountDeletes",
+  "customOpponentPersonas:pendingAccountDeletes",
+  "drillSets:pendingAccountDeletes",
+  "judgeDecisions:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
   "coachMaterials:pendingAccountDeletes",
+  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
+  "sprintSessions:pendingAccountDeletes",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",

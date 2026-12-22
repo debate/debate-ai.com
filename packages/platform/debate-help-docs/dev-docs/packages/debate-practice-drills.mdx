@@ -54,6 +54,33 @@ ids are typed freely, so they could name another account's rounds), so a delete 
 when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
 pushes it back up on its own merge.
 
+## Drill sets, judge decisions, counsel-panel assessments and personas: deleting from the account
+
+`useDrillSets`, `useJudgeDecisions`, `useCounselPanelAssessments` and
+`useCustomOpponentPersonaLibrary` had the same bug: a delete whose request failed, or one made
+before the page load's merge had answered, was forgotten, and that merge or the next page load's
+adopted the row back. They now share `createAccountDeleteQueue`
+(`@debate-ai/research-evidence/src/account-sync/account-delete-queue`), which keeps each deleted id
+in `localStorage` (`createPendingAccountDeletes`, newest 500) until the account confirms it:
+
+- `request(ids)` records the ids and, once the merge has found the account, sends their deletes.
+- `applyToMerge(records, idOf)` returns the account's records without the pending ones and sends
+  every pending delete.
+- `cancel(id)` keeps a record that was saved again (drill sets by `roundId`, personas by `id`).
+- `markSignedOut()` makes later deletes record nothing, since there is no account copy.
+
+Ids trimmed by the two histories' per-round caps go through the queue too. Keys, all device-local
+in the storage-key coverage guard: `drillSets:`, `judgeDecisions:`, `counselPanelAssessments:` and
+`customOpponentPersonas:pendingAccountDeletes`. Tests: the "deletes the account hasn't confirmed"
+block in each hook's test file, and `debate-search-evidence`'s
+`test/account-sync/account-delete-queue.test.ts`.
+
+Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
+load. There are no tombstones, so a second device that still has the record locally pushes it back
+up; and a drill set or persona saved again on another device while this one's delete is still
+pending is deleted when it goes through. Pending ids aren't tied to an account, so if someone else
+signs in on this browser first, a drill set of theirs with the same round id is deleted.
+
 ## Outcome chart deep links
 
 `GET /api/settings/saved-data/more/<key>` links each saved
