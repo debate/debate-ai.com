@@ -337,6 +337,11 @@ and fake timers, and fixes what the simulation turns up.
             passed, 0 failed (with #3257's `storage-key-coverage` fix cherry-picked); 13 tests fail on the old source;
             drag, edge clamp and Remove checked in Chromium against the built Worker, signed out
       - [ ] PR review and merge
+- [ ] **Unpin ProseMirror, and decide on `bun.lock`** (found 2026-12-22 on PR #3263) — `prosemirror-view` 1.45.0 (a new
+      `transformPasted` argument breaks `comment-clipboard.test.ts`'s types) and `prosemirror-commands` 1.7.3 (Backspace on
+      an empty line after a card selects the card) turned CI red within minutes of release, so root `overrides` pins the
+      versions before them. Adapt `debate-editor`, then drop the pins. `bun.lock` is in `.gitignore`, so every CI install
+      and deploy takes whatever is newest; the owner should decide whether to commit it again, as `AGENTS.md` says.
 - [ ] **Move sticky notes with the keyboard** (from the topic sprint simulation) — the whiteboard is drag-only. Make a
       note focusable and move it with the arrow keys, saving through `updatePersistedWhiteboardNotePosition`.
 - [ ] **Workers Builds: d-ebate-app fails on every PR branch** (seen 2026-12-22 on #3248, #3251, #3252 and #3256–#3262) —
