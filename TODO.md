@@ -373,6 +373,24 @@ and fake timers, and fixes what the simulation turns up.
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
             they're remounted, make them skip non-array bodies and rows missing string fields: today one
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
+      - [ ] **In progress — Keep a research goal change that didn't reach the account** (PR #3271, branch
+            `claude/gifted-babbage-5a6fz3`, started 2026-12-22). The goal is `user_settings.research_progress_goal`. This is the
+            research goal half of the "Remember a brainstorm timer or research goal change" follow-up in PR #3267.
+            - Goal: a research goal set or cleared while signed in isn't undone by the next visit.
+            - Non-goals: the brainstorm timer; a failure notice; retrying without an edit or page load; a time on the
+              pending change; the first sign-in merge below; the settings route.
+            - Acceptance: a goal set or cleared before the account load answered, after it failed, or whose save failed is
+              kept on the next visit and sent then; once confirmed, another device's goal is adopted again; quick edits go
+              out one at a time, newest last; the regression tests fail on the old hook; docs updated.
+            - [x] `state/pendingResearchGoalChanges.ts` (device-local marker), used by `useResearchProgressGoalSync`
+            - [x] Tests: `useResearchProgressGoalSync.test.tsx` (+7, all fail on the old hook),
+                  `pendingResearchGoalChanges.test.ts`; key classified in `storage-key-coverage.test.ts`
+            - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,118 passed, 1 failed
+                  (a 5s timeout in `ranking-profile-pages.test.tsx`, which passes on its own); `vp lint` clean
+            - [ ] PR review and merge
+      - [ ] Say when a research goal change hasn't reached the account, with **Try again**, in `ResearchProgressPanel` (from
+            the slice above): today it is sent again only with the next edit or page load, and the panel says nothing.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
