@@ -192,3 +192,143 @@ describe("useCoachMaterialsSync signed in", () => {
     await second.unmount();
   });
 });
+
+describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
+  const PENDING_KEY = "coachMaterials:pendingAccountDeletes";
+  const pending = () => JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]");
+  const ids = (list: { id: string }[]) => list.map((item) => item.id);
+
+  /** In-memory account: a material `DELETE` cascades to its versions, as the route does. */
+  function stubAccount() {
+    const account = {
+      materials: [material("remote-mat"), material("kept")],
+      versions: [REMOTE_VERSION],
+      deleteStatus: 200,
+      listStatus: 200,
+      /** When set, the list requests wait for it. */
+      gate: null as Promise<void> | null,
+    };
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const [, , collection, rawId] = url.split("/");
+      const id = decodeURIComponent(rawId ?? "");
+      if (init?.method === "DELETE") {
+        if (account.deleteStatus !== 200) return new Response("{}", { status: account.deleteStatus });
+        if (collection === "coach-materials") {
+          account.materials = account.materials.filter((m) => m.id !== id);
+          account.versions = account.versions.filter((v) => v.materialId !== id);
+        } else {
+          account.versions = account.versions.filter((v) => v.id !== id);
+        }
+        return new Response("{}");
+      }
+      if (init?.method === "PUT") {
+        const { record } = JSON.parse(String(init.body));
+        if (collection === "coach-materials") {
+          account.materials = [...account.materials.filter((m) => m.id !== id), record];
+        } else {
+          account.versions = [...account.versions.filter((v) => v.id !== id), record];
+        }
+        return new Response("{}");
+      }
+      const body = JSON.stringify(collection === "coach-materials" ? account.materials : account.versions);
+      if (account.gate) await account.gate;
+      return account.listStatus === 200 ? new Response(body) : new Response("{}", { status: account.listStatus });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return account;
+  }
+
+  /** Loads the page afresh: new module state, same `localStorage`. */
+  async function openPage() {
+    await view?.unmount();
+    const page = await load();
+    view = await mount(createElement(page.Harness));
+    await flush();
+    return page;
+  }
+
+  it("doesn't adopt back a material deleted while the merge is in flight", async () => {
+    const account = stubAccount();
+    await openPage(); // both sides now hold the material and its version
+    let open = () => {};
+    account.gate = new Promise((resolve) => (open = resolve));
+
+    const { materials, versions } = await openPage();
+    latest.deleteMaterial("remote-mat");
+    expect(calls("DELETE")).toEqual([]); // nobody knows yet whether this browser is signed in
+    expect(pending()).toEqual(["remote-mat"]);
+
+    open();
+    await flush();
+    await flush();
+    expect(latest.ready).toBe(true);
+    expect(ids(materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(versions.listAllCoachMaterialVersions()).toEqual([]);
+    expect(ids(account.materials)).toEqual(["kept"]);
+    expect(account.versions).toEqual([]);
+    expect(pending()).toEqual([]);
+  });
+
+  it.each([500, 401])("retries a delete that failed with %i on the next page load", async (status) => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = status;
+    latest.deleteMaterial("remote-mat");
+    await flush();
+    expect(pending()).toEqual(["remote-mat"]);
+
+    // Still failing: not adopted back, and still remembered.
+    let page = await openPage();
+    expect(ids(page.materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(page.versions.listAllCoachMaterialVersions()).toEqual([]);
+    expect(pending()).toEqual(["remote-mat"]);
+
+    account.deleteStatus = 200;
+    page = await openPage();
+    expect(ids(page.materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(ids(account.materials)).toEqual(["kept"]);
+    expect(account.versions).toEqual([]);
+    expect(pending()).toEqual([]);
+  });
+
+  it("remembers a delete made on a page whose account load failed", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.listStatus = 500;
+    await openPage();
+    latest.deleteMaterial("remote-mat");
+    expect(calls("DELETE")).toEqual([]);
+
+    account.listStatus = 200;
+    const { materials } = await openPage();
+    expect(ids(materials.listCoachMaterials())).toEqual(["kept"]);
+    expect(ids(account.materials)).toEqual(["kept"]);
+  });
+
+  it("forgets a pending delete once the material is saved again", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    latest.deleteMaterial("remote-mat");
+    await flush();
+    latest.saveMaterial(material("remote-mat", { title: "Restored" }));
+    await flush();
+    expect(pending()).toEqual([]);
+
+    account.deleteStatus = 200;
+    const { materials } = await openPage();
+    expect(materials.getCoachMaterial("remote-mat")?.title).toBe("Restored");
+    expect(account.materials.find((m) => m.id === "remote-mat")?.title).toBe("Restored");
+  });
+
+  it("records nothing once the account says the browser is signed out", async () => {
+    const account = stubAccount();
+    account.listStatus = 401;
+    await openPage();
+    latest.saveMaterial(material("local"));
+    latest.deleteMaterial("local");
+    expect(pending()).toEqual([]);
+    expect(calls("DELETE")).toEqual([]);
+  });
+});

@@ -370,6 +370,7 @@ import {
   unregisterRibbonTooltip,
   reapplyAllRibbonTooltips,
 } from './ribbon-tooltips.js';
+import { renderFormattingButtonLabel } from './formatting-panel-label.js';
 import { availableRibbonCommandIds } from './ribbon-availability.js';
 import { WINDOW_PLACE_COMMANDS, isWindowPlaceCommandId } from './window-placement-commands.js';
 import { setIcon } from './icons.js';
@@ -3685,20 +3686,7 @@ function applyFormattingPanel(
     const keyDisplay = formatKeyForDisplay(
       primaryKeyFor(id, settings.get('ribbonKeyOverrides')),
     );
-    const shortLabel = FORMATTING_PANEL_SHORT_LABEL[id];
-    // ' · ' matches the separator used in the status-bar read-time
-    // display, so the visual rhythm is consistent across the chrome.
-    const display =
-      mode === 'shortcuts'
-        ? (keyDisplay || shortLabel)
-        : mode === 'both' && keyDisplay
-        ? `${shortLabel} · ${keyDisplay}`
-        : shortLabel;
-    // Marks keep their icon + label markup; structural style buttons
-    // are text-only, matching CardMirror's labeled grid.
-    const labelEl = btn.querySelector('.ribbon-btn-label');
-    if (labelEl) labelEl.textContent = display;
-    else btn.textContent = display;
+    renderFormattingButtonLabel(btn, mode, FORMATTING_PANEL_SHORT_LABEL[id], keyDisplay);
     // Title is managed by the ribbon-tooltip controller (registered
     // for these buttons above) — `reapplyAllRibbonTooltips()` runs
     // from the settings subscriber whenever the relevant inputs

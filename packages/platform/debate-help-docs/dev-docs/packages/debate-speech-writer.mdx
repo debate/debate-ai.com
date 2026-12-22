@@ -61,6 +61,29 @@ filter" note. Once it is approved or rejected the outline moves to its row in
 the main list, without scrolling again. Tests: the "a material waiting for
 review" cases in `test/CoachMaterialsPanel.deep-link.test.tsx`.
 
+## Deleting a coach material
+
+`useCoachMaterialsSync` keeps a deleted material's id in `localStorage`
+(`coachMaterials:pendingAccountDeletes`, through `debate-search-evidence`'s
+`account-sync/pending-account-deletes.ts`) until the account confirms its
+`DELETE`. The account merge reads that list first: it adopts neither a pending
+material nor its versions, then sends the delete again. That covers a delete
+made while the merge is in flight, a failed request (a 5xx or an expired login)
+and a page whose merge itself failed. Only the material's id is stored, because
+`DELETE /api/coach-materials/<id>` removes its versions too. Saving the same id
+again drops it from the list; once the account has answered that the browser is
+signed out, deletes record nothing. Tests: `useCoachMaterialsSync keeps deleted
+materials deleted` in `test/useCoachMaterialsSync.test.tsx`.
+
+Known gaps:
+
+- The panel doesn't say that an account delete failed, and retries only on the
+  next page load.
+- Another device that still holds the material pushes it back up on its next
+  merge. The account keeps no record of deleted ids.
+- A material deleted after the login expired and the page was reloaded counts
+  as a signed-out delete, so signing back in adopts the account's copy again.
+
 ## Judge profile deep links
 
 `state/judgeProfileLinks.ts` (browser-free, so the app's server-side saved-data

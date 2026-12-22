@@ -45,7 +45,7 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * with no strip button) lives inside this one toolbar.
  */
 
-/** Icon-above-label command button used across ribbon groups. */
+/** Icon-only command button; `label` documents it, `attrs` carries its accessible name. */
 function cmd(
   id: string,
   icon: string,
@@ -69,6 +69,7 @@ function group(label: string, controls: string, extraClass = ""): string {
   return `<div class="ribbon-group${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}"><div class="ribbon-group-controls">${controls}</div><div class="ribbon-group-label">${label}</div></div>`;
 }
 
+/** `cmd` with a Verbatim image: those names have no `pmd-icon-*` mask, so a span would be blank. */
 function vcmd(
   id: string,
   icon: VerbatimIconName,

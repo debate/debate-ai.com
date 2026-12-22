@@ -213,8 +213,11 @@ describe("toolbar strip", () => {
   });
 });
 
-describe("labeled Lucide command buttons", () => {
-  it("puts an icon and a text label on every ribbon command button", () => {
+/** Icon-only buttons are named by `aria-label`, or by `title` until the tooltip controller swaps it for one. */
+const accessibleName = (btn: Element) => btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
+
+describe("icon-only command buttons", () => {
+  it("puts an icon, an accessible name and no text label on ribbon command buttons", () => {
     const host = ribbon();
     for (const id of [
       "undo-btn",
@@ -227,7 +230,18 @@ describe("labeled Lucide command buttons", () => {
     ]) {
       const btn = host.querySelector(`#${id}`)!;
       expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
-      expect(btn.querySelector(".ribbon-btn-label")?.textContent?.trim().length, id).toBeGreaterThan(0);
+      expect(btn.querySelector(".ribbon-btn-label"), id).toBeNull();
+      expect(accessibleName(btn).trim(), id).not.toBe("");
+    }
+  });
+
+  it("draws something on, and names, every command button", () => {
+    const buttons = [...ribbon().querySelectorAll("#ribbon-strip .ribbon-cmd-btn")];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const btn of buttons) {
+      const visible = btn.querySelector(".pmd-icon, .ribbon-verbatim-icon") ?? btn.textContent?.trim();
+      expect(visible, btn.id).toBeTruthy();
+      expect(accessibleName(btn).trim(), btn.id).not.toBe("");
     }
   });
 
@@ -246,8 +260,8 @@ describe("labeled Lucide command buttons", () => {
       expect(btn.querySelector(".pmd-icon"), id).toBeNull();
       expect(btn.classList.contains("ribbon-cmd-btn"), id).toBe(false);
     }
-    expect(host.querySelector("#cite-btn .ribbon-btn-label")?.textContent).toBe("Create Cite");
-    expect(host.querySelector("#normal-btn .ribbon-btn-label")?.textContent).toBe("Normal");
+    expect(accessibleName(host.querySelector("#cite-btn")!)).toBe("Create Cite");
+    expect(accessibleName(host.querySelector("#normal-btn")!)).toBe("Normal");
   });
 
   it("places each major panel on the expected tab", () => {
@@ -310,24 +324,24 @@ describe("style section", () => {
   it("keeps inline marks in document order for the engine", () => {
     expect(
       [...ribbon().querySelectorAll("#cite-panel .formatting-panel-btn")].map(
-        (b) => `${b.id}:${b.querySelector(".ribbon-btn-label")?.textContent}`,
+        (b) => `${b.id}:${accessibleName(b)}`,
       ),
     ).toEqual(["normal-btn:Normal", "emphasis-btn:Emphasis"]);
     expect(ribbon().querySelector("#cite-btn")?.closest("[data-ribbon-panel='home']")).not.toBeNull();
     expect(ribbon().querySelector("#underline-btn")?.closest(".ribbon-group-marks")).not.toBeNull();
   });
 
-  it("promotes frequent menu actions onto the ribbon as labeled icons", () => {
+  it("promotes frequent menu actions onto the ribbon as named icons", () => {
     const host = ribbon();
     for (const [id, label] of [
-      ["save-as-btn", "Save as"],
+      ["save-as-btn", "Save As"],
       ["find-btn", "File Search"],
       ["condense-btn", "Remove Returns"],
-      ["send-dropzone-btn", "Dropzone"],
+      ["send-dropzone-btn", "Send to dropzone"],
     ] as const) {
       const btn = host.querySelector(`#${id}`)!;
       expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
-      expect(btn.querySelector(".ribbon-btn-label")?.textContent).toBe(label);
+      expect(accessibleName(btn), id).toBe(label);
     }
     for (const id of ["bold-btn", "italic-btn"]) {
       const btn = host.querySelector(`#${id}`)!;
