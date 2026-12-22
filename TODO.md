@@ -383,7 +383,7 @@ and fake timers, and fixes what the simulation turns up.
             - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` no findings in the changed files;
                   `bun run coverage` 34,124 passed, 0 failed (with #3257's `storage-key-coverage` fix); not checked in a real browser
             - [ ] PR review and merge
-      - [ ] **In progress — Keep deleted strategy recommendations and round pairings deleted** (PR #TBD, branch
+      - [ ] **In progress — Keep deleted strategy recommendations and round pairings deleted** (PR #3262, branch
             `claude/gifted-babbage-oeu1wv`, stacked on PR #3261, started 2026-12-22). Both are per-user D1 rows.
             - Goal: a pairing or recommendation deleted while signed in doesn't come back on this device.
             - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes; tying deletes to an account.
@@ -398,7 +398,8 @@ and fake timers, and fixes what the simulation turns up.
                   `account-delete-queue` (+1), `pending-account-deletes` (+1); 8 of the 11 hook tests fail on the old hooks
             - [x] Docs: `features/ai-coach.mdx`, `tournaments-debaters.mdx`, `dev-docs/packages/debate-round.mdx`,
                   `debate-practice-drills.mdx`
-            - [ ] Verification
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; `bun run coverage` 34,137 passed,
+                  0 failed; not checked in a real browser
             - [ ] PR review and merge
       - [ ] Record a deletion time for drill sets too, so a retried delete keeps one saved again on another device: pass
             `Date.now()` and a `savedAtOf` like `useRoundPairings`. Check first that personas have a save time to compare.
