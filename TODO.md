@@ -368,7 +368,7 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
-      - [ ] **In progress — Keep deleted practice records deleted** (branch `claude/gifted-babbage-khvaxa`, started 2026-12-22).
+      - [ ] **In progress — Keep deleted practice records deleted** (PR #3261, branch `claude/gifted-babbage-khvaxa`, started 2026-12-22).
             Drill sets, judge decisions, counsel-panel assessments and custom personas are per-user D1 rows.
             - Goal: one of these deleted while signed in doesn't come back on this device.
             - Non-goals: a failure notice / same-page retry; cross-device tombstones; the Worker routes; the two
