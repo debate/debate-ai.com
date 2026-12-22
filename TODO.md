@@ -48,7 +48,7 @@ and fake timers, and fixes what the simulation turns up.
         account API
       - [ ] PR review and merge
 
-- [ ] **Show and retry a failed sprint-session cancel** (branch `claude/gifted-babbage-lr8qty`, stacked on PR #3258,
+- [ ] **Show and retry a failed sprint-session cancel** (PR #3259, branch `claude/gifted-babbage-lr8qty`, stacked on PR #3258,
       started 2026-12-22) — from the Ideas list; scheduled sessions are per-user `saved_sprint_sessions` rows, part of the
       "User settings and user data in SQL" idea.
       - Goal: in Topic Sprint's **Scheduled sessions**, a cancel the account didn't accept is visible and can be retried.
@@ -62,7 +62,9 @@ and fake timers, and fixes what the simulation turns up.
       - [x] `TopicSprintPanel`: the alert
       - [x] Tests: `TopicSprintPanel.sessions.simulation.test.tsx` (+5)
       - [x] Docs: `features/team-collaboration.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
-      - [ ] Verification: `bun run typecheck` 34/34; full coverage run and `bun run build` still to finish
+      - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,101
+        passed, 24 failed, all in `ranking-profile-pages.test.tsx` after a timeout under load (27/27 when run alone);
+        not checked in a real browser
       - [ ] PR review and merge
 
 ## Completed
