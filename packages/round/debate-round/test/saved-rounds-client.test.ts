@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { deleteSavedRound, listSavedRoundsUsingFlow, saveRoundToAccount } from "../src/round/saved-rounds-client";
+import {
+  deleteSavedRound,
+  listSavedRoundsUsingFlow,
+  saveRoundToAccount,
+  SavedRoundRequestError,
+} from "../src/round/saved-rounds-client";
 import type { Round } from "../src/types/flow";
 
 function makeRound(overrides: Partial<Round> = {}): Round {
@@ -161,5 +166,14 @@ describe("listSavedRoundsUsingFlow", () => {
   it("throws the server's message on any other failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: "Boom." }) })));
     await expect(listSavedRoundsUsingFlow(7)).rejects.toThrow("Boom.");
+  });
+});
+
+describe("SavedRoundRequestError", () => {
+  it("carries the HTTP status of a refused save, so auto-save knows whether to retry", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: "Busy." }) })));
+    const error = await saveRoundToAccount(makeRound()).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SavedRoundRequestError);
+    expect(error).toMatchObject({ message: "Busy.", status: 503 });
   });
 });

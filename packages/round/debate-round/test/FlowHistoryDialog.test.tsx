@@ -41,6 +41,14 @@ vi.mock("../src/dialogs/JudgeGradeDialog", () => ({
 }))
 
 import { FlowHistoryDialog } from "../src/dialogs/FlowHistoryDialog"
+import {
+  getFlowAccountStatus,
+  getRoundAccountStatus,
+  getRoundAccountUpdatedAt,
+  recordFlowSavedToAccount,
+  recordRoundSavedToAccount,
+  resetFlowAccountStatus,
+} from "../src/state/flowAccountStatus"
 
 /** Picks an option in a controlled `<select>` the way React's onChange expects. */
 function byLabel(label: string): HTMLElement {
@@ -125,6 +133,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetFlowAccountStatus()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -970,6 +979,92 @@ describe("FlowHistoryDialog — Saved to account tab", () => {
       baseUpdatedAt: "2025-02-02T00:00:00.000Z",
       force: false,
     })
+  })
+})
+
+describe("FlowHistoryDialog — alongside auto-save", () => {
+  const OLD = "2025-01-01T00:00:00.000Z"
+  const NEW = "2025-01-01T00:00:09.000Z"
+
+  it("saves on top of a version auto-save confirmed after the list was loaded", async () => {
+    const flow = makeFlow(2, "Chip")
+    const round = makeRound(10, { flowIds: [2] })
+    seed([flow], [round])
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 2, label: "Chip", updatedAt: OLD }])
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 10, label: "R", updatedAt: OLD }])
+    flowsClient.saveFlowToAccount.mockResolvedValue({ conflict: false, summary: { clientId: 2, label: "Chip", updatedAt: ISO } })
+    roundsClient.saveRoundToAccount.mockResolvedValue({ conflict: false, summary: { clientId: 10, label: "R", updatedAt: ISO } })
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(buttonByText("Rounds"))
+    recordFlowSavedToAccount(flow, NEW)
+    recordRoundSavedToAccount(round, NEW)
+    await click(byTitle("Save this round (and its flows) to your account"))
+    const base = { baseUpdatedAt: NEW, force: false }
+    expect(flowsClient.saveFlowToAccount).toHaveBeenCalledWith(expect.anything(), base)
+    expect(roundsClient.saveRoundToAccount).toHaveBeenCalledWith(expect.anything(), base)
+  })
+
+  it("forgets a removed round and its removed flows, so an edit doesn't put them back", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true))
+    const [gone, kept] = [makeFlow(1, "AC"), makeFlow(2, "NC")]
+    const round = makeRound(20, { flowIds: [1, 2] })
+    seed([gone, kept], [round])
+    for (const flow of [gone, kept]) recordFlowSavedToAccount(flow, ISO)
+    recordRoundSavedToAccount(round, ISO)
+    flowsClient.listSavedFlows.mockResolvedValue([1, 2].map((clientId) => ({ clientId, label: `F${clientId}`, updatedAt: ISO })))
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "Bye round", updatedAt: ISO }])
+    roundsClient.fetchSavedRound.mockResolvedValue(round)
+    roundsClient.deleteSavedRound.mockResolvedValue({ removedFlowIds: [1], keptFlowIds: [2], flowsUnreadable: false })
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byLabel('Remove "Bye round" from your account'))
+    expect(getRoundAccountStatus(round)).toBe("unknown")
+    expect(getFlowAccountStatus(gone)).toBe("unknown")
+    expect(getFlowAccountStatus(kept)).toBe("saved")
+  })
+
+  it("forgets a removed flow, but not one whose removal failed", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true))
+    const flow = makeFlow(1, "AC")
+    seed([flow], [])
+    recordFlowSavedToAccount(flow, ISO)
+    flowsClient.listSavedFlows.mockResolvedValue([{ clientId: 1, label: "AC", updatedAt: ISO }])
+    flowsClient.deleteSavedFlow.mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined)
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Remove from your account"))
+    expect(getFlowAccountStatus(flow)).toBe("saved")
+    await click(byTitle("Remove from your account"))
+    expect(getFlowAccountStatus(flow)).toBe("unknown")
+  })
+
+  it("'Save all rounds' saves a round again after it was removed from the account", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true))
+    seed([], [makeRound(10)])
+    const saved = { clientId: 10, label: "R", updatedAt: ISO }
+    roundsClient.saveRoundToAccount.mockResolvedValue({ conflict: false, summary: saved })
+    roundsClient.listSavedRounds.mockResolvedValue([saved])
+    await renderDialog()
+    await click(buttonByText("Save all rounds"))
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Remove from your account"))
+    await click(buttonByText("Rounds"))
+    await click(buttonByText("Save all rounds"))
+    expect(roundsClient.saveRoundToAccount).toHaveBeenCalledTimes(2)
+  })
+
+  it("treats a round loaded from the account as saved at the listed version", async () => {
+    seed([makeFlow(1, "Local")], [])
+    const round = makeRound(20, { flowIds: [1] })
+    roundsClient.listSavedRounds.mockResolvedValue([{ clientId: 20, label: "Cloud round", updatedAt: ISO }])
+    roundsClient.fetchSavedRound.mockResolvedValue(round)
+    await renderDialog()
+    await click(buttonByText("Saved to account"))
+    await click(byTitle("Load into this browser"))
+    const local = useFlowStore.getState().rounds[0]
+    expect(getRoundAccountStatus(local)).toBe("saved")
+    expect(getRoundAccountUpdatedAt(local)).toBe(ISO)
   })
 })
 

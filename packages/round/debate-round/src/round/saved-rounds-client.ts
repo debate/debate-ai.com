@@ -27,6 +27,17 @@ export type SaveRoundResult =
   | { conflict: false; summary: SavedRoundSummary }
   | { conflict: true; current: SavedRoundSummary };
 
+/** A saved-round request the server answered with an error, carrying its HTTP `status`. A request with no answer rejects with `fetch`'s own error instead. */
+export class SavedRoundRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "SavedRoundRequestError";
+    this.status = status;
+  }
+}
+
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const payload = (await res.json()) as { error?: string };
@@ -41,7 +52,7 @@ export async function listSavedRounds(endpoint = "/api/rounds"): Promise<SavedRo
   const res = await fetch(endpoint);
   if (res.status === 401) return null;
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to load your saved rounds."));
+    throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to load your saved rounds."), res.status);
   }
   return (await res.json()) as SavedRoundSummary[];
 }
@@ -59,7 +70,7 @@ export async function listSavedRoundsUsingFlow(
   const res = await fetch(`${endpoint}?usingFlow=${encodeURIComponent(String(flowId))}`);
   if (res.status === 401) return null;
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to check which saved rounds use this flow."));
+    throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to check which saved rounds use this flow."), res.status);
   }
   const payload: unknown = await res.json();
   if (!Array.isArray(payload)) return [];
@@ -77,7 +88,7 @@ export async function fetchSavedRound(clientId: number, endpoint = "/api/rounds"
   const res = await fetch(`${endpoint}/${clientId}`);
   if (res.status === 401 || res.status === 404) return null;
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to load this saved round."));
+    throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to load this saved round."), res.status);
   }
   return (await res.json()) as Round;
 }
@@ -88,7 +99,7 @@ export async function fetchSavedRound(clientId: number, endpoint = "/api/rounds"
  * caller knows about (`null`/omitted if it has no idea one exists); a
  * mismatch against what's actually saved resolves to `{ conflict: true }`
  * rather than overwriting it, unless `force` is set. Throws on any other
- * failure, `401` included.
+ * failure, `401` included (a `SavedRoundRequestError` when the server answered).
  */
 export async function saveRoundToAccount(
   round: Round,
@@ -105,7 +116,7 @@ export async function saveRoundToAccount(
     return { conflict: true, current: payload.current };
   }
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to save this round to your account."));
+    throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to save this round to your account."), res.status);
   }
   return { conflict: false, summary: (await res.json()) as SavedRoundSummary };
 }
@@ -125,7 +136,7 @@ export async function deleteSavedRound(
   const url = opts.withFlows ? `${endpoint}/${clientId}?withFlows=1` : `${endpoint}/${clientId}`;
   const res = await fetch(url, { method: "DELETE" });
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, "Failed to remove this saved round."));
+    throw new SavedRoundRequestError(await readErrorMessage(res, "Failed to remove this saved round."), res.status);
   }
   let payload: Partial<DeleteSavedRoundResult> = {};
   try {

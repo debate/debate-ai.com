@@ -37,6 +37,7 @@ import {
   useFlowPersistence,
   useArgumentTreeAutoSync,
 } from "../hooks/useFlowEffects"
+import { useRoundAutoSave } from "../state/useRoundAutoSave"
 import { useMobileDetection } from "../hooks/useMobileDetection"
 import { useFlowHandlers } from "../hooks/useFlowHandlers"
 import { useSpeechHandlers } from "../hooks/useSpeechHandlers"
@@ -300,6 +301,7 @@ export function DebateFlowPage({
   const storedFlowsLoaded = useInitialLoad(setFlows, setRounds)
   useFontSizeSettings()
   useFlowPersistence(flows)
+  useRoundAutoSave(rounds)
   useArgumentTreeAutoSync(flows, selected)
   useMobileDetection(state.setIsMobile)
   useRoundFromSlug()

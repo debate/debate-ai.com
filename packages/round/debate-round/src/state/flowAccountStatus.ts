@@ -119,7 +119,7 @@ export function getFlowAccountUpdatedAt(flow: Flow): string | null {
   return baseline.updatedAt;
 }
 
-/** Forgets a flow's baseline (it was deleted, or the user signed out). */
+/** Forgets a flow's baseline (it was removed from the account). */
 export function forgetFlowAccountStatus(flowId: number): void {
   persistBaseline("flows", flowId, null);
   if (savedHashes.delete(flowId)) notify();
@@ -142,7 +142,24 @@ export function recordRoundSavedToAccount(round: Round, updatedAt?: string): voi
   notify();
 }
 
-/** Forgets a round's baseline (it was deleted). */
+/** The `updatedAt` of the save this browser last confirmed for `round`. See {@link getFlowAccountUpdatedAt}. */
+export function getRoundAccountUpdatedAt(round: Round): string | null {
+  const baseline = readPersisted().rounds[String(round.id)];
+  if (!baseline || baseline.hash !== savedRoundHashes.get(round.id)) return null;
+  return baseline.updatedAt;
+}
+
+/**
+ * The newer of two account versions this browser knows of (ISO `updatedAt`s),
+ * for a manual save: an open list goes stale when an auto-save lands, and the
+ * baseline goes stale when the list shows another device's save.
+ */
+export function newerAccountVersion(a: string | null | undefined, b: string | null | undefined): string | null {
+  if (!a || !b) return a || b || null;
+  return a > b ? a : b;
+}
+
+/** Forgets a round's baseline (it was removed from the account). */
 export function forgetRoundAccountStatus(roundId: number): void {
   persistBaseline("rounds", roundId, null);
   if (savedRoundHashes.delete(roundId)) notify();

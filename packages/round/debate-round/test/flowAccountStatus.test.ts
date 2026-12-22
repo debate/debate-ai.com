@@ -5,6 +5,8 @@ import {
   forgetRoundAccountStatus,
   getFlowAccountStatusVersion,
   getRoundAccountStatus,
+  getRoundAccountUpdatedAt,
+  newerAccountVersion,
   recordFlowSavedToAccount,
   recordRoundSavedToAccount,
   resetFlowAccountStatus,
@@ -125,8 +127,25 @@ describe("flowAccountStatus", () => {
     });
   });
 
+  it("newerAccountVersion picks the later version, or whichever is known", () => {
+    const [older, newer] = ["2026-10-05T10:00:00.000Z", "2026-10-05T10:00:01.000Z"];
+    expect(newerAccountVersion(older, newer)).toBe(newer);
+    expect(newerAccountVersion(newer, older)).toBe(newer);
+    expect(newerAccountVersion(undefined, older)).toBe(older);
+    expect(newerAccountVersion(older, null)).toBe(older);
+    expect(newerAccountVersion(undefined, null)).toBeNull();
+  });
+
   describe("persisted baselines", () => {
     const savedAt = "2026-10-05T10:00:00.000Z";
+
+    it("answers a round's confirmed version until the round is forgotten", () => {
+      stubLocalStorage();
+      recordRoundSavedToAccount(makeRound(), savedAt);
+      expect(getRoundAccountUpdatedAt(makeRound({ status: "completed" }))).toBe(savedAt);
+      forgetRoundAccountStatus(makeRound().id);
+      expect(getRoundAccountUpdatedAt(makeRound())).toBeNull();
+    });
 
     /** Simulates a reload: in-memory baselines gone, localStorage kept. */
     function reload(store: Map<string, string>): void {

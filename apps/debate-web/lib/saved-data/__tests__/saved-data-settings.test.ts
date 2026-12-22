@@ -184,7 +184,7 @@ describe("restoreOwnSettings", () => {
   it("creates the settings row for an account that has none", async () => {
     const db = await freshDb();
     const report = await restoreOwnSettings(db, "a", { themeMode: "dark", flowAutoSave: "off" }, now);
-    expect(report.restored).toEqual(["Light or dark mode", "Flow auto-save"]);
+    expect(report.restored).toEqual(["Light or dark mode", "Flow and round auto-save"]);
     const row = await settingsOf(db, "a");
     expect(row?.themeMode).toBe("dark");
     expect(row?.flowAutoSave).toBe("off");
