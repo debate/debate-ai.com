@@ -390,6 +390,24 @@ and fake timers, and fixes what the simulation turns up.
                   package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
                   red on master; the 7 regression tests fail on the old source
             - [ ] PR review and merge
+      - [ ] **In progress — Keep a settings change that didn't reach the account** (branch `claude/gifted-babbage-wrlmxr`,
+            started 2026-12-22). Listed here because the open PRs edit the In Progress section.
+            Editor and flow grid settings are `user_settings` columns, and the account's copy wins on each load.
+            - Goal: a setting changed while signed in isn't undone by the account's older copy on the next visit.
+            - Non-goals: a "not saved" notice; remembering unsaved changes across reloads; the `/api/settings` route.
+            - Acceptance: a change is saved when the page is left or hidden during the debounce; a failed save is sent
+              again with the next settings change, on `online` or on leaving; a change made while the flow editor loads
+              the account is kept; visiting `/settings` alone saves nothing; regression tests fail on the old hooks; docs updated.
+            - [x] `useAccountFlowSettingsSync` (`debate-flow`) and `useEditorPreferencesSync` (`debate-webview`)
+            - [x] Tests: `cov-ui-hooks.test.tsx`, `useEditorPreferencesSync.test.tsx`; 12 fail on the old hooks
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-flow.mdx`
+            - [ ] Verification
+            - [ ] PR review and merge
+      - [ ] Retry reading account settings when the first load fails (from the settings slice): both hooks then stay off for
+            the whole visit, and the next successful load undoes what was changed. Retry on `online`, and keep the unsent
+            keys in `localStorage` so a reload doesn't lose them (classify the key in `storage-key-coverage.test.ts`).
+      - [ ] Dead code: `debate-flow`'s `src/lib/sync/accountSettingsClient.ts` is a second flow settings sync that only
+            `sync-menu-update.test.ts` imports. Check `src/lib/sync/accountSettings.ts` too, then delete them or say why they stay.
       - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
             mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
             `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
