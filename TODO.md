@@ -29,7 +29,7 @@ and fake timers, and fixes what the simulation turns up.
         the built Worker with a mocked account API
       - [ ] PR review and merge
 
-- [ ] **Show and retry a failed coach-material delete** (PR #TBD, branch `claude/gifted-babbage-lqdj42`, stacked on PR #3257,
+- [ ] **Show and retry a failed coach-material delete** (PR #3258, branch `claude/gifted-babbage-lqdj42`, stacked on PR #3257,
       started 2026-12-22) — from the "User settings and user data in SQL" idea; materials are per-user
       `saved_coach_materials` rows.
       - Goal: in Coach Materials, a delete the account didn't accept is visible and can be retried.
