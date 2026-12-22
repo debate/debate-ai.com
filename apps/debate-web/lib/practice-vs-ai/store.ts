@@ -14,7 +14,7 @@
  * `practiceVsAiCurrentStreak` for the day-over-day streak (see schema.ts's
  * comments on those and `debate-practice-vs-ai`'s `advanceDailyStreak`).
  * There is no persisted transcript beyond the debate row itself:
- * `saveTranscript` stays unset, since `createDebate`/`appendMessage`/
+ * `saveTranscript` stays unset, since `createDebate`/`saveHistory`/
  * `setOutcome` already keep the full history in `practiceVsAiDebates.data`
  * and a second copy would just be a redundant write.
  */
@@ -323,6 +323,23 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .where(eq(practiceVsAiDebates.id, numericId))
     },
 
+    async saveHistory(id, history) {
+      const numericId = Number(id)
+      if (!Number.isInteger(numericId)) return
+      const db = await getDBFromContext()
+      const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
+      const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
+      if (!row) return
+
+      const record = rowToRecord(row)
+      if (history.length < record.history.length) return
+      record.history = history
+      await db
+        .update(practiceVsAiDebates)
+        .set({ data: JSON.stringify(record), updatedAt: new Date() })
+        .where(mine)
+    },
+
     async setDebrief(id, debrief) {
       const numericId = Number(id)
       if (!Number.isInteger(numericId)) return
@@ -363,6 +380,7 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
       // concede never keeps the style of an earlier verdict.
       const record = rowToRecord(row)
       record.outcome = outcome
+      if (details?.history) record.history = details.history
       if (details?.feedbackStyle) record.judgeFeedbackStyle = details.feedbackStyle
       else delete record.judgeFeedbackStyle
       await db
