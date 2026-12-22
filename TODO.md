@@ -368,6 +368,24 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
+      - [ ] **In progress — Keep a tool change that didn't reach the account** (branch `claude/gifted-babbage-s2ptdg`,
+            started 2026-12-22). Every collection in `TOOL_RECORD_COLLECTIONS` is per-user `saved_tool_records` rows, and
+            they share one sync engine, so this covers all of those tools at once.
+            - Goal: a record edited or deleted in any synced tool isn't undone by the next page load.
+            - Non-goals: a time on each pending change; cross-device tombstones; the routes or schema; new UI.
+            - Acceptance: a save or delete that failed, or never went out before the tab closed, is kept and sent again
+              on the next load; the sync badge says pending until then; once confirmed, another device's edit is adopted
+              again; another account on the browser is unaffected; the regression tests fail on the old engine; docs updated.
+            - [x] `pending-tool-record-changes.ts`, read by `hydrateToolRecords` and the watcher; key classified device-local
+            - [x] The merge's own push goes up in batches and skips oversized records; what failed is retried at the next
+                  tick instead of being counted as synced
+            - [x] A flush that outlives a sign-out no longer leaves a baseline for the next account
+            - [x] Tests: `pending-tool-record-changes.test.ts` (19; 11 fail on the old engine), `useToolRecordSync` (+3)
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-search-evidence.mdx`, `debate-webview.mdx`
+            - [ ] PR review and merge
+      - [ ] Don't upload every local tool record after a reload (from the slice above): a page loaded within ten minutes of
+            the tab's last merge skips the merge and has no baseline, so its first tick sends the whole store and can
+            overwrite an edit another device made meanwhile. Keep a baseline across reloads, or merge on every load.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If

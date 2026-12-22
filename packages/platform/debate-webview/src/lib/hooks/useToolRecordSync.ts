@@ -45,11 +45,13 @@ import {
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-mirror"
 import {
   markToolRecordsSynced,
+  notePendingToolRecordChanges,
   resetToolRecordAutoSync,
   startToolRecordAutoSync,
   stopToolRecordAutoSync,
   type ToolRecordFlushResult,
 } from "@debate-ai/research-evidence/src/account-sync/tool-record-auto-sync"
+import { setPendingToolRecordAccount } from "@debate-ai/research-evidence/src/account-sync/pending-tool-record-changes"
 import { setSignedIn } from "@debate-ai/research-evidence/src/account-sync/sign-in-prompt"
 import {
   beginToolRecordPull,
@@ -142,6 +144,14 @@ export function useToolRecordSync(): ToolRecordSyncState {
   const [resyncNonce, setResyncNonce] = useState(0)
   const runningRef = useRef(false)
 
+  // Before the merge and the watcher below: both read the changes this account
+  // hasn't confirmed yet, which are kept per account.
+  const accountId = accountIdRef.current
+  useEffect(() => {
+    setPendingToolRecordAccount(isAuthenticated ? accountId : null)
+    return () => setPendingToolRecordAccount(null)
+  }, [isAuthenticated, accountId])
+
   // Mirroring follows the session directly: a sign-out stops it immediately
   // rather than waiting for the next failed request to notice.
   useEffect(() => {
@@ -213,7 +223,7 @@ export function useToolRecordSync(): ToolRecordSyncState {
         // what changes from here. Doing it after the whole loop would let a
         // save made mid-reconcile be baselined as already-synced and never go
         // up at all.
-        markToolRecordsSynced(collection.key)
+        markToolRecordsSynced(collection.key, result.unsent)
       }
       endToolRecordPrefetch()
       if (cancelled) return
@@ -278,6 +288,9 @@ export function useToolRecordSync(): ToolRecordSyncState {
   }, [isAuthenticated, reconciled])
 
   const resync = useCallback(() => {
+    // The merge about to run takes the account's copy of a record unless it is
+    // known to have changed here, so list what the watcher hasn't sent yet.
+    notePendingToolRecordChanges()
     clearHydrated()
     setReconciled(false)
     setResyncNonce((nonce) => nonce + 1)
