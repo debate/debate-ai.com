@@ -408,7 +408,7 @@ and fake timers, and fixes what the simulation turns up.
                   passed, 1 failed (`storage-key-coverage`, red on master; #3257's fix cherry-picked here, passes now); not
                   checked in a real browser
             - [ ] PR review and merge
-      - [ ] **In progress — Auto-save rounds already on the account** (PR #PRNUM, branch `claude/gifted-babbage-a7b09f`,
+      - [ ] **In progress — Auto-save rounds already on the account** (PR #3264, branch `claude/gifted-babbage-a7b09f`,
             stacked on PR #3260, started 2026-12-22). Rounds are per-user `saved_rounds` rows.
             - Goal: a changed judge, winner or grade of a saved round reaches the account without saving it again.
             - Non-goals: uploading rounds that aren't on the account (mode `"all"` included); the routes; a settings control.
