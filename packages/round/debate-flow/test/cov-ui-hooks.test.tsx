@@ -568,23 +568,147 @@ describe("useAccountFlowSettingsSync", () => {
         expect(puts()).toHaveLength(1);
     });
 
-    it("drops a pending push when unmounted, and tolerates a failed push", async () => {
+    /** An account holding `saved`, whose PUTs answer with `status` until it's changed. */
+    const account = (saved: Record<string, unknown>) => {
+        const server = { status: 200, saved };
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
-            if (init?.method === "PUT") throw new Error("down");
-            return json({ flowEditorSettings: { rfdVim: true } });
+            if (init?.method !== "PUT") return json({ flowEditorSettings: server.saved });
+            if (server.status === 0) throw new Error("down");
+            const ok = server.status === 200;
+            if (ok) Object.assign(server.saved, JSON.parse(init.body as string).flowEditorSettings);
+            return { ok, status: server.status } as Response;
         });
+        return server;
+    };
+    const sent = (i: number) => JSON.parse((puts()[i][1] as RequestInit).body as string).flowEditorSettings;
+    const settle = () => flush(() => vi.advanceTimersByTimeAsync(ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS + 1));
+
+    it("saves a change made just before the editor closes, so reopening keeps it", async () => {
+        const server = account({ tooltips: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        await flush(() => state().setTooltips(false));
+        await mounted!.unmount();
+        mounted = undefined;
+        expect(puts()).toHaveLength(1);
+        expect((puts()[0][1] as RequestInit).keepalive).toBe(true);
+        expect(server.saved.tooltips).toBe(false);
+
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        expect(state().tooltips).toBe(false);
+    });
+
+    it("sends a waiting change when the page is hidden, and nothing when none is waiting", async () => {
+        account({ tooltips: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        expect(puts()).toHaveLength(0);
+
+        const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        await flush(() => state().setTooltips(false));
+        await flush(() => document.dispatchEvent(new Event("visibilitychange")));
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        visibility.mockRestore();
+        expect(puts()).toHaveLength(1);
+        expect(sent(0)).toEqual({ tooltips: false });
+    });
+
+    it.each([0, 401, 503])("sends a failed push (%s) again with the next settings change", async (status) => {
+        const server = account({ rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        vi.useFakeTimers();
+        server.status = status;
+        await flush(() => state().setTooltips(false));
+        await settle();
+        expect(puts()).toHaveLength(1);
+
+        // Editing the flow itself isn't a settings change.
+        await flush(() => state().setSettingsOpen(true));
+        await settle();
+        expect(puts()).toHaveLength(1);
+
+        server.status = 200;
+        await flush(() => state().setScrollZoom(false));
+        await settle();
+        expect(sent(1)).toEqual({ tooltips: false, scrollZoom: false });
+    });
+
+    it("sends a failed push again when the browser is back online, once", async () => {
+        const server = account({ rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        vi.useFakeTimers();
+        server.status = 0;
+        await flush(() => state().setTooltips(false));
+        await settle();
+        server.status = 200;
+        await flush(() => window.dispatchEvent(new Event("online")));
+        await flush(() => window.dispatchEvent(new Event("online")));
+        expect(puts()).toHaveLength(2);
+        expect(sent(1)).toEqual({ tooltips: false });
+    });
+
+    it("doesn't send a refused patch (400) again", async () => {
+        const server = account({ rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        vi.useFakeTimers();
+        server.status = 400;
+        await flush(() => state().setTooltips(false));
+        await settle();
+        await flush(() => window.dispatchEvent(new Event("online")));
+        expect(puts()).toHaveLength(1);
+    });
+
+    it("sends a setting put back while the first save is still in flight", async () => {
+        const answers: ((r: Response) => void)[] = [];
+        fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+            init?.method === "PUT"
+                ? new Promise<Response>((r) => answers.push(r))
+                : Promise.resolve(json({ flowEditorSettings: { tooltips: true } })),
+        );
         await run(useAccountFlowSettingsSync);
         await flush();
         vi.useFakeTimers();
         await flush(() => state().setTooltips(false));
-        await flush(() => vi.advanceTimersByTime(ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS + 1));
-        expect(puts()).toHaveLength(1);
-
+        await settle();
         await flush(() => state().setTooltips(true));
-        await mounted!.unmount();
-        mounted = undefined;
-        await flush(() => vi.advanceTimersByTime(ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS * 2));
+        await settle();
+        expect(puts()).toHaveLength(2);
+        expect(sent(1)).toEqual({ tooltips: true });
+
+        // The older save failing doesn't make the newer one unsent.
+        await flush(() => answers[1]!(json({})));
+        await flush(() => answers[0]!({ ok: false, status: 503 } as Response));
+        await flush(() => window.dispatchEvent(new Event("online")));
+        expect(puts()).toHaveLength(2);
+    });
+
+    it("keeps and saves a setting changed while the account was loading", async () => {
+        let answer!: (r: Response) => void;
+        fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+            init?.method === "PUT" ? Promise.resolve(json({})) : new Promise<Response>((r) => (answer = r)),
+        );
+        await run(useAccountFlowSettingsSync);
+        await flush(() => state().setTooltips(false));
+        await flush(() => answer(json({ flowEditorSettings: { tooltips: true, rfdVim: true } })));
+        expect(state().tooltips).toBe(false);
+        expect(state().rfdVim).toBe(true);
         expect(puts()).toHaveLength(1);
+        expect(sent(0)).toEqual({ tooltips: false });
+    });
+
+    it("leaves an invalid value out instead of having the whole patch refused", async () => {
+        account({ rfdVim: true });
+        await run(useAccountFlowSettingsSync);
+        await flush();
+        vi.useFakeTimers();
+        await flush(() => useFlowStore.setState({ affColor: "red", tooltips: false }));
+        await settle();
+        expect(sent(0)).toEqual({ tooltips: false });
     });
 
     it("ignores a response that arrives after unmount", async () => {
