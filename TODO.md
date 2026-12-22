@@ -368,6 +368,25 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
+      - [ ] **In progress — Keep quest-streak changes that didn't reach the account** (branch
+            `claude/gifted-babbage-ovs0sd`, started 2026-12-22). Freezes and the reminder choice are per-user
+            `user_settings.quest_streak_sync` D1 data. Listed here because the open PRs edit the sections above.
+            - Goal: a streak freeze or reminder choice made while signed in reaches the account even if it was made
+              before the account load answered or its save failed.
+            - Non-goals: carrying an opt-out to another device that has the reminder on; route or schema changes.
+            - Acceptance: early and failed changes are sent once the account can be reached; a failed opt-out doesn't
+              turn itself back on; quick changes don't overwrite each other; signed out sends nothing; the
+              regression tests fail on the old hook; docs updated.
+            - [x] `useQuestStreakSync`: freezes backfilled on load, ops sent one at a time, early mission results held
+            - [x] `state/pendingLapseReminderChanges.ts`; key classified device-local
+            - [x] Tests: `useQuestStreakSync.test.tsx` (+6; 5 fail on the old hook), `pendingLapseReminderChanges.test.ts` (4)
+            - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-contributor-progress.mdx`
+            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in
+                  two shards 34,114 passed, 0 failed
+            - [ ] PR review and merge
+      - [ ] Brainstorm session timer: `useBrainstormSessionTimerSync` lets the account load overwrite a timer started,
+            paused or reset before that load answered, and never sends that change. Same bug the research goal
+            hook had (PR #3237); fix it the same way.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
