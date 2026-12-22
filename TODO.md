@@ -390,7 +390,7 @@ and fake timers, and fixes what the simulation turns up.
                   package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
                   red on master; the 7 regression tests fail on the old source
             - [ ] PR review and merge
-      - [ ] **In progress — Keep a settings change that didn't reach the account** (branch `claude/gifted-babbage-wrlmxr`,
+      - [ ] **In progress — Keep a settings change that didn't reach the account** (PR #3265, branch `claude/gifted-babbage-wrlmxr`,
             started 2026-12-22). Listed here because the open PRs edit the In Progress section.
             Editor and flow grid settings are `user_settings` columns, and the account's copy wins on each load.
             - Goal: a setting changed while signed in isn't undone by the account's older copy on the next visit.
@@ -401,7 +401,9 @@ and fake timers, and fixes what the simulation turns up.
             - [x] `useAccountFlowSettingsSync` (`debate-flow`) and `useEditorPreferencesSync` (`debate-webview`)
             - [x] Tests: `cov-ui-hooks.test.tsx`, `useEditorPreferencesSync.test.tsx`; 12 fail on the old hooks
             - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-flow.mdx`
-            - [ ] Verification
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,118
+                  passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin cherry-picked);
+                  not checked in a real browser
             - [ ] PR review and merge
       - [ ] Retry reading account settings when the first load fails (from the settings slice): both hooks then stay off for
             the whole visit, and the next successful load undoes what was changed. Retry on `online`, and keep the unsent
