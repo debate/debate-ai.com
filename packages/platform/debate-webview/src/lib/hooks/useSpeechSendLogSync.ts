@@ -27,16 +27,26 @@
  * browser's own local history) still lands in its correct chronological
  * position instead of showing as the newest.
  *
+ * A removed entry's id waits in `pendingDeletes` (persisted in `localStorage`)
+ * until the account confirms its `DELETE`. The merge never adopts a pending id
+ * and sends its delete again, so a removal made while the merge is in flight,
+ * or one whose request failed, isn't undone by this or a later page load. A
+ * browser known to be signed out records nothing: it has no account copy.
+ *
  * @module lib/hooks/useSpeechSendLogSync
  */
 
 import { useCallback, useEffect, useState } from "react"
 import { speechSendLogStore, type SpeechSendLogEntry } from "@debate-ai/editor/engine"
+import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes"
 import {
   deleteSavedSpeechSendLogEntryFromAccount,
   listSavedSpeechSendLog,
   saveSpeechSendLogEntryToAccount,
 } from "../speech-send-log-client"
+
+/** `localStorage` key for the removed entries the account hasn't confirmed removing yet. */
+export const PENDING_SPEECH_SEND_LOG_DELETES_KEY = "speechSendLog:pendingAccountDeletes"
 
 // Module-level (not per-hook-instance) so multiple mounts share one account
 // fetch, one "is this browser signed in" flag, and one record of which
@@ -45,35 +55,67 @@ let remoteAvailable = false
 let remoteMergePromise: Promise<void> | null = null
 /** True once `remoteMergePromise` has resolved, so a later mount starts out settled. */
 let remoteMergeSettled = false
+/** True once the account answered that nobody is signed in. */
+let signedOut = false
 const knownSyncedIds = new Set<string>()
+const pendingDeletes = createPendingAccountDeletes(PENDING_SPEECH_SEND_LOG_DELETES_KEY)
+
+/** Best-effort pushes `entry` unless it is already synced (or on its way), or waiting to be deleted. */
+function pushEntry(entry: SpeechSendLogEntry): void {
+  if (knownSyncedIds.has(entry.id) || pendingDeletes.has(entry.id)) return
+  knownSyncedIds.add(entry.id)
+  saveSpeechSendLogEntryToAccount(entry).catch(() => {
+    // Give up the claim, so the next store change or page load that still
+    // includes this entry tries again.
+    knownSyncedIds.delete(entry.id)
+  })
+}
+
+/** Deletes `ids` from the account; one that fails stays pending for the next page load's merge. */
+function sendDeletes(ids: readonly string[]): void {
+  for (const id of ids) {
+    deleteSavedSpeechSendLogEntryFromAccount(id)
+      .then(() => pendingDeletes.delete(id))
+      .catch(() => {
+        // Still pending. The entry is already removed locally either way.
+      })
+  }
+}
+
+/** Records removed `ids`, and sends their deletes unless the merge that will do so hasn't finished. */
+function deleteFromAccount(ids: readonly string[]): void {
+  for (const id of ids) knownSyncedIds.delete(id)
+  if (signedOut) return
+  pendingDeletes.add(ids)
+  if (remoteAvailable) sendDeletes(ids)
+}
 
 function ensureRemoteMerged(): Promise<void> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedSpeechSendLog()
       .then(async (remoteEntries) => {
-        if (remoteEntries === null) return
-        remoteAvailable = true
-        for (const entry of remoteEntries) knownSyncedIds.add(entry.id)
+        if (remoteEntries === null) {
+          signedOut = true
+          return
+        }
 
+        // Before `remoteAvailable`: a removal made during this wait is only
+        // recorded, and the pending list read below then covers it.
         await speechSendLogStore.init()
+        remoteAvailable = true
+
+        const deleting = pendingDeletes.values()
+        const keptEntries = remoteEntries.filter((entry) => !deleting.includes(entry.id))
+        for (const entry of keptEntries) knownSyncedIds.add(entry.id)
+
         const localEntries = speechSendLogStore.list()
         const localIds = new Set(localEntries.map((e) => e.id))
-        const remoteIds = new Set(remoteEntries.map((e) => e.id))
-
-        const missingLocally = remoteEntries.filter((entry) => !localIds.has(entry.id))
+        const missingLocally = keptEntries.filter((entry) => !localIds.has(entry.id))
         if (missingLocally.length > 0) {
           await speechSendLogStore.mergeRemote(missingLocally)
         }
-        for (const entry of localEntries) {
-          if (!remoteIds.has(entry.id)) {
-            saveSpeechSendLogEntryToAccount(entry)
-              .then(() => knownSyncedIds.add(entry.id))
-              .catch(() => {
-                // Best-effort — this entry stays local-only until a later
-                // successful sync (e.g. the next store change or mount).
-              })
-          }
-        }
+        for (const entry of localEntries) pushEntry(entry)
+        sendDeletes(deleting)
       })
       .catch(() => {
         // Signed in but the load failed (network/server error), or signed
@@ -122,16 +164,7 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
 
     const unsubscribe = speechSendLogStore.subscribe((entries: SpeechSendLogEntry[]) => {
       if (!remoteAvailable) return
-      for (const entry of entries) {
-        if (knownSyncedIds.has(entry.id)) continue
-        knownSyncedIds.add(entry.id)
-        saveSpeechSendLogEntryToAccount(entry).catch(() => {
-          // Best-effort — retry on the next store change that still
-          // includes this entry (e.g. another tab's edit firing this
-          // subscription again) by giving up the "known synced" claim.
-          knownSyncedIds.delete(entry.id)
-        })
-      }
+      for (const entry of entries) pushEntry(entry)
     })
 
     return () => {
@@ -142,25 +175,13 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
 
   const removeEntry = useCallback((id: string) => {
     void speechSendLogStore.remove(id)
-    knownSyncedIds.delete(id)
-    if (remoteAvailable) {
-      deleteSavedSpeechSendLogEntryFromAccount(id).catch(() => {
-        // Best-effort — the entry is already removed locally either way.
-      })
-    }
+    deleteFromAccount([id])
   }, [])
 
   const clearAll = useCallback(() => {
     const ids = speechSendLogStore.list().map((e) => e.id)
     void speechSendLogStore.clear()
-    for (const id of ids) knownSyncedIds.delete(id)
-    if (remoteAvailable) {
-      for (const id of ids) {
-        deleteSavedSpeechSendLogEntryFromAccount(id).catch(() => {
-          // Best-effort, same as removeEntry above.
-        })
-      }
-    }
+    deleteFromAccount(ids)
   }, [])
 
   return { synced, settled, removeEntry, clearAll }
