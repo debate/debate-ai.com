@@ -99,6 +99,12 @@ describe("engine boot inside the embed markup", () => {
     ] as const) {
       expect(root.querySelector(`#${id}`)?.textContent?.trim(), id).toBe(label);
     }
+    // The marks are icon-only: writing their names at boot would delete the icons.
+    for (const id of ["cite-btn", "underline-btn", "normal-btn", "emphasis-btn"]) {
+      const btn = root.querySelector(`#${id}`)!;
+      expect(btn.querySelector(".pmd-icon, .ribbon-verbatim-icon"), id).not.toBeNull();
+      expect(btn.getAttribute("aria-label"), id).toBeTruthy();
+    }
 
     // The dropzone shelf finishes loading (IndexedDB plus a peer-tab probe)
     // after the view mounts, then renders into the DOM. Wait for that render

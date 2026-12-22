@@ -40,7 +40,7 @@ import {
 import { useTimerState } from "../src/hooks/useTimerState"
 import { useSplitModeHandlers } from "../src/hooks/useSplitModeHandlers"
 import { useSpeechHandlers, shareSpeech } from "../src/hooks/useSpeechHandlers"
-import { useFlowHandlers } from "../src/hooks/useFlowHandlers"
+import { selectedAfterDelete, useFlowHandlers } from "../src/hooks/useFlowHandlers"
 import { useRoundFromSlug } from "../src/hooks/useRoundFromSlug"
 import { useSyncUrlWithRound } from "../src/hooks/useSyncUrlWithRound"
 import { useJumpToPrepNoteBox } from "../src/hooks/useJumpToPrepNoteBox"
@@ -547,40 +547,55 @@ describe("useSpeechHandlers", () => {
 })
 
 describe("useFlowHandlers", () => {
-  it("adds a flow in the current style, selects it and persists the list", async () => {
+  it("adds a flow in the current style, selects its index and persists the list", async () => {
     const setFlows = vi.fn()
     const setSelected = vi.fn()
-    const existing = [makeFlow(0)]
-    const hook = await renderHook(() => useFlowHandlers(existing, setFlows, setSelected))
+    const existing = [makeFlow(1001)]
+    const hook = await renderHook(() => useFlowHandlers(existing, setFlows, 0, setSelected))
     await run(() => hook.result.current.addFlow())
-    const next = setFlows.mock.calls[0][0] as Flow[]
-    expect(next).toHaveLength(2)
-    expect(setSelected).toHaveBeenCalledWith(next[1].id)
+    expect(setFlows.mock.calls[0][0]).toHaveLength(2)
+    expect(setSelected).toHaveBeenCalledWith(1)
     expect(JSON.parse(localStorage.getItem("flows")!)).toHaveLength(2)
   })
 
-  it("deletes a flow, selecting the next one (or the previous when deleting the last)", async () => {
+  it("deletes a flow and persists the list, ignoring an unknown id", async () => {
     const setFlows = vi.fn()
     const setSelected = vi.fn()
-    const flows = [makeFlow(1), makeFlow(2), makeFlow(3)]
-    const hook = await renderHook(() => useFlowHandlers(flows, setFlows, setSelected))
-    await run(() => hook.result.current.deleteFlow(2))
-    expect(setSelected).toHaveBeenLastCalledWith(3)
-    expect((setFlows.mock.calls[0][0] as Flow[]).map((f) => f.id)).toEqual([1, 3])
-    await run(() => hook.result.current.deleteFlow(3))
-    expect(setSelected).toHaveBeenLastCalledWith(2)
+    const flows = [makeFlow(1001), makeFlow(1002), makeFlow(1003)]
+    const hook = await renderHook(() => useFlowHandlers(flows, setFlows, 2, setSelected))
     await run(() => hook.result.current.deleteFlow(404))
-    expect(setFlows).toHaveBeenCalledTimes(2)
+    expect(setFlows).not.toHaveBeenCalled()
+    await run(() => hook.result.current.deleteFlow(1003))
+    expect((setFlows.mock.calls[0][0] as Flow[]).map((f) => f.id)).toEqual([1001, 1002])
+    expect(setSelected).toHaveBeenLastCalledWith(1)
+    expect(JSON.parse(localStorage.getItem("flows")!)).toHaveLength(2)
 
-    const single = await renderHook(() => useFlowHandlers([makeFlow(7)], setFlows, setSelected))
+    const single = await renderHook(() => useFlowHandlers([makeFlow(1007)], setFlows, 0, setSelected))
     setSelected.mockClear()
-    await run(() => single.result.current.deleteFlow(7))
+    await run(() => single.result.current.deleteFlow(1007))
     expect(setSelected).not.toHaveBeenCalled()
     expect(setFlows).toHaveBeenLastCalledWith([])
   })
 
+  it("selectedAfterDelete keeps the open flow, or opens the nearest un-archived one", () => {
+    const flows = [1, 2, 3, 4].map((id) => makeFlow(id))
+    expect(selectedAfterDelete(flows, 0, 2)).toBe(1)
+    expect(selectedAfterDelete(flows, 3, 2)).toBe(2)
+    expect(selectedAfterDelete(flows, 1, 1)).toBe(1)
+    expect(selectedAfterDelete(flows, 3, 3)).toBe(2)
+
+    const archived = (...ids: number[]) => flows.map((f) => ({ ...f, archived: ids.includes(f.id) }))
+    // The next flow is archived: skip to the one after it.
+    expect(selectedAfterDelete(archived(3), 1, 1)).toBe(2)
+    // Everything after is archived: go back.
+    expect(selectedAfterDelete(archived(2, 4), 2, 2)).toBe(0)
+    // Only archived flows are left: stay within the list.
+    expect(selectedAfterDelete(archived(1, 2, 3), 3, 3)).toBe(2)
+    expect(selectedAfterDelete([flows[0]], 0, 0)).toBe(0)
+  })
+
   it("selectSpeech sets the speech and opens the panel", async () => {
-    const hook = await renderHook(() => useFlowHandlers([], vi.fn(), vi.fn()))
+    const hook = await renderHook(() => useFlowHandlers([], vi.fn(), 0, vi.fn()))
     const open = vi.fn()
     const pick = vi.fn()
     await run(() => hook.result.current.selectSpeech("2NR", open, pick))
@@ -598,6 +613,34 @@ describe("useRoundFromSlug", () => {
     nav.pathname = "/debate/toc/a-b"
     await renderHook(() => useRoundFromSlug())
     expect(useFlowStore.getState().flows.map((f) => f.archived)).toEqual([false, true])
+  })
+
+  it("opens the round's first flow when another flow is open, and leaves an open round flow alone", async () => {
+    const rounds = [makeRound(9, { slug: "toc/a-b", flowIds: [1002, 1003] })]
+    nav.pathname = "/debate/toc/a-b"
+
+    // Archived round: activated and opened.
+    useFlowStore.setState({
+      flows: [makeFlow(1001), makeFlow(1002, { archived: true }), makeFlow(1003, { archived: true })],
+      rounds,
+      selected: 0,
+    })
+    await renderHook(() => useRoundFromSlug())
+    expect(useFlowStore.getState().selected).toBe(1)
+    cleanup()
+
+    // Already active, as after a reload (which always starts on the first flow).
+    const active = [makeFlow(1001, { archived: true }), makeFlow(1002), makeFlow(1003)]
+    useFlowStore.setState({ flows: active, rounds, selected: 0 })
+    await renderHook(() => useRoundFromSlug())
+    expect(useFlowStore.getState().selected).toBe(1)
+    expect(useFlowStore.getState().flows).toBe(active)
+    cleanup()
+
+    // The round's second flow is open: stay on it.
+    useFlowStore.setState({ flows: active, rounds, selected: 2 })
+    await renderHook(() => useRoundFromSlug())
+    expect(useFlowStore.getState().selected).toBe(2)
   })
 
   it("ignores non-round paths, unknown slugs, already-active rounds and rounds with no local flows", async () => {

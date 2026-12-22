@@ -458,6 +458,8 @@ export function useRoundEditorForm(
     }));
     const finalFlows = [...archivedFlows, ...updatedFlows];
     setFlows(finalFlows);
+    // Open the new round's first flow; `selected` still points at an archived one.
+    setSelected(archivedFlows.length);
     setBulkItem("flows", JSON.stringify(finalFlows));
 
     dispatchRoundInvites({

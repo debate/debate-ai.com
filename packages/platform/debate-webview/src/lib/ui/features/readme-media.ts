@@ -193,11 +193,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       alt: STATUS_BADGE_ALT,
     },
     {
-      href: "https://github.com/debate/debate-ai.com/graphs/contributors",
-      src: "https://img.shields.io/github/contributors/debate/debate-ai.com",
-      alt: "Contributors",
-    },
-    {
       href: "https://github.com/debate/debate-ai.com/pulls",
       src: "https://img.shields.io/github/issues-pr/debate/debate-ai.com?logo=github&label=PRs",
       alt: "Open Pull Requests",
@@ -233,6 +228,11 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       href: "https://github.com/debate/debate-ai.com/commits/master/",
       src: "https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits",
       alt: "GitHub commits",
+    },
+    {
+      href: "https://www.npmjs.com/package/debate-api-client",
+      src: "https://img.shields.io/npm/v/debate-api-client.svg",
+      alt: "npm version",
     },
   ],
 ];

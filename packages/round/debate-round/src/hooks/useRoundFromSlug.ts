@@ -13,11 +13,12 @@ import { useFlowStore } from "../state/store";
  * /debate/[tournament]/[teams]
  *
  * Matches against the slug stored in rounds and activates the flows
- * associated with that round.
+ * associated with that round. When the open flow isn't one of them, opens the
+ * round's first flow, so the page never shows another round under this URL.
  */
 export function useRoundFromSlug() {
   const pathname = usePathname();
-  const { rounds, flows, setFlows } = useFlowStore();
+  const { rounds, flows, selected, setFlows, setSelected } = useFlowStore();
   const lastProcessedSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -38,11 +39,19 @@ export function useRoundFromSlug() {
     const round = rounds.find((r) => r.slug === slug);
     if (!round) return;
 
+    const openRoundFlow = () => {
+      const open = flows[selected];
+      if (open && round.flowIds.includes(open.id)) return;
+      const index = flows.findIndex((f) => round.flowIds.includes(f.id));
+      if (index !== -1) setSelected(index);
+    };
+
     // Check if the round is already active (prevent infinite loop)
     const activeRoundFlows = flows.filter((f) => !f.archived && round.flowIds.includes(f.id));
     if (activeRoundFlows.length === round.flowIds.length) {
       // Already active, just mark as processed
       lastProcessedSlugRef.current = slug;
+      openRoundFlow();
       return;
     }
 
@@ -57,7 +66,8 @@ export function useRoundFromSlug() {
         return { ...f, archived: true };
       });
       setFlows(updatedFlows);
+      openRoundFlow();
       lastProcessedSlugRef.current = slug;
     }
-  }, [pathname, rounds, flows, setFlows]);
+  }, [pathname, rounds, flows, selected, setFlows, setSelected]);
 }

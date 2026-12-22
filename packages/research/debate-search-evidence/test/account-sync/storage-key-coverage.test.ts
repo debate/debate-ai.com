@@ -226,8 +226,10 @@ const DEVICE_LOCAL = new Set([
   "toolRecordSyncedIds",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
-  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
-  "sprintSessions:pendingAccountDeletes",
+  // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
+  "speechSendLog:pendingAccountDeletes",
+  // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
+  "coachMaterials:pendingAccountDeletes",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
@@ -254,6 +256,8 @@ const DEVICE_LOCAL = new Set([
   "practiceDebatesSection",
   "researchHubSection",
   "sidebar-icon-animations",
+  // Hover auto-click on the sidebar rail: a per-browser pointer preference, like the icon animations.
+  "sidebar-autoclick-hover",
   // Who is using this browser, and per-browser one-time flags.
   "firstLoginWelcomeSynced",
   "guestVideosWatched",

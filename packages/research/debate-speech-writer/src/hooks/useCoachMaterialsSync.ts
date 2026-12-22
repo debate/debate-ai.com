@@ -23,10 +23,19 @@
  * just fills gaps, mirroring `useRoundPairings`/`useWordCountRounds`'s exact
  * merge rule.
  *
+ * A deleted material's id waits in `pendingDeletes` (persisted in
+ * `localStorage`) until the account confirms its `DELETE`. The merge adopts
+ * neither a pending material nor its versions, and sends the delete again, so
+ * a delete made while the merge is in flight, or one whose request failed,
+ * isn't undone by this or a later page load. Only the material's id is kept:
+ * the account's material `DELETE` removes its versions too. A browser known
+ * to be signed out records nothing: it has no account copy.
+ *
  * @module hooks/useCoachMaterialsSync
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes";
 import {
   adoptCoachMaterial,
   deleteCoachMaterial,
@@ -47,18 +56,36 @@ import {
   saveCoachMaterialVersionToAccount,
 } from "../coach/coach-material-versions-client";
 
+/** `localStorage` key for the deleted materials the account hasn't confirmed removing yet. */
+export const PENDING_COACH_MATERIAL_DELETES_KEY = "coachMaterials:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one pair of account fetches and one "is this browser
 // signed in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+/** True once the account answered that nobody is signed in. */
+let signedOut = false;
+const pendingDeletes = createPendingAccountDeletes(PENDING_COACH_MATERIAL_DELETES_KEY);
+
+/** Deletes a material (and, server-side, its versions) from the account; a failed one stays pending for the next page load's merge. */
+function sendMaterialDelete(id: string): void {
+  deleteSavedCoachMaterialFromAccount(id)
+    .then(() => pendingDeletes.delete(id))
+    .catch(() => {
+      // Still pending. The material is already gone locally either way.
+    });
+}
 
 /** Merges the account's synced materials and version history into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = Promise.all([listSavedCoachMaterials(), listSavedCoachMaterialVersions()])
       .then(([remoteMaterials, remoteVersionsOrNull]) => {
-        if (remoteMaterials === null) return false;
+        if (remoteMaterials === null) {
+          signedOut = true;
+          return false;
+        }
         remoteAvailable = true;
 
         let changed = false;
@@ -66,8 +93,9 @@ function ensureRemoteMerged(): Promise<boolean> {
         const localMaterials = listCoachMaterials();
         const localMaterialIds = new Set(localMaterials.map((material) => material.id));
         const remoteMaterialIds = new Set(remoteMaterials.map((material) => material.id));
+        const deleting = new Set(pendingDeletes.values());
         for (const remote of remoteMaterials) {
-          if (!localMaterialIds.has(remote.id)) {
+          if (!localMaterialIds.has(remote.id) && !deleting.has(remote.id)) {
             adoptCoachMaterial(remote);
             changed = true;
           }
@@ -86,7 +114,7 @@ function ensureRemoteMerged(): Promise<boolean> {
         const localVersionIds = new Set(localVersions.map((version) => version.id));
         const remoteVersionIds = new Set(remoteVersions.map((version) => version.id));
         for (const remote of remoteVersions) {
-          if (!localVersionIds.has(remote.id)) {
+          if (!localVersionIds.has(remote.id) && !deleting.has(remote.materialId)) {
             adoptMaterialVersion(remote);
             changed = true;
           }
@@ -98,6 +126,8 @@ function ensureRemoteMerged(): Promise<boolean> {
             });
           }
         }
+
+        for (const id of deleting) sendMaterialDelete(id);
 
         return changed;
       })
@@ -113,7 +143,7 @@ export type UseCoachMaterialsSyncResult = {
   ready: boolean;
   /** Saves a material locally and, when signed in, best-effort syncs it — and any version snapshot the save created — to the account. */
   saveMaterial: (material: CoachMaterial) => void;
-  /** Deletes a material locally and, when signed in, best-effort removes it — and its whole version history — from the account too. */
+  /** Deletes a material locally and, unless signed out, removes it — and its whole version history — from the account too, trying again on the next page load if that fails. */
   deleteMaterial: (id: string) => void;
   /**
    * Records a review decision (approve/reject) on a material locally and,
@@ -146,6 +176,8 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
 
   const saveMaterial = useCallback((material: CoachMaterial) => {
     const { version } = saveCoachMaterial(material);
+    // Saved again (e.g. restored from a version open in another tab): it's no longer deleted.
+    pendingDeletes.delete(material.id);
     if (remoteAvailable) {
       saveCoachMaterialToAccount(material).catch(() => {
         // Best-effort — the material is already saved locally above,
@@ -162,10 +194,10 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
 
   const deleteMaterial = useCallback((id: string) => {
     const removedVersionIds = deleteCoachMaterial(id);
+    if (!signedOut) pendingDeletes.add([id]);
+    // Before the merge has answered, the id is only recorded: the merge sends its delete.
     if (remoteAvailable) {
-      deleteSavedCoachMaterialFromAccount(id).catch(() => {
-        // Best-effort, same as saveMaterial above.
-      });
+      sendMaterialDelete(id);
       for (const versionId of removedVersionIds) {
         deleteSavedCoachMaterialVersionFromAccount(versionId).catch(() => {
           // Best-effort — the version is already gone locally either way.
