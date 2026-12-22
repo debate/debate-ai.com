@@ -230,6 +230,8 @@ const DEVICE_LOCAL = new Set([
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
   "coachMaterials:pendingAccountDeletes",
+  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
+  "sprintSessions:pendingAccountDeletes",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
