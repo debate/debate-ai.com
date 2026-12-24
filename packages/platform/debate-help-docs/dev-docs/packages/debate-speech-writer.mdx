@@ -72,13 +72,25 @@ made while the merge is in flight, a failed request (a 5xx or an expired login)
 and a page whose merge itself failed. Only the material's id is stored, because
 `DELETE /api/coach-materials/<id>` removes its versions too. Saving the same id
 again drops it from the list; once the account has answered that the browser is
-signed out, deletes record nothing. Tests: `useCoachMaterialsSync keeps deleted
-materials deleted` in `test/useCoachMaterialsSync.test.tsx`.
+signed out, deletes record nothing.
+
+A material `DELETE` that fails, from a click or from the merge, also counts in
+the hook's `failedDeleteCount` (`account-sync/failed-account-deletes.ts`), and
+`CoachMaterialsPanel` shows an alert with **Try again** (`retryFailedDeletes`,
+which sends only ids still pending) and **Dismiss** (`dismissFailedDeletes`,
+which hides the alert but leaves the ids pending). The list is module-level, so
+it survives leaving the page and coming back; saving the material again takes
+it off.
+
+Tests: `useCoachMaterialsSync keeps deleted materials deleted` in
+`test/useCoachMaterialsSync.test.tsx`, the sync cases in
+`test/CoachMaterialsPanel.test.tsx`, and `debate-search-evidence`'s
+`test/account-sync/failed-account-deletes.test.ts`.
 
 Known gaps:
 
-- The panel doesn't say that an account delete failed, and retries only on the
-  next page load.
+- A material deleted after the page's account merge itself failed isn't sent
+  until the next page load, and the panel doesn't say so.
 - Another device that still holds the material pushes it back up on its next
   merge. The account keeps no record of deleted ids.
 - A material deleted after the login expired and the page was reloaded counts

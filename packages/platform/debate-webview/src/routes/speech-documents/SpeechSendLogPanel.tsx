@@ -30,6 +30,9 @@
  * over the same entries, so the count follows the account's synced
  * `saved_speech_send_log` rows and a removed entry drops out at once.
  *
+ * When the account fails to delete a removed or cleared entry, an alert above
+ * the list says so, with "Try again" and "Dismiss".
+ *
  * @module app/speech-documents/SpeechSendLogPanel
  */
 
@@ -59,7 +62,8 @@ function formatSentAt(sentAt: number): string {
 export function SpeechSendLogPanel() {
   const [entries, setEntries] = useState<SpeechSendLogEntry[]>([])
   const [loaded, setLoaded] = useState(false)
-  const { synced, settled, removeEntry, clearAll } = useSpeechSendLogSync()
+  const { synced, settled, removeEntry, clearAll, failedDeleteCount, retryFailedDeletes, dismissFailedDeletes } =
+    useSpeechSendLogSync()
 
   useEffect(() => {
     let cancelled = false
@@ -123,6 +127,28 @@ export function SpeechSendLogPanel() {
         {synced ? "This history is synced to your account." : "Sign in to sync this history to your account."}
       </p>
 
+      {failedDeleteCount > 0 && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          <span>
+            {failedDeleteCount === 1
+              ? "1 removed speech couldn't be deleted from your account."
+              : `${failedDeleteCount} removed speeches couldn't be deleted from your account.`}{" "}
+            We&apos;ll try again the next time you open this page.
+          </span>
+          <span className="flex gap-1">
+            <Button variant="outline" size="sm" onClick={retryFailedDeletes}>
+              Try again
+            </Button>
+            <Button variant="ghost" size="sm" onClick={dismissFailedDeletes}>
+              Dismiss
+            </Button>
+          </span>
+        </div>
+      )}
+
       {loaded && linkedEntryId !== null && !linkedEntryFound && (
         <p role="status" className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {!settled
@@ -165,7 +191,7 @@ export function SpeechSendLogPanel() {
                 ref={entry.id === linkedEntryId ? linkedRef : undefined}
                 data-linked={entry.id === linkedEntryId || undefined}
                 aria-current={entry.id === linkedEntryId ? "true" : undefined}
-                className={`rounded-md border p-3 group ${entry.id === linkedEntryId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+                className={`rounded-md border p-3 ${entry.id === linkedEntryId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -178,7 +204,7 @@ export function SpeechSendLogPanel() {
                     type="button"
                     onClick={() => removeEntry(entry.id)}
                     aria-label="Remove entry"
-                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
+                    className="-m-1.5 rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

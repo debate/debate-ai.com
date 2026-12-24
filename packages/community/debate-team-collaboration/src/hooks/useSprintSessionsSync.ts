@@ -28,10 +28,15 @@
  *   isn't a list counts as a failed merge, so one bad row no longer throws the
  *   whole merge away (or gets adopted and renders as "Invalid Date").
  *
+ * A `DELETE` that fails is also reported (`failedDeleteCount`) until a retry
+ * gets it through or the user dismisses the notice. Dismissing only hides it:
+ * the id stays pending for the next page load's merge.
+ *
  * @module hooks/useSprintSessionsSync
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { createFailedAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/failed-account-deletes";
 import {
   adoptSprintSession,
   deleteSprintSession,
@@ -57,15 +62,30 @@ import type { SprintSession } from "../lib/team-collaboration-mode";
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
 let knownSignedOut = false;
+const failedDeletes = createFailedAccountDeletes();
 
-/** Deletes a session from the account. It stays pending, for the next page load's merge to retry, until that succeeds. */
+/** Deletes a session from the account. A failure is reported, and the id stays pending for a retry or the next page load's merge. */
 function sendAccountDelete(id: string): void {
   deleteSavedSprintSessionFromAccount(id).then(
     () => removePendingSprintSessionDelete(id),
     () => {
-      // Best-effort: already cancelled locally, and still pending.
+      // Already cancelled locally. Another tab may have got the delete through meanwhile; then there's nothing to report.
+      if (listPendingSprintSessionDeletes().includes(id)) failedDeletes.add(id);
     },
   );
+}
+
+/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
+function retryFailedDeletes(): void {
+  const pending = new Set(listPendingSprintSessionDeletes());
+  for (const id of failedDeletes.clear()) {
+    // Another tab may have got this one through since.
+    if (pending.has(id)) sendAccountDelete(id);
+  }
+}
+
+function dismissFailedDeletes(): void {
+  failedDeletes.clear();
 }
 
 /** Merges the account's synced sessions into local storage once per page load. Resolves to whether local storage changed. */
@@ -123,6 +143,12 @@ export interface UseSprintSessionsSyncResult {
   loaded: boolean;
   scheduleSession: (session: SprintSession) => void;
   cancelSession: (id: string) => void;
+  /** How many cancelled sessions the account failed to delete; `0` when there is nothing to report. */
+  failedDeleteCount: number;
+  /** Sends the failed account deletes again. */
+  retryFailedDeletes: () => void;
+  /** Hides the failure. The deletes are still sent again on the next page load. */
+  dismissFailedDeletes: () => void;
   /** Re-reads the local store — for cross-tab `storage`-event refreshes, where another tab already wrote the change. */
   refreshSessions: () => void;
 }
@@ -136,6 +162,7 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
   const [sessions, setSessions] = useState<SprintSession[]>([]);
   const [synced, setSynced] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const failedDeleteCount = useSyncExternalStore(failedDeletes.subscribe, failedDeletes.count, () => 0);
 
   useEffect(() => {
     setSessions(listSprintSessions());
@@ -169,5 +196,15 @@ export function useSprintSessionsSync(): UseSprintSessionsSyncResult {
     setSessions(listSprintSessions());
   }, []);
 
-  return { sessions, synced, loaded, scheduleSession, cancelSession, refreshSessions };
+  return {
+    sessions,
+    synced,
+    loaded,
+    scheduleSession,
+    cancelSession,
+    failedDeleteCount,
+    retryFailedDeletes,
+    dismissFailedDeletes,
+    refreshSessions,
+  };
 }
