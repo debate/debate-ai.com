@@ -58,10 +58,20 @@ describe("SpeechGradeDialog", () => {
   it("titles the dialog with the speaker and starts from default scores", async () => {
     await open({ speakerLabel: "ann@x.com" })
     expect(bodyText()).toContain("Grade 1AC · ann@x.com")
-    expect(slider("Evidence Quality").value).toBe("3")
-    expect(bodyText()).toContain("15")
+    expect(slider("Evidence & Research").value).toBe("3")
+    expect(slider("Evidence & Research").step).toBe("0.1")
+    expect(bodyText()).toContain("12.0")
     expect(bodyText()).toContain("Competent")
-    expect(document.querySelector('svg[role="img"]')!.getAttribute("aria-label")).toContain("Evidence 3")
+    expect(bodyText()).toContain("Structure & Flowability")
+    expect(bodyText()).toContain("Reasoning & Impact")
+    expect(bodyText()).toContain("Clash & Strategy")
+    expect(bodyText()).toContain("5 in Evidence but a 2 in Reasoning")
+    expect(bodyText()).toContain("Presentation is not scored")
+    expect(notes().placeholder).toContain("Name one strength, one weakness")
+    expect(bodyText()).toContain("Criteria and examples")
+    expect(bodyText()).not.toContain("Organization")
+    expect(bodyText()).not.toContain("Presentation Clarity")
+    expect(document.querySelector('svg[role="img"]')!.getAttribute("aria-label")).toContain("Evidence 3.0")
   })
 
   it("saves a score change to the round with a timestamp, keeping other speeches' grades", async () => {
@@ -69,11 +79,34 @@ describe("SpeechGradeDialog", () => {
       rounds: [{ ...round, speechGrades: { "1NC": { scores: { organization: 1 }, updatedAt: 1 } } }],
     } as never)
     await open()
-    const input = slider("Evidence Quality")
-    await typeInto(input, "5")
-    expect(grade()).toMatchObject({ scores: { evidence: 5, organization: 3 }, notes: "", updatedAt: 5000 })
+    const input = slider("Evidence & Research")
+    await typeInto(input, "4.3")
+    expect(grade()).toMatchObject({
+      scores: { evidence: 4.3, structure: 3, reasoning: 3, clash: 3 },
+      notes: "",
+      updatedAt: 5000,
+    })
     expect(useFlowStore.getState().rounds[0].speechGrades!["1NC"]).toBeDefined()
-    expect(bodyText()).toContain("17")
+    expect(bodyText()).toContain("13.3")
+  })
+
+  it("loads a legacy five-category grade onto the four scorecard categories", async () => {
+    useFlowStore.setState({
+      rounds: [
+        {
+          ...round,
+          speechGrades: {
+            "1AC": { scores: { organization: 5, evidence: 4, analysis: 2, clash: 3, presentation: 1 }, updatedAt: 1 },
+          },
+        },
+      ],
+    } as never)
+    await open()
+    expect(slider("Structure & Flowability").value).toBe("5")
+    expect(slider("Evidence & Research").value).toBe("4")
+    expect(slider("Reasoning & Impact").value).toBe("2")
+    expect(slider("Clash & Strategy").value).toBe("3")
+    expect(bodyText()).toContain("14.0")
   })
 
   it("debounces notes before saving them", async () => {
@@ -113,7 +146,7 @@ describe("SpeechGradeDialog", () => {
     await click(buttonByText("Reset"))
     expect(notes().value).toBe("")
     expect(grade()).toMatchObject({ scores: { clash: 3 }, notes: "" })
-    expect(toast).toHaveBeenCalledWith("Rubric reset")
+    expect(toast).toHaveBeenCalledWith("Scorecard reset")
   })
 
   it("copies the scorecard and reports success or failure", async () => {
@@ -122,7 +155,7 @@ describe("SpeechGradeDialog", () => {
     await open({ speakerLabel: "ann" })
     await typeInto(notes(), "good")
     await click(buttonByText("Copy scorecard"))
-    expect(writeText.mock.calls[0][0]).toContain("Debate Speech Rubric — 1AC · ann")
+    expect(writeText.mock.calls[0][0]).toContain("Debate Speech Scorecard — 1AC · ann")
     expect(writeText.mock.calls[0][0]).toContain("Judge notes: good")
     expect(toast.success).toHaveBeenCalledWith("Scorecard copied")
     writeText.mockRejectedValueOnce(new Error("denied"))
