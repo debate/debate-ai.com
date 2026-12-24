@@ -110,6 +110,8 @@ describe("packages domain layout", () => {
     expect(existsSync(path.join(packagesRoot, "tournaments/debate-tournaments/package.json"))).toBe(
       true,
     );
+    expect(existsSync(path.join(packagesRoot, "platform/debate-icons/package.json"))).toBe(true);
+    expect(presentNoFollow(path.join(packagesRoot, "rankings/debate-icons"))).toBe(false);
   });
 
   it("ignores leftover flat package paths so they cannot be recommitted", () => {
