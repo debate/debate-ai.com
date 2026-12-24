@@ -20,8 +20,8 @@
  */
 
 import type { Round } from "../types/flow";
-import { JUDGE_CATEGORY_IDS } from "../round/judge-rubric";
-import { RUBRIC_CATEGORY_IDS, SCORE_MAX, SCORE_MIN } from "../round/speech-rubric";
+import { JUDGE_CATEGORY_IDS, SCORE_MAX, SCORE_MIN } from "../round/judge-rubric";
+import { RUBRIC_CATEGORY_IDS, isValidSpeechScore } from "../round/speech-rubric";
 
 /** Hard cap on a single round's JSON size — generous for even a round with many judges/spectators, well short of D1's row-size limits. */
 export const MAX_SAVED_ROUND_BYTES = 200_000;
@@ -47,31 +47,40 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * True for one saved rubric grade (`SpeechGrade` / `JudgeGrade`): a `scores`
- * object whose every listed category that is present is an integer
- * `SCORE_MIN`–`SCORE_MAX`, an optional string `notes`, and a finite
- * `updatedAt`. A missing category is allowed — `normalizeScores` /
- * `normalizeJudgeScores` fill it with the default when the grade is read —
- * and keys outside `categoryIds` are ignored.
+ * object, an optional string `notes`, and a finite `updatedAt`. A missing
+ * category is allowed — `normalizeScores` / `normalizeJudgeScores` fill it
+ * with the default when the grade is read — and keys outside `categoryIds`
+ * are ignored. Speech scores are tenths 1.0–5.0 (`isScore`); judge scores
+ * stay integers 1–5.
  */
-function isValidRubricGrade(value: unknown, categoryIds: readonly string[]): boolean {
+function isValidRubricGrade(
+  value: unknown,
+  categoryIds: readonly string[],
+  isScore: (score: unknown) => boolean,
+): boolean {
   if (!isPlainObject(value)) return false;
   if (!isPlainObject(value.scores)) return false;
   const scores = value.scores;
   for (const id of categoryIds) {
     if (!(id in scores)) continue;
-    const score = scores[id];
-    if (typeof score !== "number" || !Number.isInteger(score) || score < SCORE_MIN || score > SCORE_MAX) {
-      return false;
-    }
+    if (!isScore(scores[id])) return false;
   }
   if (value.notes !== undefined && typeof value.notes !== "string") return false;
   return typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt);
 }
 
+function isValidJudgeScore(score: unknown): boolean {
+  return typeof score === "number" && Number.isInteger(score) && score >= SCORE_MIN && score <= SCORE_MAX;
+}
+
 /** True for a `Round.speechGrades` / `Round.judgeGrades` map: a plain object of valid grades, keyed by speech name or judge. */
-function isValidRubricGradeMap(value: unknown, categoryIds: readonly string[]): boolean {
+function isValidRubricGradeMap(
+  value: unknown,
+  categoryIds: readonly string[],
+  isScore: (score: unknown) => boolean,
+): boolean {
   if (!isPlainObject(value)) return false;
-  return Object.values(value).every((grade) => isValidRubricGrade(grade, categoryIds));
+  return Object.values(value).every((grade) => isValidRubricGrade(grade, categoryIds, isScore));
 }
 
 /**
@@ -80,6 +89,7 @@ function isValidRubricGradeMap(value: unknown, categoryIds: readonly string[]): 
  * present, the shape of each optional field — including the speech and
  * judge rubric grades (`speechGrades`, `judgeGrades`), so a round saved to
  * `saved_rounds` only carries grades the Fiat grade dialogs can read.
+ * Speech scores are tenths; judge scores stay integers.
  */
 export function isValidRound(value: unknown): value is Round {
   if (typeof value !== "object" || value === null) return false;
@@ -109,10 +119,10 @@ export function isValidRound(value: unknown): value is Round {
   }
   if (round.title !== undefined && typeof round.title !== "string") return false;
   if (round.slug !== undefined && typeof round.slug !== "string") return false;
-  if (round.speechGrades !== undefined && !isValidRubricGradeMap(round.speechGrades, RUBRIC_CATEGORY_IDS)) {
+  if (round.speechGrades !== undefined && !isValidRubricGradeMap(round.speechGrades, RUBRIC_CATEGORY_IDS, isValidSpeechScore)) {
     return false;
   }
-  if (round.judgeGrades !== undefined && !isValidRubricGradeMap(round.judgeGrades, JUDGE_CATEGORY_IDS)) {
+  if (round.judgeGrades !== undefined && !isValidRubricGradeMap(round.judgeGrades, JUDGE_CATEGORY_IDS, isValidJudgeScore)) {
     return false;
   }
 

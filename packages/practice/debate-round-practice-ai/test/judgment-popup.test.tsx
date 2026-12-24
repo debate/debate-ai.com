@@ -251,3 +251,14 @@ describe("JudgmentPopup, Decider second opinion", () => {
     expect(container.textContent).not.toContain("Decider");
   });
 });
+
+describe("JudgmentPopup, unsaved result", () => {
+  const note = (container: HTMLElement) => container.querySelector('[data-testid="result-unsaved"]');
+
+  it("says when the result wasn't saved, and nothing otherwise", async () => {
+    expect(note(await render({ judgment: userBot(), resultUnsaved: true }))?.textContent).toContain("weren't saved");
+    await mounted?.unmount();
+    mounted = null;
+    expect(note(await render({ judgment: userBot() }))).toBeNull();
+  });
+});

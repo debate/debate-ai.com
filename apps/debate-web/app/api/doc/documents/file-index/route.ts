@@ -4,9 +4,8 @@ import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
 import { getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
-import { withD1Retry } from "@/lib/database/d1-retry"
+import { withD1Timeout } from "@/lib/database/d1-retry"
 import { buildMyFilesIndex, MY_FILES_INDEX_MAX_ROWS } from "@debate-ai/reason-docs/lib/my-files/file-index"
-import { ensureDocumentColumns } from "@/lib/file-stats/columns"
 
 /**
  * @fileoverview The My Files index: every one of the current user's
@@ -24,15 +23,16 @@ import { ensureDocumentColumns } from "@/lib/file-stats/columns"
  *
  * The read is bounded: at most {@link MY_FILES_INDEX_MAX_ROWS} newest rows
  * (`truncated: true` when there were more, so the client keeps the rest of
- * its local copy), served by `idx_documents_user_id_updated_at`, under a
- * timeout. When D1 is overloaded it answers `503 busy` within seconds and the
- * sidebar keeps the tree it already painted.
+ * its local copy), served by `idx_documents_user_updated_list` so the read
+ * does not walk overflow pages of inline `content`, under a timeout. When D1
+ * is overloaded it answers `503 busy` within seconds and the sidebar keeps
+ * the tree it already painted.
  *
  * @module app/api/doc/documents/file-index/route
  */
 
-/** Budget for the index read: one retry after a jittered pause, then `503 busy`. */
-const FILE_INDEX_QUERY_RETRY = { label: "my files index", attempts: 2, timeoutMs: 5000, deadlineMs: 7000 } as const
+/** Budget for the index read. Overload is not retried: that adds to D1's 10 s window. */
+const FILE_INDEX_QUERY_TIMEOUT_MS = 5000
 
 export const GET = withRouteErrors("GET /api/doc/documents/file-index", async () => {
   const db = await getDBFromContext()
@@ -40,8 +40,6 @@ export const GET = withRouteErrors("GET /api/doc/documents/file-index", async ()
   // answer with the anonymous index, which the sidebar would then paint over
   // a signed-in user's cached tree. A 503 instead keeps the local copy.
   const userId = await getUserIdOrUnavailable()
-  await ensureDocumentColumns(db)
-
   const rows: Array<{
     id: number
     title: string
@@ -55,29 +53,29 @@ export const GET = withRouteErrors("GET /api/doc/documents/file-index", async ()
     blockCount: number | null
     pageCount: number | null
     charCount: number | null
-  }> = await withD1Retry(
-    () =>
-      db
-        .select({
-          id: documents.id,
-          title: documents.title,
-          parentId: documents.parentId,
-          isFolder: documents.isFolder,
-          format: documents.format,
-          updatedAt: documents.updatedAt,
-          createdAt: documents.createdAt,
-          author: documents.author,
-          quoteCount: documents.quoteCount,
-          blockCount: documents.blockCount,
-          pageCount: documents.pageCount,
-          charCount: documents.charCount,
-        })
-        .from(documents)
-        .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
-        .orderBy(desc(documents.updatedAt))
-        // One past the cap, to tell "exactly the cap" from "more than it".
-        .limit(MY_FILES_INDEX_MAX_ROWS + 1),
-    FILE_INDEX_QUERY_RETRY,
+  }> = await withD1Timeout(
+    db
+      .select({
+        id: documents.id,
+        title: documents.title,
+        parentId: documents.parentId,
+        isFolder: documents.isFolder,
+        format: documents.format,
+        updatedAt: documents.updatedAt,
+        createdAt: documents.createdAt,
+        author: documents.author,
+        quoteCount: documents.quoteCount,
+        blockCount: documents.blockCount,
+        pageCount: documents.pageCount,
+        charCount: documents.charCount,
+      })
+      .from(documents)
+      .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
+      .orderBy(desc(documents.updatedAt))
+      // One past the cap, to tell "exactly the cap" from "more than it".
+      .limit(MY_FILES_INDEX_MAX_ROWS + 1),
+    FILE_INDEX_QUERY_TIMEOUT_MS,
+    "my files index",
   )
 
   const truncated = rows.length > MY_FILES_INDEX_MAX_ROWS

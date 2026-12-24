@@ -94,17 +94,20 @@ The Grade button opens `dialogs/JudgeGradeDialog.tsx`, which scores
 **Flowing**, **Decision**, and **Feedback** 1–5 on their own (`round/judge-rubric.ts`)
 for a /15 total and a Competent-style band. Grades save to `Round.judgeGrades`,
 keyed by the stored judge string, the same way `speechGrades` keys by speech
-name. Speech grading is unchanged. Both maps ride into `saved_rounds.data` with
-the round, so `isValidRound` (`state/savedRounds.ts`, used by
-`PUT /api/rounds/[clientId]` and Saved data → Restore) checks them: each must be
-a plain object of `{ scores, notes?, updatedAt }` grades, every rubric category
-present in `scores` an integer 1–5, `notes` a string and `updatedAt` a finite
-number. Missing categories are allowed (`normalizeScores` /
+name. Speech grading uses four tenth-point categories out of 20
+(`round/speech-rubric.ts`); this judge card stays integer 1–5 /15. Both maps
+ride into `saved_rounds.data` with the round, so `isValidRound`
+(`state/savedRounds.ts`, used by `PUT /api/rounds/[clientId]` and Saved data →
+Restore) checks them: each must be a plain object of `{ scores, notes?,
+updatedAt }` grades, `notes` a string and `updatedAt` a finite number. A
+speech category present in `scores` is a tenth 1.0–5.0; a judge category
+present is an integer 1–5. Missing categories are allowed (`normalizeScores` /
 `normalizeJudgeScores` fill them on read) and other keys are ignored; a round
 with any malformed grade is rejected (400 on save). Tests: `test/judge-rubric.test.ts`,
 `test/savedRounds.test.ts`,
 `test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
-`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
+`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`,
+`test/speech-rubric.test.ts`.
 
 Flows get the same treatment: `isValidFlow` (`state/savedFlows.ts`, used by
 `PUT /api/flows/[clientId]` and Saved data → Restore) checks the required

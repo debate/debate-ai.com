@@ -27,7 +27,10 @@ both the API and the in-browser index run. The SQL feed selects the tuple column
 counts matches with a one-minute cache rather than `COUNT(*)` on every scroll.
 `/api/videos` and `/api/videos/meta` cache common anonymous responses and answer
 503 with `Retry-After` when D1 is overloaded, serving a stale cache entry when one
-is still warm.
+is still warm. The watch page memoizes the `videos` seed probe and the route
+lookup for the request (`generateMetadata` and render share one read). A lookup
+walks seasons with a keyset `cursor`, not `OFFSET`. Overload renders a busy
+body; the Worker rewrites that HTML to 503 with `Retry-After`.
 
 The Worker's API bot check (`apps/debate-web/lib/http/bot-checker.ts`) still
 lets named crawlers and Cloudflare-verified bots `GET` this public library

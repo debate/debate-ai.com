@@ -133,6 +133,13 @@ describe("DebateRoom scorecard hand-off", () => {
     expect(popup.props?.feedbackStyleName).toBe("Socratic")
   })
 
+  it("tells the scorecard when the result couldn't be saved", async () => {
+    client.judgeDebate.mockResolvedValue({ result: JSON.stringify(scorecard("User")), unsaved: true })
+    const container = await render()
+    await say(container, "Only speech.")
+    expect(popup.props?.resultUnsaved).toBe(true)
+  })
+
   it("closing the scorecard exits the round", async () => {
     const onExit = vi.fn()
     const container = await render({ onExit })
@@ -225,6 +232,21 @@ describe("DebateRoom concede", () => {
     expect(console.error).toHaveBeenCalledWith("Error conceding:", expect.any(Error))
     expect(button(container, "Concede")).toBeDefined()
     expect(container.textContent).not.toContain("You have conceded")
+    expect(container.textContent).toContain("Couldn't concede the round. Please try again.")
+
+    client.concedeDebate.mockResolvedValue({})
+    await click(button(container, "Concede")!)
+    await flush(async () => {})
+    expect(container.textContent).toContain("You have conceded the debate.")
+  })
+
+  it("sends one concede while the first is still waiting", async () => {
+    vi.stubGlobal("confirm", () => true)
+    client.concedeDebate.mockReturnValue(new Promise(() => {}))
+    const container = await render()
+    await click(button(container, "Concede")!)
+    await click(button(container, "Concede")!)
+    expect(client.concedeDebate).toHaveBeenCalledTimes(1)
   })
 
   it("concedes locally, without a request or a points note, when the round has no id", async () => {

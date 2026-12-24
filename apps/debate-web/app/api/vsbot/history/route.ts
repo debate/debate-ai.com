@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createPracticeVsAiBackend, type DebateActor } from "@debate-ai/practice-vs-ai"
-import { getSession } from "@/lib/auth/session"
+import { withRouteErrors } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
 
 /**
@@ -23,8 +24,8 @@ import { createPracticeVsAiStore } from "@/lib/practice-vs-ai/store"
  * `packages/practice/debate-round-practice-ai/test/handlers.test.ts` against the
  * in-memory store.
  */
-export async function GET(request: Request) {
-  const session = await getSession()
+async function handleGet(request: Request) {
+  const session = await getSessionOrUnavailable()
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to view your debate history." }, { status: 401 })
   }
@@ -45,8 +46,8 @@ export async function GET(request: Request) {
  * that id. Same `createPracticeVsAiBackend` path as `GET`, so the handler is
  * covered against the in-memory store too.
  */
-export async function DELETE(request: Request) {
-  const session = await getSession()
+async function handleDelete(request: Request) {
+  const session = await getSessionOrUnavailable()
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to manage your debate history." }, { status: 401 })
   }
@@ -64,8 +65,8 @@ export async function DELETE(request: Request) {
  * another file. 400 for a bad body, 404 when the round or the file isn't the
  * caller's. Same `createPracticeVsAiBackend` path as `GET`.
  */
-export async function PATCH(request: Request) {
-  const session = await getSession()
+async function handlePatch(request: Request) {
+  const session = await getSessionOrUnavailable()
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in to manage your debate history." }, { status: 401 })
   }
@@ -82,3 +83,9 @@ export async function PATCH(request: Request) {
   const result = await backend.linkDebateDoc(actor, typeof body === "object" && body !== null ? body : null)
   return NextResponse.json(result.body, { status: result.status })
 }
+
+// A failed session lookup answers `503 busy` rather than 401, which told a
+// signed-in user to sign in to see the rounds they already have.
+export const GET = withRouteErrors("GET /api/vsbot/history", handleGet)
+export const DELETE = withRouteErrors("DELETE /api/vsbot/history", handleDelete)
+export const PATCH = withRouteErrors("PATCH /api/vsbot/history", handlePatch)

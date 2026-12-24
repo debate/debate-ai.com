@@ -451,7 +451,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const ROOT_ASSETS: Record<string, string> = {
-  "logo.png": path.resolve(appDir, "../../packages/rankings/debate-icons/brand/logo.png"),
+  "logo.png": path.resolve(appDir, "../../packages/platform/debate-icons/brand/logo.png"),
   "debate-openapi.yml": path.resolve(
     appDir,
     "../../packages/platform/debate-api-client/debate-openapi.yml",
@@ -669,10 +669,12 @@ function lucideDeepImports(): Plugin {
  * only: `vinext dev` serves the files from disk as before.
  */
 const PACKAGES_DIR = path.resolve(appDir, "../../packages");
+// Domain folders moved these packages; brand-asset keys stay packages-relative
+// without the domain prefix so R2 objects and jsDelivr fallbacks keep matching.
 const BRAND_ASSET_DIRS = [
-  "debate-icons",
-  "school-rank/colleges",
-  "school-rank/high-schools",
+  "platform/debate-icons",
+  "rankings/school-rank/colleges",
+  "rankings/school-rank/high-schools",
 ].map(
   (dir) => path.join(PACKAGES_DIR, dir) + path.sep,
 );
@@ -715,7 +717,11 @@ function brandAssetsToR2(): Plugin {
       if (!id.startsWith(prefix)) return null;
       const file = id.slice(prefix.length);
       this.addWatchFile(file);
-      const sourcePath = path.relative(PACKAGES_DIR, file).split(path.sep).join("/");
+      const sourcePath = path
+        .relative(PACKAGES_DIR, file)
+        .split(path.sep)
+        .join("/")
+        .replace(/^(?:platform|rankings)\//, "");
       return `export default ${JSON.stringify(stage(sourcePath, fs.readFileSync(file)))};`;
     },
     transform(code, id) {

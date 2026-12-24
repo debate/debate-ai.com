@@ -17,11 +17,12 @@ import {
   type PracticeVsAiBackend,
 } from "@debate-ai/practice-vs-ai"
 import { getEnv } from "@/lib/env"
-import { getSession } from "@/lib/auth/session"
+import { busyResponse } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable, type AuthSession } from "@/lib/auth/session"
 import { OPENROUTER_FREE_MODEL, cleanApiKey, parseOwnKeyHeader, sharedProviderKeys, type ProviderKey } from "@/lib/ai/provider-key"
 import { logAIFailure, writeLanguageChat } from "@/lib/ai/write-language-chat"
 import { judgePracticeDebateWithDecider } from "./decider"
-import { createGuestPracticeVsAiStore, createPracticeVsAiStore } from "./store"
+import { GUEST_DEBATE_ID_PREFIX, createGuestPracticeVsAiStore, createPracticeVsAiStore } from "./store"
 
 const ANTHROPIC_MODEL = "claude-sonnet-4-6"
 
@@ -97,6 +98,16 @@ function resolveModelClient(request: Request): ModelClient | null {
 /** The actor a signed-out player's round runs as; nothing is saved under it. */
 export const GUEST_ACTOR: DebateActor = { userId: "guest", email: "" }
 
+export interface VsBotRouteOptions {
+  /**
+   * Whether this request may still run when the session lookup itself failed,
+   * so it's unknown whose round it is and nothing can be saved. Its answer
+   * then carries `unsaved: true`. Without it (or when it says no) the route
+   * answers `503 busy` before anything runs, and the client tries again.
+   */
+  canRunUnsaved?: (body: Record<string, unknown>) => boolean
+}
+
 /**
  * Resolve the caller, build the backend against their own rows, and run one
  * handler. A signed-out caller plays as a guest: the round runs on the
@@ -105,14 +116,17 @@ export const GUEST_ACTOR: DebateActor = { userId: "guest", email: "" }
  * used to answer 401, which surfaced in the setup wizard as "Failed to
  * prepare the case: Sign in to practice against an AI opponent." on a page
  * that never offered a sign-in.
+ *
+ * A session lookup that fails (usually D1 overloaded) is not "signed out":
+ * treating it as such ran a signed-in player's round as a guest's, and it was
+ * silently never saved. Such a request answers `503 busy` unless
+ * `options.canRunUnsaved` allows it or the round is already a guest's.
  */
 export async function withVsBotBackend<T>(
   request: Request,
   run: (backend: PracticeVsAiBackend, actor: DebateActor, body: any) => Promise<{ status: number; body: T | { error: string } }>,
-): Promise<NextResponse> {
-  const session = await getSession()
-  const userId = session?.user?.id
-
+  options: VsBotRouteOptions = {},
+): Promise<Response> {
   let body: unknown
   try {
     body = await request.json()
@@ -120,7 +134,22 @@ export async function withVsBotBackend<T>(
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 })
   }
 
-  const actor: DebateActor = userId ? { userId, email: session.user.email ?? "" } : GUEST_ACTOR
+  let session: AuthSession | null = null
+  let unsaved = false
+  try {
+    session = await getSessionOrUnavailable()
+  } catch {
+    // The failure is already logged by the lookup.
+    const fields = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {}
+    const isGuestRound = typeof fields.debateId === "string" && fields.debateId.startsWith(GUEST_DEBATE_ID_PREFIX)
+    if (!isGuestRound) {
+      if (!options.canRunUnsaved?.(fields)) return busyResponse()
+      unsaved = true
+    }
+  }
+  const userId = session?.user?.id
+
+  const actor: DebateActor = userId ? { userId, email: session?.user.email ?? "" } : GUEST_ACTOR
   const backend = createPracticeVsAiBackend({
     store: userId ? createPracticeVsAiStore(userId) : createGuestPracticeVsAiStore(),
     model: resolveModelClient(request),
@@ -129,5 +158,6 @@ export async function withVsBotBackend<T>(
   })
 
   const result = await run(backend, actor, body)
-  return NextResponse.json(result.body, { status: result.status })
+  const answer = unsaved && result.status === 200 ? { ...result.body, unsaved: true } : result.body
+  return NextResponse.json(answer, { status: result.status })
 }
