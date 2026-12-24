@@ -17,14 +17,22 @@
  * edit conflicts, just fills gaps, mirroring `useWordCountRounds`'s exact
  * merge rule.
  *
+ * A deleted pairing waits in `accountDeletes` (persisted in `localStorage`)
+ * until the account confirms its `DELETE`: the merge doesn't adopt it back and
+ * sends the delete again, so a delete made during the merge, or one that
+ * failed, isn't undone by this or a later page load. Saving the round's
+ * pairing again cancels it, on this device or, going by `updatedAt`, another.
+ *
  * @module hooks/useRoundPairings
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   adoptRoundPairing,
   buildRoundPairingsPanelView,
   deleteRoundPairing,
+  getRoundPairing,
   saveRoundPairing,
   type RoundPairingRecord,
 } from "../state/roundPairings";
@@ -35,19 +43,34 @@ import {
 } from "../round/round-pairings-client";
 import { isPreRoundBriefingsPanelLiveUpdateStorageEvent } from "../flow/live-update";
 
+/** `localStorage` key for the deleted pairings the account hasn't confirmed removing yet. */
+export const PENDING_ROUND_PAIRING_DELETES_KEY = "roundPairings:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_ROUND_PAIRING_DELETES_KEY, (roundId) =>
+  deleteSavedRoundPairingFromAccount(roundId),
+);
 
 /** Merges the account's synced pairings into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedRoundPairings()
-      .then((remoteRecords) => {
-        if (remoteRecords === null) return false;
+      .then((accountRecords) => {
+        if (accountRecords === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteRecords = accountDeletes.applyToMerge(
+          accountRecords,
+          (record) => record.roundId,
+          (record) => record.updatedAt,
+        );
 
         const localRecords = buildRoundPairingsPanelView();
         const localIds = new Set(localRecords.map((record) => record.roundId));
@@ -128,9 +151,12 @@ export function useRoundPairings(): UseRoundPairingsResult {
 
   const savePairing = useCallback((record: RoundPairingRecord) => {
     saveRoundPairing(record);
+    // Saving a pairing for a round whose delete was pending keeps it after all.
+    accountDeletes.cancel(record.roundId);
     setPairings(buildRoundPairingsPanelView());
     if (remoteAvailable) {
-      saveRoundPairingToAccount(record).catch(() => {
+      // The stamped copy: another device compares its `updatedAt` with a pending delete.
+      saveRoundPairingToAccount(getRoundPairing(record.roundId) ?? record).catch(() => {
         // Best-effort — the pairing is already saved locally above.
       });
     }
@@ -139,11 +165,7 @@ export function useRoundPairings(): UseRoundPairingsResult {
   const deletePairing = useCallback((roundId: string) => {
     deleteRoundPairing(roundId);
     setPairings(buildRoundPairingsPanelView());
-    if (remoteAvailable) {
-      deleteSavedRoundPairingFromAccount(roundId).catch(() => {
-        // Best-effort, same as savePairing above.
-      });
-    }
+    accountDeletes.request([roundId], Date.now());
   }, []);
 
   return { pairings, settled, synced, savePairing, deletePairing };

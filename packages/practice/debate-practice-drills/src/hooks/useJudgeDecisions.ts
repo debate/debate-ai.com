@@ -27,6 +27,12 @@
  * already-trimmed decision (its account delete failed) is trimmed again and
  * re-deleted from the account instead of being adopted back for good.
  *
+ * A deleted (or trimmed) decision's id waits in
+ * `accountDeletes` (persisted in `localStorage`) until the account confirms
+ * its `DELETE`. The merge leaves it out and sends the delete again, so a
+ * delete made while the merge is in flight, or one whose request failed,
+ * isn't undone by this or a later page load.
+ *
  * Every successful account save answers the ids the account trimmed to keep
  * that round at the cap (`trimmedIds`, which can include the saved decision
  * itself when an older client already filled the round with newer ones).
@@ -46,6 +52,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   adoptJudgeDecision,
   appendJudgeDecision,
@@ -64,11 +71,17 @@ import {
   saveJudgeDecisionToAccount,
 } from "../round/judge-decisions-client";
 
+/** `localStorage` key for the deleted decisions the account hasn't confirmed removing yet. */
+export const PENDING_JUDGE_DECISION_DELETES_KEY = "judgeDecisions:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_JUDGE_DECISION_DELETES_KEY, (id) =>
+  deleteSavedJudgeDecisionFromAccount(id),
+);
 /** Each mounted hook's re-render, called when an account save trims decisions this device still had. */
 const refreshListeners = new Set<() => void>();
 
@@ -104,9 +117,14 @@ function pushDecision(record: JudgeDecisionRecord): void {
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedJudgeDecisions()
-      .then((remoteRecords) => {
-        if (remoteRecords === null) return false;
+      .then((accountRecords) => {
+        if (accountRecords === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
 
         const localRecords = listJudgeDecisions();
         const localIds = new Set(localRecords.map((record) => record.id));
@@ -124,13 +142,7 @@ function ensureRemoteMerged(): Promise<boolean> {
         // trimmed local-only one is simply never pushed up.
         const trimmed = new Set(trimJudgeDecisionsToCap());
         if (trimmed.size > 0) changed = true;
-        for (const id of trimmed) {
-          if (remoteIds.has(id)) {
-            deleteSavedJudgeDecisionFromAccount(id).catch(() => {
-              // Best-effort — the next page load's merge trims it again.
-            });
-          }
-        }
+        accountDeletes.request([...trimmed].filter((id) => remoteIds.has(id)));
 
         for (const local of localRecords) {
           if (!remoteIds.has(local.id) && !trimmed.has(local.id)) {
@@ -205,39 +217,21 @@ export function useJudgeDecisions(): UseJudgeDecisionsResult {
   const appendDecision = useCallback((input: Omit<JudgeDecisionRecord, "id">) => {
     const { record, trimmedIds } = appendJudgeDecision(input);
     setGroups(buildJudgeDecisionsPanelView());
-    if (remoteAvailable) {
-      pushDecision(record);
-      for (const id of trimmedIds) {
-        deleteSavedJudgeDecisionFromAccount(id).catch(() => {
-          // Best-effort, same as deleteRoundHistory below — the id is
-          // already trimmed locally either way.
-        });
-      }
-    }
+    if (remoteAvailable) pushDecision(record);
+    accountDeletes.request(trimmedIds);
   }, []);
 
   const deleteDecision = useCallback((id: string) => {
     deleteJudgeDecision(id);
     setGroups(buildJudgeDecisionsPanelView());
-    if (remoteAvailable) {
-      deleteSavedJudgeDecisionFromAccount(id).catch(() => {
-        // Best-effort, same as appendDecision above.
-      });
-    }
+    accountDeletes.request([id]);
   }, []);
 
   const deleteRoundHistory = useCallback((roundId: string) => {
     const removedIds = deleteJudgeDecisionsForRound(roundId);
     if (removedIds.length === 0) return;
     setGroups(buildJudgeDecisionsPanelView());
-    if (remoteAvailable) {
-      for (const id of removedIds) {
-        deleteSavedJudgeDecisionFromAccount(id).catch(() => {
-          // Best-effort, same as deleteDecision above — the id is already
-          // gone locally either way.
-        });
-      }
-    }
+    accountDeletes.request(removedIds);
   }, []);
 
   return { groups, synced, settled, appendDecision, deleteDecision, deleteRoundHistory };

@@ -43,6 +43,20 @@ describe("createPendingAccountDeletes", () => {
     expect(createPendingAccountDeletes(KEY).values()).toEqual(["a"])
   })
 
+  it("keeps a recorded deletion time, next to ids stored without one", () => {
+    localStorage.setItem(KEY, JSON.stringify(["plain", { id: "bad-time", deletedAt: "x" }, { deletedAt: 5 }]))
+    const pending = createPendingAccountDeletes(KEY)
+    pending.add(["timed"], 100)
+    pending.add(["timed"])
+    expect(stored()).toEqual(["plain", "bad-time", { id: "timed", deletedAt: 100 }])
+    const later = createPendingAccountDeletes(KEY)
+    expect(later.values()).toEqual(["plain", "bad-time", "timed"])
+    expect(later.deletedAt("timed")).toBe(100)
+    expect(later.deletedAt("plain")).toBeUndefined()
+    later.add(["timed"], 200)
+    expect(later.deletedAt("timed")).toBe(200)
+  })
+
   it("keeps only the newest ids past the cap", () => {
     const pending = createPendingAccountDeletes(KEY)
     pending.add(Array.from({ length: MAX_PENDING_ACCOUNT_DELETES + 2 }, (_, i) => `id${i}`))
