@@ -104,12 +104,24 @@ Each guards against an answer that arrives too late:
   in flight at sign-out can't bring the previous user's groups back. `refresh()`
   does nothing while signed out, and sign-out clears `loading` as well as the list.
 - `useResearchProgressGoalSync(contributorId)` (`/api/settings`,
-  `user_settings.research_progress_goal`) remembers a save or clear made
-  before the first account load answers. When the load comes back, the hook
-  pushes the local goal (or `null`) instead of overwriting it with the older
-  account goal. Edits made after that are pushed straight away, as before.
+  `user_settings.research_progress_goal`) marks every save or clear as pending
+  (`state/pendingResearchGoalChanges.ts`, device-local) until the account
+  confirms it. A load that finds a pending change pushes the local goal (or
+  `null`) instead of overwriting it with the older account goal, so an edit made
+  before the load answered, after it failed, or whose save failed isn't lost.
+  Saves go out one at a time and carry the current local goal.
+
+Known gaps in the research goal sync:
+
+- A failed save is sent again with the next edit or page load, not by itself, and
+  the panel doesn't say that it failed.
+- A pending change has no time, so it wins over a newer goal set on another device.
+- Goals and markers are filed by contributor id, which comes from the account's
+  name. On a shared browser, two accounts with the same name share them, so one
+  account could send the other's pending goal.
 
 Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.tsx`,
+`test/pendingResearchGoalChanges.test.ts`,
 `test/research-progress-goal-sync-client.test.ts`.
 
 ## Direct message threads
