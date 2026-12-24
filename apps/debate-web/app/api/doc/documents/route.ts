@@ -4,7 +4,7 @@ import { getDBFromContext } from "@/lib/database/context"
 import { documents } from "@/lib/database/schema"
 import { getSessionOrUnavailable, getUserIdOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
-import { withD1Retry } from "@/lib/database/d1-retry"
+import { withD1Timeout } from "@/lib/database/d1-retry"
 import { normalizeFormat } from "@debate-ai/reason-docs/lib/debate-editor/format"
 import { ensureDocumentColumns, fileStatColumns } from "@/lib/file-stats/columns"
 import { MY_FILES_INDEX_MAX_ROWS } from "@debate-ai/reason-docs/lib/my-files/file-index"
@@ -37,7 +37,9 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
   // would hand a signed-in user the anonymous documents instead of their own.
   // Failing it is a 503 the sidebar retries (withRouteErrors).
   const userId = await getUserIdOrUnavailable()
-  await ensureDocumentColumns(db)
+  // Columns are added by deploy migrations / POST. A live PRAGMA on this
+  // list showed up in D1 insights and is skipped here; a missing column
+  // still answers the schema-drift 503 from `withRouteErrors`.
 
   // Metadata only — never `content`. The signed-out set is every row with
   // `user_id` null, and selecting those bodies exceeded D1's 50 MB response
@@ -45,6 +47,7 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
   // its body from `GET /api/doc/documents/[id]`. Rows are marked `indexOnly`
   // so a client does not treat empty `content` as a loaded file and save
   // over it. A slow D1 still answers `503 busy` past the budget below.
+  // Timeout only: retrying an overloaded list adds to the compute window.
   const rows: Array<{
     id: number
     title: string
@@ -60,33 +63,33 @@ export const GET = withRouteErrors("GET /api/doc/documents", async (_req: NextRe
     charCount: number | null
     createdAt: Date | string | number
     updatedAt: Date | string | number
-  }> = await withD1Retry(
-    () =>
-      db
-        .select({
-          id: documents.id,
-          title: documents.title,
-          format: documents.format,
-          userId: documents.userId,
-          parentId: documents.parentId,
-          isFolder: documents.isFolder,
-          previousSlug: documents.previousSlug,
-          author: documents.author,
-          quoteCount: documents.quoteCount,
-          blockCount: documents.blockCount,
-          pageCount: documents.pageCount,
-          charCount: documents.charCount,
-          createdAt: documents.createdAt,
-          updatedAt: documents.updatedAt,
-        })
-        .from(documents)
-        .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
-        .orderBy(desc(documents.updatedAt))
-        // The signed-out set is every anonymous row. Unbounded, that list
-        // returned ~5 000 rows per request (D1 insights: 910 k rows returned,
-        // 1.2 s total) and held the database for seconds.
-        .limit(MY_FILES_INDEX_MAX_ROWS),
-    { label: "my files list", attempts: 2, timeoutMs: 10_000, deadlineMs: 12_000 },
+  }> = await withD1Timeout(
+    db
+      .select({
+        id: documents.id,
+        title: documents.title,
+        format: documents.format,
+        userId: documents.userId,
+        parentId: documents.parentId,
+        isFolder: documents.isFolder,
+        previousSlug: documents.previousSlug,
+        author: documents.author,
+        quoteCount: documents.quoteCount,
+        blockCount: documents.blockCount,
+        pageCount: documents.pageCount,
+        charCount: documents.charCount,
+        createdAt: documents.createdAt,
+        updatedAt: documents.updatedAt,
+      })
+      .from(documents)
+      .where(userId ? eq(documents.userId, userId) : isNull(documents.userId))
+      .orderBy(desc(documents.updatedAt))
+      // The signed-out set is every anonymous row. Unbounded, that list
+      // returned ~5 000 rows per request (D1 insights: 910 k rows returned,
+      // 1.2 s total) and held the database for seconds.
+      .limit(MY_FILES_INDEX_MAX_ROWS),
+    10_000,
+    "my files list",
   )
 
   return NextResponse.json(rows.map((row) => ({ ...row, content: "", indexOnly: true as const })))

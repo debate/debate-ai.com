@@ -720,7 +720,7 @@ _Drizzle export `documents`, `schema.ts:140`._
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
-- Indexes: `idx_documents_user_id` on (user_id); `idx_documents_updated_at` on (updated_at); `idx_documents_parent_id` on (parent_id)
+- Indexes: `idx_documents_user_id` on (user_id); `idx_documents_user_id_updated_at` on (user_id, updated_at); `idx_documents_user_updated_list` covering the My Files list columns; `idx_documents_updated_at` on (updated_at); `idx_documents_parent_id` on (parent_id)
 
 ### topic_starter_items
 
