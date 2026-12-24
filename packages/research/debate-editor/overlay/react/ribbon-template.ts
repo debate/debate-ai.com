@@ -29,9 +29,10 @@ import { verbatimIconImg, type VerbatimIconName } from "../editor/ribbon-verbati
  * the first row, a tablist (`#ribbon-tabs`: Home / More) on the next, and
  * one row of labeled groups whose buttons sit on two compact rows. More
  * merges the old Insert / Format / Debate / View / Tools tabs. Menus and
- * tabs share this header so they stay readable. Home follows the classic
- * debate ribbon (Paperless / Standard / Paste / Formatting / Advanced) and
- * reuses the Verbatim glyphs in `@debate-ai/icons/editor`. The Standard
+ * tabs share this header so they stay readable. Home leads with Paperless
+ * and Standard, then one Main group that holds Paste, Formatting, Advanced,
+ * Show Quality, and File Search, and reuses the Verbatim glyphs in
+ * `@debate-ai/icons/editor`. The Standard
  * group is a compact block inside that row: family and size, indent, and
  * numbering; Bold / Italic / Underline, highlight, font color, spacing,
  * align, and bullets; then Font / Paragraph / Page / Style as a 2×2 block.
@@ -67,6 +68,11 @@ function styleNameCmd(id: string, style: string, label: string): string {
 
 function group(label: string, controls: string, extraClass = ""): string {
   return `<div class="ribbon-group${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}"><div class="ribbon-group-controls">${controls}</div><div class="ribbon-group-label">${label}</div></div>`;
+}
+
+/** Inner cluster inside a labeled ribbon group: keeps the old two-row layout without a second section label. */
+function cluster(label: string, controls: string, extraClass = ""): string {
+  return `<div class="ribbon-home-cluster${extraClass ? ` ${extraClass}` : ""}" role="group" aria-label="${label}">${controls}</div>`;
 }
 
 /** `cmd` with a Verbatim image: those names have no `pmd-icon-*` mask, so a span would be blank. */
@@ -206,80 +212,90 @@ const HOME_PANEL = tabPanel(
       ].join(""),
       "ribbon-group-font ribbon-group-standard",
     ),
+    // Paste / Formatting / Advanced / Show Quality / File Search used to be
+    // separate labeled groups; they share one Main section so Home reads as
+    // three blocks (Paperless, Standard, Main). Inner clusters keep each
+    // former group's two-row layout and accessible name.
     group(
-      "Paste",
+      "Main",
       [
-        splitCmd(
-          cmd(
-            "plain-paste-toggle-btn",
-            "paste-text",
-            "Paste Text",
-            'aria-pressed="false" title="Paste Text (F2) — paste the clipboard as unformatted text"',
-            "ribbon-doc-ops-btn ribbon-cmd-btn",
-          ),
-          "paste-flyout",
-          "paste-menu-btn",
+        cluster(
+          "Paste",
+          [
+            splitCmd(
+              cmd(
+                "plain-paste-toggle-btn",
+                "paste-text",
+                "Paste Text",
+                'aria-pressed="false" title="Paste Text (F2) — paste the clipboard as unformatted text"',
+                "ribbon-doc-ops-btn ribbon-cmd-btn",
+              ),
+              "paste-flyout",
+              "paste-menu-btn",
+            ),
+            `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+            vcmd(
+              "condense-btn",
+              "returns",
+              "Remove Returns",
+              'title="Condense selection (F3)" aria-label="Remove Returns"',
+            ),
+            `</div>`,
+            `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}</button>`,
+          ].join(""),
         ),
-        `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
-        vcmd(
-          "condense-btn",
-          "returns",
-          "Remove Returns",
-          'title="Condense selection (F3)" aria-label="Remove Returns"',
+        cluster(
+          "Formatting",
+          [
+            // Character styles stay in #cite-panel so the "Show character styles"
+            // setting still hides Cite / Emphasis / Clear together. Create Cite
+            // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
+            splitCmd(
+              `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}</button>`,
+              "underline-flyout",
+              "underline-menu-btn",
+            ),
+            `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
+            splitCmd(
+              `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}</button>`,
+              "normal-flyout",
+              "normal-menu-btn",
+            ),
+            `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span></button>`,
+            `</div>`,
+            splitCmd(
+              vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
+              "heading-flyout",
+              "heading-menu-btn",
+            ),
+            vcmd(
+              "formatting-highlight-btn",
+              "highlight",
+              "Highlight",
+              'title="Highlight (F11)" aria-label="Highlight" data-ribbon-command="applyHighlight"',
+            ),
+          ].join(""),
+          "ribbon-home-cluster-marks",
         ),
-        `</div>`,
-        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}</button>`,
+        cluster(
+          "Advanced",
+          [
+            splitCmd(
+              vcmd("format-fixes-btn", "save", "Format Fixes", 'title="Format Fixes" aria-label="Format Fixes" data-ribbon-flyout="format-fixes-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="format-fixes-flyout"'),
+              "format-fixes-flyout",
+              "format-fixes-menu-btn",
+            ),
+            splitCmd(
+              vcmd("warrants-btn", "warrant", "Warrants", 'title="Warrants" aria-label="Warrants" data-ribbon-flyout="warrants-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="warrants-flyout"'),
+              "warrants-flyout",
+              "warrants-menu-btn",
+            ),
+          ].join(""),
+        ),
+        `<div class="ribbon-home-cluster ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}</button></div></div></div>`,
       ].join(""),
+      "ribbon-group-home-main ribbon-group-marks",
     ),
-    group(
-      "Formatting",
-      [
-        // Character styles stay in #cite-panel so the "Show character styles"
-        // setting still hides Cite / Emphasis / Clear together. Create Cite
-        // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
-        splitCmd(
-          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}</button>`,
-          "underline-flyout",
-          "underline-menu-btn",
-        ),
-        `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
-        splitCmd(
-          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}</button>`,
-          "normal-flyout",
-          "normal-menu-btn",
-        ),
-        `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span></button>`,
-        `</div>`,
-        splitCmd(
-          vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
-          "heading-flyout",
-          "heading-menu-btn",
-        ),
-        vcmd(
-          "formatting-highlight-btn",
-          "highlight",
-          "Highlight",
-          'title="Highlight (F11)" aria-label="Highlight" data-ribbon-command="applyHighlight"',
-        ),
-      ].join(""),
-      "ribbon-group-marks",
-    ),
-    group(
-      "Advanced",
-      [
-        splitCmd(
-          vcmd("format-fixes-btn", "save", "Format Fixes", 'title="Format Fixes" aria-label="Format Fixes" data-ribbon-flyout="format-fixes-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="format-fixes-flyout"'),
-          "format-fixes-flyout",
-          "format-fixes-menu-btn",
-        ),
-        splitCmd(
-          vcmd("warrants-btn", "warrant", "Warrants", 'title="Warrants" aria-label="Warrants" data-ribbon-flyout="warrants-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="warrants-flyout"'),
-          "warrants-flyout",
-          "warrants-menu-btn",
-        ),
-      ].join(""),
-    ),
-    `<div class="ribbon-group ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}</button></div></div><div class="ribbon-group-label"></div></div>`,
   ].join(""),
   false,
 );

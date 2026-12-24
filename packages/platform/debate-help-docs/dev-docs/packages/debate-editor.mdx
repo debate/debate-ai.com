@@ -150,7 +150,8 @@ The product embed is one toolbar when `showToolbar` is on:
    `display: contents` so their buttons join the group's two-row grid.
    Home leads with `@debate-ai/icons/editor` glyphs. Paperless
    is Windows / Speech / Tubs. The Standard group is a compact block in
-   that same row and matches the classic Font menu. The font select
+   that same row and matches the classic Font menu. Paste, Formatting,
+   Advanced, Show Quality, and File Search share one Main group. The font select
    applies a `font_family` mark, which now paints inline. Align writes
    the paragraph `alignment` attr. Lists store `listKind` / `listLevel`
    on the paragraph and a host plugin paints the markers. Indent and
@@ -159,8 +160,8 @@ The product embed is one toolbar when `showToolbar` is on:
    Paragraph opens alignment and indent; Page sets the editor paper size
    and margins. Font color sits next to Highlight on Standard; shading
    and the font-size steppers stay on More. A fresh document shows
-   Georgia and 11 in that Standard block. Show Quality and File Search
-   are captions over a compact dropdown and magnifier. An embed
+   Georgia and 11 in that Standard block. Inside Main, Show Quality and
+   File Search are captions over a compact dropdown and magnifier. An embed
    `updateState` refreshes the size box, because that swap skips the
    dispatch that would otherwise leave the boot pocket size of 26.
    File and Undo / Redo sit on Tools so Home stays one row.

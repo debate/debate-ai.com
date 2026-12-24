@@ -1204,7 +1204,26 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   font-size: 0.625rem;
 }
 
-#ribbon.dec-ribbon .ribbon-group:not(.ribbon-group-standard):not(.ribbon-group-search):not(.ribbon-group-styles) > .ribbon-group-controls {
+#ribbon.dec-ribbon .ribbon-group:not(.ribbon-group-standard):not(.ribbon-group-search):not(.ribbon-group-styles):not(.ribbon-group-home-main) > .ribbon-group-controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content;
+  align-content: start;
+  align-items: center;
+  gap: 0.0625rem 0.125rem;
+}
+
+/* One Main section: former Paste / Formatting / Advanced / search groups sit
+   side by side without their own labels or vertical rules. */
+#ribbon.dec-ribbon .ribbon-group-home-main > .ribbon-group-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+#ribbon.dec-ribbon .ribbon-home-cluster:not(.ribbon-group-search) {
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(2, auto);
