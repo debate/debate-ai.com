@@ -22,6 +22,11 @@ interface CloudflareContext {
    * 401/403/404, so the Worker rewrites this request's HTML response to 503.
    */
   sourceBrowseBusy?: boolean;
+  /**
+   * Set when a watch page could not read D1 and rendered a busy body.
+   * Same Worker 503 rewrite as {@link sourceBrowseBusy}.
+   */
+  pageBusy?: boolean;
 }
 
 // AsyncLocalStorage to maintain request context
@@ -64,6 +69,17 @@ export function markSourceBrowseBusy(): void {
 /** Whether {@link markSourceBrowseBusy} ran on this request. */
 export function sourceBrowseWasBusy(): boolean {
   return Boolean(contextStorage.getStore()?.sourceBrowseBusy);
+}
+
+/** Records that this request's HTML page has to answer 503. */
+export function markPageBusy(): void {
+  const store = contextStorage.getStore();
+  if (store) store.pageBusy = true;
+}
+
+/** Whether {@link markPageBusy} ran on this request. */
+export function pageWasBusy(): boolean {
+  return Boolean(contextStorage.getStore()?.pageBusy);
 }
 
 /**

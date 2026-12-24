@@ -57,11 +57,22 @@ function parseCookies(header: string | null): Record<string, string> {
   return out;
 }
 
-const problem = (status: number, title: string, detail: string, instance: string) =>
+const problem = (status: number, title: string, detail: string, instance: string, extra?: HeadersInit) =>
   new Response(JSON.stringify({ type: "about:blank", title, status, detail, instance }), {
     status,
-    headers: { "content-type": "application/problem+json" },
+    headers: { "content-type": "application/problem+json", ...extra },
   });
+
+/** D1's overload sentence, including a Drizzle wrapper's `cause` chain. */
+function isD1OverloadedError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; current != null && depth < 8; depth++) {
+    const text = current instanceof Error ? `${current.message} ${current.name}` : String(current);
+    if (/D1 DB is overloaded|Too many resources consumed within a 10 second window/i.test(text)) return true;
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return false;
+}
 
 /** Dispatches `request` through `router` and resolves with the response it writes. */
 export async function runExpressRouter(
@@ -194,7 +205,15 @@ export async function runExpressRouter(
     const done = (err?: unknown) => {
       if (err) {
         console.error("[tabroom] unhandled route error", err);
-        finish(problem(500, "Internal Server Error", "Unexpected error handling the request", routedUrl));
+        if (isD1OverloadedError(err)) {
+          finish(
+            problem(503, "Service Unavailable", "The server is busy. Try again in a few seconds.", routedUrl, {
+              "Retry-After": "5",
+            }),
+          );
+        } else {
+          finish(problem(500, "Internal Server Error", "Unexpected error handling the request", routedUrl));
+        }
       } else {
         finish(problem(404, "Not Found", `No route for ${request.method} ${path}`, routedUrl));
       }

@@ -13,6 +13,7 @@ import { createTournamentsHandler, d1FromLibsql, type D1DatabaseLike } from "@de
 import { getCloudflareContext } from "@/lib/database/context"
 import { sessionedD1 } from "@/lib/database/d1-session"
 import { getSession } from "@/lib/auth/session"
+import { withPublicTabroomCache } from "@/lib/tournaments/public-cache"
 
 declare const __USE_LIBSQL__: boolean
 
@@ -32,11 +33,16 @@ export async function getTabroomD1(): Promise<D1DatabaseLike> {
   return d1FromLibsql(db.$client)
 }
 
-export const handleTabroomRequest = createTournamentsHandler({
+const handleTabroomRequestUncached = createTournamentsHandler({
   basePath: TABROOM_API_BASE,
   getDb: getTabroomD1,
   getUser: async () => {
     const session = await getSession()
     return session ? { email: session.user.email, name: session.user.name } : null
   },
+  cacheControl: "public, max-age=60, s-maxage=300",
 })
+
+export async function handleTabroomRequest(request: Request): Promise<Response> {
+  return withPublicTabroomCache(request, handleTabroomRequestUncached)
+}

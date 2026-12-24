@@ -26,6 +26,8 @@ import {
 import { getVideoSidePanelContent } from "@/lib/videos/video-content"
 import { videoListingPath } from "@/lib/redirects/video-listing"
 import { videoRedirectTarget } from "@/lib/videos/video-redirect"
+import { isD1Overloaded } from "@/lib/database/errors"
+import { markPageBusy } from "@/lib/database/context"
 
 /**
  * One video at its canonical address, shared by every route shape:
@@ -76,7 +78,16 @@ async function videoForSegments(segments: string[]): Promise<VideoType | null> {
  *   ones, when no video has the address.
  */
 export async function videoRouteMetadata(segments: string[], whenMissing?: Metadata): Promise<Metadata> {
-  const video = await videoForSegments(segments)
+  let video: VideoType | null
+  try {
+    video = await videoForSegments(segments)
+  } catch (error) {
+    if (isD1Overloaded(error)) {
+      markPageBusy()
+      return { title: "Video library busy", robots: { index: false, follow: false } }
+    }
+    throw error
+  }
 
   if (!video) {
     return whenMissing ?? { title: "Video not found", robots: { index: false, follow: false } }
@@ -122,7 +133,20 @@ export async function VideoRoutePage({
   onMissing?: () => ReactNode | Promise<ReactNode>
 }) {
   const query = (await searchParams) ?? {}
-  const match = await resolveVideoRoute(segments)
+  let match
+  try {
+    match = await resolveVideoRoute(segments)
+  } catch (error) {
+    if (isD1Overloaded(error)) {
+      markPageBusy()
+      return (
+        <p>
+          The video library is busy. Try again in a few seconds.
+        </p>
+      )
+    }
+    throw error
+  }
   if (!match) {
     if (onMissing) return onMissing()
     // `/videos/24-25/ld/<tournament>` reads as a video's address until no

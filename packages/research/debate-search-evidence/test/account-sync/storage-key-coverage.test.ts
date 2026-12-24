@@ -317,6 +317,11 @@ const DEVICE_LOCAL = new Set([
   // Debate Editor (upstream) zoom: the last zoom % picked on this screen, already scoped per account inside the key
   // (`remembered-zoom.ts`). A display choice for this monitor, like `pmd-nav-width`.
   "debate-editor-zoom*",
+  // Pending account-sync queues (`STORAGE_KEY` in pendingLapseReminderChanges.ts
+  // and pendingResearchGoalChanges.ts). Device-local until the account write
+  // lands; the reminder/goal itself syncs separately.
+  "streakLapseReminders:pendingAccountChanges",
+  "researchProgressGoals:pendingAccountChanges",
 ]);
 
 /** Pre-sync keys a store migrates out of on first read; the data now lives in a synced store. */

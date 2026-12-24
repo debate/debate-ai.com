@@ -9,15 +9,14 @@
  * @module lib/videos/video-repository
  */
 
+import { cache } from "react";
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { videos } from "@/lib/database/schema";
 import { unsortedLectureCondition } from "./unsorted-lecture";
 import { MISCELLANEOUS_CATEGORY } from "@debate-ai/videos/src/data/lecture-classifier";
 import { getCorpusDBFromContext } from "@/lib/database/context";
-import { ensureTableColumns } from "@/lib/database/ensure-columns";
 import { isD1Overloaded } from "@/lib/database/errors";
-import { withD1Retry } from "@/lib/database/d1-retry";
-import { createMissingSchemaObjects, ensureSchemaOnce } from "@/lib/database/schema-guard";
+import { withD1Timeout } from "@/lib/database/d1-retry";
 import {
   canonicalCategoryLabel,
   categoryKeyAliases,
@@ -232,30 +231,15 @@ let backendProbe: { ready: boolean; checkedAt: number } | null = null;
  * @returns The drizzle instance, or `null` in environments without a binding.
  */
 async function tryGetDb() {
-  let db;
   try {
-    db = await getCorpusDBFromContext();
+    // Schema columns and page indexes are applied by deploy migrations
+    // (`0019_videos_page_indexes.sql`, schema bootstrap). A live PRAGMA /
+    // sqlite_master on every video read showed up tens of thousands of times
+    // a day in D1 insights and piled onto the 10-second overload window.
+    return await getCorpusDBFromContext();
   } catch {
     return null;
   }
-  // Reads select every column, so one added since the table was created
-  // (`computed_title`) has to exist first. Memoized per isolate; a failure
-  // is left for the read itself to report.
-  await ensureTableColumns(db, videos).catch(() => undefined);
-  await ensureVideoPageIndexes(db).catch(() => undefined);
-  return db;
-}
-
-/** Composite indexes cursor pagination walks; created once per isolate if missing. */
-const VIDEO_PAGE_INDEX_DDL = [
-  `CREATE INDEX IF NOT EXISTS "idx_videos_published_ms_video_id" ON "videos" ("published_ms", "video_id")`,
-  `CREATE INDEX IF NOT EXISTS "idx_videos_view_count_video_id" ON "videos" ("view_count", "video_id")`,
-];
-
-function ensureVideoPageIndexes(db: unknown): Promise<void> {
-  return ensureSchemaOnce("videos-page-indexes", async () => {
-    await createMissingSchemaObjects(db, VIDEO_PAGE_INDEX_DDL);
-  });
 }
 
 /**
@@ -265,7 +249,7 @@ function ensureVideoPageIndexes(db: unknown): Promise<void> {
  * @param db - Drizzle handle.
  * @returns `true` when the table can serve reads.
  */
-async function isTableSeeded(db: any): Promise<boolean> {
+async function probeTableSeeded(db: any): Promise<boolean> {
   const now = Date.now();
   if (backendProbe && now - backendProbe.checkedAt < BACKEND_PROBE_TTL_MS) {
     return backendProbe.ready;
@@ -283,6 +267,26 @@ async function isTableSeeded(db: any): Promise<boolean> {
   }
   backendProbe = { ready, checkedAt: now };
   return ready;
+}
+
+/**
+ * One seed probe per request. The watch page's `generateMetadata` and render
+ * used to run `select video_id from videos limit 1` twice; under overload
+ * both were refused and the page 500'd. Isolate TTL still covers later
+ * requests. The probe stays because an empty local `videos` table still
+ * falls back to the JSON assets.
+ */
+const probeSeededThisRequest = cache(async (_scope: "videos"): Promise<boolean> => {
+  const db = await tryGetDb();
+  if (!db) return false;
+  return probeTableSeeded(db);
+});
+
+async function isTableSeeded(_db: any): Promise<boolean> {
+  // Key the request memo on a string: `tryGetDb` builds a new drizzle handle
+  // on every call, so caching on `db` itself would miss across
+  // generateMetadata and render.
+  return probeSeededThisRequest("videos");
 }
 
 /** Escapes `LIKE` wildcards so a literal `%` in a search term stays literal. */
@@ -691,16 +695,18 @@ export async function getVideoPage(
 
       // Fetch one extra row so `hasMore` does not need a COUNT. Offset stays
       // for older clients; a cursor skips the OFFSET scan.
-      const fetched = (await withD1Retry(
-        () =>
-          db
-            .select(VIDEO_PAGE_COLUMNS)
-            .from(videos)
-            .where(where)
-            .orderBy(...orderBy)
-            .limit(limit + 1)
-            .offset(cursor ? 0 : offset),
-        { label: "video page", attempts: 2, timeoutMs: 4000, deadlineMs: 7000 },
+      // Timeout only: an overloaded D1 refused the statement, and sending it
+      // again adds to the 10-second compute window.
+      const fetched = (await withD1Timeout(
+        db
+          .select(VIDEO_PAGE_COLUMNS)
+          .from(videos)
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(limit + 1)
+          .offset(cursor ? 0 : offset),
+        4000,
+        "video page",
       )) as VideoRow[];
       const hasMore = fetched.length > limit;
       const rows = hasMore ? fetched.slice(0, limit) : fetched;
@@ -1253,6 +1259,11 @@ export async function getVideoByRouteSegments(segments: string[]): Promise<Video
   return (await resolveVideoRoute(segments))?.video ?? null;
 }
 
+/** Request-memoized lookup: metadata and render share one scan. */
+const resolveVideoRouteCached = cache(async (joined: string): Promise<VideoRouteMatch | null> =>
+  resolveVideoRouteUncached(joined.split("\0")),
+);
+
 /** A video found by its path, and the segments after its address. */
 export interface VideoRouteMatch {
   video: VideoTuple;
@@ -1273,6 +1284,10 @@ export interface VideoRouteMatch {
  * `parseSpeechRouteSuffix` accepts are tried as a suffix.
  */
 export async function resolveVideoRoute(segments: string[]): Promise<VideoRouteMatch | null> {
+  return resolveVideoRouteCached(segments.join("\0"));
+}
+
+async function resolveVideoRouteUncached(segments: string[]): Promise<VideoRouteMatch | null> {
   const clean = segments.map((segment) => decodeSegment(segment).toLowerCase()).filter(Boolean);
   if (clean.length < 3 || clean.length > MAX_ROUTE_SEGMENTS) return null;
   // Every way to split the path into a video's address and a speech suffix,
@@ -1329,18 +1344,21 @@ export async function resolveVideoRoute(segments: string[]): Promise<VideoRouteM
   const seasonEnd = parseSeasonSegment(season);
   const year = seasonEnd === null ? null : String(seasonEnd);
 
-  /** Reads pages of one filter until a match or the end. */
+  /** Reads pages of one filter until a match or the end. Keyset, not OFFSET. */
   const scan = async (params: { year?: string | null; q?: string | null }) => {
+    let cursor: string | undefined;
     for (let pageIndex = 0; pageIndex < MAX_ROUTE_LOOKUP_PAGES; pageIndex++) {
       const page = await getVideoPage({
         source: "all",
         ...params,
         limit: MAX_VIDEO_PAGE_SIZE,
-        offset: pageIndex * MAX_VIDEO_PAGE_SIZE,
+        offset: 0,
+        cursor,
       });
       const found = matches(page.videos);
       if (found) return found;
-      if (!page.hasMore) break;
+      if (!page.hasMore || !page.nextCursor) break;
+      cursor = page.nextCursor;
     }
     return null;
   };
@@ -1434,16 +1452,17 @@ export async function getRelatedVideosPage(
   const chunk = Math.min(MAX_VIDEO_PAGE_SIZE, Math.max(limit + 1, 24));
 
   for (const pass of passes) {
-    let passOffset = 0;
+    let passCursor: string | undefined;
     let passHasMore = true;
     while (passHasMore) {
       const page = await getVideoPage({
         ...pass.params,
         limit: chunk,
-        offset: passOffset,
+        offset: 0,
+        cursor: passCursor,
       });
       passHasMore = page.hasMore && page.videos.length > 0;
-      passOffset += page.videos.length;
+      passCursor = page.nextCursor ?? undefined;
 
       for (const candidate of page.videos) {
         const id = candidate[TUPLE.videoId] as string;

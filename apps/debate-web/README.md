@@ -223,8 +223,9 @@ Three things to know before a deploy surprises you:
 A daily cron (`0 6 * * *` — 06:00 UTC) runs the YouTube channel scan for new
 videos, and a weekly cron (`0 8 * * MON` — Mondays 08:00 UTC) runs the
 view-count refresh, both from the `scheduled` export in
-[`worker/index.ts`](./worker/index.ts). They need `YOUTUBE_API_KEY` set, or
-they log and return.
+[`worker/index.ts`](./worker/index.ts). The other daily D1 jobs are spread
+across the same hour (`5 6`, `10 6`, `20 6`, `40 6`) so they do not share one
+compute window. They need `YOUTUBE_API_KEY` set, or they log and return.
 
 ## Tests
 
