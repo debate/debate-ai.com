@@ -77,6 +77,9 @@ describe("SprintNotesPanel", () => {
     await click(button(view.container, "Reassign"));
     expect(text()).toContain("assigned to erin");
 
+    // A blank name isn't a reassignment, and used to unassign the note.
+    expect(button(view.container, "Reassign").disabled).toBe(true);
+
     await click(button(view.container, "Unassign"));
     expect(text()).not.toContain("assigned to");
     expect(listSprintNotes()[0].assignedToId).toBeUndefined();
@@ -89,6 +92,10 @@ describe("SprintNotesPanel", () => {
 
     await addNote("framework", "", "Prep the util framework");
     expect(listSprintNotes()[0].authorId).toBe("alice");
+
+    // The next note needs no author typed again.
+    await addNote("framework", "", "Then the deontology answers");
+    expect(listSprintNotes().map((note) => note.authorId)).toEqual(["alice", "alice"]);
 
     await click(button(view.container, "I'm active here"));
     expect(text()).toContain("Active now:");

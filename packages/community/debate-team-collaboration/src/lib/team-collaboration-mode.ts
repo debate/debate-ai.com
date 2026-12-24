@@ -441,6 +441,32 @@ export function defaultWhiteboardNotePosition(existingNoteCountForTopic: number)
   };
 }
 
+/** Rows of the default grid that start fully inside the board. */
+const WHITEBOARD_GRID_ROWS = 4;
+/** How far each further pass over a full grid is shifted, in percent. */
+const WHITEBOARD_GRID_PASS_SHIFT = 6;
+const WHITEBOARD_GRID_PASSES = 4;
+
+/**
+ * Where to put a new note given the notes already on the topic's board: the
+ * first default grid cell no note sits on, then the same grid shifted a
+ * little once every cell is taken. Going by position rather than by count
+ * keeps a new note off an existing one after a removal, and keeps a long
+ * board's notes from all landing in the bottom corner.
+ */
+export function nextWhiteboardNotePosition(notes: Pick<WhiteboardNote, "x" | "y">[]): { x: number; y: number } {
+  const cells = WHITEBOARD_GRID_COLUMNS * WHITEBOARD_GRID_ROWS;
+  for (let pass = 0; pass < WHITEBOARD_GRID_PASSES; pass++) {
+    for (let cell = 0; cell < cells; cell++) {
+      const base = defaultWhiteboardNotePosition(cell);
+      const x = clampWhiteboardCoordinate(base.x + pass * WHITEBOARD_GRID_PASS_SHIFT);
+      const y = clampWhiteboardCoordinate(base.y + pass * WHITEBOARD_GRID_PASS_SHIFT);
+      if (!notes.some((note) => Math.abs(note.x - x) < 2 && Math.abs(note.y - y) < 2)) return { x, y };
+    }
+  }
+  return defaultWhiteboardNotePosition(notes.length % cells);
+}
+
 /**
  * Builds a `WhiteboardNote`, validating that it names a topic and has
  * non-blank text. `text` is trimmed and clamped to `MAX_WHITEBOARD_NOTE_LENGTH`;

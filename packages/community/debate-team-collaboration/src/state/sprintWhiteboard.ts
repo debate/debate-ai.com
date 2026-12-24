@@ -9,9 +9,33 @@
  */
 
 import type { WhiteboardNote } from "../lib/team-collaboration-mode";
-import { getWhiteboardNotesForTopic, moveWhiteboardNotePosition } from "../lib/team-collaboration-mode";
+import {
+  clampWhiteboardCoordinate,
+  getWhiteboardNotesForTopic,
+  moveWhiteboardNotePosition,
+  WHITEBOARD_NOTE_COLORS,
+} from "../lib/team-collaboration-mode";
 
 const STORAGE_KEY = "sprintWhiteboardNotes";
+
+/**
+ * One stored entry as a note the board can render, or `null` when it has no
+ * string `id`, `topic` and `text`. The rest is repaired, so an older note
+ * saved without a position or with an unknown color is kept.
+ */
+function toWhiteboardNote(entry: unknown): WhiteboardNote | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const note = entry as WhiteboardNote;
+  if (typeof note.id !== "string" || typeof note.topic !== "string" || typeof note.text !== "string") return null;
+  return {
+    ...note,
+    authorId: typeof note.authorId === "string" ? note.authorId : "me",
+    color: WHITEBOARD_NOTE_COLORS.includes(note.color) ? note.color : WHITEBOARD_NOTE_COLORS[0],
+    createdAt: Number.isFinite(note.createdAt) ? note.createdAt : 0,
+    x: clampWhiteboardCoordinate(note.x),
+    y: clampWhiteboardCoordinate(note.y),
+  };
+}
 
 function readAll(): WhiteboardNote[] {
   if (typeof localStorage === "undefined") return [];
@@ -19,7 +43,7 @@ function readAll(): WhiteboardNote[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as WhiteboardNote[]) : [];
+    return Array.isArray(parsed) ? parsed.map(toWhiteboardNote).filter((note) => note !== null) : [];
   } catch {
     return [];
   }
