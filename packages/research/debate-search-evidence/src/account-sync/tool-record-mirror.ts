@@ -40,6 +40,8 @@ import {
   mergeToolRecords,
   toolRecordId,
   toolRecordsMissingRemotely,
+  MAX_TOOL_RECORD_BYTES,
+  MAX_TOOL_RECORDS_PER_PUSH,
   type ToolRecordCollection,
 } from "./toolRecordCollections";
 import {
@@ -53,6 +55,10 @@ import {
   saveToolRecordsToAccount,
 } from "./tool-records-client";
 import { isSampleToolRecord } from "./sampleRecords";
+import {
+  readPendingToolRecordChanges,
+  updatePendingToolRecordChanges,
+} from "./pending-tool-record-changes";
 import {
   readSyncedIdBaseline,
   toolRecordsDeletedRemotely,
@@ -262,6 +268,35 @@ export function readLocalToolRecords(collection: ToolRecordCollection): unknown[
 }
 
 /**
+ * Serializes a collection's local store by record id, dropping records the
+ * sync cannot key (which stay local, exactly as {@link mirrorToolRecordsSave}
+ * leaves them) and collapsing duplicate ids the way the route's own batch does.
+ *
+ * @param collection - The collection to read.
+ */
+export function snapshotLocalToolRecords(collection: ToolRecordCollection): Map<string, string> {
+  const byId = new Map<string, string>();
+  for (const record of readLocalToolRecords(collection)) {
+    const id = toolRecordId(collection, record);
+    // Sample data (see `sampleRecords.ts`) stays in this browser.
+    if (id === null || byId.has(id) || isSampleToolRecord(collection, record)) continue;
+    try {
+      byId.set(id, JSON.stringify(record));
+    } catch {
+      // A record carrying a cycle or a BigInt cannot be sent to the account at
+      // all; leaving it out of the snapshot keeps it local rather than
+      // retrying a serialization that will keep failing.
+    }
+  }
+  return byId;
+}
+
+/** What the sync-status UI shows for records over the account's size cap. */
+export function oversizedToolRecordsMessage(count: number): string {
+  return `${count} record(s) too large to sync; kept in this browser.`;
+}
+
+/**
  * Writes a collection's records back to this browser's store and tells any
  * mounted panel to re-read.
  *
@@ -309,6 +344,11 @@ export interface ToolRecordHydrationResult {
   synced: boolean;
   /** Why it didn't sync, when `synced` is false and it wasn't a sign-out. */
   error?: string;
+  /**
+   * Ids of local records the account still lacks because their push failed, so
+   * the watcher's baseline can leave them out and send them at its next tick.
+   */
+  unsent?: string[];
 }
 
 /** Options for {@link hydrateToolRecords}. */
@@ -329,6 +369,12 @@ export interface HydrateToolRecordsOptions {
  * For a collection with `propagateRemoteDeletes` and a known `accountId`, a
  * local record the account held at the last merge but no longer holds was
  * deleted on another device: it is dropped here instead of being pushed back.
+ *
+ * A record this browser changed or deleted without the account confirming it
+ * (see `pending-tool-record-changes.ts`) keeps this browser's side and is sent
+ * again, rather than being overwritten or brought back by the account's older
+ * copy. A collection with its own `merge` or `prefer` already decides between
+ * two copies, so there only unconfirmed deletes are treated specially.
  *
  * Never throws — a browser that can't reach the account keeps working against
  * its local store, which is what it did before any of this existed.
@@ -378,8 +424,26 @@ export async function hydrateToolRecords(
           return id === null || !deletedElsewhere.has(id);
         });
   const removed = stored.length - local.length;
-  const merged = mergeToolRecords(collection, local, remote);
-  const missing = toolRecordsMissingRemotely(collection, local, remote).filter(
+
+  const localIds = new Set(local.map((record) => toolRecordId(collection, record)));
+  const pending = readPendingToolRecordChanges(collectionKey);
+  const keepsOwnCopies = !collection.merge && !collection.prefer;
+  const pendingDeletes = [...pending.deletes].filter((id) => !localIds.has(id));
+  const ownSide = new Set(pendingDeletes);
+  if (keepsOwnCopies) {
+    for (const id of pending.saves) if (localIds.has(id)) ownSide.add(id);
+  }
+  // Hiding the account's copy of those records is all the merge needs: a local
+  // edit then reads as local-only (kept, and pushed), a local delete as gone.
+  const mergeable =
+    ownSide.size === 0
+      ? remote
+      : remote.filter((record) => {
+          const id = toolRecordId(collection, record);
+          return id === null || !ownSide.has(id);
+        });
+  const merged = mergeToolRecords(collection, local, mergeable);
+  const missing = toolRecordsMissingRemotely(collection, local, mergeable).filter(
     (record) => !isSampleToolRecord(collection, record),
   );
 
@@ -387,45 +451,67 @@ export async function hydrateToolRecords(
     writeLocalToolRecords(collection, merged);
   }
 
-  // What the account holds once this merge is done: its own records, plus the
-  // ones pushed below if the push succeeds. A record whose push failed is left
-  // out, so it can never be mistaken for one deleted elsewhere.
-  const rememberAccountIds = (pushedRecords: readonly unknown[]) => {
-    if (!accountId) return;
-    const ids = new Set<string>();
-    for (const record of [...remote, ...pushedRecords]) {
-      const id = toolRecordId(collection, record);
-      if (id !== null) ids.add(id);
-    }
-    writeSyncedIdBaseline(accountId, collectionKey, ids);
-  };
-  const removedField = removed > 0 ? { removed } : {};
-
-  let pushed = 0;
-  if (missing.length > 0) {
-    try {
-      const payload = collection.redact ? missing.map(collection.redact) : missing;
-      await saveToolRecordsToAccount(collectionKey, payload);
-      pushed = missing.length;
-    } catch (error: unknown) {
-      rememberAccountIds([]);
-      return {
-        collection: collectionKey,
-        adopted: merged.length - local.length,
-        pushed: 0,
-        ...removedField,
-        synced: true,
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
+  // The route refuses a whole batch over one oversized record or over its
+  // count cap, so neither may cost the rest of the store its sync.
+  const oversized: unknown[] = [];
+  const sendable: unknown[] = [];
+  for (const record of missing) {
+    (JSON.stringify(record).length > MAX_TOOL_RECORD_BYTES ? oversized : sendable).push(record);
   }
-  rememberAccountIds(missing);
 
+  const landed: unknown[] = [];
+  const confirmedDeletes = new Set<string>();
+  let writeError: string | undefined;
+  try {
+    for (let from = 0; from < sendable.length; from += MAX_TOOL_RECORDS_PER_PUSH) {
+      const batch = sendable.slice(from, from + MAX_TOOL_RECORDS_PER_PUSH);
+      await saveToolRecordsToAccount(collectionKey, collection.redact ? batch.map(collection.redact) : batch);
+      landed.push(...batch);
+    }
+    const remoteIds = new Set(remote.map((record) => toolRecordId(collection, record)));
+    for (const id of pendingDeletes) {
+      if (remoteIds.has(id)) await deleteToolRecordFromAccount(collectionKey, id);
+      confirmedDeletes.add(id);
+    }
+  } catch (error: unknown) {
+    writeError = error instanceof Error ? error.message : String(error);
+  }
+
+  const idsOf = (records: readonly unknown[]) =>
+    records.map((record) => toolRecordId(collection, record)).filter((id): id is string => id !== null);
+  const landedJson = new Map(landed.map((record) => [toolRecordId(collection, record), JSON.stringify(record)]));
+  const unsent = new Set(idsOf(missing).filter((id) => !landedJson.has(id)));
+
+  if (pending.saves.size > 0 || pending.deletes.size > 0) {
+    // Another document may have changed a record while this one was sending it.
+    const now = snapshotLocalToolRecords(collection);
+    updatePendingToolRecordChanges(collectionKey, {
+      settled: [
+        ...[...pending.saves].filter((id) =>
+          landedJson.has(id) ? now.get(id) === landedJson.get(id) : !unsent.has(id),
+        ),
+        ...[...pending.deletes].filter((id) => localIds.has(id) || (confirmedDeletes.has(id) && !now.has(id))),
+      ],
+    });
+  }
+
+  // What the account holds once this merge is done: its own records, plus the
+  // ones that were pushed. A record whose push failed is left out, so it can
+  // never be mistaken for one deleted elsewhere.
+  if (accountId) {
+    const held = new Set([...idsOf(remote), ...idsOf(landed)]);
+    for (const id of confirmedDeletes) held.delete(id);
+    writeSyncedIdBaseline(accountId, collectionKey, held);
+  }
+
+  const error = writeError ?? (oversized.length > 0 ? oversizedToolRecordsMessage(oversized.length) : undefined);
   return {
     collection: collectionKey,
     adopted: merged.length - local.length,
-    pushed,
-    ...removedField,
+    pushed: landed.length,
+    ...(removed > 0 ? { removed } : {}),
     synced: true,
+    ...(error ? { error } : {}),
+    ...(unsent.size > 0 ? { unsent: [...unsent] } : {}),
   };
 }

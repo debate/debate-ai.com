@@ -224,6 +224,8 @@ const DEVICE_LOCAL = new Set([
   "visitorLocation:v1",
   // Sync bookkeeping: the ids the account held at this browser's last merge, per account (`synced-id-baseline.ts`).
   "toolRecordSyncedIds",
+  // Sync bookkeeping: tool records changed here that the account hasn't confirmed, per account (`pending-tool-record-changes.ts`).
+  "toolRecordPendingChanges",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
   // Practice and prep records deleted here that the account hasn't confirmed removing yet (`account-delete-queue.ts`).

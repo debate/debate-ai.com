@@ -17,6 +17,38 @@ debate-flow-ebb/
 └── src/              # Ebb flow embed, components, store, bridge, and scoped styles
 ```
 
+## Account settings sync
+
+`src/lib/config/useAccountFlowSettingsSync.ts` mirrors the editor's display and
+shortcut settings to `/api/settings`'s `flowEditorSettings` for a signed-in
+user. The account wins each time the editor mounts, so a change that never
+reached it would be undone there:
+
+- A change made while the account is loading keeps its local value and is saved.
+- A change waiting out the 800 ms debounce is sent when the editor unmounts or
+  the page is hidden, with `keepalive` so the request outlives the page.
+- After a failed save (no answer, or any status but 400) the account's value is
+  unknown, so those keys are sent again with the next settings change, on
+  `online`, or on the way out. A 400 isn't sent again.
+- Values the route would refuse are left out, since one bad value fails the
+  whole patch.
+
+`debate-webview`'s `useEditorPreferencesSync` follows the same rules for the
+Debate Editor's settings on `/settings`, except that it also sends a 400 again.
+Its settings rows don't render until the account has loaded.
+
+Known gaps:
+
+- If the account can't be read when the editor or `/settings` opens, changes
+  made on that visit aren't sent, and the next successful load undoes them.
+- Unsaved changes are remembered in memory only. If the save on the way out
+  fails too, the account's older value wins on the next visit.
+- Reopening the editor before the save on the way out has landed can read the
+  older value. The next load after that shows the saved one.
+
+Tests: `useAccountFlowSettingsSync` in `test/cov-ui-hooks.test.tsx`, and
+`debate-webview`'s `test/lib/hooks/useEditorPreferencesSync.test.tsx`.
+
 ## Tests
 
 ```bash
