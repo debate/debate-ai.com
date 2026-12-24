@@ -23,6 +23,13 @@
  * local apply is never blocked by a sync failure, matching every other
  * synced-history hook's convention.
  *
+ * A deleted drill set's `roundId` waits in
+ * `accountDeletes` (persisted in `localStorage`) until the account confirms
+ * its `DELETE`. The merge leaves it out and sends the delete again, so a
+ * delete made while the merge is in flight, or one whose request failed,
+ * isn't undone by this or a later page load.
+ * Saving the round's drills again cancels it.
+ *
  * Also subscribes to the browser's `storage` event via
  * `state/live-update.ts`'s `isDrillSetsPanelLiveUpdateStorageEvent`,
  * mirroring `useWordCountRounds`'s own `storage`-event subscription — a
@@ -34,6 +41,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import { recordDebaterActivity } from "@debate-ai/community";
 import {
   adoptDrillSet,
@@ -57,19 +65,30 @@ import {
 import { isDrillSetsPanelLiveUpdateStorageEvent } from "../state/live-update";
 import type { Flow } from "@debate-ai/round/src/types/flow";
 
+/** `localStorage` key for the deleted drill sets the account hasn't confirmed removing yet. */
+export const PENDING_DRILL_SET_DELETES_KEY = "drillSets:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_DRILL_SET_DELETES_KEY, (id) =>
+  deleteSavedDrillSetFromAccount(id),
+);
 
 /** Merges the account's synced drill sets into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedDrillSets()
-      .then((remoteRecords) => {
-        if (remoteRecords === null) return false;
+      .then((accountRecords) => {
+        if (accountRecords === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.roundId);
 
         const localRecords = listDrillSets();
         const { adopt, pushLocal } = planDrillSetMerge(localRecords, remoteRecords);
@@ -90,6 +109,8 @@ function ensureRemoteMerged(): Promise<boolean> {
 
 /** Best-effort pushes the current (freshly stamped) local copy of `roundId` to the account, if signed in. */
 function pushToAccount(roundId: string): void {
+  // Saving drills for a round whose delete was pending keeps them after all.
+  if (getDrillSet(roundId)) accountDeletes.cancel(roundId);
   if (!remoteAvailable) return;
   const stamped = getDrillSet(roundId);
   if (!stamped) return;
@@ -182,11 +203,7 @@ export function useDrillSets(): UseDrillSetsResult {
   const deleteDrillSet = useCallback((roundId: string) => {
     deleteDrillSetLocal(roundId);
     setDrillSets(buildDrillSetsPanelView());
-    if (remoteAvailable) {
-      deleteSavedDrillSetFromAccount(roundId).catch(() => {
-        // Best-effort — the drill set is already gone locally either way.
-      });
-    }
+    accountDeletes.request([roundId]);
   }, []);
 
   const saveDrillAiScript = useCallback((roundId: string, drillIndex: number, aiScript: string) => {

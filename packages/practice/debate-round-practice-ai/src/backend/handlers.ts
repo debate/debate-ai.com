@@ -22,6 +22,7 @@ import {
   MAX_ROUND_DEBRIEF_CHARS,
   MAX_ROUND_DEBRIEF_PERSONA_CHARS,
   shouldReplaceDebrief,
+  transcriptToStore,
 } from "./record-validation"
 import { sanitizeRoundPlan, savedRoundPlan } from "./round-plan"
 import type { GamificationAward } from "./gamification"
@@ -158,10 +159,12 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
   }
 
   /**
-   * POST /vsbot/debate — generate the bot's next turn and append it to the
-   * transcript. Ported from Go `controllers.SendDebateMessage`, which, like
-   * this, treated a failed history write as non-fatal: the user still gets
-   * the bot's reply.
+   * POST /vsbot/debate — generate the bot's next turn and store the
+   * transcript with it. Ported from Go `controllers.SendDebateMessage`, which,
+   * like this, treated a failed history write as non-fatal: the user still
+   * gets the bot's reply. Unlike Go, which appended only the bot's turn, this
+   * stores the client's whole transcript, the only place the user's own
+   * speeches come from.
    */
   async function sendDebateMessage(
     actor: DebateActor,
@@ -189,7 +192,10 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
 
     let debateId = body.debateId ?? ""
     try {
-      if (debateId && store.appendMessage) {
+      const transcript = history.length > 0 ? transcriptToStore([...history, botMessage]) : null
+      if (debateId && transcript && store.saveHistory) {
+        await store.saveHistory(debateId, transcript)
+      } else if (debateId && store.appendMessage) {
         await store.appendMessage(debateId, botMessage)
       } else if (!debateId) {
         const keptPlan = savedRoundPlan(body.plan)
@@ -302,7 +308,10 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
       // back to Standard in the prompt too), so Debate History and an export
       // can say which voice wrote the reasons.
       const feedbackStyle = resolveCoachPersona(body.feedbackStyle).id
-      if (latest) await store.setOutcome(latest.id, result, { feedbackStyle })
+      // Only a round named by id gets the judged transcript: without one,
+      // `latest` is a guess, and could be a different round.
+      const transcript = body.debateId ? transcriptToStore(body.history) : null
+      if (latest) await store.setOutcome(latest.id, result, { feedbackStyle, ...(transcript ? { history: transcript } : {}) })
     } catch (error) {
       console.error("[practice-vs-ai] failed to store outcome:", error)
     }
@@ -356,7 +365,8 @@ export function createPracticeVsAiBackend(options: PracticeVsAiBackendOptions) {
     if (!debate) return { status: 404, body: { error: "Debate not found" } }
 
     try {
-      await store.setOutcome(debate.id, "User conceded")
+      const transcript = transcriptToStore(body.history)
+      await store.setOutcome(debate.id, "User conceded", transcript ? { history: transcript } : undefined)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       return { status: 500, body: { error: `Failed to update debate: ${message}` } }
