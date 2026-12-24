@@ -8,7 +8,7 @@ frontmatter-only stubs so Fumadocs keeps the page tree and URLs.
 | Path | Role |
 | --- | --- |
 | `{paper}/*.mdx` | Source of truth for regenerating the seed / admin edits |
-| `seed.json` | Snapshot loaded via ASSETS (`/_data/synergy-slayer-mdx-seed.json`) when D1 is empty |
+| `seed.json` | Snapshot loaded via ASSETS (`/_data/synergy-slayer-mdx-seed.json`) for any slug D1 does not already have |
 
 Papers: `critiques`, `critical-theory`, `intrinsicness`, `activism`,
 `collective-consciousness`.
