@@ -367,4 +367,35 @@ describe("guest video watch analytics", () => {
     expect(body.daily.reduce((sum: number, point: { watches: number }) => sum + point.watches, 0)).toBe(2);
     expect(body.topGuests).toBeUndefined();
   });
+
+  it("does not ALTER guest_video_watches when the table already exists", async () => {
+    const statements: string[] = [];
+    const originalAll = db.all.bind(db);
+    const originalRun = db.run.bind(db);
+    const sqlText = (query: unknown) => {
+      if (typeof query === "string") return query;
+      if (query && typeof query === "object") {
+        const sqlQuery = query as { sql?: unknown; queryChunks?: Array<{ value?: unknown }> };
+        if (typeof sqlQuery.sql === "string") return sqlQuery.sql;
+        if (Array.isArray(sqlQuery.queryChunks)) {
+          return sqlQuery.queryChunks.map((chunk) => (Array.isArray(chunk?.value) ? chunk.value.join("") : "")).join("");
+        }
+      }
+      return String(query);
+    };
+    db.all = ((query: unknown) => {
+      statements.push(sqlText(query));
+      return originalAll(query as never);
+    }) as typeof db.all;
+    db.run = ((query: unknown) => {
+      statements.push(sqlText(query));
+      return originalRun(query as never);
+    }) as typeof db.run;
+    resetEnsuredGuestWatchTable();
+    await ensureGuestWatchTable(db as never);
+    db.all = originalAll as typeof db.all;
+    db.run = originalRun as typeof db.run;
+    expect(statements.some((text) => /ALTER TABLE/i.test(text))).toBe(false);
+    expect(statements.some((text) => /sqlite_master/i.test(text))).toBe(true);
+  });
 });

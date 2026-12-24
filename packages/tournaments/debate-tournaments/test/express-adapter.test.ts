@@ -176,4 +176,14 @@ describe("when no route answers", () => {
     expect(thrown.status).toBe(500);
     expect(await thrown.json()).toMatchObject({ title: "Internal Server Error" });
   });
+
+  it("is a 503 with Retry-After when D1 is overloaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const overloaded = await run((_req, _res, done) =>
+      done(new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window.")),
+    );
+    expect(overloaded.status).toBe(503);
+    expect(overloaded.headers.get("Retry-After")).toBe("5");
+    expect(await overloaded.json()).toMatchObject({ title: "Service Unavailable" });
+  });
 });
