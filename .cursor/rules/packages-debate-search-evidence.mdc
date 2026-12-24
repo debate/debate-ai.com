@@ -114,6 +114,10 @@ needs `OPENCASELIST_API_KEY` or `CASELIST_USERNAME`/`CASELIST_PASSWORD`; in the 
 - **Never advance a snapshot past a write that did not land.** That is the one
   bug the watcher cannot have — the record would be dropped with no error
   anywhere.
+- **Unconfirmed changes outlive the page.** `pending-tool-record-changes.ts`
+  lists the ids changed or deleted here that the account hasn't confirmed, per
+  account; the merge keeps this browser's side of them. Drop an id only once its
+  write landed.
 - **Large data goes in `bulk-storage.ts`, not `localStorage`.** Flows, rounds
   and flow history live in IndexedDB (mirrored into the browser extension's
   unlimited storage when installed); `localStorage` is for small preferences.
