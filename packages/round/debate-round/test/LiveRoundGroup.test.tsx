@@ -284,8 +284,8 @@ describe("LiveRoundGroup grading", () => {
     const m = await mount(createElement(LiveRoundGroup, props({ round: round({ debaters: { aff: [], neg: [] } } as never) })))
     expect(m.container.querySelector('[aria-label="Grade 1AC"]')).not.toBeNull()
     const graded = m.container.querySelector('[aria-label="Grade 2AC"]')!
-    expect(graded.textContent).toContain("15/25")
-    expect(buttonByText("15/25", m.container)).toBeTruthy()
+    expect(graded.textContent).toContain("14.0/20")
+    expect(buttonByText("14.0/20", m.container)).toBeTruthy()
   })
 })
 
