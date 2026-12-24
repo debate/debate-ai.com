@@ -3,6 +3,8 @@
  * `createFlowAutoSaver`): `"saved"` (default) keeps auto-saving only flows
  * already on the account, `"all"` also uploads flows with no account baseline
  * (never saved, or not yet restored after a reload), `"off"` disables it.
+ * Rounds follow the same preference (`createRoundAutoSaver`), except that
+ * `"all"` never uploads a round that isn't on the account yet.
  *
  * Stored in `localStorage` so it applies immediately; a signed-in user's choice
  * is also synced to `/api/settings` (`flow_auto_save` column, see

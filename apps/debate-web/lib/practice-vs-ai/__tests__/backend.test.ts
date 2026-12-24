@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test"
 
-vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
+vi.mock("@/lib/auth/session", () => ({ getSessionOrUnavailable: vi.fn() }))
 vi.mock("../store", () => ({ createPracticeVsAiStore: vi.fn() }))
 
 const { createFallbackModelClient } = await import("../backend")

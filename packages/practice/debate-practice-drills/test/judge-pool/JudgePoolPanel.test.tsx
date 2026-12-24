@@ -44,6 +44,7 @@ const POOL: JudgePoolResponse = {
     },
   ],
   hires: [],
+  openings: [],
   paymentsConnected: false,
 };
 

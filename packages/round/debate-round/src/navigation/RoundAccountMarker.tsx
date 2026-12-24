@@ -7,11 +7,12 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { Cloud, CloudOff } from "lucide-react"
+import { Cloud, CloudAlert, CloudOff } from "lucide-react"
 import type { Round } from "../types/flow"
 import {
   getFlowAccountStatusVersion,
   getRoundAccountStatus,
+  REMOVED_FROM_ACCOUNT_LABEL,
   subscribeFlowAccountStatus,
 } from "../state/flowAccountStatus"
 
@@ -30,6 +31,13 @@ export function RoundAccountMarker({ round }: { round: Round }) {
       <CloudOff className="h-3 w-3 shrink-0 text-amber-500" aria-label="Changed since last account save" role="img">
         <title>Changed since last account save</title>
       </CloudOff>
+    )
+  }
+  if (status === "removed") {
+    return (
+      <CloudAlert className="h-3 w-3 shrink-0 text-amber-500" aria-label={REMOVED_FROM_ACCOUNT_LABEL} role="img">
+        <title>{REMOVED_FROM_ACCOUNT_LABEL}</title>
+      </CloudAlert>
     )
   }
   return null

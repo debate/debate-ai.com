@@ -24,4 +24,4 @@ const create = await dynamic<typeof Config, import("fumadocs-mdx/runtime/types")
       lastModified?: Date;
     },
   }
-}>(Config, {"environment":"dynamic","root":"","configPath":"source.config.ts","outDir":".source"});
+}>(Config, {"environment":"dynamic","root":"","configPath":"../../packages/platform/debate-help-docs/source.config.ts","outDir":"../../packages/platform/debate-help-docs/.source"});

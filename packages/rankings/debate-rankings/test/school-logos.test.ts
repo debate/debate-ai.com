@@ -5,7 +5,8 @@
  */
 
 import { describe, it, expect } from "vite-plus/test";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as schoolIcons from "@debate-ai/icons/schools";
 import { WORDMARK_ROWS } from "../../school-rank/src/data/wordmarks";
@@ -207,13 +208,27 @@ describe("@debate-ai/icons/schools", () => {
   const pascalCase = (slug: string) =>
     slug.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase());
 
+  it("resolves every schools.ts png import from debate-icons' current folder", () => {
+    const schoolsTs = fileURLToPath(
+      new URL("../../../platform/debate-icons/schools.ts", import.meta.url),
+    );
+    const schoolsDir = dirname(schoolsTs);
+    const imports = [
+      ...readFileSync(schoolsTs, "utf8").matchAll(/from "([^"]+\.png)"/g),
+    ].map((match) => match[1]!);
+    expect(imports.length).toBeGreaterThan(0);
+    for (const specifier of imports) {
+      expect(existsSync(join(schoolsDir, specifier)), specifier).toBe(true);
+    }
+  });
+
   it.each([
     ...["colleges", "high-schools"].flatMap((folder) =>
       readdirSync(fileURLToPath(new URL(`../../school-rank/${folder}`, import.meta.url)))
         .filter((file) => file.endsWith(".png"))
         .map((file) => [folder, file.replace(/\.png$/, "")]),
     ),
-    ...readdirSync(fileURLToPath(new URL(`../../debate-icons/organizations`, import.meta.url)))
+    ...readdirSync(fileURLToPath(new URL(`../../../platform/debate-icons/organizations`, import.meta.url)))
       .filter((file) => file.endsWith(".png"))
       .map((file) => ["organizations", file.replace(/\.png$/, "")]),
   ])("exports %s/%s.png by name", (_folder, name) => {

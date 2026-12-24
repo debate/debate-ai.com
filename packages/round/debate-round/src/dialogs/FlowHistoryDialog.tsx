@@ -27,6 +27,11 @@ import { FlowHistoryList } from "./FlowHistoryList"
 import { JudgeGradeRow } from "../layout/JudgeGradeRow"
 import { listedJudges } from "../round/judge-rubric"
 import {
+  forgetFlowAccountStatus,
+  forgetRoundAccountStatus,
+  getFlowAccountUpdatedAt,
+  getRoundAccountUpdatedAt,
+  newerAccountVersion,
   recordFlowSavedToAccount,
   recordRoundSavedToAccount,
   restoreFlowAccountBaselines,
@@ -156,6 +161,13 @@ interface FlowHistoryDialogProps {
    * e.g. leave the ebb Flow tab — and show it immediately.
    */
   onFlowOpened?: () => void
+}
+
+/** A copy of `record` without the given ids. */
+function omitIds(record: Record<number, string>, ids: readonly number[]): Record<number, string> {
+  const next = { ...record }
+  for (const id of ids) delete next[id]
+  return next
 }
 
 /**
@@ -334,8 +346,8 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
    * locally either way.
    *
    * Passes along the `updatedAt` of the cloud copy this browser last knew
-   * about (from the "Saved to account" list, or an earlier save this
-   * session) so the server can reject a save that would silently clobber a
+   * about (the newer of the "Saved to account" list's and the last confirmed
+   * save's, auto-saves included) so the server can reject a save that would silently clobber a
    * newer version saved elsewhere — surfaced as a `"conflict"` status
    * rather than an error. Passing `force: true` (the chip's own conflict
    * icon does this on a second click) saves over that version anyway.
@@ -344,7 +356,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     setCloudActions((prev) => ({ ...prev, [flow.id]: "saving" }))
     const known = cloudList.kind === "loaded" ? cloudList.flows.find((f) => f.clientId === flow.id) : undefined
     try {
-      const result = await saveFlowToAccount(flow, { baseUpdatedAt: known?.updatedAt ?? null, force })
+      const result = await saveFlowToAccount(flow, { baseUpdatedAt: newerAccountVersion(known?.updatedAt, getFlowAccountUpdatedAt(flow)), force })
       if (result.conflict) {
         setCloudActions((prev) => ({ ...prev, [flow.id]: "conflict" }))
         return
@@ -360,6 +372,21 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     } catch {
       setCloudActions((prev) => ({ ...prev, [flow.id]: "error" }))
     }
+  }
+
+  /**
+   * Forgets what the account held for flows just removed from it, so their
+   * next edit isn't auto-saved back and "Save all" doesn't skip them as clean.
+   */
+  const forgetRemovedFlows = (ids: readonly number[]) => {
+    ids.forEach(forgetFlowAccountStatus)
+    setLastSavedFlowHashes((prev) => omitIds(prev, ids))
+  }
+
+  /** The round half of `forgetRemovedFlows`. */
+  const forgetRemovedRound = (id: number) => {
+    forgetRoundAccountStatus(id)
+    setLastSavedRoundHashes((prev) => omitIds(prev, [id]))
   }
 
   /**
@@ -404,6 +431,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     setCloudActions((prev) => ({ ...prev, [clientId]: "removing" }))
     try {
       await deleteSavedFlow(clientId)
+      forgetRemovedFlows([clientId])
       setCloudList((prev) =>
         prev.kind === "loaded" ? { kind: "loaded", flows: prev.flows.filter((f) => f.clientId !== clientId) } : prev,
       )
@@ -420,8 +448,8 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
    * another device would have no flows to resolve `flowIds` against.
    *
    * Passes along the `updatedAt` of the cloud copy this browser last knew
-   * about (from the "Saved to account" list, or an earlier save this
-   * session) so the server can reject a save that would silently clobber a
+   * about (the newer of the "Saved to account" list's and the last confirmed
+   * save's, auto-saves included) so the server can reject a save that would silently clobber a
    * newer version saved elsewhere — surfaced as a `"conflict"` status
    * rather than an error. Passing `force: true` (the chip's own conflict
    * icon does this on a second click) saves over that version anyway.
@@ -432,7 +460,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
     await Promise.all(roundFlows.map((flow) => handleSaveFlowToAccount(flow)))
     const known = cloudRoundList.kind === "loaded" ? cloudRoundList.rounds.find((r) => r.clientId === round.id) : undefined
     try {
-      const result = await saveRoundToAccount(round, { baseUpdatedAt: known?.updatedAt ?? null, force })
+      const result = await saveRoundToAccount(round, { baseUpdatedAt: newerAccountVersion(known?.updatedAt, getRoundAccountUpdatedAt(round)), force })
       if (result.conflict) {
         setCloudRoundActions((prev) => ({ ...prev, [round.id]: "conflict" }))
         return
@@ -491,7 +519,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         setCloudRoundActions((prev) => ({ ...prev, [round.id]: "saving" }))
         const known = cloudRoundList.kind === "loaded" ? cloudRoundList.rounds.find((r) => r.clientId === round.id) : undefined
         try {
-          const result = await saveRoundToAccount(round, { baseUpdatedAt: known?.updatedAt ?? null })
+          const result = await saveRoundToAccount(round, { baseUpdatedAt: newerAccountVersion(known?.updatedAt, getRoundAccountUpdatedAt(round)) })
           if (result.conflict) {
             // Reported as a chip-level conflict (so it can be retried with force
             // individually) but still counted as "failed" in the bulk summary.
@@ -548,7 +576,7 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         setCloudActions((prev) => ({ ...prev, [flow.id]: "saving" }))
         const known = cloudList.kind === "loaded" ? cloudList.flows.find((f) => f.clientId === flow.id) : undefined
         try {
-          const result = await saveFlowToAccount(flow, { baseUpdatedAt: known?.updatedAt ?? null })
+          const result = await saveFlowToAccount(flow, { baseUpdatedAt: newerAccountVersion(known?.updatedAt, getFlowAccountUpdatedAt(flow)) })
           if (result.conflict) {
             // Reported as a chip-level conflict (so it can be retried with force
             // individually) but still counted as "failed" in the bulk summary.
@@ -611,6 +639,10 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         existingIndex === -1 ? [...rounds, round] : rounds.map((r, i) => (i === existingIndex ? round : r))
       setRounds(newRounds)
       updateRounds(newRounds)
+      // Later edits on this device now auto-save on top of the version just opened. If the
+      // list was older than the copy fetched, that save conflicts instead of overwriting.
+      const listed = cloudRoundList.kind === "loaded" ? cloudRoundList.rounds.find((r) => r.clientId === clientId) : undefined
+      if (listed) recordRoundSavedToAccount(round, listed.updatedAt)
 
       handleLoadRoundFlows(round, mergedFlows)
     } catch (error) {
@@ -646,6 +678,8 @@ export function FlowHistoryDialog({ open, onOpenChange, onEditRound, onCreateRou
         keptFlowIds: [],
         flowsUnreadable: false,
       }
+      forgetRemovedRound(clientId)
+      forgetRemovedFlows(outcome.removedFlowIds)
       setCloudRoundList((prev) =>
         prev.kind === "loaded"
           ? { kind: "loaded", rounds: prev.rounds.filter((r) => r.clientId !== clientId) }

@@ -179,6 +179,82 @@ describe("useEditorPreferencesSync", () => {
     })
   })
 
+  it("saves a change made just before leaving the page", async () => {
+    signedIn({ fontSize: 14 })
+    const result = await render()
+    result.current.noteRenderedKeys(["fontSize"])
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }))
+    store.settings.set("fontSize", 16)
+    await rendered!.unmount()
+    rendered = null
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1]![1]?.keepalive).toBe(true)
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toEqual({ editorPreferences: { fontSize: 16 } })
+  })
+
+  it("sends nothing on the way out when nothing changed", async () => {
+    signedIn({ fontSize: 14 })
+    store.values.set("autocorrect", true)
+    const result = await render()
+    // The account doesn't hold autocorrect, but visiting the page isn't a change.
+    result.current.noteRenderedKeys(["fontSize", "autocorrect"])
+    window.dispatchEvent(new Event("pagehide"))
+    await rendered!.unmount()
+    rendered = null
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("sends a waiting change once when the page is hidden", async () => {
+    signedIn({ fontSize: 14 })
+    const result = await render()
+    result.current.noteRenderedKeys(["fontSize"])
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }))
+    store.settings.set("fontSize", 16)
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    document.dispatchEvent(new Event("visibilitychange"))
+    window.dispatchEvent(new Event("pagehide"))
+    visibility.mockRestore()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("sends a failed change again when the browser is back online", async () => {
+    signedIn({ fontSize: 14 })
+    const result = await render()
+    vi.useFakeTimers()
+    result.current.noteRenderedKeys(["fontSize"])
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"))
+    store.settings.set("fontSize", 16)
+    await vi.advanceTimersByTimeAsync(600)
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }))
+    window.dispatchEvent(new Event("online"))
+    await vi.advanceTimersByTimeAsync(0)
+    window.dispatchEvent(new Event("online"))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1]?.body))).toEqual({ editorPreferences: { fontSize: 16 } })
+  })
+
+  it("sends a value put back while the first save is still in flight", async () => {
+    signedIn({ fontSize: 14 })
+    const result = await render()
+    vi.useFakeTimers()
+    result.current.noteRenderedKeys(["fontSize"])
+    const answers: ((res: Response) => void)[] = []
+    fetchMock.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    store.settings.set("fontSize", 16)
+    await vi.advanceTimersByTimeAsync(600)
+    store.settings.set("fontSize", 14)
+    await vi.advanceTimersByTimeAsync(600)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1]?.body))).toEqual({ editorPreferences: { fontSize: 14 } })
+
+    // The older save failing doesn't make the newer one unsent.
+    answers[1]!(new Response("{}", { status: 200 }))
+    answers[0]!(new Response("{}", { status: 503 }))
+    await vi.advanceTimersByTimeAsync(0)
+    window.dispatchEvent(new Event("online"))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
   it("sends nothing when a change is set back to the account's value", async () => {
     signedIn({ fontSize: 14 })
     const result = await render()

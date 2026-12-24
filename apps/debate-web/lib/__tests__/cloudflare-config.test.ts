@@ -10,6 +10,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { DIGEST_CRON } from "../digest/schedule";
 import { PAIRING_INVITE_CRON } from "../pairing-invites/cron";
 import { YOUTUBE_SCAN_CRON } from "../youtube/weekly-sync";
+import {
+  RANK_SNAPSHOT_CRON,
+  SCHOOL_RANKINGS_CRON,
+  SCHOOL_SEASONS_CRON,
+  TABROOM_CACHE_WARM_CRON,
+  TOPIC_STARTER_INDEX_CRON,
+} from "../cron/daily-schedule";
 
 /** Keep in step with `SENTRY_DAILY_REPORT_CRON` in lib/sentry/daily-report.ts. */
 const SENTRY_DAILY_REPORT_CRON = "0 14 * * *";
@@ -36,6 +43,11 @@ describe("cloudflare.config.ts", () => {
     expect(config).toContain(`schedule: "${DIGEST_CRON}"`);
     expect(config).toContain(`schedule: "${SENTRY_DAILY_REPORT_CRON}"`);
     expect(config).toContain(`schedule: "${PAIRING_INVITE_CRON}"`);
+    expect(config).toContain(`schedule: "${TOPIC_STARTER_INDEX_CRON}"`);
+    expect(config).toContain(`schedule: "${SCHOOL_RANKINGS_CRON}"`);
+    expect(config).toContain(`schedule: "${RANK_SNAPSHOT_CRON}"`);
+    expect(config).toContain(`schedule: "${SCHOOL_SEASONS_CRON}"`);
+    expect(config).toContain(`schedule: "${TABROOM_CACHE_WARM_CRON}"`);
   });
 
   it("binds CF_VERSION_METADATA for Sentry release tagging", () => {

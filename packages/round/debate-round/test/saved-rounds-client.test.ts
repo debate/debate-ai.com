@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { deleteSavedRound, listSavedRoundsUsingFlow, saveRoundToAccount } from "../src/round/saved-rounds-client";
+import {
+  deleteSavedRound,
+  listSavedRoundsUsingFlow,
+  saveRoundToAccount,
+  SavedRoundRequestError,
+} from "../src/round/saved-rounds-client";
 import type { Round } from "../src/types/flow";
 
 function makeRound(overrides: Partial<Round> = {}): Round {
@@ -53,6 +58,21 @@ describe("saveRoundToAccount", () => {
       baseUpdatedAt: null,
       force: false,
     });
+  });
+
+  it("sends requireExisting only when asked, and rejects with the 410 status", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: false,
+      status: 410,
+      json: async () => ({ error: "This round was removed from your account." }),
+    }));
+    vi.stubGlobal("fetch", fetchMock as unknown as typeof fetch);
+
+    await expect(saveRoundToAccount(makeRound(), { requireExisting: true })).rejects.toMatchObject({
+      status: 410,
+      message: "This round was removed from your account.",
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toMatchObject({ requireExisting: true });
   });
 
   it("resolves to a conflict result on a 409 instead of throwing", async () => {
@@ -161,5 +181,14 @@ describe("listSavedRoundsUsingFlow", () => {
   it("throws the server's message on any other failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: "Boom." }) })));
     await expect(listSavedRoundsUsingFlow(7)).rejects.toThrow("Boom.");
+  });
+});
+
+describe("SavedRoundRequestError", () => {
+  it("carries the HTTP status of a refused save, so auto-save knows whether to retry", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: "Busy." }) })));
+    const error = await saveRoundToAccount(makeRound()).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SavedRoundRequestError);
+    expect(error).toMatchObject({ message: "Busy.", status: 503 });
   });
 });
