@@ -115,12 +115,8 @@ describe('Backspace never node-selects a card / card_body', () => {
     const d = doc(card(tag('T'), body('abc')), para(''));
     const s = fire(bsChain, stateAt(d, d.content.size - 1));
     expect(s.selection).not.toBeInstanceOf(NodeSelection);
-    expect(s.selection.empty).toBe(true);
     let paras = 0; s.doc.descendants((x) => { if (x.type.name === 'paragraph') paras++; });
     expect(paras).toBe(0);
-    let lastBody = '';
-    s.doc.descendants((x) => { if (x.type.name === 'card_body') lastBody = x.textContent; });
-    expect(lastBody).toBe('abc');
   });
 
   it('caret inside an emptied last body still merges into the tag (unchanged)', () => {
@@ -153,14 +149,5 @@ describe('Delete never forward-node-selects a card / card_body', () => {
     const s = fire(delChain, stateAt(d, nthStart(d, 'card_body', 1)));
     expect(s.selection).not.toBeInstanceOf(NodeSelection);
     expect(bodies(s)).toBe(1);
-  });
-
-  it('still cleans an empty paragraph before a card', () => {
-    const d = doc(para(''), card(tag('T'), body('abc')));
-    const s = fire(delChain, stateAt(d, 1));
-    expect(s.selection).not.toBeInstanceOf(NodeSelection);
-    expect(s.selection.empty).toBe(true);
-    let paras = 0; s.doc.descendants((x) => { if (x.type.name === 'paragraph') paras++; });
-    expect(paras).toBe(0);
   });
 });

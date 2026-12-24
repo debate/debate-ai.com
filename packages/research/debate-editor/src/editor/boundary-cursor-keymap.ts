@@ -253,40 +253,6 @@ export const blockBackspaceNodeSelect: Command = (state, dispatch, view) => {
 };
 
 /**
- * True when `join` would succeed by node-selecting a non-atom. Since
- * prosemirror-commands 1.7.3 that is how an empty block beside an isolating
- * card is "joined": the empty block is removed and the card is selected.
- */
-function joinWouldNodeSelect(
-  state: EditorState,
-  join: Command,
-  view: Parameters<Command>[2],
-): boolean {
-  let next = state;
-  if (!join(state, (tr) => { next = state.apply(tr); }, view)) return false;
-  return next.selection instanceof NodeSelection && !next.selection.node.isAtom;
-}
-
-/** Delete the empty textblock under the caret and park a text selection beside it. */
-function dropEmptyBlockKeepingCaret(
-  state: EditorState,
-  dispatch: ((tr: Transaction) => void) | undefined,
-  dir: -1 | 1,
-): boolean {
-  const $head = state.selection.$head;
-  if (!$head.parent.isTextblock || $head.parent.content.size !== 0) return true;
-  if (!dispatch) return true;
-  const tr = state.tr.delete($head.before(), $head.after());
-  const pos = Math.max(0, Math.min(tr.mapping.map($head.before(), dir), tr.doc.content.size));
-  const sel =
-    Selection.findFrom(tr.doc.resolve(pos), dir) ??
-    Selection.near(tr.doc.resolve(pos), dir);
-  tr.setSelection(sel);
-  dispatch(tr.scrollIntoView());
-  return true;
-}
-
-/**
  * Mirror of {@link blockBackspaceNodeSelect} for Delete (`selectNodeForward`).
  * Caret at the end of a block before an isolating card, or a gap before a
  * card, would otherwise forward-node-select the whole card/body.
@@ -307,11 +273,6 @@ export const blockDeleteNodeSelect: Command = (state, dispatch, view) => {
   const $cut = findCutAfter($head);
   const node = $cut?.nodeAfter;
   if (!node) return false;
-  // Same 1.7.3 joinForward path as Backspace: an empty paragraph before an
-  // isolating card is removed and the card is node-selected.
-  if (joinWouldNodeSelect(state, joinForward, view)) {
-    return dropEmptyBlockKeepingCaret(state, dispatch, 1);
-  }
   if (joinForward(state, undefined, view)) return false;
   return !node.isAtom;
 };
