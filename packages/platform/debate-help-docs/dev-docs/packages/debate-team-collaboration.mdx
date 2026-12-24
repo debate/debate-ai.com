@@ -135,13 +135,44 @@ Each guards against an answer that arrives too late:
   in flight at sign-out can't bring the previous user's groups back. `refresh()`
   does nothing while signed out, and sign-out clears `loading` as well as the list.
 - `useResearchProgressGoalSync(contributorId)` (`/api/settings`,
-  `user_settings.research_progress_goal`) remembers a save or clear made
-  before the first account load answers. When the load comes back, the hook
-  pushes the local goal (or `null`) instead of overwriting it with the older
-  account goal. Edits made after that are pushed straight away, as before.
+  `user_settings.research_progress_goal`) marks every save or clear as pending
+  (`state/pendingResearchGoalChanges.ts`, device-local) until the account
+  confirms it. A load that finds a pending change pushes the local goal (or
+  `null`) instead of overwriting it with the older account goal, so an edit made
+  before the load answered, after it failed, or whose save failed isn't lost.
+  Saves go out one at a time and carry the current local goal.
+
+Known gaps in the research goal sync:
+
+- A failed save is sent again with the next edit or page load, not by itself, and
+  the panel doesn't say that it failed.
+- A pending change has no time, so it wins over a newer goal set on another device.
+- Goals and markers are filed by contributor id, which comes from the account's
+  name. On a shared browser, two accounts with the same name share them, so one
+  account could send the other's pending goal.
 
 Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.tsx`,
+`test/pendingResearchGoalChanges.test.ts`,
 `test/research-progress-goal-sync-client.test.ts`.
+
+## Account-synced brainstorm session timer
+
+`useBrainstormSessionTimerSync(signedIn)` (`/api/settings`,
+`user_settings.brainstorm_session_timer`) keeps the newest click over the
+account's copy:
+
+- A change made while the account load is in flight is sent once it answers,
+  even if the page was left by then, and the older account timer isn't adopted.
+- A change another tab made during the load is kept too; that tab sends it.
+- After a failed load, changes are still sent: each save replaces the whole
+  timer, so it needs nothing from the load. After a `401`, nothing is sent.
+- Saves go out one at a time and skip to the newest change, so a quick Start
+  then Pause can't arrive in the wrong order.
+
+Known gap: a save that fails isn't remembered, so unless the timer is changed
+again the next page load brings the older account timer back.
+
+Test: `test/useBrainstormSessionTimerSync.test.tsx`.
 
 ## Direct message threads
 

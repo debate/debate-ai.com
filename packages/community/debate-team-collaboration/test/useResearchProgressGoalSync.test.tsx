@@ -5,10 +5,13 @@
  * account goal merges in on mount, signed-out browsers stay local-only, edits
  * push once the account answered, and — the regression — a save or clear made
  * while the first account load is still in flight is pushed to the account
- * instead of being overwritten by the older goal that load brings back.
+ * instead of being overwritten by the older goal that load brings back. A
+ * change whose save failed is sent again on the next visit, and saves go out
+ * one at a time.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { flush } from "./helpers/mount";
 import { renderHook, settle } from "./helpers/render-hook";
 
 const m = vi.hoisted(() => ({
@@ -22,6 +25,7 @@ vi.mock("../src/lib/research-progress-goal-sync-client", () => ({
 }));
 
 import { useResearchProgressGoalSync } from "../src/hooks/useResearchProgressGoalSync";
+import { getPendingResearchGoalChange } from "../src/state/pendingResearchGoalChanges";
 import { getGoalForContributor, setGoalForContributor } from "../src/state/researchProgressGoals";
 
 const ME = "user-1";
@@ -185,5 +189,128 @@ describe("useResearchProgressGoalSync", () => {
     resolveLoad({ goal: ACCOUNT_GOAL });
     await settle();
     expect(getGoalForContributor(ME)).toBeUndefined();
+  });
+
+  describe("a change the account hasn't confirmed", () => {
+    const GOAL_9 = { targetCompletedTaskCount: 9, topic: undefined, targetDate: undefined };
+
+    /** One page visit: loads `goal` from the account, runs `edit`, then leaves. */
+    async function visit(
+      goal: typeof ACCOUNT_GOAL | null,
+      edit: (hook: { saveGoal: (target: number) => boolean; clearGoal: () => void }) => unknown = () => {},
+    ) {
+      m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal });
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      await settle();
+      edit(hook.result.current);
+      await settle();
+      const shown = hook.result.current.goalProgress?.goal.targetCompletedTaskCount;
+      await hook.unmount();
+      return shown;
+    }
+
+    it("sends a goal whose save failed on the next visit instead of restoring the account's older one", async () => {
+      m.saveResearchProgressGoal.mockRejectedValueOnce(new Error("offline"));
+      await visit(ACCOUNT_GOAL, (hook) => hook.saveGoal(9));
+      m.saveResearchProgressGoal.mockClear();
+
+      expect(await visit(ACCOUNT_GOAL)).toBe(9);
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[GOAL_9]]);
+
+      // Confirmed now, so a goal set on another device is adopted again.
+      m.saveResearchProgressGoal.mockClear();
+      expect(await visit({ ...ACCOUNT_GOAL, targetCompletedTaskCount: 30 })).toBe(30);
+      expect(m.saveResearchProgressGoal).not.toHaveBeenCalled();
+    });
+
+    it("keeps a cleared goal cleared when the clear failed", async () => {
+      m.saveResearchProgressGoal.mockRejectedValueOnce(new Error("offline"));
+      await visit(ACCOUNT_GOAL, (hook) => hook.clearGoal());
+      m.saveResearchProgressGoal.mockClear();
+
+      expect(await visit(ACCOUNT_GOAL)).toBeUndefined();
+      expect(getGoalForContributor(ME)).toBeUndefined();
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[null]]);
+    });
+
+    it("sends a goal set after the account load failed on the next visit", async () => {
+      m.fetchResearchProgressGoal.mockRejectedValueOnce(new Error("Database unavailable"));
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      await settle();
+      hook.result.current.saveGoal(9);
+      await hook.unmount();
+
+      expect(await visit(ACCOUNT_GOAL)).toBe(9);
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[GOAL_9]]);
+    });
+
+    it("sends a goal set just before leaving, while the load was still in flight, on the next visit", async () => {
+      deferredLoad();
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      hook.result.current.saveGoal(9);
+      await hook.unmount();
+
+      expect(await visit(ACCOUNT_GOAL)).toBe(9);
+      expect(m.saveResearchProgressGoal.mock.calls).toEqual([[GOAL_9]]);
+    });
+
+    it("sends one save at a time and skips to the newest goal", async () => {
+      let answerFirst!: () => void;
+      m.saveResearchProgressGoal.mockReturnValueOnce(new Promise<void>((resolve) => (answerFirst = resolve)));
+      m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null });
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      await settle();
+
+      hook.result.current.saveGoal(1);
+      hook.result.current.saveGoal(2);
+      hook.result.current.saveGoal(9);
+      await settle();
+      expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(1);
+
+      answerFirst();
+      await settle();
+      expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(2);
+      expect(m.saveResearchProgressGoal).toHaveBeenLastCalledWith(GOAL_9);
+      await hook.unmount();
+    });
+
+    it("sends a failed change again with the next edit", async () => {
+      m.saveResearchProgressGoal.mockRejectedValueOnce(new Error("offline"));
+      m.fetchResearchProgressGoal.mockResolvedValueOnce({ goal: null });
+      const hook = await renderHook(() => useResearchProgressGoalSync(ME));
+      await settle();
+      hook.result.current.saveGoal(5);
+      await settle();
+      expect(getPendingResearchGoalChange(ME)).toBeDefined();
+
+      hook.result.current.saveGoal(9);
+      await settle();
+      await hook.unmount();
+      expect(m.saveResearchProgressGoal).toHaveBeenLastCalledWith(GOAL_9);
+      expect(getPendingResearchGoalChange(ME)).toBeUndefined();
+    });
+
+    it("never sends one contributor's change after another has taken over", async () => {
+      let answerFirst!: () => void;
+      m.saveResearchProgressGoal.mockReturnValueOnce(new Promise<void>((resolve) => (answerFirst = resolve)));
+      m.fetchResearchProgressGoal.mockResolvedValue({ goal: null });
+      let contributorId = ME;
+      const hook = await renderHook(() => useResearchProgressGoalSync(contributorId));
+      await settle();
+      hook.result.current.saveGoal(1);
+      hook.result.current.saveGoal(9);
+
+      contributorId = "user-2";
+      // Any state change re-renders the hook with the new id.
+      await flush(() => {
+        hook.result.current.saveGoal(0);
+      });
+      answerFirst();
+      await settle();
+
+      expect(m.saveResearchProgressGoal).toHaveBeenCalledTimes(1);
+      expect(getPendingResearchGoalChange(ME)).toBeDefined();
+      await hook.unmount();
+    });
   });
 });
