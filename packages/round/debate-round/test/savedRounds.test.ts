@@ -113,7 +113,7 @@ describe("isValidRound", () => {
 
 describe("isValidRound — speech and judge grades", () => {
   const speechGrade = {
-    scores: { organization: 4, evidence: 3, analysis: 5, clash: 2, presentation: 1 },
+    scores: { structure: 4.3, evidence: 3, reasoning: 5, clash: 2 },
     notes: "Extend the turn",
     updatedAt: 1700000000500,
   };
@@ -145,11 +145,31 @@ describe("isValidRound — speech and judge grades", () => {
     },
   );
 
-  it.each([0, 6, 2.5, "4", null, Number.NaN, Number.POSITIVE_INFINITY])("rejects a score of %p", (score) => {
+  it.each([0, 6, 2.55, "4", null, Number.NaN, Number.POSITIVE_INFINITY])("rejects a speech score of %p", (score) => {
     const speech = { ...speechGrade, scores: { ...speechGrade.scores, clash: score } };
-    const judge = { ...judgeGrade, scores: { ...judgeGrade.scores, decision: score } };
     expect(isValidRound({ ...makeRound(), speechGrades: { "1AC": speech } })).toBe(false);
+  });
+
+  it.each([0, 6, 2.5, "4", null, Number.NaN, Number.POSITIVE_INFINITY])("rejects a judge score of %p", (score) => {
+    const judge = { ...judgeGrade, scores: { ...judgeGrade.scores, decision: score } };
     expect(isValidRound({ ...makeRound(), judgeGrades: { "judge@e.com": judge } })).toBe(false);
+  });
+
+  it("accepts tenth speech scores and legacy five-category integer scores", () => {
+    expect(
+      isValidRound({
+        ...makeRound(),
+        speechGrades: { "1AC": { scores: { structure: 4.1, evidence: 3.0, reasoning: 2.5, clash: 5 }, updatedAt: 1 } },
+      }),
+    ).toBe(true);
+    expect(
+      isValidRound({
+        ...makeRound(),
+        speechGrades: {
+          "1AC": { scores: { organization: 4, evidence: 3, analysis: 5, clash: 2, presentation: 1 }, updatedAt: 1 },
+        },
+      }),
+    ).toBe(true);
   });
 
   it("checks speech grades against the speech rubric and judge grades against the judge rubric", () => {
