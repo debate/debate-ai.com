@@ -12,7 +12,10 @@
  *    Signed-out visitors still see the form; saving asks them to sign in.
  * 2. **Hire requests** — requests sent to the viewer as a judge (accept or
  *    decline) and the ones they sent as an organizer (cancel).
- * 3. **Hire a judge** — the pool, filtered by weekend, tournament state and
+ * 3. **Tournaments that need you** — hosted tournaments whose judge openings
+ *    match this judge's formats and weekends. A tournament whose dates the
+ *    judge did not list is left out.
+ * 4. **Hire a judge** — the pool, filtered by weekend, tournament state and
  *    format. A judge fits a state if they're in it or will travel. "Hire"
  *    opens a short request: tournament, weekend, pay offer, message. The pool
  *    itself stays account-only.
@@ -42,6 +45,7 @@ import {
   type JudgeListingInput,
   type JudgePoolEntry,
   type JudgePoolResponse,
+  type JudgeTournamentOpening,
   type NewHireRequest,
   type UsState,
 } from "../types";
@@ -119,6 +123,24 @@ function ListingSummary({ listing }: { listing: JudgeListingInput }) {
       <ListingFacts listing={listing} />
       {listing.philosophy ? <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground">{listing.philosophy}</p> : null}
     </div>
+  );
+}
+
+function OpeningCard({ opening }: { opening: JudgeTournamentOpening }) {
+  const dates = `${opening.start.slice(0, 10)} – ${opening.end.slice(0, 10)}`;
+  return (
+    <li className="flex flex-col gap-1 rounded-lg border border-border bg-background p-3 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <a href={opening.href} className="font-medium text-primary hover:underline">
+          {opening.tournamentName}
+        </a>
+        <span className={pillClass}>{opening.paired ? "Paired" : `${opening.remaining} still needed`}</span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {opening.eventName} ({opening.eventAbbr}) · {dates} · {opening.judgesNeeded}{" "}
+        {opening.judgesNeeded === 1 ? "judge" : "judges"} needed
+      </p>
+    </li>
   );
 }
 
@@ -525,6 +547,20 @@ export function JudgePoolPanel({ className }: { className?: string }) {
           <ListingSummary listing={data.listing!} />
         )}
       </Block>
+
+      {data.listing?.active && (data.openings?.length ?? 0) > 0 ? (
+        <Block
+          title="Tournaments that need you"
+          icon={<Briefcase className="h-4 w-4" />}
+          description="Hosted tournaments that asked for judges in your formats, on dates you listed as available."
+        >
+          <ul className="flex flex-col gap-2">
+            {data.openings.map((opening) => (
+              <OpeningCard key={`${opening.tournId}-${opening.eventId}`} opening={opening} />
+            ))}
+          </ul>
+        </Block>
+      ) : null}
 
       {data.hires.length > 0 ? (
         <Block title="Hire requests" icon={<Inbox className="h-4 w-4" />}>

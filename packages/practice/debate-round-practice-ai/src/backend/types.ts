@@ -111,6 +111,11 @@ export interface DebateVsBotRecord {
 export interface OutcomeDetails {
   /** The resolved Judge feedback style the verdict was written in. */
   feedbackStyle?: string;
+  /**
+   * The finished transcript, both sides, replacing the stored one. Absent
+   * keeps what is stored.
+   */
+  history?: DebateMessage[];
 }
 
 /** A Coach debrief kept with its round, so Debate History can show it again. */

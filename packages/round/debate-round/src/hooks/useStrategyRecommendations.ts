@@ -21,6 +21,11 @@
  * ids trimmed locally from the account too — mirrors
  * `useJudgeDecisions.ts#appendDecision`.
  *
+ * Every deleted or trimmed id waits in `accountDeletes` (persisted in
+ * `localStorage`) until the account confirms its `DELETE`: the merge doesn't
+ * adopt it back and sends the delete again, so a delete made during the merge,
+ * or one that failed, isn't undone by this or a later page load.
+ *
  * `setAiCaseChoice` updates an already-persisted recommendation in place
  * (unlike an append, this record's `id` is unchanged), then re-pushes the
  * whole updated record to the account when signed in — the account route is
@@ -37,6 +42,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   adoptStrategyRecommendation,
   appendStrategyRecommendation,
@@ -56,19 +62,30 @@ import {
 } from "../round/strategy-recommendations-client";
 import { isStrategyLiveUpdateStorageEvent } from "../flow/live-update";
 
+/** `localStorage` key for the deleted recommendations the account hasn't confirmed removing yet. */
+export const PENDING_STRATEGY_RECOMMENDATION_DELETES_KEY = "strategyRecommendations:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_STRATEGY_RECOMMENDATION_DELETES_KEY, (id) =>
+  deleteSavedStrategyRecommendationFromAccount(id),
+);
 
 /** Merges the account's synced recommendations into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedStrategyRecommendations()
-      .then((remoteRecords) => {
-        if (remoteRecords === null) return false;
+      .then((accountRecords) => {
+        if (accountRecords === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
 
         const localRecords = listStrategyRecommendations();
         const localIds = new Set(localRecords.map((record) => record.id));
@@ -157,37 +174,21 @@ export function useStrategyRecommendations(): UseStrategyRecommendationsResult {
         // matching useJudgeDecisions's "local apply is never blocked by a
         // sync failure" convention.
       });
-      for (const id of trimmedIds) {
-        deleteSavedStrategyRecommendationFromAccount(id).catch(() => {
-          // Best-effort, same as deleteMatchupHistory below — the id is
-          // already trimmed locally either way.
-        });
-      }
     }
+    accountDeletes.request(trimmedIds);
   }, []);
 
   const deleteRecommendation = useCallback((id: string) => {
     deleteStrategyRecommendation(id);
     setGroups(buildStrategyRecommendationsPanelView());
-    if (remoteAvailable) {
-      deleteSavedStrategyRecommendationFromAccount(id).catch(() => {
-        // Best-effort, same as appendRecommendation above.
-      });
-    }
+    accountDeletes.request([id]);
   }, []);
 
   const deleteMatchupHistory = useCallback((matchupId: string) => {
     const removedIds = deleteStrategyRecommendationsForMatchup(matchupId);
     if (removedIds.length === 0) return;
     setGroups(buildStrategyRecommendationsPanelView());
-    if (remoteAvailable) {
-      for (const id of removedIds) {
-        deleteSavedStrategyRecommendationFromAccount(id).catch(() => {
-          // Best-effort, same as deleteRecommendation above — the id is
-          // already gone locally either way.
-        });
-      }
-    }
+    accountDeletes.request(removedIds);
   }, []);
 
   const setAiCaseChoice = useCallback((id: string, aiCaseChoice: CaseChoiceAiResult) => {

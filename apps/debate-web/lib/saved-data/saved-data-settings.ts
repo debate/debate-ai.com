@@ -216,7 +216,7 @@ export const PORTABLE_SETTINGS: ReadonlyArray<ValueSetting | MapSetting> = [
   {
     kind: "value",
     key: "flowAutoSave",
-    label: "Flow auto-save",
+    label: "Flow and round auto-save",
     read: (raw) => (typeof raw === "string" ? (parseStoredFlowAutoSave(raw) ?? undefined) : undefined),
     write: plain(normalizeFlowAutoSavePatch, "flowAutoSave"),
   },

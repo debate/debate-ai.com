@@ -56,6 +56,21 @@ describe("saveFlowToAccount", () => {
     });
   });
 
+  it("sends requireExisting only when asked, and rejects with the 410 status", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: false,
+      status: 410,
+      json: async () => ({ error: "This flow was removed from your account." }),
+    }));
+    vi.stubGlobal("fetch", fetchMock as unknown as typeof fetch);
+
+    await expect(saveFlowToAccount(makeFlow(), { requireExisting: true })).rejects.toMatchObject({
+      status: 410,
+      message: "This flow was removed from your account.",
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toMatchObject({ requireExisting: true });
+  });
+
   it("resolves to a conflict result on a 409 instead of throwing", async () => {
     const current = { clientId: 1700000000000, label: "1AC", updatedAt: "2024-02-01T00:00:00.000Z" };
     const fetchMock = vi.fn(async () => ({
@@ -70,7 +85,7 @@ describe("saveFlowToAccount", () => {
     expect(result).toEqual({ conflict: true, current });
   });
 
-  it("throws with the server's error message on a non-409 failure", async () => {
+  it("throws with the server's error message and status on a non-409 failure", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
       status: 500,
@@ -78,7 +93,11 @@ describe("saveFlowToAccount", () => {
     })) as unknown as typeof fetch;
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(saveFlowToAccount(makeFlow())).rejects.toThrow("Something went wrong.");
+    await expect(saveFlowToAccount(makeFlow())).rejects.toMatchObject({
+      name: "SavedFlowRequestError",
+      message: "Something went wrong.",
+      status: 500,
+    });
   });
 
   it("passes force: true through to the request body", async () => {

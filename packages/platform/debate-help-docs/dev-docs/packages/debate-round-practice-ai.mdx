@@ -63,30 +63,28 @@ from the quick bot picker, and rounds from before a field was stored, simply
 lack it. The evidence cards stay out of the saved plan on purpose; the Coach
 debrief still reads the plan from the live round, not the saved one.
 
-### When the account can't be reached
+### The transcript
 
-The app's routes read the caller with `getSessionOrUnavailable`, so a failed
-session lookup (usually D1 overloaded) isn't mistaken for a signed-out player.
-`withVsBotBackend` (`apps/debate-web/lib/practice-vs-ai/backend.ts`) then decides
-per route, before anything runs:
+The user's speeches reach the server only inside the `history` the browser
+sends, so that is what gets stored:
 
-| Route | Answer |
-| --- | --- |
-| `create`, `concede`, `debrief`, `history` | `503 { busy: true }` with `Retry-After` |
-| `debate` | Plays on with `unsaved: true`; `503 busy` if the request has no `debateId`, since it would create the round |
-| `judge` | `503 busy`, or with `allowUnsaved: true` in the body a verdict marked `unsaved: true` |
-| `prep` | Runs as usual; it saves nothing |
+- `POST /vsbot/debate` stores the sent transcript plus the bot's new turn
+  (`DebateStore.saveHistory`). A shorter transcript than the stored one is
+  ignored, so a late or restarted request can't cut a round short.
+- `POST /vsbot/judge` and `/vsbot/concede` store the final transcript in the
+  same write as the outcome (`setOutcome`'s `details.history`), which adds a
+  last speech no bot turn followed. A judge request without a `debateId` stores
+  none: the round it falls back to is a guess.
+- `transcriptToStore` keeps only `sender` / `text` / `phase`, and refuses an
+  empty or malformed list, more than 500 lines or over 500,000 characters. The
+  stored transcript then stays, and a bot turn is appended on its own
+  (`appendMessage`), so an oversized transcript never costs the outcome.
 
-A round whose id starts with `guest_` always runs. The client's `postJson` sends
-a `503 busy` request again up to twice, waiting for `Retry-After` (at most 10
-seconds). That is safe because the host ran nothing. `judgeDebate` adds
-`allowUnsaved` on its last try, and `JudgmentPopup`'s `resultUnsaved` then shows
-the player that the result wasn't saved. The GET, PATCH and DELETE history calls
-aren't repeated; the page shows the busy message.
-
-Known gaps: an unsaved verdict can't be saved later, so the round stays "In
-progress" in Debate History. A bot turn played while the lookup was failing is
-missing from the stored transcript.
+Known gaps: rounds played before this was added (December 2026) hold only the
+opponent's turns, and the missing speeches can't be recovered. In a round left
+unfinished, a speech given after the last bot turn isn't stored. The store's
+writes read the whole `data` blob and write it back, so two at once (a debrief
+save and a doc link, say) can still drop one of the changes.
 
 ## Finding a round in Debate History
 

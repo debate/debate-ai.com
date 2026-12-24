@@ -157,7 +157,8 @@ AI coach mode, judge paradigm picker, AI judge decision, opponent persona picker
 word-count speeches, practice round simulator, speech transcript summaries, argument-tree
 outline with Kialo-style pro/con map views (d3: tiered tree, sunburst, mind map, bubble
 map, sankey), flow annotations, and AI response-outcome charts. Also practice partners (challenges, the
-match finder; `src/practice-partners`), the judge pool (`src/judge-pool`), and Online
+match finder; `src/practice-partners`), the judge pool (`src/judge-pool`, including
+pairing hosted tournament judge openings with listed availability), and Online
 Challenges (`src/debate-challenges`: async written debates against players or the AI, with
 XP, win-streak boosts and trophies) and Rebuttal Playlists (`src/rebuttal-playlists`: ten curated
 playlists of famous rounds where students redo the Aff or Neg final rebuttal, paired with another

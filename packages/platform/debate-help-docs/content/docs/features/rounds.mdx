@@ -107,7 +107,9 @@ decision. A **Compare your past attempts** chart shows your trend. It's in the
 collapsed **Round simulator** section of [Practice vs AI](#practice-vs-ai).
 
 Custom opponent personas you save go in **My persona library** (synced to your
-account when you're signed in). A link to one saved persona opens the
+account when you're signed in). ==A persona you delete stays deleted== even if
+your account couldn't be reached at that moment: the delete is sent again the
+next time you open the page. A link to one saved persona opens the
 Round simulator section and
 ==outlines that persona in your library==. While your account is still being
 checked the section says it's looking for the persona; if it isn't on this
@@ -158,7 +160,9 @@ judge and Forums panels also sit together on Teamwork's **Practice** tab
   Then choose its judge under **Judge paradigm for this round**. The choice
   is saved with the round, and signed in it syncs to your account; in
   **Settings → Saved data → Judge Paradigms → Manage**, each saved choice
-  opens this page with its round already picked. A round
+  opens this page with its round already picked. A decision or round history
+  you delete stays deleted, even if your account couldn't be reached at that
+  moment. A round
   without a flow summary links to Speech Transcript Summaries. Each
   pasted-speech verdict is saved with its speeches under **Saved verdicts**,
   where you can show it again, load its speeches back into the editor, or
@@ -213,10 +217,9 @@ and year and never invents one.
 
 - ==Uses your own OpenRouter or Anthropic key if you've added one==, otherwise
   the site's AI.
-- ==If your account can't be reached for a moment, the round waits and tries
-  again== instead of quietly playing unsaved. If it still can't be reached when
-  the round is judged, you get your scorecard with a note that the result and
-  its points weren't saved.
+- ==Debate History keeps the whole round==, your speeches and the opponent's.
+  Rounds from before late December 2026 kept only the opponent's; your side of
+  those can't be brought back.
 - ==Debate History keeps the arguments each side chose== on step 5, so you can
   see what you ran when you reopen a round.
 - ==Search Debate History by topic or opponent, or filter it by result== (Won,
@@ -275,6 +278,10 @@ account and load it on any device==. Use the cloud icon in Flow History's
 **Rounds** tab, or **Save all rounds**. As with
 [Flow Cloud Save](/docs/features/flow#flow-cloud-save), ==a save never
 silently overwrites a newer copy==.
+
+==Once a round is on your account, later changes save by themselves== a few
+seconds after you make them. See
+[Flow and round auto-save](/docs/features/app-ui#user-settings-auto-save-for-flows-already-on-your-account).
 
 Signed in, your pinned rounds and your flow editor preferences (font, zoom,
 theme, side colors, shortcuts) also follow your account.

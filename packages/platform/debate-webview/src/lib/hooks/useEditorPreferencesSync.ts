@@ -22,8 +22,14 @@
  * against a per-tab baseline). The route merges `editorPreferences` key by
  * key, so a second tab still holding an old value no longer overwrites every
  * other setting when it changes one. A key the account doesn't hold yet has
- * no baseline, so it is pushed the first time anything is. The baseline moves
- * only after a PUT succeeds, so a failed push is retried with the next one.
+ * no baseline, so it is pushed the first time anything is.
+ *
+ * The baseline moves when a PUT is sent, so setting a value back while that
+ * PUT is in flight is a change too. If the PUT fails its keys are forgotten,
+ * which makes them count as changed again: they go out with the next change,
+ * when the browser is back online, or on the way out. The account wins on the
+ * next visit, so a change still waiting out the debounce is also sent when the
+ * page is left or hidden; dropping it would undo the setting.
  *
  * @module lib/hooks/useEditorPreferencesSync
  */
@@ -58,7 +64,7 @@ export function useEditorPreferencesSync(): {
   const [signedIn, setSignedIn] = useState(false)
   const settingsRef = useRef<typeof import("@debate-ai/editor/settings") | null>(null)
   const mirroredKeysRef = useRef<Set<string>>(new Set())
-  /** Key → JSON of the value the account is known to hold, per this tab. */
+  /** Key → JSON of the value the account holds once every PUT in flight lands, per this tab. */
   const syncedRef = useRef<Map<string, string>>(new Map())
 
   useEffect(() => {
@@ -93,36 +99,58 @@ export function useEditorPreferencesSync(): {
     if (!settingsModule) return
 
     let timer: ReturnType<typeof setTimeout> | null = null
-    const push = () => {
+    // Whether a change (or a failed PUT) is waiting to be sent. Without it,
+    // just visiting the page would push every key the account doesn't hold.
+    let dirty = false
+    const push = (leaving = false) => {
       if (timer) clearTimeout(timer)
-      timer = setTimeout(() => {
-        const current: Record<string, unknown> = {}
-        for (const key of mirroredKeysRef.current) {
-          current[key] = settingsModule.settings.get(key as never)
+      timer = null
+      if (!dirty) return
+      dirty = false
+      const current: Record<string, unknown> = {}
+      for (const key of mirroredKeysRef.current) {
+        current[key] = settingsModule.settings.get(key as never)
+      }
+      const editorPreferences = changedEditorPreferences(syncedRef.current, current)
+      if (Object.keys(editorPreferences).length === 0) return
+      const sent = Object.entries(editorPreferences).map(([key, value]) => [key, JSON.stringify(value)] as const)
+      for (const [key, json] of sent) syncedRef.current.set(key, json)
+      const failed = () => {
+        dirty = true
+        for (const [key, json] of sent) {
+          // A later PUT may already have sent a newer value.
+          if (syncedRef.current.get(key) === json) syncedRef.current.delete(key)
         }
-        const editorPreferences = changedEditorPreferences(syncedRef.current, current)
-        if (Object.keys(editorPreferences).length === 0) return
-        void fetch("/api/settings", {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ editorPreferences }),
-        })
-          .then((res) => {
-            if (!res.ok) return
-            for (const [key, value] of Object.entries(editorPreferences)) {
-              syncedRef.current.set(key, JSON.stringify(value))
-            }
-          })
-          .catch(() => {
-            // Best-effort — a failed account sync doesn't undo the local change;
-            // the baseline is untouched, so the next push retries it.
-          })
-      }, SAVE_DEBOUNCE_MS)
+      }
+      void fetch("/api/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ editorPreferences }),
+        // Lets the request outlive the page.
+        ...(leaving ? { keepalive: true } : {}),
+      }).then((res) => {
+        if (!res.ok) failed()
+      }, failed)
     }
-    const unsubscribe = settingsModule.settings.subscribe(push)
+    const onOnline = () => push()
+    const onLeave = () => push(true)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") push(true)
+    }
+    const unsubscribe = settingsModule.settings.subscribe(() => {
+      dirty = true
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => push(), SAVE_DEBOUNCE_MS)
+    })
+    window.addEventListener("online", onOnline)
+    window.addEventListener("pagehide", onLeave)
+    document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
       unsubscribe()
-      if (timer) clearTimeout(timer)
+      window.removeEventListener("online", onOnline)
+      window.removeEventListener("pagehide", onLeave)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+      push(true)
     }
   }, [ready, signedIn])
 

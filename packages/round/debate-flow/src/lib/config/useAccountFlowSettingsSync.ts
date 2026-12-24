@@ -9,6 +9,13 @@
  * push. When signed in, the account's saved values are applied once on mount,
  * then every later local change is pushed, debounced. A first sign-in with
  * nothing saved yet pushes the local values up instead.
+ *
+ * Because the account wins on the next mount, a change that never reached it
+ * would be undone there. So a setting changed while the account is still
+ * loading keeps its local value and is pushed; a change still waiting out the
+ * debounce is sent when the editor closes or the page is hidden; and a push
+ * that failed is sent again with the next settings change, when the browser is
+ * back online, or on the way out.
  */
 
 import { useEffect } from "react";
@@ -35,17 +42,47 @@ export function useAccountFlowSettingsSync(): void {
         let cancelled = false;
         let timer: ReturnType<typeof setTimeout> | null = null;
         let unsubscribe: (() => void) | null = null;
-        let synced = accountSettingsOf(useFlowStore.getState());
+        const initial = accountSettingsOf(useFlowStore.getState());
+        /**
+         * What the account holds once every push in flight lands. A key goes
+         * missing when its push failed: the write may or may not have landed,
+         * so the account's value is unknown and the key is always sent again.
+         */
+        let synced: FlowEditorAccountSettingsPayload = initial;
 
-        const push = (patch: FlowEditorAccountSettingsPayload) => {
+        const push = (leaving = false) => {
+            if (timer) clearTimeout(timer);
+            timer = null;
+            // The route refuses a whole patch over one bad value, so an invalid
+            // one must not hold back the rest.
+            const patch = normalizeFlowEditorSettingsPatch(
+                changedAccountSettings(synced, accountSettingsOf(useFlowStore.getState())),
+            ).valid;
             if (Object.keys(patch).length === 0) return;
+            synced = { ...synced, ...patch };
+            const failed = () => {
+                const next = { ...synced };
+                for (const key of Object.keys(patch) as (keyof FlowEditorAccountSettingsPayload)[]) {
+                    // A later push may already have sent a newer value.
+                    if (next[key] === patch[key]) delete next[key];
+                }
+                synced = next;
+            };
             void fetch("/api/settings", {
                 method: "PUT",
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({ flowEditorSettings: patch }),
-            }).catch(() => {
-                // Best-effort - a failed account sync does not undo the local change.
-            });
+                // Lets the request outlive the page.
+                ...(leaving ? { keepalive: true } : {}),
+            }).then((res) => {
+                // A 400 would be refused again; anything else may pass later.
+                if (!res.ok && res.status !== 400) failed();
+            }, failed);
+        };
+        const onOnline = () => push();
+        const onLeave = () => push(true);
+        const onVisibilityChange = () => {
+            if (document.visibilityState === "hidden") push(true);
         };
 
         void (async () => {
@@ -56,21 +93,41 @@ export function useAccountFlowSettingsSync(): void {
                 if (cancelled) return;
                 const saved = normalizeFlowEditorSettingsPatch(payload.flowEditorSettings ?? {}).valid;
                 if (Object.keys(saved).length > 0) {
-                    useFlowStore.getState().applyAccountSettings(saved);
+                    const editedWhileLoading = Object.keys(
+                        changedAccountSettings(initial, accountSettingsOf(useFlowStore.getState())),
+                    ) as (keyof FlowEditorAccountSettingsPayload)[];
+                    const adopted = { ...saved };
+                    for (const key of editedWhileLoading) delete adopted[key];
+                    useFlowStore.getState().applyAccountSettings(adopted);
+                    synced = accountSettingsOf(useFlowStore.getState());
+                    for (const key of editedWhileLoading) delete synced[key];
                 } else {
-                    push(accountSettingsOf(useFlowStore.getState()));
+                    synced = {};
                 }
-                synced = accountSettingsOf(useFlowStore.getState());
+                push();
 
-                unsubscribe = useFlowStore.subscribe(() => {
+                let seen = accountSettingsOf(useFlowStore.getState());
+                const unsubscribeStore = useFlowStore.subscribe(() => {
                     if (timer) clearTimeout(timer);
                     timer = setTimeout(() => {
+                        // The store also changes with every cell edit; a failed push
+                        // must not be sent again each time one is typed.
                         const current = accountSettingsOf(useFlowStore.getState());
-                        const patch = changedAccountSettings(synced, current);
-                        synced = current;
-                        push(patch);
+                        if (Object.keys(changedAccountSettings(seen, current)).length === 0) return;
+                        seen = current;
+                        push();
                     }, ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS);
                 });
+                window.addEventListener("online", onOnline);
+                window.addEventListener("pagehide", onLeave);
+                document.addEventListener("visibilitychange", onVisibilityChange);
+                unsubscribe = () => {
+                    unsubscribeStore();
+                    window.removeEventListener("online", onOnline);
+                    window.removeEventListener("pagehide", onLeave);
+                    document.removeEventListener("visibilitychange", onVisibilityChange);
+                    push(true);
+                };
             } catch {
                 // Signed out or offline - local settings stay authoritative.
             }

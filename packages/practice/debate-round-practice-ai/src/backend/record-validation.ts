@@ -11,13 +11,20 @@
  */
 
 import { MAX_PLAN_ARGUMENTS } from "./round-plan"
-import type { DebateVsBotRecord, RoundArgument, RoundDebriefRecord, RoundPlan } from "./types"
+import type { DebateMessage, DebateVsBotRecord, RoundArgument, RoundDebriefRecord, RoundPlan } from "./types"
 
 /** Largest JSON-encoded record a restore writes, in characters. */
 export const MAX_SAVED_PRACTICE_DEBATE_BYTES = 2_000_000
 
 /** Longest transcript a restored record may carry. */
 export const MAX_PRACTICE_DEBATE_MESSAGES = 500
+
+/**
+ * Largest JSON-encoded transcript a live round stores, in characters. Below
+ * D1's 2 MB row limit even when every character takes three bytes, so an
+ * oversized transcript can't make the write that carries the outcome fail.
+ */
+export const MAX_LIVE_TRANSCRIPT_CHARS = 500_000
 
 /**
  * Longest Coach debrief kept with a round, in characters. The coach is asked
@@ -40,11 +47,25 @@ export const MAX_ROUND_DEBRIEF_PERSONA_CHARS = 64
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
-const isMessage = (value: unknown) =>
+const isMessage = (value: unknown): value is DebateMessage =>
   isRecord(value) &&
   typeof value.sender === "string" &&
   typeof value.text === "string" &&
   (value.phase === undefined || typeof value.phase === "string")
+
+/**
+ * The transcript a round should store from the one the client sent: each line
+ * cut down to `sender` / `text` / `phase`. `null` when there is nothing safe
+ * to store (not a list, empty, a malformed line, more than
+ * {@link MAX_PRACTICE_DEBATE_MESSAGES} lines or over
+ * {@link MAX_LIVE_TRANSCRIPT_CHARS}), so the caller keeps what it has.
+ */
+export function transcriptToStore(value: unknown): DebateMessage[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_PRACTICE_DEBATE_MESSAGES) return null
+  if (!value.every(isMessage)) return null
+  const transcript = value.map(({ sender, text, phase }) => ({ sender, text, ...(phase === undefined ? {} : { phase }) }))
+  return JSON.stringify(transcript).length <= MAX_LIVE_TRANSCRIPT_CHARS ? transcript : null
+}
 
 const isSeconds = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0
 

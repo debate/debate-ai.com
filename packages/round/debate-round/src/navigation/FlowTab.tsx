@@ -10,11 +10,12 @@ import type { Flow, Round } from "../types/flow"
 
 import { useState, useEffect, useSyncExternalStore } from "react"
 import { cn } from "../ui/lib/utils"
-import { Edit2, Archive, Trash2, Cloud, CloudOff } from "lucide-react"
+import { Edit2, Archive, Trash2, Cloud, CloudAlert, CloudOff } from "lucide-react"
 import { Button } from "../ui/primitives/button"
 import {
   getFlowAccountStatus,
   getFlowAccountStatusVersion,
+  REMOVED_FROM_ACCOUNT_LABEL,
   subscribeFlowAccountStatus,
 } from "../state/flowAccountStatus"
 import {
@@ -186,6 +187,15 @@ export function FlowTab({ flow, selected, onClick, onRename, onArchive, onDelete
           >
             <title>Changed since last account save</title>
           </CloudOff>
+        )}
+        {!isEditing && accountStatus === "removed" && (
+          <CloudAlert
+            className="ml-1 h-3 w-3 shrink-0 text-amber-500"
+            aria-label={REMOVED_FROM_ACCOUNT_LABEL}
+            role="img"
+          >
+            <title>{REMOVED_FROM_ACCOUNT_LABEL}</title>
+          </CloudAlert>
         )}
 
         {/* Action buttons (visible on hover) */}

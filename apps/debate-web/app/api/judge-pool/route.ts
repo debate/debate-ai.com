@@ -4,6 +4,7 @@ import { getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { getViewer, loadBlockedIds } from "@/lib/practice-partners/queries";
 import { getListing, listHiresFor, listPool } from "@/lib/judge-pool/queries";
+import { openingsMatchingJudge } from "@/lib/judge-pool/openings";
 import { isoDay } from "@debate-ai/practice-rounds/src/judge-pool/season-calendar";
 import type { JudgePoolResponse } from "@debate-ai/practice-rounds/src/judge-pool/types";
 
@@ -39,12 +40,14 @@ export const GET = withRouteErrors("GET /api/judge-pool", async () => {
     listPool(db, userId, blocked, today),
     listHiresFor(db, userId),
   ]);
+  const openings = await openingsMatchingJudge(db, userId, listing, today);
 
   const body: JudgePoolResponse = {
     viewer: { id: viewer.id, name: viewer.name, imageUrl: viewer.imageUrl },
     listing,
     pool,
     hires,
+    openings,
     paymentsConnected: false,
   };
   return NextResponse.json(body);

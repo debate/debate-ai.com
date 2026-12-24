@@ -345,28 +345,27 @@ and fake timers, and fixes what the simulation turns up.
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
-      - [ ] **In progress — Don't play a signed-in Practice vs AI round as a guest** (PR #3269, branch
-            `claude/gifted-babbage-2vbwi6`, started 2026-12-22; the item is recorded in PR #3268). Rounds are per-user
-            `practice_vs_ai_debates` rows. Listed here because the open PRs edit the sections above.
-            - Goal: when the session lookup fails (D1 overloaded), a round isn't silently left unsaved and Debate History
-              doesn't say "Sign in".
-            - Non-goals: saving an unsaved verdict later; storing the turns missed meanwhile (PR #3268 stores the whole
-              transcript on the next turn); schema changes.
-            - Acceptance: create, concede, debrief and history answer `503 busy`; the client waits and tries twice more; a
-              round in progress plays on; a verdict still comes after the last try, marked as not saved; guest rounds
-              are unaffected; regression tests fail on the old code; docs updated.
-            - [x] `withVsBotBackend` uses `getSessionOrUnavailable`, with a per-route `canRunUnsaved`
-            - [x] Client: `postJson` repeats a `503 busy`; `judgeDebate` sends `allowUnsaved` on its last try
-            - [x] UI: scorecard note for an unsaved result; a failed concede says so, and a second click can't send another
-            - [x] Tests: `session-unavailable.test.ts`, `client-busy-retry.test.ts`, `debate-room-extra`, `judgment-popup`
+      - [ ] **In progress — Keep the user's own speeches in saved Practice vs AI rounds** (PR #3268, branch
+            `claude/gifted-babbage-3g7wh8`, started 2026-12-22). Rounds are per-user `practice_vs_ai_debates` rows.
+            - Goal: a signed-in round's saved transcript holds both sides. Only the bot's turns were ever stored, so Debate
+              History, Download, Open as doc, Argument length and the fallacy summary never saw the user's speeches.
+            - Non-goals: recovering old rounds (the speeches were never sent to storage); schema, route or UI changes.
+            - Acceptance: each bot turn stores the transcript the browser sent; judging and conceding store the final one
+              with the outcome; a shorter, malformed or oversized transcript never replaces the stored one mid-round or
+              costs the outcome; another user's round is untouched; regression tests fail on the old code; docs updated.
+            - [x] `DebateStore.saveHistory`, `OutcomeDetails.history`, `transcriptToStore`; the D1 and in-memory stores
+            - [x] Tests: `handlers.test.ts`, `backend-edge-cases.test.ts`, `apps/debate-web` `store.test.ts` (real SQLite)
             - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx`
             - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two
-                  shards 34,128 passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin
-                  cherry-picked); 21 tests fail on the old source; not played through in a browser
+                  shards 34,113 passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin
+                  cherry-picked); 8 tests fail on the old source; not played through in a browser
             - [ ] PR review and merge
-      - [ ] Save a Practice vs AI verdict that was given while the account couldn't be reached (from the slice above): the
-            round stays "In progress" in Debate History. Offer **Try saving again** on the scorecard; it needs a way to
-            store the given verdict without judging again, and the server must not trust a client-made win.
+      - [ ] Practice vs AI treats a failed session lookup as signed out (from the transcript slice): `withVsBotBackend` and
+            `/api/vsbot/history` call `getSession`, which answers `null` when D1 is overloaded. A round started then runs as
+            a guest and is never saved, and Debate History says "Sign in". Use `getSessionOrUnavailable` and answer
+            503 busy, as `/api/flows` does; decide first whether a mid-round turn should wait or play on unsaved.
+      - [ ] Two writes to one `practice_vs_ai_debates` row at once can drop a change (from the transcript slice): each store
+            method reads the `data` blob and writes it all back. Update single fields with SQLite `json_set` instead.
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
@@ -448,9 +447,81 @@ and fake timers, and fixes what the simulation turns up.
                   package suite 2,594/2,594; `bun run coverage` 34,037 passed, 12 failed, the same 12 PR #3248 lists as
                   red on master; the 7 regression tests fail on the old source
             - [ ] PR review and merge
+      - [ ] **In progress — Keep a settings change that didn't reach the account** (PR #3265, branch `claude/gifted-babbage-wrlmxr`,
+            started 2026-12-22). Listed here because the open PRs edit the In Progress section.
+            Editor and flow grid settings are `user_settings` columns, and the account's copy wins on each load.
+            - Goal: a setting changed while signed in isn't undone by the account's older copy on the next visit.
+            - Non-goals: a "not saved" notice; remembering unsaved changes across reloads; the `/api/settings` route.
+            - Acceptance: a change is saved when the page is left or hidden during the debounce; a failed save is sent
+              again with the next settings change, on `online` or on leaving; a change made while the flow editor loads
+              the account is kept; visiting `/settings` alone saves nothing; regression tests fail on the old hooks; docs updated.
+            - [x] `useAccountFlowSettingsSync` (`debate-flow`) and `useEditorPreferencesSync` (`debate-webview`)
+            - [x] Tests: `cov-ui-hooks.test.tsx`, `useEditorPreferencesSync.test.tsx`; 12 fail on the old hooks
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-flow.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,118
+                  passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin cherry-picked);
+                  not checked in a real browser
+            - [ ] PR review and merge
+      - [ ] Retry reading account settings when the first load fails (from the settings slice): both hooks then stay off for
+            the whole visit, and the next successful load undoes what was changed. Retry on `online`, and keep the unsent
+            keys in `localStorage` so a reload doesn't lose them (classify the key in `storage-key-coverage.test.ts`).
+      - [ ] Dead code: `debate-flow`'s `src/lib/sync/accountSettingsClient.ts` is a second flow settings sync that only
+            `sync-menu-update.test.ts` imports. Check `src/lib/sync/accountSettings.ts` too, then delete them or say why they stay.
       - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
             mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
             `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
+      - [ ] **In progress — Retry a flow auto-save that failed** (PR #3260, branch `claude/gifted-babbage-h4repl`, started
+            2026-12-22). Listed here rather than under In Progress because open PRs #3257–#3259 all edit that section.
+            - Goal: the last edit to a `saved_flows` flow before a dropped connection still reaches the account.
+            - Non-goals: auto-saving rounds; flushing on tab close (a cut-off request could land unconfirmed); the routes.
+            - Acceptance: no answer, 408, 429 and 5xx are retried with a growing delay and on `online`; other refusals and
+              conflicts wait for the next edit; a 409 against this browser's own unanswered save is adopted, any other
+              copy is left alone; a closed page's saver never retries old content; regression tests fail on the old code;
+              docs updated.
+            - [x] `createFlowAutoSaver` retries, `retry()`; `useFlowAutoSave` listens for `online`; `SavedFlowRequestError`
+            - [x] Tests: `flowAutoSave`, `useFlowAutoSave`, `saved-flows-client`
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx` (Flow auto-save)
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,120
+                  passed, 1 failed (`storage-key-coverage`, red on master; #3257's fix cherry-picked here, passes now); not
+                  checked in a real browser
+            - [ ] PR review and merge
+      - [ ] **In progress — Auto-save rounds already on the account** (PR #3264, branch `claude/gifted-babbage-a7b09f`,
+            stacked on PR #3260, started 2026-12-22). Rounds are per-user `saved_rounds` rows.
+            - Goal: a changed judge, winner or grade of a saved round reaches the account without saving it again.
+            - Non-goals: uploading rounds that aren't on the account (mode `"all"` included); the routes; a settings control.
+            - Acceptance: only account rounds are saved, under the flow saver's retry and conflict rules; a flow or round
+              removed from the account isn't put back by an edit; a manual save after an auto-save doesn't report a false
+              conflict; a round loaded on a second device auto-saves there; regression tests fail on the old code; docs updated.
+            - [x] Shared `createAccountAutoSaver` / `useAccountAutoSave`; `createRoundAutoSaver`, mounted in `DebateRoundPanel`
+            - [x] `FlowHistoryDialog` forgets what it removes, records what it loads, and saves on the newest known version
+            - [x] The saved-data restore report names the setting "Flow and round auto-save"
+            - [x] Tests: `roundAutoSave` (new), `FlowHistoryDialog` (+5, all fail on the old dialog), `DebateRoundPanel`,
+                  `flowAccountStatus`, `saved-rounds-client`
+            - [x] Docs: `features/app-ui.mdx`, `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx`
+            - [x] Verification: `bun run typecheck` 34/34 (with #3263's ProseMirror pin cherry-picked); `bun run coverage` 34,137 passed,
+                  0 failed; `bun run build` 4/4; `vp lint` no new warnings; auto-save, manual save and removal checked in
+                  Chromium against the built Worker with a mocked account API
+            - [ ] PR review and merge
+      - [ ] **In progress — Don't put back an item removed on another device** (PR #3270, branch `claude/gifted-babbage-wmkoci`,
+            stacked on PR #3264, started 2026-12-22). `saved_flows` / `saved_rounds` are per-user D1 rows.
+            - Goal: a flow or round removed from the account on one device isn't re-created by an open tab's next edit.
+            - Non-goals: remembering the removal across reloads (mode `"all"` uploads it again, as after a removal made
+              here); deleting the local copy; tombstones or a migration.
+            - Acceptance: an auto-save of an item the account held answers 410 when the row is gone and writes nothing;
+              auto-save stops for it in every mode, and the flow tab / round card says it was removed; saving it from Flow
+              History puts it back and auto-save resumes; clients that don't send the new flag are unaffected; docs updated.
+            - [x] Bug found on the way, also on master (own commit, cherry-pickable): `PUT` answered an `updatedAt` with
+                  milliseconds while the column holds whole seconds, so using it as `baseUpdatedAt` made nearly every later
+                  save of the same flow or round, auto-saves included, a false conflict; `nextSaveStamp` fixes the stamp
+            - [x] Routes: `requireExisting` on `PUT /api/flows/[clientId]` and `/api/rounds/[clientId]` updates only
+            - [x] `createAccountAutoSaver` sends it for items the account held; new account status `"removed"`
+            - [x] Tests: `saved-flows-rounds-routes`, `save-stamp`, `flowAutoSave`, `roundAutoSave`, `flowAccountStatus`, both clients, both markers
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,153 passed, 0 failed;
+                  `vp lint` no new warnings; the stamp test fails on the old routes; not checked in a real browser
+            - [ ] PR review and merge
+      - [ ] Auto-save a flow loaded from the account on a second device: `handleLoadCloudFlow` records no baseline, because
+            opening a flow rewrites `archived` and would save it again at once, making the first device conflict.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 

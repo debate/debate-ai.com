@@ -174,3 +174,81 @@ describe("useCounselPanelAssessments live update", () => {
     expect(result.current.groups).toHaveLength(1);
   });
 });
+
+describe("useCounselPanelAssessments deletes the account hasn't confirmed", () => {
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY) ?? "[]");
+
+  /** A new page load in the same browser: fresh modules, same `localStorage`. */
+  async function reload() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useCounselPanelAssessments");
+    state = await import("../src/state/counselPanelAssessments");
+    return render();
+  }
+
+  it("keeps a failed delete deleted after a reload, and sends it again until it goes through", async () => {
+    client.listSavedCounselPanelAssessments.mockResolvedValue([{ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 }, { id: "kept", roundId: "round-1", result: RESULT, generatedAt: 1 }]);
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteAssessment("gone"));
+    expect(pending()).toEqual(["gone"]);
+
+    await reload();
+    expect(state.listCounselPanelAssessments().map((assessment) => assessment.id)).toEqual(["kept"]);
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).toHaveBeenCalledTimes(2);
+    expect(pending()).toEqual(["gone"]);
+
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockResolvedValue(undefined);
+    await reload();
+    expect(state.listCounselPanelAssessments().map((assessment) => assessment.id)).toEqual(["kept"]);
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).toHaveBeenCalledTimes(3);
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).toHaveBeenLastCalledWith("gone");
+    expect(pending()).toEqual([]);
+  });
+
+  it("doesn't adopt back one deleted while the account merge was loading", async () => {
+    state.adoptCounselPanelAssessment({ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 });
+    let answer: (records: CounselPanelAssessmentRecord[]) => void = () => {};
+    client.listSavedCounselPanelAssessments.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const result = await render();
+    await flush(() => result.current.deleteAssessment("gone"));
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).not.toHaveBeenCalled();
+
+    await flush(async () => answer([{ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 }, { id: "kept", roundId: "round-1", result: RESULT, generatedAt: 1 }]));
+    expect(state.listCounselPanelAssessments().map((assessment) => assessment.id)).toEqual(["kept"]);
+    expect(client.deleteSavedCounselPanelAssessmentFromAccount).toHaveBeenCalledWith("gone");
+    expect(client.saveCounselPanelAssessmentToAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+
+  it("records nothing when signed out", async () => {
+    state.adoptCounselPanelAssessment({ id: "gone", roundId: "round-1", result: RESULT, generatedAt: 1 });
+    client.listSavedCounselPanelAssessments.mockResolvedValue(null);
+    const result = await render();
+    await flush(() => result.current.deleteAssessment("gone"));
+    expect(pending()).toEqual([]);
+  });
+
+  it("remembers a cleared round's and a trimmed assessment's failed deletes too", async () => {
+    const full = Array.from({ length: MAX_COUNSEL_PANEL_ASSESSMENTS_PER_ROUND }, (_, i) => ({
+      id: `full-${i}`,
+      roundId: "round-full",
+      result: RESULT,
+      generatedAt: i + 1,
+    }));
+    client.listSavedCounselPanelAssessments.mockResolvedValue([...full, { id: "gone", roundId: "round-2", result: RESULT, generatedAt: 1 }]);
+    client.deleteSavedCounselPanelAssessmentFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => {
+      result.current.appendAssessment("round-full", RESULT);
+    });
+    await flush(() => result.current.deleteRoundHistory("round-2"));
+    expect(pending()).toEqual(["full-0", "gone"]);
+
+    await reload();
+    expect(state.getCounselPanelAssessment("full-0")).toBeUndefined();
+    expect(state.getCounselPanelAssessment("gone")).toBeUndefined();
+    expect(state.listCounselPanelAssessments()).toHaveLength(MAX_COUNSEL_PANEL_ASSESSMENTS_PER_ROUND);
+  });
+});

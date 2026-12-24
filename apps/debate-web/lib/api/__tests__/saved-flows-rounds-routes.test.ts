@@ -179,6 +179,55 @@ describe.each([
     expect(await db.select().from(table)).toHaveLength(1);
   });
 
+  it("accepts the version a save answered with as the base of the next save", async () => {
+    vi.useFakeTimers({ now: new Date("2026-01-01T00:00:00.823Z"), toFake: ["Date"] });
+    try {
+      const first = await (await put(1, { [field]: make(1, "v1") })).json();
+      expect(first.updatedAt).toBe((await rowOf("alex", 1)).updatedAt.toISOString());
+      vi.setSystemTime(new Date("2026-01-01T00:00:09.417Z"));
+      const second = await put(1, { [field]: make(1, "v2"), baseUpdatedAt: first.updatedAt });
+      expect(second.status).toBe(200);
+      const third = await put(1, { [field]: make(1, "v3"), baseUpdatedAt: (await second.json()).updatedAt });
+      expect(third.status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("with requireExisting, updates a saved record but never puts a removed one back", async () => {
+    await put(1, { [field]: make(1, "v1") });
+    signedInAs = "sam";
+    await put(1, { [field]: make(1, "Sam's") });
+    const samBefore = await rowOf("sam", 1);
+    signedInAs = "alex";
+
+    const baseUpdatedAt = (await rowOf("alex", 1)).updatedAt.toISOString();
+    const saved = await put(1, { [field]: make(1, "v2"), baseUpdatedAt, requireExisting: true });
+    expect(saved.status).toBe(200);
+    const summary = await saved.json();
+    const row = await rowOf("alex", 1);
+    expect(summary).toEqual({ clientId: 1, label: row.label, updatedAt: row.updatedAt.toISOString() });
+    expect(row.data).toContain("v2");
+
+    const stale = await put(1, {
+      [field]: make(1, "v3"),
+      baseUpdatedAt: "2000-01-01T00:00:00.000Z",
+      requireExisting: true,
+    });
+    expect(stale.status).toBe(409);
+
+    await send(handlers.DELETE, 1, "DELETE");
+    const gone = await put(1, { [field]: make(1, "v3"), baseUpdatedAt: summary.updatedAt, requireExisting: true });
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error).toContain("removed from your account");
+    expect(await rowOf("alex", 1)).toBeUndefined();
+    expect(await rowOf("sam", 1)).toEqual(samBefore);
+
+    // Saving it by hand, without the flag, still puts it back.
+    expect((await put(1, { [field]: make(1, "v3"), baseUpdatedAt: summary.updatedAt })).status).toBe(200);
+    expect(await rowOf("alex", 1)).toBeDefined();
+  });
+
   it("reports a damaged row instead of serving it", async () => {
     await db.insert(table).values({ userId: "alex", clientId: 9, label: damaged, data: "{not json" });
     const res = await get(9);

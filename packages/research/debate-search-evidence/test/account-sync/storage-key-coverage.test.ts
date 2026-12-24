@@ -228,6 +228,13 @@ const DEVICE_LOCAL = new Set([
   "toolRecordPendingChanges",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
+  // Practice and prep records deleted here that the account hasn't confirmed removing yet (`account-delete-queue.ts`).
+  "counselPanelAssessments:pendingAccountDeletes",
+  "customOpponentPersonas:pendingAccountDeletes",
+  "drillSets:pendingAccountDeletes",
+  "judgeDecisions:pendingAccountDeletes",
+  "roundPairings:pendingAccountDeletes",
+  "strategyRecommendations:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).

@@ -109,7 +109,7 @@ describe("a hosted tournament's admin view", () => {
         name: "Golden Gate Invitational",
         start: "2030-03-01T09:00:00-08:00",
         end: "2030-03-02T18:00:00-08:00",
-        events: [{ format: "ld" }],
+        events: [{ format: "ld", judgesNeeded: 2 }],
       }),
     });
     expect(created.status).toBe(201);
@@ -119,6 +119,7 @@ describe("a hosted tournament's admin view", () => {
     expect(body.viewer).toMatchObject({ username: "host", mock: false });
     expect(body.tourn.name).toBe("Golden Gate Invitational");
     expect(body.events).toHaveLength(1);
+    expect(body.events[0].judgesNeeded).toBe(2);
   });
 
   it("answers 404 for a tournament that does not exist", async () => {

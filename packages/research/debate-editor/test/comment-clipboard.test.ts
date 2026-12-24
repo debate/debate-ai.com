@@ -314,7 +314,7 @@ describe('comments duplicate through the custom paste ladder', () => {
       slice = f(slice, view, false);
     });
     const handled = view.someProp('handlePaste', (f) =>
-      f(view, fakePasteEvent({ 'text/html': transformed }), slice),
+      f(view, fakePasteEvent({ 'text/html': transformed }), slice, false),
     );
     expect(handled).toBe(true);
 
@@ -386,7 +386,7 @@ describe('comments duplicate through the custom paste ladder', () => {
       slice = f(slice, view, false);
     });
     const handled = view.someProp('handlePaste', (f) =>
-      f(view, fakePasteEvent({ 'text/html': transformed }), slice),
+      f(view, fakePasteEvent({ 'text/html': transformed }), slice, false),
     );
     expect(handled).toBe(true);
 

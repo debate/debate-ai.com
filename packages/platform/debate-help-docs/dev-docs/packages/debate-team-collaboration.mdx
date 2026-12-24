@@ -124,6 +124,25 @@ Tests: `test/useContactGroups.test.tsx`, `test/useResearchProgressGoalSync.test.
 `test/pendingResearchGoalChanges.test.ts`,
 `test/research-progress-goal-sync-client.test.ts`.
 
+## Account-synced brainstorm session timer
+
+`useBrainstormSessionTimerSync(signedIn)` (`/api/settings`,
+`user_settings.brainstorm_session_timer`) keeps the newest click over the
+account's copy:
+
+- A change made while the account load is in flight is sent once it answers,
+  even if the page was left by then, and the older account timer isn't adopted.
+- A change another tab made during the load is kept too; that tab sends it.
+- After a failed load, changes are still sent: each save replaces the whole
+  timer, so it needs nothing from the load. After a `401`, nothing is sent.
+- Saves go out one at a time and skip to the newest change, so a quick Start
+  then Pause can't arrive in the wrong order.
+
+Known gap: a save that fails isn't remembered, so unless the timer is changed
+again the next page load brings the older account timer back.
+
+Test: `test/useBrainstormSessionTimerSync.test.tsx`.
+
 ## Direct message threads
 
 `DirectMessageDock` mounts one `ChatWindow` per open chat, and each one runs
