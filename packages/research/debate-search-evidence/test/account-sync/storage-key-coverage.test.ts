@@ -241,6 +241,10 @@ const DEVICE_LOCAL = new Set([
   "coachMaterials:pendingAccountDeletes",
   // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
   "sprintSessions:pendingAccountDeletes",
+  // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
+  "streakLapseReminders:pendingAccountChanges",
+  // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).
+  "researchProgressGoals:pendingAccountChanges",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
