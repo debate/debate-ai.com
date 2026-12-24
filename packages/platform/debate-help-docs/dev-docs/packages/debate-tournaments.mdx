@@ -22,7 +22,7 @@ tournament loads itself for anyone to browse as the mock admin `demo.admin`.
 Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see
 `src/ui/enrichment.tsx`): the site passes rankings matches, a Tabroom paradigm search and its
-judge paradigm cache, so entries show logo, last names and rating and every judge opens a
+judge paradigm cache, so entries show logo, last names and rank and every judge opens a
 compact hover card (`JudgeLookupCard`: Aff/Neg split, years judging, paradigm excerpt,
 recent rounds) plus a full dialog with their paradigm and voting record. The tournament
 **results hub**
@@ -34,7 +34,7 @@ remaining debates from those ratings — posted winners stay locked; unmatched t
 equal-odds treatment — and lists champion percents plus a predicted finishing order.
 Bracket team cards (`MatchupCard` in `src/ui/pages/ElimBracket.tsx`) highlight the winner,
 print each entry's ballot count with its voting judges' last names (`entryScore`,
-`votersFor`), and pass `ratingInside` to `EntryLabel` so the rating sits inside the label.
+`votersFor`), and `EntryLabel` prints the team's rank (`#1`) inside the label.
 `@debate-ai/tournaments/paradigms` parses Tabroom's
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its

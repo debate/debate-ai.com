@@ -78,7 +78,7 @@ interface BracketContext {
 }
 
 /**
- * One team in a bracket card: its label (rating inside the border), and under
+ * One team in a bracket card: its label (rank inside the border), and under
  * it the ballot count with the last names of the judges who voted for it. The
  * winner's row is highlighted; a loser's is faded once the debate is decided.
  */
@@ -102,7 +102,6 @@ function TeamRow({ entry, matchup, ctx }: { entry: BracketEntry; matchup: Bracke
           {debate ? (
             <EntryLabel
               side={entry.side}
-              ratingInside
               query={{ code: entry.code, name: entry.name, school: entry.school, event: { abbr: ctx.eventAbbr, name: ctx.eventName, type: ctx.eventType } }}
             />
           ) : (
