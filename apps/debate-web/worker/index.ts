@@ -13,7 +13,7 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import type { ImageConfig } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import * as Sentry from "@sentry/cloudflare";
-import { getCorpusDBFromContext, getDBFromContext, runWithContext, sourceBrowseWasBusy } from "../lib/database/context";
+import { getCorpusDBFromContext, getDBFromContext, pageWasBusy, runWithContext, sourceBrowseWasBusy } from "../lib/database/context";
 import { withSourceBrowseBusyStatus } from "../lib/search/source-browse-status";
 import { captureVisitorRequestMeta, stampVisitorLocationHeaders } from "../lib/http/visitor-request";
 import { enforceD1IpRateLimit, type D1IpRateLimitEnv } from "../lib/http/d1-ip-rate-limit";
@@ -35,6 +35,15 @@ import { PAIRING_INVITE_CRON, runHourlyPairingInvites } from "../lib/pairing-inv
 import { DIGEST_CRON, runScheduledDigest } from "../lib/digest/cron";
 import { SENTRY_DAILY_REPORT_CRON, runDailySentryReport } from "../lib/sentry/daily-report";
 import { TABROOM_HISTORICAL_SCRAPE_CRON, runTabroomHistoricalScrapeCron } from "../lib/tournaments/tabroom-historical-scrape";
+import { handleTabroomRequest } from "../lib/tournaments/handler";
+import { TABROOM_CACHE_WARM_PATHS } from "../lib/tournaments/public-cache";
+import {
+  RANK_SNAPSHOT_CRON,
+  SCHOOL_RANKINGS_CRON,
+  SCHOOL_SEASONS_CRON,
+  TABROOM_CACHE_WARM_CRON,
+  TOPIC_STARTER_INDEX_CRON,
+} from "../lib/cron/daily-schedule";
 import { runDailyTopicStarterIndex } from "../lib/topic-starters/file-index";
 import { backfillFileStats } from "../lib/file-stats/backfill";
 import { getSchoolRankings, runDailySchoolRankingsRefresh } from "../lib/rankings/school-rankings-store";
@@ -368,7 +377,7 @@ const worker = {
         // the browse select times out. vinext cannot set 503 from a Server
         // Component, so the Worker rewrites the status here. See
         // lib/search/source-browse-status.ts.
-        const answered = sourceBrowseWasBusy() ? withSourceBrowseBusyStatus(linked) : linked;
+        const answered = sourceBrowseWasBusy() || pageWasBusy() ? withSourceBrowseBusyStatus(linked) : linked;
         return applyD1Bookmark(answered, { debug: Boolean(env.D1_SESSION_DEBUG) });
       }, visitor),
     );
@@ -431,6 +440,10 @@ const worker = {
           console.error("Scheduled YouTube scan failed:", describeError(error), error);
         }),
       );
+      return;
+    }
+
+    if (event.cron === TOPIC_STARTER_INDEX_CRON) {
       // The daily Topic Starters file index (lib/topic-starters/file-index.ts):
       // names of every published file, which the sidebar caches in localStorage.
       // First counts size stats for any file still missing them
@@ -446,6 +459,10 @@ const worker = {
           console.error("Scheduled Topic Starters index rebuild failed:", describeError(error), error);
         }),
       );
+      return;
+    }
+
+    if (event.cron === SCHOOL_RANKINGS_CRON) {
       // The Rankings → Schools table (lib/rankings/school-rankings-store.ts):
       // rebuilds the current season and rewrites D1 only when it changed.
       ctx.waitUntil(
@@ -465,6 +482,10 @@ const worker = {
           console.error("Scheduled NPDL rankings refresh failed:", describeError(error), error);
         }),
       );
+      return;
+    }
+
+    if (event.cron === RANK_SNAPSHOT_CRON) {
       // The +/− column's monthly rank baselines (lib/rankings/rank-baseline-store.ts):
       // saves each list on its first run of a new month.
       ctx.waitUntil(
@@ -500,6 +521,10 @@ const worker = {
           console.error("Scheduled Elo weekly snapshot failed:", describeError(error), error);
         }),
       );
+      return;
+    }
+
+    if (event.cron === SCHOOL_SEASONS_CRON) {
       // School pages' Historical legend (lib/rankings/school-season-store.ts):
       // builds any finished season not yet stored and precomputes every high
       // school's all-time and last-decade rank.
@@ -524,6 +549,19 @@ const worker = {
           runWithContext(env, async () => runDailyTournamentYearStrip(await getDBFromContext())),
         ).catch((error) => {
           console.error("Scheduled tournament year strip failed:", describeError(error), error);
+        }),
+      );
+      return;
+    }
+
+    if (event.cron === TABROOM_CACHE_WARM_CRON) {
+      ctx.waitUntil(
+        runWithContext(env, async () => {
+          for (const path of TABROOM_CACHE_WARM_PATHS) {
+            await handleTabroomRequest(new Request(`https://debate-ai.com${path}`));
+          }
+        }).catch((error) => {
+          console.error("Scheduled Tabroom cache warm failed:", describeError(error), error);
         }),
       );
       return;
