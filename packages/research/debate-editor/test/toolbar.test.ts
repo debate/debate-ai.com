@@ -271,9 +271,18 @@ describe("icon-only command buttons", () => {
     const homeLabels = [...host.querySelectorAll<HTMLElement>("[data-ribbon-panel='home'] > .ribbon-group > .ribbon-group-label")].map(
       (el) => el.textContent,
     );
-    expect(homeLabels.slice(0, 5)).toEqual(["Paperless", "Standard", "Paste", "Formatting", "Advanced"]);
+    expect(homeLabels).toEqual(["Paperless", "Standard", "Main"]);
+    const mainGroup = host.querySelector("[data-ribbon-panel='home'] .ribbon-group-home-main")!;
+    expect(mainGroup.querySelector(".ribbon-group-label")?.textContent).toBe("Main");
+    expect([...mainGroup.querySelectorAll(":scope > .ribbon-group-controls > .ribbon-home-cluster")].map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Paste",
+      "Formatting",
+      "Advanced",
+      "Show Quality and File Search",
+    ]);
     const searchGroup = host.querySelector("[data-ribbon-panel='home'] .ribbon-group-search")!;
-    expect(searchGroup.querySelector(".ribbon-group-label")?.textContent).toBe("");
+    expect(searchGroup.closest(".ribbon-group-home-main")).toBe(mainGroup);
+    expect(searchGroup.querySelector(".ribbon-group-label")).toBeNull();
     expect([...searchGroup.querySelectorAll(".ribbon-search-caption")].map((el) => el.textContent)).toEqual([
       "Show Quality",
       "File Search",
@@ -285,11 +294,14 @@ describe("icon-only command buttons", () => {
 
     expect(host.querySelector("#show-quality-btn")).not.toBeNull();
     expect(host.querySelector("#cite-btn")?.closest(".ribbon-group")?.querySelector(".ribbon-group-label")?.textContent).toBe(
-      "Paste",
+      "Main",
     );
     expect(host.querySelector("#underline-btn")?.closest(".ribbon-group")?.querySelector(".ribbon-group-label")?.textContent).toBe(
-      "Formatting",
+      "Main",
     );
+    expect(host.querySelector("#cite-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Paste");
+    expect(host.querySelector("#underline-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Formatting");
+    expect(host.querySelector("#warrants-btn")?.closest(".ribbon-home-cluster")?.getAttribute("aria-label")).toBe("Advanced");
     expect(panelOf("color-panel")).toBe("home");
     expect(panelOf("quickcards-stack")).toBe("more");
     expect(panelOf("numbering-panel")).toBe("more");
@@ -370,6 +382,8 @@ describe("Word-style ribbon stylesheet", () => {
     expect(css).toMatch(/\.ribbon-tab-panel\s*\{/);
     expect(css).toMatch(/\.ribbon-group\s*\{[^}]*flex:\s*0 0 auto/);
     expect(css).toMatch(/\.ribbon-group-label\s*\{/);
+    expect(css).toMatch(/\.ribbon-group-home-main > \.ribbon-group-controls\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.ribbon-home-cluster:not\(\.ribbon-group-search\)\s*\{[^}]*grid-template-rows:\s*repeat\(2,/);
     expect(css).toMatch(/\.ribbon-btn-label\s*\{/);
     expect(css).toMatch(/\.ribbon-cmd-btn\[[^{]*\{[^}]*min-height:\s*3\.6rem/);
     expect(css).toMatch(/\.ribbon-verbatim-icon\s*\{[^}]*width:\s*1\.75rem/);
