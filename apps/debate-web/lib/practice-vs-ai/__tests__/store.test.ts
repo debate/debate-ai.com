@@ -793,3 +793,46 @@ describe("createPracticeVsAiStore setSavedDoc", () => {
     expect(read.savedDocId).toBeUndefined()
   })
 })
+
+describe("createPracticeVsAiStore transcripts", () => {
+  beforeEach(async () => {
+    getDBFromContext.mockResolvedValue(await freshDb())
+  })
+
+  const round = {
+    email: "debater@example.com",
+    botName: "Yoda",
+    botLevel: "Legends",
+    topic: "Tariffs",
+    stance: "for",
+    history: [],
+    phaseTimings: [],
+    createdAt: 100,
+  }
+  const user = { sender: "User", text: "Tariffs raise prices.", phase: "Opening Statements" }
+  const bot = { sender: "Bot", text: "They protect jobs." }
+
+  it("keeps the user's speeches beside the bot's, and never a shorter transcript", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const id = await store.createDebate(round)
+    await store.saveHistory!(id, [user, bot])
+    expect((await store.getDebate(id))?.history).toEqual([user, bot])
+    await store.saveHistory!(id, [bot])
+    expect((await store.getDebate(id))?.history).toEqual([user, bot])
+  })
+
+  it("writes the finished transcript with the outcome, and keeps the stored one when there is none", async () => {
+    const store = createPracticeVsAiStore("user-1")
+    const id = await store.createDebate(round)
+    await store.setOutcome(id, "User conceded", { history: [bot, user] })
+    await store.setOutcome(id, "User conceded")
+    expect(await store.getDebate(id)).toMatchObject({ outcome: "User conceded", history: [bot, user] })
+  })
+
+  it("ignores another user's round, a missing one and a malformed id", async () => {
+    const id = await createPracticeVsAiStore("user-1").createDebate(round)
+    const other = createPracticeVsAiStore("user-2")
+    for (const target of [id, "999", "abc"]) await other.saveHistory!(target, [user])
+    expect((await createPracticeVsAiStore("user-1").getDebate(id))?.history).toEqual([])
+  })
+})
