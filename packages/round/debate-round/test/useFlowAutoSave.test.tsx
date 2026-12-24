@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview `useFlowAutoSave`: wiring of the debounced saver to the
- * auto-save preference — schedule on flow changes, flush on unmount while
- * enabled, dispose (not flush) when switched off, and no saver while off.
+ * auto-save preference — schedule on flow changes, retry when back online,
+ * flush then dispose on unmount while enabled, dispose (not flush) when switched off, and no saver while off.
  * The saver is a fake; the preference store is real.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const saver = vi.hoisted(() => ({
-  created: [] as { schedule: any; flush: any; dispose: any }[],
+  created: [] as { schedule: any; flush: any; retry: any; dispose: any }[],
 }))
 vi.mock("../src/state/flowAutoSave", () => ({
   createFlowAutoSaver: () => {
-    const s = { schedule: vi.fn(), flush: vi.fn(async () => []), dispose: vi.fn() }
+    const s = { schedule: vi.fn(), flush: vi.fn(async () => []), retry: vi.fn(), dispose: vi.fn() }
     saver.created.push(s)
     return s
   },
@@ -44,11 +44,24 @@ describe("useFlowAutoSave", () => {
     expect(saver.created).toHaveLength(1)
   })
 
-  it("flushes pending saves on unmount while enabled", async () => {
+  it("flushes pending saves, then disposes, on unmount while enabled", async () => {
     const h = await renderHook((f: Flow[]) => useFlowAutoSave(f), flows(1))
     h.unmount()
     expect(saver.created[0].flush).toHaveBeenCalledTimes(1)
-    expect(saver.created[0].dispose).not.toHaveBeenCalled()
+    // Disposed after the flush, so a failed last save isn't retried with old content.
+    expect(saver.created[0].dispose).toHaveBeenCalledTimes(1)
+    expect(saver.created[0].flush.mock.invocationCallOrder[0]).toBeLessThan(
+      saver.created[0].dispose.mock.invocationCallOrder[0],
+    )
+  })
+
+  it("retries failed saves when the browser comes back online, until unmounted", async () => {
+    const h = await renderHook((f: Flow[]) => useFlowAutoSave(f), flows(1))
+    window.dispatchEvent(new Event("online"))
+    expect(saver.created[0].retry).toHaveBeenCalledTimes(1)
+    h.unmount()
+    window.dispatchEvent(new Event("online"))
+    expect(saver.created[0].retry).toHaveBeenCalledTimes(1)
   })
 
   it("creates no saver while the mode is off", async () => {

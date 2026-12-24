@@ -23,14 +23,25 @@
 import type { Flow, Round } from "../types/flow";
 import { hashFlowContent, hashRoundContent } from "./bulkRoundSave";
 
-/** `"saved"`: matches the last account save. `"unsaved"`: edited since. `"unknown"`: no baseline this session. */
-export type FlowAccountStatus = "saved" | "unsaved" | "unknown";
+/**
+ * `"saved"`: matches the last account save. `"unsaved"`: edited since.
+ * `"removed"`: the account had it, but it was removed elsewhere (this session
+ * only). `"unknown"`: no baseline this session.
+ */
+export type FlowAccountStatus = "saved" | "unsaved" | "removed" | "unknown";
+
+/** What the flow tab and round card markers say for `"removed"`. */
+export const REMOVED_FROM_ACCOUNT_LABEL =
+  "Removed from your account. Edits stay in this browser until you save it again.";
 
 const STORAGE_KEY = "debate:account-save-baselines";
 
 const savedHashes = new Map<number, string>();
 // Rounds get their own map: flow and round ids come from separate counters.
 const savedRoundHashes = new Map<number, string>();
+// Ids an auto-save found gone from the account; never in the maps above at the same time.
+const removedFlowIds = new Set<number>();
+const removedRoundIds = new Set<number>();
 
 /** A save the account confirmed: the content fingerprint and the `updatedAt` the server stamped on it. */
 interface PersistedBaseline {
@@ -104,6 +115,7 @@ function notify(): void {
 export function recordFlowSavedToAccount(flow: Flow, updatedAt?: string): void {
   const hash = hashFlowContent(flow);
   savedHashes.set(flow.id, hash);
+  removedFlowIds.delete(flow.id);
   if (updatedAt) persistBaseline("flows", flow.id, { hash, updatedAt });
   notify();
 }
@@ -119,18 +131,27 @@ export function getFlowAccountUpdatedAt(flow: Flow): string | null {
   return baseline.updatedAt;
 }
 
-/** Forgets a flow's baseline (it was deleted, or the user signed out). */
+/** Forgets a flow's baseline (the user removed it from the account here). */
 export function forgetFlowAccountStatus(flowId: number): void {
   persistBaseline("flows", flowId, null);
-  if (savedHashes.delete(flowId)) notify();
+  const hadBaseline = savedHashes.delete(flowId);
+  if (removedFlowIds.delete(flowId) || hadBaseline) notify();
+}
+
+/** Records that the account no longer has `flow`: it was removed somewhere else. */
+export function recordFlowRemovedFromAccount(flow: Flow): void {
+  persistBaseline("flows", flow.id, null);
+  savedHashes.delete(flow.id);
+  removedFlowIds.add(flow.id);
+  notify();
 }
 
 /** Forgets every baseline, in memory and persisted — what a sign-out leaves behind. */
 export function resetFlowAccountStatus(): void {
   writePersisted(emptyPersisted());
-  if (savedHashes.size === 0 && savedRoundHashes.size === 0) return;
-  savedHashes.clear();
-  savedRoundHashes.clear();
+  const stores = [savedHashes, savedRoundHashes, removedFlowIds, removedRoundIds];
+  if (stores.every((store) => store.size === 0)) return;
+  stores.forEach((store) => store.clear());
   notify();
 }
 
@@ -138,14 +159,41 @@ export function resetFlowAccountStatus(): void {
 export function recordRoundSavedToAccount(round: Round, updatedAt?: string): void {
   const hash = hashRoundContent(round);
   savedRoundHashes.set(round.id, hash);
+  removedRoundIds.delete(round.id);
   if (updatedAt) persistBaseline("rounds", round.id, { hash, updatedAt });
   notify();
 }
 
-/** Forgets a round's baseline (it was deleted). */
+/** The `updatedAt` of the save this browser last confirmed for `round`. See {@link getFlowAccountUpdatedAt}. */
+export function getRoundAccountUpdatedAt(round: Round): string | null {
+  const baseline = readPersisted().rounds[String(round.id)];
+  if (!baseline || baseline.hash !== savedRoundHashes.get(round.id)) return null;
+  return baseline.updatedAt;
+}
+
+/**
+ * The newer of two account versions this browser knows of (ISO `updatedAt`s),
+ * for a manual save: an open list goes stale when an auto-save lands, and the
+ * baseline goes stale when the list shows another device's save.
+ */
+export function newerAccountVersion(a: string | null | undefined, b: string | null | undefined): string | null {
+  if (!a || !b) return a || b || null;
+  return a > b ? a : b;
+}
+
+/** Forgets a round's baseline (the user removed it from the account here). */
 export function forgetRoundAccountStatus(roundId: number): void {
   persistBaseline("rounds", roundId, null);
-  if (savedRoundHashes.delete(roundId)) notify();
+  const hadBaseline = savedRoundHashes.delete(roundId);
+  if (removedRoundIds.delete(roundId) || hadBaseline) notify();
+}
+
+/** Records that the account no longer has `round`: it was removed somewhere else. */
+export function recordRoundRemovedFromAccount(round: Round): void {
+  persistBaseline("rounds", round.id, null);
+  savedRoundHashes.delete(round.id);
+  removedRoundIds.add(round.id);
+  notify();
 }
 
 /** An account list row, as `GET /api/flows` and `GET /api/rounds` return it. */
@@ -156,11 +204,14 @@ export interface AccountSaveSummary {
 
 function restoreInto(
   target: Map<number, string>,
+  removed: Set<number>,
   stored: Record<string, PersistedBaseline>,
   summaries: readonly AccountSaveSummary[],
 ): boolean {
   let changed = false;
   for (const summary of summaries) {
+    // Listed, so it is in the account again.
+    if (removed.delete(summary.clientId)) changed = true;
     if (target.has(summary.clientId)) continue;
     const entry = stored[String(summary.clientId)];
     if (entry && entry.updatedAt === summary.updatedAt) {
@@ -185,22 +236,22 @@ export function restoreFlowAccountBaselines(
   rounds: readonly AccountSaveSummary[] = [],
 ): void {
   const stored = readPersisted();
-  const flowsChanged = restoreInto(savedHashes, stored.flows, flows);
-  const roundsChanged = restoreInto(savedRoundHashes, stored.rounds, rounds);
+  const flowsChanged = restoreInto(savedHashes, removedFlowIds, stored.flows, flows);
+  const roundsChanged = restoreInto(savedRoundHashes, removedRoundIds, stored.rounds, rounds);
   if (flowsChanged || roundsChanged) notify();
 }
 
 /** Whether `round`'s current content has reached the account this session. */
 export function getRoundAccountStatus(round: Round): FlowAccountStatus {
   const saved = savedRoundHashes.get(round.id);
-  if (saved === undefined) return "unknown";
+  if (saved === undefined) return removedRoundIds.has(round.id) ? "removed" : "unknown";
   return saved === hashRoundContent(round) ? "saved" : "unsaved";
 }
 
 /** Whether `flow`'s current content has reached the account this session. */
 export function getFlowAccountStatus(flow: Flow): FlowAccountStatus {
   const saved = savedHashes.get(flow.id);
-  if (saved === undefined) return "unknown";
+  if (saved === undefined) return removedFlowIds.has(flow.id) ? "removed" : "unknown";
   return saved === hashFlowContent(flow) ? "saved" : "unsaved";
 }
 
