@@ -47,6 +47,36 @@ Known gaps:
   `debaterLevelPaidArticleReads`; totals live in the extension origin's
   `debaterLevel` until Options / DebateApp tool-record sync pushes them.
 
+## Quest streak account sync
+
+`useQuestStreakSync` keeps the signed-in visitor's own row of the Quest Streaks
+roster in step with `user_settings.quest_streak_sync` through the single-op
+fields of `PUT /api/settings`:
+
+- **Freezes** are add-only. Each load sends the local freezes the account lacks,
+  so one spent before the load answered, or whose save failed, still gets there.
+- **The reminder choice** is kept in `streakLapseReminders:pendingAccountChanges`
+  (`src/state/pendingLapseReminderChanges.ts`, device-local) until the account
+  confirms it. While it is pending it wins over the loaded value and is sent on
+  each load.
+- **Mission results** recorded before the load answers are sent once it has. The
+  full history also syncs as the `dailyMissionResults` tool-record collection.
+
+Ops are sent one at a time, because the route reads the stored value, applies the
+op and writes it back. Ops still queued when the contributor changes are dropped;
+on unmount they still go out.
+
+Known gaps:
+
+- The one-at-a-time rule holds within one page. Two devices saving at the same
+  moment can still drop one op; a dropped freeze is sent again on the next load.
+- An opt-out doesn't reach another device that already has the reminder on: a
+  stored `false` also means "never set", so the merge only ever turns it on.
+- A pending reminder choice has no time, so it wins over a newer choice made on
+  another device in the meantime.
+- Local freezes are filed by contributor id, which comes from the account's name.
+  On a shared browser, two accounts with the same name share them.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
