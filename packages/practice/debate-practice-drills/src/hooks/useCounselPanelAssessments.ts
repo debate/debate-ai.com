@@ -23,6 +23,12 @@
  * `MAX_COUNSEL_PANEL_ASSESSMENTS_PER_ROUND` cap, best-effort deleting any
  * ids trimmed locally from the account too.
  *
+ * A deleted (or trimmed) assessment's id waits in
+ * `accountDeletes` (persisted in `localStorage`) until the account confirms
+ * its `DELETE`. The merge leaves it out and sends the delete again, so a
+ * delete made while the merge is in flight, or one whose request failed,
+ * isn't undone by this or a later page load.
+ *
  * Also subscribes to the browser's `storage` event via `state/live-update.ts`'s
  * `isCounselPanelAssessmentsLiveUpdateStorageEvent`, mirroring
  * `useStrategyRecommendations`'s own `storage`-event subscription — an
@@ -33,6 +39,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   adoptCounselPanelAssessment,
   appendCounselPanelAssessment,
@@ -51,19 +58,30 @@ import {
 import type { CounselPanelAiResult } from "../flow/response-outcome-ai";
 import { isCounselPanelAssessmentsLiveUpdateStorageEvent } from "../state/live-update";
 
+/** `localStorage` key for the deleted assessments the account hasn't confirmed removing yet. */
+export const PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY = "counselPanelAssessments:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_COUNSEL_PANEL_ASSESSMENT_DELETES_KEY, (id) =>
+  deleteSavedCounselPanelAssessmentFromAccount(id),
+);
 
 /** Merges the account's synced assessments into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listSavedCounselPanelAssessments()
-      .then((remoteRecords) => {
-        if (remoteRecords === null) return false;
+      .then((accountRecords) => {
+        if (accountRecords === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteRecords = accountDeletes.applyToMerge(accountRecords, (record) => record.id);
 
         const localRecords = listCounselPanelAssessments();
         const localIds = new Set(localRecords.map((record) => record.id));
@@ -140,38 +158,22 @@ export function useCounselPanelAssessments(): UseCounselPanelAssessmentsResult {
       saveCounselPanelAssessmentToAccount(record).catch(() => {
         // Best-effort — the assessment is already saved locally above.
       });
-      for (const id of trimmedIds) {
-        deleteSavedCounselPanelAssessmentFromAccount(id).catch(() => {
-          // Best-effort, same as deleteRoundHistory below — the id is
-          // already trimmed locally either way.
-        });
-      }
     }
+    accountDeletes.request(trimmedIds);
     return record;
   }, []);
 
   const deleteAssessment = useCallback((id: string) => {
     deleteCounselPanelAssessment(id);
     setGroups(buildCounselPanelAssessmentsPanelView());
-    if (remoteAvailable) {
-      deleteSavedCounselPanelAssessmentFromAccount(id).catch(() => {
-        // Best-effort, same as appendAssessment above.
-      });
-    }
+    accountDeletes.request([id]);
   }, []);
 
   const deleteRoundHistory = useCallback((roundId: string) => {
     const removedIds = deleteCounselPanelAssessmentsForRound(roundId);
     if (removedIds.length === 0) return;
     setGroups(buildCounselPanelAssessmentsPanelView());
-    if (remoteAvailable) {
-      for (const id of removedIds) {
-        deleteSavedCounselPanelAssessmentFromAccount(id).catch(() => {
-          // Best-effort, same as deleteAssessment above — the id is already
-          // gone locally either way.
-        });
-      }
-    }
+    accountDeletes.request(removedIds);
   }, []);
 
   return { groups, synced, appendAssessment, deleteAssessment, deleteRoundHistory };
