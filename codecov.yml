@@ -220,7 +220,7 @@ ignore:
   # editor/ folder was also where Codecov suffix-matched the vendored
   # debate-editor/src/editor/** paths (~6k lines at 15%), so ignoring it keeps
   # a stray mapping from ever showing up as an untested component again.
-  - "packages/rankings/debate-icons/**"
+  - "packages/platform/debate-icons/**"
   # Vendored CardMirror upstream (assemble input); coverage is on assembled
   # packages/research/debate-editor/src/** only.
   - "packages/research/debate-editor/vendor/**"
