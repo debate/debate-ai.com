@@ -224,12 +224,16 @@ const DEVICE_LOCAL = new Set([
   "visitorLocation:v1",
   // Sync bookkeeping: the ids the account held at this browser's last merge, per account (`synced-id-baseline.ts`).
   "toolRecordSyncedIds",
+  // Sync bookkeeping: tool records changed here that the account hasn't confirmed, per account (`pending-tool-record-changes.ts`).
+  "toolRecordPendingChanges",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
   "coachMaterials:pendingAccountDeletes",
+  // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
+  "sprintSessions:pendingAccountDeletes",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
