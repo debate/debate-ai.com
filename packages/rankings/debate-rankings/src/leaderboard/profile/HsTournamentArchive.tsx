@@ -1,6 +1,6 @@
 /**
  * @fileoverview High school policy tournament archive (the3nr, 1982-83 to
- * 2014-15) on team pages, school pages and the rankings page. Every team's
+ * 2014-15) on team pages and the rankings page. Every team's
  * result at a tournament is one line: prelim record, elim finish and any
  * speaker award ("5-1 · Quarterfinalist · 3rd speaker (John Shen)").
  *
@@ -112,7 +112,7 @@ export function useHsArchiveTeam(handle: string, enabled = true): { loading: boo
 /**
  * The archive lines of one school, newest season first.
  *
- * @param schoolKey - `hsArchiveSchoolKey(name)`, or a school page's `@handle`.
+ * @param schoolKey - `hsArchiveSchoolKey(name)`, or an archive-only school page's `@handle`.
  * @param enabled - `false` skips the request.
  */
 export function useHsArchiveSchool(schoolKey: string, enabled = true): { loading: boolean; lines: HsArchiveLine[] } {
@@ -304,8 +304,8 @@ const selectClass =
 
 /**
  * A school's archived teams, one season at a time, with a dropdown of every
- * season the archive has the school in. Renders nothing when the archive
- * doesn't know the school.
+ * season the archive has the school in. Used by the rankings explorer.
+ * Renders nothing when the archive doesn't know the school.
  *
  * @param props.schoolKey - The school's archive key: `hsArchiveSchoolKey(name)`.
  */

@@ -3,7 +3,7 @@
  * 2014-15): turns the raw tournament file (`data/hs-tournament-archive.json`)
  * into one row per team per tournament — prelim record, elim finish and
  * speaker awards — so the rows can be stored in D1 and shown as one line
- * per tournament on team and school pages.
+ * per tournament on team pages and the rankings explorer.
  *
  * Raw shape, one object per tournament division:
  * - `y`: two-digit season START year (`9` = 2009-10, `99` = 1999-2000).
