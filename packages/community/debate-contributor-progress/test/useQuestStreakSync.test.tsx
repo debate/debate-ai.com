@@ -2,16 +2,16 @@
 /**
  * @fileoverview Tests for `hooks/useQuestStreakSync.ts` — the mount-time
  * merge of a contributor's account-synced streak freezes, reminder opt-in
- * and mission-result days into the local stores, and the best-effort push
- * helpers that are no-ops until the account fetch has succeeded.
+ * and mission-result days into the local stores, the push helpers, and how a
+ * change the account didn't get is caught up.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 
 import { useQuestStreakSync, type UseQuestStreakSyncResult } from "../src/hooks/useQuestStreakSync";
-import { listStreakFreezeDayKeysForContributor } from "../src/state/streakFreezes";
-import { isStreakLapseReminderEnabled } from "../src/state/streakLapseReminders";
+import { listStreakFreezeDayKeysForContributor, mergeRemoteStreakFreezeDayKeys } from "../src/state/streakFreezes";
+import { isStreakLapseReminderEnabled, setStreakLapseReminderEnabled } from "../src/state/streakLapseReminders";
 import { listDailyMissionResultsForContributor } from "../src/state/dailyMissionResults";
 import { flush, mount } from "./helpers/mount";
 import type { Mounted } from "./helpers/mount";
@@ -179,5 +179,156 @@ describe("useQuestStreakSync", () => {
     expect(onMerged).not.toHaveBeenCalled();
     expect(listStreakFreezeDayKeysForContributor("first")).toEqual([]);
     expect(latest.loaded).toBe(true);
+  });
+});
+
+/**
+ * An in-memory `/api/settings` that, like the real route, reads the stored
+ * value when a PUT arrives and writes the result back later.
+ */
+function mockAccount() {
+  const account = {
+    stored: null as null | { lapseReminderEnabled: boolean; freezeDayKeys: string[]; missionResultDays?: unknown[] },
+    failPuts: false,
+    failLoads: false,
+    holdLoad: null as Promise<void> | null,
+  };
+  fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method !== "PUT") {
+      const body = JSON.stringify({ questStreakSync: account.stored });
+      await account.holdLoad;
+      return account.failLoads ? new Response("{}", { status: 500 }) : new Response(body);
+    }
+    if (account.failPuts) return new Response("{}", { status: 503 });
+    const op = JSON.parse(String(init.body));
+    const base = account.stored ?? { lapseReminderEnabled: false, freezeDayKeys: [] };
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    if ("recordStreakFreezeDayKey" in op) {
+      account.stored = { ...base, freezeDayKeys: [...base.freezeDayKeys, op.recordStreakFreezeDayKey] };
+    } else if ("setLapseReminderEnabled" in op) {
+      account.stored = { ...base, lapseReminderEnabled: op.setLapseReminderEnabled };
+    } else {
+      account.stored = { ...base, missionResultDays: [...(base.missionResultDays ?? []), op.recordMissionResultDay] };
+    }
+    return new Response("{}");
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return account;
+}
+
+const settle = () => flush(() => new Promise<void>((resolve) => setTimeout(resolve, 40)));
+const PENDING_KEY = "streakLapseReminders:pendingAccountChanges";
+
+/** What the panel does on a click: the local store first, then the push. */
+const spendFreeze = (dayKey: string) => {
+  mergeRemoteStreakFreezeDayKeys("alice", [dayKey]);
+  latest.pushFreezeDayKey(dayKey);
+};
+const toggleReminder = (enabled: boolean) => {
+  setStreakLapseReminderEnabled("alice", enabled);
+  latest.pushLapseReminderEnabled(enabled);
+};
+
+describe("useQuestStreakSync catch-up", () => {
+  it("sends changes made while the account was still loading", async () => {
+    const account = mockAccount();
+    account.stored = { lapseReminderEnabled: true, freezeDayKeys: ["2026-01-01"] };
+    setStreakLapseReminderEnabled("alice", true);
+    let answerLoad = () => {};
+    account.holdLoad = new Promise((resolve) => (answerLoad = resolve));
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+
+    spendFreeze("2026-01-05");
+    toggleReminder(false);
+    latest.pushMissionResultDay({ dayKey: "2026-01-06", isComplete: false });
+    latest.pushMissionResultDay({ dayKey: "2026-01-06", isComplete: true });
+    expect(putBodies()).toEqual([]);
+
+    answerLoad();
+    await settle();
+    expect(account.stored).toEqual({
+      lapseReminderEnabled: false,
+      freezeDayKeys: ["2026-01-01", "2026-01-05"],
+      missionResultDays: [{ dayKey: "2026-01-06", isComplete: true }],
+    });
+    expect(isStreakLapseReminderEnabled("alice")).toBe(false);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("sends a freeze and an opt-out whose save failed on the next load", async () => {
+    const account = mockAccount();
+    account.stored = { lapseReminderEnabled: true, freezeDayKeys: [] };
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    account.failPuts = true;
+    spendFreeze("2026-01-05");
+    toggleReminder(false);
+    await settle();
+    await view.unmount();
+
+    account.failPuts = false;
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    expect(isStreakLapseReminderEnabled("alice")).toBe(false);
+    expect(account.stored).toEqual({ lapseReminderEnabled: false, freezeDayKeys: ["2026-01-05"] });
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("keeps an opt-out made on a page whose account load failed", async () => {
+    const account = mockAccount();
+    account.stored = { lapseReminderEnabled: true, freezeDayKeys: [] };
+    account.failLoads = true;
+    setStreakLapseReminderEnabled("alice", true);
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    toggleReminder(false);
+    await view.unmount();
+
+    account.failLoads = false;
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    expect(isStreakLapseReminderEnabled("alice")).toBe(false);
+    expect(account.stored.lapseReminderEnabled).toBe(false);
+  });
+
+  it("sends quick changes one at a time so none overwrites another", async () => {
+    const account = mockAccount();
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    spendFreeze("2026-01-05");
+    spendFreeze("2026-01-09");
+    toggleReminder(true);
+    toggleReminder(false);
+    toggleReminder(true);
+    await settle();
+    expect(account.stored).toEqual({ lapseReminderEnabled: true, freezeDayKeys: ["2026-01-05", "2026-01-09"] });
+    expect(putBodies().filter((body) => "setLapseReminderEnabled" in body)).toHaveLength(1);
+  });
+
+  it("sends nothing when the account already has everything", async () => {
+    const account = mockAccount();
+    account.stored = { lapseReminderEnabled: true, freezeDayKeys: ["2026-01-05"] };
+    mergeRemoteStreakFreezeDayKeys("alice", ["2026-01-05"]);
+    mergeRemoteStreakFreezeDayKeys("bob", ["2026-01-08"]);
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    expect(putBodies()).toEqual([]);
+  });
+
+  it("drops queued ops once another contributor is signed in, but not on unmount", async () => {
+    mockAccount();
+    view = await mount(createElement(Harness, { contributorId: "alice" }));
+    await settle();
+    spendFreeze("2026-01-05");
+    spendFreeze("2026-01-09");
+    await view.rerender(createElement(Harness, { contributorId: "bob" }));
+    await settle();
+    expect(putBodies()).not.toContainEqual({ recordStreakFreezeDayKey: "2026-01-09" });
+
+    latest.pushFreezeDayKey("2026-02-01");
+    latest.pushFreezeDayKey("2026-02-02");
+    await view.unmount();
+    await settle();
+    expect(putBodies()).toContainEqual({ recordStreakFreezeDayKey: "2026-02-02" });
   });
 });

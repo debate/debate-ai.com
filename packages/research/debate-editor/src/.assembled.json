@@ -1,5 +1,5 @@
 {
-  "inputs": "546ee8673b5f85f352efd2d05d72699096aa1b3178b0612f1669275b1cde19d8",
+  "inputs": "286d85e42fc91f2d8637e4504c15cf142947a0a8b56ac55a0334b5c1ddadbbde",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -43,7 +43,7 @@
     "editor/benchmark-ui.ts": "190cac895373b676bdbb4f047a7aa0fd4654c124526044f90b7d13f9a69788aa",
     "editor/benchmark.ts": "5c0d057fe204bb89bc8e37d415d0536092de56ec11124a1c8750e4056f9264ea",
     "editor/blank-doc.ts": "15005eb2bab286f9c48115691c6162a4cdf8a93f77ae7fc64a235ff3b47ea164",
-    "editor/boundary-cursor-keymap.ts": "91d7b4a134b003cd7f2c8736ee084a1a7a2dc02d9c982608d1883cd3c312bb29",
+    "editor/boundary-cursor-keymap.ts": "71292286a59b8efdd18d2bfae42b79de425181b0435bf401ac0ca06327741e62",
     "editor/bulk-compress-gate.ts": "48c4dc9aa35bf34ab14e86bd13b5d27b7672ec92db38f94136048e96e60b8d7b",
     "editor/bulk-compress-ui.ts": "7248d2a2bbc817d55d173b5a66056144a7970b5195ac56d167ae95c09716f8d9",
     "editor/bulk-convert-ui.ts": "6b150bf0f97b8c20d1934a71782b291d6aa042af92bc955da8e00dc4a28f6734",

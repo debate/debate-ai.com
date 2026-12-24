@@ -230,14 +230,25 @@ export const blockBackspaceNodeSelect: Command = (state, dispatch, view) => {
   const $cut = findCutBefore($head);
   const node = $cut?.nodeBefore;
   if (!node) return false;
-  // prosemirror-commands 1.7.3 stopped joinBackward from walking into an
-  // isolating card. An empty paragraph after a card is then deleted and the
-  // card itself is node-selected — the selection this guard exists to block.
-  // Drop the empty paragraph and put the caret back in the card body instead.
-  if (joinWouldNodeSelect(state, joinBackward, view)) {
-    return dropEmptyBlockKeepingCaret(state, dispatch, -1);
+  if (joinBackward(state, undefined, view)) {
+    // prosemirror-commands 1.7.3 still lets joinBackward delete an empty
+    // block beside an isolating card, and maps the caret onto that card as
+    // a NodeSelection. Apply the same delete, then put a text caret back
+    // so the next keystroke does not wipe the card.
+    const joined: { tr: Transaction | null } = { tr: null };
+    joinBackward(state, (tr) => {
+      joined.tr = tr;
+    }, view);
+    const joinedTr = joined.tr;
+    if (joinedTr && joinedTr.selection instanceof NodeSelection && !joinedTr.selection.node.isAtom) {
+      if (dispatch) {
+        const caret = Selection.near(joinedTr.doc.resolve(joinedTr.selection.from), -1);
+        dispatch(joinedTr.setSelection(caret).scrollIntoView());
+      }
+      return true;
+    }
+    return false; // a real merge — allow it
   }
-  if (joinBackward(state, undefined, view)) return false; // a real merge — allow it
   return !node.isAtom; // swallow node-selection of a block/container
 };
 

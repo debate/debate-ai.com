@@ -14,6 +14,10 @@
  * this page load. Each key is sync bookkeeping, classified as device-local in
  * the `storage-key-coverage` guard.
  *
+ * An id can carry the time it was deleted, so a merge can tell a record saved
+ * again since (on another device) from the one deleted here. An id without a
+ * time is stored as a bare string, one with a time as `{ id, deletedAt }`.
+ *
  * @module account-sync/pending-account-deletes
  */
 
@@ -22,58 +26,81 @@ export const MAX_PENDING_ACCOUNT_DELETES = 500
 
 export interface PendingAccountDeletes {
   has(id: string): boolean
-  add(ids: readonly string[]): void
+  /** Records `ids`, with the epoch-ms time they were deleted when the caller compares it on the next merge. */
+  add(ids: readonly string[], deletedAt?: number): void
   delete(id: string): void
   /** Every pending id, oldest first. */
   values(): string[]
+  /** When `id` was deleted, if that was recorded. */
+  deletedAt(id: string): number | undefined
 }
 
-function parseIds(raw: string | null): string[] {
-  if (!raw) return []
+/** Pending ids, oldest first, with their deletion time when known. */
+type PendingEntries = Map<string, number | undefined>
+
+function parseEntries(raw: string | null): PendingEntries {
+  const entries: PendingEntries = new Map()
+  if (!raw) return entries
   try {
     const value: unknown = JSON.parse(raw)
-    if (!Array.isArray(value)) return []
-    return [...new Set(value.filter((id): id is string => typeof id === "string" && id.trim() !== ""))]
+    if (!Array.isArray(value)) return entries
+    for (const item of value as unknown[]) {
+      const { id, deletedAt } =
+        typeof item === "string"
+          ? { id: item, deletedAt: undefined }
+          : ((item ?? {}) as { id?: unknown; deletedAt?: unknown })
+      if (typeof id !== "string" || id.trim() === "") continue
+      entries.set(id, typeof deletedAt === "number" ? deletedAt : undefined)
+    }
   } catch {
-    return []
+    // Not JSON: nothing usable is pending.
   }
+  return entries
+}
+
+function serializeEntries(entries: PendingEntries): string {
+  return JSON.stringify([...entries].map(([id, deletedAt]) => (deletedAt === undefined ? id : { id, deletedAt })))
 }
 
 /** Creates the pending-delete list stored under `storageKey`. */
 export function createPendingAccountDeletes(storageKey: string): PendingAccountDeletes {
-  let memory: string[] = []
+  let memory: PendingEntries = new Map()
   // Set once a write fails: storage then holds a stale list, so memory wins for the rest of this page load.
   let memoryOnly = false
 
-  const read = (): string[] => {
+  const read = (): PendingEntries => {
     if (memoryOnly) return memory
     try {
-      memory = parseIds(window.localStorage.getItem(storageKey))
+      memory = parseEntries(window.localStorage.getItem(storageKey))
     } catch {
       // Storage is blocked: keep the memory copy.
     }
     return memory
   }
 
-  const write = (ids: string[]): void => {
-    memory = ids.slice(-MAX_PENDING_ACCOUNT_DELETES)
+  const write = (entries: PendingEntries): void => {
+    memory = new Map([...entries].slice(-MAX_PENDING_ACCOUNT_DELETES))
     try {
-      if (memory.length === 0) window.localStorage.removeItem(storageKey)
-      else window.localStorage.setItem(storageKey, JSON.stringify(memory))
+      if (memory.size === 0) window.localStorage.removeItem(storageKey)
+      else window.localStorage.setItem(storageKey, serializeEntries(memory))
     } catch {
       memoryOnly = true
     }
   }
 
   return {
-    has: (id) => read().includes(id),
-    add: (ids) => {
-      if (ids.length > 0) write([...new Set([...read(), ...ids])])
+    has: (id) => read().has(id),
+    add: (ids, deletedAt) => {
+      if (ids.length === 0) return
+      const entries = new Map(read())
+      for (const id of ids) entries.set(id, deletedAt ?? entries.get(id))
+      write(entries)
     },
     delete: (id) => {
-      const ids = read()
-      if (ids.includes(id)) write(ids.filter((other) => other !== id))
+      const entries = new Map(read())
+      if (entries.delete(id)) write(entries)
     },
-    values: () => [...read()],
+    values: () => [...read().keys()],
+    deletedAt: (id) => read().get(id),
   }
 }

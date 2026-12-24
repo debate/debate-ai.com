@@ -10,7 +10,8 @@ AI coach mode, judge paradigm picker, AI judge decision, opponent persona picker
 word-count speeches, practice round simulator, speech transcript summaries, argument-tree
 outline with Kialo-style pro/con map views (d3: tiered tree, sunburst, mind map, bubble
 map, sankey), flow annotations, and AI response-outcome charts. Also practice partners (challenges, the
-match finder; `src/practice-partners`), the judge pool (`src/judge-pool`), and Online
+match finder; `src/practice-partners`), the judge pool (`src/judge-pool`, including pairing hosted tournament openings
+with listed judges in `pair-openings.ts`), and Online
 Challenges (`src/debate-challenges`: async written debates against players or the AI, with
 XP, win-streak boosts and trophies) and Topic Sign-ups (`src/topic-signups`: sign up to debate
 any listed resolution, find partners, research squads and research notes), whose types, validation, rules and rewards the app's
@@ -53,6 +54,34 @@ Known gaps: a page load that finds the browser signed out clears the pending del
 ids are typed freely, so they could name another account's rounds), so a delete still failing
 when the session ends is forgotten. There are no tombstones, so a second device that still has the round locally
 pushes it back up on its own merge.
+
+## Drill sets, judge decisions, counsel-panel assessments and personas: deleting from the account
+
+`useDrillSets`, `useJudgeDecisions`, `useCounselPanelAssessments` and
+`useCustomOpponentPersonaLibrary` had the same bug: a delete whose request failed, or one made
+before the page load's merge had answered, was forgotten, and that merge or the next page load's
+adopted the row back. They now share `createAccountDeleteQueue`
+(`@debate-ai/research-evidence/src/account-sync/account-delete-queue`), which keeps each deleted id
+in `localStorage` (`createPendingAccountDeletes`, newest 500) until the account confirms it:
+
+- `request(ids)` records the ids and, once the merge has found the account, sends their deletes.
+- `applyToMerge(records, idOf)` returns the account's records without the pending ones and sends
+  every pending delete. A caller that gives `request` the deletion time and `applyToMerge` a
+  `savedAtOf` keeps a record saved after its delete (`debate-round`'s pairings; not used here yet).
+- `cancel(id)` keeps a record that was saved again (drill sets by `roundId`, personas by `id`).
+- `markSignedOut()` makes later deletes record nothing, since there is no account copy.
+
+Ids trimmed by the two histories' per-round caps go through the queue too. Keys, all device-local
+in the storage-key coverage guard: `drillSets:`, `judgeDecisions:`, `counselPanelAssessments:` and
+`customOpponentPersonas:pendingAccountDeletes`. Tests: the "deletes the account hasn't confirmed"
+block in each hook's test file, and `debate-search-evidence`'s
+`test/account-sync/account-delete-queue.test.ts`.
+
+Known gaps: the panels don't say when a delete failed, and it is retried only on the next page
+load. There are no tombstones, so a second device that still has the record locally pushes it back
+up; and a drill set or persona saved again on another device while this one's delete is still
+pending is deleted when it goes through. Pending ids aren't tied to an account, so if someone else
+signs in on this browser first, a drill set of theirs with the same round id is deleted.
 
 ## Outcome chart deep links
 

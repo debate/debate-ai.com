@@ -80,6 +80,8 @@ const eventInput = z
     description: z.string().max(2000).default(""),
     /** `event.fee` — entry fee in {@link tournament.currency}. */
     fee: z.number().min(0).max(10_000).nullable().default(null),
+    /** `event_setting` `judges_needed` — how many judges this event still needs. */
+    judgesNeeded: z.number().int().min(0).max(200).default(0),
   })
   .strict();
 
@@ -145,6 +147,7 @@ export interface CreatedTournament {
     codeStyle: string;
     schoolCap: number | null;
     description: string;
+    judgesNeeded: number;
   }>;
   /** How each format is run, so the form can show the host what was saved. */
   summaries: Record<string, string>;
@@ -225,6 +228,7 @@ function settingsForEvent(
   }
   if (event.schoolCap != null) settings.push({ tag: "school_cap", value: String(event.schoolCap), value_text: null });
   if (event.description) settings.push({ tag: "description", value: "text", value_text: event.description });
+  if (event.judgesNeeded > 0) settings.push({ tag: "judges_needed", value: String(event.judgesNeeded), value_text: null });
   return settings;
 }
 
@@ -351,6 +355,7 @@ export async function createTournament(
         codeStyle: event.codeStyle,
         schoolCap: event.schoolCap,
         description: event.description,
+        judgesNeeded: event.judgesNeeded,
       });
     }
 

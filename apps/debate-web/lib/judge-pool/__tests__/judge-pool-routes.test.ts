@@ -87,6 +87,7 @@ describe("/api/judge-pool", () => {
     expect(own.body.listing).toEqual(LISTING);
     expect(own.body.pool).toEqual([]);
     expect(own.body.paymentsConnected).toBe(false);
+    expect(own.body.openings).toEqual([]);
 
     const organizer = await getPool("organizer");
     expect(organizer.body.pool).toHaveLength(1);
