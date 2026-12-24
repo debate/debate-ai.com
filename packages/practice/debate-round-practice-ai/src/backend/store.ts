@@ -108,11 +108,20 @@ export interface DebateStore {
   /** Append the bot's turn to a debate's history. Go: `SaveDebateVsBot`. */
   appendMessage?(id: string, message: DebateMessage): Promise<void>
   /**
+   * Replace a debate's transcript with the client's, which holds both sides:
+   * the user's speeches only ever reach the server that way. Keeps the stored
+   * one when it is longer, so a late or restarted request can't cut a round
+   * short. Not part of the Go port. Optional: without it, only the bot's
+   * turns are stored (`appendMessage`) until the round finishes.
+   */
+  saveHistory?(id: string, history: DebateMessage[]): Promise<void>
+  /**
    * Record a debate's outcome. Go: `UpdateDebateVsBotOutcome`. `details`
    * (not part of the Go port) carries the Judge feedback style the verdict
    * was written in; implementations store it as
    * `DebateVsBotRecord.judgeFeedbackStyle` and clear it when `details` has
-   * none, so a style never outlives the outcome it described.
+   * none, so a style never outlives the outcome it described. When `details`
+   * has a `history`, it replaces the stored transcript in the same write.
    */
   setOutcome(id: string, outcome: string, details?: OutcomeDetails): Promise<void>
   /**
@@ -220,10 +229,15 @@ export function createInMemoryDebateStore(): DebateStore {
       const debate = debates.get(id)
       if (debate) debate.history = [...debate.history, message]
     },
+    async saveHistory(id, history) {
+      const debate = debates.get(id)
+      if (debate && history.length >= debate.history.length) debate.history = [...history]
+    },
     async setOutcome(id, outcome, details) {
       const debate = debates.get(id)
       if (!debate) return
       debate.outcome = outcome
+      if (details?.history) debate.history = [...details.history]
       if (details?.feedbackStyle) debate.judgeFeedbackStyle = details.feedbackStyle
       else delete debate.judgeFeedbackStyle
     },
