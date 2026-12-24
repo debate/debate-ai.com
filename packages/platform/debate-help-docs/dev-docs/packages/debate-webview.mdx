@@ -31,6 +31,10 @@ and the like) that the app calls; anything touching D1 bindings, auth or env, an
 Worker's own request plumbing (Turnstile, redirects, SEO, the service worker), stays in
 `apps/debate-web/lib`.
 
+`useToolRecordSync` also names the signed-in account for the list of unconfirmed changes
+(`account-sync/pending-tool-record-changes.ts`) before it merges. See that package's
+"Unconfirmed tool-record changes" for what the merge does with it.
+
 ## Round title fill
 
 `fillRoundTitle` (`lib/videos/round-title-fill.ts`) turns a partial round title

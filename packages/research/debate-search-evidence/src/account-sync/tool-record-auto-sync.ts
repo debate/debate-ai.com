@@ -47,15 +47,19 @@ import {
 } from "./toolRecordCollections";
 import {
   isToolRecordSyncEnabled,
-  readLocalToolRecords,
+  oversizedToolRecordsMessage,
   setToolRecordSyncEnabled,
+  snapshotLocalToolRecords,
 } from "./tool-record-mirror";
 import {
   ToolRecordSyncError,
   deleteToolRecordFromAccount,
   saveToolRecordsToAccount,
 } from "./tool-records-client";
-import { isSampleToolRecord } from "./sampleRecords";
+import {
+  readPendingToolRecordChanges,
+  updatePendingToolRecordChanges,
+} from "./pending-tool-record-changes";
 
 /**
  * How often the watcher re-reads the stores, in ms.
@@ -84,17 +88,24 @@ const snapshots = new Map<string, Map<string, string>>();
  */
 const rawSnapshots = new Map<string, string>();
 
+/**
+ * What each store held when this page started watching it, for a collection
+ * whose snapshot doesn't cover the whole store: one this page never merged, or
+ * whose last push failed. A record missing from the snapshot there may simply
+ * be unconfirmed, so what the *user* changed is measured against this instead.
+ */
+const opened = new Map<string, Map<string, string>>();
+
 /** Teardown for everything {@link startToolRecordAutoSync} attached. */
 let stop: (() => void) | null = null;
+
+/** Bumped by {@link resetToolRecordAutoSync}, so a flush still in flight then can tell. */
+let generation = 0;
 
 /** Guards against a slow flush overlapping the next tick. */
 let flushing = false;
 
-/**
- * Serializes a collection's local store by record id, dropping records the
- * sync cannot key (which stay local, exactly as `mirrorToolRecordsSave` leaves
- * them) and collapsing duplicate ids the way the route's own batch does.
- */
+/** A collection's stored string as it stands, or `""` when it has none. */
 function rawOf(collection: ToolRecordCollection): string {
   if (typeof localStorage === "undefined") return "";
   try {
@@ -104,21 +115,28 @@ function rawOf(collection: ToolRecordCollection): string {
   }
 }
 
-function snapshotOf(collection: ToolRecordCollection): Map<string, string> {
-  const byId = new Map<string, string>();
-  for (const record of readLocalToolRecords(collection)) {
-    const id = toolRecordId(collection, record);
-    // Sample data (see `sampleRecords.ts`) stays in this browser.
-    if (id === null || byId.has(id) || isSampleToolRecord(collection, record)) continue;
-    try {
-      byId.set(id, JSON.stringify(record));
-    } catch {
-      // A record carrying a cycle or a BigInt cannot be sent to the account at
-      // all; leaving it out of the snapshot keeps it local rather than
-      // retrying a serialization that will keep failing.
-    }
-  }
-  return byId;
+/**
+ * Adds what changed in one store since it was last in step with the account to
+ * the persisted pending list, so the change survives this page.
+ */
+function notePendingChanges(collection: ToolRecordCollection): void {
+  const before = opened.get(collection.key) ?? snapshots.get(collection.key);
+  if (!before || rawSnapshots.get(collection.key) === rawOf(collection)) return;
+  const current = snapshotLocalToolRecords(collection);
+  updatePendingToolRecordChanges(collection.key, {
+    saved: [...current].filter(([id, data]) => before.get(id) !== data).map(([id]) => id),
+    deleted: [...before.keys()].filter((id) => !current.has(id)),
+  });
+}
+
+/**
+ * Records every collection's unsent local changes on the persisted pending
+ * list, without sending anything. Synchronous, so it finishes even in a page
+ * that is closing, and so a merge about to run sees edits made since the last
+ * tick.
+ */
+export function notePendingToolRecordChanges(): void {
+  for (const collection of TOOL_RECORD_COLLECTIONS) notePendingChanges(collection);
 }
 
 /**
@@ -130,13 +148,28 @@ function snapshotOf(collection: ToolRecordCollection): Map<string, string> {
  * and re-sending all of it on the first tick would turn every sign-in into a
  * full re-upload of every tool.
  *
+ * Changes the account still hasn't confirmed are left out, so the next flush
+ * sends them and the sync badge doesn't call them saved.
+ *
  * @param collectionKey - A key from `TOOL_RECORD_COLLECTIONS`.
+ * @param unsent - Ids the merge failed to push (`ToolRecordHydrationResult.unsent`).
  */
-export function markToolRecordsSynced(collectionKey: string): void {
+export function markToolRecordsSynced(collectionKey: string, unsent: readonly string[] = []): void {
   const collection = findToolRecordCollection(collectionKey);
   if (!collection) return;
-  snapshots.set(collectionKey, snapshotOf(collection));
-  rawSnapshots.set(collectionKey, rawOf(collection));
+  const current = snapshotLocalToolRecords(collection);
+  const pending = readPendingToolRecordChanges(collectionKey);
+  const unconfirmed = [...unsent, ...pending.saves].filter((id) => current.has(id));
+  if (unconfirmed.length === 0 && pending.deletes.size === 0) {
+    snapshots.set(collectionKey, current);
+    rawSnapshots.set(collectionKey, rawOf(collection));
+    opened.delete(collectionKey);
+    return;
+  }
+  opened.set(collectionKey, new Map(current));
+  for (const id of unconfirmed) current.delete(id);
+  snapshots.set(collectionKey, current);
+  rawSnapshots.delete(collectionKey);
 }
 
 /**
@@ -145,7 +178,9 @@ export function markToolRecordsSynced(collectionKey: string): void {
  */
 export function resetToolRecordAutoSync(): void {
   snapshots.clear();
+  opened.clear();
   rawSnapshots.clear();
+  generation += 1;
 }
 
 /**
@@ -200,12 +235,13 @@ export function getToolRecordCollectionSyncStatus(collectionKey: string): ToolRe
   const snapshot = snapshots.get(collectionKey);
   if (!snapshot) return "unknown";
   if (rawSnapshots.get(collectionKey) === rawOf(collection)) return "synced";
-  const current = snapshotOf(collection);
+  const current = snapshotLocalToolRecords(collection);
   if (current.size !== snapshot.size) return "pending";
   for (const [id, json] of current) {
     if (snapshot.get(id) !== json) return "pending";
   }
-  return "synced";
+  // A delete carried over from an earlier page isn't in the snapshot.
+  return readPendingToolRecordChanges(collectionKey).deletes.size > 0 ? "pending" : "synced";
 }
 
 /** What one collection's flush sent. */
@@ -224,7 +260,8 @@ export interface ToolRecordFlushResult {
  *
  * A failure leaves that collection's snapshot un-advanced for whatever did not
  * land, so the next tick retries it rather than silently dropping the change —
- * the one behaviour a sync like this must not get wrong.
+ * the one behaviour a sync like this must not get wrong. What did not land is
+ * also on the persisted pending list, so the next page load retries it too.
  *
  * @param collectionKey - A key from `TOOL_RECORD_COLLECTIONS`.
  * @returns What it sent.
@@ -248,8 +285,10 @@ export async function flushToolRecordCollection(
     return { collection: collectionKey, pushed: 0, deleted: 0 };
   }
 
+  notePendingChanges(collection);
+  const pending = readPendingToolRecordChanges(collectionKey);
   const previous = snapshots.get(collectionKey) ?? new Map<string, string>();
-  const current = snapshotOf(collection);
+  const current = snapshotLocalToolRecords(collection);
 
   const changed: unknown[] = [];
   // Records the account will not accept at any size, held back from the batch
@@ -259,7 +298,9 @@ export async function flushToolRecordCollection(
   // snapshot would not advance, it would do so again on every tick, forever.
   const oversized: string[] = [];
   for (const [id, data] of current) {
-    if (previous.get(id) === data) continue;
+    // A pending record is sent even when it matches the snapshot: an edit whose
+    // save got no answer may have landed before the user changed it back.
+    if (previous.get(id) === data && !pending.saves.has(id)) continue;
     if (data.length > MAX_TOOL_RECORD_BYTES) {
       oversized.push(id);
       continue;
@@ -270,10 +311,11 @@ export async function flushToolRecordCollection(
       // Unreachable in practice — `data` is this module's own JSON.stringify.
     }
   }
-  const removed = [...previous.keys()].filter((id) => !current.has(id));
+  const removed = [...new Set([...previous.keys(), ...pending.deletes])].filter((id) => !current.has(id));
 
   if (changed.length === 0 && removed.length === 0) {
     rawSnapshots.set(collectionKey, raw);
+    opened.delete(collectionKey);
     if (oversized.length > 0) {
       // Baseline them anyway: they stay local, and if one is later edited down
       // under the cap its JSON changes and the next flush picks it up.
@@ -284,7 +326,7 @@ export async function flushToolRecordCollection(
         collection: collectionKey,
         pushed: 0,
         deleted: 0,
-        error: `${oversized.length} record(s) too large to sync; kept in this browser.`,
+        error: oversizedToolRecordsMessage(oversized.length),
       };
     }
     return { collection: collectionKey, pushed: 0, deleted: 0 };
@@ -293,9 +335,10 @@ export async function flushToolRecordCollection(
   // Advance the snapshot only for what the account actually accepted, so a
   // half-failed flush retries the remainder on the next tick.
   const landed = new Map(previous);
+  const startedIn = generation;
   for (const id of oversized) landed.set(id, current.get(id) ?? "");
-  let pushed = 0;
-  let deleted = 0;
+  const savedIds: string[] = [];
+  const deletedIds: string[] = [];
   // A failed write, which must re-diff next tick. Distinct from the oversized
   // note below: that one is reported but is not a reason to retry, since
   // re-sending the same too-large record would fail identically.
@@ -311,14 +354,15 @@ export async function flushToolRecordCollection(
       await saveToolRecordsToAccount(collectionKey, payload);
       for (const record of batch) {
         const id = toolRecordId(collection, record);
-        if (id !== null) landed.set(id, current.get(id) ?? "");
+        if (id === null) continue;
+        landed.set(id, current.get(id) ?? "");
+        savedIds.push(id);
       }
-      pushed += batch.length;
     }
     for (const id of removed) {
       await deleteToolRecordFromAccount(collectionKey, id);
       landed.delete(id);
-      deleted += 1;
+      deletedIds.push(id);
     }
   } catch (caught: unknown) {
     writeError = caught instanceof Error ? caught.message : String(caught);
@@ -334,17 +378,48 @@ export async function flushToolRecordCollection(
     }
   }
 
-  snapshots.set(collectionKey, landed);
+  // A sign-out while this was sending forgot every snapshot; putting this one
+  // back would baseline the next account against this one's records.
+  if (generation !== startedIn) {
+    return { collection: collectionKey, pushed: savedIds.length, deleted: deletedIds.length };
+  }
+
+  // A record changed again while its save was in flight stays pending.
+  const now = snapshotLocalToolRecords(collection);
+  updatePendingToolRecordChanges(collectionKey, {
+    settled: [
+      ...savedIds.filter((id) => now.get(id) === landed.get(id)),
+      ...deletedIds.filter((id) => !now.has(id)),
+    ],
+  });
+
   // Only when every write landed: a partial flush must re-diff next tick rather
   // than be skipped by the raw pre-check.
-  if (writeError === undefined) rawSnapshots.set(collectionKey, raw);
+  if (writeError === undefined) {
+    rawSnapshots.set(collectionKey, raw);
+    opened.delete(collectionKey);
+  } else {
+    const seen = opened.get(collectionKey) ?? (snapshots.has(collectionKey) ? undefined : new Map(current));
+    if (seen) {
+      for (const id of savedIds) seen.set(id, current.get(id) ?? "");
+      for (const id of deletedIds) seen.delete(id);
+      opened.set(collectionKey, seen);
+    }
+    rawSnapshots.delete(collectionKey);
+  }
+  snapshots.set(collectionKey, landed);
 
   const error =
     writeError ??
     (oversized.length > 0
-      ? `${oversized.length} record(s) too large to sync; kept in this browser.`
+      ? oversizedToolRecordsMessage(oversized.length)
       : undefined);
-  return { collection: collectionKey, pushed, deleted, ...(error ? { error } : {}) };
+  return {
+    collection: collectionKey,
+    pushed: savedIds.length,
+    deleted: deletedIds.length,
+    ...(error ? { error } : {}),
+  };
 }
 
 /**
@@ -357,7 +432,11 @@ export async function flushToolRecordCollection(
  * @returns One result per collection that had something to send.
  */
 export async function flushToolRecords(): Promise<ToolRecordFlushResult[]> {
-  if (flushing || !isToolRecordSyncEnabled()) return [];
+  if (!isToolRecordSyncEnabled()) return [];
+  // All of them before the first request, and even while an earlier flush is
+  // still running: a closing page gets no further than its first `await`.
+  notePendingToolRecordChanges();
+  if (flushing) return [];
   flushing = true;
   try {
     const results: ToolRecordFlushResult[] = [];
@@ -397,6 +476,9 @@ export function startToolRecordAutoSync(
 ): () => void {
   stopToolRecordAutoSync();
   if (typeof window === "undefined") return () => {};
+  for (const collection of TOOL_RECORD_COLLECTIONS) {
+    if (!snapshots.has(collection.key)) opened.set(collection.key, snapshotLocalToolRecords(collection));
+  }
 
   const tick = () => {
     void flushToolRecords().then((results) => {

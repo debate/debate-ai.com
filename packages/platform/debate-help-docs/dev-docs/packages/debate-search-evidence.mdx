@@ -112,6 +112,34 @@ Known gaps:
   constant with another name (not `*_KEY` or `*_PREFIX`), or put together in a
   file that makes no storage calls, is still missed.
 
+## Unconfirmed tool-record changes
+
+The watcher (`src/account-sync/tool-record-auto-sync.ts`) knows what it still has to send only
+from snapshots in memory. `src/account-sync/pending-tool-record-changes.ts` keeps the ids of
+records saved or deleted here that the account hasn't confirmed in `localStorage`
+(`toolRecordPendingChanges`), so they outlive the page:
+
+- Every tick, and hiding or closing the tab, lists each collection's unsent changes before the
+  first request goes out (`notePendingToolRecordChanges`). `useToolRecordSync`'s `resync` does
+  the same before it merges.
+- `hydrateToolRecords` keeps this browser's side of a listed record and sends it again, instead of
+  taking the account's older copy or adopting a deleted record back. A collection with `merge` or
+  `prefer` still decides between two copies itself; `propagateRemoteDeletes` still wins over an edit.
+- An id leaves the list only when its write is confirmed and the record hasn't changed since.
+- The list belongs to one account. Another account on the same browser never sends or deletes
+  anything because of it.
+
+The merge's own push goes up in batches of `MAX_TOOL_RECORDS_PER_PUSH` and leaves out records over
+`MAX_TOOL_RECORD_BYTES`. Ids whose push failed come back as `unsent`, and `markToolRecordsSynced`
+leaves them out of the baseline, so the next tick retries them and the sync badge says pending.
+
+Known gaps:
+
+- A listed change has no time, so it wins over a newer edit of the same record on another device.
+- Changes made after a session expired mid-visit aren't listed, because the watcher stops then.
+- A page loaded within ten minutes of the tab's last merge skips the merge and uploads every
+  local record on its first tick, which can overwrite an edit another device made meanwhile.
+
 ## Package layout
 
 Logic lives under `src/`, grouped by role; tests live under `test/`.
