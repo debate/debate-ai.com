@@ -60,7 +60,7 @@ describe("createRoundAutoSaver", () => {
     await vi.advanceTimersByTimeAsync(999);
     expect(save).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(save).toHaveBeenCalledExactlyOnceWith(graded, { baseUpdatedAt: "t1" });
+    expect(save).toHaveBeenCalledExactlyOnceWith(graded, { baseUpdatedAt: "t1", requireExisting: true });
     expect(getRoundAccountStatus(graded)).toBe("saved");
     expect(getRoundAccountUpdatedAt(graded)).toBe("t2");
   });
@@ -101,6 +101,18 @@ describe("createRoundAutoSaver", () => {
     await vi.advanceTimersByTimeAsync(AUTO_SAVE_MAX_RETRY_MS);
     expect(save).toHaveBeenCalledTimes(2);
     expect(getRoundAccountStatus(graded)).toBe("unsaved");
+  });
+
+  it("doesn't put back a round removed on another device", async () => {
+    recordRoundSavedToAccount(makeRound(), "t1");
+    const save = vi.fn().mockRejectedValue(new SavedRoundRequestError("This round was removed from your account.", 410));
+    const saver = createRoundAutoSaver({ save });
+    saver.schedule([graded]);
+    await saver.flush();
+    saver.schedule([makeRound({ winner: "neg" })]);
+    await saver.flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(getRoundAccountStatus(graded)).toBe("removed");
   });
 
   it("leaves another device's copy alone", async () => {

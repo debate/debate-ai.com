@@ -32,6 +32,10 @@ vi.mock("@/lib/auth/session", () => {
       if (session.lookupFails) throw new SessionUnavailableError();
       return session.userId;
     },
+    getSessionOrUnavailable: async () => {
+      if (session.lookupFails) throw new SessionUnavailableError();
+      return session.userId ? { user: { email: `${session.userId}@example.com` } } : null;
+    },
   };
 });
 
@@ -39,6 +43,7 @@ const pool = await import("@/app/api/judge-pool/route");
 const listingRoute = await import("@/app/api/judge-pool/listing/route");
 const hires = await import("@/app/api/judge-pool/hires/route");
 const hireById = await import("@/app/api/judge-pool/hires/[hireId]/route");
+const openings = await import("@/app/api/judge-pool/openings/route");
 
 const HIRE_ID = "22222222-2222-4222-8222-222222222222";
 const LISTING = {
@@ -57,6 +62,7 @@ const request = (path: string, method: string, body?: unknown) =>
 
 const calls: Array<[string, () => Promise<Response>]> = [
   ["GET judge-pool", () => pool.GET()],
+  ["GET judge-pool/openings", () => openings.GET(request("/openings?tournId=7", "GET"))],
   ["PUT judge-pool/listing", () => listingRoute.PUT(request("/listing", "PUT", LISTING))],
   [
     "POST judge-pool/hires",

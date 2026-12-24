@@ -11,8 +11,10 @@
  * migration created, so `GET /api/admin/file-stats` reports any that are
  * missing and `POST /api/admin/file-stats?action=indexes` builds them.
  *
- * They are not built from a request or the deploy migration: building an
- * index over a large table holds the database for the length of the build.
+ * The two original indexes are not built from a request: building an index
+ * over a large table holds the database for the length of the build. The
+ * covering list index is created by `migrations/0022_d1_hot_path_schema.sql`
+ * at deploy; the admin action can still build any that are missing.
  *
  * @module lib/file-stats/document-indexes
  */
@@ -25,6 +27,7 @@ import { planMissingSchemaObjects, schemaObjectOf } from "@/lib/database/schema-
 export const DOCUMENT_INDEX_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "idx_documents_user_id" ON "documents" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_documents_user_id_updated_at" ON "documents" ("user_id", "updated_at")`,
+  `CREATE INDEX IF NOT EXISTS "idx_documents_user_updated_list" ON "documents" ("user_id", "updated_at", "id", "title", "format", "parent_id", "is_folder", "previous_slug", "author", "quote_count", "block_count", "page_count", "char_count", "created_at")`,
 ] as const;
 
 /** The index names {@link DOCUMENT_INDEX_STATEMENTS} create. */

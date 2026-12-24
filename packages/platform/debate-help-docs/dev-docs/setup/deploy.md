@@ -366,6 +366,11 @@ in `worker/index.ts`:
 | Cron (UTC) | Jobs |
 | --- | --- |
 | `0 6 * * *` | Daily YouTube channel scan for new videos (needs `YOUTUBE_API_KEY`). |
+| `5 6 * * *` | Topic Starters file index and file-stats backfill. |
+| `10 6 * * *` | Rankings → Schools table and Parli NPDL rankings. |
+| `20 6 * * *` | Monthly rank baselines and weekly Elo snapshot. |
+| `40 6 * * *` | School historical seasons, directory, and tournament-year strip. |
+| `50 * * * *` | Warm the public Tabroom invite / tourns / circuits Cache API entries. |
 | `0 8 * * MON` | YouTube view-count refresh (needs `YOUTUBE_API_KEY`); purge of old `reuse_check_log` rows; finishing the card search FTS and sort indexes; opening automatic prediction markets. |
 | `0 7 * * SUN` | Weekly backup of content tables (videos, cards, history; no user data) to R2 and KV. |
 | `30 * * * *` | Moves card full text/markup and caselist doc HTML still in D1 into the `CARD_TEXT` R2 bucket, resuming from `cron/move-text-cursor.json` in that bucket; idles once done and rescans daily. Same work as the admin "Move card text to R2" button, but throttled because it shares D1 with live traffic: 100-card pages, a 3 s pause after each page, a 4-minute budget, and it stops for the hour as soon as D1 says it is overloaded. |

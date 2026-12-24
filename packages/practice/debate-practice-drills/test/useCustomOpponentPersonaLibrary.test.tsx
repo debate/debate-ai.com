@@ -136,3 +136,75 @@ describe("useCustomOpponentPersonaLibrary signed in", () => {
     expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledWith(saved!.id);
   });
 });
+
+describe("useCustomOpponentPersonaLibrary deletes the account hasn't confirmed", () => {
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY) ?? "[]");
+
+  /** A new page load in the same browser: fresh modules, same `localStorage`. */
+  async function reload() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useCustomOpponentPersonaLibrary");
+    state = await import("../src/state/customOpponentPersonaLibrary");
+    return render();
+  }
+
+  it("keeps a failed delete deleted after a reload, and sends it again until it goes through", async () => {
+    client.listMyCustomOpponentPersonas.mockResolvedValue([persona({ id: "gone" }), persona({ id: "kept" })]);
+    client.deleteCustomOpponentPersonaFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteEntry("gone"));
+    expect(pending()).toEqual(["gone"]);
+
+    await reload();
+    expect(state.listCustomOpponentPersonaLibrary().map((entry) => entry.id)).toEqual(["kept"]);
+    expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledTimes(2);
+    expect(pending()).toEqual(["gone"]);
+
+    client.deleteCustomOpponentPersonaFromAccount.mockResolvedValue(undefined);
+    await reload();
+    expect(state.listCustomOpponentPersonaLibrary().map((entry) => entry.id)).toEqual(["kept"]);
+    expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledTimes(3);
+    expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenLastCalledWith("gone");
+    expect(pending()).toEqual([]);
+  });
+
+  it("doesn't adopt back one deleted while the account merge was loading", async () => {
+    state.saveCustomOpponentPersonaLibraryEntry(persona({ id: "gone" }));
+    let answer: (records: SavedCustomOpponentPersona[]) => void = () => {};
+    client.listMyCustomOpponentPersonas.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const result = await render();
+    await flush(() => result.current.deleteEntry("gone"));
+    expect(client.deleteCustomOpponentPersonaFromAccount).not.toHaveBeenCalled();
+
+    await flush(async () => answer([persona({ id: "gone" }), persona({ id: "kept" })]));
+    expect(state.listCustomOpponentPersonaLibrary().map((entry) => entry.id)).toEqual(["kept"]);
+    expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledWith("gone");
+    expect(client.saveCustomOpponentPersonaToAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+
+  it("records nothing when signed out", async () => {
+    state.saveCustomOpponentPersonaLibraryEntry(persona({ id: "gone" }));
+    client.listMyCustomOpponentPersonas.mockResolvedValue(null);
+    const result = await render();
+    await flush(() => result.current.deleteEntry("gone"));
+    expect(pending()).toEqual([]);
+  });
+
+  it("cancels the pending delete when the entry is saved again", async () => {
+    client.listMyCustomOpponentPersonas.mockResolvedValue([persona({ id: "gone" })]);
+    client.deleteCustomOpponentPersonaFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteEntry("gone"));
+    expect(pending()).toEqual(["gone"]);
+
+    await flush(() => {
+      result.current.saveEntry({ id: "gone", name: "Spreader", notes: "Kept after all." });
+    });
+    expect(pending()).toEqual([]);
+    await reload();
+    expect(state.getCustomOpponentPersonaLibraryEntry("gone")?.notes).toBe("Kept after all.");
+    expect(client.deleteCustomOpponentPersonaFromAccount).toHaveBeenCalledTimes(1);
+  });
+});

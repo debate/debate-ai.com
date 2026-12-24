@@ -167,6 +167,21 @@ export interface NewHireRequest {
   message: string;
 }
 
+/** A hosted tournament that still needs this listed judge. */
+export interface JudgeTournamentOpening {
+  tournId: number;
+  tournamentName: string;
+  eventId: number;
+  eventAbbr: string;
+  eventName: string;
+  start: string;
+  end: string;
+  judgesNeeded: number;
+  remaining: number;
+  paired: boolean;
+  href: string;
+}
+
 /** What `GET /api/judge-pool` returns. */
 export interface JudgePoolResponse {
   viewer: PracticePerson;
@@ -176,6 +191,8 @@ export interface JudgePoolResponse {
   pool: JudgePoolEntry[];
   /** Hire requests the viewer sent or received, newest first. */
   hires: JudgeHireRequest[];
+  /** Hosted tournaments whose judge openings match this viewer's listing. */
+  openings: JudgeTournamentOpening[];
   /** Whether hiring takes payment on the site. Not yet. */
   paymentsConnected: false;
 }

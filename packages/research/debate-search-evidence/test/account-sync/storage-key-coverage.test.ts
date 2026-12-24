@@ -228,12 +228,23 @@ const DEVICE_LOCAL = new Set([
   "toolRecordPendingChanges",
   // Word-count rounds deleted here that the account hasn't confirmed removing yet (`pendingWordCountDeletes.ts`).
   "wordCountRounds:pendingAccountDeletes",
+  // Practice and prep records deleted here that the account hasn't confirmed removing yet (`account-delete-queue.ts`).
+  "counselPanelAssessments:pendingAccountDeletes",
+  "customOpponentPersonas:pendingAccountDeletes",
+  "drillSets:pendingAccountDeletes",
+  "judgeDecisions:pendingAccountDeletes",
+  "roundPairings:pendingAccountDeletes",
+  "strategyRecommendations:pendingAccountDeletes",
   // Sent speeches removed here that the account hasn't confirmed removing yet (`useSpeechSendLogSync.ts`).
   "speechSendLog:pendingAccountDeletes",
   // Coach materials deleted here that the account hasn't confirmed removing yet (`useCoachMaterialsSync.ts`).
   "coachMaterials:pendingAccountDeletes",
   // Scheduled sprint sessions cancelled here that the account hasn't confirmed removing yet (`pendingSprintSessionDeletes.ts`).
   "sprintSessions:pendingAccountDeletes",
+  // Reminder opt-ins/outs this device made that the account hasn't confirmed yet (`pendingLapseReminderChanges.ts`).
+  "streakLapseReminders:pendingAccountChanges",
+  // Research-goal edits this device made that the account hasn't confirmed yet (`pendingResearchGoalChanges.ts`).
+  "researchProgressGoals:pendingAccountChanges",
   // Unsent setup drafts for a practice debate vs AI: restored on this device only.
   "botSelectionState",
   "practiceSetupWizard",
@@ -306,6 +317,11 @@ const DEVICE_LOCAL = new Set([
   // Debate Editor (upstream) zoom: the last zoom % picked on this screen, already scoped per account inside the key
   // (`remembered-zoom.ts`). A display choice for this monitor, like `pmd-nav-width`.
   "debate-editor-zoom*",
+  // Pending account-sync queues (`STORAGE_KEY` in pendingLapseReminderChanges.ts
+  // and pendingResearchGoalChanges.ts). Device-local until the account write
+  // lands; the reminder/goal itself syncs separately.
+  "streakLapseReminders:pendingAccountChanges",
+  "researchProgressGoals:pendingAccountChanges",
 ]);
 
 /** Pre-sync keys a store migrates out of on first read; the data now lives in a synced store. */

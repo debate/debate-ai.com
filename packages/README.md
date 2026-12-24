@@ -157,7 +157,8 @@ AI coach mode, judge paradigm picker, AI judge decision, opponent persona picker
 word-count speeches, practice round simulator, speech transcript summaries, argument-tree
 outline with Kialo-style pro/con map views (d3: tiered tree, sunburst, mind map, bubble
 map, sankey), flow annotations, and AI response-outcome charts. Also practice partners (challenges, the
-match finder; `src/practice-partners`), the judge pool (`src/judge-pool`), and Online
+match finder; `src/practice-partners`), the judge pool (`src/judge-pool`, including
+pairing hosted tournament judge openings with listed availability), and Online
 Challenges (`src/debate-challenges`: async written debates against players or the AI, with
 XP, win-streak boosts and trophies) and Rebuttal Playlists (`src/rebuttal-playlists`: ten curated
 playlists of famous rounds where students redo the Aff or Neg final rebuttal, paired with another
@@ -276,7 +277,7 @@ practice tools.
 The Create New Round dialog reads current tournaments and their fields through
 `debate-tournaments`' API client (`@debate-ai/tournaments/client`). Its **Live stream**
 checkbox puts the speaker on air during their speeches (`round/useLiveRoundBroadcast.ts`).
-Debaters can grade each speech on a five-category 1–5 rubric, and each judge on
+Debaters can grade each speech on four 1.0–5.0 tenth categories (/20), and each judge on
 Flowing, Decision, and Feedback (1–5, /15).
 
 ## debate-round-practice-ai

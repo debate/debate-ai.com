@@ -1,8 +1,9 @@
 /**
- * @fileoverview Modal for grading one speech against the five-category rubric
- * (`round/speech-rubric.ts`). A 1–5 slider per category drives a live radar
- * chart and the /25 total; grades save to the round (`Round.speechGrades`)
- * as the sliders move, so closing the modal never loses a score.
+ * @fileoverview Modal for grading one speech against the four-category
+ * scorecard (`round/speech-rubric.ts`). A 1.0–5.0 tenth slider per category
+ * drives a live radar chart and the /20 total; grades save to the round
+ * (`Round.speechGrades`) as the sliders move, so closing the modal never
+ * loses a score.
  */
 
 "use client"
@@ -17,13 +18,18 @@ import { Textarea } from "../ui/primitives/textarea"
 import { useFlowStore } from "../state/store"
 import type { Round } from "../types/flow"
 import {
+  JUDGE_NOTES_PROMPT,
   MAX_TOTAL,
+  PRESENTATION_NOTE,
   RUBRIC_CATEGORIES,
-  SCORE_LABELS,
+  SCORE_BANDS_NOTE,
   SCORE_MAX,
   SCORE_MIN,
+  SCORE_STEP,
+  categoryScoreLabel,
   clampScore,
   defaultScores,
+  formatScore,
   normalizeScores,
   radarPoints,
   scorecardText,
@@ -41,15 +47,17 @@ function polar(index: number, count: number, fraction: number, radius = RADIUS) 
   return [CENTER + Math.cos(angle) * radius * fraction, CENTER + Math.sin(angle) * radius * fraction] as const
 }
 
-/** Five-spoke radar; each ring is one score point, so the centre is 0. */
+/** Four-spoke radar; each ring is one score point, so the centre is 0. */
 export function RubricRadar({ scores, label }: { scores: RubricScores; label: string }) {
   const points = radarPoints(scores)
   const n = points.length
   const polygon = points.map((p, i) => polar(i, n, p.score / SCORE_MAX).join(",")).join(" ")
-  const summary = points.map((p) => `${p.label} ${p.score}`).join(", ")
+  const summary = points.map((p) => `${p.label} ${formatScore(p.score)}`).join(", ")
   return (
     <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      // Four spoke labels sit on the horizontal axes; pad the viewBox so
+      // "Clash" and "Evidence" are not clipped at the dialog edge.
+      viewBox={`-52 -8 ${SIZE + 104} ${SIZE + 16}`}
       className="mx-auto aspect-square w-full max-w-[300px]"
       role="img"
       aria-label={`${label} radar chart: ${summary}`}
@@ -171,8 +179,9 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
         <DialogHeader>
           <DialogTitle>Grade {title}</DialogTitle>
           <DialogDescription>
-            Score each category on its own, 1–5. Excellent cards without explanation can earn a 5 in Evidence and a 2
-            in Analysis.
+            Score each category on its own. A speaker can earn a 5 in one category and a 2 in another. Example:
+            excellent cards with no explanation might earn a 5 in Evidence but a 2 in Reasoning. Scores move in
+            tenths from 1.0 to 5.0.
           </DialogDescription>
         </DialogHeader>
 
@@ -181,13 +190,14 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
             <RubricRadar scores={scores} label={title} />
             <div aria-live="polite" className="text-center">
               <div className="text-3xl font-bold tabular-nums">
-                {total}
+                {formatScore(total)}
                 <span className="text-base font-medium text-muted-foreground"> / {MAX_TOTAL}</span>
               </div>
               <div className="text-sm font-semibold text-primary">{totalLabel(total)}</div>
               <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                 <div className="h-full rounded-full bg-primary" style={{ width: `${(total / MAX_TOTAL) * 100}%` }} />
               </div>
+              <p className="mt-2 max-w-[240px] text-[11px] leading-snug text-muted-foreground">{SCORE_BANDS_NOTE}</p>
             </div>
           </div>
 
@@ -195,6 +205,7 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
             {RUBRIC_CATEGORIES.map((c, i) => {
               const value = scores[c.id]
               const inputId = `${baseId}-${c.id}`
+              const levelLabel = categoryScoreLabel(c, value)
               return (
                 <div key={c.id} className="rounded-lg border p-3">
                   <div className="flex items-center gap-1.5">
@@ -215,7 +226,7 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
                       <TooltipContent className="max-w-[260px]">{c.tip}</TooltipContent>
                     </Tooltip>
                     <span className="ml-auto rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary">
-                      {value} · {SCORE_LABELS[value]}
+                      {formatScore(value)} · {levelLabel}
                     </span>
                   </div>
                   <p className="mb-2 text-xs text-muted-foreground">{c.question}</p>
@@ -224,11 +235,11 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
                     type="range"
                     min={SCORE_MIN}
                     max={SCORE_MAX}
-                    step={1}
+                    step={SCORE_STEP}
                     value={value}
                     onChange={(e) => save({ ...scores, [c.id]: clampScore(e.target.value) }, draft)}
                     className="h-2 w-full cursor-pointer accent-[var(--primary,currentColor)]"
-                    aria-valuetext={`${value}, ${SCORE_LABELS[value]}`}
+                    aria-valuetext={`${formatScore(value)}, ${levelLabel}`}
                   />
                   <div className="mt-0.5 flex justify-between px-0.5 text-[11px] tabular-nums text-muted-foreground" aria-hidden="true">
                     {[1, 2, 3, 4, 5].map((n) => (
@@ -240,30 +251,22 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
                       <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
                       Criteria and examples
                     </summary>
+                    <p className="mt-2 text-muted-foreground">{c.covers}</p>
                     <dl className="mt-2 grid gap-2">
-                      <div>
-                        <dt className="font-semibold uppercase tracking-wide text-muted-foreground">Grades only</dt>
-                        <dd>{c.grades}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-semibold uppercase tracking-wide text-muted-foreground">Does not grade</dt>
-                        <dd>{c.excludes}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-semibold">5 — Exceptional</dt>
-                        <dd>{c.five}</dd>
-                        <dd className="mt-1 italic text-muted-foreground">{c.example5}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-semibold">3 — Competent</dt>
-                        <dd>{c.three}</dd>
-                        <dd className="mt-1 italic text-muted-foreground">{c.example3}</dd>
-                      </div>
+                      {c.levels.map((level) => (
+                        <div key={level.score}>
+                          <dt className="font-semibold">
+                            {level.score} — {level.label}
+                          </dt>
+                          <dd>{level.detail}</dd>
+                        </div>
+                      ))}
                     </dl>
                   </details>
                 </div>
               )
             })}
+            <p className="text-xs text-muted-foreground">{PRESENTATION_NOTE}</p>
           </div>
         </div>
 
@@ -275,7 +278,7 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
             id={`${baseId}-notes`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Record decisive strengths, weaknesses, and one actionable next step…"
+            placeholder={JUDGE_NOTES_PROMPT}
             className="min-h-24"
           />
         </div>
@@ -288,7 +291,7 @@ export function SpeechGradeDialog({ round, speechName, speakerLabel, open, onOpe
               setDraft("")
               lastSaved.current = ""
               save(defaultScores(), "")
-              toast("Rubric reset")
+              toast("Scorecard reset")
             }}
           >
             <RotateCcw /> Reset

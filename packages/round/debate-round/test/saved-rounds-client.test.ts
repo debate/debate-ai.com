@@ -60,6 +60,21 @@ describe("saveRoundToAccount", () => {
     });
   });
 
+  it("sends requireExisting only when asked, and rejects with the 410 status", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
+      ok: false,
+      status: 410,
+      json: async () => ({ error: "This round was removed from your account." }),
+    }));
+    vi.stubGlobal("fetch", fetchMock as unknown as typeof fetch);
+
+    await expect(saveRoundToAccount(makeRound(), { requireExisting: true })).rejects.toMatchObject({
+      status: 410,
+      message: "This round was removed from your account.",
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toMatchObject({ requireExisting: true });
+  });
+
   it("resolves to a conflict result on a 409 instead of throwing", async () => {
     const current = { clientId: 1700000000000, label: "Glenbrooks - Octafinals", updatedAt: "2024-02-01T00:00:00.000Z" };
     const fetchMock = vi.fn(async () => ({

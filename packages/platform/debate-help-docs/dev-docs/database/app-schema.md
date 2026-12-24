@@ -54,7 +54,8 @@ Locally the same schema runs on SQLite through libSQL.
   `/challenges/[challengeId]` (`PATCH`) read the caller with `getUserIdOrUnavailable`
   inside `withRouteErrors`, so a failed lookup answers `503 busy` and saves no practice
   profile, draws no match, sends, accepts or cancels no challenge and notifies nobody.
-- **Judge pool session failures:** `/api/judge-pool` (`GET`, the pool), `/listing`
+- **Judge pool session failures:** `/api/judge-pool` (`GET`, the pool), `/openings`
+  (`GET`, paired judges for a hosted tournament), `/listing`
   (`PUT`), `/hires` (`POST`) and `/hires/[hireId]` (`PATCH`) read the caller with
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`
   and saves no judge listing, sends, accepts, declines or cancels no hire request and
@@ -719,7 +720,7 @@ _Drizzle export `documents`, `schema.ts:140`._
 | `created_at` | integer | no | _(SQL expr)_ | When the row was created. |
 | `updated_at` | integer | no | _(SQL expr)_ | When the row was last changed. |
 
-- Indexes: `idx_documents_user_id` on (user_id); `idx_documents_updated_at` on (updated_at); `idx_documents_parent_id` on (parent_id)
+- Indexes: `idx_documents_user_id` on (user_id); `idx_documents_user_id_updated_at` on (user_id, updated_at); `idx_documents_user_updated_list` covering the My Files list columns; `idx_documents_updated_at` on (updated_at); `idx_documents_parent_id` on (parent_id)
 
 ### topic_starter_items
 

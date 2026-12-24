@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { FlowTab } from "../src/navigation/FlowTab";
-import { recordFlowSavedToAccount, resetFlowAccountStatus } from "../src/state/flowAccountStatus";
+import { recordFlowRemovedFromAccount, recordFlowSavedToAccount, resetFlowAccountStatus } from "../src/state/flowAccountStatus";
 import type { Flow } from "../src/types/flow";
 
 const flow: Flow = {
@@ -41,5 +41,11 @@ describe("FlowTab account-save marker", () => {
   it("flags a flow edited since its last account save", () => {
     recordFlowSavedToAccount(flow);
     expect(render({ ...flow, content: "1AC v2" })).toContain("Changed since last account save");
+  });
+
+  it("says when the flow was removed from the account elsewhere", () => {
+    recordFlowSavedToAccount(flow);
+    recordFlowRemovedFromAccount(flow);
+    expect(render(flow)).toContain("Removed from your account");
   });
 });

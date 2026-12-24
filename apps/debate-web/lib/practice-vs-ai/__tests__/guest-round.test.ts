@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const getSession = vi.fn()
-vi.mock("@/lib/auth/session", () => ({ getSession: () => getSession() }))
+vi.mock("@/lib/auth/session", () => ({ getSessionOrUnavailable: () => getSession() }))
 vi.mock("@/lib/env", () => ({ getEnv: () => undefined }))
 vi.mock("@/lib/ai/provider-key", () => ({
   OPENROUTER_FREE_MODEL: "openrouter/free",

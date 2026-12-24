@@ -49,28 +49,69 @@ export interface CreateDebateResult extends Omit<CreateDebateResponse, "phaseTim
   phaseTimings?: PhaseTiming[]
 }
 
-async function postJson<T>(path: string, body: unknown, options: VsBotClientOptions, failure: string): Promise<T> {
-  const baseUrl = options.baseUrl ?? DEFAULT_VSBOT_BASE_URL
-  const response = await fetch(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(body),
-    signal: options.signal,
-  })
+/** Tries after the first when the host answers `503 busy`. */
+const BUSY_RETRIES = 2
+/** The wait before a retry when the host names none, and the longest one honoured. */
+const DEFAULT_RETRY_AFTER_SECONDS = 5
+const MAX_RETRY_AFTER_SECONDS = 10
 
-  if (!response.ok) {
-    let detail = ""
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+    if (signal?.aborted) onAbort()
+    else signal?.addEventListener("abort", onAbort, { once: true })
+  })
+}
+
+function retryDelayMs(response: Response): number {
+  const seconds = Number(response.headers?.get("Retry-After") || DEFAULT_RETRY_AFTER_SECONDS)
+  const valid = Number.isFinite(seconds) && seconds >= 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS
+  return Math.min(valid, MAX_RETRY_AFTER_SECONDS) * 1000
+}
+
+/**
+ * POST one vs-bot request. A `503` with `busy: true` means the host couldn't
+ * look up the session and ran nothing, so repeating the request is safe: it is
+ * sent again up to {@link BUSY_RETRIES} times. `lastTry` fields are added to
+ * the body of the final one.
+ */
+async function postJson<T>(
+  path: string,
+  body: object,
+  options: VsBotClientOptions,
+  failure: string,
+  lastTry: object = {},
+): Promise<T> {
+  const baseUrl = options.baseUrl ?? DEFAULT_VSBOT_BASE_URL
+  for (let attempt = 0; ; attempt++) {
+    const isLastTry = attempt === BUSY_RETRIES
+    const response = await fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(isLastTry ? { ...body, ...lastTry } : body),
+      signal: options.signal,
+    })
+    if (response.ok) return (await response.json()) as T
+
+    let payload: { error?: string; busy?: boolean } | null = null
     try {
-      const payload = (await response.json()) as { error?: string }
-      detail = payload?.error ? `: ${payload.error}` : ""
+      payload = (await response.json()) as { error?: string; busy?: boolean }
     } catch {
       // A non-JSON error body adds nothing beyond the status.
     }
-    throw new Error(`${failure}${detail}`)
+    if (response.status !== 503 || payload?.busy !== true || isLastTry) {
+      throw new Error(`${failure}${payload?.error ? `: ${payload.error}` : ""}`)
+    }
+    await wait(retryDelayMs(response), options.signal)
   }
-
-  return (await response.json()) as T
 }
 
 async function getJson<T>(path: string, options: VsBotClientOptions, failure: string): Promise<T> {
@@ -151,12 +192,14 @@ export async function concedeDebate(
  * Score a finished round. Returns the judge's raw reply, as upstream did.
  * `feedbackStyle` is the coaching style the reasons are worded in
  * (`JudgeRequestBody.feedbackStyle`); omit it for the default voice.
+ * When the account stays out of reach the round is still judged, and the reply
+ * says `unsaved: true`.
  */
 export async function judgeDebate(
   data: { history: DebateMessage[]; debateId?: string; feedbackStyle?: string },
   options: VsBotClientOptions = {},
 ): Promise<JudgeResponse> {
-  return postJson<JudgeResponse>("/judge", data, options, "Failed to judge debate")
+  return postJson<JudgeResponse>("/judge", data, options, "Failed to judge debate", { allowUnsaved: true })
 }
 
 /**

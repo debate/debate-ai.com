@@ -194,3 +194,76 @@ describe("useDrillSets live update", () => {
     expect(result.current.drillSets).toEqual([]);
   });
 });
+
+describe("useDrillSets deletes the account hasn't confirmed", () => {
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_DRILL_SET_DELETES_KEY) ?? "[]");
+
+  /** A new page load in the same browser: fresh modules, same `localStorage`. */
+  async function reload() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useDrillSets");
+    state = await import("../src/state/drillSets");
+    return render();
+  }
+
+  it("keeps a failed delete deleted after a reload, and sends it again until it goes through", async () => {
+    client.listSavedDrillSets.mockResolvedValue([record({ roundId: "gone", updatedAt: 1 }), record({ roundId: "kept", updatedAt: 1 })]);
+    client.deleteSavedDrillSetFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteDrillSet("gone"));
+    expect(pending()).toEqual(["gone"]);
+
+    await reload();
+    expect(state.listDrillSets().map((set) => set.roundId)).toEqual(["kept"]);
+    expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledTimes(2);
+    expect(pending()).toEqual(["gone"]);
+
+    client.deleteSavedDrillSetFromAccount.mockResolvedValue(undefined);
+    await reload();
+    expect(state.listDrillSets().map((set) => set.roundId)).toEqual(["kept"]);
+    expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledTimes(3);
+    expect(client.deleteSavedDrillSetFromAccount).toHaveBeenLastCalledWith("gone");
+    expect(pending()).toEqual([]);
+  });
+
+  it("doesn't adopt back one deleted while the account merge was loading", async () => {
+    state.adoptDrillSet(record({ roundId: "gone", updatedAt: 1 }));
+    let answer: (records: DrillSetRecord[]) => void = () => {};
+    client.listSavedDrillSets.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const result = await render();
+    await flush(() => result.current.deleteDrillSet("gone"));
+    expect(client.deleteSavedDrillSetFromAccount).not.toHaveBeenCalled();
+
+    await flush(async () => answer([record({ roundId: "gone", updatedAt: 1 }), record({ roundId: "kept", updatedAt: 1 })]));
+    expect(state.listDrillSets().map((set) => set.roundId)).toEqual(["kept"]);
+    expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledWith("gone");
+    expect(client.saveDrillSetToAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+
+  it("records nothing when signed out", async () => {
+    state.adoptDrillSet(record({ roundId: "gone", updatedAt: 1 }));
+    client.listSavedDrillSets.mockResolvedValue(null);
+    const result = await render();
+    await flush(() => result.current.deleteDrillSet("gone"));
+    expect(pending()).toEqual([]);
+  });
+
+  it("cancels the pending delete when the round's drills are saved again", async () => {
+    client.listSavedDrillSets.mockResolvedValue([record({ roundId: "gone", updatedAt: 1 })]);
+    client.deleteSavedDrillSetFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteDrillSet("gone"));
+
+    // An edit from a list that still shows the cleared set saves nothing, so it stays deleted.
+    await flush(() => result.current.toggleDrillCompletion("gone", 0));
+    expect(pending()).toEqual(["gone"]);
+
+    await flush(() => result.current.saveDrillSet(record({ roundId: "gone" })));
+    expect(pending()).toEqual([]);
+    await reload();
+    expect(state.getDrillSet("gone")).toBeDefined();
+    expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledTimes(1);
+  });
+});

@@ -502,10 +502,24 @@ and fake timers, and fixes what the simulation turns up.
                   0 failed; `bun run build` 4/4; `vp lint` no new warnings; auto-save, manual save and removal checked in
                   Chromium against the built Worker with a mocked account API
             - [ ] PR review and merge
-      - [ ] Don't re-create an item removed on another device (from the round auto-save slice): `PUT /api/flows/[clientId]` and
-            `/api/rounds/[clientId]` accept a save whose `baseUpdatedAt` names a row that no longer exists, so an open tab's
-            next edit brings it back. Answer a conflict (or 410) for a non-null base with no row; needs a "removed
-            elsewhere" state in Flow History, since the 409 body has no `current` then.
+      - [ ] **In progress — Don't put back an item removed on another device** (PR #3270, branch `claude/gifted-babbage-wmkoci`,
+            stacked on PR #3264, started 2026-12-22). `saved_flows` / `saved_rounds` are per-user D1 rows.
+            - Goal: a flow or round removed from the account on one device isn't re-created by an open tab's next edit.
+            - Non-goals: remembering the removal across reloads (mode `"all"` uploads it again, as after a removal made
+              here); deleting the local copy; tombstones or a migration.
+            - Acceptance: an auto-save of an item the account held answers 410 when the row is gone and writes nothing;
+              auto-save stops for it in every mode, and the flow tab / round card says it was removed; saving it from Flow
+              History puts it back and auto-save resumes; clients that don't send the new flag are unaffected; docs updated.
+            - [x] Bug found on the way, also on master (own commit, cherry-pickable): `PUT` answered an `updatedAt` with
+                  milliseconds while the column holds whole seconds, so using it as `baseUpdatedAt` made nearly every later
+                  save of the same flow or round, auto-saves included, a false conflict; `nextSaveStamp` fixes the stamp
+            - [x] Routes: `requireExisting` on `PUT /api/flows/[clientId]` and `/api/rounds/[clientId]` updates only
+            - [x] `createAccountAutoSaver` sends it for items the account held; new account status `"removed"`
+            - [x] Tests: `saved-flows-rounds-routes`, `save-stamp`, `flowAutoSave`, `roundAutoSave`, `flowAccountStatus`, both clients, both markers
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,153 passed, 0 failed;
+                  `vp lint` no new warnings; the stamp test fails on the old routes; not checked in a real browser
+            - [ ] PR review and merge
       - [ ] Auto-save a flow loaded from the account on a second device: `handleLoadCloudFlow` records no baseline, because
             opening a flow rewrites `archived` and would save it again at once, making the first device conflict.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can

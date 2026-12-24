@@ -212,6 +212,7 @@ export function DebateRoom(props: DebateRoomProps) {
   const [judgmentData, setJudgmentData] = useState<JudgmentDataUserBot | null>(null)
   const [gamification, setGamification] = useState<GamificationAward | null>(null)
   const [deciderOpinion, setDeciderOpinion] = useState<DeciderOpinion | null>(null)
+  const [resultUnsaved, setResultUnsaved] = useState(false)
   const [isRecognizing, setIsRecognizing] = useState(false)
   const [nextTurnPending, setNextTurnPending] = useState(false)
   // Starts on Standard so the server render matches; the saved choice is read
@@ -242,6 +243,8 @@ export function DebateRoom(props: DebateRoomProps) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const botTurnRef = useRef(false)
+  // A concede can wait on retries, so a second click mustn't send another.
+  const concedingRef = useRef(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
@@ -322,7 +325,7 @@ export function DebateRoom(props: DebateRoomProps) {
     async (messages: RoomMessage[]) => {
       const style = feedbackStyleRef.current
       try {
-        const { result, gamification: award, decider } = await judgeDebate(
+        const { result, gamification: award, decider, unsaved } = await judgeDebate(
           // Standard sends no style, so the request is the one it always was.
           style === DEFAULT_COACH_PERSONA_ID
             ? { history: messages, debateId }
@@ -337,6 +340,7 @@ export function DebateRoom(props: DebateRoomProps) {
         setJudgedStyle(style)
         setGamification(award ?? null)
         setDeciderOpinion(decider ?? null)
+        setResultUnsaved(unsaved === true)
         dispatchDebaterActivity("practice_round")
         if (award?.action === "debate_win" || /^user$/i.test(judgment.verdict.winner.trim())) {
           dispatchDebaterActivity("practice_win")
@@ -539,6 +543,8 @@ export function DebateRoom(props: DebateRoomProps) {
       )
       if (!confirmed) return
     }
+    if (concedingRef.current) return
+    concedingRef.current = true
     try {
       const response = debateId
         ? await concedeDebate(debateId, state.messages, { baseUrl: apiBaseUrl })
@@ -553,6 +559,9 @@ export function DebateRoom(props: DebateRoomProps) {
       setTimeout(() => onExit?.(), 2000)
     } catch (error) {
       console.error("Error conceding:", error)
+      concedingRef.current = false
+      setPopup({ show: true, message: "Couldn't concede the round. Please try again.", isJudging: false })
+      setTimeout(() => setPopup({ show: false, message: "" }), 3000)
     }
   }
 
@@ -601,6 +610,7 @@ export function DebateRoom(props: DebateRoomProps) {
           botDesc={bot.desc}
           gamification={gamification}
           decider={deciderOpinion}
+          resultUnsaved={resultUnsaved}
           coachSkills={coachSkills}
           feedbackStyleName={
             judgedStyle === DEFAULT_COACH_PERSONA_ID ? undefined : resolveCoachPersona(judgedStyle).name

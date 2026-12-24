@@ -20,6 +20,13 @@
  * local apply is never blocked by a sync failure, matching every other
  * synced-history hook's convention.
  *
+ * A deleted entry's id waits in
+ * `accountDeletes` (persisted in `localStorage`) until the account confirms
+ * its `DELETE`. The merge leaves it out and sends the delete again, so a
+ * delete made while the merge is in flight, or one whose request failed,
+ * isn't undone by this or a later page load.
+ * Saving the entry again cancels it.
+ *
  * `sharedByTeam` is a separate, read-only fetch of every other user's
  * `shared: true` entries (no session required) — it is never merged into
  * local storage, since it isn't this browser's own library to edit.
@@ -28,6 +35,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { createAccountDeleteQueue } from "@debate-ai/research-evidence/src/account-sync/account-delete-queue";
 import {
   buildCustomOpponentPersonaLibraryPanelView,
   createOrUpdateCustomOpponentPersonaLibraryEntry,
@@ -46,19 +54,30 @@ import {
 } from "../round/custom-opponent-persona-library-client";
 import type { CustomOpponentPersonaLibraryEntryInput } from "@debate-ai/speech-writer/src/opponent/opponent-persona-library";
 
+/** `localStorage` key for the deleted personas the account hasn't confirmed removing yet. */
+export const PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY = "customOpponentPersonas:pendingAccountDeletes";
+
 // Module-level (not per-hook-instance) so multiple mounts of this hook in
 // one page load share one account fetch and one "is this browser signed
 // in" flag, rather than each firing its own GET on mount.
 let remoteAvailable = false;
 let remoteMergePromise: Promise<boolean> | null = null;
+const accountDeletes = createAccountDeleteQueue(PENDING_CUSTOM_OPPONENT_PERSONA_DELETES_KEY, (id) =>
+  deleteCustomOpponentPersonaFromAccount(id),
+);
 
 /** Merges the account's synced library entries into local storage once per page load. Resolves to whether local storage changed. */
 function ensureRemoteMerged(): Promise<boolean> {
   if (!remoteMergePromise) {
     remoteMergePromise = listMyCustomOpponentPersonas()
-      .then((remoteEntries) => {
-        if (remoteEntries === null) return false;
+      .then((accountEntries) => {
+        if (accountEntries === null) {
+          accountDeletes.markSignedOut();
+          return false;
+        }
         remoteAvailable = true;
+        // One deleted here is never adopted back; it is deleted from the account instead.
+        const remoteEntries = accountDeletes.applyToMerge(accountEntries, (entry) => entry.id);
 
         const localEntries = listCustomOpponentPersonaLibrary();
         const { adopt, pushLocal } = planCustomOpponentPersonaLibraryMerge(localEntries, remoteEntries);
@@ -79,6 +98,8 @@ function ensureRemoteMerged(): Promise<boolean> {
 
 /** Best-effort pushes the current (freshly stamped) local copy of `id` to the account, if signed in. */
 function pushToAccount(id: string): void {
+  // Saving an entry whose delete was pending (e.g. from an edit form still open) keeps it after all.
+  accountDeletes.cancel(id);
   if (!remoteAvailable) return;
   const stamped = getCustomOpponentPersonaLibraryEntry(id);
   if (!stamped) return;
@@ -144,11 +165,7 @@ export function useCustomOpponentPersonaLibrary(): UseCustomOpponentPersonaLibra
   const deleteEntry = useCallback((id: string) => {
     deleteEntryLocal(id);
     setLibrary(buildCustomOpponentPersonaLibraryPanelView());
-    if (remoteAvailable) {
-      deleteCustomOpponentPersonaFromAccount(id).catch(() => {
-        // Best-effort — the entry is already gone locally either way.
-      });
-    }
+    accountDeletes.request([id]);
   }, []);
 
   return { library, settled, synced, sharedByTeam, saveEntry, deleteEntry, refreshSharedByTeam };

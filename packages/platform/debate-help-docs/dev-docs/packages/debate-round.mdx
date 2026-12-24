@@ -94,17 +94,20 @@ The Grade button opens `dialogs/JudgeGradeDialog.tsx`, which scores
 **Flowing**, **Decision**, and **Feedback** 1–5 on their own (`round/judge-rubric.ts`)
 for a /15 total and a Competent-style band. Grades save to `Round.judgeGrades`,
 keyed by the stored judge string, the same way `speechGrades` keys by speech
-name. Speech grading is unchanged. Both maps ride into `saved_rounds.data` with
-the round, so `isValidRound` (`state/savedRounds.ts`, used by
-`PUT /api/rounds/[clientId]` and Saved data → Restore) checks them: each must be
-a plain object of `{ scores, notes?, updatedAt }` grades, every rubric category
-present in `scores` an integer 1–5, `notes` a string and `updatedAt` a finite
-number. Missing categories are allowed (`normalizeScores` /
+name. Speech grading uses four tenth-point categories out of 20
+(`round/speech-rubric.ts`); this judge card stays integer 1–5 /15. Both maps
+ride into `saved_rounds.data` with the round, so `isValidRound`
+(`state/savedRounds.ts`, used by `PUT /api/rounds/[clientId]` and Saved data →
+Restore) checks them: each must be a plain object of `{ scores, notes?,
+updatedAt }` grades, `notes` a string and `updatedAt` a finite number. A
+speech category present in `scores` is a tenth 1.0–5.0; a judge category
+present is an integer 1–5. Missing categories are allowed (`normalizeScores` /
 `normalizeJudgeScores` fill them on read) and other keys are ignored; a round
 with any malformed grade is rejected (400 on save). Tests: `test/judge-rubric.test.ts`,
 `test/savedRounds.test.ts`,
 `test/JudgeGradeDialog.test.tsx`, `test/JudgeGradeDialog.interactive.test.tsx`,
-`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`.
+`test/LiveRoundGroup.test.tsx`, `test/FlowHistoryDialog.test.tsx`,
+`test/speech-rubric.test.ts`.
 
 Flows get the same treatment: `isValidFlow` (`state/savedFlows.ts`, used by
 `PUT /api/flows/[clientId]` and Saved data → Restore) checks the required
@@ -199,6 +202,17 @@ shared rules:
   each unanswered attempt; on a conflict it reads the account's copy and, if the
   hash matches one, takes that copy's `updatedAt` as the base. Any other copy
   is a real conflict and is left alone.
+- **Removed elsewhere.** An item with status `"unsaved"` is sent with
+  `requireExisting`, which makes the `PUT` routes update only: if the row is gone
+  they answer 410 instead of creating it. The saver then records status
+  `"removed"`, which no mode saves, and the flow tab and round card say so. A
+  manual save never sends the flag, so saving from Flow History puts the item back
+  and auto-save resumes.
+- **Version stamps.** The routes stamp `updatedAt` with `nextSaveStamp`
+  (`apps/debate-web/lib/api/save-stamp.ts`): whole seconds, because that is what the
+  column holds, and always later than the version replaced. A stamp with
+  milliseconds never matches the row again, so every later save is refused as a
+  conflict.
 - **Unmount.** The hook flushes, then disposes. A disposed saver never retries:
   its items are old and could overwrite a newer save.
 
@@ -214,16 +228,18 @@ shared rules:
   its version alone would report a false conflict.
 
 Tests: `test/flowAutoSave.test.ts`, `test/roundAutoSave.test.ts`,
-`test/useFlowAutoSave.test.tsx`, `test/FlowHistoryDialog.test.tsx` (alongside
-auto-save), `test/DebateRoundPanel.test.tsx` (round auto-save).
+`test/useFlowAutoSave.test.tsx`, `test/flowAccountStatus.test.ts`,
+`test/FlowHistoryDialog.test.tsx` (alongside auto-save),
+`test/DebateRoundPanel.test.tsx` (round auto-save), and in `apps/debate-web/lib/api/__tests__`
+`saved-flows-rounds-routes.test.ts` and `save-stamp.test.ts`.
 
 Known gaps: in mode `"all"` a flow removed from the account is uploaded again,
 like any flow that isn't on it. Loading a saved flow records no baseline (opening it rewrites
 `archived`, so it would be saved again at once), so it auto-saves only after a
 manual save on that device. Baselines are restored once, when the app opens; if
-the account can't be reached then, edits wait for a later visit. An item removed
-on another device while this one is open is saved again by its next edit here:
-the server accepts a save when no row exists. Unanswered attempts are kept in
+the account can't be reached then, edits wait for a later visit. The `"removed"`
+status is kept in memory, so after a reload mode `"all"` uploads that flow again
+too. Unanswered attempts are kept in
 memory, so after a reload a save whose answer was lost shows no account marker
 until the item is saved from Flow History. Closing the tab doesn't flush the last 5 seconds of edits: a request
 cut off by the close could land unconfirmed the same way. They stay on the
@@ -368,6 +384,39 @@ from `useStrategyRecommendations`).
 
 Known gaps: a link names one recommendation, not a matchup, so there is no
 "open this matchup's history" link.
+
+## Deleting a pairing or strategy recommendation
+
+`useRoundPairings` and `useStrategyRecommendations` send account deletes through
+`createAccountDeleteQueue`
+(`@debate-ai/research-evidence/src/account-sync/account-delete-queue`, described
+in `debate-practice-drills.mdx`). A deleted id, or one
+trimmed by the 20-per-matchup cap, stays in `localStorage`
+(`roundPairings:pendingAccountDeletes`,
+`strategyRecommendations:pendingAccountDeletes`, both device-local) until the
+account confirms it, so a merge never adopts it back. Before, a delete that
+failed or was made while the merge was running was undone.
+
+A pairing's `roundId` is typed by the user, so the same id can be saved again.
+`useRoundPairings` therefore also records when the delete was made and passes
+`updatedAt` to `applyToMerge`: an account copy saved after the delete is adopted
+and the delete dropped. `savePairing` pushes the stamped local copy, since the
+form's draft has no `updatedAt`. Tests: `test/useRoundPairings.hook.test.ts` and
+the "deletes the account hasn't confirmed" block in
+`test/useStrategyRecommendations.hook.test.ts`.
+
+Known gaps:
+
+- The panels don't say when an account delete failed, and it is retried only on
+  the next page load.
+- There are no tombstones, so a second device that still has the record pushes
+  it back up on its next merge.
+- Account pairings saved before this change have no `updatedAt`, so a pending
+  delete removes them whenever they were saved. The comparison also trusts each
+  device's clock.
+- Pending ids aren't tied to an account: if someone else signs in on this
+  browser first, a pairing of theirs with the same round id, saved before the
+  delete, is deleted.
 
 ## Flow Edit Log deep links
 
