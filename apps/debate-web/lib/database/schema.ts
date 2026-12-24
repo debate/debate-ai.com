@@ -317,6 +317,25 @@ export const documents = sqliteTable(
   (table) => ({
     userIdIdx: index("idx_documents_user_id").on(table.userId),
     userIdUpdatedAtIdx: index("idx_documents_user_id_updated_at").on(table.userId, table.updatedAt),
+    // Covering index for the My Files list: metadata columns only, so the
+    // read does not walk overflow pages of inline `content`. Built by
+    // migrations/0022_d1_hot_path_schema.sql on a populated database.
+    userUpdatedListIdx: index("idx_documents_user_updated_list").on(
+      table.userId,
+      table.updatedAt,
+      table.id,
+      table.title,
+      table.format,
+      table.parentId,
+      table.isFolder,
+      table.previousSlug,
+      table.author,
+      table.quoteCount,
+      table.blockCount,
+      table.pageCount,
+      table.charCount,
+      table.createdAt,
+    ),
     updatedAtIdx: index("idx_documents_updated_at").on(table.updatedAt),
     parentIdIdx: index("idx_documents_parent_id").on(table.parentId),
   }),

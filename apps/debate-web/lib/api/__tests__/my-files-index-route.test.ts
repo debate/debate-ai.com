@@ -116,7 +116,7 @@ describe("documents indexes", () => {
       args: ["u1", MY_FILES_INDEX_MAX_ROWS + 1],
     })
     const detail = plan.rows.map((row) => String(row.detail)).join(" | ")
-    expect(detail).toMatch(/USING INDEX idx_documents_user_id_updated_at/)
+    expect(detail).toMatch(/USING (?:COVERING )?INDEX idx_documents_user_(?:id_updated_at|updated_list)/)
     expect(detail).not.toMatch(/TEMP B-TREE/)
   })
 
@@ -125,8 +125,16 @@ describe("documents indexes", () => {
       const name = /"(idx_[a-z_]+)"/.exec(statement)![1]
       await client.execute(`DROP INDEX IF EXISTS "${name}"`)
     }
-    expect(await missingDocumentIndexes(db)).toEqual(["idx_documents_user_id", "idx_documents_user_id_updated_at"])
-    expect(await ensureDocumentIndexes(db)).toEqual(["idx_documents_user_id", "idx_documents_user_id_updated_at"])
+    expect(await missingDocumentIndexes(db)).toEqual([
+      "idx_documents_user_id",
+      "idx_documents_user_id_updated_at",
+      "idx_documents_user_updated_list",
+    ])
+    expect(await ensureDocumentIndexes(db)).toEqual([
+      "idx_documents_user_id",
+      "idx_documents_user_id_updated_at",
+      "idx_documents_user_updated_list",
+    ])
     expect(await missingDocumentIndexes(db)).toEqual([])
     expect(await ensureDocumentIndexes(db)).toEqual([])
   })

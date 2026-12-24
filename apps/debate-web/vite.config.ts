@@ -669,6 +669,8 @@ function lucideDeepImports(): Plugin {
  * only: `vinext dev` serves the files from disk as before.
  */
 const PACKAGES_DIR = path.resolve(appDir, "../../packages");
+// Domain folders moved these packages; brand-asset keys stay packages-relative
+// without the domain prefix so R2 objects and jsDelivr fallbacks keep matching.
 const BRAND_ASSET_DIRS = [
   "platform/debate-icons",
   "rankings/school-rank/colleges",
@@ -715,7 +717,11 @@ function brandAssetsToR2(): Plugin {
       if (!id.startsWith(prefix)) return null;
       const file = id.slice(prefix.length);
       this.addWatchFile(file);
-      const sourcePath = path.relative(PACKAGES_DIR, file).split(path.sep).join("/");
+      const sourcePath = path
+        .relative(PACKAGES_DIR, file)
+        .split(path.sep)
+        .join("/")
+        .replace(/^(?:platform|rankings)\//, "");
       return `export default ${JSON.stringify(stage(sourcePath, fs.readFileSync(file)))};`;
     },
     transform(code, id) {

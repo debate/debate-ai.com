@@ -15,8 +15,7 @@
  * @module lib/videos/guest-watch-store
  */
 import { sql } from "drizzle-orm";
-import { describeError } from "@/lib/database/errors";
-import { BENIGN_ALTER_ERROR } from "@/lib/database/migration-sql";
+import { ensureSchemaOnce, forgetSchemaGuard, createMissingSchemaObjects } from "@/lib/database/schema-guard";
 import type { getDBFromContext, getCorpusDBFromContext } from "@/lib/database/context";
 
 type Database = Awaited<ReturnType<typeof getDBFromContext>>;
@@ -65,32 +64,19 @@ const DDL: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_guest_video_watches_watched" ON "guest_video_watches" ("watched_at")`,
 ];
 
-/** Columns added after the first ship; ignored when already present. */
-const COLUMN_MIGRATIONS: readonly string[] = [
-  `ALTER TABLE "guest_video_watches" ADD COLUMN "city" text`,
-  `ALTER TABLE "guest_video_watches" ADD COLUMN "region" text`,
-  `ALTER TABLE "guest_video_watches" ADD COLUMN "country" text`,
-  `ALTER TABLE "guest_video_watches" ADD COLUMN "watched_seconds" integer DEFAULT 0 NOT NULL`,
-];
+const GUEST_WATCH_SCHEMA_ID = "guest-video-watches";
 
-let ensured: Promise<void> | null = null;
-
-/** Creates the table once per isolate; a failure is forgotten and retried. */
+/**
+ * Creates the table and indexes when they are missing. Column adds belong to
+ * `migrations/0022_d1_hot_path_schema.sql` at deploy: production already has
+ * `city` / `region` / `country` / `watched_seconds`, and a live `ALTER` failed
+ * with "duplicate column name" on every isolate. The sqlite_master check is
+ * memoized per isolate.
+ */
 export function ensureGuestWatchTable(db: Database): Promise<void> {
-  ensured ??= (async () => {
-    for (const statement of DDL) await db.run(sql.raw(statement));
-    for (const statement of COLUMN_MIGRATIONS) {
-      try {
-        await db.run(sql.raw(statement));
-      } catch (error) {
-        if (!BENIGN_ALTER_ERROR.test(describeError(error))) throw error;
-      }
-    }
-  })();
-  ensured.catch(() => {
-    ensured = null;
+  return ensureSchemaOnce(GUEST_WATCH_SCHEMA_ID, async () => {
+    await createMissingSchemaObjects(db, DDL);
   });
-  return ensured;
 }
 
 /**
@@ -319,5 +305,5 @@ export async function loadTopGuestsByIp(
 
 /** Test-only: forget that the table was already created. */
 export function resetEnsuredGuestWatchTable(): void {
-  ensured = null;
+  forgetSchemaGuard(GUEST_WATCH_SCHEMA_ID);
 }
