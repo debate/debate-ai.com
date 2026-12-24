@@ -54,6 +54,10 @@ export default defineConfig((ctx) => {
 					},
 					triggers: [
 						triggers.scheduled({ schedule: "0 6 * * *" }),
+						triggers.scheduled({ schedule: "5 6 * * *" }),
+						triggers.scheduled({ schedule: "10 6 * * *" }),
+						triggers.scheduled({ schedule: "20 6 * * *" }),
+						triggers.scheduled({ schedule: "40 6 * * *" }),
 						triggers.scheduled({ schedule: "0 8 * * MON" }),
 						triggers.scheduled({ schedule: "0 7 * * SUN" }),
 						triggers.scheduled({ schedule: "30 * * * *" }),
@@ -61,6 +65,7 @@ export default defineConfig((ctx) => {
 						triggers.scheduled({ schedule: "20 * * * *" }),
 						triggers.scheduled({ schedule: "45 * * * *" }),
 						triggers.scheduled({ schedule: "35 * * * *" }),
+						triggers.scheduled({ schedule: "50 * * * *" }),
 						triggers.scheduled({ schedule: "0 15 1 * *" }),
 						triggers.scheduled({ schedule: "0 14 * * *" }),
 					],
