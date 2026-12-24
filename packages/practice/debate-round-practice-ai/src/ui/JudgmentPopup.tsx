@@ -118,6 +118,8 @@ export interface JudgmentPopupProps {
   gamification?: GamificationAward | null
   /** Decider's second opinion on the winner, when the host asked for one. User-vs-bot rounds only. */
   decider?: DeciderOpinion | null
+  /** The player's account couldn't be reached, so this result wasn't saved. */
+  resultUnsaved?: boolean
   /** Recommendation cards. Defaults to `DEFAULT_COACH_SKILLS`. */
   coachSkills?: CoachSkill[]
   /**
@@ -238,6 +240,7 @@ export function JudgmentPopup({
   ratingSummary,
   gamification,
   decider,
+  resultUnsaved = false,
   coachSkills = DEFAULT_COACH_SKILLS,
   feedbackStyleName,
   topic,
@@ -405,6 +408,15 @@ export function JudgmentPopup({
           <p className="mb-4 flex items-center justify-center gap-1.5 text-center text-sm text-muted-foreground">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             Feedback in the {feedbackStyleName} style
+          </p>
+        )}
+        {resultUnsaved && (
+          <p
+            role="status"
+            data-testid="result-unsaved"
+            className="mb-4 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-center text-sm text-foreground"
+          >
+            Your account couldn't be reached, so this result and its points weren't saved to Debate History.
           </p>
         )}
         {/* Both debaters */}
