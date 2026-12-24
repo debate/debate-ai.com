@@ -82,7 +82,21 @@ describe("HS tournament archive views", () => {
         ok: true,
         json: async () =>
           String(url).includes("season=")
-            ? { lines: [line({})] }
+            ? {
+                lines: [
+                  line({}),
+                  line({
+                    tournamentId: "2015-varsity-glenbrooks",
+                    tournament: "Glenbrooks",
+                    handle: "westminster-ab",
+                    debaters: null,
+                    code: "AB",
+                    elim: "Elims",
+                    wins: 2,
+                    speakers: [],
+                  }),
+                ],
+              }
             : {
                 schools: [{ key: "westminster", name: "Westminster", firstYear: 1990, lastYear: 2015, teams: 3, entries: 9 }],
                 seasons: [2015, 2014],
@@ -94,5 +108,9 @@ describe("HS tournament archive views", () => {
     const options = [...mounted.container.querySelectorAll("option")].map((o) => o.textContent);
     expect(options).toEqual(["2014–15", "2013–14"]);
     expect(mounted.container.querySelector("a[href='/@westminster-cotter-kong']")).not.toBeNull();
+    const seasonTeams = mounted.container.querySelector("[data-testid=hs-archive-season-teams]");
+    const ranks = [...(seasonTeams?.querySelectorAll(".text-blue-600") ?? [])].map((el) => el.textContent);
+    expect(ranks).toEqual(["#1", "#2"]);
+    expect(seasonTeams?.textContent).not.toContain("#$");
   });
 });
