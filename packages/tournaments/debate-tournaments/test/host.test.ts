@@ -153,7 +153,7 @@ describe("POST /host/tourns", () => {
     const { status, body } = await post(
       "/host/tourns",
       tournament({
-        events: [{ format: "policy" }, { format: "pf", level: "novice", schoolCap: 3, description: "Two on each side." }],
+        events: [{ format: "policy", judgesNeeded: 3 }, { format: "pf", level: "novice", schoolCap: 3, description: "Two on each side." }],
       }),
       "owner@example.com",
     );
@@ -162,6 +162,7 @@ describe("POST /host/tourns", () => {
     expect(body.tournament.name).toBe("Bay Area Novice Invitational");
     expect(body.tournament.webname).toBe("bay-area-novice-invitational");
     expect(body.tournament.events.map((event: any) => event.abbr)).toEqual(["Policy", "PF"]);
+    expect(body.tournament.events.map((event: any) => event.judgesNeeded)).toEqual([3, 0]);
 
     // The host's Tabroom person, and their ownership of the new tournament.
     const person = await rows("SELECT id, email FROM person WHERE email = ?", "owner@example.com");
@@ -184,6 +185,7 @@ describe("POST /host/tourns", () => {
     const settings = await rows("SELECT event, tag, value, value_text FROM event_setting ORDER BY event, tag");
     expect(settings).toEqual([
       { event: 101, tag: "aff_label", value: "Affirmative", value_text: null },
+      { event: 101, tag: "judges_needed", value: "3", value_text: null },
       { event: 101, tag: "max_entry", value: "2", value_text: null },
       { event: 101, tag: "min_entry", value: "2", value_text: null },
       { event: 101, tag: "neg_label", value: "Negative", value_text: null },

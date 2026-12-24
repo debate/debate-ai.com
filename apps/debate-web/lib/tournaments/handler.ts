@@ -18,7 +18,7 @@ declare const __USE_LIBSQL__: boolean
 
 export const TABROOM_API_BASE = "/api/tabroom"
 
-async function getTabroomD1(): Promise<D1DatabaseLike> {
+export async function getTabroomD1(): Promise<D1DatabaseLike> {
   const env = getCloudflareContext()?.env
   const binding = (env?.tabroom_db ?? env?.debate_db) as D1Database | undefined
   if (binding) return sessionedD1(binding) as unknown as D1DatabaseLike

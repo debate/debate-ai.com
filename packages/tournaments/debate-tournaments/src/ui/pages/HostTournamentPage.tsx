@@ -35,7 +35,8 @@ import {
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { BackLink, Section, useTournaments } from "../shared";
 import { TOURNAMENT_FORMATS, formatSummary, type TournamentFormat } from "../../host/formats";
-import type { CreateEventInput } from "../client";
+import type { CreateEventInput, CreatedTournament } from "../client";
+import { JudgeOpeningsPanel } from "../JudgeOpeningsPanel";
 
 export type ScheduledType = "virtual" | "in-person" | "long-term-online" | "hybrid";
 
@@ -90,6 +91,7 @@ interface EventDraft {
   schoolCap: string;
   description: string;
   fee: string;
+  judgesNeeded: string;
 }
 
 const eventDraft = (format: TournamentFormat): EventDraft => ({
@@ -98,6 +100,7 @@ const eventDraft = (format: TournamentFormat): EventDraft => ({
   schoolCap: "",
   description: "",
   fee: "",
+  judgesNeeded: "",
 });
 
 const toEventInput = (formatId: string, draft: EventDraft): CreateEventInput => ({
@@ -107,6 +110,7 @@ const toEventInput = (formatId: string, draft: EventDraft): CreateEventInput => 
   schoolCap: draft.schoolCap.trim() === "" ? null : Number(draft.schoolCap),
   description: draft.description.trim(),
   fee: draft.fee.trim() === "" ? null : Number(draft.fee),
+  judgesNeeded: draft.judgesNeeded.trim() === "" ? 0 : Number(draft.judgesNeeded),
 });
 
 /** A `datetime-local` value as the ISO-8601-with-offset the API wants. */
@@ -150,7 +154,7 @@ export function HostTournamentPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ id: number; name: string; webname: string } | null>(null);
+  const [created, setCreated] = useState<CreatedTournament | null>(null);
 
   const toggle = (id: string) =>
     setPicked((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
@@ -211,6 +215,9 @@ export function HostTournamentPage() {
               You own it, and it is registered in every format you picked. Its admin view shows the events,
               entries, schools, judges, rooms and schedule as they fill in.
             </p>
+            {created.events.some((event) => (event.judgesNeeded ?? 0) > 0) ? (
+              <JudgeOpeningsPanel tournId={created.id} />
+            ) : null}
             <div className="flex flex-wrap gap-2">
               <Link href={hrefs.admin(created.id)} className={buttonVariants({ size: "sm" })}>
                 <ShieldCheck aria-hidden />
@@ -386,6 +393,18 @@ export function HostTournamentPage() {
                           step="0.01"
                           value={draft.fee}
                           onChange={(e) => updateDraft(format.id, { fee: e.target.value })}
+                        />
+                      </Field>
+                      <Field
+                        label="Judges needed"
+                        hint="How many judges this event still needs. Blank for none. Matching judges who listed these dates are paired automatically."
+                      >
+                        <Input
+                          type="number"
+                          min={0}
+                          max={200}
+                          value={draft.judgesNeeded}
+                          onChange={(e) => updateDraft(format.id, { judgesNeeded: e.target.value })}
                         />
                       </Field>
                       <Field label="Invite note" className="md:col-span-2 lg:col-span-4" hint={formatSummary(format)}>

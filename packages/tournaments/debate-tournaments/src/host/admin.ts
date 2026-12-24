@@ -62,7 +62,7 @@ export async function loadTournamentAdmin(
     .executeTakeFirst()) as Record<string, unknown> | undefined;
   if (!tourn) return null;
 
-  const [events, schools, entries, judges, rooms, rounds, resultSets] = await Promise.all([
+  const [events, schools, entries, judges, rooms, rounds, resultSets, judgeNeeds] = await Promise.all([
     db
       .selectFrom("event")
       .leftJoin("entry", (join) => join.onRef("entry.event", "=", "event.id").on("entry.active", "=", 1))
@@ -144,9 +144,19 @@ export async function loadTournamentAdmin(
       .where("result_set.tourn", "=", tournId)
       .orderBy("result_set.id")
       .execute(),
+    db
+      .selectFrom("event_setting")
+      .innerJoin("event", "event.id", "event_setting.event")
+      .select(["event_setting.event", "event_setting.value"])
+      .where("event.tourn", "=", tournId)
+      .where("event_setting.tag", "=", "judges_needed")
+      .execute(),
   ]);
 
   const rows = <T>(list: unknown[]) => list as Array<Record<string, unknown>> as unknown as T[];
+  const neededByEvent = new Map(
+    rows<Record<string, unknown>>(judgeNeeds).map((row) => [Number(row.event), Number(row.value ?? 0)]),
+  );
 
   return {
     viewer,
@@ -172,6 +182,7 @@ export async function loadTournamentAdmin(
       level: (e.level as string | null) ?? null,
       fee: num(e.fee),
       entryCount: Number(e.entryCount ?? 0),
+      judgesNeeded: neededByEvent.get(Number(e.id)) ?? 0,
     })),
     schools: rows<Record<string, unknown>>(schools).map((s) => ({
       id: Number(s.id),
