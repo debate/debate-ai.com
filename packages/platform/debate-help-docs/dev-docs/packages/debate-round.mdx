@@ -382,6 +382,39 @@ from `useStrategyRecommendations`).
 Known gaps: a link names one recommendation, not a matchup, so there is no
 "open this matchup's history" link.
 
+## Deleting a pairing or strategy recommendation
+
+`useRoundPairings` and `useStrategyRecommendations` send account deletes through
+`createAccountDeleteQueue`
+(`@debate-ai/research-evidence/src/account-sync/account-delete-queue`, described
+in `debate-practice-drills.mdx`). A deleted id, or one
+trimmed by the 20-per-matchup cap, stays in `localStorage`
+(`roundPairings:pendingAccountDeletes`,
+`strategyRecommendations:pendingAccountDeletes`, both device-local) until the
+account confirms it, so a merge never adopts it back. Before, a delete that
+failed or was made while the merge was running was undone.
+
+A pairing's `roundId` is typed by the user, so the same id can be saved again.
+`useRoundPairings` therefore also records when the delete was made and passes
+`updatedAt` to `applyToMerge`: an account copy saved after the delete is adopted
+and the delete dropped. `savePairing` pushes the stamped local copy, since the
+form's draft has no `updatedAt`. Tests: `test/useRoundPairings.hook.test.ts` and
+the "deletes the account hasn't confirmed" block in
+`test/useStrategyRecommendations.hook.test.ts`.
+
+Known gaps:
+
+- The panels don't say when an account delete failed, and it is retried only on
+  the next page load.
+- There are no tombstones, so a second device that still has the record pushes
+  it back up on its next merge.
+- Account pairings saved before this change have no `updatedAt`, so a pending
+  delete removes them whenever they were saved. The comparison also trusts each
+  device's clock.
+- Pending ids aren't tied to an account: if someone else signs in on this
+  browser first, a pairing of theirs with the same round id, saved before the
+  delete, is deleted.
+
 ## Flow Edit Log deep links
 
 `state/flowEditLinks.ts` (browser-free, so the app's server-side saved-data

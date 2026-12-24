@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { settle } from "./helpers/dom";
 import { TOURNAMENT_FORMATS } from "../src/host/formats";
 import { HostTournamentPage } from "../src/ui/pages/HostTournamentPage";
 import { byText, click, clientWith, contextValue, render, submit, text, type, unmountAll } from "./helpers/dom";
 
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
 
 const field = (root: ParentNode, label: string, nth = 0) => {
   const holder = [...root.querySelectorAll("label")].filter((l) => l.textContent === label)[nth]?.parentElement;
@@ -33,6 +37,7 @@ describe("HostTournamentPage form", () => {
     expect((field(el, "Starts") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}T09:00$/);
     expect((field(el, "Ends") as HTMLInputElement).value).toBe("");
     expect(field(el, "Entries per school")).not.toBeNull();
+    expect(field(el, "Judges needed")).not.toBeNull();
     expect(byText(el, "button", /Create tournament/)?.hasAttribute("disabled")).toBe(false);
     expect(text(el)).toContain("Runs Policy");
     expect(el.querySelector('a[href="/tournament/admin/-1"], a[href*="admin"]')).not.toBeNull();
@@ -62,6 +67,7 @@ describe("HostTournamentPage form", () => {
     await type(field(el, "Entries written as", 0), "initials");
     await type(field(el, "Entries per school", 0), "4");
     await type(field(el, "Entry fee", 0), "12.5");
+    await type(field(el, "Judges needed", 0), "4");
     await type(field(el, "Invite note", 0), "  Bring a laptop  ");
     expect(text(el)).toContain("Blank for free, in eur.");
 
@@ -83,8 +89,8 @@ describe("HostTournamentPage form", () => {
       regEnd: new Date("2031-04-01T12:00").toISOString(),
     });
     expect(body.events).toHaveLength(2);
-    expect(body.events[0]).toMatchObject({ level: "novice", codeStyle: "initials", schoolCap: 4, fee: 12.5, description: "Bring a laptop" });
-    expect(body.events[1]).toMatchObject({ schoolCap: null, fee: null, description: "" });
+    expect(body.events[0]).toMatchObject({ level: "novice", codeStyle: "initials", schoolCap: 4, fee: 12.5, description: "Bring a laptop", judgesNeeded: 4 });
+    expect(body.events[1]).toMatchObject({ schoolCap: null, fee: null, description: "", judgesNeeded: 0 });
 
     expect(text(el)).toContain("Golden Gate Invitational is set up");
     const hrefs = [...el.querySelectorAll("a")].map((a) => [a.textContent?.trim(), a.getAttribute("href")]);
@@ -134,6 +140,40 @@ describe("HostTournamentPage form", () => {
     expect(el.querySelector('[role="alert"]')).toBeNull();
     expect(text(el)).toContain("is set up");
     expect(attempts).toBe(2);
+  });
+
+  it("shows paired judges after creating a tournament that asked for them", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          openings: [
+            {
+              eventId: 1,
+              eventAbbr: "Policy",
+              eventName: "Policy",
+              judgesNeeded: 2,
+              remaining: 1,
+              judges: [{ id: "j1", name: "Casey Judge" }],
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { client } = setup(() => ({
+      tournament: { ...created, events: [{ id: 1, format: "policy", abbr: "Policy", name: "Policy", level: "open", codeStyle: "names", schoolCap: null, description: "", judgesNeeded: 2 }] },
+    }));
+    const el = await render(<HostTournamentPage />, contextValue({ client }));
+    await type(field(el, "Name"), "Golden Gate");
+    await type(field(el, "Ends"), "2031-04-12T17:00");
+    await type(field(el, "Judges needed"), "2");
+    await submit(el.querySelector("form"));
+    await settle();
+    expect(text(el)).toContain("Casey Judge");
+    expect(fetchMock).toHaveBeenCalledWith("/api/judge-pool/openings?tournId=77", expect.anything());
+    expect(text(el)).toContain("1 of 2 filled");
+    vi.unstubAllGlobals();
   });
 
   it("lists every format with how its entries are sized", async () => {

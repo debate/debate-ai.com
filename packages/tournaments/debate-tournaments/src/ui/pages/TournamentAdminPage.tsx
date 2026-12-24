@@ -18,6 +18,7 @@ import { ExternalLink, ShieldCheck, UserRound } from "lucide-react";
 import type { TournamentAdmin } from "../client";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { DemoMockEditor } from "./DemoMockEditor";
+import { JudgeOpeningsPanel } from "../JudgeOpeningsPanel";
 import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants, tabsListClass, tabsTriggerClass } from "../primitives";
 import { BackLink, Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
@@ -144,6 +145,7 @@ export function AdminView({
                 <TableHead className="px-4">Event</TableHead>
                 <TableHead className="px-4">Division</TableHead>
                 <TableHead className="px-4 text-right">Entries</TableHead>
+                <TableHead className="px-4 text-right">Judges needed</TableHead>
                 <TableHead className="px-4 text-right">Fee</TableHead>
               </TableRow>
             </TableHeader>
@@ -158,6 +160,7 @@ export function AdminView({
                   </TableCell>
                   <TableCell className="px-4 capitalize">{event.level ?? "—"}</TableCell>
                   <TableCell className="px-4 text-right tabular-nums">{event.entryCount}</TableCell>
+                  <TableCell className="px-4 text-right tabular-nums">{event.judgesNeeded ? event.judgesNeeded : "—"}</TableCell>
                   <TableCell className="px-4 text-right tabular-nums">{event.fee != null ? `$${event.fee}` : "—"}</TableCell>
                 </TableRow>
               ))}
@@ -201,11 +204,14 @@ export function AdminView({
         />
       ) : null}
       {tab === "judges" ? (
-        <AdminTable
-          empty="No judges yet."
-          head={["Judge", "Code", "School", "Status"]}
-          rows={view.judges.map((j) => [j.name || "—", j.code ?? "—", j.schoolName ?? "Hired", j.active ? "Active" : "Inactive"])}
-        />
+        <div className="space-y-3">
+          {view.events.some((event) => (event.judgesNeeded ?? 0) > 0) ? <JudgeOpeningsPanel tournId={tourn.id} /> : null}
+          <AdminTable
+            empty="No judges yet."
+            head={["Judge", "Code", "School", "Status"]}
+            rows={view.judges.map((j) => [j.name || "—", j.code ?? "—", j.schoolName ?? "Hired", j.active ? "Active" : "Inactive"])}
+          />
+        </div>
       ) : null}
       {tab === "rooms" ? (
         <AdminTable empty="No rooms yet." head={["Room", "Building"]} rows={view.rooms.map((r) => [r.name, r.building ?? "—"])} />

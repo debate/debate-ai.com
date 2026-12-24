@@ -281,3 +281,73 @@ describe("useJudgeDecisions settled", () => {
     expect(result.current.synced).toBe(false);
   });
 });
+
+describe("useJudgeDecisions deletes the account hasn't confirmed", () => {
+  const pending = () => JSON.parse(localStorage.getItem(hookModule.PENDING_JUDGE_DECISION_DELETES_KEY) ?? "[]");
+
+  /** A new page load in the same browser: fresh modules, same `localStorage`. */
+  async function reload() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useJudgeDecisions");
+    state = await import("../src/state/judgeDecisions");
+    return render();
+  }
+
+  it("keeps a failed delete deleted after a reload, and sends it again until it goes through", async () => {
+    client.listSavedJudgeDecisions.mockResolvedValue([{ ...INPUT, id: "gone" }, { ...INPUT, id: "kept" }]);
+    client.deleteSavedJudgeDecisionFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteDecision("gone"));
+    expect(pending()).toEqual(["gone"]);
+
+    await reload();
+    expect(state.listJudgeDecisions().map((decision) => decision.id)).toEqual(["kept"]);
+    expect(client.deleteSavedJudgeDecisionFromAccount).toHaveBeenCalledTimes(2);
+    expect(pending()).toEqual(["gone"]);
+
+    client.deleteSavedJudgeDecisionFromAccount.mockResolvedValue(undefined);
+    await reload();
+    expect(state.listJudgeDecisions().map((decision) => decision.id)).toEqual(["kept"]);
+    expect(client.deleteSavedJudgeDecisionFromAccount).toHaveBeenCalledTimes(3);
+    expect(client.deleteSavedJudgeDecisionFromAccount).toHaveBeenLastCalledWith("gone");
+    expect(pending()).toEqual([]);
+  });
+
+  it("doesn't adopt back one deleted while the account merge was loading", async () => {
+    state.adoptJudgeDecision({ ...INPUT, id: "gone" });
+    let answer: (records: JudgeDecisionRecord[]) => void = () => {};
+    client.listSavedJudgeDecisions.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const result = await render();
+    await flush(() => result.current.deleteDecision("gone"));
+    expect(client.deleteSavedJudgeDecisionFromAccount).not.toHaveBeenCalled();
+
+    await flush(async () => answer([{ ...INPUT, id: "gone" }, { ...INPUT, id: "kept" }]));
+    expect(state.listJudgeDecisions().map((decision) => decision.id)).toEqual(["kept"]);
+    expect(client.deleteSavedJudgeDecisionFromAccount).toHaveBeenCalledWith("gone");
+    expect(client.saveJudgeDecisionToAccount).not.toHaveBeenCalled();
+    expect(pending()).toEqual([]);
+  });
+
+  it("records nothing when signed out", async () => {
+    state.adoptJudgeDecision({ ...INPUT, id: "gone" });
+    client.listSavedJudgeDecisions.mockResolvedValue(null);
+    const result = await render();
+    await flush(() => result.current.deleteDecision("gone"));
+    expect(pending()).toEqual([]);
+  });
+
+  it("remembers a cleared round's failed deletes too", async () => {
+    client.listSavedJudgeDecisions.mockResolvedValue([
+      { ...INPUT, id: "a", roundId: "round-2" },
+      { ...INPUT, id: "b", roundId: "round-2" },
+    ]);
+    client.deleteSavedJudgeDecisionFromAccount.mockImplementation(() => Promise.reject(new Error("503")));
+    const result = await render();
+    await flush(() => result.current.deleteRoundHistory("round-2"));
+    expect(pending().sort()).toEqual(["a", "b"]);
+
+    await reload();
+    expect(state.listJudgeDecisions()).toEqual([]);
+  });
+});

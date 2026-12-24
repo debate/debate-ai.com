@@ -255,3 +255,71 @@ describe("useStrategyRecommendations signed in", () => {
     expect(stored()).toEqual([])
   })
 })
+
+describe("useStrategyRecommendations deletes the account hasn't confirmed", () => {
+  const PENDING = "strategyRecommendations:pendingAccountDeletes"
+  const pending = () => JSON.parse(localStorage.getItem(PENDING) ?? "[]")
+
+  async function open() {
+    const { renderHook, flush, run, useStrategyRecommendations } = await load()
+    const hook = await renderHook(() => useStrategyRecommendations())
+    return { hook, flush, run }
+  }
+
+  it("doesn't adopt back a recommendation deleted during the account merge, and deletes it", async () => {
+    localStorage.setItem(KEY, JSON.stringify([rec("a", "m1", 1), rec("b", "m1", 2)]))
+    let finish!: (records: StrategyRecommendationRecord[]) => void
+    list.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { hook, flush, run } = await open()
+    await run(() => hook.result.current.deleteRecommendation("a"))
+    expect(remove).not.toHaveBeenCalled()
+
+    await run(() => finish([rec("a", "m1", 1), rec("b", "m1", 2)]))
+    await flush()
+    expect(stored().map((r) => r.id)).toEqual(["b"])
+    expect(remove.mock.calls.map((c) => c[0])).toEqual(["a"])
+    expect(pending()).toEqual([])
+  })
+
+  it("retries a failed matchup clear on the next page load, then forgets it", async () => {
+    const records = [rec("a", "m1", 1), rec("b", "m1", 2)]
+    localStorage.setItem(KEY, JSON.stringify(records))
+    list.mockResolvedValue(records)
+    remove.mockRejectedValue(new Error("503"))
+    const first = await open()
+    await first.flush()
+    await first.run(() => first.hook.result.current.deleteMatchupHistory("m1"))
+    await first.flush()
+    expect(pending().sort()).toEqual(["a", "b"])
+
+    remove.mockReset().mockResolvedValue(undefined)
+    const second = await open()
+    await second.flush()
+    expect(stored()).toEqual([])
+    expect(remove.mock.calls.map((c) => c[0]).sort()).toEqual(["a", "b"])
+    expect(pending()).toEqual([])
+  })
+
+  it("doesn't adopt back a recommendation trimmed by the cap whose delete failed", async () => {
+    const old = Array.from({ length: 20 }, (_, i) => rec(`old-${i}`, "m1", i + 1))
+    localStorage.setItem(KEY, JSON.stringify(old))
+    list.mockResolvedValue(old)
+    remove.mockRejectedValue(new Error("503"))
+    const first = await open()
+    await first.flush()
+    await first.run(() => first.hook.result.current.appendRecommendation(input("m1", 1000)))
+    await first.flush()
+
+    await (await open()).flush()
+    expect(stored()).toHaveLength(20)
+    expect(stored().some((r) => r.id === "old-0")).toBe(false)
+  })
+
+  it("records nothing once the account said nobody is signed in", async () => {
+    localStorage.setItem(KEY, JSON.stringify([rec("a", "m1", 1)]))
+    const { hook, flush, run } = await open()
+    await flush()
+    await run(() => hook.result.current.deleteRecommendation("a"))
+    expect(localStorage.getItem(PENDING)).toBeNull()
+  })
+})

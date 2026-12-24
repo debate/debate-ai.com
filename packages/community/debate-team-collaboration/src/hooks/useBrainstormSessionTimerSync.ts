@@ -12,6 +12,13 @@
  * `brainstormSessionTimer` field, mirroring
  * `useResearchProgressGoalSync.ts`'s split.
  *
+ * The newest click wins over the account's copy: a change made while the
+ * account load is in flight is sent once the load answers, instead of being
+ * overwritten by the older timer it brings back. A failed load doesn't turn
+ * syncing off, since each save replaces the whole timer and needs nothing from
+ * the load. Saves go out one at a time, so a quick Start then Pause can't
+ * reach the account in the wrong order.
+ *
  * Unlike that hook, this one isn't keyed by a contributor id — the account
  * row itself is scoped to the real signed-in user via `/api/settings`'s
  * session check, and a session timer has no per-contributor data to key by
@@ -49,6 +56,14 @@ export type UseBrainstormSessionTimerSyncResult = {
   setDuration: (durationSeconds: number) => void;
 };
 
+/** One account load, from the effect that started it. */
+type AccountLoad = {
+  /** `"open"` accepts saves; `"signedOut"` means the account answered `401`. */
+  phase: "loading" | "open" | "signedOut";
+  /** The timer was changed in this tab while `phase` was `"loading"`. */
+  changedWhileLoading: boolean;
+};
+
 /**
  * Binds the signed-in-or-not Team Brainstorm Assist session timer:
  * local-first state (`state/brainstormSessionTimer.ts`), synced to the
@@ -56,38 +71,76 @@ export type UseBrainstormSessionTimerSyncResult = {
  */
 export function useBrainstormSessionTimerSync(signedIn: boolean): UseBrainstormSessionTimerSyncResult {
   const [timer, setTimer] = useState<BrainstormSessionTimerState | null>(null);
-  const remoteAvailableRef = useRef(false);
+  // `null` while the caller says nobody is signed in.
+  const accountLoadRef = useRef<AccountLoad | null>(null);
+  const sendingRef = useRef(false);
+  const queuedRef = useRef<BrainstormSessionTimerState | null>(null);
 
-  const pushRemote = useCallback((next: BrainstormSessionTimerState) => {
-    if (!remoteAvailableRef.current) return;
-    saveBrainstormSessionTimer(next).catch(() => {
-      // Best-effort — the local apply already succeeded.
-    });
+  /** Sends `next` to the account, or queues it behind the save in flight. Only the newest queued timer is kept. */
+  const send = useCallback(async (next: BrainstormSessionTimerState) => {
+    queuedRef.current = next;
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    while (queuedRef.current) {
+      const timerToSend = queuedRef.current;
+      queuedRef.current = null;
+      try {
+        await saveBrainstormSessionTimer(timerToSend);
+      } catch {
+        // Best-effort — the local apply already succeeded.
+      }
+    }
+    sendingRef.current = false;
   }, []);
 
+  const pushRemote = useCallback(
+    (next: BrainstormSessionTimerState) => {
+      const load = accountLoadRef.current;
+      if (load?.phase === "loading") load.changedWhileLoading = true;
+      else if (load?.phase === "open") void send(next);
+    },
+    [send],
+  );
+
   useEffect(() => {
-    remoteAvailableRef.current = false;
-    setTimer(loadBrainstormSessionTimer());
+    const atMount = loadBrainstormSessionTimer();
+    setTimer(atMount);
     if (!signedIn) return;
 
+    const load: AccountLoad = { phase: "loading", changedWhileLoading: false };
+    accountLoadRef.current = load;
     let cancelled = false;
+
+    /** Opens the account for saves and sends a change made while it was loading. Returns whether there was one. */
+    const open = (): boolean => {
+      load.phase = "open";
+      if (load.changedWhileLoading) void send(loadBrainstormSessionTimer());
+      return load.changedWhileLoading;
+    };
+
     fetchBrainstormSessionTimer()
       .then((remote) => {
-        if (cancelled || remote === null) return;
-        remoteAvailableRef.current = true;
-        if (remote.timer) {
-          setTimer(applySyncedSessionTimer(remote.timer));
+        if (remote === null) {
+          load.phase = "signedOut";
+          return;
         }
+        // Runs after an unmount too, so a click made just before leaving the page is still sent.
+        if (open() || cancelled || !remote.timer) return;
+        // Another tab changed the timer during the load, and sends that change itself.
+        const local = loadBrainstormSessionTimer();
+        if (JSON.stringify(local) !== JSON.stringify(atMount)) return;
+        setTimer(applySyncedSessionTimer(remote.timer));
       })
       .catch(() => {
         // Signed in but the load failed (network/server error) — keep
-        // whatever's already local rather than blocking, mirroring
-        // useResearchProgressGoalSync's same catch.
+        // whatever's already local, and still try to send changes.
+        open();
       });
     return () => {
       cancelled = true;
+      accountLoadRef.current = null;
     };
-  }, [signedIn]);
+  }, [signedIn, send]);
 
   const reloadFromStorage = useCallback(() => {
     setTimer(loadBrainstormSessionTimer());
