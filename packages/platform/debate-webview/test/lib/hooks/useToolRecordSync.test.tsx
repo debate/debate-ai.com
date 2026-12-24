@@ -33,6 +33,7 @@ vi.mock("@debate-ai/research-evidence/src/account-sync/tool-record-mirror", () =
 type Flushed = { collection: string; pushed: number; error?: string }
 const autoSync = vi.hoisted(() => ({
   markToolRecordsSynced: vi.fn(),
+  notePendingToolRecordChanges: vi.fn(),
   resetToolRecordAutoSync: vi.fn(),
   startToolRecordAutoSync: vi.fn<(onFlush: (results: Flushed[]) => void) => () => void>(),
   stopToolRecordAutoSync: vi.fn(),
@@ -43,6 +44,10 @@ const signIn = vi.hoisted(() => ({ setSignedIn: vi.fn() }))
 vi.mock("@debate-ai/research-evidence/src/account-sync/sign-in-prompt", () => signIn)
 
 import { useToolRecordSync } from "../../../src/lib/hooks/useToolRecordSync"
+import {
+  PENDING_TOOL_RECORD_CHANGES_KEY,
+  readPendingToolRecordChanges,
+} from "@debate-ai/research-evidence/src/account-sync/pending-tool-record-changes"
 import { getToolSyncSnapshot } from "../../../src/lib/tools/tool-sync-store"
 import {
   getToolRecordPullStatus,
@@ -132,6 +137,55 @@ describe("useToolRecordSync", () => {
       { accountId: null },
       { accountId: null },
     ])
+  })
+
+  it("leaves what a merge failed to push out of the watcher's baseline", async () => {
+    mirror.hydrateToolRecords.mockImplementation(async (collection: string) => ({
+      collection,
+      adopted: 0,
+      pushed: 0,
+      synced: true,
+      ...(collection === "drillSets" ? { error: "nope", unsent: ["set-1"] } : {}),
+    }))
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    await render()
+    expect(autoSync.markToolRecordsSynced.mock.calls).toEqual([
+      ["drillSets", ["set-1"]],
+      ["judgeDecisions", undefined],
+    ])
+  })
+
+  it("keeps unconfirmed changes under the signed-in account, set before the merge reads them", async () => {
+    let duringMerge: string[] = []
+    localStorage.setItem(
+      PENDING_TOOL_RECORD_CHANGES_KEY,
+      JSON.stringify({ accountId: "user-1", collections: { drillSets: { saves: ["set-1"] } } }),
+    )
+    mirror.hydrateToolRecords.mockImplementation(async (collection: string) => {
+      if (collection === "drillSets") duringMerge = [...readPendingToolRecordChanges(collection).saves]
+      return { collection, adopted: 0, pushed: 0, synced: true }
+    })
+    session.current = { isAuthenticated: true, isLoading: false, user: { id: "user-1" } }
+    await render()
+    expect(duringMerge).toEqual(["set-1"])
+
+    await rendered?.unmount()
+    rendered = null
+    expect(readPendingToolRecordChanges("drillSets").saves.size).toBe(0)
+    localStorage.removeItem(PENDING_TOOL_RECORD_CHANGES_KEY)
+  })
+
+  it("lists unsent edits before a manual resync merges", async () => {
+    session.current = { isAuthenticated: true, isLoading: false }
+    const { result } = await render()
+    mirror.hydrateToolRecords.mockClear()
+    result.current.resync()
+    await flush()
+    expect(autoSync.notePendingToolRecordChanges).toHaveBeenCalledTimes(1)
+    expect(mirror.hydrateToolRecords).toHaveBeenCalledTimes(2)
+    expect(autoSync.notePendingToolRecordChanges.mock.invocationCallOrder[0]).toBeLessThan(
+      mirror.hydrateToolRecords.mock.invocationCallOrder[0]!,
+    )
   })
 
   it("skips the merge when this tab reconciled recently", async () => {
