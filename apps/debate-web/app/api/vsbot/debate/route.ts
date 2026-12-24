@@ -7,5 +7,9 @@ import { withVsBotBackend } from "@/lib/practice-vs-ai/backend"
  * (`controllers.SendDebateMessage`).
  */
 export async function POST(request: Request) {
-  return withVsBotBackend(request, (backend, actor, body) => backend.sendDebateMessage(actor, body))
+  return withVsBotBackend(request, (backend, actor, body) => backend.sendDebateMessage(actor, body), {
+    // A round in progress plays on: the bot's reply needs no account. Without an
+    // id this call would create the round, which has to be saved.
+    canRunUnsaved: (body) => typeof body.debateId === "string" && body.debateId !== "",
+  })
 }

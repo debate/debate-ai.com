@@ -8,16 +8,31 @@
  * Grades persist on the round as `Round.judgeGrades`, keyed by the judge
  * string stored on `Round.judges` (an email or a name).
  *
- * Score labels match the speech rubric (`round/speech-rubric.ts`) so a
- * Competent band means the same thing on both cards. Total-band cutoffs are
- * the speech thresholds scaled from /25 to /15.
+ * Scores stay whole numbers 1–5. The speech scorecard (`round/speech-rubric.ts`)
+ * uses tenths and a /20 total; this card does not share that clamp or those
+ * bands.
  *
  * @module round/judge-rubric
  */
 
-import { SCORE_LABELS, SCORE_MAX, SCORE_MIN, DEFAULT_SCORE, clampScore } from "./speech-rubric"
+export const SCORE_MIN = 1
+export const SCORE_MAX = 5
+export const DEFAULT_SCORE = 3
 
-export { SCORE_LABELS, SCORE_MAX, SCORE_MIN, DEFAULT_SCORE, clampScore }
+export const SCORE_LABELS: Record<number, string> = {
+  1: "Deficient",
+  2: "Weak",
+  3: "Competent",
+  4: "Strong",
+  5: "Exceptional",
+}
+
+/** Clamp to an integer 1–5; anything non-numeric becomes the default. */
+export function clampScore(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value)
+  if (!Number.isFinite(n)) return DEFAULT_SCORE
+  return Math.min(SCORE_MAX, Math.max(SCORE_MIN, Math.round(n)))
+}
 
 /** The three rubric dimensions, in display order. */
 export const JUDGE_CATEGORY_IDS = ["flowing", "decision", "feedback"] as const
@@ -118,8 +133,8 @@ export function totalJudgeScore(scores: JudgeScores): number {
 }
 
 /**
- * Label for a total out of 15. Cutoffs are the speech rubric's /25 bands
- * scaled to three categories, so all-3s (9) is Competent on both cards.
+ * Label for a total out of 15. All-3s (9) is Competent. Cutoffs stay the
+ * original /15 bands; the speech scorecard's /20 bands are separate.
  */
 export function totalJudgeLabel(total: number): string {
   if (total >= 14) return "Exceptional"

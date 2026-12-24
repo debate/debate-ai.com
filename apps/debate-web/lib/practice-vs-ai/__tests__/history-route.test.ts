@@ -13,7 +13,7 @@ const getOwnDebate = vi.fn()
 const storeFor = vi.fn()
 
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () => (signedInAs ? { user: { id: signedInAs, email: "debater@example.com" } } : null),
+  getSessionOrUnavailable: async () => (signedInAs ? { user: { id: signedInAs, email: "debater@example.com" } } : null),
 }))
 vi.mock("@/lib/practice-vs-ai/store", () => ({
   createPracticeVsAiStore: (userId: string) => {

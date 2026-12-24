@@ -9,5 +9,8 @@ import { withVsBotBackend } from "@/lib/practice-vs-ai/backend"
  * `backend/case-prep.ts`; this handler only supplies auth and the model.
  */
 export async function POST(request: Request) {
-  return withVsBotBackend(request, (backend, actor, body) => backend.prepareCase(actor, body))
+  return withVsBotBackend(request, (backend, actor, body) => backend.prepareCase(actor, body), {
+    // Prep reads and saves nothing on the account.
+    canRunUnsaved: () => true,
+  })
 }

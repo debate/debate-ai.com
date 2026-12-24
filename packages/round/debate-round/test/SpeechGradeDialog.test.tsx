@@ -12,17 +12,21 @@ import { defaultScores } from "../src/round/speech-rubric";
 describe("RubricRadar", () => {
   it("describes every category score for assistive tech", () => {
     const html = renderToStaticMarkup(
-      <RubricRadar scores={{ ...defaultScores(), evidence: 5, analysis: 2 }} label="1AC" />,
+      <RubricRadar scores={{ ...defaultScores(), evidence: 5, reasoning: 2 }} label="1AC" />,
     );
     expect(html).toContain('role="img"');
-    expect(html).toContain("Evidence 5");
-    expect(html).toContain("Analysis 2");
+    expect(html).toContain('viewBox="-52 -8 364 276"');
+    expect(html).toContain("Evidence 5.0");
+    expect(html).toContain("Reasoning 2.0");
   });
 
   it("draws one labelled spoke per category", () => {
     const html = renderToStaticMarkup(<RubricRadar scores={defaultScores()} label="1AC" />);
-    for (const label of ["Organization", "Evidence", "Analysis", "Clash", "Presentation"]) {
+    for (const label of ["Structure", "Evidence", "Reasoning", "Clash"]) {
       expect(html).toContain(`>${label}</text>`);
     }
+    expect(html).not.toContain(">Organization</text>");
+    expect(html).not.toContain(">Presentation</text>");
+    expect(html).not.toContain(">Analysis</text>");
   });
 });
