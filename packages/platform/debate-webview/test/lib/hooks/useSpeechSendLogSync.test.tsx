@@ -280,4 +280,67 @@ describe("useSpeechSendLogSync keeps removed entries removed", () => {
     await render()
     expect(client.saveSpeechSendLogEntryToAccount.mock.calls.map(([entry]) => entry.id)).toEqual(["a"])
   })
+
+  it("reports a failed delete, and a retry that works clears the report and the pending id", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    account.down = true
+    const result = await render()
+    expect(result.current.failedDeleteCount).toBe(0)
+    await flush(() => result.current.clearAll())
+    expect(result.current.failedDeleteCount).toBe(2)
+
+    // Still down: the retry fails and the report comes back, each entry counted once.
+    await flush(() => result.current.retryFailedDeletes())
+    await flush()
+    expect(result.current.failedDeleteCount).toBe(2)
+    expect(pending()).toEqual(["a", "b"])
+
+    account.down = false
+    await flush(() => result.current.retryFailedDeletes())
+    await flush()
+    expect(result.current.failedDeleteCount).toBe(0)
+    expect(account.rows).toEqual([])
+    expect(pending()).toEqual([])
+  })
+
+  it("reports a delete the page-load merge couldn't send, and keeps it across a remount", async () => {
+    const account = mockAccount([a, b])
+    account.down = true
+    localStorage.setItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY, JSON.stringify(["a"]))
+    store.reset([b])
+    expect((await render()).current.failedDeleteCount).toBe(1)
+
+    await rendered?.unmount()
+    expect((await render()).current.failedDeleteCount).toBe(1)
+  })
+
+  it("dismissing hides the report but still deletes the entry on the next page load", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    account.down = true
+    const result = await render()
+    await flush(() => result.current.removeEntry("a"))
+    await flush(() => result.current.dismissFailedDeletes())
+    expect(result.current.failedDeleteCount).toBe(0)
+    expect(pending()).toEqual(["a"])
+
+    account.down = false
+    expect((await reload()).current.failedDeleteCount).toBe(0)
+    expect(ids(account.rows)).toEqual(["b"])
+  })
+
+  it("doesn't resend a failed delete another tab has already got through", async () => {
+    const account = mockAccount([a, b])
+    store.reset([a, b])
+    account.down = true
+    const result = await render()
+    await flush(() => result.current.removeEntry("a"))
+    client.deleteSavedSpeechSendLogEntryFromAccount.mockClear()
+
+    localStorage.removeItem(hookModule.PENDING_SPEECH_SEND_LOG_DELETES_KEY)
+    await flush(() => result.current.retryFailedDeletes())
+    expect(client.deleteSavedSpeechSendLogEntryFromAccount).not.toHaveBeenCalled()
+    expect(result.current.failedDeleteCount).toBe(0)
+  })
 })

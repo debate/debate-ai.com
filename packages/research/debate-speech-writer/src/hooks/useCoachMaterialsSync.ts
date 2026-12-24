@@ -31,10 +31,15 @@
  * the account's material `DELETE` removes its versions too. A browser known
  * to be signed out records nothing: it has no account copy.
  *
+ * A material `DELETE` that fails is also reported (`failedDeleteCount`) until a
+ * retry succeeds, the material is saved again, or the user dismisses the
+ * notice. Dismissing only hides it; the id is still pending.
+ *
  * @module hooks/useCoachMaterialsSync
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { createFailedAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/failed-account-deletes";
 import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes";
 import {
   adoptCoachMaterial,
@@ -67,14 +72,28 @@ let remoteMergePromise: Promise<boolean> | null = null;
 /** True once the account answered that nobody is signed in. */
 let signedOut = false;
 const pendingDeletes = createPendingAccountDeletes(PENDING_COACH_MATERIAL_DELETES_KEY);
+const failedDeletes = createFailedAccountDeletes();
 
-/** Deletes a material (and, server-side, its versions) from the account; a failed one stays pending for the next page load's merge. */
+/** Deletes a material (and, server-side, its versions) from the account; a failed one is reported, and stays pending for a retry or the next page load's merge. */
 function sendMaterialDelete(id: string): void {
   deleteSavedCoachMaterialFromAccount(id)
     .then(() => pendingDeletes.delete(id))
     .catch(() => {
-      // Still pending. The material is already gone locally either way.
+      // Still pending, unless it was saved again meanwhile. The material is already gone locally either way.
+      if (pendingDeletes.has(id)) failedDeletes.add(id);
     });
+}
+
+/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
+function retryFailedDeletes(): void {
+  for (const id of failedDeletes.clear()) {
+    // Another tab may have got this one through since.
+    if (pendingDeletes.has(id)) sendMaterialDelete(id);
+  }
+}
+
+function dismissFailedDeletes(): void {
+  failedDeletes.clear();
 }
 
 /** Merges the account's synced materials and version history into local storage once per page load. Resolves to whether local storage changed. */
@@ -143,8 +162,14 @@ export type UseCoachMaterialsSyncResult = {
   ready: boolean;
   /** Saves a material locally and, when signed in, best-effort syncs it — and any version snapshot the save created — to the account. */
   saveMaterial: (material: CoachMaterial) => void;
-  /** Deletes a material locally and, unless signed out, removes it — and its whole version history — from the account too, trying again on the next page load if that fails. */
+  /** Deletes a material locally and, unless signed out, removes it — and its whole version history — from the account too, reporting it in `failedDeleteCount` and trying again on the next page load if that fails. */
   deleteMaterial: (id: string) => void;
+  /** How many deleted materials the account failed to delete; `0` when there is nothing to report. */
+  failedDeleteCount: number;
+  /** Sends the failed account deletes again. */
+  retryFailedDeletes: () => void;
+  /** Hides the failure. The deletes are still sent again on the next page load. */
+  dismissFailedDeletes: () => void;
   /**
    * Records a review decision (approve/reject) on a material locally and,
    * when signed in, best-effort syncs the updated record to the account.
@@ -166,6 +191,7 @@ export type UseCoachMaterialsSyncResult = {
 export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
   const [synced, setSynced] = useState(remoteAvailable);
   const [ready, setReady] = useState(false);
+  const failedDeleteCount = useSyncExternalStore(failedDeletes.subscribe, failedDeletes.count, () => 0);
 
   useEffect(() => {
     ensureRemoteMerged().then(() => {
@@ -178,6 +204,7 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
     const { version } = saveCoachMaterial(material);
     // Saved again (e.g. restored from a version open in another tab): it's no longer deleted.
     pendingDeletes.delete(material.id);
+    failedDeletes.delete(material.id);
     if (remoteAvailable) {
       saveCoachMaterialToAccount(material).catch(() => {
         // Best-effort — the material is already saved locally above,
@@ -223,5 +250,14 @@ export function useCoachMaterialsSync(): UseCoachMaterialsSyncResult {
     [],
   );
 
-  return { synced, ready, saveMaterial, deleteMaterial, reviewMaterial };
+  return {
+    synced,
+    ready,
+    saveMaterial,
+    deleteMaterial,
+    failedDeleteCount,
+    retryFailedDeletes,
+    dismissFailedDeletes,
+    reviewMaterial,
+  };
 }

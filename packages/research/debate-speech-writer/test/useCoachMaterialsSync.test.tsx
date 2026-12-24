@@ -322,6 +322,85 @@ describe("useCoachMaterialsSync keeps deleted materials deleted", () => {
     expect(account.materials.find((m) => m.id === "remote-mat")?.title).toBe("Restored");
   });
 
+  it("reports a failed delete until a retry gets it through", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    await flush();
+    expect(latest.failedDeleteCount).toBe(1);
+
+    // Fails again: reported again, once.
+    await flush(() => latest.retryFailedDeletes());
+    await flush();
+    expect(latest.failedDeleteCount).toBe(1);
+
+    account.deleteStatus = 200;
+    await flush(() => latest.retryFailedDeletes());
+    await flush();
+    expect(latest.failedDeleteCount).toBe(0);
+    expect(ids(account.materials)).toEqual(["kept"]);
+    expect(account.versions).toEqual([]);
+    expect(pending()).toEqual([]);
+  });
+
+  it("reports a pending delete the page-load merge couldn't get through", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    await openPage();
+    await flush();
+    expect(latest.failedDeleteCount).toBe(1);
+  });
+
+  it("hides a dismissed failure but still sends the delete on the next page load", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    await flush();
+    await flush(() => latest.dismissFailedDeletes());
+    expect(latest.failedDeleteCount).toBe(0);
+    expect(pending()).toEqual(["remote-mat"]);
+
+    account.deleteStatus = 200;
+    await openPage();
+    await flush();
+    expect(ids(account.materials)).toEqual(["kept"]);
+  });
+
+  it("doesn't resend a delete another tab already got through", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    await flush();
+    localStorage.removeItem(PENDING_KEY);
+    const before = calls("DELETE").length;
+    await flush(() => latest.retryFailedDeletes());
+    expect(calls("DELETE")).toHaveLength(before);
+    expect(latest.failedDeleteCount).toBe(0);
+  });
+
+  it("stops reporting a material that is saved again, before or after its delete fails", async () => {
+    const account = stubAccount();
+    await openPage();
+    account.deleteStatus = 500;
+    await flush(() => latest.deleteMaterial("remote-mat"));
+    await flush();
+    expect(latest.failedDeleteCount).toBe(1);
+    await flush(() => latest.saveMaterial(material("remote-mat")));
+    expect(latest.failedDeleteCount).toBe(0);
+
+    await flush(() => {
+      latest.deleteMaterial("remote-mat");
+      latest.saveMaterial(material("remote-mat"));
+    });
+    await flush();
+    expect(latest.failedDeleteCount).toBe(0);
+  });
+
   it("records nothing once the account says the browser is signed out", async () => {
     const account = stubAccount();
     account.listStatus = 401;

@@ -409,3 +409,90 @@ describe("TopicSprintPanel scheduled sessions — a cancel the account hasn't co
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 });
+
+describe("TopicSprintPanel scheduled sessions — the failed-delete notice", () => {
+  const first = session("first", "Neg prep", "2026-01-20");
+  const second = session("second", "Aff blocks", "2026-01-21");
+  const PENDING_KEY = "sprintSessions:pendingAccountDeletes";
+  const alert = () => view!.container.querySelector('[role="alert"]')?.textContent ?? null;
+  const deletes = () => writes().filter((call) => call.method === "DELETE").map((call) => call.id);
+
+  async function press(label: string) {
+    await click(button(view!.container, label));
+    await settle();
+  }
+
+  beforeEach(() => {
+    server.rows = [first, second];
+  });
+
+  it("counts failed cancels, comes back when a retry fails, and clears when one works", async () => {
+    await open([first, second]);
+    expect(alert()).toBeNull();
+    server.failWrite = 500;
+    await press("Cancel");
+    expect(alert()).toContain("1 session you removed couldn't be deleted from your account.");
+    await press("Cancel");
+    expect(text()).toContain("No upcoming sessions");
+    expect(alert()).toContain("2 sessions you removed couldn't be deleted from your account.");
+
+    await press("Try again");
+    expect(alert()).toContain("2 sessions");
+    expect(deletes()).toEqual(["first", "second", "first", "second"]);
+
+    server.failWrite = null;
+    await press("Try again");
+    expect(alert()).toBeNull();
+    expect(server.rows).toEqual([]);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("hides on Dismiss but still sends the delete on the next page load", async () => {
+    await open([first, second]);
+    server.failWrite = 500;
+    await press("Cancel");
+    await press("Dismiss");
+    expect(alert()).toBeNull();
+    expect(localStorage.getItem(PENDING_KEY)).toBe('["first"]');
+
+    server.failWrite = null;
+    await reload();
+    expect(alert()).toBeNull();
+    expect(server.rows).toEqual([second]);
+  });
+
+  it("shows when the page-load merge's own retry fails", async () => {
+    localStorage.setItem(PENDING_KEY, '["first"]');
+    server.failWrite = 503;
+    await open([second]);
+    expect(titles()).toEqual(["second"]);
+    expect(alert()).toContain("1 session you removed");
+  });
+
+  it("doesn't resend a delete another tab already got through", async () => {
+    await open([first, second]);
+    server.failWrite = 500;
+    await press("Cancel");
+    localStorage.removeItem(PENDING_KEY);
+    await press("Try again");
+    expect(deletes()).toEqual(["first"]);
+    expect(alert()).toBeNull();
+  });
+
+  it("stays quiet when the account was never reached or the browser is signed out", async () => {
+    server.failGet = 503;
+    await open([first]);
+    await press("Cancel");
+    expect(alert()).toBeNull();
+
+    server.failGet = null;
+    server.signedIn = false;
+    localStorage.clear();
+    await view!.unmount();
+    vi.resetModules();
+    await open([second]);
+    await press("Cancel");
+    expect(alert()).toBeNull();
+    expect(writes()).toEqual([]);
+  });
+});
