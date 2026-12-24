@@ -470,6 +470,58 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Flow import / export is unreachable: `debate-round`'s `src/dialogs/FileExportDialog.tsx` has tests but nothing
             mounts it. Either add it to Flow History or delete it. If it is mounted, check each imported row with
             `isValidFlow` first: today any JSON array replaces every flow. Needs the owner to choose.
+      - [ ] **In progress — Retry a flow auto-save that failed** (PR #3260, branch `claude/gifted-babbage-h4repl`, started
+            2026-12-22). Listed here rather than under In Progress because open PRs #3257–#3259 all edit that section.
+            - Goal: the last edit to a `saved_flows` flow before a dropped connection still reaches the account.
+            - Non-goals: auto-saving rounds; flushing on tab close (a cut-off request could land unconfirmed); the routes.
+            - Acceptance: no answer, 408, 429 and 5xx are retried with a growing delay and on `online`; other refusals and
+              conflicts wait for the next edit; a 409 against this browser's own unanswered save is adopted, any other
+              copy is left alone; a closed page's saver never retries old content; regression tests fail on the old code;
+              docs updated.
+            - [x] `createFlowAutoSaver` retries, `retry()`; `useFlowAutoSave` listens for `online`; `SavedFlowRequestError`
+            - [x] Tests: `flowAutoSave`, `useFlowAutoSave`, `saved-flows-client`
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx` (Flow auto-save)
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; `vp lint` clean; coverage in two shards 34,120
+                  passed, 1 failed (`storage-key-coverage`, red on master; #3257's fix cherry-picked here, passes now); not
+                  checked in a real browser
+            - [ ] PR review and merge
+      - [ ] **In progress — Auto-save rounds already on the account** (PR #3264, branch `claude/gifted-babbage-a7b09f`,
+            stacked on PR #3260, started 2026-12-22). Rounds are per-user `saved_rounds` rows.
+            - Goal: a changed judge, winner or grade of a saved round reaches the account without saving it again.
+            - Non-goals: uploading rounds that aren't on the account (mode `"all"` included); the routes; a settings control.
+            - Acceptance: only account rounds are saved, under the flow saver's retry and conflict rules; a flow or round
+              removed from the account isn't put back by an edit; a manual save after an auto-save doesn't report a false
+              conflict; a round loaded on a second device auto-saves there; regression tests fail on the old code; docs updated.
+            - [x] Shared `createAccountAutoSaver` / `useAccountAutoSave`; `createRoundAutoSaver`, mounted in `DebateRoundPanel`
+            - [x] `FlowHistoryDialog` forgets what it removes, records what it loads, and saves on the newest known version
+            - [x] The saved-data restore report names the setting "Flow and round auto-save"
+            - [x] Tests: `roundAutoSave` (new), `FlowHistoryDialog` (+5, all fail on the old dialog), `DebateRoundPanel`,
+                  `flowAccountStatus`, `saved-rounds-client`
+            - [x] Docs: `features/app-ui.mdx`, `features/rounds.mdx`, `dev-docs/packages/debate-round.mdx`
+            - [x] Verification: `bun run typecheck` 34/34 (with #3263's ProseMirror pin cherry-picked); `bun run coverage` 34,137 passed,
+                  0 failed; `bun run build` 4/4; `vp lint` no new warnings; auto-save, manual save and removal checked in
+                  Chromium against the built Worker with a mocked account API
+            - [ ] PR review and merge
+      - [ ] **In progress — Don't put back an item removed on another device** (PR #3270, branch `claude/gifted-babbage-wmkoci`,
+            stacked on PR #3264, started 2026-12-22). `saved_flows` / `saved_rounds` are per-user D1 rows.
+            - Goal: a flow or round removed from the account on one device isn't re-created by an open tab's next edit.
+            - Non-goals: remembering the removal across reloads (mode `"all"` uploads it again, as after a removal made
+              here); deleting the local copy; tombstones or a migration.
+            - Acceptance: an auto-save of an item the account held answers 410 when the row is gone and writes nothing;
+              auto-save stops for it in every mode, and the flow tab / round card says it was removed; saving it from Flow
+              History puts it back and auto-save resumes; clients that don't send the new flag are unaffected; docs updated.
+            - [x] Bug found on the way, also on master (own commit, cherry-pickable): `PUT` answered an `updatedAt` with
+                  milliseconds while the column holds whole seconds, so using it as `baseUpdatedAt` made nearly every later
+                  save of the same flow or round, auto-saves included, a false conflict; `nextSaveStamp` fixes the stamp
+            - [x] Routes: `requireExisting` on `PUT /api/flows/[clientId]` and `/api/rounds/[clientId]` updates only
+            - [x] `createAccountAutoSaver` sends it for items the account held; new account status `"removed"`
+            - [x] Tests: `saved-flows-rounds-routes`, `save-stamp`, `flowAutoSave`, `roundAutoSave`, `flowAccountStatus`, both clients, both markers
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-round.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,153 passed, 0 failed;
+                  `vp lint` no new warnings; the stamp test fails on the old routes; not checked in a real browser
+            - [ ] PR review and merge
+      - [ ] Auto-save a flow loaded from the account on a second device: `handleLoadCloudFlow` records no baseline, because
+            opening a flow rewrites `archived` and would save it again at once, making the first device conflict.
       - [ ] "Better tool UI" needs a concrete brief (which tools, which pages, what's wrong today) before it can
             be planned; the owner is reworking the sidebar settings / account buttons themselves (`fa6fede`).
 

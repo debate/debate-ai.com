@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { RoundAccountMarker } from "../src/navigation/RoundAccountMarker";
-import { recordRoundSavedToAccount, resetFlowAccountStatus } from "../src/state/flowAccountStatus";
+import { recordRoundRemovedFromAccount, recordRoundSavedToAccount, resetFlowAccountStatus } from "../src/state/flowAccountStatus";
 import type { Round } from "../src/types/flow";
 
 const round: Round = {
@@ -35,5 +35,11 @@ describe("RoundAccountMarker", () => {
   it("flags a round edited since its last account save", () => {
     recordRoundSavedToAccount(round);
     expect(render({ ...round, status: "completed" })).toContain("Changed since last account save");
+  });
+
+  it("says when the round was removed from the account elsewhere", () => {
+    recordRoundSavedToAccount(round);
+    recordRoundRemovedFromAccount(round);
+    expect(render(round)).toContain("Removed from your account");
   });
 });

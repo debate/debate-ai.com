@@ -67,6 +67,11 @@ vi.mock("../src/state/argumentTrees", () => ({ buildAndSaveArgumentTreeIfChanged
 
 import { DebateFlowPage } from "../src/panels/DebateRoundPanel"
 import { useFlowStore } from "../src/state/store"
+import {
+  getRoundAccountStatus,
+  recordRoundSavedToAccount,
+  resetFlowAccountStatus,
+} from "../src/state/flowAccountStatus"
 import { settings } from "../src/state/settings"
 import { FEATURED_ROUNDS } from "../src/round/featured-rounds"
 import type { Flow, Round } from "../src/types/flow"
@@ -653,5 +658,37 @@ describe("DebateFlowPage — mobile", () => {
     await run(() => P().FlowPageSidebar.onSelectEbb())
     await run(() => P().FlowPageSidebar.onEditRound(4))
     expect(P().RoundEditorDialog.roundId).toBe(4)
+  })
+})
+
+describe("DebateFlowPage: round auto-save", () => {
+  it("saves a changed account round to the account, and leaves other rounds alone", async () => {
+    const [saved, local] = [makeRound(10), makeRound(11)]
+    seed([], [saved, local])
+    recordRoundSavedToAccount(saved, "2025-01-01T00:00:00.000Z")
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({ clientId: 10, label: "R", updatedAt: "2025-01-02T00:00:00.000Z" }),
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    try {
+      await renderPage()
+      await run(() => {
+        useFlowStore.getState().updateRound(10, { winner: "neg" })
+        useFlowStore.getState().updateRound(11, { winner: "neg" })
+      })
+      // Leaving the page flushes what the debounce still holds.
+      cleanup()
+      await vi.waitFor(() => expect(getRoundAccountStatus(useFlowStore.getState().rounds[0])).toBe("saved"))
+      const puts = fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
+      expect(puts.map(([url]) => url)).toEqual(["/api/rounds/10"])
+      expect(JSON.parse(puts[0][1]!.body as string)).toMatchObject({
+        round: { id: 10, winner: "neg" },
+        baseUpdatedAt: "2025-01-01T00:00:00.000Z",
+        force: false,
+      })
+    } finally {
+      vi.unstubAllGlobals()
+      resetFlowAccountStatus()
+    }
   })
 })
