@@ -345,6 +345,27 @@ and fake timers, and fixes what the simulation turns up.
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
+      - [ ] **In progress — Keep the user's own speeches in saved Practice vs AI rounds** (PR #3268, branch
+            `claude/gifted-babbage-3g7wh8`, started 2026-12-22). Rounds are per-user `practice_vs_ai_debates` rows.
+            - Goal: a signed-in round's saved transcript holds both sides. Only the bot's turns were ever stored, so Debate
+              History, Download, Open as doc, Argument length and the fallacy summary never saw the user's speeches.
+            - Non-goals: recovering old rounds (the speeches were never sent to storage); schema, route or UI changes.
+            - Acceptance: each bot turn stores the transcript the browser sent; judging and conceding store the final one
+              with the outcome; a shorter, malformed or oversized transcript never replaces the stored one mid-round or
+              costs the outcome; another user's round is untouched; regression tests fail on the old code; docs updated.
+            - [x] `DebateStore.saveHistory`, `OutcomeDetails.history`, `transcriptToStore`; the D1 and in-memory stores
+            - [x] Tests: `handlers.test.ts`, `backend-edge-cases.test.ts`, `apps/debate-web` `store.test.ts` (real SQLite)
+            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx`
+            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two
+                  shards 34,113 passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin
+                  cherry-picked); 8 tests fail on the old source; not played through in a browser
+            - [ ] PR review and merge
+      - [ ] Practice vs AI treats a failed session lookup as signed out (from the transcript slice): `withVsBotBackend` and
+            `/api/vsbot/history` call `getSession`, which answers `null` when D1 is overloaded. A round started then runs as
+            a guest and is never saved, and Debate History says "Sign in". Use `getSessionOrUnavailable` and answer
+            503 busy, as `/api/flows` does; decide first whether a mid-round turn should wait or play on unsaved.
+      - [ ] Two writes to one `practice_vs_ai_debates` row at once can drop a change (from the transcript slice): each store
+            method reads the `data` blob and writes it all back. Update single fields with SQLite `json_set` instead.
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
