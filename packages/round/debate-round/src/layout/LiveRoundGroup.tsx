@@ -40,7 +40,7 @@ import { useFlowStore } from "../state/store"
 import type { Round } from "../types/flow"
 import { findViewerSeat, isViewerSpeech, speechSpeakerEmail } from "../round/my-speeches"
 import { SpeechGradeDialog } from "../dialogs/SpeechGradeDialog"
-import { totalScore, MAX_TOTAL, normalizeScores } from "../round/speech-rubric"
+import { formatScore, totalScore, MAX_TOTAL, normalizeScores } from "../round/speech-rubric"
 import { JudgeGradeRow } from "./JudgeGradeRow"
 import { listedJudges } from "../round/judge-rubric"
 import type { DebateStyle, SpeechTimerState, TimerState } from "@debate-ai/timer/src/types"
@@ -119,11 +119,11 @@ function GradeSpeechButton({ round, speechName, speakerLabel }: { round: Round; 
             )}
           >
             <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            {total !== null && <span>{total}/{MAX_TOTAL}</span>}
+            {total !== null && <span>{formatScore(total)}/{MAX_TOTAL}</span>}
           </button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>{total === null ? `Grade ${speechName}${who}` : `${speechName} graded ${total}/${MAX_TOTAL} — edit`}</p>
+          <p>{total === null ? `Grade ${speechName}${who}` : `${speechName} graded ${formatScore(total)}/${MAX_TOTAL} — edit`}</p>
         </TooltipContent>
       </Tooltip>
       {open && (
