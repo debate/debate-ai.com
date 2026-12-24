@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vite-plus/test"
 import { createPracticeVsAiBackend, toClientPhaseTimings, toStoredPhaseTimings } from "../src/backend/handlers"
 import { createInMemoryDebateStore } from "../src/backend/store"
 import { createStaticModelClient } from "../src/backend/model-client"
+import { MAX_LIVE_TRANSCRIPT_CHARS } from "../src/backend/record-validation"
 import type { DebateActor } from "../src/backend/types"
 
 const actor: DebateActor = { userId: "user-1", email: "debater@example.com" }
@@ -102,7 +103,7 @@ describe("createDebate", () => {
 })
 
 describe("sendDebateMessage", () => {
-  it("appends the bot's turn to the stored transcript", async () => {
+  it("stores both sides' turns, not only the bot's", async () => {
     const { backend, store } = setup("Reasoned, my answer is.")
     const created = await backend.createDebate(actor, validCreate)
     const debateId = (created.body as { debateId: string }).debateId
@@ -117,16 +118,46 @@ describe("sendDebateMessage", () => {
     expect((result.body as { response: string }).response).toBe("Reasoned, my answer is.")
 
     const stored = await store.getDebate(debateId)
-    expect(stored?.history.at(-1)).toEqual({ sender: "Bot", text: "Reasoned, my answer is." })
+    expect(stored?.history).toEqual([
+      { sender: "User", text: "Opening.", phase: "Opening Statements" },
+      { sender: "Bot", text: "Reasoned, my answer is." },
+    ])
+  })
+
+  it("doesn't duplicate earlier turns, and never cuts a longer stored transcript short", async () => {
+    const { backend, store } = setup("Reply.")
+    const created = await backend.createDebate(actor, validCreate)
+    const debateId = (created.body as { debateId: string }).debateId
+    const first = { sender: "User", text: "One." }
+    await backend.sendDebateMessage(actor, { ...validCreate, debateId, history: [first] })
+    const history = [first, { sender: "Bot", text: "Reply.", phase: "Opening Statements" }, { sender: "User", text: "Two." }]
+    await backend.sendDebateMessage(actor, { ...validCreate, debateId, history })
+    const full = [...history, { sender: "Bot", text: "Reply." }]
+    expect((await store.getDebate(debateId))?.history).toEqual(full)
+
+    await backend.sendDebateMessage(actor, { ...validCreate, debateId, history: [first] })
+    expect((await store.getDebate(debateId))?.history).toEqual(full)
+  })
+
+  it("falls back to appending the bot's turn when the client's transcript can't be stored", async () => {
+    const { backend, store } = setup("Reply.")
+    const created = await backend.createDebate(actor, validCreate)
+    const debateId = (created.body as { debateId: string }).debateId
+    const history = [{ sender: "User", text: "x".repeat(MAX_LIVE_TRANSCRIPT_CHARS) }]
+    const result = await backend.sendDebateMessage(actor, { ...validCreate, debateId, history })
+    expect(result.status).toBe(200)
+    expect((await store.getDebate(debateId))?.history).toEqual([{ sender: "Bot", text: "Reply." }])
   })
 
   it("still answers when persisting the turn fails", async () => {
     const { backend, store } = setup("Still answering.")
     const created = await backend.createDebate(actor, validCreate)
     const debateId = (created.body as { debateId: string }).debateId
-    store.appendMessage = vi.fn().mockRejectedValue(new Error("db down"))
+    store.saveHistory = vi.fn().mockRejectedValue(new Error("db down"))
 
-    const result = await backend.sendDebateMessage(actor, { ...validCreate, debateId })
+    const history = [{ sender: "User", text: "Opening." }]
+    const result = await backend.sendDebateMessage(actor, { ...validCreate, debateId, history })
+    expect(store.saveHistory).toHaveBeenCalledOnce()
     expect(result.status).toBe(200)
     expect((result.body as { response: string }).response).toBe("Still answering.")
   })
@@ -708,5 +739,46 @@ describe("linkDebateDoc", () => {
       status: 500,
       body: { error: "Failed to link the doc: db down" },
     })
+  })
+})
+
+describe("the transcript a finished round keeps", () => {
+  const history = [
+    { sender: "Bot", text: "Opening.", phase: "Opening Statements" },
+    { sender: "User", text: "My closing.", phase: "Closing Statements" },
+  ]
+  async function started() {
+    const { backend, store } = setup(scorecard)
+    const created = await backend.createDebate(actor, validCreate)
+    return { backend, store, debateId: (created.body as { debateId: string }).debateId }
+  }
+
+  it("is the one that was judged, including a last speech no bot turn followed", async () => {
+    const { backend, store, debateId } = await started()
+    await backend.judgeDebate(actor, { debateId, history })
+    const stored = await store.getDebate(debateId)
+    expect(stored?.history).toEqual(history)
+    expect(stored?.outcome).toBe(scorecard)
+  })
+
+  it("is the one conceded, and stays as stored when the client sends none", async () => {
+    const { backend, store, debateId } = await started()
+    await backend.concedeDebate(actor, { debateId, history })
+    await backend.concedeDebate(actor, { debateId, history: [] })
+    expect((await store.getDebate(debateId))?.history).toEqual(history)
+  })
+
+  it("isn't written over the latest round when no round is named", async () => {
+    const { backend, store, debateId } = await started()
+    await backend.judgeDebate(actor, { history })
+    expect((await store.getDebate(debateId))?.history).toEqual([])
+  })
+
+  it("still records the outcome when the transcript is malformed", async () => {
+    const { backend, store, debateId } = await started()
+    await backend.judgeDebate(actor, { debateId, history: [{ sender: "User", text: 5 }] as never })
+    const stored = await store.getDebate(debateId)
+    expect(stored?.outcome).toBe(scorecard)
+    expect(stored?.history).toEqual([])
   })
 })

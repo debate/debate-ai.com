@@ -345,6 +345,27 @@ and fake timers, and fixes what the simulation turns up.
       Settings → saved data lists, searches, deletes and exports all of it. The remaining work is correctness of the
       sync hooks and the UI half, split into slices:
       - [x] Contact groups and research goal hooks — PR #3237, merged (see Completed).
+      - [ ] **In progress — Keep the user's own speeches in saved Practice vs AI rounds** (PR #3268, branch
+            `claude/gifted-babbage-3g7wh8`, started 2026-12-22). Rounds are per-user `practice_vs_ai_debates` rows.
+            - Goal: a signed-in round's saved transcript holds both sides. Only the bot's turns were ever stored, so Debate
+              History, Download, Open as doc, Argument length and the fallacy summary never saw the user's speeches.
+            - Non-goals: recovering old rounds (the speeches were never sent to storage); schema, route or UI changes.
+            - Acceptance: each bot turn stores the transcript the browser sent; judging and conceding store the final one
+              with the outcome; a shorter, malformed or oversized transcript never replaces the stored one mid-round or
+              costs the outcome; another user's round is untouched; regression tests fail on the old code; docs updated.
+            - [x] `DebateStore.saveHistory`, `OutcomeDetails.history`, `transcriptToStore`; the D1 and in-memory stores
+            - [x] Tests: `handlers.test.ts`, `backend-edge-cases.test.ts`, `apps/debate-web` `store.test.ts` (real SQLite)
+            - [x] Docs: `features/rounds.mdx`, `dev-docs/packages/debate-round-practice-ai.mdx`
+            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two
+                  shards 34,113 passed, 0 failed (with #3257's `storage-key-coverage` fix and #3263's ProseMirror pin
+                  cherry-picked); 8 tests fail on the old source; not played through in a browser
+            - [ ] PR review and merge
+      - [ ] Practice vs AI treats a failed session lookup as signed out (from the transcript slice): `withVsBotBackend` and
+            `/api/vsbot/history` call `getSession`, which answers `null` when D1 is overloaded. A round started then runs as
+            a guest and is never saved, and Debate History says "Sign in". Use `getSessionOrUnavailable` and answer
+            503 busy, as `/api/flows` does; decide first whether a mid-round turn should wait or play on unsaved.
+      - [ ] Two writes to one `practice_vs_ai_debates` row at once can drop a change (from the transcript slice): each store
+            method reads the `data` blob and writes it all back. Update single fields with SQLite `json_set` instead.
       - [x] `src/panels/AccountNotificationsPanel.tsx`: driven against a mock notifications server — PR #3239, merged.
       - [ ] **In progress — Keep a deleted coach material deleted** (PR #3253, branch `claude/gifted-babbage-v3d89f`,
             stacked on PR #3252, started 2026-12-21). Materials are per-user `saved_coach_materials` rows.
@@ -368,30 +389,47 @@ and fake timers, and fixes what the simulation turns up.
       - [ ] Show and retry a failed sent-speech removal on `/speech-documents` (like `useWordCountRounds`'
             `accountDeleteError` / `retryAccountDeletes`). Its Remove button is also invisible until hover, so touch
             and keyboard users can't see it.
-      - [ ] **In progress — Keep quest-streak changes that didn't reach the account** (PR #3266, branch
-            `claude/gifted-babbage-ovs0sd`, started 2026-12-22). Freezes and the reminder choice are per-user
-            `user_settings.quest_streak_sync` D1 data. Listed here because the open PRs edit the sections above.
-            - Goal: a streak freeze or reminder choice made while signed in reaches the account even if it was made
-              before the account load answered or its save failed.
-            - Non-goals: carrying an opt-out to another device that has the reminder on; route or schema changes.
-            - Acceptance: early and failed changes are sent once the account can be reached; a failed opt-out doesn't
-              turn itself back on; quick changes don't overwrite each other; signed out sends nothing; the
-              regression tests fail on the old hook; docs updated.
-            - [x] `useQuestStreakSync`: freezes backfilled on load, ops sent one at a time, early mission results held
-            - [x] `state/pendingLapseReminderChanges.ts`; key classified device-local
-            - [x] Tests: `useQuestStreakSync.test.tsx` (+6; 5 fail on the old hook), `pendingLapseReminderChanges.test.ts` (4)
-            - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-contributor-progress.mdx`
-            - [x] Verification: `vp lint` clean on the changed files; `bun run typecheck` 34/34; `bun run build` 4/4; coverage in
-                  two shards 34,114 passed, 0 failed
+      - [ ] **In progress — Keep a tool change that didn't reach the account** (branch `claude/gifted-babbage-s2ptdg`,
+            started 2026-12-22). Every collection in `TOOL_RECORD_COLLECTIONS` is per-user `saved_tool_records` rows, and
+            they share one sync engine, so this covers all of those tools at once.
+            - Goal: a record edited or deleted in any synced tool isn't undone by the next page load.
+            - Non-goals: a time on each pending change; cross-device tombstones; the routes or schema; new UI.
+            - Acceptance: a save or delete that failed, or never went out before the tab closed, is kept and sent again
+              on the next load; the sync badge says pending until then; once confirmed, another device's edit is adopted
+              again; another account on the browser is unaffected; the regression tests fail on the old engine; docs updated.
+            - [x] `pending-tool-record-changes.ts`, read by `hydrateToolRecords` and the watcher; key classified device-local
+            - [x] The merge's own push goes up in batches and skips oversized records; what failed is retried at the next
+                  tick instead of being counted as synced
+            - [x] A flush that outlives a sign-out no longer leaves a baseline for the next account
+            - [x] Tests: `pending-tool-record-changes.test.ts` (19; 11 fail on the old engine), `useToolRecordSync` (+3)
+            - [x] Docs: `features/app-ui.mdx`, `dev-docs/packages/debate-search-evidence.mdx`, `debate-webview.mdx`
             - [ ] PR review and merge
-      - [ ] Brainstorm session timer: `useBrainstormSessionTimerSync` lets the account load overwrite a timer started,
-            paused or reset before that load answered, and never sends that change. Same bug the research goal
-            hook had (PR #3237); fix it the same way.
+      - [ ] Don't upload every local tool record after a reload (from the slice above): a page loaded within ten minutes of
+            the tab's last merge skips the merge and has no baseline, so its first tick sends the whole store and can
+            overwrite an edit another device made meanwhile. Keep a baseline across reloads, or merge on every load.
       - [ ] Dead code: `fetchRecentCloudItems` / `buildRecentCloudItems` / `deleteCloudLibraryItem`
             (`debate-round` `state/cloudLibrary*.ts`) have no caller since the "recent cloud items" widget went
             away. Either remount them in the UI (Settings → saved data or the dashboard) or delete them. If
             they're remounted, make them skip non-array bodies and rows missing string fields: today one
             malformed synced row makes `.trim()` throw and blanks the whole list. Needs the owner to choose.
+      - [ ] **In progress — Keep a research goal change that didn't reach the account** (PR #3271, branch
+            `claude/gifted-babbage-5a6fz3`, started 2026-12-22). The goal is `user_settings.research_progress_goal`. This is the
+            research goal half of the "Remember a brainstorm timer or research goal change" follow-up in PR #3267.
+            - Goal: a research goal set or cleared while signed in isn't undone by the next visit.
+            - Non-goals: the brainstorm timer; a failure notice; retrying without an edit or page load; a time on the
+              pending change; the first sign-in merge below; the settings route.
+            - Acceptance: a goal set or cleared before the account load answered, after it failed, or whose save failed is
+              kept on the next visit and sent then; once confirmed, another device's goal is adopted again; quick edits go
+              out one at a time, newest last; the regression tests fail on the old hook; docs updated.
+            - [x] `state/pendingResearchGoalChanges.ts` (device-local marker), used by `useResearchProgressGoalSync`
+            - [x] Tests: `useResearchProgressGoalSync.test.tsx` (+7, all fail on the old hook),
+                  `pendingResearchGoalChanges.test.ts`; key classified in `storage-key-coverage.test.ts`
+            - [x] Docs: `features/research.mdx`, `dev-docs/packages/debate-team-collaboration.mdx`
+            - [x] Verification: `bun run typecheck` 34/34; `bun run build` 4/4; coverage in two shards 34,118 passed, 1 failed
+                  (a 5s timeout in `ranking-profile-pages.test.tsx`, which passes on its own); `vp lint` clean
+            - [ ] PR review and merge
+      - [ ] Say when a research goal change hasn't reached the account, with **Try again**, in `ResearchProgressPanel` (from
+            the slice above): today it is sent again only with the next edit or page load, and the panel says nothing.
       - [ ] First sign-in merge for the research goal: a goal set while signed out is kept locally but never pushed
             when the account has none. Needs the owner to choose local-wins or account-wins.
       - [ ] **In progress — FIAT opens the wrong flow, or none** (PR #3250, branch `claude/gifted-babbage-thckfl`, started
