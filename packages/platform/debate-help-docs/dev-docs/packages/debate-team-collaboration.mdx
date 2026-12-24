@@ -60,7 +60,7 @@ else, so `useSprintSessionsSync` skips that page load's merge either way. Tests:
 
 `useSprintSessionsSync` merges the account's `saved_sprint_sessions` rows into
 `localStorage` once per page load (adopt remote-only ids, push local-only ones).
-Three guards, all driven by `test/TopicSprintPanel.sessions.simulation.test.tsx`
+The guards below are all driven by `test/TopicSprintPanel.sessions.simulation.test.tsx`
 against an in-memory `/api/sprint-sessions`:
 
 - A cancelled session's id is kept in `localStorage` under
@@ -71,6 +71,11 @@ against an in-memory `/api/sprint-sessions`:
   the row. This covers a cancel made before the merge answers and a `DELETE`
   that failed before a reload (offline, a 5xx, an expired login). A 401 keeps
   the list, so the cancel is sent after the next sign-in.
+- A `DELETE` that fails, from a click or from the merge, is also counted in
+  `failedDeleteCount` (`debate-search-evidence`'s `account-sync/failed-account-deletes.ts`),
+  and the panel shows an alert with **Try again** and **Dismiss**. A retry skips
+  ids another tab has got through since. Dismissing only hides the alert: the
+  id stays pending for the next page load.
 - Account rows that fail `isValidSprintSession` are skipped, and a body that
   isn't a list counts as a failed merge. Before, one `null` row threw the merge
   away, and a non-list body still flagged the page as synced.
@@ -81,9 +86,8 @@ against an in-memory `/api/sprint-sessions`:
 
 ### Known gaps
 
-- A failed `DELETE` is retried by the next page load's merge, not within the
-  same page, and the panel doesn't say it failed. Until then other devices
-  still show the session.
+- A cancel made after the page's account load itself failed is only sent on the
+  next page load, with no alert. Until then other devices still show the session.
 - A cancel made once the browser is known to be signed out isn't recorded, so
   a session the account also has comes back after signing in.
 - A session cancelled on one device is pushed back up by another device that

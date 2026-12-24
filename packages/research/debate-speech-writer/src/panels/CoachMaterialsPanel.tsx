@@ -89,6 +89,10 @@
  * shows a note saying whether the account was checked. A material the
  * search/tag filter hides shows a note too. The prop keeps this package free of `next/navigation`.
  *
+ * When the account refuses or never gets a material's delete, an alert says so
+ * with **Try again** and **Dismiss**; it sits outside the materials list, so it
+ * still shows when the deleted material was the last one.
+ *
  * @module panels/CoachMaterialsPanel
  */
 
@@ -241,7 +245,16 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
   const dictation = useMicrophoneTranscription({
     onSegment: (segment) => setForm((prev) => ({ ...prev, text: appendDictatedSegment(prev.text, segment) })),
   })
-  const { synced, ready: syncReady, saveMaterial, deleteMaterial, reviewMaterial } = useCoachMaterialsSync()
+  const {
+    synced,
+    ready: syncReady,
+    saveMaterial,
+    deleteMaterial,
+    failedDeleteCount,
+    retryFailedDeletes,
+    dismissFailedDeletes,
+    reviewMaterial,
+  } = useCoachMaterialsSync()
 
   /** Re-reads the unfiltered library: its size and every material's id. */
   const readUnfiltered = () => {
@@ -749,6 +762,28 @@ export function CoachMaterialsPanel({ linkedMaterialId }: CoachMaterialsPanelPro
         >
           The linked material is hidden by the search or tag filter. Clear the filters to see it.
         </p>
+      )}
+
+      {failedDeleteCount > 0 && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          <span>
+            {failedDeleteCount === 1
+              ? "1 deleted material couldn't be removed from your account."
+              : `${failedDeleteCount} deleted materials couldn't be removed from your account.`}{" "}
+            We&apos;ll try again the next time you open this page.
+          </span>
+          <span className="flex gap-1">
+            <Button type="button" variant="outline" size="sm" onClick={retryFailedDeletes}>
+              Try again
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={dismissFailedDeletes}>
+              Dismiss
+            </Button>
+          </span>
+        </div>
       )}
 
       {library.totalMaterials === 0 ? (

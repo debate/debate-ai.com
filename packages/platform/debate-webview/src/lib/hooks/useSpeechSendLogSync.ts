@@ -33,10 +33,14 @@
  * or one whose request failed, isn't undone by this or a later page load. A
  * browser known to be signed out records nothing: it has no account copy.
  *
+ * A `DELETE` that fails is also reported: its id joins `failedDeleteIds`
+ * (`failedDeleteCount` in the result) until a retry succeeds or the user
+ * dismisses the notice. Dismissing only hides it; the id is still pending.
+ *
  * @module lib/hooks/useSpeechSendLogSync
  */
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { speechSendLogStore, type SpeechSendLogEntry } from "@debate-ai/editor/engine"
 import { createPendingAccountDeletes } from "@debate-ai/research-evidence/src/account-sync/pending-account-deletes"
 import {
@@ -60,6 +64,26 @@ let signedOut = false
 const knownSyncedIds = new Set<string>()
 const pendingDeletes = createPendingAccountDeletes(PENDING_SPEECH_SEND_LOG_DELETES_KEY)
 
+/**
+ * Removed entries whose latest account `DELETE` failed. Module-level, so
+ * leaving the page and coming back in one page load still shows them: the merge
+ * that would send them again only runs once.
+ */
+let failedDeleteIds: readonly string[] = []
+const failedDeleteListeners = new Set<() => void>()
+
+function setFailedDeleteIds(next: readonly string[]): void {
+  failedDeleteIds = next
+  for (const listener of failedDeleteListeners) listener()
+}
+
+function subscribeToFailedDeletes(listener: () => void): () => void {
+  failedDeleteListeners.add(listener)
+  return () => failedDeleteListeners.delete(listener)
+}
+
+const getFailedDeleteCount = (): number => failedDeleteIds.length
+
 /** Best-effort pushes `entry` unless it is already synced (or on its way), or waiting to be deleted. */
 function pushEntry(entry: SpeechSendLogEntry): void {
   if (knownSyncedIds.has(entry.id) || pendingDeletes.has(entry.id)) return
@@ -71,13 +95,14 @@ function pushEntry(entry: SpeechSendLogEntry): void {
   })
 }
 
-/** Deletes `ids` from the account; one that fails stays pending for the next page load's merge. */
+/** Deletes `ids` from the account; one that fails is reported, and stays pending for a retry or the next page load's merge. */
 function sendDeletes(ids: readonly string[]): void {
   for (const id of ids) {
     deleteSavedSpeechSendLogEntryFromAccount(id)
       .then(() => pendingDeletes.delete(id))
       .catch(() => {
         // Still pending. The entry is already removed locally either way.
+        if (!failedDeleteIds.includes(id)) setFailedDeleteIds([...failedDeleteIds, id])
       })
   }
 }
@@ -128,6 +153,18 @@ function ensureRemoteMerged(): Promise<void> {
   return remoteMergePromise
 }
 
+/** Sends the failed deletes again. The notice clears meanwhile; any that fail again bring it back. */
+function retryFailedDeletes(): void {
+  // Another tab may have got one through since, so only ids still pending are sent.
+  const retry = failedDeleteIds.filter((id) => pendingDeletes.has(id))
+  setFailedDeleteIds([])
+  sendDeletes(retry)
+}
+
+function dismissFailedDeletes(): void {
+  setFailedDeleteIds([])
+}
+
 export type UseSpeechSendLogSyncResult = {
   /** Whether this browser is signed in and syncing speech-document history to the account. */
   synced: boolean
@@ -141,6 +178,12 @@ export type UseSpeechSendLogSyncResult = {
   removeEntry: (id: string) => void
   /** Clears every entry both locally and (best-effort) from the account. */
   clearAll: () => void
+  /** How many removed entries the account failed to delete; `0` when there is nothing to report. */
+  failedDeleteCount: number
+  /** Sends the failed account deletes again. */
+  retryFailedDeletes: () => void
+  /** Hides the failure. The deletes are still sent again on the next page load. */
+  dismissFailedDeletes: () => void
 }
 
 /**
@@ -153,6 +196,7 @@ export type UseSpeechSendLogSyncResult = {
 export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
   const [synced, setSynced] = useState(remoteAvailable)
   const [settled, setSettled] = useState(remoteMergeSettled)
+  const failedDeleteCount = useSyncExternalStore(subscribeToFailedDeletes, getFailedDeleteCount, () => 0)
 
   useEffect(() => {
     let cancelled = false
@@ -184,5 +228,13 @@ export function useSpeechSendLogSync(): UseSpeechSendLogSyncResult {
     deleteFromAccount(ids)
   }, [])
 
-  return { synced, settled, removeEntry, clearAll }
+  return {
+    synced,
+    settled,
+    removeEntry,
+    clearAll,
+    failedDeleteCount,
+    retryFailedDeletes,
+    dismissFailedDeletes,
+  }
 }
