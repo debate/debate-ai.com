@@ -10,10 +10,10 @@ them. Bun workspaces use `packages/*/*`.
 | `round` | FIAT round workspace, ebb flow editor, timers |
 | `practice` | Practice drills / AI coach, versus-AI rounds |
 | `videos` | LEARN video library and video admin |
-| `rankings` | Rankings UI/data, school/scholar rank, icons (school wordmarks) |
+| `rankings` | Rankings UI/data, school/scholar rank |
 | `tournaments` | Tournament hosting, Tabroom, prediction markets |
 | `community` | Contributor progress, team collaboration, file market |
-| `platform` | Webview shell (incl. admin site config editor), API client, emails, help docs |
+| `platform` | Webview shell (incl. admin site config editor), API client, emails, help docs, icons |
 
 Excluded from the bun workspace (git submodules / optional upstream clones):
 `rankings/debate-rankings-sync-data`, `research/debate-editor-cardmirror`,

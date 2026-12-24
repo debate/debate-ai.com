@@ -17,7 +17,7 @@ const SCHOOL_PNGS = [
   ...["colleges", "high-schools"].flatMap((folder) =>
     readdirSync(fileURLToPath(new URL(`../../../rankings/school-rank/${folder}`, import.meta.url))),
   ),
-  ...readdirSync(fileURLToPath(new URL(`../../../rankings/debate-icons/organizations`, import.meta.url))),
+  ...readdirSync(fileURLToPath(new URL(`../../../platform/debate-icons/organizations`, import.meta.url))),
 ]
   .filter((file) => file.endsWith(".png"))
   .map((file) => file.replace(/\.png$/, ""))
