@@ -213,7 +213,7 @@ describe("@debate-ai/icons/schools", () => {
         .filter((file) => file.endsWith(".png"))
         .map((file) => [folder, file.replace(/\.png$/, "")]),
     ),
-    ...readdirSync(fileURLToPath(new URL(`../../debate-icons/organizations`, import.meta.url)))
+    ...readdirSync(fileURLToPath(new URL(`../../../platform/debate-icons/organizations`, import.meta.url)))
       .filter((file) => file.endsWith(".png"))
       .map((file) => ["organizations", file.replace(/\.png$/, "")]),
   ])("exports %s/%s.png by name", (_folder, name) => {

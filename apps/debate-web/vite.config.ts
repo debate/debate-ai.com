@@ -451,7 +451,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const ROOT_ASSETS: Record<string, string> = {
-  "logo.png": path.resolve(appDir, "../../packages/rankings/debate-icons/brand/logo.png"),
+  "logo.png": path.resolve(appDir, "../../packages/platform/debate-icons/brand/logo.png"),
   "debate-openapi.yml": path.resolve(
     appDir,
     "../../packages/platform/debate-api-client/debate-openapi.yml",
@@ -670,9 +670,9 @@ function lucideDeepImports(): Plugin {
  */
 const PACKAGES_DIR = path.resolve(appDir, "../../packages");
 const BRAND_ASSET_DIRS = [
-  "debate-icons",
-  "school-rank/colleges",
-  "school-rank/high-schools",
+  "platform/debate-icons",
+  "rankings/school-rank/colleges",
+  "rankings/school-rank/high-schools",
 ].map(
   (dir) => path.join(PACKAGES_DIR, dir) + path.sep,
 );
