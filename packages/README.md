@@ -216,7 +216,7 @@ loader over `debate-rankings-sync-data`' output; ratings moved onto the site's s
 site-only team-label lookup (`findTeamRanking("Harker LL")` and friends) that matches a round
 video's team to its rankings row, the tournament-entry lookup (`matchTournamentEntry`,
 `rankingDatasetsForEvent`) that `/tournament` pairings and results use to show an entry's
-rating in its own format's rankings, and past-season college policy tables (2009-10 to 2025-26)
+rank in its own format's rankings, and past-season college policy tables (2009-10 to 2025-26)
 scraped from debatedata.weebly.com (`college-history.ts`). Site additions live here so the
 submodule never diverges from upstream.
 
@@ -361,7 +361,7 @@ tournament loads itself for anyone to browse as the mock admin `demo.admin`.
 Pairings and results take optional host lookups (`lookupTeamRating`,
 `lookupJudgeParadigm` and `lookupJudgeProfile` on `<TournamentsApp>`, see
 `src/ui/enrichment.tsx`): the site passes rankings matches, a Tabroom paradigm search and its
-judge paradigm cache, so entries show logo, last names and rating and every judge opens a
+judge paradigm cache, so entries show logo, last names and rank and every judge opens a
 dialog with their paradigm and voting record. `@debate-ai/tournaments/paradigms` parses Tabroom's
 paradigm and judging-record answers, and `fetchTabroomJudge` (in `/server`) reads them from
 Tabroom's API with a signed-in session. A judge's own hosted paradigm lives here as well: its

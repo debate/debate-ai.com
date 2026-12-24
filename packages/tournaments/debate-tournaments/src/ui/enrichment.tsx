@@ -2,10 +2,10 @@
 
 /**
  * What the host app adds to pairings and results beyond Tabroom's own data:
- * each entry's ranking (school logo, debaters' last names, rating) and each
+ * each entry's ranking (school logo, debaters' last names, rank) and each
  * judge's Tabroom paradigm. Each lookup carries the season the tournament
  * ran in ({@link TournamentSeasonContext}), so a past tournament's entries
- * are matched to that season's ratings where the host has them, never to
+ * are matched to that season's rankings where the host has them, never to
  * the current season's. Both lookups are supplied by the
  * host through `<TournamentsApp lookupTeamRating lookupJudgeParadigm>`, since
  * the rankings and the paradigm search live outside this package; without
@@ -135,9 +135,12 @@ export function useTeamRating(query: TeamRatingQuery): TeamRating | null {
   return useLookup(key, lookup ? () => lookup({ ...query, season }) : null);
 }
 
+/** Rank as `#1`. */
+const rankLabel = (rank: number) => `#${rank}`;
+
 /**
  * Beside an entry's code: its school logo, its debaters' last names and its
- * rating, when the entry matches a ranked team. Nothing otherwise.
+ * rank, when the entry matches a ranked team. Nothing otherwise.
  * `names={false}` leaves the names out where the row already prints them.
  */
 export function EntryRating({ query, names = true }: { query: TeamRatingQuery; names?: boolean }) {
@@ -147,11 +150,11 @@ export function EntryRating({ query, names = true }: { query: TeamRatingQuery; n
     <span
       className="ml-1.5 inline-flex items-center gap-1 align-middle text-xs text-muted-foreground"
       title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}
-      data-team-rating=""
+      data-team-rank=""
     >
       {team.logoSrc ? <img src={team.logoSrc} alt="" aria-hidden width={16} height={16} className="size-4 shrink-0 object-contain" /> : null}
       {names ? <span>{team.names}</span> : null}
-      <span className="rounded bg-muted px-1 font-medium tabular-nums text-foreground">{team.rating.toFixed(1)}</span>
+      <span className="rounded bg-muted px-1 font-medium tabular-nums text-foreground">{rankLabel(team.rank)}</span>
     </span>
   );
 }
@@ -207,22 +210,19 @@ const SIDE_SURFACE: Record<EntrySide, string> = {
  * name — then the debaters' last names, or the code's initials when the
  * names aren't known. School and debaters always sit on two rows when both
  * are known (logo or printed school on the first row, names on the second).
- * A matched entry's rating follows the pill. The code itself stays in the
- * hover text. When the host supplies a {@link TeamHoverCardComponent},
+ * A matched entry's rank (`#1`) sits inside the pill. The code itself stays
+ * in the hover text. When the host supplies a {@link TeamHoverCardComponent},
  * hovering the pill opens the team's stats card.
  */
 export function EntryLabel({
   query,
   side,
-  rating = true,
-  ratingInside = false,
+  rank = true,
 }: {
   query: TeamRatingQuery;
   side?: EntrySide | null;
-  /** `false` hides the rating chip. */
-  rating?: boolean;
-  /** Print the rating (and rank) inside the label's border, as on the bracket's team cards, instead of beside it. */
-  ratingInside?: boolean;
+  /** `false` hides the rank chip. */
+  rank?: boolean;
 }) {
   const team = useTeamRating(query);
   const HoverCard = useOptionalTournaments()?.TeamHoverCard;
@@ -252,24 +252,22 @@ export function EntryLabel({
   const namesMark = debaters ? (
     <span className={stacked ? "max-w-full whitespace-normal break-words font-medium" : "truncate font-medium"}>{debaters}</span>
   ) : null;
-  const ratingChip =
-    team && rating && ratingInside ? (
+  const rankChip =
+    team && rank ? (
       <span
         className="shrink-0 rounded bg-muted px-1 text-xs font-medium tabular-nums text-foreground"
         title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}
-        data-team-rating=""
-        data-rating-inside=""
+        data-team-rank=""
       >
-        {team.rating.toFixed(1)}
-        <span className="ml-1 font-normal text-muted-foreground">#{team.rank}</span>
+        {rankLabel(team.rank)}
       </span>
     ) : null;
   const content = stacked ? (
     <>
-      {ratingChip ? (
+      {rankChip ? (
         <span className="inline-flex max-w-full items-center justify-center gap-1">
           {schoolMark}
-          {ratingChip}
+          {rankChip}
         </span>
       ) : (
         schoolMark
@@ -299,28 +297,15 @@ export function EntryLabel({
           <RatingBadge rating={adjusted} />
         </span>
       ) : null}
-      {ratingChip && !stacked ? ratingChip : null}
+      {rankChip && !stacked ? rankChip : null}
     </span>
   );
-  return (
-    <>
-      {HoverCard ? (
-        <HoverCard query={{ ...query, season: query.season ?? contextSeason }} team={team} side={side}>
-          {pill}
-        </HoverCard>
-      ) : (
-        pill
-      )}
-      {rating && !ratingInside && team ? (
-        <span
-          className="ml-1.5 rounded bg-muted px-1 align-middle text-xs font-medium tabular-nums text-foreground"
-          title={`#${team.rank} in the ${team.rankingLabel} rankings (${team.school})`}
-          data-team-rating=""
-        >
-          {team.rating.toFixed(1)}
-        </span>
-      ) : null}
-    </>
+  return HoverCard ? (
+    <HoverCard query={{ ...query, season: query.season ?? contextSeason }} team={team} side={side}>
+      {pill}
+    </HoverCard>
+  ) : (
+    pill
   );
 }
 

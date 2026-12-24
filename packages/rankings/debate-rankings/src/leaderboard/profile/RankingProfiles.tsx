@@ -51,9 +51,7 @@ import { NICHE_ACADEMICS_STATE_COUNTS, findNicheAcademicsRank } from "../../scho
 import { USNEWS_COLLEGE_ACADEMICS_SOURCE, findUsNewsCollegeRank } from "../../schools/usnews-college-academics"
 import { PastTeamProfileView, usePastTeamProfile } from "./PastTeamProfile"
 import {
-  HsArchiveSchoolSection,
   HsArchiveTeamView,
-  hsArchiveSchoolKey,
   useHsArchiveSchool,
   useHsArchiveTeam,
 } from "./HsTournamentArchive"
@@ -666,7 +664,6 @@ export function SchoolProfilePage({
         </header>
         {ownerPanel}
         <ProfileHistoricalLegend school={pastName} levels={knownLevels} entries={[]} />
-        {!knownLevels.college && <HsArchiveSchoolSection schoolKey={archiveSchool.lines.length ? slug : hsArchiveSchoolKey(pastName)} />}
       </ProfileFrame>
     )
   }
@@ -815,7 +812,6 @@ export function SchoolProfilePage({
             </div>
           </div>
 
-          {levels.highSchool && <HsArchiveSchoolSection schoolKey={hsArchiveSchoolKey(summary.school)} />}
           {levels.college && (
             <ProfileHistoricalLegend
               school={summary.school}

@@ -560,6 +560,58 @@ describe("SchoolProfilePage", () => {
     // Historical legend (program strength + past seasons) leads a high school page.
     expect(root.textContent).toContain("Historical legend");
     expect(root.textContent).toContain("Files from Harker");
+    // Ranked high-school pages no longer mount the tournament archive block.
+    expect(root.querySelector("[data-testid=hs-archive-school]")).toBeNull();
+    expect(root.textContent).not.toContain("Every team the school took to a tournament");
+    expect(urls.some((url) => url.startsWith("/api/rankings/hs-archive"))).toBe(false);
+  });
+
+  it("keeps an archive-only high school page without the tournament archive block", async () => {
+    m.loadRankingDataset.mockImplementation(async (id: string) => ds(id, []));
+    fetchMock.mockImplementation(async (url: string) => {
+      const path = String(url);
+      if (path.startsWith("/api/rankings/school-directory")) {
+        return { ok: true, json: async () => ({ school: null }) };
+      }
+      if (path.startsWith("/api/rankings/hs-archive?school=old-prep")) {
+        return {
+          ok: true,
+          json: async () => ({
+            lines: [
+              {
+                tournamentId: "2010-varsity-toc",
+                year: 2010,
+                division: "Varsity",
+                tournament: "Tournament of Champions",
+                school: "Old Prep",
+                schoolKey: "old-prep",
+                code: "AB",
+                debaters: "Ann Best & Bo Cole",
+                handle: "old-prep-best-cole",
+                wins: 4,
+                losses: 2,
+                seed: 8,
+                teams: 70,
+                elim: "Octafinalist",
+                speakers: [],
+              },
+            ],
+          }),
+        };
+      }
+      if (path.startsWith("/api/rankings/school-seasons")) {
+        return { ok: true, json: async () => ({ seasons: [], ranks: null, pending: 0 }) };
+      }
+      return { ok: true, json: async () => DOCS };
+    });
+    const { SchoolProfilePage } = await load();
+    view = await mount(<SchoolProfilePage slug="old-prep" />);
+    await vi.waitFor(() => expect(view?.container.querySelector("h1")?.textContent).toBe("Old Prep"));
+    const root = view.container;
+    expect(root.textContent).toContain("No ranked entries yet");
+    expect(root.querySelector("[data-testid=hs-archive-school]")).toBeNull();
+    expect(root.textContent).not.toContain("Tournament archive");
+    expect(root.textContent).not.toContain("Every team the school took to a tournament");
   });
 
   it("words a college's public or private mark as a college and links its site", async () => {

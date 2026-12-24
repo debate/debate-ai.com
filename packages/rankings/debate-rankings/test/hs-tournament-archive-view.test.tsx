@@ -9,7 +9,7 @@ import {
   resetHsArchiveCacheForTests,
   type HsArchiveLine,
 } from "../src/leaderboard/profile/HsTournamentArchive";
-import { mount, type Mounted } from "./helpers/mount";
+import { click, mount, type, type Mounted } from "./helpers/mount";
 
 const line = (over: Partial<HsArchiveLine>): HsArchiveLine => ({
   tournamentId: "2015-varsity-cougar",
@@ -112,5 +112,34 @@ describe("HS tournament archive views", () => {
     const ranks = [...(seasonTeams?.querySelectorAll(".text-blue-600") ?? [])].map((el) => el.textContent);
     expect(ranks).toEqual(["#1", "#2"]);
     expect(seasonTeams?.textContent).not.toContain("#$");
+  });
+
+  it("lets the rankings explorer open a school's archive seasons", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () =>
+          String(url).includes("season=") || String(url).includes("school=")
+            ? { lines: [line({})] }
+            : {
+                schools: [{ key: "westminster", name: "Westminster", firstYear: 1990, lastYear: 2015, teams: 3, entries: 9 }],
+                seasons: [2015, 2014],
+              },
+      })),
+    );
+    mounted = await mount(<HsArchiveExplorer initialSeason={2015} />);
+    await vi.waitFor(() => expect(mounted?.container.querySelector("input[aria-label='Search archive schools']")).not.toBeNull());
+    const input = mounted.container.querySelector<HTMLInputElement>("input[aria-label='Search archive schools']")!;
+    await type(input, "west");
+    await vi.waitFor(() => expect(mounted?.container.querySelector("[aria-label='Matching schools']")).not.toBeNull());
+    const match = mounted.container.querySelector<HTMLButtonElement>("[aria-label='Matching schools'] button")!;
+    await click(match);
+    await vi.waitFor(() => expect(mounted?.container.querySelector("[data-testid=hs-archive-school]")).not.toBeNull());
+    expect(mounted.container.querySelector("[data-testid=hs-archive-explorer] h2")?.textContent).toBe(
+      "High school policy tournament archive",
+    );
+    expect(mounted.container.textContent).toContain("5-1 · Finalist");
+    expect(mounted.container.textContent).not.toContain("Every team the school took to a tournament");
   });
 });
