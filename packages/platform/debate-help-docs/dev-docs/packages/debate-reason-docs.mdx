@@ -121,7 +121,10 @@ The shared signed-out set grew past D1's 50 MB response limit, so the route
 (`content: ""`, `indexOnly: true`), the same shape as the Topic Starters
 catalogue. Opening a file still loads its body from `GET /api/doc/documents/[id]`,
 which the provider already does for an `indexOnly` row. `GET
-/api/doc/documents/file-index` was already names-only.
+/api/doc/documents/file-index` was already names-only. Both lists are capped
+and served by the covering index `idx_documents_user_updated_list` so SQLite
+does not walk overflow pages of inline `content`. An overloaded read answers
+`503 busy` without retrying the refused statement.
 
 ## Topic Starters catalogue memory
 

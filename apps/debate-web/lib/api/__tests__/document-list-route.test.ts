@@ -131,4 +131,9 @@ describe("GET /api/doc/documents", () => {
     expect(selects.some((sql) => /"content"/.test(sql))).toBe(false)
     expect(selects.every((sql) => /limit/i.test(sql))).toBe(true)
   })
+
+  it("does not PRAGMA documents on the list read", async () => {
+    await listDocuments()
+    expect(sqlLog.some((sql) => /PRAGMA table_info/i.test(sql))).toBe(false)
+  })
 })
