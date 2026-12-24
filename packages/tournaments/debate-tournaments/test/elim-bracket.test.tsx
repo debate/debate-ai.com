@@ -190,7 +190,7 @@ describe("BracketCard", () => {
     expect(loser.textContent).toBe("0–3");
   });
 
-  it("puts a ranked team's rating inside its label", async () => {
+  it("puts a ranked team's rank inside its label", async () => {
     const lookupTeamRating = async () => ({
       names: "Narayanan",
       rating: 88.4,
@@ -200,11 +200,12 @@ describe("BracketCard", () => {
     });
     const el = await render(card(), contextValue({ lookupTeamRating }));
     await settle();
-    const ratings = [...el.querySelectorAll("[data-team-rating]")];
-    expect(ratings.length).toBeGreaterThan(0);
-    for (const rating of ratings) {
-      expect(rating.closest("[data-entry-label]")).not.toBeNull();
-      expect(rating.textContent).toBe("88.4#1");
+    const ranks = [...el.querySelectorAll("[data-team-rank]")];
+    expect(ranks.length).toBeGreaterThan(0);
+    for (const rank of ranks) {
+      expect(rank.closest("[data-entry-label]")).not.toBeNull();
+      expect(rank.textContent).toBe("#1");
+      expect(rank.textContent).not.toMatch(/88\.4|\$/);
     }
   });
 });
