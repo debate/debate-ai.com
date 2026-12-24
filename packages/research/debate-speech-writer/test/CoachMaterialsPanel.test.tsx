@@ -389,6 +389,44 @@ describe("CoachMaterialsPanel sync and live updates", () => {
     expect(text()).toContain("Materials and their edit history are synced to your account.");
   });
 
+  it("says when a delete didn't reach the account, even with no materials left, and retries it", async () => {
+    const { CoachMaterialsPanel, materials } = await load({ signedIn: true });
+    materials.saveCoachMaterial(material("m1"));
+    materials.saveCoachMaterial(material("m2"));
+    let deleteStatus = 500;
+    fetchMock.mockImplementation(async (_url, init) =>
+      init?.method === "DELETE" ? new Response("{}", { status: deleteStatus }) : new Response(init?.method ? "{}" : "[]"),
+    );
+    view = await mount(createElement(CoachMaterialsPanel));
+    await flush();
+    const alert = () => view.container.querySelector('[role="alert"]');
+    expect(alert()).toBeNull();
+
+    await click(buttonByText(view.container, "Delete"));
+    await flush();
+    expect(alert()?.textContent).toContain("1 deleted material couldn't be removed from your account.");
+    await click(buttonByText(view.container, "Delete"));
+    await flush();
+    expect(text()).toContain("No coach materials uploaded yet.");
+    expect(alert()?.textContent).toContain("2 deleted materials couldn't be removed from your account.");
+
+    await click(buttonByText(view.container, "Try again"));
+    await flush();
+    expect(alert()?.textContent).toContain("2 deleted materials");
+    await click(buttonByText(view.container, "Dismiss"));
+    expect(alert()).toBeNull();
+
+    materials.saveCoachMaterial(material("m3"));
+    await view.unmount();
+    view = await mount(createElement(CoachMaterialsPanel));
+    await click(buttonByText(view.container, "Delete"));
+    await flush();
+    deleteStatus = 200;
+    await click(buttonByText(view.container, "Try again"));
+    await flush();
+    expect(alert()).toBeNull();
+  });
+
   it("re-reads materials, versions and conversation on a watched storage event", async () => {
     const { CoachMaterialsPanel, materials, conversation } = await load();
     materials.saveCoachMaterial(material("m1"));
