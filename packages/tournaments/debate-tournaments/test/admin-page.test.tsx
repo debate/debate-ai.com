@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TournamentAdmin } from "../src/ui/client";
 import { AdminView, TournamentAdminPage } from "../src/ui/pages/TournamentAdminPage";
-import { byText, click, clientWith, contextValue, render, text, unmountAll } from "./helpers/dom";
+import { byText, click, clientWith, contextValue, render, settle, text, unmountAll } from "./helpers/dom";
 
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
 
 const view = (patch: Partial<TournamentAdmin> = {}): TournamentAdmin => ({
   viewer: { username: "owner@example.com", name: "Olive Owner", mock: false },
@@ -114,8 +117,8 @@ describe("AdminView", () => {
     expect(stats).toEqual(["Events2", "Entries1", "Judges2", expect.stringContaining("Closes")]);
 
     expect(rows(el).slice(0, 2)).toEqual([
-      ["Policy CX", "open", "2", "$30"],
-      ["Public Forum PF", "—", "0", "—"],
+      ["Policy CX", "open", "2", "—", "$30"],
+      ["Public Forum PF", "—", "0", "—", "—"],
     ]);
     const links = Object.fromEntries([...el.querySelectorAll("a")].map((a) => [a.textContent?.trim(), a.getAttribute("href")]));
     expect(links["Public invite"]).toBe("/tournament/7");
@@ -180,6 +183,7 @@ describe("AdminView", () => {
       ["Jo Judge", "J1", "Oakland Tech", "Active"],
       ["—", "—", "Hired", "Inactive"],
     ]);
+    expect(text(el)).not.toContain("Paired judges");
     await click(tab(el, "Rooms"));
     expect(rows(el).slice(2)).toEqual([["Room 101", "Main"], ["Gym", "—"]]);
     await click(tab(el, "Results"));
@@ -189,6 +193,39 @@ describe("AdminView", () => {
     ]);
     expect(byText(el, "td a", "Speaker Awards")?.getAttribute("href")).toBe("/tournament/7/results/11");
     expect(byText(el, "td a", "Result set 12")).toBeNull();
+  });
+
+  it("shows how many judges each event still needs, and the paired listings", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          openings: [
+            {
+              eventId: 1,
+              eventAbbr: "CX",
+              eventName: "Policy",
+              judgesNeeded: 3,
+              remaining: 2,
+              judges: [{ id: "j1", name: "Casey Judge" }],
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const el = await show(
+      view({
+        events: [{ id: 1, abbr: "CX", name: "Policy", type: "debate", level: "open", fee: 30, entryCount: 2, judgesNeeded: 3 }],
+      }),
+    );
+    expect(rows(el)[0]).toEqual(["Policy CX", "open", "2", "3", "$30"]);
+    await click(tab(el, "Judges"));
+    await settle();
+    expect(text(el)).toContain("Casey Judge");
+    expect(fetchMock).toHaveBeenCalledWith("/api/judge-pool/openings?tournId=7", expect.anything());
+    expect(text(el)).toContain("1 of 3 filled");
+    vi.unstubAllGlobals();
   });
 
   it("shows an empty message for each section with nothing in it", async () => {

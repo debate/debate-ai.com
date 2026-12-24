@@ -58,6 +58,46 @@ index 5898ef6..402c660 100644
    let temperature = req.temperature;
    let transientRetries = 1;
    for (;;) {
+diff --git a/src/editor/boundary-cursor-keymap.ts b/src/editor/boundary-cursor-keymap.ts
+index 6b82c29..d4e5fb8 100644
+--- a/src/editor/boundary-cursor-keymap.ts
++++ b/src/editor/boundary-cursor-keymap.ts
+@@ -33,7 +33,7 @@
+  * selection starts before that block, so a real break is captured.
+  */
+ 
+-import { Selection, TextSelection } from 'prosemirror-state';
++import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
+ import type { Command, EditorState, Transaction } from 'prosemirror-state';
+ import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
+ import { joinBackward, joinForward } from 'prosemirror-commands';
+@@ -230,7 +230,25 @@ export const blockBackspaceNodeSelect: Command = (state, dispatch, view) => {
+   const $cut = findCutBefore($head);
+   const node = $cut?.nodeBefore;
+   if (!node) return false;
+-  if (joinBackward(state, undefined, view)) return false; // a real merge — allow it
++  if (joinBackward(state, undefined, view)) {
++    // prosemirror-commands 1.7.3 still lets joinBackward delete an empty
++    // block beside an isolating card, and maps the caret onto that card as
++    // a NodeSelection. Apply the same delete, then put a text caret back
++    // so the next keystroke does not wipe the card.
++    const joined: { tr: Transaction | null } = { tr: null };
++    joinBackward(state, (tr) => {
++      joined.tr = tr;
++    }, view);
++    const joinedTr = joined.tr;
++    if (joinedTr && joinedTr.selection instanceof NodeSelection && !joinedTr.selection.node.isAtom) {
++      if (dispatch) {
++        const caret = Selection.near(joinedTr.doc.resolve(joinedTr.selection.from), -1);
++        dispatch(joinedTr.setSelection(caret).scrollIntoView());
++      }
++      return true;
++    }
++    return false; // a real merge — allow it
++  }
+   return !node.isAtom; // swallow node-selection of a block/container
+ };
+ 
 diff --git a/src/editor/bulk-compress-gate.ts b/src/editor/bulk-compress-gate.ts
 index 79fe313..96ba494 100644
 --- a/src/editor/bulk-compress-gate.ts

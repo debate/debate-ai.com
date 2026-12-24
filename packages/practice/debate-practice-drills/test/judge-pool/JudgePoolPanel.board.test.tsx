@@ -54,7 +54,7 @@ function hire(id: string, over: Partial<JudgeHireRequest> = {}): JudgeHireReques
 }
 
 function data(over: Partial<JudgePoolResponse> = {}): JudgePoolResponse {
-  return { viewer: ME, listing: LISTING, pool: [], hires: [], paymentsConnected: false, ...over };
+  return { viewer: ME, listing: LISTING, pool: [], hires: [], openings: [], paymentsConnected: false, ...over };
 }
 
 type Current = { value: JudgePoolResponse | Response };
@@ -122,6 +122,33 @@ describe("JudgePoolPanel board", () => {
     mount(<JudgePoolPanel />);
     await flush();
     expect(alertText()).toContain("Could not load the judge pool.");
+  });
+
+  it("shows a listed judge the tournaments that need them", async () => {
+    routes({
+      value: data({
+        openings: [
+          {
+            tournId: 7,
+            tournamentName: "Golden Gate Invitational",
+            eventId: 1,
+            eventAbbr: "LD",
+            eventName: "Lincoln Douglas",
+            start: "2026-10-17T16:00:00.000Z",
+            end: "2026-10-18T23:00:00.000Z",
+            judgesNeeded: 2,
+            remaining: 1,
+            paired: true,
+            href: "/tournament/7",
+          },
+        ],
+      }),
+    });
+    mount(<JudgePoolPanel />);
+    await flush();
+    expect(sectionOf("Tournaments that need you").textContent).toContain("Golden Gate Invitational");
+    expect(sectionOf("Tournaments that need you").textContent).toContain("Lincoln Douglas");
+    expect(sectionOf("Tournaments that need you").querySelector("a")?.getAttribute("href")).toBe("/tournament/7");
   });
 
   it("asks a new judge to fill in the listing, saves it, and shows the summary", async () => {

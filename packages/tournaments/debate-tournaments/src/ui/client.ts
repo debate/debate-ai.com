@@ -261,6 +261,8 @@ export interface CreateEventInput {
   description?: string;
   /** Entry fee, in `currency`. */
   fee?: number | null;
+  /** How many judges this event still needs filled from the judge pool. */
+  judgesNeeded?: number;
 }
 
 /** The body `POST {apiBase}/host/tourns` accepts. */
@@ -299,6 +301,7 @@ export interface CreatedTournament {
     codeStyle: string;
     schoolCap: number | null;
     description: string;
+    judgesNeeded: number;
   }>;
   summaries: Record<string, string>;
 }
@@ -333,7 +336,7 @@ export interface TournamentAdmin {
     regEnd: string | null;
     hidden: boolean;
   };
-  events: Array<{ id: number; abbr: string; name: string; type: string; level: string | null; fee: number | null; entryCount: number }>;
+  events: Array<{ id: number; abbr: string; name: string; type: string; level: string | null; fee: number | null; entryCount: number; judgesNeeded?: number }>;
   schools: Array<{ id: number; name: string; code: string | null; entryCount: number }>;
   entries: Array<{ id: number; code: string | null; name: string | null; eventAbbr: string | null; schoolName: string | null; status: "active" | "dropped" | "waitlist" | "unconfirmed" }>;
   judges: Array<{ id: number; code: string | null; name: string; first: string | null; last: string | null; schoolName: string | null; active: boolean }>;

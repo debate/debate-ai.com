@@ -58,6 +58,7 @@ describe("HostTournamentPage", () => {
     }
     // Only Policy starts selected, so only Policy shows its per-style settings.
     expect(html).toContain("Entries per school");
+    expect(html).toContain("Judges needed");
     expect(html).toContain("1AC → 2AC → 1AR → 2AR vs 1NC → 2NC → 1NR → 2NR");
   });
 
