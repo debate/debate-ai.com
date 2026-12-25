@@ -1,5 +1,5 @@
 /**
- * Home-ribbon flyouts: screenshot menus mapped onto existing ribbon
+ * Debate-ribbon flyouts: screenshot menus mapped onto existing ribbon
  * commands, with icon + title + description rows.
  */
 
@@ -50,7 +50,7 @@ describe("Verbatim flyout catalog", () => {
     }
   });
 
-  it("reuses debate-icons editor glyphs on the Home ribbon", () => {
+  it("reuses debate-icons editor glyphs on the Debate ribbon", () => {
     const host = mount();
     expect(host.querySelector("#underline-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.underlineToggle);
     expect(host.querySelector("#tubs-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.tub);
@@ -63,13 +63,14 @@ describe("Verbatim flyout catalog", () => {
     expect(host.querySelector("#windows-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.sideBySide);
     expect(host.querySelector("#formatting-highlight-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.highlight);
     expect(host.querySelector("#format-fixes-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.save);
-    // Page Header and Update TOC left the Home ribbon (f4dc40141).
+    // Page Header and Update TOC left the Debate ribbon (f4dc40141).
     expect(host.querySelector("#page-header-btn")).toBeNull();
     expect(host.querySelector("#update-toc-btn")).toBeNull();
+    expect(host.querySelector("#show-quality-btn")).toBeNull();
     expect(host.querySelector("#find-btn .ribbon-verbatim-icon")?.getAttribute("src")).toBe(VERBATIM_ICON.fileSearch);
     expect(host.querySelector("#highlight-btn .ribbon-highlight-ab")?.textContent).toBe("ab");
     expect(host.querySelector("#highlight-btn")?.closest("[data-ribbon-panel]")?.getAttribute("data-ribbon-panel")).toBe(
-      "home",
+      "standard",
     );
     expect(host.querySelector("#highlight-btn")?.closest(".ribbon-group")?.querySelector(".ribbon-group-label")?.textContent).toBe(
       "Standard",

@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("initRibbonTabs", () => {
-  it("selects Home by default and hides the other panels", () => {
+  it("selects Debate by default and hides the other panels", () => {
     const host = mountRibbon();
     initRibbonTabs(host);
     for (const id of RIBBON_TAB_IDS) {
@@ -36,6 +36,7 @@ describe("initRibbonTabs", () => {
       expect(panel.hasAttribute("hidden"), id).toBe(id !== "home");
     }
     expect(host.querySelector('[data-ribbon-tab="home"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector('[data-ribbon-tab="home"]')?.textContent).toBe("Debate");
   });
 
   it("restores the last selected tab from localStorage", () => {
@@ -67,6 +68,8 @@ describe("initRibbonTabs", () => {
     const host = mountRibbon();
     initRibbonTabs(host);
     const tablist = host.querySelector("#ribbon-tabs")!;
+    tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(host.querySelector('[data-ribbon-tab="standard"]')?.getAttribute("aria-selected")).toBe("true");
     tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(host.querySelector('[data-ribbon-tab="more"]')?.getAttribute("aria-selected")).toBe("true");
     tablist.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));

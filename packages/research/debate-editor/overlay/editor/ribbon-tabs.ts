@@ -1,17 +1,20 @@
 /**
- * Word-style ribbon tabs: the strip's panels are paged into two tabs —
- * Home (the classic debate ribbon) and More (every other group, merged
- * into one compact two-row panel). Every control stays in
- * the DOM so the engine's `getElementById` wiring and settings that toggle
- * `hidden` on a panel keep working — inactive tabpanels are only `hidden`.
+ * Word-style ribbon tabs: the strip's panels are paged into three tabs —
+ * Debate (the former Home ribbon, minus Standard), Standard (font, paragraph,
+ * and dialogs), and More (every other group, merged into one compact
+ * two-row panel). The Debate tab keeps the `home` id so a stored selection
+ * of Home still opens it. Every control stays in the DOM so the engine's
+ * `getElementById` wiring and settings that toggle `hidden` on a panel
+ * keep working — inactive tabpanels are only `hidden`.
  */
 
-export const RIBBON_TAB_IDS = ['home', 'more'] as const;
+export const RIBBON_TAB_IDS = ['home', 'standard', 'more'] as const;
 
 export type RibbonTabId = (typeof RIBBON_TAB_IDS)[number];
 
 export const RIBBON_TAB_LABELS: Record<RibbonTabId, string> = {
-  home: 'Home',
+  home: 'Debate',
+  standard: 'Standard',
   more: 'More',
 };
 
@@ -61,7 +64,7 @@ function readStoredTab(): RibbonTabId {
  * Wire the tablist. Safe to call once the ribbon markup is in the document.
  * Returns an unsubscriber for tests / hot reload.
  */
-/** Keep #app / the nav pane below the painted ribbon. Home can wrap onto
+/** Keep #app / the nav pane below the painted ribbon. Debate can wrap onto
  *  a second group row, and the menu strip is its own row, so a fixed
  *  token otherwise leaves the document under the toolbar. */
 export function syncRibbonHeight(root: ParentNode = document): void {
