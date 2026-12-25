@@ -1,6 +1,6 @@
 /**
- * @fileoverview Synergy Slayer MDX snapshot used to populate D1 when the table
- * is empty (first deploy / admin "Seed" button). Generated from
+ * @fileoverview Synergy Slayer MDX snapshot used to populate D1 (first deploy,
+ * missing slugs, and the admin "Seed" button). Generated from
  * `packages/platform/debate-help-docs/journal-mdx/` (not from `content/docs` — those
  * stubs stay out of the Worker bundle).
  *
@@ -14,7 +14,9 @@
 import type { getDBFromContext } from "@/lib/database/context";
 import { getCloudflareContext } from "@/lib/database/context";
 import {
-  countSynergySlayerMdx,
+  insertSynergySlayerMdxIfAbsent,
+  listSynergySlayerMdxSummaries,
+  normalizeSynergySlug,
   seedSynergySlayerMdx,
   type SynergySlayerMdxInput,
 } from "./store";
@@ -50,6 +52,14 @@ function normalizeSeedPages(rows: SynergySlayerMdxInput[]): SynergySlayerMdxInpu
   }));
 }
 
+/** Isolate cache: journal pages call ensure on every request. */
+let cachedSeedPages: Promise<SynergySlayerMdxInput[]> | null = null;
+
+/** Test-only: drop the isolate seed cache. */
+export function resetSynergySlayerSeedCache(): void {
+  cachedSeedPages = null;
+}
+
 /**
  * Load the seed snapshot. Production always uses ASSETS (no JSON import in the
  * Worker graph). Dev/tests read `journal-mdx/seed.json` from the help-docs
@@ -57,14 +67,21 @@ function normalizeSeedPages(rows: SynergySlayerMdxInput[]): SynergySlayerMdxInpu
  * (`import.meta.env.PROD`).
  */
 async function loadSeedPages(): Promise<SynergySlayerMdxInput[]> {
-  const rows = await (
-    import.meta.env.PROD
-      ? fetchSeedAsset()
-      : import("../../../../packages/platform/debate-help-docs/journal-mdx/seed.json").then(
-          (module) => (module.default ?? module) as SynergySlayerMdxInput[],
-        )
-  );
-  return normalizeSeedPages(rows);
+  if (!cachedSeedPages) {
+    cachedSeedPages = (
+      import.meta.env.PROD
+        ? fetchSeedAsset()
+        : import("../../../../packages/platform/debate-help-docs/journal-mdx/seed.json").then(
+            (module) => (module.default ?? module) as SynergySlayerMdxInput[],
+          )
+    )
+      .then(normalizeSeedPages)
+      .catch((error) => {
+        cachedSeedPages = null;
+        throw error;
+      });
+  }
+  return cachedSeedPages;
 }
 
 /** The committed snapshot of every Synergy Slayer journal page. */
@@ -86,12 +103,28 @@ export async function seedSynergySlayerMdxFromBundle(db: Database): Promise<{ up
 }
 
 /**
- * When the table has no rows, load the bundled snapshot so journal pages
- * render after a fresh D1 without a manual admin seed.
+ * Insert any seed slug that D1 does not already have. A count>0 short-circuit
+ * left later papers as empty stubs after Paper concert wrote only the two
+ * Google Doc papers into a table that was no longer empty. Existing rows stay
+ * as they are so concert and admin edits are not overwritten.
  */
 export async function ensureSynergySlayerMdxSeeded(db: Database): Promise<{ upserted: number; seeded: boolean }> {
-  const existing = await countSynergySlayerMdx(db);
-  if (existing > 0) return { upserted: 0, seeded: false };
-  const { upserted } = await seedSynergySlayerMdxFromBundle(db);
-  return { upserted, seeded: true };
+  const pages = await loadSeedPages();
+  // An unloadable production asset reads as a throw above; refuse an empty
+  // list the same way authors seed does, so a missing asset cannot look seeded.
+  if (pages.length === 0) {
+    throw new Error(
+      "The Synergy Slayer MDX seed snapshot could not be loaded (empty), so the table was left as it was.",
+    );
+  }
+  const existing = await listSynergySlayerMdxSummaries(db);
+  const have = new Set(existing.map((row) => row.slug));
+  const missing = pages.filter((page) => !have.has(normalizeSynergySlug(page.slug)));
+  if (missing.length === 0) return { upserted: 0, seeded: false };
+  let upserted = 0;
+  for (const page of missing) {
+    await insertSynergySlayerMdxIfAbsent(db, page);
+    upserted += 1;
+  }
+  return { upserted, seeded: existing.length === 0 };
 }

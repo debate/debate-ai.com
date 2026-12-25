@@ -9,6 +9,7 @@ import {
   countSynergySlayerMdx,
   deleteSynergySlayerMdx,
   getSynergySlayerMdx,
+  insertSynergySlayerMdxIfAbsent,
   isValidSynergySlug,
   listSynergySlayerMdxSummaries,
   normalizeSynergySlug,
@@ -75,6 +76,35 @@ describe("synergy_slayer_mdx store", () => {
 
     await deleteSynergySlayerMdx(db, "critiques/index");
     expect(await getSynergySlayerMdx(db, "critiques/index")).toBeNull();
+  });
+
+  it("inserts a missing slug and leaves an existing row unchanged", async () => {
+    const db = freshDb();
+    await upsertSynergySlayerMdx(db, {
+      slug: "critiques/index",
+      title: "Edited",
+      description: "Kept",
+      content: "---\ntitle: Edited\n---\n\nAdmin body",
+    });
+    expect(
+      await insertSynergySlayerMdxIfAbsent(db, {
+        slug: "critiques/index",
+        title: "Seed title",
+        description: "Seed",
+        content: "---\ntitle: Seed title\n---\n\nSeed body",
+      }),
+    ).toBe(false);
+    expect((await getSynergySlayerMdx(db, "critiques/index"))?.content).toContain("Admin body");
+
+    expect(
+      await insertSynergySlayerMdxIfAbsent(db, {
+        slug: "intrinsicness/general-process-states-and-consultation",
+        title: "Defending the General Process, States, and Consultation",
+        description: "Defending the general process against consultation and states counterplans.",
+        content: "---\ntitle: Defending\n---\n\nWe Defend the General Process",
+      }),
+    ).toBe(true);
+    expect(await countSynergySlayerMdx(db)).toBe(2);
   });
 
   it("seeds multiple pages", async () => {

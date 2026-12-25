@@ -461,7 +461,7 @@ const ROOT_ASSETS: Record<string, string> = {
   "_data/authors-snapshot.json": path.resolve(appDir, "lib/authors/authors-snapshot.json"),
   // Synergy Slayer journal seed (~1.5 MiB). Source lives under
   // packages/platform/debate-help-docs/journal-mdx/ (outside the Vite/RSC graph); the
-  // Worker reads it through ASSETS when D1 is empty — never as a module.
+  // Worker reads it through ASSETS to fill missing D1 slugs — never as a module.
   "_data/synergy-slayer-mdx-seed.json": path.resolve(
     appDir,
     "../../packages/platform/debate-help-docs/journal-mdx/seed.json",

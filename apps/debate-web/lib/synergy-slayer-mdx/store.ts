@@ -86,38 +86,67 @@ export async function getSynergySlayerMdx(db: Database, slug: string): Promise<S
   return rows[0] ?? null;
 }
 
-/** Insert or replace one page. */
-export async function upsertSynergySlayerMdx(db: Database, input: SynergySlayerMdxInput): Promise<SynergySlayerMdxRow> {
-  await ensureSynergySlayerMdxTable(db);
+function normalizeSynergyPageInput(input: SynergySlayerMdxInput): SynergySlayerMdxInput {
   const slug = normalizeSynergySlug(input.slug);
   if (!isValidSynergySlug(slug)) throw new Error("invalid_slug");
   const title = input.title.trim();
   const description = input.description.trim();
   const content = input.content;
   if (!content.trim()) throw new Error("empty_content");
+  return { slug, title, description, content };
+}
+
+/** Insert or replace one page. */
+export async function upsertSynergySlayerMdx(db: Database, input: SynergySlayerMdxInput): Promise<SynergySlayerMdxRow> {
+  await ensureSynergySlayerMdxTable(db);
+  const page = normalizeSynergyPageInput(input);
 
   await db
     .insert(synergySlayerMdx)
     .values({
-      slug,
-      title,
-      description,
-      content,
+      slug: page.slug,
+      title: page.title,
+      description: page.description,
+      content: page.content,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: synergySlayerMdx.slug,
       set: {
-        title,
-        description,
-        content,
+        title: page.title,
+        description: page.description,
+        content: page.content,
         updatedAt: new Date(),
       },
     });
 
-  const row = await getSynergySlayerMdx(db, slug);
+  const row = await getSynergySlayerMdx(db, page.slug);
   if (!row) throw new Error("upsert_failed");
   return row;
+}
+
+/**
+ * Insert a page only when that slug is absent. Used to fill seed gaps without
+ * overwriting Paper concert or admin edits already stored for the slug.
+ */
+export async function insertSynergySlayerMdxIfAbsent(
+  db: Database,
+  input: SynergySlayerMdxInput,
+): Promise<boolean> {
+  await ensureSynergySlayerMdxTable(db);
+  const page = normalizeSynergyPageInput(input);
+  await db
+    .insert(synergySlayerMdx)
+    .values({
+      slug: page.slug,
+      title: page.title,
+      description: page.description,
+      content: page.content,
+      updatedAt: new Date(),
+    })
+    .onConflictDoNothing({ target: synergySlayerMdx.slug });
+  const row = await getSynergySlayerMdx(db, page.slug);
+  return row?.content === page.content && row.title === page.title;
 }
 
 export async function deleteSynergySlayerMdx(db: Database, slug: string): Promise<boolean> {

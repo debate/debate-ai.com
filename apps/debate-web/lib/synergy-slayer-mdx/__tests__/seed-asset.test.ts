@@ -32,7 +32,9 @@ vi.mock("@/lib/database/context", () => ({
 
 async function seedModule() {
   vi.resetModules();
-  return import("../seed");
+  const seed = await import("../seed");
+  seed.resetSynergySlayerSeedCache();
+  return seed;
 }
 
 describe("synergy-slayer-mdx seed in production builds", () => {
