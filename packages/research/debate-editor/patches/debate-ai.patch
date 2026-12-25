@@ -6511,7 +6511,7 @@ index cbf4cb0..e4c9c35 100644
      copyBtn.type = 'button';
      copyBtn.className = 'pmd-settings-btn';
 diff --git a/src/editor/style.css b/src/editor/style.css
-index 09c1c07..7ae5acd 100644
+index 09c1c07..1a00a85 100644
 --- a/src/editor/style.css
 +++ b/src/editor/style.css
 @@ -527,15 +527,68 @@
@@ -6674,6 +6674,34 @@ index 09c1c07..7ae5acd 100644
    /* Card numbering glyphs. Defaults to muted text (theme-aware via the var),
       but is its OWN token so it's user-overridable — see CUSTOMIZABLE_COLOR_TOKENS
       ('pmd-c-card-number') and the Card numbering settings color control. */
+@@ -655,8 +717,8 @@ button {
+      bg toward the hovered/active region; "button" variants are
+      translucent overlays on top of an arbitrary bg (so a hover on
+      a colored button doesn't reset to gray). */
+-  --pmd-c-hover: #ebebeb;              /* button + row hover */
+-  --pmd-c-hover-strong: #e0e0e0;       /* selected/pressed */
++  --pmd-c-hover: var(--accent);        /* button + row hover */
++  --pmd-c-hover-strong: var(--accent); /* selected/pressed */
+   --pmd-c-button-hover: rgba(0, 0, 0, 0.06);
+   --pmd-c-button-press: rgba(0, 0, 0, 0.15);
+   --pmd-c-button-press-border: rgba(0, 0, 0, 0.3);
+@@ -664,11 +726,11 @@ button {
+   --pmd-c-button-press-soft: rgba(0, 0, 0, 0.1);
+   --pmd-c-button-press-soft-border: rgba(0, 0, 0, 0.2);
+ 
+-  /* Accent (primary action / brand) */
+-  --pmd-c-accent: #2563eb;
+-  --pmd-c-accent-hover: #1d4ed8;
+-  --pmd-c-accent-soft: rgba(37, 99, 235, 0.12);
+-  --pmd-c-focus: #4a90e2;              /* focus rings on text inputs */
++  /* Accent (primary action / brand) — host shadcn theme */
++  --pmd-c-accent: var(--primary);
++  --pmd-c-accent-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
++  --pmd-c-accent-soft: color-mix(in oklab, var(--primary) 12%, transparent);
++  --pmd-c-focus: var(--ring);          /* focus rings on text inputs */
+ 
+   /* Hyperlink color inside the editor surface. Light-mode value
+      matches Word's canonical hyperlink blue so an imported doc
 @@ -871,35 +933,34 @@ button {
       ProseMirror editor itself. */
    color-scheme: dark;
@@ -6732,6 +6760,23 @@ index 09c1c07..7ae5acd 100644
    --pmd-c-button-hover: rgba(255, 255, 255, 0.08);
    --pmd-c-button-press: rgba(255, 255, 255, 0.15);
    --pmd-c-button-press-border: rgba(255, 255, 255, 0.3);
+@@ -907,11 +968,11 @@ button {
+   --pmd-c-button-press-soft-border: rgba(255, 255, 255, 0.2);
+   --pmd-c-button-active: rgba(255, 255, 255, 0.12);
+ 
+-  /* Accent — brighter blue so it reads against dark surfaces. */
+-  --pmd-c-accent: #5a8fff;
+-  --pmd-c-accent-hover: #7aa5ff;
+-  --pmd-c-accent-soft: rgba(90, 143, 255, 0.18);
+-  --pmd-c-focus: #7aa5ff;
++  /* Accent — host shadcn theme (dark tokens already lift for contrast). */
++  --pmd-c-accent: var(--primary);
++  --pmd-c-accent-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
++  --pmd-c-accent-soft: color-mix(in oklab, var(--primary) 18%, transparent);
++  --pmd-c-focus: var(--ring);
+ 
+   /* Status — brighter saturated tones; alt + bg variants flip
+      into dark territory so they read as tinted dark surfaces. */
 @@ -1172,29 +1233,30 @@ button {
       win. */
    background: var(--pmd-c-bg);

@@ -44,7 +44,7 @@ export function ElimBracket({
   const state = useApi(`bracket:${tournId}:${eventAbbr}:${elims.join(",")}`, (signal) =>
     // A round that fails to load is left out rather than hiding the rest.
     Promise.all(elims.map((name) => client.round(tournId, eventAbbr, String(name), signal).catch(() => null))).then((loaded) =>
-      loaded.filter((round): round is RoundSchematic => round !== null),
+      loaded.filter((round): round is RoundSchematic => round !== null && Boolean(round.Sections)),
     ),
   );
   if (elims.length === 0) return null;

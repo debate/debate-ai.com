@@ -3,7 +3,7 @@
  * against a real SQLite database — the table created on first use, ballots
  * stored and listed per judge, the two-hour window for changing a winner, the
  * hosted-Tabroom person lookup — plus the forwarding endpoint's configuration
- * and the account check the Ballot tab reads.
+ * and the account check the Ballot modal reads.
  */
 
 import { createClient } from "@libsql/client"

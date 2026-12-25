@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BallotAccountCheck, StoredJudgeBallot } from "../src/ballots";
 import { BallotPage } from "../src/ui/pages/BallotPage";
+import { TournamentBallotDialog } from "../src/ui/TournamentBallotDialog";
 import { click, contextValue, render, settle, submit, text, type as typeInto, unmountAll } from "./helpers/dom";
 
 const account: BallotAccountCheck = {
@@ -265,5 +266,46 @@ describe("BallotPage", () => {
     expect(items[1]).toContain("Beta CD");
     expect(items[1]).toContain("Tabroom failed");
     expect(items[2]).toContain("Debate AI");
+  });
+
+  it("hides the tournament back link when the form is inside the Ballot modal", async () => {
+    stubApi();
+    const el = await render(<BallotPage tournId={7} name="Harker Invitational" embedded />, ctx());
+    expect(text(el)).not.toContain("Harker Invitational overview");
+    expect(text(el)).toContain("Submit a ballot");
+  });
+});
+
+describe("TournamentBallotDialog", () => {
+  it("renders nothing while closed", async () => {
+    const el = await render(
+      <TournamentBallotDialog open={false} tournId={7} name="Harker Invitational" onClose={() => undefined} />,
+      ctx(),
+    );
+    expect(el.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("opens the ballot form in a modal and closes from the overlay", async () => {
+    stubApi();
+    let closed = false;
+    const el = await render(
+      <TournamentBallotDialog
+        open
+        tournId={7}
+        name="Harker Invitational"
+        events={["VCX"]}
+        onClose={() => {
+          closed = true;
+        }}
+      />,
+      ctx(),
+    );
+    const dialog = el.querySelector("[role=dialog]")!;
+    expect(dialog).not.toBeNull();
+    expect(text(dialog)).toContain("Ballot");
+    expect(text(dialog)).toContain("Submit a ballot");
+    expect(text(dialog)).not.toContain("Harker Invitational overview");
+    await click(el.querySelector("[aria-label='Close ballot']"));
+    expect(closed).toBe(true);
   });
 });
