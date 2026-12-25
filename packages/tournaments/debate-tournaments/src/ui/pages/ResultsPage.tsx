@@ -60,6 +60,9 @@ function DivisionListings({
   const divisions = mergeDivisions(byEvent, rounds);
   if (divisions.length === 0) return <Empty>No results or pairings have been published yet.</Empty>;
   const ranked = [...divisions].sort((a, b) => {
+    const ad = formatColumnOf(a.event.abbr, a.event.type) === "debate" ? 0 : 1;
+    const bd = formatColumnOf(b.event.abbr, b.event.type) === "debate" ? 0 : 1;
+    if (ad !== bd) return ad - bd;
     const ap = eventMatchesPreferred(a.event, preferred) ? 0 : 1;
     const bp = eventMatchesPreferred(b.event, preferred) ? 0 : 1;
     return ap - bp || a.event.name.localeCompare(b.event.name);

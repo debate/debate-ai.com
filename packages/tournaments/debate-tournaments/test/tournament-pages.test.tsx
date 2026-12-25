@@ -175,6 +175,26 @@ describe("ResultsPage", () => {
     localStorage.removeItem("settings");
   });
 
+  it("lists debate events above speech events", async () => {
+    const byEvent = {
+      "2": { id: 2, name: "Varsity LD", abbr: "VLD", type: "debate", ResultSets: [{ id: 21, tag: "final", label: "Final Places", createdAt: "2026-03-02T10:00:00Z" }] },
+      "1": { id: 1, name: "Varsity Policy", abbr: "VCX", type: "debate", ResultSets: [{ id: 11, tag: "prelim_seed", label: "Prelim Seeds", createdAt: "2026-03-01T10:00:00Z" }] },
+      "3": { id: 3, name: "Dramatic Interpretation", abbr: "DI", type: "speech", ResultSets: [{ id: 31, tag: "prelim_seed", label: "Prelim Seeds", createdAt: "2026-03-02T10:00:00Z" }] },
+    };
+    const el = await render(
+      <ResultsPage tournId={5} />,
+      contextValue({
+        client: clientWith((path) => {
+          if (path.endsWith("/rounds")) return [];
+          if (path.endsWith("/results")) return byEvent;
+          return resultsHandler(path);
+        }),
+      }),
+    );
+    const titles = [...el.querySelectorAll("[data-slot=card-title]")].map((n) => n.textContent);
+    expect(titles.join("|")).toBe("Varsity LD (VLD)|Varsity Policy (VCX)|Dramatic Interpretation (DI)");
+  });
+
   it("shows a failed load", async () => {
     const client = clientWith(() => new Response(JSON.stringify({ detail: "Nope" }), { status: 500 }));
     const el = await render(<ResultsPage tournId={5} />, contextValue({ client }));
