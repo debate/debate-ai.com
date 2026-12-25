@@ -1,18 +1,20 @@
 /**
  * @fileoverview The Research tool section rendered in the videos sidebar
  * underneath the Debates node, plus the former Debates rows that now live
- * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Researchers, the
+ * inside Debates ({@link VIDEOS_SECTION_DEBATE_LINKS}). Researchers and the
  * Research Workspace / Teamwork row (which also holds the former Prep
- * Workspace's tabs and the former Coaching page's tabs) and Topics sit under
+ * Workspace's tabs and the former Coaching page's tabs) sit under
  * Research. Forums leads the Learning pinned rows. The merged Debates section
  * leads with Round Videos, then the Debates tools (Live Debate, Practice,
- * Tournaments, Rankings). Hall of Fame is videos-page only (format cards /
+ * Tournaments, Rankings). Topics opens from the Practice Debates Topics tab.
+ * Hall of Fame is videos-page only (format cards /
  * quick links), not a sidebar row.
  * Prediction Markets left the Debates tree for the tournaments toolbar and a
  * Teamwork Coaching tab; `/practice/predictions` remains an alias of
  * Teamwork so the page keeps the tool sidebar. Practice covers the Practice
- * debates page at `/practice/debates` (Online Challenges, Practice Drills
- * and Practice Partners); `/practice/versus-ai` is an alias of that row.
+ * debates page at `/practice/debates` (Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics);
+ * `/practice/versus-ai` is an alias of that row.
  * Mirrors the entries of the app's `/tools` catalog (`app/tools/tool-groups.ts`),
  * regrouped into the headings the sidebar shows and trimmed to the label,
  * href and icon the tree needs — the sidebar lives in this package, which
@@ -24,7 +26,6 @@
 
 import {
   Award,
-  BarChart3,
   BookOpen,
   Bot,
   Clapperboard,
@@ -142,16 +143,26 @@ export const VIDEOS_SECTION_DEBATE_LINKS: readonly SidebarToolLink[] = [
   // Live flow workspace (FIAT). Same destination as the dock's Debate icon;
   // listed here so the Debates tree reaches it without opening the dock.
   { href: "/debate", title: "Live Debate", icon: MessageSquare },
-  // Online Challenges, Practice Drills and Practice Partners, one tabbed
-  // page, merged with Practice vs AI into this one row. Their old addresses
-  // redirect to its tabs, so those prefixes are this row's too.
-  // `/practice/versus-ai` keeps its own page, reached from the Practice
-  // debates page's header link, and lights this row up.
+  // Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups,
+  // Judge Sign-ups and Topics, one tabbed page, merged with Practice vs AI
+  // into this one row. Their old addresses redirect to its tabs, so those
+  // prefixes are this row's too. `/practice/versus-ai` keeps its own page,
+  // reached from the Practice debates page's header link, and lights this
+  // row up. `/topics` is the Topics tab's standalone page; the older
+  // `/practice/statistics` and `/research/topics` addresses redirect there.
   {
     href: "/practice/debates",
     title: "Practice",
     icon: Award,
-    aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
+    aliases: [
+      "/practice/challenges",
+      "/practice/drills",
+      "/practice/partners",
+      "/practice/versus-ai",
+      "/topics",
+      "/practice/statistics",
+      "/research/topics",
+    ],
   },
   // Tournaments is this app's own view (live Tabroom plus the tournaments
   // hosted here). The framed beta.tabroom.com page (`/practice/tabroom`) is
@@ -207,14 +218,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
       // on arrival). Topic Starters stays reachable from the cards workspace
       // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
       { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
-      // `/topics` is the page's address; the older ones redirect to it, so they
-      // still light this row up.
-      {
-        href: "/topics",
-        title: "Topics",
-        icon: BarChart3,
-        aliases: ["/practice/statistics", "/research/topics"],
-      },
     ],
   },
 ];

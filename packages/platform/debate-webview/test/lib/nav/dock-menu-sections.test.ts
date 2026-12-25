@@ -78,7 +78,8 @@ describe("SIDEBAR_MENU_SECTIONS", () => {
     for (const link of VIDEO_REFERENCE_LINKS) {
       expect(videos.links.map((row) => row.href)).not.toContain(link.href)
       const research = SIDEBAR_MENU_SECTIONS.find((section) => section.id === "research")!
-      expect(research.links.map((row) => row.href)).toContain(link.href)
+      expect(research.links.map((row) => row.href)).not.toContain(link.href)
+      expect(videos.links.map((row) => row.href)).toContain("/practice/debates")
     }
   })
 

@@ -64,7 +64,8 @@ describe("LecturesSidebarShell", () => {
     expect(html).not.toContain('href="/coaching"');
     expect(html).toContain('href="/research"');
     expect(html).toContain('href="/practice/features"');
-    expect(html).toContain('href="/topics"');
+    expect(html).not.toContain('href="/topics"');
+    expect(html).toContain('href="/practice/debates"');
   });
 
   it("renders the site footer links", () => {

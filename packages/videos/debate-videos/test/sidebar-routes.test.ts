@@ -436,16 +436,17 @@ describe("former Debates rows under Debates", () => {
     expect(matchesToolSidebarHref("/practice/versus-ai")).toBe(true);
   });
 
-  it("leaves Topics under Research, not Debates, and keeps its old addresses as aliases", () => {
-    // A master merge once put the pre-move `/practice/statistics` href back, so
-    // the sidebar, icon rail and dock menu linked a redirect and `/topics`
-    // highlighted nothing.
+  it("opens Topics from Practice, not as its own sidebar row, and keeps its old addresses as aliases", () => {
+    // Topics used to be a Research icon. It is a Practice Debates tab now;
+    // `/topics` still renders, and the Practice row lights up there.
     expect(VIDEOS_SECTION_DEBATE_LINKS.some((tool) => tool.title === "Topics")).toBe(false);
-    const row = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research")?.tools.find(
-      (tool) => tool.title === "Topics",
+    const practice = VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates");
+    expect(practice?.aliases).toEqual(
+      expect.arrayContaining(["/topics", "/practice/statistics", "/research/topics"]),
     );
-    expect(row?.href).toBe("/topics");
-    expect(row?.aliases).toEqual(["/practice/statistics", "/research/topics"]);
+    const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
+    expect(research?.tools.some((tool) => tool.title === "Topics")).toBe(false);
+    expect(research?.tools.some((tool) => tool.href === "/topics")).toBe(false);
     expect(matchesToolSidebarHref("/topics")).toBe(true);
     expect(matchesToolSidebarHref("/practice/statistics")).toBe(true);
   });
@@ -457,7 +458,10 @@ describe("former Debates rows under Debates", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/topics");
     expect(VIDEOS_SECTION_DEBATE_LINKS.map((tool) => tool.href)).not.toContain("/practice/predictions");
     const research = SIDEBAR_TOOL_SECTIONS.find((section) => section.id === "research");
-    expect(research?.tools.some((tool) => tool.href === "/topics")).toBe(true);
+    expect(research?.tools.some((tool) => tool.href === "/topics")).toBe(false);
+    expect(
+      VIDEOS_SECTION_DEBATE_LINKS.find((tool) => tool.href === "/practice/debates")?.aliases,
+    ).toContain("/topics");
     const prep = research?.tools.find((tool) => tool.href === "/research");
     expect(prep?.aliases).toContain("/practice/predictions");
     expect(SIDEBAR_TOOL_SECTIONS.map((section) => section.id)).not.toContain("insights");

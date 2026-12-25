@@ -4,8 +4,9 @@ import type { PracticeDebatesSectionId } from "../../components/practice/practic
 import { ToolPage, ToolPageHeader } from "../../components/tools/ToolPageHeader"
 
 /**
- * `/practice/debates` — Practice Debates: Online Challenges, Practice Drills
- * and Practice Partners, one tab each. Outside Next the old
+ * `/practice/debates` — Practice Debates: Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics, one tab each.
+ * Outside Next the old
  * `/practice/challenges`, `/practice/drills` and `/practice/partners` routes
  * mount this too, opening on their tab (the Next app redirects them to
  * `?section=` instead).

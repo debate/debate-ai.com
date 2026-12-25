@@ -142,7 +142,7 @@ describe("SidebarIconRail", () => {
     const container = await render();
     const links = [...container.querySelectorAll<HTMLAnchorElement>("nav[data-sidebar-rail] a[data-rail-hit]")];
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(apps.map((app) => app.title));
-    expect(links).toHaveLength(14);
+    expect(links).toHaveLength(13);
     for (const app of apps) {
       const link = appLink(container, app.title);
       const squircle = appSquircle(container, app.title);
@@ -190,14 +190,13 @@ describe("SidebarIconRail", () => {
       );
       expect(colored).not.toBeNull();
     }
-    // Forums and Topics still use Lucide when no colored asset maps.
+    // Forums still uses Lucide when no colored asset maps. Topics is a
+    // Practice tab, so the rail has no Topics squircle.
     expect(
       container.querySelector('[data-rail-app="/news"] [data-rail-colored-icon]'),
     ).toBeNull();
     expect(container.querySelector('[data-rail-app="/news"] svg')).not.toBeNull();
-    expect(
-      container.querySelector('[data-rail-app="/topics"] [data-rail-colored-icon]'),
-    ).toBeNull();
+    expect(container.querySelector('[data-rail-app="/topics"]')).toBeNull();
   });
 
   it("stacks Debate, Research, and Learn without bar separators", async () => {
@@ -486,6 +485,13 @@ describe("SidebarIconRail active app", () => {
     nav.pathname = "/reason-editor";
     const container = await render();
     expect(appLink(container, "My Outlines").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("highlights Practice on /topics", async () => {
+    nav.pathname = "/topics";
+    const container = await render();
+    expect(appLink(container, "Practice").getAttribute("aria-current")).toBe("page");
+    expect(container.querySelector('[data-rail-app="/topics"]')).toBeNull();
   });
 
   it("highlights Learn apps on their routes", async () => {

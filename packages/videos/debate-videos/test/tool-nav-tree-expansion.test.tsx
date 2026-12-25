@@ -88,7 +88,7 @@ describe("ToolNavTree expansion", () => {
     );
 
     expect(html).toContain('href="/research/cards"');
-    expect(html).toContain('href="/topics"');
+    expect(html).not.toContain('href="/topics"');
     expect(html).toContain('href="/research"');
     expect(html).not.toContain('href="/news"');
     expect(html).not.toContain('href="/tournament"');

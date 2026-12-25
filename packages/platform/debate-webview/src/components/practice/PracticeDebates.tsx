@@ -1,11 +1,12 @@
 "use client"
 
 /**
- * @fileoverview Practice Debates — Online Challenges, Practice Drills and
- * Practice Partners on one tabbed page at `/practice/debates` — plus Topic
- * Sign-ups (`?section=topics&topic=…`), where every listed resolution links —
- * behind one
- * sidebar row in the Practice Debates section (formerly Coaching).
+ * @fileoverview Practice Debates — Online Challenges, Practice Drills,
+ * Practice Partners, Topic Sign-ups, Judge Sign-ups and Topics on one tabbed
+ * page at `/practice/debates`. Topic Sign-ups stays at
+ * `?section=topics&topic=…` (every listed resolution links there). Topics
+ * (`?section=statistics`) is the Topics & Statistics catalog; `/topics`
+ * still renders that same catalog on its own.
  *
  * The three used to be separate pages in a Practice section of their own.
  * They are all "practice against someone", so they now sit side by side as
@@ -21,7 +22,7 @@
  */
 
 import { useEffect } from "react"
-import { Award, Dumbbell, Handshake, Scale, Users } from "lucide-react"
+import { Award, BarChart3, Dumbbell, Handshake, Scale, Users } from "lucide-react"
 import {
   ChallengesPanel,
   DrillSetsPanel,
@@ -32,6 +33,7 @@ import {
   RoundToolsCrossLinks,
   TopicSignupsPanel,
 } from "@debate-ai/practice-rounds"
+import { TopicsExperience } from "@debate-ai/videos"
 import { panel, type HubSection } from "../hubs/hub-sections"
 import { HubSectionIntro, HubSectionNav, HubSectionPanel, useHubSection } from "../hubs/HubSectionNav"
 import { practiceDebatesHref, PRACTICE_DEBATES_HREF, type PracticeDebatesSectionId } from "./practice-debates-sections"
@@ -86,6 +88,15 @@ export const PRACTICE_DEBATES_SECTIONS: readonly HubSection<PracticeDebatesSecti
     guide: "practice-tools",
     panels: [panel("Judge Pool")],
   },
+  {
+    id: "statistics",
+    label: "Topics",
+    icon: BarChart3,
+    description:
+      "Every season's debate resolutions and research areas, plus the topic poll. Click a resolution to sign up to debate it.",
+    guide: "practice-tools",
+    panels: [panel("Topics", "/topics")],
+  },
 ]
 
 /** Props for {@link PracticeDebates}. */
@@ -95,7 +106,8 @@ export interface PracticeDebatesProps {
 }
 
 /**
- * Tabbed page over Online Challenges, Practice Drills and Practice Partners.
+ * Tabbed page over Online Challenges, Practice Drills, Practice Partners,
+ * Topic Sign-ups, Judge Sign-ups and Topics.
  *
  * @param props - See {@link PracticeDebatesProps}.
  */
@@ -134,6 +146,7 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
         {section === "partners" ? <PracticePartnersPanel /> : null}
         {section === "topics" ? <TopicSignupsPanel /> : null}
         {section === "judges" ? <JudgePoolPanel /> : null}
+        {section === "statistics" ? <TopicsExperience /> : null}
       </HubSectionPanel>
     </div>
   )

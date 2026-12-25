@@ -178,10 +178,6 @@ const RAIL_APP_META: Readonly<
     shortTitle: "Files",
     description: "Personal outlines and files in the Debate Editor.",
   },
-  "/topics": {
-    shortTitle: "Topics",
-    description: "Topic areas, statistics, and season overviews.",
-  },
   "/news": {
     shortTitle: "Forums",
     description: "Community forums and the news stream.",

@@ -188,6 +188,7 @@ export {
 } from "./ui/layout/sidebar-rail"
 export { LibrarySidebarTree } from "./components/navigation/sidebar-nav/LibrarySidebarTree";
 export { LecturesPage } from "./panels/LecturesPage";
+export { TopicsExperience } from "./panels/statistics/TopicsExperience";
 export { ProfileVideos } from "./panels/ProfileVideos";
 export { HeadToHeadVideos, videoMatchesGroups } from "./panels/HeadToHeadVideos";
 export { useFollowingNews, type FollowingNews } from "./hooks/useFollowingNews";

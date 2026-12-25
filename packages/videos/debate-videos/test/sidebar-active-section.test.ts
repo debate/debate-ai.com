@@ -73,10 +73,12 @@ describe("sidebarSectionForPath", () => {
     expect(sidebarSectionForPath("/practice/prep")).toBe("research");
     expect(sidebarSectionForPath("/research/agents")).toBe("research");
     expect(sidebarSectionForPath("/practice/judge-decision")).toBeNull();
-    // Teamwork (including former Coaching) ride with Research; Topics too.
+    // Teamwork (including former Coaching) ride with Research. Topics is a
+    // Practice alias, so it opens Debates.
     expect(sidebarSectionForPath("/coaching")).toBe("research");
-    expect(sidebarSectionForPath("/topics")).toBe("research");
-    expect(sidebarSectionForPath("/practice/statistics")).toBe("research");
+    expect(sidebarSectionForPath("/topics")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/practice/statistics")).toBe(VIDEOS_SECTION_ID);
+    expect(sidebarSectionForPath("/research/topics")).toBe(VIDEOS_SECTION_ID);
     // Forums, Rules & Glossary and Homepage sit in Learning, which
     // is the docs tree rather than a tool section, so this map does not claim
     // them (`DocsNavTree` / `railSectionForPath` open Learning instead).

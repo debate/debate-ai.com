@@ -49,7 +49,7 @@ describe("getSidebarRailApps", () => {
       ["AI Journal", RAIL_JOURNAL_HOME_HREF],
       ["Learn to Debate", RAIL_DOCS_HOME_HREF],
     ]);
-    expect(apps).toHaveLength(14);
+    expect(apps).toHaveLength(13);
   });
 
   it("gives every app a short label, description and icon", () => {
@@ -86,9 +86,9 @@ describe("getSidebarRailApps", () => {
     expect(byHref("/research/cards").icon).toBe(IconCollectiveMind);
     expect(isImageIconSource(byHref("/lectures").icon)).toBe(true);
     expect(isImageIconSource(byHref("/rank").icon)).toBe(true);
-    // No colored Forums / Topics asset — Lucide stays.
+    // No colored Forums asset — Lucide stays.
     expect(isImageIconSource(byHref("/news").icon)).toBe(false);
-    expect(isImageIconSource(byHref("/topics").icon)).toBe(false);
+    expect(apps.map((app) => app.href)).not.toContain("/topics");
   });
 
   it("puts Lectures, Forums, AI Journal and Docs on the Learn stack", () => {
@@ -124,7 +124,7 @@ describe("getSidebarRailApps", () => {
     const groups = getSidebarRailAppGroups();
     expect(groups.map((group) => group.id)).toEqual(["debate", "research", "learn"]);
     expect(groups[0].apps).toHaveLength(5);
-    expect(groups[1].apps).toHaveLength(5);
+    expect(groups[1].apps).toHaveLength(4);
     expect(groups[2].apps).toHaveLength(4);
     expect(groups[0].apps.every((app) => app.group === "debate")).toBe(true);
     expect(groups[1].apps.every((app) => app.group === "research")).toBe(true);
@@ -214,9 +214,10 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/practice/glossary")).toBe(LEARNING_SECTION_ID);
   });
 
-  it("puts My Outlines and Topics under Research and leaves topic-starter /docs unclaimed", () => {
+  it("puts My Outlines under Research, Topics under Debates via Practice, and leaves topic-starter /docs unclaimed", () => {
     expect(railSectionForPath("/reason-editor")).toBe("research");
-    expect(railSectionForPath("/topics")).toBe("research");
+    expect(railSectionForPath("/topics")).toBe("videos");
+    expect(railSectionForPath("/practice/statistics")).toBe("videos");
     expect(railSectionForPath("/docs/vcx27/neg/cp")).toBeNull();
     expect(railSectionForPath(null)).toBeNull();
   });

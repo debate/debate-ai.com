@@ -129,13 +129,15 @@ describe("SiteFooter", () => {
     expect(learning).not.toContain('target="_blank"');
   });
 
-  it("keeps Topics under Research from shared nav, not a dead docs path under Learn", () => {
+  it("does not list Topics under Research or Learn; Practice is the Debate path", () => {
     const learning = html.match(/<nav aria-label="Learn">[\s\S]*?<\/nav>/)?.[0] ?? "";
     const research = html.match(/<nav aria-label="Research">[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const debate = html.match(/<nav aria-label="Debate">[\s\S]*?<\/nav>/)?.[0] ?? "";
     expect(learning).not.toContain('href="/docs/topics/policy-topics"');
     expect(learning).not.toMatch(/>Topics</);
-    expect(research).toContain('href="/topics"');
-    expect(research).toContain("Topics");
+    expect(research).not.toContain('href="/topics"');
+    expect(research).not.toContain("Topics");
+    expect(debate).toContain("Practice");
   });
 
   it("picks up shared-nav Researchers and Practice-above-Tournaments labels/order", () => {
@@ -151,7 +153,6 @@ describe("SiteFooter", () => {
       ["Teamwork", "/research"],
       ["Shared Cites", "/research/cards"],
       ["My Outlines", "/reason-editor"],
-      ["Topics", "/topics"],
     ]);
     expect(debate.indexOf("Watch")).toBeGreaterThan(-1);
     expect(debate.indexOf("Live Round")).toBeGreaterThan(-1);

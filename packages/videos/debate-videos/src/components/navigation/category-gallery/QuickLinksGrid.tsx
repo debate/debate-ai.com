@@ -69,8 +69,7 @@ const QUICK_LINK_ORDER = [
   "topPicks",
 ];
 
-/** The glossary/statistics pair is reached from the tool tree's Practice
- *  section, so it gets no tile. */
+/** The statistics destination is a Practice Debates tab, so it gets no tile. */
 const REFERENCE_IDS = new Set(VIDEO_REFERENCE_LINKS.map((link) => link.id));
 
 const QUICK_LINKS: QuickLink[] = VIDEO_LIBRARY_QUICK_LINKS.filter((link) => !REFERENCE_IDS.has(link.id))

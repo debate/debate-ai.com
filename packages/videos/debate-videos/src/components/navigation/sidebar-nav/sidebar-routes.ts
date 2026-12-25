@@ -142,8 +142,8 @@ export const OWN_SIDEBAR_DOCK_HREFS: readonly string[] = ["/doc", "/research/doc
 /**
  * Routes that render the video library page (`LecturesPage`), which draws
  * its own full sidebar, dock included: the round archive under `/videos`,
- * the lecture library under `/lectures`, and the Topics page listed under
- * Research. (The glossary used to be here too; it is its own page,
+ * the lecture library under `/lectures`, and the Topics page (`/topics`),
+ * which Practice's Topics tab opens. (The glossary used to be here too; it is its own page,
  * `/practice/glossary`, now.)
  */
 export const VIDEO_LIBRARY_HREFS: readonly string[] = [
