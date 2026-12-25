@@ -104,4 +104,23 @@ describe("BracketCard", () => {
     expect(html.match(/data-matchup=/g)).toHaveLength(15);
     expect(html.match(/data-winner=/g)).toHaveLength(15);
   });
+
+  it("shows only the winner's ballot score, hiding the losing team's", () => {
+    const client = createTournamentsClient("/api/tabroom");
+    const html = renderToString(
+      <TournamentsContext.Provider value={{ client, hrefs: tournamentHrefs("/tournament", client.slugOf), Link: defaultLink }}>
+        <BracketCard columns={buildBracket(rounds)} eventName="Lincoln Douglas (Open)" eventType="debate" eventAbbr="OPLD" tournId={40372} currentRound={8} />
+      </TournamentsContext.Provider>,
+    );
+    // Winner-first scores still render: the final is 3–0, the Westlake SS matchup is 2–1.
+    expect(html).toContain("3–0");
+    expect(html).toContain("2–1");
+    // The losing team's own score (losses first: "0–3", "1–2") never renders.
+    expect(html).not.toContain("0–3");
+    expect(html).not.toContain("1–2");
+    // One ballot score per ballots-decided matchup — one row per matchup, the winner only.
+    const columns = buildBracket(rounds);
+    const ballotsDecided = columns.flatMap((column) => column.slots).filter((slot) => slot?.decidedBy === "ballots").length;
+    expect(html.match(/data-entry-ballots=/g)).toHaveLength(ballotsDecided);
+  });
 });
