@@ -39,8 +39,10 @@ export const DOCS_SIDEBAR_SLOT_ID = "app-sidebar-docs-slot"
  *   Research Workspace (`showsReasonDocsPanels`). On `/reason-editor` they
  *   fill the column below the dock and replace the library tree. On Shared
  *   Cites (`/research/cards`) they stack above the library tree so the
- *   original sidebar stays mounted while the document panels show. The dock
- *   above stays as the way back to every other destination.
+ *   original sidebar stays mounted while the document panels show — when
+ *   that column is on screen. Cite search itself keeps the column hidden
+ *   beside the icon rail (`isCiteSearchPath`); nested cards tools still
+ *   open it. The dock above stays as the way back to every other destination.
  * - **The Teamwork section list** on `/research` while the icon rail is up
  *   (`teamworkNav`): Videos-style section nav for Team & Research, Round Prep,
  *   Coaching, Practice, and Progress & Rewards, replacing the library tree. Expanding
