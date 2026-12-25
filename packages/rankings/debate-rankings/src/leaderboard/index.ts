@@ -20,9 +20,12 @@ export { LeaderboardPanel } from "./RankingsLeaderboardPanel";
 export {
   RANKINGS_PATH,
   LEGACY_RANKINGS_PATHS,
+  COLLEGE_POLICY_RANKINGS_SLUG,
   canonicalRankingsHref,
   rankingsFormatFromPath,
+  rankingsFormatId,
   rankingsHref,
+  rankingsPathSlug,
 } from "./rankingsUrl";
 export { ParliRankingsSection } from "./ParliRankingsSection";
 export { ParliAllTimeRankings, ParliAllTimeList } from "./ParliAllTimeRankings";

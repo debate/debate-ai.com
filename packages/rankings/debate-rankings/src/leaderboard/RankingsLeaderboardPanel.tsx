@@ -18,7 +18,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import { Search } from "lucide-react"
@@ -93,7 +93,12 @@ import { HsArchiveExplorer } from "./profile/HsTournamentArchive"
 import { CollegeHistoryTable } from "./CollegeHistoryTable"
 import { ALL_TIME_SEASON, AllTimeRankingsView } from "./AllTimeRankingsView"
 import type { SchoolSeasonEvent } from "../school-seasons"
-import { rankingsFormatFromPath, rankingsHref } from "./rankingsUrl"
+import {
+  canonicalRankingsHref,
+  rankingsFormatFromPath,
+  rankingsFormatId,
+  rankingsHref,
+} from "./rankingsUrl"
 
 /** The high school event each school-scope tab draws its Top 20 for. */
 const HS_ELITE_EVENTS: Record<Exclude<Division, "NDT">, SchoolSeasonEvent> = {
@@ -132,10 +137,33 @@ export function LeaderboardPanel({
    * Worker's redirect, e.g. under `next dev`).
    */
   const urlFormat = useMemo(
-    () => rankingsFormatFromPath(pathname) ?? searchParams.get("format")?.toUpperCase() ?? null,
+    () => {
+      const fromPath = rankingsFormatFromPath(pathname)
+      if (fromPath) return fromPath
+      const queryFormat = searchParams.get("format")?.trim()
+      return queryFormat ? rankingsFormatId(queryFormat) : null
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
+
+  /**
+   * A link that skipped the Worker (e.g. under `next dev`) can still land on
+   * `/rank/NDT` or `/rank/vcx`. Fold those onto the canonical slug without
+   * remounting the panel.
+   */
+  useEffect(() => {
+    const search = searchParams.toString()
+    const href = canonicalRankingsHref(pathname, search ? `?${search}` : "")
+    if (!href) return
+    if (typeof window !== "undefined" && !window.location.hash.startsWith("#/")) {
+      window.history.replaceState(null, "", href)
+    } else {
+      router.replace(href, { scroll: false })
+    }
+    // First paint only, matching `urlFormat`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   /**
    * Writes the rankings address without a navigation. Next keeps

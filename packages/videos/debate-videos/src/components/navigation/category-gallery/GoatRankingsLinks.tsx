@@ -18,7 +18,7 @@ import { ALL_TIME_SEASON } from "@debate-ai/rankings/src/leaderboard/AllTimeRank
 import { LEADERBOARD_TABS } from "@debate-ai/rankings/src/leaderboard/leaderboardUtils";
 import { rankingsHref } from "@debate-ai/rankings/src/leaderboard/rankingsUrl";
 
-/** The all-time rankings address for one rankings format (`VCX`, `NDT`, …). */
+/** The all-time rankings address for one rankings format (`VCX`, `NDT` → `college-policy`, …). */
 export function goatRankingsHref(format: string): string {
   return rankingsHref(format, new URLSearchParams({ season: ALL_TIME_SEASON }));
 }

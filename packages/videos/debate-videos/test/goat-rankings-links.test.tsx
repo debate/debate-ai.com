@@ -14,7 +14,7 @@ import {
 import { GoatSparklesHeading } from "../src/components/navigation/category-gallery/GoatSparklesHeading";
 
 const LINKS: [string, string][] = [
-  ["NDT", "College Policy"],
+  ["college-policy", "College Policy"],
   ["VCX", "HS Policy"],
   ["VPF", "Forum"],
   ["VLD", "Individual"],
@@ -27,6 +27,7 @@ function linkPattern(format: string, label: string) {
 describe("GoatRankingsLinks", () => {
   it("builds the all-time rankings address of a format", () => {
     expect(goatRankingsHref("VCX")).toBe("/rank/VCX?season=all-time");
+    expect(goatRankingsHref("NDT")).toBe("/rank/college-policy?season=all-time");
   });
 
   it("splits the four events two and two around the trophy", () => {
@@ -36,7 +37,7 @@ describe("GoatRankingsLinks", () => {
 
   it("renders College Policy and HS Policy on the left, labelled as the rankings tabs are", () => {
     const html = renderToStaticMarkup(<GoatRankingsLinks side="left" />);
-    expect(html).toMatch(linkPattern("NDT", "College Policy"));
+    expect(html).toMatch(linkPattern("college-policy", "College Policy"));
     expect(html).toMatch(linkPattern("VCX", "HS Policy"));
     expect(html.match(/<a /g)).toHaveLength(2);
   });
