@@ -713,7 +713,6 @@ export function SchoolProfilePage({
               {/* Header stats match the mascot height; overflow scrolls instead of stretching the row. */}
               <div className="mt-2 max-h-[200px] space-y-1.5 overflow-y-auto sm:max-h-[250px]" data-testid="school-header-stats">
                 <div className="grid grid-cols-2 content-start gap-1 sm:grid-cols-3 lg:grid-cols-4" data-testid="school-stat-tiles">
-                  <Stat label="Ranked entries" value={summary.teams} />
                   {summary.divisions.map((d) => (
                     <Stat
                       key={d.datasetId}
