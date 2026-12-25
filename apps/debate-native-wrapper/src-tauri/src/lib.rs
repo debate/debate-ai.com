@@ -360,9 +360,10 @@ fn install_find_menu<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
         return;
     };
     let _ = window.set_menu(menu);
-    window.on_menu_event(|window, event| {
+    let webview_window = window.clone();
+    window.on_menu_event(move |_window, event| {
         if event.id().as_ref() == "find-in-page" {
-            let _ = window.eval(find_bar::OPEN_JS);
+            let _ = webview_window.eval(find_bar::OPEN_JS);
         }
     });
 }

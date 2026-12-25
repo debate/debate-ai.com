@@ -132,7 +132,6 @@ export function pacmanReleaseSource(profile, release) {
 
 /** src-tauri/tauri.conf.json, as an object. `warn` receives non-fatal notes. */
 export function tauriConfig(profile, profileName, { release, win }, warn = () => {}) {
-  const pacmanSource = pacmanReleaseSource(profile, release);
   const tauriConf = {
     $schema: "https://schema.tauri.app/config/2",
     productName: profile.productName ?? profile.appName,
@@ -200,27 +199,6 @@ export function tauriConfig(profile, profileName, { release, win }, warn = () =>
       },
       linux: {
         deb: { depends: [] },
-        // Pacman / AUR (Tauri CLI 2.13+ / bundler 2.11+). `targets: "all"` already
-        // includes pacman on Linux; depends match the official AUR list at
-        // https://v2.tauri.app/distribute/aur/. Package name defaults to
-        // `<kebab-product-name>-bin` (e.g. debate-ai-bin). `source` points at
-        // the normalized GitHub Release .tar.gz so PKGBUILD / .SRCINFO are
-        // AUR-ready once CI attaches them (tauri-action does not upload pacman).
-        pacman: {
-          depends: [
-            "cairo",
-            "desktop-file-utils",
-            "gdk-pixbuf2",
-            "glib2",
-            "gtk3",
-            "hicolor-icon-theme",
-            "libsoup",
-            "pango",
-            "webkit2gtk-4.1",
-          ],
-          optdepends: ["libappindicator-gtk3: tray icon support"],
-          ...(pacmanSource ? { source: pacmanSource } : {}),
-        },
       },
     },
     plugins: {
