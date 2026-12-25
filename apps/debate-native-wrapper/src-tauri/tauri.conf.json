@@ -59,25 +59,6 @@
     "linux": {
       "deb": {
         "depends": []
-      },
-      "pacman": {
-        "depends": [
-          "cairo",
-          "desktop-file-utils",
-          "gdk-pixbuf2",
-          "glib2",
-          "gtk3",
-          "hicolor-icon-theme",
-          "libsoup",
-          "pango",
-          "webkit2gtk-4.1"
-        ],
-        "optdepends": [
-          "libappindicator-gtk3: tray icon support"
-        ],
-        "source": [
-          "https://github.com/debate/debate-ai.com/releases/download/native-wrapper-v${_pkgver}/debate-ai-${_pkgver}-linux-x64.tar.gz"
-        ]
       }
     },
     "createUpdaterArtifacts": true,
