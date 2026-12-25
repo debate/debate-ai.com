@@ -163,6 +163,8 @@ describe("rankings All time season", () => {
       expect(teams).toContain("Greatest of all time")
       expect(teams).toContain('aria-label="About Greatest of all time · HS Parli teams"')
       expect(teams).toContain("Patel &amp; Rao")
+      expect(teams).toContain('href="/@nueva-patel-rao"')
+      expect(teams).toContain('href="/@nueva"')
       expect(teams).toContain("2024-2025")
       expect(teams).toContain("1 #1 season<")
       expect(teams).toContain("9.9 pts")
@@ -174,6 +176,7 @@ describe("rankings All time season", () => {
       expect(schools).toContain('aria-label="About Greatest of all time · HS Parli schools"')
       expect(schools).toContain("2 #1 seasons")
       expect(schools).toContain("14.8 pts")
+      expect(schools).toContain('href="/@nueva"')
     })
 
     it("shows high school wordmarks in place of school names, and the text name where there is none", () => {

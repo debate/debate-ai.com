@@ -120,6 +120,11 @@ beforeEach(async () => {
     if (String(url).startsWith("/api/rankings/team-records")) {
       return { ok: true, json: async () => ({ sources: [], tournaments: [] }) };
     }
+    // Parliamentary profiles: none unless a test stubs one. A caselist body
+    // would otherwise look like a match (`team` is an object on no ranking).
+    if (String(url).startsWith("/api/rankings/parli-profile")) {
+      return { ok: true, json: async () => ({ team: null, school: null }) };
+    }
     return { ok: true, json: async () => DOCS };
   });
   eloMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<unknown> => ({ ok: true, json: async () => ({ teams: {} }) }));
@@ -150,6 +155,10 @@ beforeEach(async () => {
     if (path.startsWith("/api/rankings/class-years")) return classYearsMock(url, init);
     if (path.startsWith("/api/rankings/team-records")) {
       return Promise.resolve({ ok: true, json: async () => ({ sources: [], tournaments: [] }) });
+    }
+    // Parliamentary profiles are separate from the caselist documents fetch.
+    if (path.startsWith("/api/rankings/parli-profile")) {
+      return Promise.resolve({ ok: true, json: async () => ({ team: null, school: null }) });
     }
     if (path.startsWith("/api/follows")) return followMock(url, init);
     if (path.startsWith("/api/settings")) return Promise.resolve({ ok: false, status: 401, json: async () => ({}) });

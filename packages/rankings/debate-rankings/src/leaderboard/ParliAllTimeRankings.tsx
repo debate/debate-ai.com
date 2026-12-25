@@ -10,6 +10,7 @@
 
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Crown } from "lucide-react"
 import type { LeaderboardView } from "./leaderboardTypes"
@@ -23,7 +24,10 @@ import {
 import { formatProgramMomentum } from "../program-momentum"
 import { cn } from "./ui/lib/utils"
 import { ParliSchoolName } from "./ParliSchoolName"
+import { parliSchoolHref, parliTeamHref } from "../parli-profile"
 import { seasonLabel } from "./profile/programStrength"
+
+const LINK = "underline-offset-4 hover:underline"
 
 export { ParliSchoolName }
 
@@ -125,7 +129,9 @@ export function ParliAllTimeList({
               ? schoolRows.map((row) => (
                   <li key={row.school} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
-                    <ParliSchoolName school={row.school} />
+                    <Link href={parliSchoolHref(row.school, "hs")} className={LINK}>
+                      <ParliSchoolName school={row.school} />
+                    </Link>
                     {row.firstPlaces > 0 && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {row.firstPlaces} #1 season{row.firstPlaces === 1 ? "" : "s"}
@@ -150,9 +156,14 @@ export function ParliAllTimeList({
                   <li key={`${row.school}-${row.debaters}`} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{row.debaters}</span>
+                      <Link href={parliTeamHref(row.school, row.debaters, "hs")} className={`block truncate font-medium ${LINK}`}>
+                        {row.debaters}
+                      </Link>
                       <span className="block truncate text-xs text-muted-foreground">
-                        <ParliSchoolName school={row.school} variant="inline" /> · {yearSpan(row.firstYear, row.lastYear)}
+                        <Link href={parliSchoolHref(row.school, "hs")} className={LINK}>
+                          <ParliSchoolName school={row.school} variant="inline" />
+                        </Link>{" "}
+                        · {yearSpan(row.firstYear, row.lastYear)}
                       </span>
                     </span>
                     {row.firstPlaces > 0 && (

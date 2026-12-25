@@ -7,6 +7,7 @@
 
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Crown } from "lucide-react"
 import type { LeaderboardView } from "./leaderboardTypes"
@@ -19,8 +20,10 @@ import {
 } from "../sync/college-parli-rankings"
 import { cn } from "./ui/lib/utils"
 import { ParliSchoolName } from "./ParliSchoolName"
+import { parliSchoolHref, parliTeamHref } from "../parli-profile"
 
 const TITLE_ID = "college-parli-all-time-title"
+const LINK = "underline-offset-4 hover:underline"
 
 function record(wins: number, losses: number): string {
   return `${wins}–${losses}`
@@ -76,7 +79,9 @@ export function CollegeParliAllTimeList({
               ? schools.map((row) => (
                   <li key={row.school} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
-                    <ParliSchoolName school={row.school} level="college" />
+                    <Link href={parliSchoolHref(row.school, "college")} className={LINK}>
+                      <ParliSchoolName school={row.school} level="college" />
+                    </Link>
                     {row.firstPlaces > 0 && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {row.firstPlaces} #1 season{row.firstPlaces === 1 ? "" : "s"}
@@ -92,10 +97,14 @@ export function CollegeParliAllTimeList({
                   <li key={`${row.school}-${row.debaters}`} className="flex items-center gap-3 px-1.5 py-1.5">
                     <span className="w-9 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{row.rank}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{row.debaters}</span>
+                      <Link href={parliTeamHref(row.school, row.debaters, "college")} className={`block truncate font-medium ${LINK}`}>
+                        {row.debaters}
+                      </Link>
                       <span className="block truncate text-xs text-muted-foreground">
-                        <ParliSchoolName school={row.school} level="college" variant="inline" /> ·{" "}
-                        {row.firstSeason === row.lastSeason ? row.firstSeason : `${row.firstSeason}–${row.lastSeason}`}
+                        <Link href={parliSchoolHref(row.school, "college")} className={LINK}>
+                          <ParliSchoolName school={row.school} level="college" variant="inline" />
+                        </Link>{" "}
+                        · {row.firstSeason === row.lastSeason ? row.firstSeason : `${row.firstSeason}–${row.lastSeason}`}
                       </span>
                     </span>
                     {row.firstPlaces > 0 && (

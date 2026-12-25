@@ -23,6 +23,7 @@ import {
 import { loadHeadToHeadSeason, type LoadHeadToHeadSeason } from "./loadHeadToHeadSeason"
 import type { EntryState } from "./networkStateColors"
 import type { NetworkColorMode } from "./HeadToHeadNetworkChart"
+import { parliTeamHref } from "../../parli-profile"
 
 /** Fewest entries that make a graph worth drawing. */
 const MIN_NODES = 2
@@ -118,7 +119,7 @@ export function HeadToHeadSeasonGraph({
       formatLabel={HEAD_TO_HEAD_FORMAT_LABELS[format]}
       videoStyles={videoStyles}
       entryDetail={format === "parli" ? (entry) => `${entry.adjustedRating} points` : undefined}
-      entryHref={() => null}
+      entryHref={format === "parli" ? (entry) => parliTeamHref(entry.school, entry.name, "hs") : () => null}
       controls={controls}
       entryState={entryState}
       colorMode={colorMode}

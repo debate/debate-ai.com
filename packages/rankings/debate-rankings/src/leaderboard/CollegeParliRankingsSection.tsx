@@ -20,19 +20,10 @@ import { Button } from "./ui/primitives/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/primitives/table"
 import { cn } from "./ui/lib/utils"
 import { ParliSchoolName } from "./ParliSchoolName"
-
-function schoolSlug(school: string): string {
-  return school
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-}
+import { parliSchoolHref, parliTeamHref } from "../parli-profile"
 
 const PREVIEW = 25
+const LINK = "font-medium text-foreground underline-offset-4 hover:underline"
 
 function record(wins: number, losses: number): string {
   return `${wins}–${losses}`
@@ -75,16 +66,18 @@ export function CollegeParliRankingsTable({
               <TableCell className="text-right tabular-nums text-muted-foreground">{row.rank}</TableCell>
               <TableCell className="font-medium">
                 {"debaters" in row ? (
-                  row.debaters
+                  <Link href={parliTeamHref(row.school, row.debaters, "college")} className={LINK}>
+                    {row.debaters}
+                  </Link>
                 ) : (
-                  <Link href={`/schools/${schoolSlug(row.school)}`}>
+                  <Link href={parliSchoolHref(row.school, "college")} className={LINK}>
                     <ParliSchoolName school={row.school} level="college" variant="cell" />
                   </Link>
                 )}
               </TableCell>
               {kind === "teams" && (
                 <TableCell className="text-muted-foreground">
-                  <Link href={`/schools/${schoolSlug(row.school)}`}>
+                  <Link href={parliSchoolHref(row.school, "college")} className={LINK}>
                     <ParliSchoolName school={row.school} level="college" variant="cell" />
                   </Link>
                 </TableCell>
