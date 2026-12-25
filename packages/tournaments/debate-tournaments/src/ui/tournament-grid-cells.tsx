@@ -6,7 +6,8 @@
  * individual speakers. Debate schools is the unique school-name count in
  * those debate divisions. Online tournaments show Online in Location; hybrid
  * tournaments show Hybrid plus the city. Both modes put the icon before the
- * label.
+ * label. Listing names wrap onto two or three lines inside the Name cell
+ * (`TOURNAMENT_NAME_LINK_CLASS`) so a long title stays in that column.
  */
 
 import type { ReactNode } from "react";
@@ -26,12 +27,30 @@ import {
 /** Data columns after the Name cell. */
 export const TOURNAMENT_GRID_DATA_CELLS = TOURNAMENT_GRID_COLUMNS - 1;
 
+/**
+ * Name cell: keep a bounded column so a long tournament name wraps onto two
+ * or three lines instead of sizing the cell to the unwrapped string. Overflow
+ * is clipped so a leftover nowrap run cannot paint into Location.
+ */
+export const TOURNAMENT_NAME_CELL_CLASS = "w-[200px] max-w-[200px] min-w-0 overflow-hidden py-2 align-middle";
+
+/** Heading wrapper beside the expand chevron; `flex-1` gives the name the cell's leftover width to wrap in. */
+export const TOURNAMENT_NAME_WRAP_CLASS = "min-w-0 flex-1";
+
+/**
+ * Listing name link. `truncate` set `nowrap` on an inline `<a>`, and
+ * `overflow: hidden` never applied, so names painted over Location. Wrap
+ * instead, and keep the full name in the cell.
+ */
+export const TOURNAMENT_NAME_LINK_CLASS =
+  "block min-w-0 max-w-full whitespace-normal break-words leading-snug";
+
 /** Table header row shared by upcoming and results lists. */
 export function TournamentGridHead() {
   return (
     <thead>
       <tr className="border-b text-left text-xs text-muted-foreground">
-        <th className="max-w-[200px] min-w-0 px-2 py-2 font-medium">Name</th>
+        <th className="w-[200px] max-w-[200px] min-w-0 overflow-hidden px-2 py-2 font-medium">Name</th>
         <th className="max-w-[120px] min-w-0 px-2 py-2 font-medium">Location</th>
         <th className="px-3 py-2 font-medium">Debate schools</th>
         <th className="px-3 py-2 font-medium">Debate teams</th>

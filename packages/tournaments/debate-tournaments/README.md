@@ -71,7 +71,8 @@ results listings (`/tournament/<year>/<slug>/results`, or the id form until
 the name is known). The chevron and the rest of the row still expand in place.
 Results load when a row is expanded. Recent
 results, Upcoming and Results share the same columns: name, location,
-Debate schools, Debate teams, Speakers, Debate, Speech, and date. Each event abbreviation is
+Debate schools, Debate teams, Speakers, Debate, Speech, and date. A long
+tournament name wraps onto two or three lines and stays inside the Name cell. Each event abbreviation is
 classified: debate codes (LD, PF and division variants such as `VPF`,
 `3LD`, `C-LD`, CX / Policy, World Schools, Parli, NDT / CEDA) go in Debate;
 speech codes (`OO`, `DI`, `HI`, `DA`, Duo, Poetry, POI, Extemp, Impromptu,

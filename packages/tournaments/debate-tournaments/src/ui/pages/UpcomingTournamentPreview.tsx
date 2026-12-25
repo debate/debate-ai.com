@@ -20,7 +20,11 @@ import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } f
 import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, cn } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments, type LinkLike } from "../shared";
-import { TournamentGridDataCells } from "../tournament-grid-cells";
+import {
+  TOURNAMENT_NAME_CELL_CLASS,
+  TOURNAMENT_NAME_LINK_CLASS,
+  TournamentGridDataCells,
+} from "../tournament-grid-cells";
 import { TOURNAMENT_GRID_COLUMNS, tournamentEntryCounts } from "../tournament-grid";
 import { fillTournamentGridCounts } from "../tournament-grid-fill";
 import { pickResultSets } from "../top-formats";
@@ -168,24 +172,35 @@ export function UpcomingTournamentRow({
   const row = counts.status === "ready" ? counts.data : tourn;
   const expandable = !past && probe.status === "ready" && hasUpcomingPreview(probe.data.rounds, probe.data.results);
   const href = past ? hrefs.results(tourn.tournId) : hrefs.tournament(tourn.tournId);
+  const hasMeta = tourn.source === "hosted" || Boolean(onDeleted) || circuitsLabel.length > 0;
   const name = (
-    <span className="flex min-w-0 flex-wrap items-center gap-2">
+    // Stack badges under the name. Sharing one flex row with shrink-0 chips
+    // squeezed wrapping names down to a few pixels and broke them mid-word.
+    <span className="flex min-w-0 flex-1 flex-col items-stretch gap-1">
       <span className="min-w-0" onClick={(event) => event.stopPropagation()}>
-        <Link href={href} className="truncate font-medium text-foreground hover:underline">
+        <Link
+          href={href}
+          title={tourn.name}
+          className={`${TOURNAMENT_NAME_LINK_CLASS} font-medium text-foreground hover:underline`}
+        >
           {tourn.name}
         </Link>
       </span>
-      {tourn.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
-      {onDeleted ? (
-        <span onClick={(event) => event.stopPropagation()}>
-          <DeleteTournamentButton tournId={tourn.tournId} name={tourn.name} onDeleted={onDeleted} />
+      {hasMeta ? (
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
+          {tourn.source === "hosted" ? <Badge variant="outline">Hosted here</Badge> : null}
+          {onDeleted ? (
+            <span onClick={(event) => event.stopPropagation()}>
+              <DeleteTournamentButton tournId={tourn.tournId} name={tourn.name} onDeleted={onDeleted} />
+            </span>
+          ) : null}
+          {circuitsLabel.map((c) => (
+            <Badge key={c} variant="outline">
+              {c}
+            </Badge>
+          ))}
         </span>
       ) : null}
-      {circuitsLabel.map((c) => (
-        <Badge key={c} variant="outline">
-          {c}
-        </Badge>
-      ))}
     </span>
   );
 
@@ -197,8 +212,8 @@ export function UpcomingTournamentRow({
         className={cn("border-b border-border transition-colors", expandable && "cursor-pointer hover:bg-muted/50")}
         onClick={expandable ? () => setOpen((value) => !value) : undefined}
       >
-        <td className="max-w-[200px] min-w-0 px-2 py-2 align-middle">
-          <div className="flex min-w-0 items-center gap-2">
+        <td className={`${TOURNAMENT_NAME_CELL_CLASS} px-2`}>
+          <div className="flex min-w-0 items-start gap-2">
             {expandable ? (
               <button
                 type="button"
