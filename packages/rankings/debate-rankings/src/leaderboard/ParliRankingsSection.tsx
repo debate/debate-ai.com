@@ -14,13 +14,17 @@
 
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import type { LeaderboardView } from "./leaderboardTypes"
 import type { NpdlRankingRow, NpdlSeasonRankings } from "../sync/sync-npdl-rankings"
+import { npdlTeamName, parliSchoolHref, parliTeamHref } from "../parli-profile"
 import { Button } from "./ui/primitives/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/primitives/table"
 import { cn } from "./ui/lib/utils"
 import { ParliSchoolName } from "./ParliSchoolName"
+
+const LINK = "font-medium text-foreground underline-offset-4 hover:underline"
 
 /** Rows shown before "Show all". */
 const PREVIEW = 25
@@ -68,7 +72,7 @@ function useNpdlRankings(season: string | null): { state: LoadState; retry: () =
 
 /** `"Smith & Lee"` from the two debater cells; empty when neither is set. */
 export function npdlDebaters(row: Pick<NpdlRankingRow, "debater1" | "debater2">): string {
-  return [row.debater1, row.debater2].filter(Boolean).join(" & ")
+  return npdlTeamName(row)
 }
 
 /** The table for one tab. Exported for tests. */
@@ -95,9 +99,21 @@ export function ParliRankingsTable({ rows, kind }: { rows: NpdlRankingRow[]; kin
             <TableRow key={`${row.rank}-${row.school}-${row.debater1 ?? ""}-${row.debater2 ?? ""}-${i}`}>
               <TableCell className="text-right tabular-nums text-muted-foreground">{row.rank}</TableCell>
               <TableCell className="font-medium">
-                <ParliSchoolName school={row.school} variant="cell" />
+                <Link href={parliSchoolHref(row.school, "hs")} className={LINK}>
+                  <ParliSchoolName school={row.school} variant="cell" />
+                </Link>
               </TableCell>
-              {kind === "teams" && <TableCell>{npdlDebaters(row)}</TableCell>}
+              {kind === "teams" && (
+                <TableCell>
+                  {npdlDebaters(row) ? (
+                    <Link href={parliTeamHref(row.school, npdlDebaters(row), "hs")} className={LINK}>
+                      {npdlDebaters(row)}
+                    </Link>
+                  ) : (
+                    ""
+                  )}
+                </TableCell>
+              )}
               <TableCell className="hidden sm:table-cell text-muted-foreground">{row.region ?? ""}</TableCell>
               <TableCell className="text-right tabular-nums">{row.points}</TableCell>
             </TableRow>

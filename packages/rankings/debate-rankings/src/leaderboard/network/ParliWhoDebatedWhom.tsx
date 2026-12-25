@@ -30,6 +30,7 @@ import { headToHeadSeasonsWithData, type LoadHeadToHeadSeason } from "./loadHead
 import { HeadToHeadNetworkEmpty } from "./HeadToHeadNetworkEmpty"
 import { loadParliRounds } from "./loadParliRounds"
 import { buildParliNetwork } from "./parliHeadToHead"
+import { parliTeamHref } from "../../parli-profile"
 
 type LoadRounds = (season: string) => Promise<ParliRoundsSeason | null>
 
@@ -163,7 +164,7 @@ export function ParliWhoDebatedWhom({
           onColorModeChange={setColorMode}
           formatLabel="HS Parli"
           entryDetail={(entry) => `${entry.adjustedRating} points`}
-          entryHref={() => null}
+          entryHref={(entry) => parliTeamHref(entry.school, entry.name, "hs")}
           footnote={
             <span data-testid="parli-graph-note">
               Top {graph.network.nodes.length} {rankings.season} teams that met, from {graph.pairings.toLocaleString("en-US")} Tabroom pairings at{" "}

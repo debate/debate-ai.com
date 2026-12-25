@@ -247,4 +247,17 @@ describe("ParliRankingsTable", () => {
     expect(saratoga).not.toContain("<img")
     expect(saratoga).toContain("Saratoga")
   })
+
+  it("links each school and team to its @handle page", () => {
+    const html = renderToStaticMarkup(createElement(ParliRankingsTable, { rows, kind: "teams" }))
+    expect(html).toContain('href="/@blind-brook-stuyvesant"')
+    expect(html).toContain('href="/@blind-brook-stuyvesant-chen-lee-jr-sam"')
+    const schools = renderToStaticMarkup(
+      createElement(ParliRankingsTable, {
+        rows: [{ rank: 1, school: "Nueva", region: "CA1", debater1: null, debater2: null, points: 90 }],
+        kind: "schools",
+      }),
+    )
+    expect(schools).toContain('href="/@nueva"')
+  })
 })

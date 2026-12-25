@@ -89,6 +89,14 @@ import { schoolWikipediaUrl } from "../../schools/school-wikipedia-link"
 import { SchoolTypeBadge } from "../SchoolTypeMark"
 import { SchoolWebsiteLink } from "../SchoolWebsiteLink"
 import { SchoolWikipediaLink } from "../SchoolWikipediaLink"
+import {
+  ParliSchoolProfileView,
+  ParliSchoolSection,
+  ParliTeamProfileView,
+  ParliTeamSection,
+  useParliSchool,
+  useParliTeam,
+} from "./ParliProfile"
 
 /** School-page mascot: pinned to the top-left of the header. */
 const MASCOT_CLASS = "h-[200px] w-auto shrink-0 self-start sm:h-[250px]"
@@ -486,6 +494,7 @@ export function TeamProfilePage({ slug }: { slug: string }) {
   // schoolLevels assume high school and spuriously hit school-seasons).
   const hasHsRank = entries.some((item) => item.datasetId !== "cpd")
   const pastHs = usePastHighSchoolTeam(slug, !loading && !error && hasHsRank, datasets)
+  const parli = useParliTeam(slug, !loading && !error && Boolean(first))
 
   return (
     <ProfileFrame>
@@ -493,6 +502,7 @@ export function TeamProfilePage({ slug }: { slug: string }) {
       {first && selected && (
         <>
           <TeamRecordCard entries={entries} selected={selected} onSelect={setSelectedId} datasets={datasets} />
+          {parli.team && <ParliTeamSection team={parli.team} />}
           {pastHs.team && pastHs.team.seasons.length > 0 && (
             <PastHighSchoolSeasonsTable seasons={pastHs.team.seasons} />
           )}
@@ -518,7 +528,8 @@ export function TeamProfilePage({ slug }: { slug: string }) {
  * for the precedence — then, when it names no ranked school either, a
  * past-season college team's profile when one matches (see
  * `PastTeamProfile`), then a past-season high school team's (see
- * `PastHighSchoolTeamProfile`), and `school` otherwise.
+ * `PastHighSchoolTeamProfile`), then an HS Parli or College Parli team, and
+ * `school` otherwise.
  *
  * @param props.slug - The handle, without its `@`.
  * @param props.school - The school profile for `slug`, from the host (it adds
@@ -537,11 +548,22 @@ export function ProfileHandlePage({ slug, school }: { slug: string; school: Reac
     slug,
     unranked && !past.loading && !past.profile && !pastHighSchool.loading && !pastHighSchool.team,
   )
-  if (loading || error || past.loading || pastHighSchool.loading || archive.loading) {
+  // Then a parliamentary team that Elo rankings, past seasons and the archive do not list.
+  const parli = useParliTeam(
+    slug,
+    unranked &&
+      !past.loading &&
+      !past.profile &&
+      !pastHighSchool.loading &&
+      !pastHighSchool.team &&
+      !archive.loading &&
+      archive.lines.length === 0,
+  )
+  if (loading || error || past.loading || pastHighSchool.loading || archive.loading || parli.loading) {
     return (
       <ProfileFrame>
         <ProfileStatus
-          loading={loading || past.loading || pastHighSchool.loading || archive.loading}
+          loading={loading || past.loading || pastHighSchool.loading || archive.loading || parli.loading}
           error={error}
           found={false}
           kind="team"
@@ -568,6 +590,13 @@ export function ProfileHandlePage({ slug, school }: { slug: string; school: Reac
     return (
       <ProfileFrame>
         <HsArchiveTeamView lines={archive.lines} />
+      </ProfileFrame>
+    )
+  }
+  if (parli.team) {
+    return (
+      <ProfileFrame>
+        <ParliTeamProfileView team={parli.team} />
       </ProfileFrame>
     )
   }
@@ -620,12 +649,22 @@ export function SchoolProfilePage({
   const directory = useSchoolDirectoryEntry(unranked ? slug : null)
   // A school known only from the high school policy tournament archive.
   const archiveSchool = useHsArchiveSchool(slug, unranked && !knownName && !directory.loading && !directory.entry)
+  const parliSchool = useParliSchool(slug, !loading)
   const pastName = knownName || directory.entry?.name || archiveSchool.lines[0]?.school || null
 
-  if (unranked && !knownName && (directory.loading || archiveSchool.loading)) {
+  if (unranked && !knownName && (directory.loading || archiveSchool.loading || parliSchool.loading)) {
     return (
       <ProfileFrame>
         <ProfileStatus loading error={null} found={false} kind="school" />
+      </ProfileFrame>
+    )
+  }
+
+  if (unranked && !pastName && parliSchool.school) {
+    return (
+      <ProfileFrame>
+        <ParliSchoolProfileView school={parliSchool.school} />
+        {ownerPanel}
       </ProfileFrame>
     )
   }
@@ -663,6 +702,7 @@ export function SchoolProfilePage({
           </div>
         </header>
         {ownerPanel}
+        {parliSchool.school && <ParliSchoolSection school={parliSchool.school} />}
         <ProfileHistoricalLegend school={pastName} levels={knownLevels} entries={[]} />
       </ProfileFrame>
     )
@@ -818,6 +858,7 @@ export function SchoolProfilePage({
               entries={entries}
             />
           )}
+          {parliSchool.school && <ParliSchoolSection school={parliSchool.school} />}
           <CaselistSyncButton
             targets={entries.map(({ datasetId, entry }) => ({ dataset: datasetId, school: entry.school, team: entry.name }))}
             label={`Sync all ${entries.length} team${entries.length === 1 ? "" : "s"} from openCaselist`}

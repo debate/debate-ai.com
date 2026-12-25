@@ -65,6 +65,10 @@ describe("CollegeParliRankingsSection", () => {
     expect(view.container.textContent).toContain("53–19")
     expect(view.container.textContent).toContain("Diablo Valley College")
     expect(view.container.querySelector("img")).toBeNull()
+    expect(view.container.querySelector('a[href="/@diablo-valley-college"]')).not.toBeNull()
+    expect(view.container.querySelector('a[href="/@diablo-valley-college-lossada-pacheco"]')?.textContent).toBe(
+      "Adrian Lossada & Jasper Pacheco",
+    )
   })
 
   it("shows a college wordmark on the schools table when one exists", async () => {
@@ -88,6 +92,7 @@ describe("CollegeParliRankingsSection", () => {
     expect(berkeley?.querySelector("img")?.getAttribute("src")).toMatch(/uc-berkeley/)
     expect(stanford?.querySelector("img")).toBeNull()
     expect(stanford?.textContent).toContain("Stanford University")
+    expect(stanford?.querySelector("a")?.getAttribute("href")).toBe("/@stanford")
   })
 })
 
@@ -143,6 +148,7 @@ describe("CollegeParliAllTimeList", () => {
       }),
     )
     expect(schools).toContain("Stanford University")
+    expect(schools).toContain('href="/@stanford"')
     expect(schools).toContain("452–293")
     expect(schools).not.toContain("<img")
     const withWordmark = renderToStaticMarkup(

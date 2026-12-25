@@ -333,7 +333,7 @@ export function HeadToHeadNetworkChart({
   videoStyles?: readonly DebateStyle[]
   /** What the card says after an entry's name (default its rating; Parli: its points). */
   entryDetail?: EntryDetail
-  /** An entry's own page, or `null` for none (default its team profile; Parli teams have none yet). */
+  /** An entry's own page, or `null` for none (default its team profile). */
   entryHref?: EntryHref
   /** The line under the graph, before the pinned entry's "Open" link. */
   footnote?: ReactNode

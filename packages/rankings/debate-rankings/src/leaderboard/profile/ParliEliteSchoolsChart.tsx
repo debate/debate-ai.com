@@ -18,7 +18,7 @@ import {
   type NpdlEliteResponse,
 } from "../../sync/npdl-elite"
 import { EliteSchoolsBumpChart, type EliteChartCopy } from "./NdtEliteSchoolsChart"
-import { schoolHref } from "./rankingProfileHelpers"
+import { parliSchoolHref } from "../../parli-profile"
 
 const TITLE_ID = "parli-top-20-title"
 
@@ -56,7 +56,7 @@ export function parliEliteCopy(chart: Pick<NpdlEliteResponse, "firstYear" | "las
     titles: "seasons with the #1 team",
     highSchool: true,
     name: (school) => school.school,
-    href: (school) => schoolHref(school.school),
+    href: (school) => parliSchoolHref(school.school, "hs"),
   }
 }
 
