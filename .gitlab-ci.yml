@@ -1,0 +1,463 @@
+# GitLab CI/CD conversion of .github/workflows/*.yml
+#
+# Mapping applied per GitLab's GitHub Actions migration guide:
+#   .github/workflows/*.yml  -> .gitlab-ci.yml
+#   env                      -> variables
+#   jobs                     -> stages (group jobs) + jobs
+#   on                       -> rules (Git-integrated; per-job rules if required)
+#   runs-on                  -> tags
+#   steps / run              -> script (YAML array of commands)
+#   uses                     -> include / script commands
+#
+# NOTE: merge-claude.yml and parts of build-native-app.yml call the GitHub
+# REST/GraphQL API and gh CLI directly (release uploads, PR merging, comment
+# checks). Those have no GitLab equivalent and are marked with TODO comments.
+# Secrets must not live in this file: set masked/protected CI/CD variables in
+# GitLab project settings (CI/CD -> Settings -> Variables).
+
+stages:
+  - test
+  - build
+  - deploy
+  - release
+  - maintain
+
+default:
+  image: node:22-slim
+  tags:
+    - linux-runners
+
+variables:
+  BUN_VERSION: "1.4.3"
+  BUN_INSTALL_ARGS: "--frozen-lockfile --ignore-scripts"
+
+# ---------------------------------------------------------------------------
+# Shared base: checkout + install (mirrors every workflow's first steps)
+# GitLab checks out the project automatically; submodules must be init'd manually.
+# ---------------------------------------------------------------------------
+.base: &base
+  stage: test
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl ca-certificates >/dev/null 2>&1 || true
+    - git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data || true
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+    - bun install ${BUN_INSTALL_ARGS}
+
+# ---------------------------------------------------------------------------
+# 1. test-packages.yml  ->  Tests (Vitest + coverage)
+#   on: push to master, pull_request
+# ---------------------------------------------------------------------------
+vitest-coverage:
+  <<: *base
+  stage: test
+  script:
+    - node packages/research/debate-editor/scripts/sync-upstream.mjs
+    - bun run typecheck
+    - bun run coverage
+    - |
+      if [ -n "${CODECOV_TOKEN}" ]; then
+        curl -Os https://uploader.codecov.io/latest/linux/codecov
+        chmod +x codecov
+        ./codecov -t "${CODECOV_TOKEN}" -f ./coverage/lcov.info || true
+      fi
+  artifacts:
+    name: coverage-${CI_COMMIT_SHORT_SHA}
+    paths:
+      - coverage/
+    expire_in: 1 week
+    when: always
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "master"
+
+# ---------------------------------------------------------------------------
+# 2. cloudflare-workers-deploy.yml  ->  Build and deploy Cloudflare Workers
+#   on: push to master (paths apps/**, packages/**, workflow/scripts), workflow_dispatch
+#   Jobs: discover + deploy (matrix per app)
+# ---------------------------------------------------------------------------
+.discover-base: &discover_base
+  stage: build
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl jq ca-certificates >/dev/null 2>&1 || true
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+    - bun install ${BUN_INSTALL_ARGS}
+    - git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data || true
+
+discover-apps:
+  <<: *discover_base
+  script:
+    - |
+      set -euo pipefail
+      REQUESTED_APP="${CI_DEPLOY_APP:-}"
+      has_wrangler() { [[ -f "apps/$1/wrangler.jsonc" || -f "apps/$1/wrangler.json" || -f "apps/$1/wrangler.toml" ]]; }
+      owns_its_workspace() { [[ -f "apps/$1/pnpm-workspace.yaml" ]]; }
+      deployable() { has_wrangler "$1" && ! owns_its_workspace "$1"; }
+      if [[ -n "${REQUESTED_APP}" ]]; then
+        [[ -d "apps/${REQUESTED_APP}" ]] || { echo "ERROR: apps/${REQUESTED_APP} does not exist"; exit 1; }
+        has_wrangler "${REQUESTED_APP}" || { echo "ERROR: apps/${REQUESTED_APP} has no wrangler config"; exit 1; }
+        owns_its_workspace "${REQUESTED_APP}" && { echo "ERROR: apps/${REQUESTED_APP} owns its workspace"; exit 1; }
+        APPS="[\"${REQUESTED_APP}\"]"
+      else
+        APPS=$(
+          for dir in apps/*/; do
+            [[ -d "${dir}" ]] || continue
+            app="$(basename "${dir}")"
+            deployable "${app}" && echo "${app}"
+          done | jq -Rsc 'split("\n") | map(select(length > 0))'
+        )
+      fi
+      [[ "${APPS}" != "[]" ]] || { echo "No deployable Worker apps under apps/"; echo "deployable_apps=[]" >> "${CI_PROJECT_DIR}/.gitlab-deploy.env"; exit 0; }
+      echo "Deploying: ${APPS}"
+      echo "deployable_apps=${APPS}" >> "${CI_PROJECT_DIR}/.gitlab-deploy.env"
+  artifacts:
+    paths:
+      - .gitlab-deploy.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - apps/**/*
+        - packages/**/*
+        - .gitlab-ci.yml
+        - .github/scripts/deploy-smoke.mjs
+        - .github/scripts/run-deploy-smoke.sh
+        - .github/scripts/configure-cloudflare-auth.sh
+    - if: $CI_PIPELINE_SOURCE == "web"   # workflow_dispatch equivalent
+
+deploy-worker:
+  stage: deploy
+  tags:
+    - linux-runners
+  needs:
+    - discover-apps
+  parallel:
+    matrix:
+      - APP: ${deployable_apps}
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl jq ca-certificates >/dev/null 2>&1 || true
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+    - bun install
+    - git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data || true
+  script:
+    - |
+      set -euo pipefail
+      cd "apps/${APP}"
+      DEPLOY_PRODUCTION="false"
+      if [[ "${CI_COMMIT_BRANCH}" == "master" ]]; then DEPLOY_PRODUCTION="true"; fi
+      export DEPLOY_PRODUCTION
+      # Export NEXT_PUBLIC_* CI variables into the build env (mirrors the GH step)
+      for v in $(compgen -v | grep '^NEXT_PUBLIC_' || true); do
+        echo "${v}=${!v}" >> "${CI_PROJECT_DIR}/.env.build"
+      done
+      set -a && . "${CI_PROJECT_DIR}/.env.build" && set +a || true
+      bun run --if-present build
+    - |
+      if [[ "${DEPLOY_PRODUCTION}" == "true" ]]; then
+        bash ../.github/scripts/configure-cloudflare-auth.sh
+      fi
+    - |
+      SMOKE_APP="${APP}" DEPLOY_PRODUCTION="${DEPLOY_PRODUCTION}" bash ../.github/scripts/run-deploy-smoke.sh
+    - |
+      if [[ "${DEPLOY_PRODUCTION}" == "true" ]]; then
+        bun run --if-present db:migrate:d1
+      fi
+    - |
+      if [[ "${DEPLOY_PRODUCTION}" == "true" ]] && [[ -f "lib/redirects/missing-build-file.ts" ]]; then
+        for attempt in 1 2 3; do
+          node ../../.github/scripts/archive-build-assets.mjs && exit 0
+          sleep $((attempt * 15))
+        done
+        exit 1
+      fi
+    - |
+      if [[ "${DEPLOY_PRODUCTION}" == "true" ]] && [[ -f "lib/brand-assets/index.ts" ]]; then
+        for attempt in 1 2 3; do
+          node ../../.github/scripts/upload-brand-assets.mjs && exit 0
+          sleep $((attempt * 15))
+        done
+        exit 1
+      fi
+    - |
+      if [[ "${DEPLOY_PRODUCTION}" == "true" ]]; then
+        set -o pipefail
+        log="${CI_PROJECT_DIR}/cf-deploy-${APP}.log"
+        if [[ ! -d .cloudflare/output ]]; then
+          echo "ERROR: .cloudflare/output missing after build"; exit 1
+        fi
+        if [[ ! -f lib/cloudflare/deploy-prebuilt.mjs ]]; then
+          echo "ERROR: deploy-prebuilt.mjs missing"; exit 1
+        fi
+        deploy_args=()
+        if [[ -f deploy.json ]]; then
+          worker_name=$(jq -er '.productionWorkerName | select(type=="string" and length>0)' deploy.json) || { echo "ERROR: no productionWorkerName"; exit 1; }
+          deploy_args=(--use-deploy-json-name)
+          echo "Deploying production Worker: ${worker_name}"
+        fi
+        for attempt in 1 2 3; do
+          if node lib/cloudflare/deploy-prebuilt.mjs "${deploy_args[@]}" 2>&1 | tee "${log}"; then exit 0; fi
+          if [[ "${attempt}" -lt 3 ]] && grep -Eq 'code: (10002|10013)\]|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234] ' "${log}"; then
+            sleep $((attempt * 20)); continue
+          fi
+          exit 1
+        done
+      fi
+  artifacts:
+    name: deploy-${APP}-${CI_COMMIT_SHORT_SHA}
+    paths:
+      - apps/${APP}/.cloudflare/output
+    expire_in: 1 week
+    when: always
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+# ---------------------------------------------------------------------------
+# 3. native-wrapper-updates.yml  ->  Copy latest.json to the update feed
+#   on: release published (native-wrapper-v*), workflow_dispatch with tag
+#   NOTE: GitLab has no "release published" event for tags in the same shape;
+#   use a tag pipeline or manual trigger. gh CLI / GitHub release API calls
+#   below have no GitLab equivalent (TODO).
+# ---------------------------------------------------------------------------
+publish-update-feed:
+  stage: release
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl jq ca-certificates >/dev/null 2>&1 || true
+  script:
+    - |
+      set -euo pipefail
+      PROFILE="apps/debate-native-wrapper/profiles/debate-ai.json"
+      FEED_TAG="$(jq -r '.release.updateFeedTag // "native-wrapper-updates"' "${PROFILE}")"
+      TAG_PREFIX="$(jq -r '.release.tagPrefix // "native-wrapper-v"' "${PROFILE}")"
+      APP_NAME="$(jq -r '.appName' "${PROFILE}")"
+      TAG="${CI_COMMIT_TAG:-${FEED_TAG_INPUT:-}}"
+      case "${TAG}" in
+        "${TAG_PREFIX}"*) ;;
+        *) echo "ERROR: ${TAG} is not a ${TAG_PREFIX}* release" >&2; exit 1 ;;
+      esac
+      # TODO: GitLab has no direct gh release download equivalent for tags.
+      # Use the GitLab Release API / job artifacts to fetch latest.json instead.
+      echo "Feed tag: ${FEED_TAG}; source tag: ${TAG}; app: ${APP_NAME}"
+      echo "TODO: replace gh release download/upload with GitLab Release API calls"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^native-wrapper-v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${FEED_TAG_INPUT}"
+
+# ---------------------------------------------------------------------------
+# 4. npm-publish-packages.yml  ->  Publish @debate-ai/* package to npm
+#   on: push tags debate-*@* (not debate-api-client@*), workflow_dispatch package
+# ---------------------------------------------------------------------------
+npm-publish:
+  stage: release
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl ca-certificates >/dev/null 2>&1 || true
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+    - bun install ${BUN_INSTALL_ARGS}
+    - git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data || true
+    - node packages/research/debate-editor/scripts/sync-upstream.mjs
+  script:
+    - |
+      set -euo pipefail
+      if [[ -n "${CI_COMMIT_TAG}" ]]; then
+        PKG_DIR="${CI_COMMIT_TAG%@*}"
+      else
+        PKG_DIR="${NPM_PACKAGE:-}"
+      fi
+      [[ -f "packages/${PKG_DIR}/package.json" ]] || { echo "ERROR: packages/${PKG_DIR}/package.json not found"; exit 1; }
+      PKG_NAME="$(node -p "require('./packages/${PKG_DIR}/package.json').name")"
+      case "${PKG_NAME}" in @debate-ai/*) ;; *) echo "ERROR: ${PKG_NAME} not under @debate-ai/ scope"; exit 1 ;; esac
+      echo "Publishing ${PKG_NAME} from packages/${PKG_DIR}"
+      cd "packages/${PKG_DIR}"
+      if [[ -n "${CI_COMMIT_TAG}" ]]; then
+        TAG_VERSION="${CI_COMMIT_TAG##*@}"
+        PKG_VERSION="$(node -p "require('./package.json').version")"
+        [[ "${TAG_VERSION}" == "${PKG_VERSION}" ]] || { echo "ERROR: tag version ${TAG_VERSION} != package.json ${PKG_VERSION}"; exit 1; }
+      fi
+      bun pm pack --destination "${CI_PROJECT_DIR}/.npm-pack"
+      npm publish "${CI_PROJECT_DIR}"/.npm-pack/*.tgz --access public --provenance --tag "${NPM_TAG:-latest}"
+  artifacts:
+    paths:
+      - .npm-pack/*.tgz
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^debate-.*@\d+\.\d+\.\d+$/
+      unless:
+        - if: $CI_COMMIT_TAG =~ /^debate-api-client@\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${NPM_PACKAGE}"
+
+# ---------------------------------------------------------------------------
+# 5. update-packages.yml  ->  Update Bun dependencies (schedule + manual)
+#   on: schedule weekly Monday 16:00 UTC, workflow_dispatch
+# ---------------------------------------------------------------------------
+update-bun-dependencies:
+  stage: maintain
+  tags:
+    - linux-runners
+  before_script:
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.5"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+  script:
+    - |
+      set -euo pipefail
+      bun run .github/scripts/update-dependencies.ts
+      git restore --worktree --staged -- bun.lock bun.lockb 2>/dev/null || true
+      find . \( -name bun.lock -o -name bun.lockb \) -print0 | while IFS= read -r -d '' lockfile; do
+        git rm --cached --ignore-unmatch "${lockfile}" 2>/dev/null || true
+        rm -f "${lockfile}"
+      done
+    - |
+      # TODO: create-pull-request equivalent. GitLab can create a merge request
+      # via the API or glab. This skeleton leaves the branch in place.
+      git checkout -b "automation/bun-dependency-updates" || true
+      git add -A
+      git -c user.name="gitlab-ci" -c user.email="gitlab-ci@localhost" commit -m "chore(deps): update Bun dependencies" || true
+      git push origin "automation/bun-dependency-updates" || true
+      echo "Merge request must be created manually in GitLab (or via glab/GL API)."
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+# ---------------------------------------------------------------------------
+# 6. merge-claude.yml  ->  Merge PRs / create missing PRs
+#   NOT directly migratable: uses gh CLI + GitHub REST/GraphQL API
+#   (PR review, merge, comment checks, branch creation). No GitLab equivalent.
+# ---------------------------------------------------------------------------
+# merge-claude:
+#   stage: maintain
+#   tags:
+#     - linux-runners
+#   script:
+#     - echo "Not migrated: merge-claude.yml relies on GitHub-specific gh CLI and API calls."
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#     - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# ---------------------------------------------------------------------------
+# 7. build-native-app.yml  ->  Native Wrapper and Browser Extension Release
+#   on: push tags native-wrapper-v*.*.*, workflow_dispatch
+#   NOTE: Tauri builds, Rust toolchain, msstore, Snap Store, GitHub Releases
+#   uploads are GitHub-platform specific. Skeleton included; platform steps
+#   marked TODO need GitLab runner tags (macos, windows) and release API calls.
+# ---------------------------------------------------------------------------
+prepare-release:
+  stage: release
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl jq ca-certificates >/dev/null 2>&1 || true
+  script:
+    - |
+      set -euo pipefail
+      PROFILE="apps/debate-native-wrapper/profiles/debate-ai.json"
+      APP_VERSION="$(jq -r .version apps/debate-native-wrapper/src-tauri/tauri.conf.json)"
+      TAG_PREFIX="$(jq -r '.release.tagPrefix // "native-wrapper-v"' "${PROFILE}")"
+      RELEASE_NAME="$(jq -r '.release.name // "\(.appName) Native"' "${PROFILE}")"
+      if [[ -n "${CI_COMMIT_TAG}" ]]; then
+        TAG="${CI_COMMIT_TAG}"
+        TAG_VERSION="${TAG#"${TAG_PREFIX}"}"
+        [[ "${TAG_VERSION}" == "${APP_VERSION}" ]] || { echo "ERROR: tag ${TAG} (${TAG_VERSION}) != app ${APP_VERSION}"; exit 1; }
+      else
+        TAG="${TAG_PREFIX}${APP_VERSION}"
+      fi
+      echo "tag=${TAG}" >> "${CI_PROJECT_DIR}/.gitlab-release.env"
+      echo "version=${APP_VERSION}" >> "${CI_PROJECT_DIR}/.gitlab-release.env"
+      echo "release_name=${RELEASE_NAME}" >> "${CI_PROJECT_DIR}/.gitlab-release.env"
+  artifacts:
+    paths:
+      - .gitlab-release.env
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^native-wrapper-v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${NATIVE_PUBLISH}"
+
+build-browser-extension:
+  stage: build
+  tags:
+    - linux-runners
+  needs:
+    - prepare-release
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl jq ca-certificates >/dev/null 2>&1 || true
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.2"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - bun --version
+    - bun install
+    - git submodule update --init --depth 1 packages/rankings/debate-rankings-sync-data || true
+  script:
+    - |
+      set -euo pipefail
+      EXTENSION_DIR="apps/debate-browser-ext"
+      cd "${EXTENSION_DIR}"
+      bun run build
+      MANIFEST=".output/chrome-mv3/manifest.json"
+      [[ -f "${MANIFEST}" ]] || { echo "ERROR: missing manifest.json"; exit 1; }
+      VERSION="$(node -e "console.log(require('fs').readFileSync('${MANIFEST}','utf8') && JSON.parse(require('fs').readFileSync('${MANIFEST}','utf8')).version)")"
+      ASSET_PATH="${CI_PROJECT_DIR}/debate-browser-extension-${VERSION}.zip"
+      (cd .output/chrome-mv3 && zip -r "${ASSET_PATH}" .)
+      echo "version=${VERSION}" >> "${CI_PROJECT_DIR}/.gitlab-extension.env"
+      echo "asset_path=${ASSET_PATH}" >> "${CI_PROJECT_DIR}/.gitlab-extension.env"
+  artifacts:
+    name: browser-extension-${CI_COMMIT_SHORT_SHA}
+    paths:
+      - debate-browser-extension-*.zip
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^native-wrapper-v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${NATIVE_PUBLISH}"
+
+# TODO: desktop (macos/windows/linux), android, ios, flatpak, snap, msix builds
+# require platform-specific GitLab runners (macos, windows tags) and Tauri /
+# Rust toolchain setup. Attach assets to a GitLab Release via the Release API
+# instead of gh release upload. See GitLab docs: Releases API.
+
+publish-native-release:
+  stage: release
+  tags:
+    - linux-runners
+  needs:
+    - prepare-release
+    - build-browser-extension
+  script:
+    - |
+      set -euo pipefail
+      . "${CI_PROJECT_DIR}/.gitlab-release.env" 2>/dev/null || true
+      . "${CI_PROJECT_DIR}/.gitlab-extension.env" 2>/dev/null || true
+      echo "Release tag: ${TAG:-<not set>}; version: ${version:-<not set>}; extension version: ${version:-<not set>}"
+      echo "TODO: create/publish GitLab Release and attach build artifacts via Release API."
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^native-wrapper-v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${NATIVE_PUBLISH}"
+
+# ---------------------------------------------------------------------------
+# 8. zenodo.yml  ->  Publish paper to Zenodo
+#   on: workflow_dispatch with publish boolean
+# ---------------------------------------------------------------------------
+zenodo-publish:
+  stage: release
+  tags:
+    - linux-runners
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl ca-certificates >/dev/null 2>&1 || true
+  script:
+    - |
+      set -euo pipefail
+      node .github/scripts/download-paper.ts
+      # TODO: zenodraft/action has no GitLab equivalent. Use the Zenodo API
+      # directly with ZENODO_ACCESS_TOKEN CI variable.
+      echo "TODO: upload paper.pdf to Zenodo via Zenodo API (concept id from download-paper.ts output)"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web" && -n "${ZENODO_PUBLISH}"
