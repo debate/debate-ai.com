@@ -6,8 +6,9 @@
  * `/practice/rankings` and `/videos/rankings` copies) 308 to
  * `/rank/VCX?season=all-time`: the format moves out of the query into the
  * path, every other query key rides along. `/rank?format=VCX` and a
- * lower-case `/rank/vcx` are folded into the same form. The address itself is
- * built by `rankingsUrl` in `@debate-ai/rankings`, which the page shares.
+ * lower-case `/rank/vcx` are folded into the same form. College Policy's
+ * former `/rank/NDT` slug 308s to `/rank/college-policy`. The address itself
+ * is built by `rankingsUrl` in `@debate-ai/rankings`, which the page shares.
  *
  * Runs in the Worker ahead of {@link handleCategoryPathRedirect}, whose table
  * also maps those paths to `/rank` (for stored tool lists) but would leave

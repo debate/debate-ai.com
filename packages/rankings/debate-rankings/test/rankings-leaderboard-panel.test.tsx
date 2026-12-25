@@ -264,6 +264,35 @@ describe("LeaderboardPanel", () => {
     expect(m.loadRankingDataset).toHaveBeenCalledWith("hsld_sepoct");
   });
 
+  it("opens College Policy from /rank/college-policy and writes that slug from the tab", async () => {
+    m.pathname = "/rank/college-policy";
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    expect(m.loadRankingDataset).toHaveBeenCalledWith("cpd");
+    const selected = [...view.container.querySelectorAll('[aria-label="Debate event"] [role="tab"]')].find(
+      (t) => t.getAttribute("aria-selected") === "true" || t.getAttribute("data-state") === "active",
+    );
+    expect(selected?.textContent).toContain("College Policy");
+
+    await view.unmount();
+    view = undefined;
+    m.pathname = "/rank";
+    m.replace.mockReset();
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    await pressTab(view.container, "College Policy");
+    await flush();
+    expect(m.replace).toHaveBeenCalledWith("/rank/college-policy");
+  });
+
+  it("still opens College Policy from /rank/NDT and folds the address onto college-policy", async () => {
+    m.pathname = "/rank/NDT";
+    view = await mount(<LeaderboardPanel />);
+    await flush();
+    expect(m.loadRankingDataset).toHaveBeenCalledWith("cpd");
+    expect(m.replace).toHaveBeenCalledWith("/rank/college-policy");
+  });
+
   it("puts a Parli tab after College Policy that swaps in the NPDL rankings", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       new Response(

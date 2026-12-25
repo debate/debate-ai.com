@@ -63,9 +63,9 @@ describe("college policy history", () => {
   });
 
   it("links each season to College Policy rankings for that year", () => {
-    expect(collegeHistorySourceUrl(2025)).toBe("/rank/NDT?season=2025");
-    expect(collegeHistorySourceUrl("2015")).toBe("/rank/NDT?season=2015");
-    expect(collegeHistorySourceUrl(2026)).toBe("/rank/NDT?season=2026");
+    expect(collegeHistorySourceUrl(2025)).toBe("/rank/college-policy?season=2025");
+    expect(collegeHistorySourceUrl("2015")).toBe("/rank/college-policy?season=2015");
+    expect(collegeHistorySourceUrl(2026)).toBe("/rank/college-policy?season=2026");
   });
 
   it("keeps the 2025-26 tournaments and season stats", () => {

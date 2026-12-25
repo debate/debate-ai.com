@@ -194,6 +194,12 @@ describe("worker fetch early exits", () => {
     expect(res.headers.get("location")).toMatch(/\/rank\/VCX/);
   });
 
+  it("sends College Policy's former /rank/NDT slug to /rank/college-policy", async () => {
+    const res = await worker.fetch(new Request("https://debate-ai.com/rank/NDT?season=2015"), env, ctx);
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toMatch(/\/rank\/college-policy\?season=2015/);
+  });
+
   it("moves an old category path onto its sidebar address", async () => {
     const res = await worker.fetch(new Request("https://debate-ai.com/cards"), env, ctx);
     expect(res.status).toBe(308);

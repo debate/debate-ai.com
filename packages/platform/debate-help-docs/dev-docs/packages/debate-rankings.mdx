@@ -17,7 +17,7 @@ video's team to its rankings row, the tournament-entry lookup (`matchTournamentE
 `rankingDatasetsForEvent`) that `/tournament` pairings and results use to show an entry's
 rank in its own format's rankings, and past-season college policy tables (2009-10 to 2025-26)
 scraped from debatedata.weebly.com (`college-history.ts`; `collegeHistorySourceUrl`
-opens `/rank/NDT?season=<year>` instead of the old Weebly season pages). Site additions live here so the
+opens `/rank/college-policy?season=<year>` instead of the old Weebly season pages). Site additions live here so the
 submodule never diverges from upstream.
 
 Class year for HS and college debaters (Freshman / Sophomore / Junior /
@@ -208,11 +208,13 @@ are season ends; e.g. Gulakov → University of Texas at Austin, 1 pt). The coll
 table still uses `NDT_POINTS_MULTIPLIERS.highSchool` (0.5) for its own HS part; only the high
 school GOAT list uses the 3× nationals / personal NDT balance.
 
-The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `NDT`, `PARLI`, `COLLEGE-PARLI`), with only `?season=all-time`
+The leaderboard lives at `/rank/<format>` (`VPF`, `VLD`, `VCX`, `PARLI`, `COLLEGE-PARLI`; College
+Policy's slug is `college-policy`, not the division id `NDT`), with only `?season=all-time`
 and `?by=schools` in the query. `src/leaderboard/rankingsUrl.ts` builds and parses that address; the panel
 writes it with `history.replaceState` so switching tabs does not remount the page, and the Worker
 (`apps/debate-web/lib/redirects/rankings.ts`) 308s the old `/coaching/rankings?format=…`,
-`/practice/rankings` and `/videos/rankings` addresses to it with the format moved into the path.
+`/practice/rankings` and `/videos/rankings` addresses to it with the format moved into the path,
+and 308s `/rank/NDT` to `/rank/college-policy`.
 
 Processed team rankings are cached three ways so `/rank` does not re-parse Extinction.GG JSON or
 recompute partner / side-rate merges on every tab switch: `loadRankingDataset` shares an in-memory

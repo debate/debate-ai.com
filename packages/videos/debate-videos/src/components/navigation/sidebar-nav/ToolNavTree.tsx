@@ -116,7 +116,7 @@ export function isToolActive(
     return true;
   }
   if (href !== TEAM_RANKINGS_HREF) return false;
-  // One address per format tab: `/rank/VCX`, `/rank/PARLI`, ….
+  // One address per format tab: `/rank/VCX`, `/rank/college-policy`, `/rank/PARLI`, ….
   if (pathname.startsWith(`${href}/`)) return true;
   return TEAM_RANKINGS_PROFILE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

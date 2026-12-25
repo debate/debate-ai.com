@@ -239,8 +239,9 @@ const worker = {
     // to the new one, query intact. See lib/redirects/category-paths.ts.
     // The rankings page lives at `/rank/<format>?season=…`; its old
     // `/coaching/rankings?format=…` address (and older copies) 308 there with
-    // the format moved into the path. Ahead of the category table, which maps
-    // the same paths but keeps `?format=`. See lib/redirects/rankings.ts.
+    // the format moved into the path. College Policy's former `/rank/NDT`
+    // slug 308s to `/rank/college-policy`. Ahead of the category table, which
+    // maps the same paths but keeps `?format=`. See lib/redirects/rankings.ts.
     const rankings = handleRankingsRedirect(request);
     if (rankings) return rankings;
 

@@ -21,6 +21,7 @@
 
 /// <reference path="./raw.d.ts" />
 import { parseCsv } from "./parse";
+import { rankingsHref } from "./leaderboard/rankingsUrl";
 import { parseTeamLabel } from "./team-lookup";
 import { matchTournamentEntry, type TournamentEntryQuery } from "./tournament-lookup";
 
@@ -48,11 +49,12 @@ export const COLLEGE_HISTORY_LAST_YEAR = 2026;
 export const COLLEGE_HISTORY_SOURCE_URL = "https://debatedata.weebly.com";
 
 /**
- * In-app College Policy rankings for season `year` (`/rank/NDT?season=2015`).
- * Replaces the old debatedata.weebly.com season pages on team profiles.
+ * In-app College Policy rankings for season `year`
+ * (`/rank/college-policy?season=2015`). Replaces the old debatedata.weebly.com
+ * season pages on team profiles.
  */
 export function collegeHistorySourceUrl(year: string | number): string {
-  return `/rank/NDT?season=${Number(year)}`;
+  return rankingsHref("NDT", `season=${Number(year)}`);
 }
 
 /** One division's season totals, as debatedata's sidebar lists them. */
