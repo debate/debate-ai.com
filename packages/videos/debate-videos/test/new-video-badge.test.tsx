@@ -85,6 +85,9 @@ describe("LibraryResultsControls", () => {
     expect(list).toBeTruthy();
     expect(document.body.textContent).toContain("Debate formats");
     expect(document.body.textContent).toContain("Lecture categories");
+    expect(document.querySelector('[data-testid="reset-results-defaults"]')?.textContent).toContain(
+      "Reset all hidden",
+    );
     const pf = Array.from(document.querySelectorAll("label")).find((el) =>
       el.textContent?.includes("PF"),
     );
@@ -100,11 +103,18 @@ describe("LibraryResultsControls", () => {
     expect(readVideoResultsPreferences().hiddenLectureCategories).toContain("topic_lectures");
 
     await click(view.container.querySelector('[data-testid="library-results-controls"]')!);
-    await click(view.container.querySelector('[data-testid="reset-results-defaults"]')!);
+    expect(view.container.querySelector('[data-testid="reset-results-defaults"]')).toBeNull();
+    expect(view.container.querySelector('[role="menu"]')?.textContent).not.toContain("Reset all hidden");
+
+    const reset = document.querySelector('[data-testid="reset-results-defaults"]') as HTMLButtonElement;
+    expect(reset).toBeTruthy();
+    expect(reset.textContent).toContain("Reset all hidden");
+    await click(reset);
     expect(clearedNewVideoIds().size).toBe(0);
     expect(readVideoResultsPreferences().hiddenStyles).toEqual([]);
     expect(readVideoResultsPreferences().hiddenLectureCategories).toEqual([]);
     expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(0);
+    expect(document.querySelector('[data-testid="hide-categories-list"]')).toBeNull();
   });
 
   it("markAllNewBadgesSeen advances the watermark without clearing per-id dismissals", () => {
@@ -114,7 +124,7 @@ describe("LibraryResultsControls", () => {
     expect(readVideoResultsPreferences().newBadgesSeenThroughMs).toBe(1_700_000_000_000);
   });
 
-  it("opens Top Channels Stats and Add to the library after Reset all hidden", async () => {
+  it("opens Top Channels Stats and Add to the library from the results menu", async () => {
     const onSortChange = vi.fn();
     view = await mount(
       <TooltipProvider>
@@ -133,10 +143,10 @@ describe("LibraryResultsControls", () => {
       "Sort by views",
       "Clear all new",
       "Hide categories…",
-      "Reset all hidden",
       "Top Channels Stats",
       "Add to the library",
     ]);
+    expect(menu.textContent).not.toContain("Reset all hidden");
 
     await click(view.container.querySelector('[data-testid="sort-by-date"]')!);
     expect(onSortChange).toHaveBeenCalledWith("Views");
