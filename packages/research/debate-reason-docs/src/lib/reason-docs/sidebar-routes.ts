@@ -68,13 +68,27 @@ export function showsReasonDocsPanels(pathname: string | null | undefined): bool
 /**
  * True in the `/research/cards` subtree (Shared Cites / Research Workspace)
  * or on a `/cite/{slug}` permalink for the same workspace.
- * The sidebar opens on arrival even if the reader had hidden it
- * (`AppSidebarShell`), and the docs panels stack above the library tree so
- * Shared Cites does not unmount the original sidebar. `/reason-editor` still
- * replaces the tree with the panels alone.
+ * Nested cards tools still open the app sidebar on arrival
+ * (`AppSidebarShell`); cite search itself (`isCiteSearchPath`) already draws
+ * a results column, so that page keeps the icon rail and leaves the wide
+ * column hidden. The docs panels still stack above the library tree when
+ * that column is on screen. `/reason-editor` still replaces the tree with
+ * the panels alone.
  */
 export function isCardsWorkspacePath(pathname: string | null | undefined): boolean {
   if (!pathname) return false
   const normalized = normalize(pathname)
   return isUnder(normalized, CARDS_ROUTE) || isUnder(normalized, CITE_ROUTE)
+}
+
+/**
+ * True on the cite-search screens: `/research/cards` itself (query and hash
+ * included) and `/cite/{slug}` permalinks, which mount the same workspace.
+ * Nested `/research/cards/…` tools are a different page: they have no
+ * results sidebar of their own, so they keep the app's wide column.
+ */
+export function isCiteSearchPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  const normalized = normalize(pathname)
+  return normalized === CARDS_ROUTE || isUnder(normalized, CITE_ROUTE)
 }

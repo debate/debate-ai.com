@@ -320,9 +320,10 @@ secondary column beside the rail (`TeamworkSidebarNav`) listing the hub's
 five section groups — that column is the page's section navigation (the
 in-page grouped tab strip was removed). The embedded app dock is omitted
 from that column so the section list starts at the top; expanding the rail
-swaps the column for the library tree and restores the dock. Shared Cites /
-editor / `/docs` already used the same secondary-column pattern for
-document and fdocs panels.
+swaps the column for the library tree and restores the dock. Nested cards
+tools, the editor, and `/docs` use the same secondary-column pattern for
+document and fdocs panels. Cite search (`/research/cards`, `/cite/{slug}`)
+keeps only the rail beside its own results column.
 Tests: `test/sidebar-icon-rail.test.tsx`, `test/sidebar-rail-fisheye.test.ts`,
 `test/sidebar-rail-sections.test.ts`; webview
 `test/components/layout/app-sidebar-shell-rail.test.tsx`,

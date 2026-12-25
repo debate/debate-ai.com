@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from "vite-plus/test"
-import { isCardsWorkspacePath, showsReasonDocsPanels } from "../../../src/lib/reason-docs/sidebar-routes"
+import { isCardsWorkspacePath, isCiteSearchPath, showsReasonDocsPanels } from "../../../src/lib/reason-docs/sidebar-routes"
 
 describe("showsReasonDocsPanels", () => {
   it("shows them on /cards, the dock destination they belong to", () => {
@@ -100,5 +100,38 @@ describe("isCardsWorkspacePath", () => {
     expect(isCardsWorkspacePath(null)).toBe(false)
     expect(isCardsWorkspacePath(undefined)).toBe(false)
     expect(isCardsWorkspacePath("")).toBe(false)
+  })
+})
+
+describe("isCiteSearchPath", () => {
+  it("matches the cite-search screen at /research/cards", () => {
+    expect(isCiteSearchPath("/research/cards")).toBe(true)
+    expect(isCiteSearchPath("/research/cards/")).toBe(true)
+    expect(isCiteSearchPath("/research/cards?q=nuclear")).toBe(true)
+    expect(isCiteSearchPath("/research/cards#top")).toBe(true)
+  })
+
+  it("matches cite permalinks that mount the same workspace", () => {
+    expect(isCiteSearchPath("/cite/Brooks23nytimes")).toBe(true)
+    expect(isCiteSearchPath("/cite/davidson4")).toBe(true)
+  })
+
+  it("leaves nested cards tools off this path so they keep the app sidebar", () => {
+    expect(isCiteSearchPath("/research/cards/library")).toBe(false)
+    expect(isCiteSearchPath("/research/cards/awards")).toBe(false)
+  })
+
+  it("does not match the editor or other tool routes", () => {
+    expect(isCiteSearchPath("/reason-editor")).toBe(false)
+    expect(isCiteSearchPath("/cardsomething")).toBe(false)
+    for (const path of ["/", "/coaching", "/research", "/videos", "/cite-something"]) {
+      expect(isCiteSearchPath(path)).toBe(false)
+    }
+  })
+
+  it("reads a missing pathname as no match rather than throwing", () => {
+    expect(isCiteSearchPath(null)).toBe(false)
+    expect(isCiteSearchPath(undefined)).toBe(false)
+    expect(isCiteSearchPath("")).toBe(false)
   })
 })
