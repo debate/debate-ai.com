@@ -44,6 +44,7 @@ describe("starrableToolHrefs", () => {
       "/rank",
       "/news",
       "/research",
+      "/practice/debates",
       "/reason-editor",
       "/research/docs",
       "/research/agents",

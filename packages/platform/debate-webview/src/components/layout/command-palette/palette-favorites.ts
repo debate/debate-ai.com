@@ -3,8 +3,8 @@
  *
  * Before this, a tool could only be starred from its own page's header
  * (`ToolPageHeader` → `FavoriteToolButton`), so the tools whose pages skip that
- * header on purpose — `/rank`, `/news`, `/research`, `/reason-editor`,
- * `/research/docs`, `/research/agents`, `/research/market` — could never become
+ * header on purpose — `/rank`, `/news`, `/research`, `/practice/debates`,
+ * `/reason-editor`, `/research/docs`, `/research/agents`, `/research/market` — could never become
  * a favorite. The
  * palette lists every catalog tool, so it is the one place every tool can be
  * starred: a star on each tool row, and Ctrl/Cmd-D (the browser's own

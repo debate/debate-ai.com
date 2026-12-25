@@ -954,7 +954,7 @@ export async function exportOwnToolBundle(
   return { filename: `debate-ai-${slug(label)}-${now.toISOString().slice(0, 10)}.json`, body: JSON.stringify(file, null, 2) };
 }
 
-/** The `export` mode of the Practice Debates header download (`?export=practiceDebates`, `TOOL_EXPORT_MODES` in `debate-webview`). */
+/** The Practice Debates export mode (`?export=practiceDebates`, `TOOL_EXPORT_MODES` in `debate-webview`). */
 export const PRACTICE_DEBATES_EXPORT = "practiceDebates";
 
 /** Every list the Practice Debates download holds: Export all keys (`drills`, `onlineDebates`) and `moreSavedWork` keys. */

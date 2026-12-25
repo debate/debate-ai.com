@@ -198,8 +198,9 @@ friends — and the code they signed up with; `null` when there is none, and
 reading it never mints a code, unlike `getReferralSummary`); each list capped and oldest first, a cut-off list flags
 `fileMarket`, and a publisher table not yet created (they are made on first
 use) reads as empty. Export all carries the same
-part; Restore never writes it back (it would mint money). Practice Debates links
-`?export=practiceDebates`: the app's `exportOwnPracticeDebates`
+part; Restore never writes it back (it would mint money). Practice Debates
+keeps `?export=practiceDebates` (`TOOL_EXPORT_MODES`) even though the page
+skips `ToolPageHeader` and no longer mounts that Download: the app's `exportOwnPracticeDebates`
 (`saved-data-items.ts`) writes Export all's shape with only that page's lists
 (`PRACTICE_DEBATES_PARTS`) — `drills`, `onlineDebates`, `truncated`,
 `limitPerKind`, and `moreSavedWork.topicNotes` / `topicSignups` / `topicSquads` /
@@ -295,7 +296,7 @@ pre-move path (`/versus-ai`) is read at its new one rather than pruned. Tests:
 `test/components/layout/global-command-palette-prune.test.tsx`.
 
 The palette also stars tools itself, so a tool whose page skips `ToolPageHeader`
-(`/rank`, `/news`, `/research`, `/reason-editor`, `/research/docs`,
+(`/rank`, `/news`, `/research`, `/practice/debates`, `/reason-editor`, `/research/docs`,
 `/research/agents`, `/research/market`) can still become a favorite. Each catalog tool row — in the
 Favorites, Recent and catalog groups and in typed results — ends with a
 `PaletteFavoriteStar` (`components/layout/command-palette/PaletteFavoriteStar.tsx`)
