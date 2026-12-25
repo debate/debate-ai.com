@@ -139,14 +139,18 @@ describe("FramedOverlay", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
     expect(html).toContain(">Host<");
     expect(html).toContain('title="Host Tournament"');
-    expect(html).toContain('href="/tournament/90001/admin"');
+    expect(html).toContain('aria-label="More tools"');
+    // Demo and Markets live in the "More Tools" dropdown now.
+    expect(html).not.toContain('href="/tournament/90001/admin"');
+    expect(html).not.toContain('href="/practice/predictions"');
+    expect(html).toContain("More Tools");
     // Tabroom has its own sidebar row now; the list no longer frames it.
     expect(html).not.toContain(">Tabroom<");
   });
 
   it("offers the Debate Majors season calendar as an overlay of the list", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
-    expect(html).toContain(">Majors<");
+    expect(html).toContain('aria-label="More tools"');
     expect(html).toContain('title="Debate Majors"');
     // The calendar page itself is only fetched once the overlay opens.
     expect(html).not.toContain("debate-majors-a-to-z.html");
