@@ -141,9 +141,9 @@ describe("format badge icons", () => {
 describe("sidebar rail expanded flag", () => {
   afterEach(() => rail.setSidebarRailExpanded(false));
 
-  it("is collapsed by default, with a labelled 96px rail", () => {
+  it("is collapsed by default, with a labelled 77px rail", () => {
     expect(rail.readSidebarRailExpanded()).toBe(false);
-    expect(rail.SIDEBAR_RAIL_WIDTH).toBe(96);
+    expect(rail.SIDEBAR_RAIL_WIDTH).toBe(77);
   });
 
   it("notifies subscribed components when it changes, but not when set to the same value", async () => {

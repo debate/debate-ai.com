@@ -152,9 +152,9 @@ describe("SidebarIconRail", () => {
       expect(squircle.className).toMatch(/rounded-2xl|rounded-\[1\.15rem\]/);
       if (app.compactLabel) {
         expect(link.className).toContain("h-[50px]");
-        expect(link.className).toContain("w-[5.5rem]");
+        expect(link.className).toContain("w-full");
         expect(squircle.className).toContain("h-[50px]");
-        expect(squircle.className).toContain("w-[5.5rem]");
+        expect(squircle.className).toContain("w-full");
       } else {
         expect(link.className).toContain("size-[50px]");
         expect(squircle.className).toContain("size-[50px]");
@@ -243,6 +243,7 @@ describe("SidebarIconRail", () => {
     expect(rail.className).toContain("max-md:hidden");
     expect(rail.className.split(/\s+/)).not.toContain("hidden");
     expect(rail.style.width).toBe(`${SIDEBAR_RAIL_WIDTH}px`);
+    expect(SIDEBAR_RAIL_WIDTH).toBe(77);
   });
 });
 
@@ -295,8 +296,11 @@ describe("SidebarIconRail typography", () => {
     expect(tournamentLabel.textContent).toBe("Tournament");
     expect(tournamentLabel.className).toContain("text-xs");
     expect(tournamentLabel.className).not.toContain("text-sm");
-    expect(tournamentLabel.className).toContain("max-w-[5.5rem]");
+    expect(tournamentLabel.className).toContain("max-w-full");
+    expect(tournamentLabel.className.split(/\s+/)).toContain("px-0");
+    expect(tournamentLabel.className.split(/\s+/)).not.toContain("px-0.5");
     expect(tournamentLabel.className).not.toContain("max-w-[4.5rem]");
+    expect(tournamentLabel.className).not.toContain("max-w-[5.5rem]");
 
     const otherLabel = container.querySelector(
       '[data-rail-app="/debate"] [data-rail-label]',

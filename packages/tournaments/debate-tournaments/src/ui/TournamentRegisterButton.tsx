@@ -173,7 +173,7 @@ export function TournamentRegisterButton({
       <button
         type="button"
         className={buttonVariants({
-          variant: status === "registered" ? "outline" : "default",
+          variant: "outline",
           size,
         })}
         aria-expanded={open}
