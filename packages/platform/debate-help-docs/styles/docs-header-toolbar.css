@@ -1,0 +1,318 @@
+/*
+ * The MDX page-toolbar chip look (Navigation, Ask AI, Marks, Voice, …): a
+ * larger icon over a readable label. Shared Cites mounts the same HeaderToolbar
+ * on /research/cards and /cite/…, where docs.css is not loaded, so this file
+ * is imported both from docs.css and from shared-cites-page-tools.tsx.
+ * Fallbacks on the fumadocs tokens keep the chips painted with the app theme
+ * when --color-fd-* is unset.
+ */
+
+/*
+ * The docs page toolbar (components/fumadocs/layout/header-toolbar.tsx), in
+ * the header after the search box: toolbar buttons with a larger icon over a
+ * readable label. Each `[data-toolbar-item]` holds one of the page's own
+ * buttons (Copy, Ask AI, Underlining, … Info), restyled here so they keep
+ * their own markup; only those trigger buttons are matched, not their menus
+ * or panels. Roomier icon + label chrome for the spanning sticky topbar.
+ * Items may shrink under zoom; the row itself never wraps.
+ */
+.docs-header-toolbar [data-toolbar-item] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.docs-header-toolbar [data-toolbar-item] > button,
+.docs-header-toolbar [data-toolbar-item] > div > button,
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: auto;
+  min-width: 3.35rem;
+  max-width: 100%;
+  padding: 0.4rem 0.55rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-fd-foreground, var(--foreground));
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.docs-header-toolbar [data-toolbar-item] > button:hover,
+.docs-header-toolbar [data-toolbar-item] > div > button:hover,
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn:hover,
+.docs-header-toolbar [data-toolbar-item] > button[aria-pressed="true"],
+.docs-header-toolbar [data-toolbar-item] > div > button[aria-pressed="true"],
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn[aria-pressed="true"],
+.docs-header-toolbar [data-toolbar-item] > button[aria-expanded="true"],
+.docs-header-toolbar [data-toolbar-item] > div > button[aria-expanded="true"],
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn[aria-expanded="true"] {
+  background: var(--color-fd-accent, var(--accent));
+  color: var(--color-fd-accent-foreground, var(--accent-foreground));
+}
+.docs-header-toolbar [data-toolbar-item] > button > svg,
+.docs-header-toolbar [data-toolbar-item] > div > button > svg,
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--color-fd-muted-foreground, var(--muted-foreground));
+}
+/* A dropdown chevron after the label (Ask AI) would sit on a third row. */
+.docs-header-toolbar [data-toolbar-item] > button > svg:last-child:not(:first-child),
+.docs-header-toolbar [data-toolbar-item] > div > button > svg:last-child:not(:first-child),
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > svg:last-child:not(:first-child) {
+  display: none;
+}
+/* Voice's options chevron: a slim button beside the Voice button. */
+.docs-header-toolbar [data-toolbar-item] > div > button:has(> svg:only-child) {
+  min-width: 0;
+  padding-inline: 0.2rem;
+}
+.docs-header-toolbar [data-toolbar-item] > div > button:has(> svg:only-child) > svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.docs-header-toolbar [data-toolbar-item] > button > span,
+.docs-header-toolbar [data-toolbar-item] > div > button > span,
+.docs-header-toolbar [data-toolbar-item] > .aai-root > .aai-btn > span {
+  position: relative;
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Always one horizontal row — including when browser zoom shrinks the CSS
+ * viewport under the xl media query that parks the sticky topbar. Prefer
+ * flex-shrink on chips; scroll horizontally before wrapping. Keep y-overflow
+ * visible so absolute Navigation / Ask AI / Info menus still paint past the
+ * box (x may scroll when the row is tighter than the chips).
+ */
+.docs-header-toolbar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/*
+ * Absolute menus hanging off toolbar items (Navigation, Ask AI, Info, Voice)
+ * must paint above the article and the On this page column.
+ */
+.docs-header-toolbar [data-toolbar-item],
+.docs-header-toolbar .aai-root {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+.docs-header-toolbar [data-toolbar-item]:hover,
+.docs-header-toolbar [data-toolbar-item]:focus-within,
+.docs-header-toolbar .aai-root.aai-open {
+  z-index: 60;
+}
+/* Voice's progress bar fills the button behind the icon and label. */
+.docs-header-toolbar [data-toolbar-item] > div > button > span[role="progressbar"] {
+  position: absolute;
+  max-width: none;
+}
+
+
+/*
+ * Shared Cites sits in the app shell, not the fumadocs notebook. Map the
+ * docs tokens onto the app theme so ToolbarItem menus and fd-* utilities
+ * match the Synergy toolbar. The tool-panel host stays in flow under the
+ * button row on the card page.
+ *
+ * Docs breadcrumbs stick under `--fd-header-height` (3.5rem by default).
+ * Shared Cites has no docs topbar, so that offset parks the sticky strip
+ * over the card title. Keep the crumbs in normal flow here.
+ *
+ * The chip row uses overflow-x: auto, which also computes overflow-y to
+ * auto and clips the CSS Navigation menu. Appearance already portals, so
+ * Shared Cites can keep the row overflow visible: seven chips fit at 768.
+ */
+[data-shared-cites-page-chrome] {
+  --fd-header-height: 0px;
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-accent: var(--accent);
+  --color-fd-accent-foreground: var(--accent-foreground);
+  --color-fd-popover: var(--popover);
+  --color-fd-popover-foreground: var(--popover-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--primary);
+  --color-fd-primary-foreground: var(--primary-foreground);
+}
+[data-shared-cites-page-chrome] .docs-page-breadcrumbs {
+  position: static;
+  top: auto;
+}
+[data-shared-cites-page-chrome] .docs-header-toolbar {
+  overflow: visible;
+}
+[data-shared-cites-page-chrome] .docs-page-tools-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-shared-cites-page-chrome] .docs-tools-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: min(50vh, 28rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+[data-shared-cites-page-chrome] .docs-tools-sidebar:not(:has([data-docs-tools-sidebar-panel]:not([hidden]))) {
+  display: none;
+}
+
+/*
+ * MDX page-tool panels under the topbar button grid (Marks, Ask AI, Voice,
+ * Info). They fill the right sidebar column instead of floating as dropdowns.
+ */
+.docs-tools-sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.5rem;
+  border-top: 1px solid var(--color-fd-border, var(--border));
+  background: var(--color-fd-popover, var(--popover));
+  color: var(--color-fd-popover-foreground, var(--popover-foreground));
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  text-align: left;
+  white-space: normal;
+}
+.docs-tools-sidebar-panel[hidden] {
+  display: none;
+}
+
+/*
+ * The toolbar's Ask AI panel (components/guides/page-ask-ai.tsx): the
+ * message box and chat buttons, plus suggested questions when offered.
+ * The library's own panel is used inline, so its border and padding are dropped.
+ */
+.page-ask-ai-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 0.75rem;
+}
+.page-ask-ai-panel[hidden] {
+  display: none;
+}
+.page-ask-ai-panel[data-questions],
+.page-ask-ai-panel:has([data-questions]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page-ask-ai-panel .page-ask-ai-questions {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-fd-border, var(--border));
+}
+.page-ask-ai-panel .aai-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.page-ask-ai-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.page-ask-ai-questions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.page-ask-ai-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-fd-muted-foreground, var(--muted-foreground));
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.page-ask-ai-reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--color-fd-muted-foreground, var(--muted-foreground));
+  font: inherit;
+}
+.page-ask-ai-reveal:hover {
+  background: var(--color-fd-accent, var(--accent));
+  color: var(--color-fd-accent-foreground, var(--accent-foreground));
+}
+.page-ask-ai-reveal svg {
+  width: 1rem;
+  height: 1rem;
+}
+/* PDF / Word / Markdown / Google Doc icons after Copy page in Ask AI. */
+.page-ask-ai-exports {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+.page-ask-ai-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-fd-muted-foreground, var(--muted-foreground));
+  cursor: pointer;
+}
+.page-ask-ai-export:hover:not(:disabled) {
+  background: var(--color-fd-accent, var(--accent));
+  color: var(--color-fd-accent-foreground, var(--accent-foreground));
+}
+.page-ask-ai-export:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.page-ask-ai-export:focus-visible {
+  outline: 2px solid var(--color-fd-primary, var(--primary));
+  outline-offset: 2px;
+}
+.page-ask-ai-export svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.page-ask-ai-export-notice {
+  flex: 1 1 100%;
+  min-height: 1rem;
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground, var(--muted-foreground));
+}
+

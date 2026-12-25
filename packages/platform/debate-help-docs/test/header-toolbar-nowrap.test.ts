@@ -32,4 +32,16 @@ describe("HeaderToolbar single-row packing", () => {
     expect(iconBody).not.toMatch(/<>/)
     expect(iconBody).toMatch(/docs-header-sm-tools/)
   })
+
+  it("keeps the inline tools-sidebar host visible at every width", () => {
+    // Shared Cites stays inline on desktop (no #docs-header-toolbar slot).
+    // `lg:hidden` on that host would portal Marks / Ask AI panels into a
+    // display:none node.
+    const inline = source.match(
+      /if \(host === 'inline'\) \{([\s\S]*?)\n  \}/,
+    )?.[1]
+    expect(inline).toBeTruthy()
+    expect(inline).toMatch(/<DocsToolsSidebarHost\s*\/>/)
+    expect(inline).not.toMatch(/<DocsToolsSidebarHost[^>]*lg:hidden/)
+  })
 })

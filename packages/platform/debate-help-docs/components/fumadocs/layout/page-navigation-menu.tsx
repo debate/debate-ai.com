@@ -12,7 +12,7 @@
  * Pure CSS (named `group-hover` / `group-focus-within` groups), like the
  * breadcrumb dropdowns in `docs-page-header.tsx`, so it renders on the server
  * with no client JavaScript. It is a toolbar item (`[data-toolbar-item]`), so
- * the button takes the toolbar's large-icon look from `styles/docs.css`.
+ * the button takes the toolbar's large-icon look from `styles/docs-header-toolbar.css`.
  */
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Compass, ListTree } from 'lucide-react';
