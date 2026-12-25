@@ -74,8 +74,9 @@ export function ExpandableGroupRow({
           depth === 0 ? "bg-muted/60 hover:bg-muted" : "bg-muted/25 hover:bg-muted/50",
         )}
       >
-        <td className="max-w-[200px] min-w-0 py-2 pr-2 align-middle" style={treeIndentStyle(depth)}>
-          <div className="flex min-w-0 items-center gap-2">
+        {/* Bounded like the Name column so a wrapping tournament name stays in this cell. */}
+        <td className="w-[200px] max-w-[200px] min-w-0 overflow-hidden py-2 pr-2 align-middle" style={treeIndentStyle(depth)}>
+          <div className="flex min-w-0 items-start gap-2">
             <button
               type="button"
               aria-expanded={open}
