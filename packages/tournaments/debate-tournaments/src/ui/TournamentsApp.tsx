@@ -145,15 +145,6 @@ export function TournamentsApp({
   );
 }
 
-const TAB_FOR: Partial<Record<TournamentRoute["page"], TournamentTab>> = {
-  tournament: "results",
-  rounds: "rounds",
-  round: "rounds",
-  results: "results",
-  resultSet: "results",
-  tabroom: "tabroom",
-  ballot: "results",
-};
 
 function defaultReplace(href: string) {
   if (typeof window !== "undefined") window.location.replace(href);
