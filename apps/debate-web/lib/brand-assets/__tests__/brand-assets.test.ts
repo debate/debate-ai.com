@@ -1,8 +1,11 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   BRAND_ASSET_FALLBACK_ORIGIN,
   brandAssetKey,
   brandAssetKeyFromPath,
+  brandAssetRepoPath,
   brandAssetResponse,
   brandAssetSourcePath,
   fetchBrandAsset,
@@ -26,6 +29,26 @@ describe("brand asset keys", () => {
   it("puts the content hash before the extension and reverses it", () => {
     expect(brandAssetKey("school-rank/colleges/yale.png", "0a1b2c3d")).toBe(KEY);
     expect(brandAssetSourcePath(KEY)).toBe("school-rank/colleges/yale.png");
+  });
+
+  it("maps domain-stripped keys onto the packages' current folders", () => {
+    expect(brandAssetRepoPath("school-rank/colleges/yale.png")).toBe(
+      "rankings/school-rank/colleges/yale.png",
+    );
+    expect(brandAssetRepoPath("debate-icons/brand/logo.png")).toBe(
+      "platform/debate-icons/brand/logo.png",
+    );
+    expect(brandAssetRepoPath("debate-icons/organizations/toc.png")).toBe(
+      "platform/debate-icons/organizations/toc.png",
+    );
+    const packagesRoot = path.resolve(import.meta.dirname, "../../../../../packages");
+    for (const source of [
+      "school-rank/colleges/yale.png",
+      "debate-icons/brand/logo.png",
+      "debate-icons/organizations/toc.png",
+    ]) {
+      expect(existsSync(path.join(packagesRoot, brandAssetRepoPath(source))), source).toBe(true);
+    }
   });
 
   it("has no repository source for images extracted from npm packages", () => {
@@ -66,7 +89,23 @@ describe("brandAssetResponse", () => {
       expect(response.headers.get("content-type")).toBe("image/png");
       expect(await response.text()).toBe("from-cdn");
     }
-    expect(fetcher).toHaveBeenCalledWith(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
+    expect(fetcher).toHaveBeenCalledWith(
+      `${BRAND_ASSET_FALLBACK_ORIGIN}rankings/school-rank/colleges/yale.png`,
+    );
+  });
+
+  it("proxies a missing debate-icons key from packages/platform/debate-icons", async () => {
+    const fetcher = vi.fn(async () => new Response("from-cdn", { status: 200 }));
+    const response = (await brandAssetResponse(
+      get("/brand-assets/debate-icons/brand/logo.89a86d87.png"),
+      bucketWith({}),
+      fetcher,
+    ))!;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-brand-asset")).toBe("fallback");
+    expect(fetcher).toHaveBeenCalledWith(
+      `${BRAND_ASSET_FALLBACK_ORIGIN}platform/debate-icons/brand/logo.png`,
+    );
   });
 
   it("falls back when the bucket read throws", async () => {
@@ -112,7 +151,9 @@ describe("fetchBrandAsset", () => {
 
     const fetcher = vi.fn(async () => new Response("from-cdn"));
     const fallback = (await fetchBrandAsset(`/brand-assets/${KEY}`, bucketWith({}), fetcher))!;
-    expect(fetcher).toHaveBeenCalledWith(`${BRAND_ASSET_FALLBACK_ORIGIN}school-rank/colleges/yale.png`);
+    expect(fetcher).toHaveBeenCalledWith(
+      `${BRAND_ASSET_FALLBACK_ORIGIN}rankings/school-rank/colleges/yale.png`,
+    );
     expect(await fallback.text()).toBe("from-cdn");
     expect(fallback.headers.get("content-type")).toBe("image/png");
   });
