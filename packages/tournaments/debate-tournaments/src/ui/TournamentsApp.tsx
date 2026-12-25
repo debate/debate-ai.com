@@ -233,7 +233,7 @@ function useCanonicalHref(route: TournamentPageRoute, tournId: number, known: bo
 function TournamentRouteView({ route, tournId }: { route: TournamentPageRoute; tournId: number }) {
   if (route.page === "admin") return <AdminRoute route={route} tournId={tournId} />;
   return (
-    <TournamentShell route={route} tournId={tournId} tab={TAB_FOR[route.page] ?? "invite"}>
+    <TournamentShell route={route} tournId={tournId}>
       {(invite) => {
         switch (route.page) {
           case "tournament":
@@ -274,12 +274,10 @@ function AdminRoute({ route, tournId }: { route: TournamentPageRoute; tournId: n
 function TournamentShell({
   route,
   tournId,
-  tab,
   children,
 }: {
   route: TournamentPageRoute;
   tournId: number;
-  tab: TournamentTab;
   children: (invite: Awaited<ReturnType<ReturnType<typeof createTournamentsClient>["invite"]>>) => ReactNode;
 }) {
   const { client, hrefs } = useTournaments();
@@ -325,7 +323,6 @@ function TournamentShell({
           <TournamentSeasonContext.Provider value={tournamentSeasonYear(invite.start)}>
             <TournamentNav
               tournId={tournId}
-              active={inviteOpen ? "invite" : tab}
               name={invite.name}
               source={client.sourceOf(tournId)}
               invite={invite}
