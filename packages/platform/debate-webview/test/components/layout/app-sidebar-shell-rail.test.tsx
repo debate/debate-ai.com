@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
 /**
  * @fileoverview `AppSidebarShell` defaults to the labelled icon rail globally;
- * expanding swaps it for the full tree, editor / docs keep a secondary column
- * beside the rail, and ordinary routes hide the wide column until expanded.
+ * expanding swaps it for the full tree, editor / docs / nested cards tools keep
+ * a secondary column beside the rail, and cite search plus ordinary routes
+ * hide the wide column until expanded.
  */
 
 import { act, type ReactNode } from "react"
@@ -122,7 +123,7 @@ afterEach(async () => {
 })
 
 describe("AppSidebarShell defaults to the icon rail", () => {
-  it.each(["/research", "/coaching", "/tournament", "/reason-editor", "/research/cards"])(
+  it.each(["/research", "/coaching", "/tournament", "/reason-editor", "/research/cards", "/cite/Brooks23nytimes"])(
     "draws the labelled icon rail on %s",
     async (path) => {
       nav.pathname = path
@@ -149,11 +150,26 @@ describe("AppSidebarShell defaults to the icon rail", () => {
     expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
   })
 
-  it("keeps a secondary column beside the rail on Shared Cites and docs", async () => {
+  it("hides the wide column beside the rail on cite search", async () => {
     nav.pathname = "/research/cards"
+    await render()
+    expect(layout()!.dataset.autoCollapse).toBe("true")
+    expect(sidebar.props.teamworkNav).toBe(false)
+    expect(collapse.setSidebarCollapsed).not.toHaveBeenCalled()
+
+    collapse.setSidebarCollapsed.mockClear()
+    nav.pathname = "/cite/Brooks23nytimes"
+    await render()
+    expect(layout()!.dataset.autoCollapse).toBe("true")
+    expect(collapse.setSidebarCollapsed).not.toHaveBeenCalled()
+  })
+
+  it("keeps a secondary column beside the rail on nested cards tools and docs", async () => {
+    nav.pathname = "/research/cards/library"
     await render()
     expect(layout()!.dataset.autoCollapse).toBe("false")
     expect(sidebar.props.teamworkNav).toBe(false)
+    expect(collapse.setSidebarCollapsed).toHaveBeenCalledWith(false)
 
     collapse.setSidebarCollapsed.mockClear()
     nav.pathname = "/docs/features/timers"
@@ -236,6 +252,12 @@ describe("AppSidebarShell keeps the account row on screen", () => {
 
   it("lets the rail carry the compact row while the wide column is hidden", async () => {
     nav.pathname = "/tournament"
+    await render()
+    expect(container.querySelector('[data-testid="rail-footer"] [data-testid="account-compact"]')).not.toBeNull()
+  })
+
+  it("lets the rail carry the compact account row on cite search", async () => {
+    nav.pathname = "/research/cards"
     await render()
     expect(container.querySelector('[data-testid="rail-footer"] [data-testid="account-compact"]')).not.toBeNull()
   })

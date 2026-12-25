@@ -13,10 +13,11 @@ import { SearchInterface } from "@debate-ai/research-evidence"
  * leaving one page-length scroll that moved the result list and the open card
  * together.
  *
- * There is no second sidebar inside the page: on this route the app sidebar
- * itself is the docs panels (Topic Starters and My Personal Documents), with
- * the Videos / tool tree set aside, and it opens on arrival
- * (`AppSidebarShell`). Below `md` the mobile drawer shows the same panels.
+ * The page draws its own cite-search sidebar (filters and the result list).
+ * The app chrome beside that is the icon rail; the wide app sidebar stays
+ * hidden while the rail is up (`AppSidebarShell`) so the search column is
+ * not squeezed by Topic Starters. Below `md` the mobile drawer still shows
+ * the docs panels and the tool tree.
  *
  * The padding clears the app dock, which is fixed top-left below `lg` and a
  * fixed bar along the bottom on phones.
