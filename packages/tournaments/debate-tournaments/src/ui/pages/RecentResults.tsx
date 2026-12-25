@@ -7,7 +7,13 @@ import { ExpandableDetailRow, ExpandableGroupRow } from "../expandable-rows";
 import { FINAL_PLACES_PREVIEW_SHOWN, PlaceEntryLabel, placeOf, topPlacedRows } from "../final-places";
 import { Badge, Card } from "../primitives";
 import { ErrorNote, Loading, useApi, useTournaments } from "../shared";
-import { TournamentGridDataCells, TournamentGridHead, TOURNAMENT_GRID_DATA_CELLS } from "../tournament-grid-cells";
+import {
+  TOURNAMENT_NAME_LINK_CLASS,
+  TOURNAMENT_NAME_WRAP_CLASS,
+  TournamentGridDataCells,
+  TournamentGridHead,
+  TOURNAMENT_GRID_DATA_CELLS,
+} from "../tournament-grid-cells";
 import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
 import { fillTournamentGridCounts } from "../tournament-grid-fill";
 import { pickResultSets, topFormatEvents, topFormatLabel, type TopFormatEvent } from "../top-formats";
@@ -98,8 +104,12 @@ function TournamentResultsRows({ tourn }: { tourn: UpcomingTournament }) {
       label={tourn.name}
       heading={
         // LinkLike has no onClick; the wrapper keeps a name click from also expanding the row.
-        <span className="min-w-0" onClick={(event) => event.stopPropagation()}>
-          <Link href={hrefs.results(tourn.tournId)} className="truncate text-sm font-semibold text-foreground hover:underline">
+        <span className={TOURNAMENT_NAME_WRAP_CLASS} onClick={(event) => event.stopPropagation()}>
+          <Link
+            href={hrefs.results(tourn.tournId)}
+            title={tourn.name}
+            className={`${TOURNAMENT_NAME_LINK_CLASS} text-sm font-semibold text-foreground hover:underline`}
+          >
             {tourn.name}
           </Link>
         </span>

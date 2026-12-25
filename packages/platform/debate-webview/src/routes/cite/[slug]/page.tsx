@@ -7,6 +7,8 @@ import { SearchInterface } from "@debate-ai/research-evidence"
  * Mounts the same CARDS search workspace as `/research/cards`. The search
  * hook reads the slug from the path, searches for the author, and selects the
  * best matching card — so a shared cite link opens that card directly.
+ * Chrome matches that workspace: the icon rail stays, and the wide app
+ * sidebar stays hidden beside the cite-search results column.
  */
 export default function CiteCardPage() {
   return (

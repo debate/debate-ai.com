@@ -14,8 +14,10 @@
  * them. Each section remembers whether it was collapsed, per device.
  *
  * It is mounted only where the documents are the subject — `/reason-editor`
- * (replacing the library tree) and `/research/cards` (stacked above that
- * tree) in the app sidebar (`lib/reason-docs/sidebar-routes.ts`). Elsewhere
+ * (replacing the library tree) and the cards workspace (stacked above that
+ * tree) in the app sidebar (`lib/reason-docs/sidebar-routes.ts`). Cite
+ * search (`/research/cards`, `/cite/{slug}`) keeps that column hidden beside
+ * the icon rail; nested cards tools still open it. Elsewhere
  * the sidebar is that page's own nav: `/videos`, which renders its own
  * sidebar rather than the shell, shows the video library and nothing else.
  *

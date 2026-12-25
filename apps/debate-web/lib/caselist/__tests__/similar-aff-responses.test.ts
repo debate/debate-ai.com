@@ -1,12 +1,17 @@
 /**
- * @fileoverview Pure ranking helpers for Response AI caselist grounding.
+ * @fileoverview Pure ranking helpers for Response AI caselist grounding,
+ * plus the D1 lookup that reads synced cites and Neg cards.
  */
 import { describe, expect, it } from "vite-plus/test"
+import { freshSchemaDb } from "@/lib/database/__tests__/schema-sql"
+import { caselistTeamCites, caselistTeamPages, debateCards } from "@/lib/database/schema"
 import {
   buildSimilarAffEvidence,
   isAffCiteTitle,
   isOffcaseCiteTitle,
   keywordMatchScore,
+  lookupSimilarAffResponses,
+  responseAiSeasonYear,
 } from "../similar-aff-responses"
 
 describe("cite title classifiers", () => {
@@ -131,5 +136,71 @@ describe("buildSimilarAffEvidence", () => {
     expect(evidence.offcases).toEqual([])
     expect(evidence.cards).toEqual([])
     expect(evidence.similarAffs).toHaveLength(1)
+  })
+})
+
+describe("lookupSimilarAffResponses", () => {
+  it("returns empty evidence when every keyword is too short", async () => {
+    const db = await freshSchemaDb()
+    expect(await lookupSimilarAffResponses(db, { keywords: ["ai"], seasonYear: 2026 })).toEqual({
+      seasonYear: 2026,
+      similarAffs: [],
+      offcases: [],
+      cards: [],
+    })
+  })
+
+  it("finds similar aff cites, paired-season offcases, and Neg cards", async () => {
+    const db = await freshSchemaDb()
+    await db.insert(caselistTeamPages).values({
+      id: "hspolicy26/Emory/GaYo",
+      caselistSlug: "hspolicy26",
+      caselistLabel: "HS Policy 2026",
+      year: 2026,
+      schoolName: "Emory",
+      schoolDisplayName: "Emory",
+      teamName: "GaYo",
+      teamDisplayName: "GaYo",
+      pageUrl: "https://opencaselist.com/hspolicy26/Emory/GaYo",
+    })
+    await db.insert(caselistTeamCites).values([
+      {
+        citeId: 1,
+        pageId: "hspolicy26/Emory/GaYo",
+        roundId: 10,
+        title: "1AC - Space Col",
+        cites: "asteroid colonization",
+        side: "A",
+      },
+      {
+        citeId: 2,
+        pageId: "hspolicy26/Emory/GaYo",
+        roundId: 11,
+        title: "Politics DA",
+        cites: "space spending",
+        side: "N",
+      },
+    ])
+    await db.insert(debateCards).values({
+      id: 9,
+      tag: "Space colonization link",
+      pocket: "DA",
+      hat: "Politics",
+      block: "Link",
+      spoken: "space colonization",
+      side: "N",
+      year: 2026,
+      duplicateCount: 3,
+      caselistDisplayName: "HS Policy",
+    })
+
+    const evidence = await lookupSimilarAffResponses(db, {
+      keywords: ["space", "colonization"],
+      seasonYear: 2026,
+      thisSeasonOnly: true,
+    })
+    expect(evidence.similarAffs.length).toBeGreaterThan(0)
+    expect(evidence.cards.length).toBeGreaterThan(0)
+    expect(responseAiSeasonYear(26)).toBe(2026)
   })
 })

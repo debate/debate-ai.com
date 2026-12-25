@@ -47,7 +47,10 @@ as `siteCertification`, shown by `JudgeQualifications` in the full judge dialog)
 circuit menu (`circuitChoices` in `UpcomingTournamentsPage`) hides circuits with no
 tournaments, orders the rest by tournament count, most first, and shows that
 count after each circuit name. Upcoming, Results, and Recent results share
-one grid (`tournament-grid.ts`): Debate schools, Debate teams, Speakers, Debate (LD, PF,
+one grid (`tournament-grid.ts`). Listing names wrap onto two or three lines
+inside the Name cell (`TOURNAMENT_NAME_LINK_CLASS` in
+`tournament-grid-cells.tsx`) so they stay out of Location. Columns after Name:
+Debate schools, Debate teams, Speakers, Debate (LD, PF,
 Policy, WSD and every other debate code) and Speech (speech codes plus
 Congress, via `formatColumnOf` / `isCongressEvent`). A recent-results
 tournament name links to `hrefs.results` (the results listings page); the
