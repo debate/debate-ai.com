@@ -66,8 +66,9 @@ import { exportOwnFileMarket } from "@/lib/saved-data/saved-file-market"
  *     drill sets, online debates (the caller's seat), topic-board notes, topic
  *     sign-ups and squads, rebuttal drills, the Practice Partners profile and challenges (as the
  *     board shows them) and the Judge Pool listing, in Export all's shape with only those parts
- *     (`exportOwnPracticeDebates`). The Practice Debates header links here
- *     (`TOOL_EXPORT_MODES`). Restore brings the drill sets back and skips the rest.
+ *     (`exportOwnPracticeDebates`). `TOOL_EXPORT_MODES` in `debate-webview` still
+ *     maps `/practice/debates` here; the page itself no longer mounts that
+ *     Download. Restore brings the drill sets back and skips the rest.
  * POST — restores documents, flows, rounds, practice debates vs AI, word-count
  *     rounds, drill sets, judge decisions, sent speeches, tool data and the
  *     restorable "More saved work" tables (`RESTORABLE_SQL_TOOLS`) from an

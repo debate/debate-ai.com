@@ -18,6 +18,11 @@
  * Navigation only, on the same tab strip and `?section=` URL sync as News
  * (`components/news/NewsAndForums.tsx`).
  *
+ * Online Challenges, Practice Drills, Practice Partners, Topic Sign-ups and
+ * Judge Sign-ups skip the per-section intro card (title, blurb, guide and
+ * panel chips) so each board starts immediately. The Topics tab still shows
+ * that card.
+ *
  * @module components/practice/PracticeDebates
  */
 
@@ -132,7 +137,7 @@ export function PracticeDebates({ initialSection }: PracticeDebatesProps) {
         label="Practice debates"
         showPanelCounts={false}
       />
-      <HubSectionIntro section={active} />
+      {section === "statistics" ? <HubSectionIntro section={active} /> : null}
       <HubSectionPanel id={section}>
         {section === "challenges" ? <ChallengesPanel /> : null}
         {section === "drills" ? (

@@ -69,7 +69,7 @@ export const TOOL_KIND_EXPORT_KEYS: Readonly<Record<string, string>> = {
  * the `export` parameter. `/practice/predictions` → the caller's play-money
  * wallet and bets (`saved-predictions.ts` in the app); `/notifications` → the
  * caller's account notifications (`saved-notifications.ts`);
- * `/practice/debates` → everything Practice Debates keeps (drill sets, online
+ * `/practice/debates` (page skips the header Download) → everything Practice Debates keeps (drill sets, online
  * debates, topic notes, rebuttal drills, partner profile, judge pool listing;
  * `exportOwnPracticeDebates` in `saved-data-items.ts`); `/contacts` → the
  * caller's contacts, requests, blocks and contact groups (`saved-contacts.ts`);

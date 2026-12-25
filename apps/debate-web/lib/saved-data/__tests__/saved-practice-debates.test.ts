@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Practice Debates header download
+ * @fileoverview The Practice Debates account download
  * (`exportOwnPracticeDebates`, `?export=practiceDebates`) against in-memory
  * SQLite: one file with drill sets, online debates, topic notes, rebuttal
  * drills and both practice-board listings, owner-scoped, each list identical

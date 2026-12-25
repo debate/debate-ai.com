@@ -1,6 +1,6 @@
 /**
  * @fileoverview `GET /api/settings/saved-data?export=practiceDebates` (the
- * Practice Debates header download) against a real SQLite database: sign-in
+ * Practice Debates account download) against a real SQLite database: sign-in
  * required, only the caller's lists in the file, and a file even with nothing
  * saved. What each list holds is covered in `saved-practice-debates.test.ts`.
  */
