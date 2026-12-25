@@ -83,7 +83,11 @@ function vcmd(
   attrs = "",
   extraClass = "ribbon-cmd-btn",
 ): string {
+<<<<<<< Updated upstream
   return `<button id="${id}" type="button" class="${extraClass}" ${attrs}>${verbatimIconImg(icon)}</button>`;
+=======
+  return `<button id="${id}" type="button" class="${extraClass}" ${attrs}><span class="pmd-icon pmd-icon-${icon}" aria-hidden="true"></span></button>`;
+>>>>>>> Stashed changes
 }
 
 function flyout(menuId: string, triggerId: string): string {
@@ -238,6 +242,83 @@ const HOME_PANEL = tabPanel(
       ].join(""),
       "ribbon-group-home-main ribbon-group-marks",
     ),
+<<<<<<< Updated upstream
+=======
+    group(
+      "Paste",
+      [
+        splitCmd(
+          cmd(
+            "plain-paste-toggle-btn",
+            "paste-text",
+            "Paste Text",
+            'aria-pressed="false" title="Paste Text (F2) — paste the clipboard as unformatted text"',
+            "ribbon-doc-ops-btn ribbon-cmd-btn",
+          ),
+          "paste-flyout",
+          "paste-menu-btn",
+        ),
+        `<div id="edit-stack" class="ribbon-button-stack ribbon-button-stack-labeled">`,
+        vcmd(
+          "condense-btn",
+          "returns",
+          "Remove Returns",
+          'title="Condense selection (F3)" aria-label="Remove Returns"',
+        ),
+        `</div>`,
+        `<button id="cite-btn" class="formatting-panel-btn formatting-panel-cite ribbon-cmd-btn" type="button" aria-label="Create Cite">${verbatimIconImg("cite")}</button>`,
+      ].join(""),
+    ),
+    group(
+      "Formatting",
+      [
+        // Character styles stay in #cite-panel so the "Show character styles"
+        // setting still hides Cite / Emphasis / Clear together. Create Cite
+        // sits in Paste; CSS keeps the panel from wrapping the Formatting row.
+        splitCmd(
+          `<button id="underline-btn" class="formatting-panel-btn formatting-panel-underline ribbon-cmd-btn" type="button" aria-label="Underline">${verbatimIconImg("underlineToggle")}</button>`,
+          "underline-flyout",
+          "underline-menu-btn",
+        ),
+        `<div id="cite-panel" class="ribbon-cite-panel ribbon-cite-panel-home" role="group" aria-label="Inline marks">`,
+        splitCmd(
+          `<button id="normal-btn" class="formatting-panel-btn formatting-panel-normal ribbon-cmd-btn" type="button" aria-label="Normal">${verbatimIconImg("normal")}</button>`,
+          "normal-flyout",
+          "normal-menu-btn",
+        ),
+        `<button id="emphasis-btn" class="formatting-panel-btn formatting-panel-emphasis ribbon-cmd-btn" type="button" aria-label="Emphasis"><span class="pmd-icon pmd-icon-emphasis" aria-hidden="true"></span></button>`,
+        `</div>`,
+        splitCmd(
+          vcmd("heading-btn", "heading", "Heading", 'title="Heading" aria-label="Heading" data-ribbon-command="setBlock"'),
+          "heading-flyout",
+          "heading-menu-btn",
+        ),
+        vcmd(
+          "formatting-highlight-btn",
+          "highlight",
+          "Highlight",
+          'title="Highlight (F11)" aria-label="Highlight" data-ribbon-command="applyHighlight"',
+        ),
+      ].join(""),
+      "ribbon-group-marks",
+    ),
+    group(
+      "Advanced",
+      [
+        splitCmd(
+          vcmd("format-fixes-btn", "save", "Format Fixes", 'title="Format Fixes" aria-label="Format Fixes" data-ribbon-flyout="format-fixes-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="format-fixes-flyout"'),
+          "format-fixes-flyout",
+          "format-fixes-menu-btn",
+        ),
+        splitCmd(
+          vcmd("warrants-btn", "warrant", "Warrants", 'title="Warrants" aria-label="Warrants" data-ribbon-flyout="warrants-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="warrants-flyout"'),
+          "warrants-flyout",
+          "warrants-menu-btn",
+        ),
+      ].join(""),
+    ),
+    `<div class="ribbon-group ribbon-group-search" role="group" aria-label="Show Quality and File Search"><div class="ribbon-group-controls"><div class="ribbon-quality-stack"><span class="ribbon-search-caption">Show Quality</span><button id="show-quality-btn" class="ribbon-quality-select" type="button" title="Show Quality" aria-label="Show Quality" data-ribbon-flyout="show-quality-flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="show-quality-flyout"><span class="ribbon-quality-value"></span><span class="pmd-icon pmd-icon-chevron-down" aria-hidden="true"></span></button>${flyout("show-quality-flyout", "show-quality-menu-btn")}<div class="ribbon-quality-stars" aria-hidden="true">${verbatimIconImg("star")}${verbatimIconImg("star")}</div></div><div class="ribbon-file-search"><span class="ribbon-search-caption">File Search</span><button id="find-btn" type="button" class="ribbon-cmd-btn ribbon-file-search-btn" title="Find" aria-label="File Search">${verbatimIconImg("fileSearch")}</button></div></div><div class="ribbon-group-label"></div></div>`,
+>>>>>>> Stashed changes
   ].join(""),
   false,
 );

@@ -89,6 +89,7 @@ import { schoolWikipediaUrl } from "../../schools/school-wikipedia-link"
 import { SchoolTypeBadge } from "../SchoolTypeMark"
 import { SchoolWebsiteLink } from "../SchoolWebsiteLink"
 import { SchoolWikipediaLink } from "../SchoolWikipediaLink"
+<<<<<<< Updated upstream
 import {
   ParliSchoolProfileView,
   ParliSchoolSection,
@@ -97,6 +98,8 @@ import {
   useParliSchool,
   useParliTeam,
 } from "./ParliProfile"
+=======
+>>>>>>> Stashed changes
 
 /** School-page mascot: pinned to the top-left of the header. */
 const MASCOT_CLASS = "h-[200px] w-auto shrink-0 self-start sm:h-[250px]"
