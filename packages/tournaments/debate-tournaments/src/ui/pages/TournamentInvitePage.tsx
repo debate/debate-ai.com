@@ -113,7 +113,7 @@ function Fact({ label, value, title }: { label: string; value: string; title?: s
 function LinkFact({
   label,
   link,
-  Link: LinkLike,
+  Link,
 }: {
   label: string;
   link: SidebarLink;

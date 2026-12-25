@@ -153,6 +153,19 @@ describe("past tournaments and circuits", () => {
     expect(client.sourceOf(3)).toBe("tabroom");
   });
 
+  it("lists the whole history when days is null", async () => {
+    const calls: string[] = [];
+    const client = createTournamentsClient("/api/tabroom", async (url) => {
+      calls.push(String(url));
+      return new Response(JSON.stringify([{ id: 9 }]), { status: 200 });
+    });
+    await client.pastTournaments({ days: null, now: new Date("2026-11-04T00:00:00Z") });
+    const query = new URL(calls[0], "http://x").searchParams;
+    expect(query.get("startBefore")).toBe("2026-11-04T00:00:00.000Z");
+    expect(query.get("startAfter")).toBe(null);
+    expect(query.get("publishedResults")).toBe("true");
+  });
+
   it("sends a circuit upstream by each source's id and skips sources without it", async () => {
     const { client, calls } = fake((url) => (url.includes("/rest/tourns?") ? [] : undefined));
     await client.pastTournaments({ circuit: { abbr: "TOC", name: "TOC", state: null, country: null, tournCount: 3, ids: { tabroom: 42 } } });
