@@ -19,7 +19,7 @@
  * to the named form once the tournament's name is known.
  */
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { matchTournamentRoute, nearestTournamentSegments, tournamentHrefs, type TournamentPageRoute, type TournamentRoute } from "../routes";
 import { TournamentsApiError, createTournamentsClient } from "./client";
 import { Empty, Loaded, TournamentsContext, defaultLink, useApi, useTournaments, type LinkLike } from "./shared";
@@ -28,12 +28,13 @@ import { UpcomingTournamentsPage } from "./pages/UpcomingTournamentsPage";
 import { HostTournamentPage } from "./pages/HostTournamentPage";
 import { TabroomTournamentPage } from "./pages/TabroomTournamentPage";
 import { TournamentAdminPage } from "./pages/TournamentAdminPage";
-import { TournamentInvitePage } from "./pages/TournamentInvitePage";
-import { RoundsPage } from "./pages/RoundsPage";
+import { TournamentInviteLinks } from "./TournamentInviteDialog";
+import { TournamentBallotDialog } from "./TournamentBallotDialog";
+import { TournamentPricingDialog } from "./TournamentPricingDialog";
+import { TournamentJudgeSignupDialog } from "./TournamentJudgeSignupDialog";
 import { RoundPage } from "./pages/RoundPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { ResultSetPage } from "./pages/ResultSetPage";
-import { BallotPage } from "./pages/BallotPage";
 import { TournamentSeasonContext, tournamentSeasonYear, type JudgeParadigmLookup, type JudgeProfileLookup, type RatingBadgeComponent, type TeamHoverCardComponent, type TeamRatingLookup } from "./enrichment";
 
 export interface TournamentsAppProps {
@@ -55,9 +56,10 @@ export interface TournamentsAppProps {
   replace?: (href: string) => void;
   /**
    * The host app's judge ballot API (e.g. `/api/judge-ballots`). When set,
-   * every tournament gets a **Ballot** tab where a judge whose signed-in email
-   * matches their Tabroom account submits a ballot, stored by that API and
-   * optionally sent on to Tabroom. See `../ballots`.
+   * every tournament gets a **Ballot** button that opens a modal where a
+   * judge whose signed-in email matches their Tabroom account submits a
+   * ballot, stored by that API and optionally sent on to Tabroom. See
+   * `../ballots`. The `/ballot` address still opens that modal.
    */
   ballotApiBase?: string;
   /**
@@ -144,13 +146,13 @@ export function TournamentsApp({
 }
 
 const TAB_FOR: Partial<Record<TournamentRoute["page"], TournamentTab>> = {
-  tournament: "invite",
+  tournament: "results",
   rounds: "rounds",
   round: "rounds",
   results: "results",
   resultSet: "results",
   tabroom: "tabroom",
-  ballot: "ballot",
+  ballot: "results",
 };
 
 function defaultReplace(href: string) {
@@ -244,19 +246,16 @@ function TournamentRouteView({ route, tournId }: { route: TournamentPageRoute; t
       {(invite) => {
         switch (route.page) {
           case "tournament":
-            return <TournamentInvitePage invite={invite} />;
           case "rounds":
-            return <RoundsPage tournId={tournId} />;
+          case "results":
+          case "ballot":
+            return <ResultsPage tournId={tournId} start={invite.start} end={invite.end} />;
           case "round":
             return <RoundPage tournId={tournId} eventAbbr={route.eventAbbr} roundName={route.roundName} />;
-          case "results":
-            return <ResultsPage tournId={tournId} start={invite.start} end={invite.end} />;
           case "resultSet":
             return <ResultSetPage tournId={tournId} resultSetId={route.resultSetId} />;
           case "tabroom":
             return <TabroomTournamentPage tournId={tournId} name={invite.name} />;
-          case "ballot":
-            return <BallotPage tournId={tournId} name={invite.name} events={(invite.Events ?? []).map((e) => e.abbr)} />;
         }
       }}
     </TournamentShell>
@@ -292,15 +291,82 @@ function TournamentShell({
   tab: TournamentTab;
   children: (invite: Awaited<ReturnType<ReturnType<typeof createTournamentsClient>["invite"]>>) => ReactNode;
 }) {
-  const { client } = useTournaments();
+  const { client, hrefs } = useTournaments();
   const state = useApi(`invite:${tournId}`, (signal) => client.invite(tournId, signal));
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invitePageId, setInvitePageId] = useState<number | null>(null);
+  const [ballotOpen, setBallotOpen] = useState(route.page === "ballot");
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const [judgeSignupOpen, setJudgeSignupOpen] = useState(false);
   useCanonicalHref(route, tournId, state.status === "ready");
+  useEffect(() => {
+    const openFromHash = () => {
+      const match = /^#page-(\d+)$/.exec(window.location.hash);
+      if (!match && window.location.hash !== "#invitation") return;
+      setInvitePageId(match ? Number(match[1]) : null);
+      setInviteOpen(true);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [tournId]);
+  const openInvite = (pageId: number | null = null) => {
+    setInvitePageId(pageId);
+    setInviteOpen(true);
+  };
+  const closeInvite = () => {
+    setInviteOpen(false);
+    setInvitePageId(null);
+    if (typeof window !== "undefined" && /^#(page-\d+|invitation)$/.test(window.location.hash)) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+    }
+  };
+  const closeBallot = () => {
+    setBallotOpen(false);
+    if (route.page === "ballot" && typeof window !== "undefined") {
+      window.history.replaceState(window.history.state, "", hrefs.tournament(tournId));
+    }
+  };
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <Loaded state={state}>
         {(invite) => (
           <TournamentSeasonContext.Provider value={tournamentSeasonYear(invite.start)}>
-            <TournamentNav tournId={tournId} active={tab} name={invite.name} source={client.sourceOf(tournId)} invite={invite} />
+            <TournamentNav
+              tournId={tournId}
+              active={inviteOpen ? "invite" : tab}
+              name={invite.name}
+              source={client.sourceOf(tournId)}
+              invite={invite}
+              onOpenInvite={() => openInvite(null)}
+              onOpenBallot={() => setBallotOpen(true)}
+              onOpenPricing={() => setPricingOpen(true)}
+              onOpenJudgeSignup={() => setJudgeSignupOpen(true)}
+            />
+            <TournamentInviteLinks
+              invite={invite}
+              open={inviteOpen}
+              pageId={invitePageId}
+              onOpen={(pageId) => openInvite(pageId ?? null)}
+              onClose={closeInvite}
+            />
+            <TournamentBallotDialog
+              open={ballotOpen}
+              tournId={tournId}
+              name={invite.name}
+              events={(invite.Events ?? []).map((e) => e.abbr)}
+              onClose={closeBallot}
+            />
+            <TournamentPricingDialog open={pricingOpen} events={invite.Events ?? []} onClose={() => setPricingOpen(false)} />
+            <TournamentJudgeSignupDialog
+              open={judgeSignupOpen}
+              tournId={tournId}
+              tournName={invite.name}
+              start={invite.start}
+              state={invite.state}
+              events={invite.Events ?? []}
+              onClose={() => setJudgeSignupOpen(false)}
+            />
             {children(invite)}
           </TournamentSeasonContext.Provider>
         )}

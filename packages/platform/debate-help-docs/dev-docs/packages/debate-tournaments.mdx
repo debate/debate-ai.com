@@ -98,7 +98,23 @@ overlays, so upstream changes keep flowing in.
 
 ## Tournament schedule
 
-The invite page's schedule calendar lives in this package under `src/ui/schedule/` (it is not a
+The tournament landing, Pairings and Results routes all render
+`ResultsPage`: each division card holds result sheets, prelim pairing links
+and, when elim rounds exist, `ElimBracket`. `preferred-format.ts` reads
+`debateStyle` from the `settings` localStorage blob and sorts matching
+divisions first. The invitation is `TournamentInviteDialog`, opened from
+the Invite tab or the top invitation links; `TournamentInvitePage` inside
+that modal opens with a compact card grid (Dates, Location, Tabroom
+registration, Registration Opens, extra Tabroom deadlines, pages and
+uploads, sites and contacts). **Ballot** is an outline button, not a tab;
+`TournamentBallotDialog` holds `BallotPage`. **Register** uses the same
+outline color as the other toolbar buttons. **Pricing** opens
+`TournamentPricingDialog`, which holds the events/fees table that used to
+sit on the invitation. **Sign up to judge** opens
+`TournamentJudgeSignupDialog`, which reads and writes
+`/api/tournament-judge-signups` and reuses Judge Pool listings and hire
+requests for that weekend. Documents and Contacts stay listed in the
+modal so the file links are still there. The invite page's schedule calendar lives in this package under `src/ui/schedule/` (it is not a
 separate package).
 
 ### Schedule data

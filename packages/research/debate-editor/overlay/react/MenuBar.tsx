@@ -147,7 +147,7 @@ function MenuBarCategoryMenu({
       <MenubarTrigger
         className={
           title === "File"
-            ? "dec-menubar-file shrink-0 rounded-sm bg-[#2b579a] px-2 py-0.5 text-xs font-semibold text-white"
+            ? "dec-menubar-file shrink-0 rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
             : "shrink-0 px-1.5 py-0.5 text-xs"
         }
         data-editor-menu={title}

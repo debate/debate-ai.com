@@ -295,13 +295,25 @@ top of **Practice Debates** in the sidebar (`/tournament`).
   (school/team, tournament request, link judge or competitor). History and
   Hired Judging use your linked Tabroom `person_id` when Debate AI knows it.
 - **Invite**, **Pairings** and **Results** tabs for each tournament, at
-  addresses like `/tournament/2026/yale-invitational/results`.
+  addresses like `/tournament/2026/yale-invitational/results`. Pairings and
+  Results show the same division listings: each event's prelim pairings sit
+  with its result sheets, and elimination rounds appear in that division's
+  bracket. The Debate style in Settings puts matching divisions first and
+  highlights them. **Invite** opens the invitation in a modal, with compact
+  cards for dates, location, Tabroom registration, extra deadlines, pages
+  and uploads, and contacts. Invitation links at the top of the tournament
+  open that modal or the posted files. The **Info & links** menu beside the
+  tabs still lists the same uploads and deadlines. **Pricing** opens a modal
+  with the events table (Event, Type, Entries, Fee); that table is not listed
+  on the invitation itself. **Sign up to judge** opens a modal to volunteer,
+  take paid judge jobs, or post that a school needs judges for its entries.
 - ==Live standings on the Results tab== show each division's ==seed order and
   top speakers== from the prelim ballots posted so far, with arrows for who
   moved since the last round. They refresh every 30 seconds during the
   tournament (unofficial until the tournament posts its own sheets).
 - ==Each division on the results hub lists its top elim places== (champion
-  through semis when Final Places is posted), then links to every result sheet.
+  through semis when Final Places is posted), then links to every result sheet,
+  then that division's prelim pairings.
 - ==Elimination rounds show a full bracket==; the winner of each debate is
   highlighted, and under every team is its ballot count (2–1) with the last
   names of the judges who voted for it. Each team's rank (`#1`) sits inside
@@ -330,7 +342,8 @@ runs; pairings refresh at most once a minute, so reload for new rounds.
 
 ### Submitting a ballot [#tournaments-submitting-a-ballot]
 
-Judges file a ballot from the **Ballot** tab. ==You must be signed in with the
+Judges file a ballot from the **Ballot** button on a tournament page, which
+opens the form in a modal. ==You must be signed in with the
 same email as your Tabroom account==. Choose **Debate AI only**, or
 **Tabroom** to also send it to Tabroom with your Tabroom API token (not
 saved).

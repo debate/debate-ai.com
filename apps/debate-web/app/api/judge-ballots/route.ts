@@ -12,7 +12,7 @@ import {
 import { resolveUserTabroomToken, userTabroomLoginStatus } from "@/lib/user-tabroom-login"
 
 /**
- * Judge ballots — the local API behind the tournaments UI's Ballot tab and
+ * Judge ballots — the local API behind the tournaments UI's Ballot modal and
  * the `submit_judge_ballot` tool (`/api/judge-ballots/tool`). See
  * lib/tournaments/judge-ballots.ts.
  *

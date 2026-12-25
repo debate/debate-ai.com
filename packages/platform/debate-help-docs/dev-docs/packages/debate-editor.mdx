@@ -180,6 +180,10 @@ The product embed is one toolbar when `showToolbar` is on:
    `overlay/editor/ribbon-tabs.ts`, `overlay/editor/ribbon-lucide-icons.ts`,
    `overlay/editor/ribbon-shadcn.css`, `overlay/editor/ribbon-pairing-dock.ts`,
    `overlay/editor/ribbon-menus.ts`, `overlay/editor/ribbon-verbatim-icons.ts`.
+   Ribbon chrome, including the File menu, uses the host shadcn theme tokens
+   (`--muted`, `--border`, `--primary`, `--background`) so a preset or custom
+   appearance theme paints the editor the same way it paints the rest of the
+   app. Document-data swatches (highlight yellow, font-color red) stay literal.
 
 Format → Styles is a CardMirror 3×2 grid of text buttons. HTML order stays
 column-major (`Pocket`, `Tag`, `Hat`, `Block`, `Analytic`, `Undertag`) so
