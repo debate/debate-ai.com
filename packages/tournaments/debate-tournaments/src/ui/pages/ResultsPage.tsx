@@ -19,7 +19,8 @@ const RESULTS_INDEX_INTERVAL_MS = 60_000;
 
 /**
  * Published result sets by event, with each division's prelim pairings, top
- * elim places, sheet links and elimination bracket together. The debater's
+ * elim places, sheet links and elimination bracket together. Debate events
+ * are always listed above speech events; within each group the debater's
  * preferred format sorts to the top and is highlighted.
  */
 export function ResultsPage({ tournId, start, end }: { tournId: number; start?: string | null; end?: string | null }) {
