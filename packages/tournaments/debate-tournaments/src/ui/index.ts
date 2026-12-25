@@ -1,5 +1,5 @@
 export { TournamentsApp, type TournamentsAppProps } from "./TournamentsApp";
-export { TournamentNav, type TournamentTab } from "./TournamentNav";
+export { TournamentNav } from "./TournamentNav";
 export { UpcomingTournamentsPage, HostedTournamentButton } from "./pages/UpcomingTournamentsPage";
 export {
   TournamentJudgeMenu,

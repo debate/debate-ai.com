@@ -38,13 +38,7 @@ export function TournamentNav({
   const admin = source === "hosted";
   return (
     <div className="space-y-3">
-      <BackLink href={hrefs.upcoming()}>All tournaments</BackLink>
-      {name && (
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
-          {name}
-          {admin ? <Badge variant="outline">Hosted here</Badge> : null}
-        </h1>
-      )}
+     
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -90,6 +84,12 @@ export function TournamentNav({
           target={{ tournId, tournName: name || invite?.name || `Tournament ${tournId}`, tournSource: source }}
         />
       </div>
+       {name && (
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
+          {name}
+          {admin ? <Badge variant="outline">Hosted here</Badge> : null}
+        </h1>
+      )}
     </div>
   );
 }
