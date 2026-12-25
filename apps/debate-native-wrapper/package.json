@@ -38,7 +38,7 @@
     "build:chrome-engine": "bash scripts/build-chrome-engine.sh"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.13.1",
+    "@tauri-apps/cli": "2.13.1",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.0.1",
     "react": "^19.3.1",
