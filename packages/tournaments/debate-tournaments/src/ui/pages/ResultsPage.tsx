@@ -8,6 +8,7 @@ import { isLiveDemo, liveRoundState } from "../live/demo-live";
 import { LiveRoundBadge, useNow } from "../live/LiveRoom";
 import { buttonVariants, cn } from "../primitives";
 import { eventMatchesPreferred, readPreferredDebateStyle, type PreferredFormat } from "../preferred-format";
+import { formatColumnOf } from "../tournament-grid";
 import { pickResultSets } from "../top-formats";
 import { Empty, Loaded, Section, formatDate, useApi, useLiveApi, useTournaments } from "../shared";
 import { ElimBracket } from "./ElimBracket";
