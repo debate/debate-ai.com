@@ -1,5 +1,5 @@
 {
-  "inputs": "25a21ec9ec4fa3046cf3196e04f34af8b911f32f5bb6ece9a5df6345d9d5e3e2",
+  "inputs": "c92708e0e78371c85a38cc099df07d18bd5a48b4582bb5dd8e2598b4e09776d0",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -344,7 +344,7 @@
     "editor/ribbon-lucide-icons.ts": "9dbd2fc53626425ddc273e20f630499bbb7032c5ff8c0033f9600d6c401f85f6",
     "editor/ribbon-menus.ts": "c7b073b4d105315dc403c058b92ec1182b521d1b7746c8ed0afb61cbc854f750",
     "editor/ribbon-pairing-dock.ts": "ec12df107c9f74446211034db23af16439923c8abe3a0333b72a3694104ca067",
-    "editor/ribbon-shadcn.css": "b8b8f903368939faafc8acde691dc01f6584d37b18a4490351450319105e0259",
+    "editor/ribbon-shadcn.css": "1bc05a9ad7fb92450c67285653982e4c0026698f9dcaef6383748138ecce32d1",
     "editor/ribbon-tabs.ts": "33aeff800aee2942d286f1c4255dff7abf31c1ecd65b2fc354189c6a2f16980e",
     "editor/ribbon-tooltips.ts": "3860e6e95a080dad9717d2a95ff49c8039cc474f678f9c82411fea44431e0e4c",
     "editor/ribbon-verbatim-icons.ts": "3be6edce103bb1484be4bdd01aaf039eee418bdc680199a2e7d3e840a83fd2b5",
@@ -382,7 +382,7 @@
     "editor/speech-send-log.ts": "bc6d4e665b22f33c8403a502847c83408c4e1c2b9fc54e7faf1cfec77f52f659",
     "editor/status-notices.ts": "c5fe5b6daf06601ada04a5521c82eac8c42832c406526b88ce6b7fe9e3f40321",
     "editor/structural-move.ts": "a106eef7626f1954e7b99b15dfb748b9f3360a9ce676df1dc4c23be6603028e1",
-    "editor/style.css": "ba58195770376b96181c7e7487a53b7458930004e773177b9982e70bcc0b9e2f",
+    "editor/style.css": "bfe83f7aab3cf1354362c7a069220e08d25a57ea446efef17d2f8d5840e7ce80",
     "editor/sync-origin.ts": "401ebab34aeaab5dbb368e13375831453e66b69880fa8400bd1aada274ae4ee6",
     "editor/table-guard.ts": "3d7f2215841579f4c9dfddd5bc0d0cbc5e9a4e1a9e30399e89fdaa1569d27d5b",
     "editor/table-plugins.ts": "51c9195b859f785fd45c02464776fc9b7721043ba7a938abef19c664734d9fd8",
@@ -477,7 +477,7 @@
     "png.d.ts": "41915d5e991aa20b45e8843e90afad38802833cb270f74acefc9ef5ca4ffd14e",
     "react/DebateEditor.tsx": "c5ade23750d951e9e4951322b031b79d782175993076584c7172703c8bb1c203",
     "react/DebateEditorSettingsSection.tsx": "b7e4bb03bfd940f04569dc630f8ad1dfb14a6944ef4b1e8117621c1dbc882e0d",
-    "react/MenuBar.tsx": "b68ed43b14cbbefda14d86ba89daead238ed58161cce144d4453948f15d4f608",
+    "react/MenuBar.tsx": "fcbb6222b74dc626a720d240c94a3ca34e72b6feb604331b64f8c443c57fc656",
     "react/ReadOnlyPreview.tsx": "159cd986d1be4e178904ffe45e9c09e9428fa13f26fd6c81abe5c3e768c8a937",
     "react/RibbonTooltips.tsx": "8cd2c46d936a449366da75b7f108782121e46a94cf5330ec4daac49289b95bb4",
     "react/change-reporter.ts": "d54d687d4d051f5f6717017306acd610d2468af57997474094504526073af48a",

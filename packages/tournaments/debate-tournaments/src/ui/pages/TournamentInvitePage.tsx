@@ -1,16 +1,48 @@
 "use client";
 
-import { useMemo } from "react";
-import { FileText, Mail } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Download, ExternalLink, FileText, Mail } from "lucide-react";
 import type { TournamentInvite } from "../client";
-import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants } from "../primitives";
+import { Card, buttonVariants } from "../primitives";
 import { Empty, Section, formatDate, useTournaments } from "../shared";
 import { SCHEDULE, SCHEDULE_NOTE, ScheduleCalendar } from "../schedule";
+import {
+  isTabroomUrl,
+  sidebarFromInvite,
+  type SidebarDeadline,
+  type SidebarLink,
+  type TournamentSidebar,
+} from "../../sidebar";
 
-/** A tournament's public invitation: dates, events, documents and contacts. */
+/** Deadlines the Dates and Tabroom registration cards already cover. */
+const COVERED_DEADLINES = new Set(["Tournament Dates", "Registration Closes"]);
+
+/** A tournament's public invitation: dates, documents and contacts. Events and fees live in the Pricing modal. */
 export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
-  const { client } = useTournaments();
+  const { client, hrefs, Link } = useTournaments();
   const place = [invite.city, invite.state, invite.country].filter(Boolean).join(", ");
+  const [scraped, setScraped] = useState<TournamentSidebar | null>(null);
+  // Live Tabroom's API has uploads on the invite, but fees-freeze and the
+  // other extra deadlines only come from the classic sidebar scrape.
+  useEffect(() => {
+    let gone = false;
+    client.sidebar(invite.id).then((found) => {
+      if (!gone && found) setScraped(found);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [client, invite.id]);
+  const sidebar =
+    scraped ??
+    sidebarFromInvite(invite, {
+      fileUrl: (file) => client.fileUrl(invite.id, file),
+      pageHref: (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`,
+      formatDate: (value, withTime) => formatDate(value, invite.tz, withTime),
+    });
+  const uploads = summaryUploads(invite, sidebar, (file) => client.fileUrl(invite.id, file), (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`);
+  const deadlines = extraDeadlines(sidebar.deadlines, invite);
+  const locations = (sidebar.groups.find((g) => g.title === "Locations")?.links ?? []).filter((l) => !isTabroomUrl(l.href));
   // The published schedule days that fall inside the tournament's own
   // dates; the calendar below shows only those, so an invite whose window
   // covers none of them gets the empty state.
@@ -22,13 +54,40 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
   }, [invite.start, invite.end]);
   return (
     <div className="space-y-4">
-      <dl className="grid gap-3 text-sm sm:grid-cols-3">
+      <dl data-invite-summary className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3 lg:grid-cols-4">
         <Fact label="Dates" value={`${formatDate(invite.start, invite.tz)} – ${formatDate(invite.end, invite.tz)}`} />
         <Fact label="Location" value={place || "—"} />
         <Fact
           label="Tabroom registration"
           value={invite.reg_end ? `Closes ${formatDate(invite.reg_end, invite.tz, true)}` : "—"}
         />
+        {invite.reg_start ? <Fact label="Registration Opens" value={formatDate(invite.reg_start, invite.tz, true)} /> : null}
+        {deadlines.map((d) => (
+          <Fact
+            key={d.label}
+            label={sidebar.tz ? `${d.label} (${sidebar.tz})` : d.label}
+            value={d.value}
+            title={d.note}
+          />
+        ))}
+        {locations.map((link) => (
+          <LinkFact key={link.href + link.label} label="Site" link={link} Link={Link} />
+        ))}
+        {uploads.map((item) =>
+          item.href ? (
+            <LinkFact key={item.key} label={item.kind} link={{ label: item.label, href: item.href, download: item.download }} Link={Link} />
+          ) : (
+            <Fact key={item.key} label={item.kind} value={item.label} />
+          ),
+        )}
+        {invite.Contacts.map((c) => {
+          const name = [c.first, c.last].filter(Boolean).join(" ") || c.email || "Contact";
+          return c.email ? (
+            <LinkFact key={`contact-${c.id}`} label="Contact" link={{ label: name, href: `mailto:${c.email}` }} Link={Link} />
+          ) : (
+            <Fact key={`contact-${c.id}`} label="Contact" value={name} />
+          );
+        })}
       </dl>
       <p className="text-sm text-muted-foreground">
         Use <span className="font-medium text-foreground">Register</span> above to sign up your interest on Debate AI.
@@ -43,70 +102,41 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
         )}
       </Section>
 
-      <Section title={`Events (${invite.Events.length})`}>
-        {invite.Events.length === 0 ? (
-          <Empty>No events posted yet.</Empty>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-4">Event</TableHead>
-                <TableHead className="px-4">Type</TableHead>
-                <TableHead className="px-4 text-right">Entries</TableHead>
-                <TableHead className="px-4 text-right">Fee</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invite.Events.map((event) => (
-                <TableRow key={event.id}>
-                  <TableCell className="px-4">
-                    <span className="font-medium">{event.name}</span>{" "}
-                    <Badge variant="outline" className="ml-1">
-                      {event.abbr}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="px-4 capitalize">{event.type}</TableCell>
-                  <TableCell className="px-4 text-right tabular-nums">{event.metadata?.entryCount ?? "—"}</TableCell>
-                  <TableCell className="px-4 text-right tabular-nums">
-                    {event.fee != null ? `${event.settings?.currency ?? "$"}${event.fee}` : "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Section>
-
       <div className="grid gap-4 md:grid-cols-2">
         <Section title="Documents">
-          {invite.Files.length === 0 ? (
+          {invite.Files.length === 0 && uploads.filter((u) => u.kind === "Upload").length === 0 ? (
             <Empty>No documents posted.</Empty>
           ) : (
             <ul className="divide-y text-sm">
-              {invite.Files.map((file) => {
-                const href = client.fileUrl(invite.id, file);
-                const label = file.label || file.filename;
-                return (
-                  <li key={file.id}>
-                    {href ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="truncate">{label}</span>
-                      </a>
-                    ) : (
-                      <span className="flex items-center gap-2 px-4 py-2">
-                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="truncate">{label}</span>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
+              {(invite.Files.length > 0
+                ? invite.Files.map((file) => {
+                    const href = client.fileUrl(invite.id, file);
+                    const label = file.label || file.filename || "Document";
+                    return { key: `file-${file.id}`, href, label };
+                  })
+                : uploads
+                    .filter((u) => u.kind === "Upload")
+                    .map((u) => ({ key: u.key, href: u.href, label: u.label }))
+              ).map((file) => (
+                <li key={file.key}>
+                  {file.href ? (
+                    <a
+                      href={file.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
+                    >
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="truncate">{file.label}</span>
+                    </a>
+                  ) : (
+                    <span className="flex items-center gap-2 px-4 py-2">
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="truncate">{file.label}</span>
+                    </span>
+                  )}
+                </li>
+              ))}
             </ul>
           )}
         </Section>
@@ -141,6 +171,61 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
   );
 }
 
+function extraDeadlines(deadlines: SidebarDeadline[], invite: TournamentInvite): SidebarDeadline[] {
+  const extra: SidebarDeadline[] = [];
+  const seen = new Set<string>();
+  for (const d of deadlines) {
+    if (COVERED_DEADLINES.has(d.label)) continue;
+    if (d.label === "Registration Opens" && invite.reg_start) continue;
+    if (seen.has(d.value)) continue;
+    seen.add(d.value);
+    extra.push(d);
+  }
+  return extra;
+}
+
+function summaryUploads(
+  invite: TournamentInvite,
+  sidebar: TournamentSidebar,
+  fileUrl: (file: TournamentInvite["Files"][number]) => string | null,
+  pageHref: (page: TournamentInvite["Webpages"][number]) => string,
+): Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> {
+  const items: Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> = [];
+  const seen = new Set<string>();
+  const scraped = sidebar.groups.find((g) => g.title === "Pages & Uploads")?.links ?? [];
+  for (const link of scraped) {
+    if (isTabroomUrl(link.href)) continue;
+    const key = link.href + link.label;
+    if (seen.has(key) || seen.has(link.href)) continue;
+    seen.add(key);
+    seen.add(link.href);
+    items.push({
+      key,
+      kind: link.download || /\.(pdf|docx?|xlsx?|zip)$/i.test(link.href) ? "Upload" : "Page",
+      label: link.label,
+      href: link.href,
+      download: link.download,
+    });
+  }
+  for (const file of invite.Files ?? []) {
+    const href = fileUrl(file);
+    const label = file.label || file.filename || "Document";
+    const key = href ? href + label : `file-${file.id}`;
+    if (href && (seen.has(href) || seen.has(key))) continue;
+    if (!href && items.some((item) => item.label === label && item.href == null)) continue;
+    if (href) seen.add(href);
+    items.push({ key, kind: "Upload", label, href, download: Boolean(href) });
+  }
+  for (const page of invite.Webpages ?? []) {
+    if (!page.title || page.special === "main") continue;
+    const href = pageHref(page);
+    if (seen.has(href)) continue;
+    seen.add(href);
+    items.push({ key: href, kind: "Page", label: page.title, href });
+  }
+  return items;
+}
+
 function htmlToText(html: string | null): string {
   return (html ?? "")
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, "\n")
@@ -156,11 +241,56 @@ function htmlToText(html: string | null): string {
     .trim();
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
-    <Card className="p-4">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-medium">{value}</dd>
+    <Card className="min-w-0 p-2" title={title}>
+      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm font-medium leading-snug">{value}</dd>
+    </Card>
+  );
+}
+
+function LinkFact({
+  label,
+  link,
+  Link,
+}: {
+  label: string;
+  link: SidebarLink;
+  Link: ReturnType<typeof useTournaments>["Link"];
+}) {
+  const external = /^(https?:|mailto:)/.test(link.href);
+  const className = "mt-0.5 flex min-w-0 items-start gap-1 break-words text-sm font-medium leading-snug hover:underline";
+  const body = (
+    <>
+      <span className="min-w-0 flex-1 break-words">{link.label}</span>
+      {link.download ? (
+        <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      ) : external && !link.href.startsWith("mailto:") ? (
+        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      ) : null}
+    </>
+  );
+  return (
+    <Card className="min-w-0 p-2">
+      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
+      <dd>
+        {external ? (
+          <a
+            href={link.href}
+            target={link.href.startsWith("mailto:") ? undefined : "_blank"}
+            rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
+            className={className}
+            title={link.title ?? link.label}
+          >
+            {body}
+          </a>
+        ) : (
+          <Link href={link.href} className={className} title={link.title}>
+            {body}
+          </Link>
+        )}
+      </dd>
     </Card>
   );
 }

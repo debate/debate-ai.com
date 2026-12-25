@@ -103,7 +103,8 @@ export interface SidebarRailApp extends SidebarRailLink {
   /**
    * Draw {@link shortTitle} a step smaller than the other rail labels
    * and give it a slightly wider box. Tournament is long enough that
-   * the default `text-sm` / `4.5rem` pair would clip the word.
+   * the default `text-sm` / `4.5rem` pair would clip the word on the
+   * 77px rail.
    */
   compactLabel?: boolean;
   /** One-line blurb shown with the title in the hover preview tooltip. */

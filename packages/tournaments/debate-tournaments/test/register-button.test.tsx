@@ -22,6 +22,8 @@ describe("TournamentRegisterButton", () => {
     await settle(10);
     const link = el.querySelector('a[href^="/login"]');
     expect(link?.textContent).toContain("Register");
+    expect(link?.className).toContain("border");
+    expect(link?.className).not.toContain("bg-primary");
   });
 
   it("registers interest and shows Registered", async () => {
@@ -48,7 +50,10 @@ describe("TournamentRegisterButton", () => {
     const el = await render(<TournamentRegisterButton target={{ tournId: 5, tournName: "Yale", tournSource: "tabroom" }} />);
     await settle(10);
     expect(text(el)).toContain("Register");
-    await click([...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Register"))!);
+    const register = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Register"))!;
+    expect(register.className).toContain("border");
+    expect(register.className).not.toContain("bg-primary");
+    await click(register);
     await typeInto(el.querySelector('input[placeholder="School or team"]'), "Debate HS");
     await click([...el.querySelectorAll("button")].find((b) => b.getAttribute("type") === "submit")!);
     await settle(10);

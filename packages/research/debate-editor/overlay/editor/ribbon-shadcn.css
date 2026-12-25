@@ -3,6 +3,11 @@
  * icon groups. Lets the shadcn `Button` classes that `applyShadcnToRibbon`
  * puts on every ribbon <button> actually apply.
  *
+ * Chrome colors come from the host shadcn theme (`--background`, `--muted`,
+ * `--border`, `--primary`, …) so a preset or custom appearance theme paints
+ * the ribbon the same way it paints the rest of the app. Document-data
+ * swatches (highlight yellow, font-color red) stay literal.
+ *
  * The engine's ribbon CSS (`style.css`) is unlayered, so it outranks the
  * Tailwind utilities (which live in `@layer utilities`). `all: revert-layer`
  * on the shadcn-classed controls rolls their cascade back to the layered
@@ -20,8 +25,8 @@
      match the painted ribbon. Home no longer wraps File onto a second row. */
   --ribbon-height: 9.5rem;
   /* Shared chrome tokens for the React menubar + engine ribbon strip. */
-  --dec-chrome-bg: #f3f3f3;
-  --dec-chrome-border: #d0d0d0;
+  --dec-chrome-bg: var(--muted);
+  --dec-chrome-border: var(--border);
   --dec-chrome-icon: color-mix(in oklab, var(--foreground) 78%, transparent);
   --dec-chrome-icon-size: 1.75rem;
   --dec-ribbon-label-size: 0.6875rem;
@@ -40,8 +45,8 @@
 }
 
 .dec-menubar .dec-menubar-file[data-slot="menubar-trigger"] {
-  background: #2b579a;
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 #ribbon.dec-ribbon {
@@ -133,8 +138,8 @@
 }
 
 #ribbon.dec-ribbon .ribbon-command-menus .dec-menubar-file {
-  background: #2b579a;
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 #ribbon.dec-ribbon .ribbon-tabs {
@@ -166,7 +171,7 @@
 
 #ribbon.dec-ribbon .ribbon-tab[aria-selected="true"][data-slot="button"][data-slot="button"] {
   color: var(--foreground);
-  border-bottom-color: var(--primary, #3b82f6);
+  border-bottom-color: var(--primary);
   background: var(--dec-chrome-bg);
   font-weight: 600;
 }
@@ -213,7 +218,7 @@
   justify-content: space-between;
   gap: 0.125rem;
   padding-inline: 0.25rem;
-  border-right: 1px solid #c8c8c8;
+  border-right: 1px solid var(--border);
   /* Keep each group's natural width. The strip already scrolls
      horizontally; shrinking groups made neighboring labels collide. */
   flex: 0 0 auto;
@@ -415,7 +420,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   padding: 0.25rem;
   border: 1px solid var(--dec-chrome-border);
   border-radius: 0.35rem;
-  background: var(--background, #fff);
+  background: var(--background);
   box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 16%, transparent);
 }
 
@@ -586,7 +591,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-color-control:focus-within {
-  outline: 2px solid color-mix(in oklab, var(--primary, #3b82f6) 45%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--primary) 45%, transparent);
   outline-offset: 1px;
 }
 
@@ -614,11 +619,11 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary, #3b82f6) 18%, transparent);
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-color-main.pmd-paintbrush-active + .ribbon-color-arrow[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary, #3b82f6) 12%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-font-size-input[data-slot="input"][data-slot="input"] {
@@ -640,7 +645,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon button.pmd-save-flash[data-slot="button"][data-slot="button"] {
-  background: color-mix(in oklab, var(--primary, #3b82f6) 22%, transparent);
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 #ribbon.dec-ribbon .ribbon-doc-ops-btn.pmd-ribbon-due-dot[data-slot="button"][data-slot="button"] {
@@ -655,7 +660,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 999px;
-  background: #ef4444;
+  background: var(--destructive);
 }
 
 /* Marks stay a compact wrap of labeled icon buttons. */
@@ -847,9 +852,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   height: 1.5rem;
   max-width: 8.5rem;
   min-width: 7.2rem;
-  border: 1px solid #c5c5c5;
+  border: 1px solid var(--border);
   border-radius: 2px;
-  background: #fff;
+  background: var(--background);
+  color: var(--foreground);
   font-size: 0.75rem;
   padding: 0 0.2rem;
 }
@@ -865,9 +871,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   gap: 0.6rem;
   min-width: 16rem;
   padding: 0.8rem 1rem;
-  background: #fff;
-  border: 1px solid #c5c5c5;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 16%, transparent);
 }
 
 .ribbon-format-dialog-actions {
@@ -925,8 +932,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-compact-btn[aria-pressed="true"][data-slot="button"][data-slot="button"] {
-  background: #ffd86b;
-  border-color: #d4a017;
+  background: var(--accent);
+  border-color: var(--ring);
 }
 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-color-arrow .pmd-icon,
@@ -960,8 +967,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 #ribbon.dec-ribbon .ribbon-group-standard .ribbon-font-size-control {
   min-width: 3.1rem;
   height: 1.5rem;
-  background: #fff;
-  border: 1px solid #c5c5c5;
+  background: var(--background);
+  border: 1px solid var(--border);
   border-radius: 2px;
 }
 
@@ -981,8 +988,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   height: 1.5rem;
   padding: 0 0.2rem;
   gap: 0.15rem;
-  background: #fff;
-  border: 1px solid #d0d0d0;
+  background: var(--background);
+  border: 1px solid var(--border);
   border-radius: 2px;
   box-shadow: none;
 }
@@ -1022,8 +1029,8 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
 }
 
 #ribbon.dec-ribbon .ribbon-standard-dialog-font {
-  color: #2b579a;
-  text-decoration-color: #2b579a;
+  color: var(--primary);
+  text-decoration-color: var(--primary);
 }
 
 #ribbon.dec-ribbon .ribbon-standard-dialog .pmd-icon-list {
@@ -1057,7 +1064,7 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.1;
-  color: #333;
+  color: var(--foreground);
   text-align: left;
   white-space: nowrap;
 }
