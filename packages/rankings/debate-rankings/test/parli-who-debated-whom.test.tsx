@@ -141,7 +141,7 @@ describe("ParliWhoDebatedWhom", () => {
     expect(card.textContent).toContain("+2 unknown")
     expect(card.textContent).toMatch(/Round 1 \?/)
     expect(card.textContent).toMatch(/Semis L\*/)
-    expect(card.querySelector("a[href^='/@']")).toBeNull()
+    expect(card.querySelector("a[href='/@carlmont-chien-suto']")?.textContent).toBe("Carlmont")
     // Rounds are not linked out to Tabroom.
     expect(card.querySelector("a[href*='tourn_id=39001&round_id=7003']")).toBeNull()
   })
