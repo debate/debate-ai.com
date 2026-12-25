@@ -1,8 +1,8 @@
 /**
  * @fileoverview Results listing controls: sort by date/views, clear New badges,
- * hide debate-style and lecture categories, Top Channels Stats, add-to-library,
- * and reset those preferences. Icon-only trigger matching the sticky toolbar's
- * other buttons.
+ * hide debate-style and lecture categories (with Reset all hidden in that
+ * dialog), Top Channels Stats, and add-to-library. Icon-only trigger matching
+ * the sticky toolbar's other buttons.
  *
  * @module components/videos/search/LibraryResultsControls
  */
@@ -82,6 +82,7 @@ export function collectClearableNewVideoIds(
 /**
  * SlidersHorizontal menu for sort order, clearing New badges, hiding style
  * and lecture categories, channel stats, and submitting to the library.
+ * Reset all hidden lives in the Hide categories dialog, not the menu.
  */
 export function LibraryResultsControls({
   visibleNewVideoIds = [],
@@ -200,15 +201,6 @@ export function LibraryResultsControls({
           >
             Hide categories…
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="reset-results-defaults"
-            className="flex w-full items-center rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
-            onClick={resetAll}
-          >
-            Reset all hidden
-          </button>
           {youtubeStats ? (
             <button
               type="button"
@@ -303,7 +295,15 @@ export function LibraryResultsControls({
               </ul>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="reset-results-defaults"
+              onClick={resetAll}
+            >
+              Reset all hidden
+            </Button>
             <Button type="button" variant="outline" onClick={() => setCategoriesOpen(false)}>
               Done
             </Button>
