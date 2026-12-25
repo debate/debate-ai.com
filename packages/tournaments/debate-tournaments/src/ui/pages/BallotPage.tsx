@@ -44,7 +44,18 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
  * "Tabroom" sends it on to Tabroom as well, with either a pasted Tabroom API
  * token or a session minted from the saved Tabroom login.
  */
-export function BallotPage({ tournId, name, events = [] }: { tournId: number; name?: string; events?: readonly string[] }) {
+export function BallotPage({
+  tournId,
+  name,
+  events = [],
+  embedded = false,
+}: {
+  tournId: number;
+  name?: string;
+  events?: readonly string[];
+  /** Inside the Ballot modal the tournament chrome already sits behind the dialog. */
+  embedded?: boolean;
+}) {
   const { hrefs, ballotApiBase } = useTournaments();
   const base = (ballotApiBase ?? "").replace(/\/+$/, "");
   const [refresh, setRefresh] = useState(0);
@@ -58,7 +69,7 @@ export function BallotPage({ tournId, name, events = [] }: { tournId: number; na
   if (!ballotApiBase) return <Empty>Ballot submission is not set up on this site.</Empty>;
   return (
     <div className="space-y-4">
-      <BackLink href={hrefs.tournament(tournId)}>{name || "Tournament"} overview</BackLink>
+      {embedded ? null : <BackLink href={hrefs.tournament(tournId)}>{name || "Tournament"} overview</BackLink>}
       <Loaded state={account}>
         {(check) =>
           check.signedIn && check.email ? (

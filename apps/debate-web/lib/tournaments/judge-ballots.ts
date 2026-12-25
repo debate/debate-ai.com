@@ -1,5 +1,5 @@
 /**
- * Judge ballots from the tournaments UI's Ballot tab, and from agents calling
+ * Judge ballots from the tournaments UI's Ballot modal, and from agents calling
  * the `submit_judge_ballot` tool — both land on `/api/judge-ballots`
  * (`app/api/judge-ballots/route.ts`).
  *

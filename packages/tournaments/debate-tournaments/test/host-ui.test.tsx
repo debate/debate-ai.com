@@ -259,24 +259,60 @@ describe("the tournament setup client", () => {
   });
 });
 
-describe("TournamentNav ballot tab", () => {
+describe("TournamentNav judge signup button", () => {
+  const hrefs = tournamentHrefs("/t");
+  const html = renderToString(
+    <TournamentsContext.Provider
+      value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink }}
+    >
+      <TournamentNav tournId={7} active="results" source="tabroom" />
+    </TournamentsContext.Provider>,
+  );
+
+  it("shows a Sign up to judge button that opens a dialog", () => {
+    expect(html).toContain(">Sign up to judge<");
+    expect(html).toMatch(/<button[^>]*>Sign up to judge<\/button>/);
+  });
+});
+
+describe("TournamentNav pricing button", () => {
+  const hrefs = tournamentHrefs("/t");
+  const html = renderToString(
+    <TournamentsContext.Provider
+      value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink }}
+    >
+      <TournamentNav tournId={7} active="results" source="tabroom" />
+    </TournamentsContext.Provider>,
+  );
+
+  it("shows a Pricing button that opens a dialog, not an events table on the page", () => {
+    expect(html).toContain(">Pricing<");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toMatch(/<button[^>]*>Pricing<\/button>/);
+    expect(html).not.toContain("Events (");
+  });
+});
+
+describe("TournamentNav ballot button", () => {
   const hrefs = tournamentHrefs("/t");
   const render = (ballotApiBase?: string) =>
     renderToString(
       <TournamentsContext.Provider
         value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink, ballotApiBase }}
       >
-        <TournamentNav tournId={7} active="ballot" source="tabroom" />
+        <TournamentNav tournId={7} active="results" source="tabroom" />
       </TournamentsContext.Provider>,
     );
 
-  it("shows a Ballot tab when the host has a ballot API", () => {
+  it("shows a Ballot button when the host has a ballot API, not a tab", () => {
     const html = render("/api/judge-ballots");
-    expect(html).toContain('href="/t/7/ballot"');
     expect(html).toContain(">Ballot<");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toContain('href="/t/7/ballot"');
+    expect(html).toMatch(/<button[^>]*>Ballot<\/button>/);
   });
 
   it("hides it otherwise", () => {
-    expect(render()).not.toContain("/t/7/ballot");
+    expect(render()).not.toContain(">Ballot<");
   });
 });

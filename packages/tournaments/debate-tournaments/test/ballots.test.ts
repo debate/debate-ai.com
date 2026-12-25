@@ -1,5 +1,5 @@
 /**
- * Pins the judge ballot rules shared by the Ballot tab, the host's API and
+ * Pins the judge ballot rules shared by the Ballot form, the host's API and
  * the `submit_judge_ballot` tool: what a complete ballot is, and that the
  * Tabroom account email has to match the signed-in email.
  */
