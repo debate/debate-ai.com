@@ -33,7 +33,7 @@ export interface TournamentsContextValue {
   client: TournamentsClient;
   hrefs: TournamentHrefs;
   Link: LinkLike;
-  /** The host app's judge ballot API (e.g. `/api/judge-ballots`); the Ballot tab shows only when set. */
+  /** The host app's judge ballot API (e.g. `/api/judge-ballots`); the Ballot button shows only when set. */
   ballotApiBase?: string;
   /** Finds an entry's current-season ranking; pairings and results show the team's rank inside the label when set. */
   lookupTeamRating?: TeamRatingLookup;

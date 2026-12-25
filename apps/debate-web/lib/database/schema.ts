@@ -4733,6 +4733,74 @@ export const tournamentRegistrations = sqliteTable(
 
 export type TournamentRegistrationRow = typeof tournamentRegistrations.$inferSelect;
 
+// Tournament-page judge signup (`/api/tournament-judge-signups`): one
+// volunteer/paid signup per account per tournament, plus school posts that
+// they need judges for an entry. Created on first use by
+// `lib/tournament-judge-signups/ensure-tables.ts`. Volunteer signups also
+// try to list the judge in `judge_pool_listings` for that weekend.
+
+export const tournamentJudgeSignups = sqliteTable(
+  "tournament_judge_signups",
+  {
+    id: text("id").primaryKey(),
+    tournId: integer("tourn_id").notNull(),
+    tournName: text("tourn_name").notNull().default(""),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default(""),
+    school: text("school").notNull().default(""),
+    volunteer: integer("volunteer", { mode: "boolean" }).notNull().default(true),
+    paid: integer("paid", { mode: "boolean" }).notNull().default(false),
+    /** JSON array of practice format ids. */
+    formats: text("formats").notNull().default("[]"),
+    note: text("note").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    tournUserIdx: uniqueIndex("idx_tournament_judge_signups_tourn_user").on(table.tournId, table.userId),
+    tournIdx: index("idx_tournament_judge_signups_tourn").on(table.tournId, table.createdAt),
+  }),
+);
+
+export type TournamentJudgeSignupRow = typeof tournamentJudgeSignups.$inferSelect;
+
+export const tournamentJudgeNeeds = sqliteTable(
+  "tournament_judge_needs",
+  {
+    id: text("id").primaryKey(),
+    tournId: integer("tourn_id").notNull(),
+    tournName: text("tourn_name").notNull().default(""),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    school: text("school").notNull().default(""),
+    event: text("event").notNull().default(""),
+    judgesNeeded: integer("judges_needed").notNull().default(1),
+    /** `volunteer` | `paid` | `either`. */
+    kind: text("kind").notNull().default("either"),
+    offer: text("offer").notNull().default(""),
+    note: text("note").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => ({
+    tournUserIdx: uniqueIndex("idx_tournament_judge_needs_tourn_user").on(table.tournId, table.userId),
+    tournIdx: index("idx_tournament_judge_needs_tourn").on(table.tournId, table.createdAt),
+  }),
+);
+
+export type TournamentJudgeNeedRow = typeof tournamentJudgeNeeds.$inferSelect;
+
 // ── Debater Level pending XP grants ──────────────────────────────────────
 // Wiki / openCaselist team sync credits both partners by name. Grants wait
 // here until a signed-in user whose display name matches `recipient_name_key`

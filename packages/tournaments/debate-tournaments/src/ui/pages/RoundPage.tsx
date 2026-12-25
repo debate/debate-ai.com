@@ -45,7 +45,7 @@ export function RoundPage({ tournId, eventAbbr, roundName }: { tournId: number; 
   const elim = published.some((round) => round.Event.abbr === eventAbbr && String(round.name) === roundName && isElimRound(round.type));
   return (
     <div className="space-y-3">
-      <BackLink href={hrefs.rounds(tournId)}>All pairings</BackLink>
+      <BackLink href={hrefs.results(tournId)}>All results</BackLink>
       {elim ? <ElimBracket tournId={tournId} eventAbbr={eventAbbr} currentRound={Number(roundName)} rounds={published} /> : null}
       <Loaded state={state}>
         {(round) => <Schematic round={round} live={isLiveDemo(tournId)} field={fieldEntries} source={client.sourceOf(tournId)} />}

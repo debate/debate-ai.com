@@ -1,6 +1,6 @@
 /**
  * Judge ballots: what a judge submits from the tournaments UI's **Ballot**
- * tab, how it is validated, and the tool definition that lets an AI agent
+ * button, how it is validated, and the tool definition that lets an AI agent
  * submit the same ballot through the host app's local API.
  *
  * Pure and framework-free, so the UI, the host app's route and its tests all
@@ -74,7 +74,7 @@ export interface BallotAccountCheck {
   tabroomForwarding: boolean;
   /**
    * Tabroom email saved under Settings → Debate Account (when a password is
-   * stored). The Ballot tab prefills from this; the password is never returned.
+   * stored). The Ballot form prefills from this; the password is never returned.
    */
   tabroomLoginEmail: string | null;
   /** True when a Tabroom password is saved for this Debate AI account. */

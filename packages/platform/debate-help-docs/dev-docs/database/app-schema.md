@@ -60,6 +60,11 @@ Locally the same schema runs on SQLite through libSQL.
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`
   and saves no judge listing, sends, accepts, declines or cancels no hire request and
   notifies nobody. A real sign-out stays 401.
+- **Tournament judge signup session failures:** `/api/tournament-judge-signups`
+  (`GET` the board, `POST` a volunteer/paid signup or a school need, `DELETE` to
+  withdraw) reads the caller with `getSessionOrUnavailable` inside
+  `withRouteErrors`, so a failed lookup answers `503 busy` and saves nothing.
+  `GET` stays public; writes need a real account.
 - **Online Challenges session failures:** `/api/debate-challenges` (`GET`, the board;
   `POST`, send) and `/[challengeId]` (`GET`, `PATCH`) read the caller with
   `getUserIdOrUnavailable` inside `withRouteErrors`, so a failed lookup answers `503 busy`

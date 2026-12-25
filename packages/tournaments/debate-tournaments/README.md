@@ -98,7 +98,18 @@ Tabroom's API has no circuits, deadlines or past editions, so the proxy's
 `/api/tabroom-beta/sidebar/:id` scrapes them from the classic invitation page
 (`parseTabroomSidebar` in `src/sidebar.ts`, cached 10 minutes). Hosted
 tournaments, and live ones whose page can't be read, build the menu from their
-invite instead; empty groups are hidden.
+invite instead; empty groups are hidden. Invitation links sit at the top of
+each tournament page; **Invite** and the webpage links open a modal whose
+compact cards repeat Dates, Location, Tabroom registration, extra deadlines,
+pages, uploads, sites and contacts. Pairings and Results share one division
+listing: prelim rounds with that event's sheets, elim rounds in the bracket,
+and the debater's preferred Debate style sorted first and highlighted.
+**Ballot** sits beside **Register** as an outline button and opens the judge
+ballot form in a modal; `/ballot` still opens that modal for a bookmarked or
+prefilled pairing link. **Pricing** is another outline button; it opens a
+modal with each event's type, entry count and fee, which the invitation no
+longer lists. **Sign up to judge** opens a modal where judges volunteer or
+offer paid work and schools post that they need judges for their entries.
 
 **How addresses work.** A tournament's pages live at
 `/tournament/<year it starts>/<slug of its name>/…`. `client.resolve` turns
