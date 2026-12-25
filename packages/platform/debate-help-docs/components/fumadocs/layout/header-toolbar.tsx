@@ -30,7 +30,8 @@
  * Each button's icon plays the sidebar's random animation on hover, focus and
  * click (`lib/toolbar-icon-animation.ts`).
  * The icon + label look comes from `.docs-header-toolbar` in
- * `styles/docs.css`, so the buttons keep their own markup.
+ * `styles/docs-header-toolbar.css` (imported by `docs.css` and by Shared
+ * Cites), so the buttons keep their own markup.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -179,7 +180,11 @@ export function HeaderToolbar({ children }: { children: ReactNode }) {
         >
           {children}
         </div>
-        <DocsToolsSidebarHost className="lg:hidden" />
+        {/* Inline whenever the header slot is missing — including Shared Cites
+            on desktop — so the host cannot be `lg:hidden` or Marks / Ask AI /
+            Voice / Info panels portal into a display:none node. Docs pages
+            only render this inline toolbar below `lg`. */}
+        <DocsToolsSidebarHost />
       </div>
     );
   }

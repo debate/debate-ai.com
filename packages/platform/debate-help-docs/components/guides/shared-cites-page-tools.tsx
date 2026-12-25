@@ -12,6 +12,8 @@
  * so this package does not depend on research-evidence (cycle / heavy graph).
  */
 import { useMemo, type ComponentType, type ReactNode } from "react"
+// docs.css is loaded only on /docs; Shared Cites still needs the Synergy chip look.
+import "../../styles/docs-header-toolbar.css"
 import { PageFlowChartButton } from "@debate-ai/videos/page-flow-chart"
 import { DOCS_AI_PROVIDERS } from "../../lib/fumadocs/ask-ai-providers"
 import { pageStats } from "../../lib/fumadocs/page-stats"
