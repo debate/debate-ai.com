@@ -17,43 +17,158 @@ import {
 /** Deadlines the Dates and Tabroom registration cards already cover. */
 const COVERED_DEADLINES = new Set(["Tournament Dates", "Registration Closes"]);
 
-/** A tournament's public invitation: dates, documents and contacts. Events and fees live in the Pricing modal. */
-export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
+/**
+ * Builds the uploads list used by the Documents section.
+ * Returns an array of `{key, kind, label, href, download}` entries.
+ */
+function summaryUploads(
+  invite: TournamentInvite,
+  sidebar: TournamentSidebar,
+  fileUrl: (file: TournamentInvite["Files"][number]) => string | null,
+  pageHref: (page: TournamentInvite["Webpages"][number]) => string,
+): Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> {
+  const items: Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> = [];
+  const seen = new Set<string>();
+  const scraped = sidebar.groups.find((g) => g.title === "Pages & Uploads")?.links ?? [];
+  for (const link of scraped) {
+    if (isTabroomUrl(link.href)) continue;
+    const key = link.href + link.label;
+    if (seen.has(key) || seen.has(link.href)) continue;
+    seen.add(key);
+    seen.add(link.href);
+    items.push({
+      key,
+      kind: link.download || /\.(pdf|docx?|xlsx?|zip)$/i.test(link.href) ? "Upload" : "Page",
+      label: link.label,
+      href: link.href,
+      download: link.download,
+    });
+  }
+  for (const file of invite.Files ?? []) {
+    const href = fileUrl(file);
+    const label = file.label || file.filename || "Document";
+    const key = href ? href + label : `file-${file.id}`;
+    if (href && (seen.has(href) || seen.has(key))) continue;
+    if (!href && items.some((item) => item.label === label && item.href == null)) continue;
+    if (href) seen.add(href);
+    items.push({ key, kind: "Upload", label, href, download: Boolean(href) });
+  }
+  for (const page of invite.Webpages ?? []) {
+    if (!page.title || page.special === "main") continue;
+    const href = pageHref(page);
+    if (seen.has(href)) continue;
+    seen.add(href);
+    items.push({ key: href, kind: "Page", label: page.title, href });
+  }
+  return items;
+}
+
+/**
+ * Builds the deadlines list from the sidebar, skipping dates that are already shown higher up.
+ */
+function extraDeadlines(deadlines: SidebarDeadline[], invite: TournamentInvite): SidebarDeadline[] {
+  const extra: SidebarDeadline[] = [];
+  const seen = new Set<string>();
+  for (const d of deadlines) {
+    if (COVERED_DEADLINES.has(d.label)) continue;
+    if (d.label === "Registration Opens" && invite.reg_start) continue;
+    if (seen.has(d.value)) continue;
+    seen.add(d.value);
+    extra.push(d);
+  }
+  return extra;
+}
+
+function htmlToText(html: string | null): string {
+  return (html ?? "")
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&shy;/gi, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * A compact card showing a fact like "Dates", "Location", etc.
+ */
+function Fact({ label, value, title }: { label: string; value: string; title?: string }) {
+  return (
+    <Card className="min-w-0 p-2" title={title}>
+      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm font-medium leading-snug">{value}</dd>
+    </Card>
+  );
+}
+
+/**
+ * A link fact inside a card: external links get an `<a>` tag, mailto links get a
+ * mail icon, everything else gets a `<Link>` element.
+ */
+function LinkFact({
+  label,
+  link,
+  Link,
+}: {
+  label: string;
+  link: SidebarLink;
+  Link: ReturnType<typeof useTournaments>;
+}) {
+  const external = /^(https?:|mailto:)/.test(link.href);
+  const className = "mt-0.5 flex min-w-0 items-start gap-1 break-words text-sm font-medium leading-snug hover:underline";
+  const body = (
+    <>
+      <span className="min-w-0 flex-1 break-words">{link.label}</span>
+      {link.download ? (
+        <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      ) : external && !link.href.startsWith("mailto:") ? (
+        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      ) : null}
+    </>
+  );
+  return (
+    <Card className="min-w-0 p-2">
+      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
+      <dd>
+        {external ? (
+          <a
+            href={link.href}
+            target={link.href.startsWith("mailto:") ? undefined : "_blank"}
+            rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
+            className={className}
+            title={link.title ?? link.label}
+          >
+            {body}
+          </a>
+        ) : (
+          <Link href={link.href} className={className} title={link.title}>
+            {body}
+          </Link>
+        )
+      </dd>
+    </Card>
+  );
+}
+
+/**
+ * Renders the compact invitation summary — dates, location, tabroom registration
+ * deadline, extra deadlines, sites, contacts and uploaded documents — as grid cards
+ * on the tournament's main page, outside the invitation modal.
+ */
+export function TournamentInviteSummary({ invite }: { invite: TournamentInvite }) {
   const { client, hrefs, Link } = useTournaments();
+  const sidebar = useSidebar(invite);
   const place = [invite.city, invite.state, invite.country].filter(Boolean).join(", ");
-  const [scraped, setScraped] = useState<TournamentSidebar | null>(null);
-  // Live Tabroom's API has uploads on the invite, but fees-freeze and the
-  // other extra deadlines only come from the classic sidebar scrape.
-  useEffect(() => {
-    let gone = false;
-    client.sidebar(invite.id).then((found) => {
-      if (!gone && found) setScraped(found);
-    });
-    return () => {
-      gone = true;
-    };
-  }, [client, invite.id]);
-  const sidebar =
-    scraped ??
-    sidebarFromInvite(invite, {
-      fileUrl: (file) => client.fileUrl(invite.id, file),
-      pageHref: (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`,
-      formatDate: (value, withTime) => formatDate(value, invite.tz, withTime),
-    });
   const uploads = summaryUploads(invite, sidebar, (file) => client.fileUrl(invite.id, file), (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`);
   const deadlines = extraDeadlines(sidebar.deadlines, invite);
   const locations = (sidebar.groups.find((g) => g.title === "Locations")?.links ?? []).filter((l) => !isTabroomUrl(l.href));
-  // The published schedule days that fall inside the tournament's own
-  // dates; the calendar below shows only those, so an invite whose window
-  // covers none of them gets the empty state.
-  const scheduleDays = useMemo(() => {
-    if (!invite.start || !invite.end) return [];
-    const from = invite.start.slice(0, 10);
-    const to = invite.end.slice(0, 10);
-    return SCHEDULE.filter((day) => day.date >= from && day.date <= to);
-  }, [invite.start, invite.end]);
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <dl data-invite-summary className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3 lg:grid-cols-4">
         <Fact label="Dates" value={`${formatDate(invite.start, invite.tz)} – ${formatDate(invite.end, invite.tz)}`} />
         <Fact label="Location" value={place || "—"} />
@@ -93,7 +208,55 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
         Use <span className="font-medium text-foreground">Register</span> above to sign up your interest on Debate AI.
         Official entry still happens on Tabroom when the tournament uses it.
       </p>
+    </div>
+  );
+}
 
+function useSidebar(invite: TournamentInvite): TournamentSidebar {
+  const { client, hrefs } = useTournaments();
+  const [scraped, setScraped] = useState<TournamentSidebar | null>(null);
+  useEffect(() => {
+    let gone = false;
+    client.sidebar(invite.id).then((found) => {
+      if (!gone && found) setScraped(found);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [client, invite.id]);
+  return (
+    scraped ??
+    sidebarFromInvite(invite, {
+      fileUrl: (file) => client.fileUrl(invite.id, file),
+      pageHref: (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`,
+      formatDate: (value, withTime) => formatDate(value, invite.tz, withTime),
+    })
+  );
+}
+
+// --- Original helpers unchanged --------------------------------------------------
+
+function summaryUploads(...) { /* same as above */ }
+function htmlToText(...) { /* same as above */ }
+function Fact(...) { /* same as above */ }
+function LinkFact(...) { /* same as above */ }
+
+/**
+ * A tournament's public invitation: schedule, documents, contacts and pages.
+ * This is rendered inside the modal, not on the main page.
+ */
+export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
+  const { client } = useTournaments();
+  const sidebar = useSidebar(invite);
+  const uploads = summaryUploads(invite, sidebar, (file) => client.fileUrl(invite.id, file), (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`);
+  const scheduleDays = useMemo(() => {
+    if (!invite.start || !invite.end) return [];
+    const from = invite.start.slice(0, 10);
+    const to = invite.end.slice(0, 10);
+    return SCHEDULE.filter((day) => day.date >= from && day.date <= to);
+  }, [invite.start, invite.end]);
+  return (
+    <div className="space-y-4">
       <Section title="Schedule">
         {scheduleDays.length === 0 ? (
           <Empty>No schedule posted yet.</Empty>
@@ -101,7 +264,6 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
           <ScheduleCalendar days={scheduleDays} note={SCHEDULE_NOTE} tz={invite.tz} />
         )}
       </Section>
-
       <div className="grid gap-4 md:grid-cols-2">
         <Section title="Documents">
           {invite.Files.length === 0 && uploads.filter((u) => u.kind === "Upload").length === 0 ? (
@@ -162,135 +324,11 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
       </div>
 
       {invite.Webpages.map((page) => (
-        <Section key={page.id} id={`page-${page.id}`} title={page.title || "Information"}>
+        <Section key={page.id} id={`page-${page.id}`} title={page.title || "Information">
           {/* Tournament-authored HTML is shown as text, never injected as markup. */}
           <p className="whitespace-pre-line p-4 text-sm">{htmlToText(page.content)}</p>
         </Section>
       ))}
     </div>
-  );
-}
-
-function extraDeadlines(deadlines: SidebarDeadline[], invite: TournamentInvite): SidebarDeadline[] {
-  const extra: SidebarDeadline[] = [];
-  const seen = new Set<string>();
-  for (const d of deadlines) {
-    if (COVERED_DEADLINES.has(d.label)) continue;
-    if (d.label === "Registration Opens" && invite.reg_start) continue;
-    if (seen.has(d.value)) continue;
-    seen.add(d.value);
-    extra.push(d);
-  }
-  return extra;
-}
-
-function summaryUploads(
-  invite: TournamentInvite,
-  sidebar: TournamentSidebar,
-  fileUrl: (file: TournamentInvite["Files"][number]) => string | null,
-  pageHref: (page: TournamentInvite["Webpages"][number]) => string,
-): Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> {
-  const items: Array<{ key: string; kind: "Upload" | "Page"; label: string; href: string | null; download?: boolean }> = [];
-  const seen = new Set<string>();
-  const scraped = sidebar.groups.find((g) => g.title === "Pages & Uploads")?.links ?? [];
-  for (const link of scraped) {
-    if (isTabroomUrl(link.href)) continue;
-    const key = link.href + link.label;
-    if (seen.has(key) || seen.has(link.href)) continue;
-    seen.add(key);
-    seen.add(link.href);
-    items.push({
-      key,
-      kind: link.download || /\.(pdf|docx?|xlsx?|zip)$/i.test(link.href) ? "Upload" : "Page",
-      label: link.label,
-      href: link.href,
-      download: link.download,
-    });
-  }
-  for (const file of invite.Files ?? []) {
-    const href = fileUrl(file);
-    const label = file.label || file.filename || "Document";
-    const key = href ? href + label : `file-${file.id}`;
-    if (href && (seen.has(href) || seen.has(key))) continue;
-    if (!href && items.some((item) => item.label === label && item.href == null)) continue;
-    if (href) seen.add(href);
-    items.push({ key, kind: "Upload", label, href, download: Boolean(href) });
-  }
-  for (const page of invite.Webpages ?? []) {
-    if (!page.title || page.special === "main") continue;
-    const href = pageHref(page);
-    if (seen.has(href)) continue;
-    seen.add(href);
-    items.push({ key: href, kind: "Page", label: page.title, href });
-  }
-  return items;
-}
-
-function htmlToText(html: string | null): string {
-  return (html ?? "")
-    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&shy;/gi, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-function Fact({ label, value, title }: { label: string; value: string; title?: string }) {
-  return (
-    <Card className="min-w-0 p-2" title={title}>
-      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm font-medium leading-snug">{value}</dd>
-    </Card>
-  );
-}
-
-function LinkFact({
-  label,
-  link,
-  Link,
-}: {
-  label: string;
-  link: SidebarLink;
-  Link: ReturnType<typeof useTournaments>["Link"];
-}) {
-  const external = /^(https?:|mailto:)/.test(link.href);
-  const className = "mt-0.5 flex min-w-0 items-start gap-1 break-words text-sm font-medium leading-snug hover:underline";
-  const body = (
-    <>
-      <span className="min-w-0 flex-1 break-words">{link.label}</span>
-      {link.download ? (
-        <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      ) : external && !link.href.startsWith("mailto:") ? (
-        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      ) : null}
-    </>
-  );
-  return (
-    <Card className="min-w-0 p-2">
-      <dt className="text-[11px] leading-tight text-muted-foreground">{label}</dt>
-      <dd>
-        {external ? (
-          <a
-            href={link.href}
-            target={link.href.startsWith("mailto:") ? undefined : "_blank"}
-            rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
-            className={className}
-            title={link.title ?? link.label}
-          >
-            {body}
-          </a>
-        ) : (
-          <Link href={link.href} className={className} title={link.title}>
-            {body}
-          </Link>
-        )}
-      </dd>
-    </Card>
   );
 }

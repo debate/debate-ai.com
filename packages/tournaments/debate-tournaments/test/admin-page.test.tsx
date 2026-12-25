@@ -73,7 +73,7 @@ describe("TournamentAdminPage", () => {
     expect(text(el)).toContain("Tournament setup");
     expect(rows(el).find((r) => r[0] === "Friday")).toEqual(["Friday", expect.stringContaining("Apr 11"), "—"]);
     expect(rows(el)).toContainEqual(["Policy Judges", "POL"]);
-    expect(byText(el, "a", /All tournaments/)?.getAttribute("href")).toBe("/tournament");
+    expect(byText(el, "a", /All tournaments/)).toBeNull();
   });
 
   it("shows a refusal from the API instead of the view", async () => {

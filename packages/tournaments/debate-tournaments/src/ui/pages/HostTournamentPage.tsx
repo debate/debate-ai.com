@@ -33,7 +33,7 @@ import {
   buttonVariants,
 } from "../primitives";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
-import { BackLink, Section, useTournaments } from "../shared";
+import { Section, useTournaments } from "../shared";
 import { TOURNAMENT_FORMATS, formatSummary, type TournamentFormat } from "../../host/formats";
 import type { CreateEventInput, CreatedTournament } from "../client";
 import { JudgeOpeningsPanel } from "../JudgeOpeningsPanel";
@@ -202,7 +202,6 @@ export function HostTournamentPage() {
   if (created) {
     return (
       <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
-        <BackLink href={hrefs.upcoming()}>All tournaments</BackLink>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -229,9 +228,6 @@ export function HostTournamentPage() {
               <Link href={hrefs.rounds(created.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 Pairings
               </Link>
-              <Link href={hrefs.upcoming()} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                All tournaments
-              </Link>
             </div>
           </CardContent>
         </Card>
@@ -241,7 +237,6 @@ export function HostTournamentPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
-      <BackLink href={hrefs.upcoming()}>All tournaments</BackLink>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight">Host a Tournament</h1>

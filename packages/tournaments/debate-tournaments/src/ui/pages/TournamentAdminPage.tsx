@@ -21,7 +21,7 @@ import { DemoMockEditor } from "./DemoMockEditor";
 import { JudgeOpeningsPanel } from "../JudgeOpeningsPanel";
 import { DeleteTournamentButton } from "../DeleteTournamentButton";
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, buttonVariants, tabsListClass, tabsTriggerClass } from "../primitives";
-import { BackLink, Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
+import { Empty, Loaded, Section, formatDate, useApi, useTournaments } from "../shared";
 
 type AdminTab = "schedule" | "entries" | "schools" | "judges" | "rooms" | "results";
 
@@ -42,7 +42,6 @@ export function TournamentAdminPage({ tournId }: { tournId: number }) {
   const refresh = async () => setLatest(await client.admin(tournId));
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
-      <BackLink href={hrefs.upcoming()}>All tournaments</BackLink>
       <Loaded state={state}>
         {(view) => (
           <AdminView

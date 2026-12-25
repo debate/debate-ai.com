@@ -23,7 +23,6 @@ import {
   tournamentLocation,
   tournamentLocationLabel,
 } from "./tournament-grid";
-import { csvParts } from "./client";
 
 /** Data columns after the Name cell. */
 export const TOURNAMENT_GRID_DATA_CELLS = TOURNAMENT_GRID_COLUMNS - 1;

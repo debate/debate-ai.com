@@ -2,6 +2,7 @@
 
 import type { TournamentInvite, TournamentSource } from "./client";
 import { Badge, buttonVariants } from "./primitives";
+import { ClipboardCheck, DollarSign, Send, Settings2, UserPlus } from "lucide-react";
 import { BackLink, useTournaments } from "./shared";
 import { TournamentLinksMenu } from "./TournamentLinksMenu";
 import { TournamentRegisterButton } from "./TournamentRegisterButton";
@@ -46,10 +47,12 @@ export function TournamentNav({
           aria-haspopup="dialog"
           onClick={() => onOpenInvite?.()}
         >
+          <Send />
           Invite
         </button>
         {admin ? (
           <Link href={hrefs.admin(tournId)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Settings2 />
             Admin
           </Link>
         ) : null}
@@ -60,6 +63,7 @@ export function TournamentNav({
           aria-haspopup="dialog"
           onClick={() => onOpenPricing?.()}
         >
+          <DollarSign />
           Pricing
         </button>
         {ballotApiBase ? (
@@ -69,6 +73,7 @@ export function TournamentNav({
             aria-haspopup="dialog"
             onClick={() => onOpenBallot?.()}
           >
+            <ClipboardCheck />
             Ballot
           </button>
         ) : null}
@@ -78,6 +83,7 @@ export function TournamentNav({
           aria-haspopup="dialog"
           onClick={() => onOpenJudgeSignup?.()}
         >
+          <UserPlus />
           Sign up to judge
         </button>
         <TournamentRegisterButton
