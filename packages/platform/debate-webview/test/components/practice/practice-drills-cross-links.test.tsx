@@ -31,6 +31,9 @@ vi.mock("@debate-ai/practice-rounds", async () => {
     TopicSignupsPanel: stub,
   }
 })
+vi.mock("@debate-ai/videos", () => ({
+  TopicsExperience: () => null,
+}))
 
 import { PracticeDebates } from "../../../src/components/practice/PracticeDebates"
 

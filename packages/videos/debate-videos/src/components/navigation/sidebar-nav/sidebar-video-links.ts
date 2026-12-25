@@ -126,7 +126,7 @@ export const VIDEO_COLLEGE_FILTER_LINKS: SidebarVideoLink[] = VIDEO_ALL_VIDEOS_F
   (link) => link.id === "acc" || link.id === "parli",
 );
 
-/** Topics also appears under Research in `sidebar-tool-sections`. Kept here
+/** Topics is a Practice Debates tab and still lives at `/topics`. Kept here
  *  so quick-link tiles can still filter the reference pair out. */
 export const VIDEO_REFERENCE_LINKS: SidebarVideoLink[] = [
   { id: "statistics", href: "/topics", title: "Topics", glyph: BarChart3 },

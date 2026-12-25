@@ -236,7 +236,7 @@ describe("Learning links", () => {
 });
 
 describe("the Research section", () => {
-  it("lists My Outlines after Shared Cites, then Topics, with coaching under Teamwork", async () => {
+  it("lists My Outlines after Shared Cites, with coaching under Teamwork and Topics off the tree", async () => {
     const { SIDEBAR_TOOL_SECTIONS, RESEARCH_SECTION_ID, LEARNING_LINKS } = await import(
       "../src/components/navigation/sidebar-nav/sidebar-tool-sections"
     );
@@ -246,7 +246,6 @@ describe("the Research section", () => {
       ["/research", "Teamwork"],
       ["/research/cards", "Shared Cites"],
       ["/reason-editor", "My Outlines"],
-      ["/topics", "Topics"],
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
     expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);
@@ -274,7 +273,15 @@ describe("the former Debates rows under Videos", () => {
     expect(VIDEOS_SECTION_DEBATE_LINKS[1]).toMatchObject({
       href: "/practice/debates",
       title: "Practice",
-      aliases: ["/practice/challenges", "/practice/drills", "/practice/partners", "/practice/versus-ai"],
+      aliases: [
+        "/practice/challenges",
+        "/practice/drills",
+        "/practice/partners",
+        "/practice/versus-ai",
+        "/topics",
+        "/practice/statistics",
+        "/research/topics",
+      ],
     });
     expect(VIDEOS_SECTION_DEBATE_LINKS[2]?.href).toBe("/tournament");
     const hrefs = [

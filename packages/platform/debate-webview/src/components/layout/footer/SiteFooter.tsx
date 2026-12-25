@@ -125,10 +125,9 @@ const SITE_ICON_LINKS: FooterSectionLink[] = [
  * first, then Lectures; Homepage is printed here as "AI Journal" at
  * `/journal`), then Docs at `/docs`, then Learn to Debate. The column
  * heading still links to `/docs`; Introduction is not a row. Topics is not
- * restated here: the Research column already lists it from
- * `SIDEBAR_TOOL_SECTIONS` at `/topics`, and the old `/docs/topics/…` path is
- * gone. `/docs` and `/journal` need a real page load, because that
- * site renders without the app shell.
+ * restated here: Practice Debates' Topics tab opens it, `/topics` still
+ * renders, and the old `/docs/topics/…` path is gone. `/docs` and `/journal`
+ * need a real page load, because that site renders without the app shell.
  */
 const JOURNAL_HREF = "/journal";
 
