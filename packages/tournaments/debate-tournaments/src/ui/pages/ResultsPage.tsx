@@ -11,7 +11,7 @@ import { eventMatchesPreferred, readPreferredDebateStyle, type PreferredFormat }
 import { pickResultSets } from "../top-formats";
 import { Empty, Loaded, Section, formatDate, useApi, useLiveApi, useTournaments } from "../shared";
 import { ElimBracket } from "./ElimBracket";
-import { LiveStandings, tournamentIsRunning } from "./LiveStandings";
+import { tournamentIsRunning } from "./LiveStandings";
 
 /** How often the results index is re-read while the tournament runs. */
 const RESULTS_INDEX_INTERVAL_MS = 60_000;
@@ -19,8 +19,7 @@ const RESULTS_INDEX_INTERVAL_MS = 60_000;
 /**
  * Published result sets by event, with each division's prelim pairings, top
  * elim places, sheet links and elimination bracket together. The debater's
- * preferred format sorts to the top and is highlighted. Live seeds and top
- * speakers sit above and refresh while the tournament runs.
+ * preferred format sorts to the top and is highlighted.
  */
 export function ResultsPage({ tournId, start, end }: { tournId: number; start?: string | null; end?: string | null }) {
   const { client } = useTournaments();
@@ -34,7 +33,6 @@ export function ResultsPage({ tournId, start, end }: { tournId: number; start?: 
   return (
     <div className="space-y-4">
       {isLiveDemo(tournId) && <LiveNow tournId={tournId} />}
-      <LiveStandings tournId={tournId} start={start} end={end} />
       <Loaded state={state}>
         {(byEvent) => <DivisionListings tournId={tournId} byEvent={asResultsIndex(byEvent)} rounds={rounds} />}
       </Loaded>
