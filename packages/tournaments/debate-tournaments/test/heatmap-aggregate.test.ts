@@ -64,6 +64,14 @@ describe("tournamentTeamCount / format match", () => {
     expect(tournamentMatchesFormat({ name: "X", events: "VPF, LD" }, null)).toBe(true);
     expect(tournamentMatchesFormat({ name: "College Policy Classic", events: null }, "college-policy")).toBe(true);
   });
+
+  it("matches college-policy through circuits when event text does not say NDT/CEDA", () => {
+    expect(tournamentMatchesFormat({ name: "Northwestern", events: "Open", circuits: "NDT" }, "college-policy")).toBe(true);
+    expect(tournamentMatchesFormat({ name: "Northwestern", events: "Open", circuits: "CEDA" }, "college-policy")).toBe(true);
+    expect(tournamentMatchesFormat({ name: "Northwestern", events: "Open", circuits: "NatCir" }, "college-policy")).toBe(false);
+    expect(tournamentMatchesFormat({ name: "Northwestern", events: "Open", circuits: "NDT" }, "policy")).toBe(false);
+    expect(tournamentMatchesFormat({ name: "Northwestern", events: "Open" }, "college-policy")).toBe(false);
+  });
 });
 
 describe("aggregateHeatmapData", () => {
@@ -100,6 +108,26 @@ describe("aggregateHeatmapData", () => {
     expect(data.cities).toHaveLength(1);
     expect(data.cities[0]).toMatchObject({ city: "Austin", value: 10 });
     expect(data.cities[0].items).toHaveLength(1);
+  });
+
+  it("aggregates NDT/CEDA circuit rows under college-policy regardless of event text", () => {
+    const college = [
+      row({ tournId: 1, name: "Northwestern", location: "Evanston", state: "IL", schoolCount: 12, events: "Open", circuits: "NDT" }),
+      row({ tournId: 2, name: "Harvard", location: "Cambridge", state: "MA", schoolCount: 20, events: "Open", circuits: "CEDA" }),
+      row({ tournId: 3, name: "Berkeley", location: "Berkeley", state: "CA", schoolCount: 15, events: "Open" }),
+    ];
+    const gazetteer = {
+      IL: { evanston: [-87.68, 42.05] },
+      MA: { cambridge: [-71.11, 42.37] },
+      CA: { berkeley: [-122.27, 37.87] },
+    };
+    const data = aggregateHeatmapData(college, { format: "college-policy", gazetteer });
+    expect(data.cities.map((c) => c.city).sort()).toEqual(["Cambridge", "Evanston"]);
+    expect(data.cities.map((c) => c.items.map((i) => i.tournId))).toEqual(expect.arrayContaining([[1], [2]]));
+    expect(data.stateTotals.get("CA")).toBeUndefined();
+
+    const policyData = aggregateHeatmapData(college, { format: "policy", gazetteer });
+    expect(policyData.cities).toHaveLength(0);
   });
 
   it("marks finished tournaments as past for results links", () => {

@@ -149,7 +149,7 @@ function LinkFact({
           <Link href={link.href} className={className} title={link.title}>
             {body}
           </Link>
-        )
+        )}
       </dd>
     </Card>
   );
@@ -234,17 +234,11 @@ function useSidebar(invite: TournamentInvite): TournamentSidebar {
   );
 }
 
-// --- Original helpers unchanged --------------------------------------------------
-
-function summaryUploads(...) { /* same as above */ }
-function htmlToText(...) { /* same as above */ }
-function Fact(...) { /* same as above */ }
-function LinkFact(...) { /* same as above */ }
-
 /**
  * A tournament's public invitation: schedule, documents, contacts and pages.
  * This is rendered inside the modal, not on the main page.
  */
+
 export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
   const { client } = useTournaments();
   const sidebar = useSidebar(invite);
@@ -324,7 +318,7 @@ export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
       </div>
 
       {invite.Webpages.map((page) => (
-        <Section key={page.id} id={`page-${page.id}`} title={page.title || "Information">
+        <Section key={page.id} id={`page-${page.id}`} title={page.title || "Information"}>
           {/* Tournament-authored HTML is shown as text, never injected as markup. */}
           <p className="whitespace-pre-line p-4 text-sm">{htmlToText(page.content)}</p>
         </Section>

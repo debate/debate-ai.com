@@ -51,10 +51,13 @@ export function tournamentTeamCount(t: Pick<UpcomingTournament, "schoolCount">):
 
 /**
  * Whether a tournament runs a top format, read from its `events` abbreviations
- * (and names when the token is verbose). No filter → every tournament matches.
+ * (and names when the token is verbose). College Policy rows are the
+ * NDT/CEDA circuit, so a tournament also matches `college-policy` when one of
+ * its `circuits` carries an NDT/CEDA token even if its event text says neither.
+ * No filter → every tournament matches.
  */
 export function tournamentMatchesFormat(
-  t: Pick<UpcomingTournament, "events" | "name">,
+  t: Pick<UpcomingTournament, "events" | "name" | "circuits">,
   format: TopFormat | null | undefined,
 ): boolean {
   if (!format) return true;
@@ -64,6 +67,11 @@ export function tournamentMatchesFormat(
   }
   // Fall back to scanning the tournament name when events are missing.
   if (csvParts(t.events).length === 0 && topFormatOf({ abbr: "", name: t.name }) === format) return true;
+  if (format === "college-policy") {
+    for (const circuit of csvParts(t.circuits)) {
+      if (/ndt|ceda/i.test(circuit)) return true;
+    }
+  }
   return false;
 }
 
