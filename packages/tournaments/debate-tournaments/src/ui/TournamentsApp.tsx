@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { matchTournamentRoute, nearestTournamentSegments, tournamentHrefs, type TournamentPageRoute, type TournamentRoute } from "../routes";
 import { TournamentsApiError, createTournamentsClient } from "./client";
 import { Empty, Loaded, TournamentsContext, defaultLink, useApi, useTournaments, type LinkLike } from "./shared";
-import { TournamentNav, type TournamentTab } from "./TournamentNav";
+import { TournamentNav } from "./TournamentNav";
 import { UpcomingTournamentsPage } from "./pages/UpcomingTournamentsPage";
 import { HostTournamentPage } from "./pages/HostTournamentPage";
 import { TabroomTournamentPage } from "./pages/TabroomTournamentPage";

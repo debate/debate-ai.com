@@ -6,8 +6,6 @@ import { BackLink, useTournaments } from "./shared";
 import { TournamentLinksMenu } from "./TournamentLinksMenu";
 import { TournamentRegisterButton } from "./TournamentRegisterButton";
 
-export type TournamentTab = "invite" | "rounds" | "results" | "tabroom" | "ballot" | "admin";
-
 /**
  * Buttons for one tournament's page. **Invite** opens the invitation modal.
  * Given the invite, an **Info & links** dropdown carries the tournament's
@@ -28,7 +26,6 @@ export function TournamentNav({
   onOpenJudgeSignup,
 }: {
   tournId: number;
-  active: TournamentTab;
   name?: string;
   source?: TournamentSource;
   invite?: TournamentInvite;
