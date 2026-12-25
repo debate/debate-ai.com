@@ -110,7 +110,7 @@ function TeamRow({ entry, matchup, ctx }: { entry: BracketEntry; matchup: Bracke
         </span>
         {won ? <Check aria-label="Advanced" className="size-3.5 shrink-0 text-primary" /> : null}
       </div>
-      {score ? (
+      {score && entry.id === matchup.winnerId ? (
         <p
           data-entry-ballots=""
           className={cn("mt-0.5 truncate text-xs font-normal tabular-nums", won ? "text-foreground" : "text-muted-foreground")}
