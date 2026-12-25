@@ -59,6 +59,9 @@ describe("MenuBar", () => {
     expect(shown.indexOf("File")).toBeLessThan(shown.indexOf("Edit"));
     expect(view.container.querySelector(".dec-menubar")?.className).toContain("extra");
     expect(trigger("Tools")?.getAttribute("data-editor-menu")).toBe("Tools");
+    expect(trigger("File")?.className).toContain("bg-primary");
+    expect(trigger("File")?.className).toContain("text-primary-foreground");
+    expect(trigger("File")?.className).not.toContain("2b579a");
   });
 
   it("opens a menu with labelled sections and runs the chosen command", async () => {
