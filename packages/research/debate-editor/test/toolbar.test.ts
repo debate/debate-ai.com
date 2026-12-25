@@ -450,6 +450,20 @@ describe("Word-style ribbon stylesheet", () => {
     expect(containment).toMatch(/\.dec-cardmirror-embed \.ribbon-strip\s*\{[^}]*overflow-x:\s*auto/);
     expect(containment).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
   });
+
+  it("paints ribbon chrome from the host shadcn theme, including File", () => {
+    expect(css).toMatch(/--dec-chrome-bg:\s*var\(--muted\)/);
+    expect(css).toMatch(/--dec-chrome-border:\s*var\(--border\)/);
+    expect(css).toMatch(/\.dec-menubar-file[^{]*\{[^}]*background:\s*var\(--primary\)/);
+    expect(css).toMatch(/\.dec-menubar-file[^{]*\{[^}]*color:\s*var\(--primary-foreground\)/);
+    expect(css).not.toMatch(/#2b579a/);
+    expect(css).not.toMatch(/#f3f3f3/);
+    expect(css).not.toMatch(/#d0d0d0/);
+    const engine = readFileSync(resolve(import.meta.dirname, "../src/editor/style.css"), "utf8");
+    expect(engine).toMatch(/--pmd-c-accent:\s*var\(--primary\)/);
+    expect(engine).toMatch(/--pmd-c-hover:\s*var\(--accent\)/);
+    expect(engine).not.toMatch(/--pmd-c-accent:\s*#2563eb/);
+  });
 });
 
 describe("menu bar categories", () => {
