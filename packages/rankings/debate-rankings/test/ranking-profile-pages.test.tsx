@@ -544,7 +544,10 @@ describe("SchoolProfilePage", () => {
     expect(row.children[3].getAttribute("href")).toBe("/login");
     expect(row.children[3].textContent).toContain("Sign in to message");
     expect(root.querySelectorAll("[data-school-info]")).toHaveLength(1);
-    expect(root.textContent).toContain("Ranked entries");
+    const tiles = root.querySelector("[data-testid=school-stat-tiles]");
+    expect(tiles?.textContent).not.toContain("Ranked entries");
+    expect(tiles?.textContent).toContain("Best · Label hsld");
+    expect(tiles?.textContent).toContain("Best · Label hspf");
     expect(root.textContent).toContain("Label hspf · 2 teams");
     const rows = root.querySelectorAll("table:not([data-event-ranks]) tbody tr");
     expect(rows).toHaveLength(3);
@@ -625,6 +628,8 @@ describe("SchoolProfilePage", () => {
     expect(root.querySelector("header [data-school-type-mark]")?.getAttribute("aria-label")).toBe("Public college");
     expect(root.querySelector("header [data-school-type]")?.textContent).toBe("Public");
     expect(root.querySelector("header a[data-school-website]")?.getAttribute("href")).toBe("https://ku.edu");
+    expect(root.querySelector("[data-testid=school-stat-tiles]")?.textContent).not.toContain("Ranked entries");
+    expect(root.querySelector("[data-testid=school-stat-tiles]")?.textContent).toContain("Best ·");
   });
 
   it("leaves out whatever a school has no data for, and the whole block when nothing is known", async () => {
