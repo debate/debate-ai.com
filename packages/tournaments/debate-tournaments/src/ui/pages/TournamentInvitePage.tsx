@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, FileText, Mail } from "lucide-react";
 import type { TournamentInvite } from "../client";
 import { Card, buttonVariants } from "../primitives";
-import { Empty, Section, formatDate, useTournaments } from "../shared";
+import { Empty, Section, formatDate, useTournaments, type LinkLike } from "../shared";
 import { SCHEDULE, SCHEDULE_NOTE, ScheduleCalendar } from "../schedule";
 import {
   isTabroomUrl,
@@ -113,11 +113,11 @@ function Fact({ label, value, title }: { label: string; value: string; title?: s
 function LinkFact({
   label,
   link,
-  Link,
+  Link: LinkLike,
 }: {
   label: string;
   link: SidebarLink;
-  Link: ReturnType<typeof useTournaments>;
+  Link: LinkLike,
 }) {
   const external = /^(https?:|mailto:)/.test(link.href);
   const className = "mt-0.5 flex min-w-0 items-start gap-1 break-words text-sm font-medium leading-snug hover:underline";
@@ -240,7 +240,7 @@ function useSidebar(invite: TournamentInvite): TournamentSidebar {
  */
 
 export function TournamentInvitePage({ invite }: { invite: TournamentInvite }) {
-  const { client } = useTournaments();
+  const { client, hrefs } = useTournaments();
   const sidebar = useSidebar(invite);
   const uploads = summaryUploads(invite, sidebar, (file) => client.fileUrl(invite.id, file), (page) => `${hrefs.tournament(invite.id)}#page-${page.id}`);
   const scheduleDays = useMemo(() => {

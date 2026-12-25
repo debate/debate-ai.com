@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Coins, History, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
+import { Coins, History, Menu, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
 import { DebateMajorsCalendar } from "../majors";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu";
 import { Badge, Card, Input, buttonVariants } from "../primitives";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../select";
 import { Empty, Loaded, useApi, useTournaments, type LinkLike } from "../shared";
@@ -26,14 +27,17 @@ import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-
  * framed from here.
  *
  * Controls live in a sticky floating top bar — one compact row for actions
- * (Prediction Markets, Host, Judge Tabroom links, …), circuit, Results, and
- * search — with the States picker (sticky multi-select + Clear + heatmap)
- * directly under it.
+ * (Host, Judges, the circuit filter, Results, and search), with the States
+ * picker (sticky multi-select + Clear + heatmap) directly under it.
+ * The "More Tools" dropdown collects the extra tools: Debate Majors (its
+ * season calendar overlay), the Demo admin, and Prediction Markets.
  * No page title or description. Above the list, in upcoming mode, sits
  * "Recent results": tournaments whose results finished in the last
  * {@link RECENT_RESULTS_DAYS} days (see `RecentResults`). The bar's Results
  * button swaps the list for past tournaments with published results (last 60
- * days). Upcoming rows expand when pairings or elim results are posted (see
+ * days); while a search query is typed there, the list searches the whole
+ * history of past tournaments (see `pastAll`), not just the last 60 days.
+ * Upcoming rows expand when pairings or elim results are posted (see
  * `UpcomingTournamentPreview`). Upcoming rows carry their circuits, so that
  * filter runs here; past rows do not, so a circuit there is sent upstream by
  * id (see `pastTournaments`).
@@ -54,6 +58,8 @@ export function UpcomingTournamentsPage() {
     [hosted],
   );
   const [query, setQuery] = useState("");
+  // Stable for the history fetch, so rows fetched once stay valid.
+  const now = useMemo(() => new Date(), []);
   const [majorsOpen, setMajorsOpen] = useState(false);
   const [states, setStates] = useState<string[]>([]);
   const [circuit, setCircuit] = useState("");
@@ -67,8 +73,20 @@ export function UpcomingTournamentsPage() {
     showResults && !(circuit && circuits.status === "loading")
       ? circuit && !activeCircuit
         ? Promise.resolve([] as UpcomingTournament[])
-        : client.pastTournaments({ circuit: activeCircuit, signal })
+        : client.pastTournaments({ circuit: activeCircuit, now, signal })
       : Promise.resolve([] as UpcomingTournament[]),
+  );
+  // The whole history of past tournaments with published results, for search
+  // in Results mode: while a query is typed, the list searches these rows
+  // rather than just the last 60 days. Fetched once (its key does not hold the
+  // query, so keystrokes reuse the same rows) and filtered by the query
+  // client-side.
+  const pastAll = useApi(
+    showResults && query ? `past:all:${reload}` : "past:all:off",
+    (signal) =>
+      showResults && query && circuits.status !== "loading"
+        ? client.pastTournaments({ days: null, now, signal })
+        : Promise.resolve([] as UpcomingTournament[]),
   );
   // Tournaments whose results finished in the last RECENT_RESULTS_DAYS days, listed first. The
   // window is in the key so a changed window is never served stale rows.
@@ -84,7 +102,7 @@ export function UpcomingTournamentsPage() {
     () => (recent.status === "ready" ? filterTournaments(recent.data.filter((t) => t.tournId !== DEMO_TOURN_ID), { query, states }) : []),
     [recent, query, states],
   );
-  const rows = showResults ? past : upcoming;
+  const rows = showResults ? (query ? pastAll : past) : upcoming;
   const circuitOptions = useMemo(
     () =>
       circuitChoices(
@@ -129,25 +147,41 @@ export function UpcomingTournamentsPage() {
           data-tournaments-controls=""
           className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto sm:gap-2"
         >
-          <button
-            type="button"
-            onClick={() => setMajorsOpen(true)}
-            title="Debate Majors"
-            aria-label="Debate Majors"
-            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
-          >
-            <Trophy aria-hidden />
-            Majors
-          </button>
-          <Link
-            href={hrefs.admin(DEMO_TOURN_ID)}
-            title="Demo admin"
-            aria-label="Demo admin"
-            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
-          >
-            <ShieldCheck aria-hidden />
-            Demo
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              title="More tools"
+              aria-label="More Tools"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
+            >
+              More Tools
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-[13rem]">
+              <DropdownMenuItem
+                onSelect={() => setMajorsOpen(true)}
+                title="Debate Majors"
+                aria-label="Debate Majors"
+              >
+                <Trophy aria-hidden />
+                Majors
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={hrefs.admin(DEMO_TOURN_ID)} title="Demo admin" aria-label="Demo admin">
+                  <ShieldCheck aria-hidden />
+                  Demo
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={PREDICTION_MARKETS_HREF}
+                  title="Prediction Markets — bet play-money points on debates, winners and ratings"
+                  aria-label="Prediction Markets"
+                >
+                  <Coins aria-hidden />
+                  Markets
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {hosted.status === "ready" && hosted.data.tournaments.length > 0 && (
             <HostedTournamentButton tournaments={hosted.data.tournaments} hrefs={hrefs} Link={Link} />
           )}
@@ -160,18 +194,9 @@ export function UpcomingTournamentsPage() {
             <Plus className="h-4 w-4" />
             Host
           </Link>
-          <Link
-            href={PREDICTION_MARKETS_HREF}
-            className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
-            title="Prediction Markets — bet play-money points on debates, winners and ratings"
-            aria-label="Prediction Markets"
-          >
-            <Coins aria-hidden />
-            Markets
-          </Link>
           <TournamentJudgeMenu />
           <Select value={circuit || ALL} onValueChange={(v) => setCircuit(v === ALL ? "" : v)}>
-            <SelectTrigger aria-label="Filter by circuit" title="Filter by circuit" className="h-9 w-[7.5rem] shrink-0 sm:w-[9rem]">
+            <SelectTrigger aria-label="Filter by circuit" title="Filter by circuit" className="h-8 w-[7.5rem] shrink-0 sm:w-[9rem]">
               <SelectValue>{circuitLabel(circuit, circuitOptions)}</SelectValue>
             </SelectTrigger>
             <SelectContent className="max-w-[22rem]">
@@ -189,7 +214,7 @@ export function UpcomingTournamentsPage() {
             onClick={() => setShowResults((on) => !on)}
             aria-pressed={showResults}
             title={showResults ? "Back to upcoming tournaments" : "Past tournaments with published results"}
-            className={buttonVariants({ variant: showResults ? "default" : "outline", className: "h-9 shrink-0" })}
+            className={buttonVariants({ variant: showResults ? "default" : "outline", className: "h-8 shrink-0" })}
           >
             <History aria-hidden />
             Results
@@ -201,7 +226,7 @@ export function UpcomingTournamentsPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search…"
               aria-label="Search tournaments"
-              className="h-9 pl-8"
+              className="h-8 pl-8"
             />
           </label>
         </div>

@@ -477,8 +477,11 @@ interface ActiveCircuitRow {
 }
 
 export interface PastTournamentsOptions {
-  /** How far back to list, in days (default 60). */
-  days?: number;
+  /**
+   * How far back to list, in days (default 60). `null` lists the entire
+   * history of tournaments with published results.
+   */
+  days?: number | null;
   /** Only tournaments approved in this circuit; sources without an id for it are skipped. */
   circuit?: ActiveCircuit | null;
   /** "Now", for tests. */
@@ -655,19 +658,19 @@ export function createTournamentsClient(
    */
   async function pastTournaments({ days = 60, circuit = null, now = new Date(), signal }: PastTournamentsOptions = {}): Promise<UpcomingTournament[]> {
     const startBefore = now.toISOString();
-    const startAfter = new Date(now.getTime() - days * 86_400_000).toISOString();
+    const startAfter = days == null ? undefined : new Date(now.getTime() - days * 86_400_000).toISOString();
     const list = async (source: TournamentSource): Promise<PastTournRow[]> => {
       const circuitId = circuit ? circuit.ids[source] : undefined;
       if (circuit && circuitId === undefined) return [];
       const rows: PastTournRow[] = [];
       for (let page = 0; page < PAST_PAGE_LIMIT; page++) {
         const query = new URLSearchParams({
-          startAfter,
           startBefore,
           publishedResults: "true",
           limit: String(PAST_PAGE_SIZE),
           offset: String(page * PAST_PAGE_SIZE),
         });
+        if (startAfter !== undefined) query.set("startAfter", startAfter);
         if (circuitId !== undefined) query.set("circuit", String(circuitId));
         const got = await get<PastTournRow[]>(baseOf(source), `/rest/tourns?${query}`, signal);
         if (!Array.isArray(got)) break;

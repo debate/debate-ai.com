@@ -265,7 +265,7 @@ describe("TournamentNav judge signup button", () => {
     <TournamentsContext.Provider
       value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink }}
     >
-      <TournamentNav tournId={7} active="results" source="tabroom" />
+      <TournamentNav tournId={7} source="tabroom" />
     </TournamentsContext.Provider>,
   );
 
@@ -281,7 +281,7 @@ describe("TournamentNav pricing button", () => {
     <TournamentsContext.Provider
       value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink }}
     >
-      <TournamentNav tournId={7} active="results" source="tabroom" />
+      <TournamentNav tournId={7} source="tabroom" />
     </TournamentsContext.Provider>,
   );
 
@@ -300,7 +300,7 @@ describe("TournamentNav ballot button", () => {
       <TournamentsContext.Provider
         value={{ client: createTournamentsClient("/api/tabroom", noFetch), hrefs, Link: plainLink, ballotApiBase }}
       >
-        <TournamentNav tournId={7} active="results" source="tabroom" />
+        <TournamentNav tournId={7} source="tabroom" />
       </TournamentsContext.Provider>,
     );
 

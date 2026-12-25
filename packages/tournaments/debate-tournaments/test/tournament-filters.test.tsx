@@ -204,9 +204,11 @@ describe("Tournaments top bar", () => {
     expect(html).toContain("Results");
     expect(html).toContain('href="/practice/predictions"');
     expect(html).toContain("Prediction Markets");
-    expect(html).toContain(">Majors<");
+    expect(html).toContain("More Tools");
     expect(html).toContain(">Host<");
-    expect(html).toContain(">Markets<");
+    expect(html).not.toContain(">Majors<");
+    expect(html).not.toContain(">Markets<");
+    expect(html).toContain('aria-label="More tools"');
     expect(html).toContain('aria-label="Judges"');
     expect(html).toContain(">Judges<");
     expect(html).not.toContain(">Tournaments</h1>");

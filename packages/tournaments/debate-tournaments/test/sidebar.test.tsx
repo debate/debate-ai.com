@@ -161,7 +161,7 @@ describe("TournamentNav", () => {
     const client = createTournamentsClient("/api/tabroom");
     const out = renderToString(
       <TournamentsContext.Provider value={{ client, hrefs: tournamentHrefs("/tournament"), Link: defaultLink }}>
-        <TournamentNav tournId={40242} active="invite" name={invite.name} source="tabroom" invite={invite} />
+        <TournamentNav tournId={40242} name={invite.name} source="tabroom" invite={invite} />
       </TournamentsContext.Provider>,
     );
     expect(out).toContain("Info &amp; links");

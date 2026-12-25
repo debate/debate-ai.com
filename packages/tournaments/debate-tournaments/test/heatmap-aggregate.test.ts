@@ -103,7 +103,7 @@ describe("aggregateHeatmapData", () => {
         row({ tournId: 1, name: "A", location: "Dallas", state: "TX", schoolCount: 40, events: "PF, LD" }),
         row({ tournId: 2, name: "B", location: "Austin", state: "TX", schoolCount: 10, events: "CX" }),
       ],
-      { format: "policy", gazetteer },
+      { format: "policy", gazetteer: gazetteer },
     );
     expect(data.cities).toHaveLength(1);
     expect(data.cities[0]).toMatchObject({ city: "Austin", value: 10 });
@@ -116,17 +116,17 @@ describe("aggregateHeatmapData", () => {
       row({ tournId: 2, name: "Harvard", location: "Cambridge", state: "MA", schoolCount: 20, events: "Open", circuits: "CEDA" }),
       row({ tournId: 3, name: "Berkeley", location: "Berkeley", state: "CA", schoolCount: 15, events: "Open" }),
     ];
-    const gazetteer = {
+    const gazetteer: Record<string, Record<string, [number, number]>> = {
       IL: { evanston: [-87.68, 42.05] },
       MA: { cambridge: [-71.11, 42.37] },
       CA: { berkeley: [-122.27, 37.87] },
     };
-    const data = aggregateHeatmapData(college, { format: "college-policy", gazetteer });
+    const data = aggregateHeatmapData(college, { format: "college-policy", gazetteer: gazetteer });
     expect(data.cities.map((c) => c.city).sort()).toEqual(["Cambridge", "Evanston"]);
     expect(data.cities.map((c) => c.items.map((i) => i.tournId))).toEqual(expect.arrayContaining([[1], [2]]));
     expect(data.stateTotals.get("CA")).toBeUndefined();
 
-    const policyData = aggregateHeatmapData(college, { format: "policy", gazetteer });
+    const policyData = aggregateHeatmapData(college, { format: "policy", gazetteer: gazetteer });
     expect(policyData.cities).toHaveLength(0);
   });
 
