@@ -504,12 +504,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   gap: 0.15rem;
 }
 
-/* File stays on Tools so Home is one group row. */
+/* File sits on More. A nowrap flex row left the group's second grid
+   row empty, which painted as a wide blank under the File buttons. */
 #ribbon.dec-ribbon #file-stack {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 0.15rem;
+  display: contents;
 }
 
 #ribbon.dec-ribbon .ribbon-button-stack-labeled,
@@ -1064,68 +1062,12 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   white-space: nowrap;
 }
 
-#ribbon.dec-ribbon .ribbon-quality-stack,
 #ribbon.dec-ribbon .ribbon-file-search {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0.15rem;
   min-width: 0;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-stack {
-  min-width: 6.4rem;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-select[data-slot="button"][data-slot="button"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.3rem;
-  border: 1px solid #c5c5c5;
-  border-radius: 2px;
-  background: #fff;
-  box-shadow: none;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-value {
-  flex: 1 1 auto;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-select .pmd-icon {
-  width: 0.7rem;
-  height: 0.7rem;
-}
-
-/* Hide only the extra caret. Clipping `.ribbon-split` hid the flyout,
-   which is a child of that wrapper. */
-#ribbon.dec-ribbon .ribbon-quality-stack #show-quality-menu-btn[data-slot="button"][data-slot="button"] {
-  position: absolute;
-  width: 1px;
-  min-width: 0;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  border: 0;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-stars {
-  display: flex;
-  justify-content: center;
-  gap: 0.2rem;
-}
-
-#ribbon.dec-ribbon .ribbon-quality-stars .ribbon-verbatim-icon {
-  width: 0.85rem;
-  height: 0.85rem;
 }
 
 #ribbon.dec-ribbon .ribbon-file-search {
@@ -1339,20 +1281,10 @@ html.pmd-undoredo-hidden #ribbon.dec-ribbon .ribbon-group:has(#undo-redo-stack) 
   height: 1.5rem;
 }
 
-/* Show Quality over File Search, matching the two button rows. */
+/* File Search is the only remaining search-cluster control. */
 #ribbon.dec-ribbon .ribbon-group-search .ribbon-group-controls {
   flex-direction: column;
   gap: 0.0625rem;
-}
-
-#ribbon.dec-ribbon .ribbon-group-search .ribbon-quality-stack {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-#ribbon.dec-ribbon .ribbon-group-search .ribbon-quality-select[data-slot="button"][data-slot="button"] {
-  width: 5.5rem;
 }
 
 #ribbon.dec-ribbon .ribbon-group-search .ribbon-file-search .ribbon-search-caption {

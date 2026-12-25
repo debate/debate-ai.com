@@ -75,23 +75,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
     command: "sendToDropzone",
   },
 
-  "qc-search-btn": {
-    label: "Command bar",
-    description: "Search every command, heading, and quick card from one box.",
-    command: "openQuickCardSearch",
-  },
-  "qc-tagpicker-btn": { label: "Quick card tags", description: "Show only the quick cards that carry a chosen tag." },
-  "qc-manage-btn": {
-    label: "Manage quick cards",
-    description: "Rename, tag, reorder, or delete your saved quick cards.",
-    command: "manageQuickCards",
-  },
-  "qc-add-btn": {
-    label: "Add quick card",
-    description: "Save the selection as a reusable quick card.",
-    command: "addQuickCard",
-  },
-
   "style-pocket-btn": { label: "Pocket", description: "Make this line a Pocket, the top-level heading.", command: "setPocket" },
   "style-hat-btn": { label: "Hat", description: "Make this line a Hat, the heading under a Pocket.", command: "setHat" },
   "style-block-btn": { label: "Block", description: "Make this line a Block, a group of cards on one argument.", command: "setBlock" },
@@ -226,8 +209,6 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "tubs-menu-btn": { label: "Tubs menu", description: "Open saved cards, quick-card tools, and the Dropzone." },
   "warrants-btn": { label: "Warrants", description: "Mark or inspect the reasoning on this line." },
   "warrants-menu-btn": { label: "Warrants menu", description: "Mark or inspect the reasoning on this line." },
-  "show-quality-btn": { label: "Show Quality", description: "Standardize highlighting and shading across the document." },
-  "show-quality-menu-btn": { label: "Show Quality menu", description: "Standardize highlighting and shading across the document." },
   "paste-menu-btn": { label: "Paste options", description: "Choose how to paste the clipboard into the document." },
   "underline-menu-btn": { label: "Underline options", description: "Underline the selection or shrink the unmarked text around it." },
   "normal-menu-btn": { label: "Normal options", description: "Clear formatting or select text that matches this formatting." },
@@ -301,8 +282,4 @@ export const RIBBON_BUTTON_INFO: Readonly<Record<string, RibbonButtonInfo>> = {
   "warrants-cmd-analytic-btn": { label: "Analytic", description: "Style this paragraph as an analytic, the warrant you wrote yourself.", command: "setAnalytic" },
   "warrants-cmd-undertag-btn": { label: "Extract undertag", description: "Pull the undertag out of the card under the cursor.", command: "extractUndertag" },
   "warrants-cmd-ask-btn": { label: "Ask AI about selection", description: "Ask the assistant about the selected warrant text.", command: "aiAskAboutSelection" },
-  "quality-cmd-highlight-btn": { label: "Standardize highlighting", description: "Make every highlight in the document use the same color.", command: "standardizeHighlight" },
-  "quality-cmd-shading-btn": { label: "Standardize shading", description: "Make every background color in the document match.", command: "standardizeShading" },
-  "quality-cmd-lock-btn": { label: "Lock highlighting", description: "Keep the current highlighting from being overwritten.", command: "lockHighlighting" },
-  "quality-cmd-convert-btn": { label: "Highlight to shading", description: "Turn highlighting into background shading.", command: "highlightToShading" },
 };

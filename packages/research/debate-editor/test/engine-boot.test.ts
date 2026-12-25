@@ -75,7 +75,7 @@ describe("engine boot inside the embed markup", () => {
     expect(root.contains(view!.dom)).toBe(true);
     // Word-style ribbon: tablist + labeled groups; every control stays in the strip.
     expect(root.querySelector("#ribbon-tabs[role='tablist']")).not.toBeNull();
-    expect(root.querySelectorAll("#ribbon-strip [role='tabpanel']").length).toBe(2);
+    expect(root.querySelectorAll("#ribbon-strip [role='tabpanel']").length).toBe(3);
     const stray = [...root.querySelectorAll<HTMLElement>("#ribbon-strip button[id]")].filter(
       (b) => !b.closest("[role='tabpanel'], .ribbon-tab-panel") && !b.closest("#timer-panel"),
     );
