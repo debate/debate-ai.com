@@ -2,12 +2,18 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vite-plus/test"
 
-const css = readFileSync(
-  join(import.meta.dirname.replace(/\/test$/, ""), "styles/docs.css"),
-  "utf8",
-)
+const root = import.meta.dirname.replace(/\/test$/, "")
+const css = [
+  readFileSync(join(root, "styles/docs.css"), "utf8"),
+  readFileSync(join(root, "styles/docs-header-toolbar.css"), "utf8"),
+].join("\n")
 
 describe("docs.css app chrome", () => {
+  it("loads the shared toolbar chip stylesheet", () => {
+    const docsCss = readFileSync(join(root, "styles/docs.css"), "utf8")
+    expect(docsCss).toMatch(/@import\s+"\.\/docs-header-toolbar\.css"/)
+  })
+
   it("keeps the app sidebar visible when this sheet overrides .hidden", () => {
     expect(css).toMatch(/aside\[data-app-chrome\]:not\(\[data-collapsed\]\)/)
     expect(css).not.toMatch(/aside\[data-app-chrome\]\[data-peek\]/)

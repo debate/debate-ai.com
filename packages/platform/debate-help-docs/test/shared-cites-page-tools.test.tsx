@@ -5,6 +5,8 @@
  * the top-level toolbar keeps seven tools (Appearance after Info) on one
  * nowrap row so zoom cannot wrap Navigation … Appearance.
  */
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import { createElement } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -103,6 +105,15 @@ vi.mock("../components/ui/button", () => ({
 
 import { sharedCitesPageTools } from "../components/guides/shared-cites-page-tools"
 
+const toolsSource = readFileSync(
+  join(import.meta.dirname.replace(/\/test$/, ""), "components/guides/shared-cites-page-tools.tsx"),
+  "utf8",
+)
+const toolbarCss = readFileSync(
+  join(import.meta.dirname.replace(/\/test$/, ""), "styles/docs-header-toolbar.css"),
+  "utf8",
+)
+
 let root: Root | null = null
 let host: HTMLDivElement | null = null
 
@@ -170,5 +181,21 @@ describe("sharedCitesPageTools", () => {
     expect(host.querySelector(".docs-header-toolbar")?.className).not.toMatch(/flex-wrap(?!-)/)
     expect(host.querySelector(".docs-header-toolbar")?.className).toMatch(/overflow-x-auto/)
     expect(sharedCitesPageTools.Viewer).toBeTypeOf("function")
+  })
+
+  it("loads the Synergy toolbar chip stylesheet so card buttons match docs MDX", () => {
+    expect(toolsSource).toMatch(/docs-header-toolbar\.css/)
+    expect(toolbarCss).toMatch(/flex-direction:\s*column/)
+    expect(toolbarCss).toMatch(/min-width:\s*3\.35rem/)
+    expect(toolbarCss).toMatch(/font-size:\s*0\.6875rem/)
+    expect(toolbarCss).toMatch(/\[data-shared-cites-page-chrome\]/)
+    // Docs breadcrumbs stick under a 3.5rem topbar Shared Cites does not have.
+    expect(toolbarCss).toMatch(
+      /\[data-shared-cites-page-chrome\]\s+\.docs-page-breadcrumbs\s*\{[\s\S]*?position:\s*static/,
+    )
+    // overflow-x: auto on the chip row clips the CSS Navigation menu.
+    expect(toolbarCss).toMatch(
+      /\[data-shared-cites-page-chrome\]\s+\.docs-header-toolbar\s*\{[\s\S]*?overflow:\s*visible/,
+    )
   })
 })
