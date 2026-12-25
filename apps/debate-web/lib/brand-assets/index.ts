@@ -12,11 +12,13 @@
  * and this module answers the URLs from it.
  *
  * Keys carry a content hash (`debate-icons/brand/logo.3f2a9c1b.png`), so an
- * object never changes and is cached for a year. A key that is not in the
- * bucket (the upload has not run yet) is answered with the same file fetched
- * from the public repository on jsDelivr and re-served same-origin — a
- * redirect would break under the site's `img-src 'self'` CSP — or, for a
- * badge that only exists inside its npm package, answered with a transparent
+ * object never changes and is cached for a year. Keys omit the domain folder
+ * (`platform/`, `rankings/`) so existing R2 objects keep matching after those
+ * packages moved. A key that is not in the bucket (the upload has not run
+ * yet) is answered with the same file fetched from the public repository on
+ * jsDelivr — with the domain folder restored — and re-served same-origin; a
+ * redirect would break under the site's `img-src 'self'` CSP. A badge that
+ * only exists inside its npm package is answered with a transparent
  * placeholder, so a missing object never breaks a page.
  *
  *     const brand = await brandAssetResponse(request, env.BUILD_ARCHIVE);
@@ -55,8 +57,9 @@ const HASHED_NAME = /^(.*)\.([0-9a-f]{8})\.([a-z0-9]+)$/;
 /**
  * The object key (and URL path, after `/brand-assets/`) for a file.
  *
- * @param sourcePath - Path relative to the repository's `packages/` folder,
- *   such as `school-rank/colleges/yale.png`, or `npm/<package>/<name>.<ext>`.
+ * @param sourcePath - Path relative to `packages/` with the domain folder
+ *   stripped, such as `school-rank/colleges/yale.png`, or
+ *   `npm/<package>/<name>.<ext>`.
  * @param hash - First 8 hex digits of the file's SHA-256.
  */
 export function brandAssetKey(sourcePath: string, hash: string): string {
@@ -64,11 +67,22 @@ export function brandAssetKey(sourcePath: string, hash: string): string {
   return `${sourcePath.slice(0, dot)}.${hash}${sourcePath.slice(dot)}`;
 }
 
-/** The `packages/`-relative source path a key was made from, or `null` when it has none in the repository. */
+/** The packages-relative key path a hashed key was made from, or `null` when it has none in the repository. */
 export function brandAssetSourcePath(key: string): string | null {
   if (key.startsWith(BRAND_ASSET_NPM_PREFIX)) return null;
   const match = HASHED_NAME.exec(key);
   return match ? `${match[1]}.${match[3]}` : null;
+}
+
+/**
+ * Filesystem path under `packages/` for a brand-asset key. Keys omit the
+ * domain folder so R2 URLs stay stable; jsDelivr needs the current location
+ * (`platform/debate-icons`, `rankings/school-rank`).
+ */
+export function brandAssetRepoPath(sourcePath: string): string {
+  if (sourcePath.startsWith("debate-icons/")) return `platform/${sourcePath}`;
+  if (sourcePath.startsWith("school-rank/")) return `rankings/${sourcePath}`;
+  return sourcePath;
 }
 
 /** The slice of an R2 bucket binding this module reads. */
@@ -136,7 +150,7 @@ async function fallbackObject(
   if (!source) return placeholder(head);
   let fallback: Response;
   try {
-    fallback = await fetcher(BRAND_ASSET_FALLBACK_ORIGIN + source);
+    fallback = await fetcher(BRAND_ASSET_FALLBACK_ORIGIN + brandAssetRepoPath(source));
   } catch (error) {
     console.error("brand-assets: fallback fetch failed", key, error);
     return placeholder(head);

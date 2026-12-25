@@ -670,7 +670,8 @@ function lucideDeepImports(): Plugin {
  */
 const PACKAGES_DIR = path.resolve(appDir, "../../packages");
 // Domain folders moved these packages; brand-asset keys stay packages-relative
-// without the domain prefix so R2 objects and jsDelivr fallbacks keep matching.
+// without the domain prefix so existing R2 objects keep matching. The jsDelivr
+// fallback restores the domain folder (`brandAssetRepoPath`).
 const BRAND_ASSET_DIRS = [
   "platform/debate-icons",
   "rankings/school-rank/colleges",
