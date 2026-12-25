@@ -165,7 +165,6 @@ describe("Lucide icon sheet", () => {
       "save",
       "save-as",
       "mic",
-      "search",
       "bold",
       "italic",
       "dropzone",

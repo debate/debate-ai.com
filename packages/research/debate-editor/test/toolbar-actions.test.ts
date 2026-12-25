@@ -144,9 +144,6 @@ describe("tooltip command map", () => {
       "speech-mark-btn": "markActiveAsSpeech",
       "speech-send-cursor-btn": "sendToSpeechAtCursor",
       "speech-send-end-btn": "sendToSpeechAtEnd",
-      "qc-search-btn": "openQuickCardSearch",
-      "qc-manage-btn": "manageQuickCards",
-      "qc-add-btn": "addQuickCard",
       "highlight-btn": "applyHighlight",
       "highlight-picker-btn": "openHighlightPicker",
       "shading-btn": "applyShading",
@@ -175,8 +172,11 @@ describe("tooltip command map", () => {
     for (const [id, command] of Object.entries(expected)) {
       expect(RIBBON_BUTTON_INFO[id]?.command, id).toBe(command);
     }
-    // Tag filter and numbering visibility have no ribbon command id.
-    expect(RIBBON_BUTTON_INFO["qc-tagpicker-btn"]?.command).toBeUndefined();
+    // Quick Cards left the strip; numbering visibility has no ribbon command id.
+    expect(RIBBON_BUTTON_INFO["qc-search-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["qc-tagpicker-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["qc-manage-btn"]).toBeUndefined();
+    expect(RIBBON_BUTTON_INFO["qc-add-btn"]).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["num-visibility-btn"]?.command).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["font-size-input"]?.command).toBeUndefined();
     expect(RIBBON_BUTTON_INFO["timer-toggle-btn"]).toBeUndefined();

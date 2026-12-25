@@ -330,36 +330,6 @@ export const RIBBON_FLYOUTS: readonly RibbonFlyout[] = [
       },
     ],
   },
-  {
-    triggerId: "show-quality-menu-btn",
-    menuId: "show-quality-flyout",
-    items: [
-      {
-        id: "quality-cmd-highlight-btn",
-        command: "standardizeHighlight",
-        title: "Standardize highlighting",
-        description: "Make every highlight in the document use the same color.",
-      },
-      {
-        id: "quality-cmd-shading-btn",
-        command: "standardizeShading",
-        title: "Standardize shading",
-        description: "Make every background color in the document match.",
-      },
-      {
-        id: "quality-cmd-lock-btn",
-        command: "lockHighlighting",
-        title: "Lock highlighting",
-        description: "Keep the current highlighting from being overwritten.",
-      },
-      {
-        id: "quality-cmd-convert-btn",
-        command: "highlightToShading",
-        title: "Highlight to shading",
-        description: "Turn highlighting into background shading.",
-      },
-    ],
-  },
 ];
 
 let uninstall: (() => void) | null = null;
