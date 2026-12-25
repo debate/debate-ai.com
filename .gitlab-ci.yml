@@ -405,7 +405,7 @@ build-browser-extension:
       bun run build
       MANIFEST=".output/chrome-mv3/manifest.json"
       [[ -f "${MANIFEST}" ]] || { echo "ERROR: missing manifest.json"; exit 1; }
-      VERSION="$(node -e "console.log(require('fs').readFileSync('${MANIFEST}','utf8') && JSON.parse(require('fs').readFileSync('${MANIFEST}','utf8')).version)")"
+      VERSION="$(node -e 'const fs=require("fs"); const m=fs.readFileSync("${MANIFEST}","utf8"); console.log(JSON.parse(m).version)')"
       ASSET_PATH="${CI_PROJECT_DIR}/debate-browser-extension-${VERSION}.zip"
       (cd .output/chrome-mv3 && zip -r "${ASSET_PATH}" .)
       echo "version=${VERSION}" >> "${CI_PROJECT_DIR}/.gitlab-extension.env"
