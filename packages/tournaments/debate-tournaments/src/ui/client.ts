@@ -717,8 +717,9 @@ export function createTournamentsClient(
    * they are done and recent. A tournament still under way is left out.
    */
   async function recentResults({ days = RECENT_RESULTS_DAYS, now = new Date(), ...rest }: PastTournamentsOptions = {}): Promise<UpcomingTournament[]> {
-    const rows = await pastTournaments({ ...rest, now, days: days + RECENT_RESULTS_START_PAD_DAYS });
-    const cutoff = now.getTime() - days * 86_400_000;
+    const window = days ?? RECENT_RESULTS_DAYS;
+    const rows = await pastTournaments({ ...rest, now, days: window + RECENT_RESULTS_START_PAD_DAYS });
+    const cutoff = now.getTime() - window * 86_400_000;
     const recent = rows
       .filter((t) => {
         const done = resultsCompletedAt(t);
