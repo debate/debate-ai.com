@@ -12,8 +12,8 @@
 
 import { csvParts, type UpcomingCsvField, type UpcomingTournament } from "./client";
 
-/** Columns in the upcoming / results tables (name + seven data cells). */
-export const TOURNAMENT_GRID_COLUMNS = 8;
+/** Columns in the upcoming / results tables (name + eight data cells). */
+export const TOURNAMENT_GRID_COLUMNS = 9;
 
 /** A site-count field from Tabroom: number of sites of that kind, or a boolean-ish flag. */
 function siteCount(value: unknown): number {

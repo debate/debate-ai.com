@@ -194,11 +194,6 @@ export function UpcomingTournamentRow({
               <DeleteTournamentButton tournId={tourn.tournId} name={tourn.name} onDeleted={onDeleted} />
             </span>
           ) : null}
-          {circuitsLabel.map((c) => (
-            <Badge key={c} variant="outline">
-              {c}
-            </Badge>
-          ))}
         </span>
       ) : null}
     </span>

@@ -83,12 +83,7 @@ describe("tournament listing name wrap", () => {
     expectBoundedNameCell(cell ?? null);
     expect(link?.getAttribute("title")).toBe(LONG_NAME);
     expect(el.textContent).toContain("Hong Kong");
-    expect(el.textContent).toContain("NatCir");
-    // Name and circuit chips are stacked, so chips cannot shrink the wrap width.
-    const stack = link?.closest("span.flex-col");
-    expect(stack).toBeTruthy();
-    expect(stack?.textContent).toContain(LONG_NAME);
-    expect(stack?.textContent).toContain("NatCir");
+    // Circuit tags are now in a separate column, not stacked under the name.
   });
 
   it("wraps a long recent-results tournament name inside the Name cell", async () => {

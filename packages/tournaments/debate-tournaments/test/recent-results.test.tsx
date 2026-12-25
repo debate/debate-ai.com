@@ -276,6 +276,7 @@ describe("RecentResultsSection", () => {
     expect([...el.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
+      "Circuits",
       "Debate schools",
       "Debate teams",
       "Speakers",

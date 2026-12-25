@@ -205,6 +205,11 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
   ],
   [
     {
+      href: "https://www.npmjs.com/package/debate-api-client",
+      src: "https://img.shields.io/npm/v/debate-api-client.svg",
+      alt: "npm version",
+    },
+    {
       href: "https://codecov.io/gh/debate/debate-ai.com",
       src: "https://img.shields.io/badge/%EB%AA%A8%20lines-200k-yellow",
       alt: "Lines of code",
@@ -228,11 +233,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       href: "https://github.com/debate/debate-ai.com/commits/master/",
       src: "https://img.shields.io/github/commit-activity/t/debate/debate-ai.com/master?label=commits",
       alt: "GitHub commits",
-    },
-    {
-      href: "https://www.npmjs.com/package/debate-api-client",
-      src: "https://img.shields.io/npm/v/debate-api-client.svg",
-      alt: "npm version",
     },
   ],
 ];

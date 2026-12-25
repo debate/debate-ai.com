@@ -112,6 +112,7 @@ describe("upcoming expandable rows", () => {
     expect([...el.querySelectorAll("table[aria-label='Upcoming tournaments'] thead th")].map((th) => th.textContent)).toEqual([
       "Name",
       "Location",
+      "Circuits",
       "Debate schools",
       "Debate teams",
       "Speakers",
