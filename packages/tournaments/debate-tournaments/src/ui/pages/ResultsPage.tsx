@@ -1,58 +1,135 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { isElimRound, roundDisplayLabel } from "../bracket";
 import type { PublishedRound, ResultsIndexEvent } from "../client";
 import { TopElimPlaces } from "../final-places";
 import { isLiveDemo, liveRoundState } from "../live/demo-live";
 import { LiveRoundBadge, useNow } from "../live/LiveRoom";
+import { buttonVariants, cn } from "../primitives";
+import { eventMatchesPreferred, readPreferredDebateStyle, type PreferredFormat } from "../preferred-format";
 import { pickResultSets } from "../top-formats";
 import { Empty, Loaded, Section, formatDate, useApi, useLiveApi, useTournaments } from "../shared";
+import { ElimBracket } from "./ElimBracket";
 import { LiveStandings, tournamentIsRunning } from "./LiveStandings";
 
 /** How often the results index is re-read while the tournament runs. */
 const RESULTS_INDEX_INTERVAL_MS = 60_000;
 
 /**
- * Published result sets by event, with each division's top elim places above
- * its sheet links. Live seeds and top speakers, from the prelim ballots posted
- * so far, sit on top and refresh while the tournament runs.
+ * Published result sets by event, with each division's prelim pairings, top
+ * elim places, sheet links and elimination bracket together. The debater's
+ * preferred format sorts to the top and is highlighted. Live seeds and top
+ * speakers sit above and refresh while the tournament runs.
  */
 export function ResultsPage({ tournId, start, end }: { tournId: number; start?: string | null; end?: string | null }) {
   const { client } = useTournaments();
-  // New result sheets (seeds, speaker awards, brackets) appear mid-tournament; re-read the index while it runs.
   const { state } = useLiveApi(
     `results:${tournId}`,
     (signal) => client.results(tournId, signal),
     tournamentIsRunning(start, end) ? RESULTS_INDEX_INTERVAL_MS : null,
   );
+  const roundsState = useApi(`rounds:${tournId}`, (signal) => client.rounds(tournId, signal).catch(() => []));
+  const rounds = roundsState.status === "ready" && Array.isArray(roundsState.data) ? roundsState.data : [];
   return (
     <div className="space-y-4">
       {isLiveDemo(tournId) && <LiveNow tournId={tournId} />}
       <LiveStandings tournId={tournId} start={start} end={end} />
       <Loaded state={state}>
-        {(byEvent) => {
-          const events = Object.values(byEvent).filter((e) => e.ResultSets?.length);
-          if (events.length === 0) return <Empty>No results have been published yet.</Empty>;
-          return (
-            <div className="grid gap-4 md:grid-cols-2">
-              {events
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((event) => (
-                  <EventResultsSection key={event.id} tournId={tournId} event={event} />
-                ))}
-            </div>
-          );
-        }}
+        {(byEvent) => <DivisionListings tournId={tournId} byEvent={asResultsIndex(byEvent)} rounds={rounds} />}
       </Loaded>
     </div>
   );
 }
 
+function asResultsIndex(value: unknown): Record<string, ResultsIndexEvent> {
+  if (!value || Array.isArray(value) || typeof value !== "object") return {};
+  return value as Record<string, ResultsIndexEvent>;
+}
+
+function DivisionListings({
+  tournId,
+  byEvent,
+  rounds,
+}: {
+  tournId: number;
+  byEvent: Record<string, ResultsIndexEvent>;
+  rounds: PublishedRound[];
+}) {
+  const preferred = usePreferredFormat();
+  const divisions = mergeDivisions(byEvent, rounds);
+  if (divisions.length === 0) return <Empty>No results or pairings have been published yet.</Empty>;
+  const ranked = [...divisions].sort((a, b) => {
+    const ap = eventMatchesPreferred(a.event, preferred) ? 0 : 1;
+    const bp = eventMatchesPreferred(b.event, preferred) ? 0 : 1;
+    return ap - bp || a.event.name.localeCompare(b.event.name);
+  });
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {ranked.map((division) => (
+        <EventResultsSection
+          key={division.event.id}
+          tournId={tournId}
+          event={division.event}
+          rounds={division.rounds}
+          allRounds={rounds}
+          preferred={eventMatchesPreferred(division.event, preferred)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function mergeDivisions(byEvent: Record<string, ResultsIndexEvent>, rounds: PublishedRound[]) {
+  const divisions = new Map<number, { event: ResultsIndexEvent; rounds: PublishedRound[] }>();
+  for (const event of Object.values(byEvent)) {
+    if (!event?.id) continue;
+    divisions.set(event.id, { event: { ...event, ResultSets: event.ResultSets ?? [] }, rounds: [] });
+  }
+  for (const round of rounds) {
+    const current = divisions.get(round.Event.id) ?? {
+      event: { id: round.Event.id, name: round.Event.name, abbr: round.Event.abbr, type: round.Event.type, ResultSets: [] },
+      rounds: [],
+    };
+    current.rounds.push(round);
+    divisions.set(round.Event.id, current);
+  }
+  return [...divisions.values()].filter((d) => d.event.ResultSets.length > 0 || d.rounds.length > 0);
+}
+
+function usePreferredFormat(): PreferredFormat | null {
+  const [preferred, setPreferred] = useState<PreferredFormat | null>(null);
+  useEffect(() => {
+    setPreferred(readPreferredDebateStyle());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "settings" || event.key === null) setPreferred(readPreferredDebateStyle());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  return preferred;
+}
+
 /**
- * One division on the results hub: top elim places from Final Places (when
- * posted), then links to every published sheet for that event.
+ * One division: preferred-format highlight, top elim places, result sheets,
+ * prelim pairing links, and the elimination bracket when elim rounds exist.
  */
-function EventResultsSection({ tournId, event }: { tournId: number; event: ResultsIndexEvent }) {
+function EventResultsSection({
+  tournId,
+  event,
+  rounds,
+  allRounds,
+  preferred,
+}: {
+  tournId: number;
+  event: ResultsIndexEvent;
+  rounds: PublishedRound[];
+  allRounds: PublishedRound[];
+  preferred: boolean;
+}) {
   const { client, hrefs, Link } = useTournaments();
+  const live = isLiveDemo(tournId);
+  const now = useNow(live ? 2000 : 60_000);
   const finals = pickResultSets(event.ResultSets).finals;
   const placesState = useApi(`results-hub-finals:${tournId}:${finals?.id ?? "none"}`, (signal) =>
     finals
@@ -62,31 +139,64 @@ function EventResultsSection({ tournId, event }: { tournId: number; event: Resul
           .catch(() => null)
       : Promise.resolve(null),
   );
+  const prelims = rounds.filter((round) => !isElimRound(round.type)).sort((a, b) => a.name - b.name);
+  const hasElims = rounds.some((round) => isElimRound(round.type));
   return (
-    <Section title={`${event.name} (${event.abbr})`}>
-      {finals ? (
-        placesState.status === "loading" ? (
-          <p className="border-b px-4 py-2 text-xs text-muted-foreground" role="status">
-            Loading top places…
-          </p>
-        ) : placesState.status === "ready" && placesState.data?.results?.length ? (
-          <TopElimPlaces results={placesState.data.results} />
-        ) : null
-      ) : null}
-      <ul className="divide-y text-sm">
-        {event.ResultSets.map((rs) => (
-          <li key={rs.id}>
-            <Link
-              href={hrefs.resultSet(tournId, rs.id)}
-              className="flex justify-between gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              <span>{rs.label || rs.tag}</span>
-              <span className="text-xs text-muted-foreground">{formatDate(rs.createdAt)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
+    <div data-preferred-format={preferred ? "true" : undefined} className={cn(preferred && "rounded-xl ring-2 ring-primary")}>
+      <Section
+        title={`${event.name} (${event.abbr})`}
+        actions={preferred ? <span className="text-xs font-medium text-primary">Your format</span> : undefined}
+      >
+        {finals ? (
+          placesState.status === "loading" ? (
+            <p className="border-b px-4 py-2 text-xs text-muted-foreground" role="status">
+              Loading top places…
+            </p>
+          ) : placesState.status === "ready" && placesState.data?.results?.length ? (
+            <TopElimPlaces results={placesState.data.results} />
+          ) : null
+        ) : null}
+        {event.ResultSets.length > 0 ? (
+          <ul className="divide-y text-sm">
+            {event.ResultSets.map((rs) => (
+              <li key={rs.id}>
+                <Link
+                  href={hrefs.resultSet(tournId, rs.id)}
+                  className="flex justify-between gap-2 px-4 py-2 transition-colors hover:bg-accent hover:text-accent-foreground"
+                >
+                  <span>{rs.label || rs.tag}</span>
+                  <span className="text-xs text-muted-foreground">{formatDate(rs.createdAt)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {prelims.length > 0 ? (
+          <ul className="flex flex-wrap gap-2 border-t p-3">
+            {prelims.map((round) => (
+              <li key={round.id}>
+                <Link
+                  href={hrefs.round(tournId, event.abbr, round.name)}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                    className: live ? "h-auto min-w-28 flex-col items-start py-1.5" : undefined,
+                  })}
+                >
+                  {roundDisplayLabel(round.label, round.name)}
+                  {live && <LiveRoundBadge roundId={round.id} eventAbbr={event.abbr} eventType={event.type} now={now} />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {hasElims ? (
+          <div className="border-t p-2">
+            <ElimBracket tournId={tournId} eventAbbr={event.abbr} rounds={allRounds} />
+          </div>
+        ) : null}
+      </Section>
+    </div>
   );
 }
 
@@ -94,7 +204,7 @@ function EventResultsSection({ tournId, event }: { tournId: number; event: Resul
 function LiveNow({ tournId }: { tournId: number }) {
   const { client } = useTournaments();
   const state = useApi(`rounds:${tournId}`, (signal) => client.rounds(tournId, signal));
-  return state.status === "ready" ? <LiveNowList tournId={tournId} rounds={state.data} /> : null;
+  return state.status === "ready" && Array.isArray(state.data) ? <LiveNowList tournId={tournId} rounds={state.data} /> : null;
 }
 
 export function LiveNowList({ tournId, rounds, at }: { tournId: number; rounds: PublishedRound[]; at?: number }) {

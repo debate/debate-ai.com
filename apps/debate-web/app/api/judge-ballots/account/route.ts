@@ -9,7 +9,7 @@ import { userTabroomLoginStatus } from "@/lib/user-tabroom-login"
  * GET — whether the visitor can submit a ballot: their signed-in email, the
  * hosted Tabroom person with that email (if any), whether forwarding to
  * Tabroom is configured, and whether a Tabroom login is saved under Settings.
- * The Ballot tab reads it before showing the form.
+ * The Ballot modal reads it before showing the form.
  */
 export const GET = withRouteErrors("GET /api/judge-ballots/account", async () => {
   const session = await getSession()
