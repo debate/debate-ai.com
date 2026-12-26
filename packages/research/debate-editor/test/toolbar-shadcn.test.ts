@@ -56,7 +56,7 @@ describe("toolbar buttons use the shadcn Button", () => {
 
   it("styles pressed toggles from aria-pressed", () => {
     const autosave = ribbon().querySelector("#autosave-btn")!;
-    expect(autosave.className).toContain("aria-pressed:bg-primary/15");
+    expect(autosave.className).toContain("aria-pressed:bg-accent");
   });
 
   it("only touches the toolbar, not the status bar", () => {

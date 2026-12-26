@@ -451,11 +451,14 @@ describe("Word-style ribbon stylesheet", () => {
     expect(containment).toMatch(/\.ribbon-center\s*\{[^}]*flex:\s*0 1 auto/);
   });
 
-  it("paints ribbon chrome from the host shadcn theme, including File", () => {
-    expect(css).toMatch(/--dec-chrome-bg:\s*var\(--muted\)/);
+  it("paints ribbon chrome from the plain shadcn theme, with no Word-style effects", () => {
+    expect(css).toMatch(/--dec-chrome-bg:\s*var\(--background\)/);
     expect(css).toMatch(/--dec-chrome-border:\s*var\(--border\)/);
-    expect(css).toMatch(/\.dec-menubar-file[^{]*\{[^}]*background:\s*var\(--primary\)/);
-    expect(css).toMatch(/\.dec-menubar-file[^{]*\{[^}]*color:\s*var\(--primary-foreground\)/);
+    // No coloured Word File tab, underlined tabs, or tinted tab band.
+    expect(css).not.toMatch(/\.dec-menubar-file[^{]*\{[^}]*background:\s*var\(--primary\)/);
+    expect(css).not.toMatch(/border-bottom-color:\s*var\(--primary\)/);
+    expect(css).toMatch(/\.ribbon-tabs\s*\{[^}]*background:\s*var\(--muted\)/);
+    expect(css).toMatch(/\.ribbon-cmd-btn[^{]*:hover[^{]*\{[^}]*background:\s*var\(--accent\)/);
     expect(css).not.toMatch(/#2b579a/);
     expect(css).not.toMatch(/#f3f3f3/);
     expect(css).not.toMatch(/#d0d0d0/);
