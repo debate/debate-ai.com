@@ -12,7 +12,7 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import type { TournamentHrefs } from "../routes";
 import type { TournamentsClient } from "./client";
 import type { JudgeParadigmLookup, JudgeProfileLookup, RatingBadgeComponent, TeamHoverCardComponent, TeamRatingLookup } from "./enrichment";
-import { Card, CardHeader, CardTitle, buttonVariants } from "./primitives";
+import { Button, Card, CardHeader, CardTitle, buttonVariants } from "./primitives";
 
 export type LinkLike = ComponentType<{
   href: string;
@@ -170,10 +170,29 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="p-6 text-sm text-muted-foreground">{children}</p>;
 }
 
-/** Renders a loaded state, or its loading/error placeholder. */
-export function Loaded<T>({ state, children }: { state: State<T>; children: (data: T) => ReactNode }) {
+/** Renders a loaded state, or its loading/error placeholder. With `onRetry`, an error comes with a **Try again** button. */
+export function Loaded<T>({
+  state,
+  onRetry,
+  children,
+}: {
+  state: State<T>;
+  onRetry?: () => void;
+  children: (data: T) => ReactNode;
+}) {
   if (state.status === "loading") return <Loading />;
-  if (state.status === "error") return <ErrorNote error={state.error} />;
+  if (state.status === "error") {
+    return (
+      <>
+        <ErrorNote error={state.error} />
+        {onRetry ? (
+          <Button type="button" variant="outline" className="mx-4" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+      </>
+    );
+  }
   return <>{children(state.data)}</>;
 }
 

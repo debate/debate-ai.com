@@ -102,6 +102,51 @@ describe("BallotPage", () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toBe("Account service down");
   });
 
+  it("tries the account check again after it failed, then shows the form and the judge's ballots", async () => {
+    let busy = true;
+    stubApi();
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (busy) return Response.json({ error: "The server is busy.", busy: true }, { status: 503 });
+      if (!url.endsWith("/account")) return Response.json({ ballots: [stored()] });
+      return answer(url, init);
+    });
+    const el = await render(<BallotPage tournId={7} />, ctx());
+    const retry = () => [...el.querySelectorAll("button")].find((b) => b.textContent === "Try again") ?? null;
+    expect(el.querySelector('[role="alert"]')?.textContent).toBe("The server is busy.");
+    expect(text(el)).not.toContain("Sign in");
+
+    await click(retry());
+    expect(el.querySelector('[role="alert"]')?.textContent).toBe("The server is busy.");
+
+    busy = false;
+    await click(retry());
+    await settle();
+    expect(retry()).toBeNull();
+    expect(text(el)).toContain("Submit a ballot");
+    expect(text(el)).toContain("VCX 3: Alpha AB vs Beta CD");
+  });
+
+  it("keeps what the judge typed when the server is busy, so the ballot can be submitted again", async () => {
+    let busy = true;
+    stubApi({
+      post: () =>
+        busy
+          ? Response.json({ error: "The server is busy. Try again in a few seconds.", busy: true }, { status: 503 })
+          : Response.json({ ballot: stored() }, { status: 201 }),
+    });
+    const el = await render(<BallotPage tournId={7} />, ctx());
+    await fillRequired(el);
+    await typeInto(field(el, "ballot-rfd"), "Aff won the link turn.");
+    await submit(el.querySelector("form"));
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain("Try again in a few seconds.");
+    expect((field(el, "ballot-rfd") as HTMLTextAreaElement).value).toBe("Aff won the link turn.");
+
+    busy = false;
+    await submit(el.querySelector("form"));
+    expect(text(el)).toContain("Ballot submitted. Saved to Debate AI.");
+  });
+
   it("prefills the pairing from the link's query string and the email from the Tabroom account", async () => {
     stubApi();
     window.history.replaceState(null, "", "/?event=VLD&round=Octas&room=12&aff=Alpha&neg=Beta&ignored=1");
