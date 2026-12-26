@@ -40,6 +40,12 @@ describe("season helpers", () => {
 describe("cacheRecentTournaments", () => {
   it("lists and caches the current season's tournaments", async () => {
     const db = freshDb();
+    // The hosted `tourn` table only exists on the real Tabroom schema; give the
+    // in-memory DB the columns the upsert writes so the mirror is exercised.
+    await db.run(sql.raw(`CREATE TABLE tourn (
+      id integer PRIMARY KEY NOT NULL, name text, city text, state text, webname text,
+      hidden integer, start text, "end" text, timestamp text
+    )`));
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).includes("/rest/tourns?")) {
         return json([

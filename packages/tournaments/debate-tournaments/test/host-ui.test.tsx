@@ -139,7 +139,7 @@ describe("FramedOverlay", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
     expect(html).toContain(">Host<");
     expect(html).toContain('title="Host Tournament"');
-    expect(html).toContain('aria-label="More tools"');
+    expect(html).toContain('aria-label="More Tools"');
     // Demo and Markets live in the "More Tools" dropdown now.
     expect(html).not.toContain('href="/tournament/90001/admin"');
     expect(html).not.toContain('href="/practice/predictions"');
@@ -150,8 +150,8 @@ describe("FramedOverlay", () => {
 
   it("offers the Debate Majors season calendar as an overlay of the list", () => {
     const html = renderToString(<TournamentsApp segments={[]} />);
-    expect(html).toContain('aria-label="More tools"');
-    expect(html).toContain('title="Debate Majors"');
+    // The Debate Majors item sits in the closed "More Tools" dropdown.
+    expect(html).toContain('aria-label="More Tools"');
     // The calendar page itself is only fetched once the overlay opens.
     expect(html).not.toContain("debate-majors-a-to-z.html");
   });
@@ -275,7 +275,8 @@ describe("TournamentNav judge signup button", () => {
 
   it("shows a Sign up to judge button that opens a dialog", () => {
     expect(html).toContain(">Sign up to judge<");
-    expect(html).toMatch(/<button[^>]*>Sign up to judge<\/button>/);
+    // The label follows a Lucide icon inside the button.
+    expect(html).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Sign up to judge<\/button>/);
   });
 });
 
@@ -292,7 +293,8 @@ describe("TournamentNav pricing button", () => {
   it("shows a Pricing button that opens a dialog, not an events table on the page", () => {
     expect(html).toContain(">Pricing<");
     expect(html).toContain('aria-haspopup="dialog"');
-    expect(html).toMatch(/<button[^>]*>Pricing<\/button>/);
+    // The label follows a Lucide icon inside the button.
+    expect(html).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Pricing<\/button>/);
     expect(html).not.toContain("Events (");
   });
 });
@@ -313,7 +315,8 @@ describe("TournamentNav ballot button", () => {
     expect(html).toContain(">Ballot<");
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).not.toContain('href="/t/7/ballot"');
-    expect(html).toMatch(/<button[^>]*>Ballot<\/button>/);
+    // The label follows a Lucide icon inside the button.
+    expect(html).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Ballot<\/button>/);
   });
 
   it("hides it otherwise", () => {
