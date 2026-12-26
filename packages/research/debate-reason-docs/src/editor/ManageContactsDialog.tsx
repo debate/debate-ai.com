@@ -14,6 +14,7 @@ import { toast } from "sonner"
 import {
   AddContactSearch,
   ContactAvatar,
+  LoadFailedNotice,
   MAX_CONTACT_GROUP_NAME_LENGTH,
   sortContacts,
   type ContactEntry,
@@ -85,7 +86,9 @@ function ContactsTab({ contacts }: { contacts: UseContactsResult }) {
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {contacts.organization ? `Members of ${contacts.organization.name}` : "Your contacts"}
         </h3>
-        {sorted.length === 0 ? (
+        {contacts.failed ? (
+          <LoadFailedNotice what="your contacts" retrying={contacts.loading} onRetry={contacts.refresh} />
+        ) : sorted.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {contacts.loaded ? "No contacts yet — search above to send a request." : "Loading contacts…"}
           </p>
@@ -195,6 +198,10 @@ function GroupsTab({ contacts, groups }: { contacts: UseContactsResult; groups: 
   const known = useMemo(() => new Set(sorted.map((c) => c.user.id)), [sorted])
   const [editing, setEditing] = useState<number | "new" | null>(null)
 
+  // Saving an edit keeps only members found in the contacts list, so while that
+  // list is unknown an edit would empty the group.
+  const contactsKnown = contacts.loaded && !contacts.failed
+
   const countOf = (g: ContactGroup) => g.memberIds.filter((id) => known.has(id)).length
 
   return (
@@ -218,7 +225,12 @@ function GroupsTab({ contacts, groups }: { contacts: UseContactsResult; groups: 
         </Button>
       )}
 
-      {groups.groups.length === 0 && editing !== "new" ? (
+      {contacts.failed && (
+        <LoadFailedNotice what="your contacts" retrying={contacts.loading} onRetry={contacts.refresh} />
+      )}
+      {groups.failed ? (
+        <LoadFailedNotice what="your groups" retrying={groups.loading} onRetry={groups.refresh} />
+      ) : groups.groups.length === 0 && editing !== "new" ? (
         <p className="text-sm text-muted-foreground">
           {groups.loaded ? "No groups yet." : "Loading groups…"}
         </p>
@@ -240,7 +252,7 @@ function GroupsTab({ contacts, groups }: { contacts: UseContactsResult; groups: 
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{g.name}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {countOf(g)} {countOf(g) === 1 ? "contact" : "contacts"}
+                  {contactsKnown && `${countOf(g)} ${countOf(g) === 1 ? "contact" : "contacts"}`}
                 </span>
               </span>
               <Button
@@ -248,6 +260,7 @@ function GroupsTab({ contacts, groups }: { contacts: UseContactsResult; groups: 
                 size="sm"
                 variant="ghost"
                 aria-label={`Edit ${g.name}`}
+                disabled={!contactsKnown}
                 onClick={() => setEditing(g.id)}
               >
                 <Pencil className="h-4 w-4" />

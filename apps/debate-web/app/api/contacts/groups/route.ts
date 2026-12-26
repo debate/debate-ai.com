@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { contactGroupMembers, contactGroups } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
-import { busyResponse, isTransientRouteError } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { busyResponse, isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors"
 import { filterShareableContacts, isMissingTableError, type DB } from "@/lib/contacts/server"
 import { loadActiveOrganization } from "@/lib/organizations/server"
 import { MAX_CONTACT_GROUPS, MAX_CONTACT_GROUP_MEMBERS, normalizeContactGroupName } from "@debate-ai/team-collaboration"
@@ -97,8 +97,8 @@ function failure(error: unknown, label: string) {
   return NextResponse.json({ error: label }, { status: 500 })
 }
 
-export async function GET() {
-  const session = await getSession()
+export const GET = withRouteErrors("GET /api/contacts/groups", async () => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to see your contact groups.")
   try {
     const db = await getDBFromContext()
@@ -110,10 +110,10 @@ export async function GET() {
     }
     return failure(error, "Failed to load contact groups.")
   }
-}
+})
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/contacts/groups", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to create a contact group.")
   const me = session.user.id
 
@@ -147,10 +147,10 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     return failure(error, "Failed to create that group.")
   }
-}
+})
 
-export async function PATCH(req: NextRequest) {
-  const session = await getSession()
+export const PATCH = withRouteErrors("PATCH /api/contacts/groups", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to edit a contact group.")
   const me = session.user.id
 
@@ -192,10 +192,10 @@ export async function PATCH(req: NextRequest) {
   } catch (error) {
     return failure(error, "Failed to update that group.")
   }
-}
+})
 
-export async function DELETE(req: NextRequest) {
-  const session = await getSession()
+export const DELETE = withRouteErrors("DELETE /api/contacts/groups", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to delete a contact group.")
   const id = Number(req.nextUrl.searchParams.get("id"))
   if (!Number.isInteger(id)) return badRequest("Provide a group id.")
@@ -214,4 +214,4 @@ export async function DELETE(req: NextRequest) {
   } catch (error) {
     return failure(error, "Failed to delete that group.")
   }
-}
+})

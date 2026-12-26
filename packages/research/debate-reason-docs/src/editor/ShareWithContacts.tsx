@@ -33,6 +33,7 @@ import { Loader2, Share2, Tag, Users } from "lucide-react"
 import { toast } from "sonner"
 import {
   ContactAvatar,
+  LoadFailedNotice,
   fetchCardShares,
   markCardShareOpened,
   sortContacts,
@@ -165,7 +166,11 @@ export function SharedCardOpener() {
     dropQueryParam("share")
     void (async () => {
       const page = await fetchCardShares()
-      const entry = page?.received.find((s) => String(s.id) === shareParam)
+      if (!page) {
+        toast.error("Couldn't load that shared card. Open it again from Contacts in a moment.")
+        return
+      }
+      const entry = page.received.find((s) => String(s.id) === shareParam)
       if (!entry) {
         toast.error("That shared card is no longer available.")
         return
@@ -335,7 +340,9 @@ export function ShareWithContacts({ title, variant = "button" }: ShareWithContac
             </DialogDescription>
           </DialogHeader>
 
-          {sorted.length === 0 ? (
+          {contacts.failed ? (
+            <LoadFailedNotice what="your contacts" retrying={contacts.loading} onRetry={contacts.refresh} />
+          ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               You don't have any contacts yet.{" "}
               <button type="button" className="underline" onClick={() => setManaging(true)}>

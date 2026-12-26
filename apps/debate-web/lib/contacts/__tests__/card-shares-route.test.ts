@@ -17,6 +17,7 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 let me: string | null = "ana";
 let activeOrganizationId: string | null = null;
 let dbFails: Error | null = null;
+let renderFails: Error | null = null;
 const env: Record<string, string | undefined> = {};
 const sent: Array<{ to: string; subject: string }> = [];
 let sendResult: (to: string) => Promise<{ error: unknown }> = async () => ({ error: null });
@@ -34,16 +35,15 @@ vi.mock("@/lib/database/context", () => ({
   },
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () =>
+  getSessionOrUnavailable: async () =>
     me ? { user: { id: me, name: NAMES[me], email: `${me}@example.com` }, session: { activeOrganizationId } } : null,
 }));
 vi.mock("@/lib/env", () => ({ getEnv: (key: string) => env[key] }));
 vi.mock("@/lib/emails/render", () => ({
-  renderEmail: async (_template: string, props: { fileTitle: string }) => ({
-    subject: `Invite: ${props.fileTitle}`,
-    html: "<p>hi</p>",
-    text: "hi",
-  }),
+  renderEmail: async (_template: string, props: { fileTitle: string }) => {
+    if (renderFails) throw renderFails;
+    return { subject: `Invite: ${props.fileTitle}`, html: "<p>hi</p>", text: "hi" };
+  },
 }));
 vi.mock("resend", () => ({
   Resend: class {
@@ -174,6 +174,19 @@ describe("POST", () => {
     expect(sent.map((s) => s.to).sort()).toEqual(["ben@example.com", "cy@example.com"]);
     expect(sent[0].subject).toBe("Invite: Neg");
     expect(errors).toHaveBeenCalledWith("Failed to email a card share", expect.any(Error));
+  });
+
+  it("still reports the share when the database gets busy while emailing", async () => {
+    env.RESEND_API_KEY = "re_test";
+    renderFails = new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await share({ shareCode: CODE, recipientIds: ["ben"] });
+      expect(res.status).toBe(200);
+      expect((await res.json()).shared).toEqual(["ben"]);
+    } finally {
+      renderFails = null;
+    }
   });
 
   it("falls back to AUTH_RESEND_KEY, and sends no email when nothing was shared", async () => {

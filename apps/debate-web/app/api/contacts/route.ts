@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, eq, inArray, or } from "drizzle-orm"
 import { getDBFromContext } from "@/lib/database/context"
 import { contacts, member, user, userBlocks, userPresence } from "@/lib/database/schema"
-import { getSession } from "@/lib/auth/session"
-import { busyResponse, isTransientRouteError } from "@/lib/api/route-errors"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
+import { busyResponse, isTransientRouteError, withRouteErrors } from "@/lib/api/route-errors"
 import {
   findUserByEmail,
   findUserById,
@@ -47,8 +47,8 @@ function unauthorized(message: string) {
   return NextResponse.json({ error: message }, { status: 401 })
 }
 
-export async function GET() {
-  const session = await getSession()
+export const GET = withRouteErrors("GET /api/contacts", async () => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to see your contacts.")
   const me = session.user.id
 
@@ -162,10 +162,10 @@ export async function GET() {
     console.error("Failed to load contacts", error)
     return NextResponse.json({ error: "Failed to load contacts." }, { status: 500 })
   }
-}
+})
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
+export const POST = withRouteErrors("POST /api/contacts", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to add contacts.")
   const me = session.user.id
 
@@ -233,13 +233,14 @@ export async function POST(req: NextRequest) {
       }
     }
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to send contact request", error)
     return NextResponse.json({ error: "Failed to send that contact request." }, { status: 500 })
   }
-}
+})
 
-export async function PATCH(req: NextRequest) {
-  const session = await getSession()
+export const PATCH = withRouteErrors("PATCH /api/contacts", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to manage contact requests.")
   const me = session.user.id
 
@@ -278,13 +279,14 @@ export async function PATCH(req: NextRequest) {
     await db.delete(contacts).where(eq(contacts.id, rowId))
     return NextResponse.json({ ok: true, status: "declined" })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to update contact request", error)
     return NextResponse.json({ error: "Failed to update that request." }, { status: 500 })
   }
-}
+})
 
-export async function DELETE(req: NextRequest) {
-  const session = await getSession()
+export const DELETE = withRouteErrors("DELETE /api/contacts", async (req: NextRequest) => {
+  const session = await getSessionOrUnavailable()
   if (!session) return unauthorized("Sign in to manage contacts.")
   const me = session.user.id
 
@@ -307,7 +309,8 @@ export async function DELETE(req: NextRequest) {
     await db.delete(contacts).where(eq(contacts.id, rowId))
     return NextResponse.json({ ok: true })
   } catch (error) {
+    if (isTransientRouteError(error)) throw error
     console.error("Failed to remove contact", error)
     return NextResponse.json({ error: "Failed to remove that contact." }, { status: 500 })
   }
-}
+})

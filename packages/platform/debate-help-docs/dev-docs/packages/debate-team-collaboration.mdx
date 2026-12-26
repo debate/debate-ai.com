@@ -178,6 +178,30 @@ again the next page load brings the older account timer back.
 
 Test: `test/useBrainstormSessionTimerSync.test.tsx`.
 
+## Contacts and card shares when the session lookup fails
+
+`/api/contacts` (and its `/groups`, `/block`, `/messages`) and `/api/card-shares`
+read the caller with `getSessionOrUnavailable` inside `withRouteErrors`, so a failed
+session lookup or an overloaded D1 answers `503 busy` with `Retry-After`. A lookup
+that fails writes and sends nothing. A real sign-out is still a 401.
+
+`useContacts`, `useContactGroups` and `useCardShares` return `failed`: the last load
+failed and none has succeeded since sign-in, so an empty list means "unknown". The
+panels and the share dialogs then show `LoadFailedNotice` instead of the empty state.
+Once a load has succeeded, a later failure keeps the list and isn't reported.
+`ManageContactsDialog` disables **Edit** on groups until contacts are known: saving
+keeps only members found in the contacts list, so an edit would empty the group.
+
+Known gaps:
+
+- The clients resolve a 401 and a 503 to the same `null`, so a session that ended
+  while the page was open also reads "Couldn't load…".
+- The user search in **Add a contact** still shows "No registered users match" when
+  its request fails.
+
+Tests: `apps/debate-web/lib/contacts/__tests__/contacts-routes-session-unavailable.test.ts`,
+`test/polling-hooks.test.tsx`, `test/useContactGroups.test.tsx`.
+
 ## Direct message threads
 
 `DirectMessageDock` mounts one `ChatWindow` per open chat, and each one runs
