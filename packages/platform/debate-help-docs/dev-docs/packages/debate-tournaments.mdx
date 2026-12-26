@@ -117,6 +117,18 @@ requests for that weekend. Documents and Contacts stay listed in the
 modal so the file links are still there. The invite page's schedule calendar lives in this package under `src/ui/schedule/` (it is not a
 separate package).
 
+### Site registration
+
+`TournamentRegisterButton` reads and writes `/api/tournament-registrations`
+(rows in `tournament_registrations`) and the viewer's own row in
+`/api/tournament-judge-signups`. A save replaces the whole row, so each form
+shows only after its stored row has loaded; a failed or unreadable load shows
+**Try again** in its place. All handlers in both routes look the caller up with
+the `…OrUnavailable` session helpers, so a failed lookup is `503 busy` and only
+a real sign-out is a 401, which is what turns **Register** into a `/login`
+link. Tests: `test/register-button.test.tsx` and
+`apps/debate-web/lib/tournament-registrations/__tests__/`.
+
 ### Schedule data
 
 A tournament's invitation carries a **published schedule** in structured form:
