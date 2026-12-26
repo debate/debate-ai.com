@@ -3,13 +3,15 @@
 /**
  * @fileoverview Admin card that caches each Tabroom season's tournaments into SQL.
  *
- * Each click runs batches against `/api/admin/tabroom-recent-cache` until the walk
- * finishes or Stop is pressed; the server remembers the season cursor and which
- * tournaments are still pending. A stopped run resumes at the next pending tournament.
+ * The "Start cache" button posts to `/api/admin/tabroom-recent-cache`
+ * with { action: "cache" }, which lists the current season's tournaments
+ * from Tabroom and caches them in SQL (hosted `tourn` table plus the
+ * `tabroom_recent_tournaments` cache table). Status shows whether a Tabroom
+ * login is configured and how many tournaments are cached.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { History, Loader2, RotateCcw, Square } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { History, Loader2 } from "lucide-react";
 import { Badge } from "../../../ui/primitives/badge";
 import { Button } from "../../../ui/primitives/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../ui/primitives/card";
@@ -27,38 +29,17 @@ interface RecentCacheStatus {
   done: boolean;
 }
 
-/** Alias for the API response (same shape as RecentCacheStatus). */
-type CacheBatch = RecentCacheStatus;
-
-interface CacheBatch {
+interface RecentCacheResult {
   action: string;
-  season: string | null;
-  tournId: number | null;
-  tournamentName: string | null;
-  listed: number;
-  payloadsSaved: number;
-  requests: number;
-  pendingInSeason: number;
-  seasonsDone: number;
-  done: boolean;
+  seasons: Array<{ season: string; tournaments: number; error: string | null }>;
+  totalTournaments: number;
   error: string | null;
 }
 
-function formatBatch(batch: CacheBatch): string {
-  if (batch.action === "cached") {
-    return `Cached ${batch.season ?? "—"} (${batch.payloadsSaved} tournaments)`;
-  }
-  return batch.error ? `Idle: ${batch.error}` : "Idle";
-}
-
-/** Stops a run after this many batches in a row that saved nothing useful. */
-const MAX_IDLE_BATCHES = 5;
-
 export function TabroomRecentCachePanel() {
   const [status, setStatus] = useState<RecentCacheStatus | null>(null);
-  const [running, setRunning] = useState(false);
-  const [log, setLog] = useState<string[]>([]);
-  const stop = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<RecentCacheResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -76,65 +57,24 @@ export function TabroomRecentCachePanel() {
     load();
   }, [load]);
 
-  const post = async (body: Record<string, unknown>) => {
-    const res = await fetch(API, {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((json as { error?: string })?.error || `HTTP ${res.status}`);
-    return json as RecentCacheStatus;
-  };
-
-  const run = async () => {
-    stop.current = false;
-    setRunning(true);
+  const start = async () => {
+    setBusy(true);
     setError(null);
-    setLog([]);
-    let idle = 0;
     try {
-      if (status?.paused) await post({ action: "resume" });
-      while (!stop.current) {
-        const batch = (await post({ action: "cache" })) as RecentCacheStatus;
-        setLog((current) => [formatBatch(batch), ...current].slice(0, 40));
-        if (batch.error && batch.payloadsSaved === 0 && batch.listed === 0) {
-          idle += 1;
-        } else {
-          idle = batch.payloadsSaved === 0 && batch.action === "cached" ? idle + 1 : 0;
-        }
-        if (batch.done || batch.action === "finished" || batch.action === "paused") break;
-        if (idle >= MAX_IDLE_BATCHES) break;
-      }
+      const res = await fetch(API, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "cache" }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((body as { error?: string })?.error || `HTTP ${res.status}`);
+      setResult(body as RecentCacheResult);
     } catch (err) {
       setError((err as Error).message);
     } finally {
-      setRunning(false);
+      setBusy(false);
       load();
-    }
-  };
-
-  const pause = async () => {
-    stop.current = true;
-    try {
-      await post({ action: "pause" });
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      load();
-    }
-  };
-
-  const reset = async (clear: boolean) => {
-    stop.current = true;
-    setError(null);
-    try {
-      const next = (await post({ action: "reset", clear })) as RecentCacheStatus;
-      setStatus(next);
-      setLog([clear ? "Cleared cache and reset to the newest season" : "Reset cursor to the newest season"]);
-    } catch (err) {
-      setError((err as Error).message);
     }
   };
 
@@ -146,12 +86,11 @@ export function TabroomRecentCachePanel() {
         </CardTitle>
         <CardDescription>
           Cache recent Tabroom seasons' tournaments into SQL so the public
-          `/api/tabroom/rest/tourns` list and tournament pages serve them from
-          SQL instead of hitting api.tabroom.com live. Newest season first:
-          list tournaments with published results, then cache each tournament's
-          invite, rounds, result sets and round results in SQL. Uses the Tabroom
-          login under Service logins (or the <code>TABROOM_API_KEY</code> secret).
-          A stopped run resumes at the next pending tournament.
+          <code> /api/tabroom/rest/tourns</code> list and tournament pages serve
+          them from SQL instead of hitting api.tabroom.com live. Newest season
+          first: list tournaments with published results, then cache each
+          tournament in SQL. Uses the Tabroom login under Service logins (or
+          the <code>TABROOM_API_KEY</code> secret).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -161,13 +100,7 @@ export function TabroomRecentCachePanel() {
               {status.credentialsConfigured ? "Tabroom session set" : "No Tabroom session"}
             </Badge>
             <Badge variant={status.done ? "secondary" : "outline"}>
-              {status.done
-                ? "Walk complete"
-                : status.paused
-                  ? "Paused"
-                  : status.season
-                    ? `Season ${status.season}`
-                    : "Not started"}
+              {status.done ? "Cached" : status.season ? `Season ${status.season}` : "Not started"}
             </Badge>
             <Badge variant="outline">{status.tournamentsCached.toLocaleString()} tournaments cached</Badge>
             {status.season && status.seasonsDone > 0 ? (
@@ -184,17 +117,9 @@ export function TabroomRecentCachePanel() {
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={run} disabled={running || !status?.credentialsConfigured || status?.done}>
-            {running ? <Loader2 className="animate-spin" aria-hidden /> : <History aria-hidden />}
-            {running ? "Caching…" : status?.done ? "Complete" : "Start cache"}
-          </Button>
-          {running ? (
-            <Button variant="ghost" onClick={pause}>
-              <Square aria-hidden /> Stop
-            </Button>
-          ) : null}
-          <Button variant="outline" onClick={() => reset(true)} disabled={running}>
-            Clear &amp; restart
+          <Button onClick={start} disabled={busy || !status?.credentialsConfigured || status?.done}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <History aria-hidden />}
+            {busy ? "Caching…" : status?.done ? "Cached" : "Start cache"}
           </Button>
         </div>
 
@@ -203,11 +128,15 @@ export function TabroomRecentCachePanel() {
             {error}
           </p>
         ) : null}
-        {log.length ? (
-          <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-md border bg-muted/40 p-2 font-mono text-xs">
-            {log.map((line, i) => (
-              <li key={`${i}-${line.slice(0, 24)}`}>{line}</li>
+        {result ? (
+          <ul className="space-y-1 text-sm">
+            {result.seasons.map((s, i) => (
+              <li key={`${s.season}-${i}`}>
+                Season {s.season}: {s.tournaments} tournament{s.tournaments === 1 ? "" : "s"}
+                {s.error ? ` (error: ${s.error})` : ""}
+              </li>
             ))}
+            {result.error ? <li className="text-destructive">Error: {result.error}</li> : null}
           </ul>
         ) : null}
       </CardContent>
