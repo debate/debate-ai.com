@@ -82,9 +82,19 @@ sends, so that is what gets stored:
 
 Known gaps: rounds played before this was added (December 2026) hold only the
 opponent's turns, and the missing speeches can't be recovered. In a round left
-unfinished, a speech given after the last bot turn isn't stored. The store's
-writes read the whole `data` blob and write it back, so two at once (a debrief
-save and a doc link, say) can still drop one of the changes.
+unfinished, a speech given after the last bot turn isn't stored.
+
+### Two writes at once
+
+A write reads the whole `data` blob, changes it and writes it back. In the D1
+store every such write (transcript, outcome, debrief, doc link) goes through
+`updateOwnDebate`, which only writes while `data` is still what it read. If
+another request got there first, it reads the round again and reapplies the
+change, so the transcript-length and debrief-age checks run on the fresh round
+and neither change is lost. A round removed in the meantime stays removed. After
+8 tries it throws rather than overwrite; the handlers log or report that like
+any other failed save. Tests: "writes that overlap" in
+`apps/debate-web/lib/practice-vs-ai/__tests__/store.test.ts`.
 
 ## Finding a round in Debate History
 
