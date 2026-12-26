@@ -92,8 +92,14 @@ export const README_VIDEO = {
 export const README_BADGE_ROWS: ReadmeBadge[][] = [
   [
     {
+      href: "https://debate-ai.com",
+      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
+      alt: "Website",
+      height: 20,
+    },
+    {
       href: "https://d.ebate.app/journal",
-      src: "https://i.imgur.com/XlRIZzi.png",
+      src: "https://zenodo.org/badge/DOI/Journal.svg",
       alt: "DOI",
     },
     {
@@ -136,12 +142,6 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
     },
   ],
   [
-    {
-      href: "https://debate-ai.com",
-      src: "https://img.shields.io/badge/App-blueviolet?style=for-the-badge&logo=googlechrome&logoColor=white",
-      alt: "Website",
-      height: 20,
-    },
     {
       href: "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request",
       src: "https://img.shields.io/badge/PRs-welcome-brightgreen.svg",
@@ -202,13 +202,13 @@ export const README_BADGE_ROWS: ReadmeBadge[][] = [
       src: "https://img.shields.io/discord/1110227955554209923.svg?label=Chat&logo=Discord&colorB=7289da&style=flat",
       alt: "Join Discord",
     },
-  ],
-  [
     {
       href: "https://www.npmjs.com/package/debate-api-client",
       src: "https://img.shields.io/npm/v/debate-api-client.svg",
       alt: "npm version",
     },
+  ],
+  [
     {
       href: "https://codecov.io/gh/debate/debate-ai.com",
       src: "https://img.shields.io/badge/%EB%AA%A8%20lines-200k-yellow",
