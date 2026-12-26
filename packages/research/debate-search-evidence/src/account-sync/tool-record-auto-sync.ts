@@ -89,9 +89,9 @@ const snapshots = new Map<string, Map<string, string>>();
 const rawSnapshots = new Map<string, string>();
 
 /**
- * What each store held when this page started watching it, for a collection
- * whose snapshot doesn't cover the whole store: one this page never merged, or
- * whose last push failed. A record missing from the snapshot there may simply
+ * What each store held when this page opened, for a collection whose snapshot
+ * doesn't cover the whole store: one this page hasn't merged, or whose last
+ * push failed. A record missing from the snapshot there may simply
  * be unconfirmed, so what the *user* changed is measured against this instead.
  */
 const opened = new Map<string, Map<string, string>>();
@@ -137,6 +137,31 @@ function notePendingChanges(collection: ToolRecordCollection): void {
  */
 export function notePendingToolRecordChanges(): void {
   for (const collection of TOOL_RECORD_COLLECTIONS) notePendingChanges(collection);
+}
+
+/**
+ * Remembers what every store without a baseline holds right now. Called as the
+ * page opens, before the session is known, so an edit made while the first
+ * account merge is still loading can be told from an older copy (see
+ * {@link toolRecordsBeforeMerge}). A store already remembered keeps its first
+ * copy.
+ */
+export function rememberOpenedToolRecords(): void {
+  for (const collection of TOOL_RECORD_COLLECTIONS) {
+    if (snapshots.has(collection.key) || opened.has(collection.key)) continue;
+    opened.set(collection.key, snapshotLocalToolRecords(collection));
+  }
+}
+
+/**
+ * The copy of a store that a merge compares it with to find what was edited
+ * here since: how the page found it, or how the last merge or flush left it.
+ *
+ * @param collectionKey - A key from `TOOL_RECORD_COLLECTIONS`.
+ * @returns Serialized records by id, or `undefined` when nothing was remembered.
+ */
+export function toolRecordsBeforeMerge(collectionKey: string): ReadonlyMap<string, string> | undefined {
+  return opened.get(collectionKey) ?? snapshots.get(collectionKey);
 }
 
 /**
@@ -476,9 +501,7 @@ export function startToolRecordAutoSync(
 ): () => void {
   stopToolRecordAutoSync();
   if (typeof window === "undefined") return () => {};
-  for (const collection of TOOL_RECORD_COLLECTIONS) {
-    if (!snapshots.has(collection.key)) opened.set(collection.key, snapshotLocalToolRecords(collection));
-  }
+  rememberOpenedToolRecords();
 
   const tick = () => {
     void flushToolRecords().then((results) => {
