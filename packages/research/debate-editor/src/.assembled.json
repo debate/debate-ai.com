@@ -1,5 +1,5 @@
 {
-  "inputs": "c92708e0e78371c85a38cc099df07d18bd5a48b4582bb5dd8e2598b4e09776d0",
+  "inputs": "58cb2e0791541bc7bca72a24d3929b257d5885ef10366520acc38b0e8147fd45",
   "commit": "9b1b73866335de8f19399d864cb475565bd569ed",
   "files": {
     "anchor-docx.ts": "34b27935de777e67276f75545b08245439af6fd5b576b86b3bf6383693e96ad8",
@@ -344,7 +344,7 @@
     "editor/ribbon-lucide-icons.ts": "9dbd2fc53626425ddc273e20f630499bbb7032c5ff8c0033f9600d6c401f85f6",
     "editor/ribbon-menus.ts": "c7b073b4d105315dc403c058b92ec1182b521d1b7746c8ed0afb61cbc854f750",
     "editor/ribbon-pairing-dock.ts": "ec12df107c9f74446211034db23af16439923c8abe3a0333b72a3694104ca067",
-    "editor/ribbon-shadcn.css": "1bc05a9ad7fb92450c67285653982e4c0026698f9dcaef6383748138ecce32d1",
+    "editor/ribbon-shadcn.css": "34b9b0866061998aea2eaac07b13f668eff3d840c836a0cbaefb21f5bc7c0c5b",
     "editor/ribbon-tabs.ts": "33aeff800aee2942d286f1c4255dff7abf31c1ecd65b2fc354189c6a2f16980e",
     "editor/ribbon-tooltips.ts": "3860e6e95a080dad9717d2a95ff49c8039cc474f678f9c82411fea44431e0e4c",
     "editor/ribbon-verbatim-icons.ts": "3be6edce103bb1484be4bdd01aaf039eee418bdc680199a2e7d3e840a83fd2b5",
@@ -485,7 +485,7 @@
     "react/html-bridge.ts": "64b2ff70c4e4ed622babf7bb8bc40533e78db37be7e5965ef63be1ecbdd7f02a",
     "react/index.tsx": "32b45756701a26daa48e465aa8998f1115180077e01dfedad5a957ed91668cbd",
     "react/menu-bar-categories.ts": "3614264cb7a8b20969417aa500c080b5f58117a64fcf3c3b5e775870b8483af6",
-    "react/ribbon-template.ts": "de1e6e18eb8cb6d741369af46394af030a439560fd6ae3a055744e85d9c5298a",
+    "react/ribbon-template.ts": "d8f4f9f35c83d120d5d73eafb91ac0194c9a97160e81b11e143925adecfbe7ac",
     "react/singleton.ts": "ff22590176f42c80da551a455cce7708c39ffcc790dab9db9d6724c00ae91c66",
     "schema/footnotes.ts": "a0a3cd0c81ea01021a5a3eb2d2330e2eb31fb56f09e9a297098570f43895ab7d",
     "schema/ids.ts": "26eb8eb99ea9bc7e19d7db26332fc0d492c7fed6083b8e35fc7d959e26e05311",

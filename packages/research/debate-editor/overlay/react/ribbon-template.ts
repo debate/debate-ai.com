@@ -611,18 +611,16 @@ const RIBBON_MARKUP = `
 </div>
 `;
 
-/** Pressed toggles read as a soft primary wash with a tinted border, not a
- *  solid fill: several toggles (paragraph integrity, card numbers) are on by
- *  default, and a row of solid primary buttons would shout. */
-const PRESSED =
-  "aria-pressed:border-primary/50 aria-pressed:bg-primary/15 aria-pressed:text-primary aria-pressed:shadow-inner aria-pressed:hover:bg-primary/25";
+/** Pressed toggles use the shadcn `Toggle` "on" look (accent fill), the same
+ *  as every other toggle on the site. */
+const PRESSED = "aria-pressed:bg-accent aria-pressed:text-accent-foreground";
 
 /** Buttons that join the split-button groups (color + font size) lose their
  *  own border and shadow so the wrapper reads as one control. */
 const JOINED = "h-full rounded-none border-0 shadow-none";
 
-/** Word-style command buttons are taller (icon + label) than the old 1.75rem
- *  icon-only strip; color split controls stay compact beside them. */
+/** Labeled command buttons are taller (icon + label) than the 1.75rem
+ *  icon-only controls; color split controls stay compact beside them. */
 const CMD_H = "h-auto min-h-9";
 
 /** The shadcn `Button` look for a ribbon button, by what the button is. Built
@@ -630,8 +628,10 @@ const CMD_H = "h-auto min-h-9";
  *  site uses. */
 function buttonClasses(classes: string): string {
   const has = (name: string) => classes.split(/\s+/).includes(name);
+  // Toolbar buttons are plain shadcn ghost buttons (hover = accent), like
+  // the site's other toolbars, not bordered Word-style boxes.
   const outline = (size: "icon-sm" | "sm", extra: string) =>
-    cn(buttonVariants({ variant: "outline", size }), PRESSED, extra);
+    cn(buttonVariants({ variant: "ghost", size }), PRESSED, extra);
 
   if (has("ribbon-cmd-btn") && has("formatting-panel-btn"))
     return outline("sm", `${CMD_H} w-auto min-w-9 flex-col gap-0.5 px-1 py-0.5 text-[0.5625rem]`);
@@ -655,7 +655,8 @@ function buttonClasses(classes: string): string {
   if (has("ribbon-tab"))
     return cn(
       buttonVariants({ variant: "ghost", size: "sm" }),
-      "h-6 rounded-none border-0 border-b-2 border-transparent px-2 text-xs font-medium shadow-none",
+      "h-[calc(100%-1px)] rounded-md border border-transparent px-2 text-xs font-medium text-muted-foreground shadow-none " +
+        "aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-sm dark:aria-selected:border-input dark:aria-selected:bg-input/30",
     );
   if (has("ribbon-flyout-item"))
     return cn(
