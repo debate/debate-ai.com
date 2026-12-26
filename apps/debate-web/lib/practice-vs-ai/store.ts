@@ -150,6 +150,43 @@ export async function dropMissingSavedDocs(
   })
 }
 
+/** How many times a round's write is tried in all when other writes keep beating it. */
+const MAX_DEBATE_WRITE_ATTEMPTS = 8
+
+/**
+ * Change one of the user's rounds without losing a write that lands at the
+ * same time. The record is a single `data` blob, so a plain read-then-write
+ * puts back whatever another request saved in between (a debrief and a doc
+ * link, say). Here the write only applies while `data` is still what was read;
+ * otherwise the round is read again and `change` runs on the fresh record, so
+ * its own checks (transcript length, debrief age) see the other write too.
+ *
+ * `change` edits the record in place and returns any columns to set with it,
+ * or `false` to leave the round as it is. It can run more than once.
+ */
+async function updateOwnDebate(
+  db: Awaited<ReturnType<typeof getDBFromContext>>,
+  userId: string,
+  numericId: number,
+  change: (record: DebateVsBotRecord) => { outcome?: string; result?: string } | false,
+): Promise<"saved" | "kept" | "missing"> {
+  const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
+  for (let attempt = 0; attempt < MAX_DEBATE_WRITE_ATTEMPTS; attempt++) {
+    const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
+    if (!row) return "missing"
+    const record = rowToRecord(row)
+    const columns = change(record)
+    if (columns === false) return "kept"
+    const written = await db
+      .update(practiceVsAiDebates)
+      .set({ ...columns, data: JSON.stringify(record), updatedAt: new Date() })
+      .where(and(mine, eq(practiceVsAiDebates.data, row.data)))
+      .returning({ id: practiceVsAiDebates.id })
+    if (written.length > 0) return "saved"
+  }
+  throw new Error("The round kept changing while it was being saved")
+}
+
 /**
  * Build a store scoped to one signed-in user. Scoping at construction is what
  * keeps every read and write in the handlers from reaching another account's
@@ -288,113 +325,72 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
         .where(and(eq(documents.id, docId), eq(documents.userId, userId), eq(documents.isFolder, false)))
         .limit(1)
       if (!doc) return false
-      const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
-      const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
-      if (!row) return false
 
       // Kept in the `data` blob like the debrief, so no schema change.
-      const record = rowToRecord(row)
-      record.savedDocId = docId
-      await db
-        .update(practiceVsAiDebates)
-        .set({ data: JSON.stringify(record), updatedAt: new Date() })
-        .where(mine)
-      return true
+      const written = await updateOwnDebate(db, userId, numericId, (record) => {
+        record.savedDocId = docId
+        return {}
+      })
+      return written === "saved"
     },
 
     async appendMessage(id: string, message: DebateMessage) {
       const numericId = Number(id)
       if (!Number.isInteger(numericId)) return
       const db = await getDBFromContext()
-      const [row] = await db
-        .select(SELECTED)
-        .from(practiceVsAiDebates)
-        .where(
-          and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId)),
-        )
-        .limit(1)
-      if (!row) return
-
-      const record = rowToRecord(row)
-      record.history = [...record.history, message]
-      await db
-        .update(practiceVsAiDebates)
-        .set({ data: JSON.stringify(record), updatedAt: new Date() })
-        .where(eq(practiceVsAiDebates.id, numericId))
+      await updateOwnDebate(db, userId, numericId, (record) => {
+        record.history = [...record.history, message]
+        return {}
+      })
     },
 
     async saveHistory(id, history) {
       const numericId = Number(id)
       if (!Number.isInteger(numericId)) return
       const db = await getDBFromContext()
-      const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
-      const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
-      if (!row) return
-
-      const record = rowToRecord(row)
-      if (history.length < record.history.length) return
-      record.history = history
-      await db
-        .update(practiceVsAiDebates)
-        .set({ data: JSON.stringify(record), updatedAt: new Date() })
-        .where(mine)
+      await updateOwnDebate(db, userId, numericId, (record) => {
+        if (history.length < record.history.length) return false
+        record.history = history
+        return {}
+      })
     },
 
     async setDebrief(id, debrief) {
       const numericId = Number(id)
       if (!Number.isInteger(numericId)) return
       const db = await getDBFromContext()
-      const [row] = await db
-        .select(SELECTED)
-        .from(practiceVsAiDebates)
-        .where(
-          and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId)),
-        )
-        .limit(1)
-      if (!row) return
-
       // Kept in the `data` blob with the rest of the record, so Debate
       // History, Export and Restore carry it without a schema change.
-      const record = rowToRecord(row)
-      // Re-checked against the row just read: a debrief written later that
-      // landed first is not overwritten by this older one.
-      if (!shouldReplaceDebrief(record.debrief, debrief)) return false
-      record.debrief = debrief
-      await db
-        .update(practiceVsAiDebates)
-        .set({ data: JSON.stringify(record), updatedAt: new Date() })
-        .where(and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId)))
-      return true
+      const written = await updateOwnDebate(db, userId, numericId, (record) => {
+        // Re-checked against the row just read: a debrief written later that
+        // landed first is not overwritten by this older one.
+        if (!shouldReplaceDebrief(record.debrief, debrief)) return false
+        record.debrief = debrief
+        return {}
+      })
+      return written === "missing" ? undefined : written === "saved"
     },
 
     async setOutcome(id: string, outcome: string, details) {
       const numericId = Number(id)
       if (!Number.isInteger(numericId)) return
       const db = await getDBFromContext()
-      const mine = and(eq(practiceVsAiDebates.id, numericId), eq(practiceVsAiDebates.userId, userId))
-      const [row] = await db.select(SELECTED).from(practiceVsAiDebates).where(mine).limit(1)
-      if (!row) return
-
       // The Judge feedback style lives in the `data` blob beside the rest of
       // the record (no schema change), and is replaced with the outcome so a
       // concede never keeps the style of an earlier verdict.
-      const record = rowToRecord(row)
-      record.outcome = outcome
-      if (details?.history) record.history = details.history
-      if (details?.feedbackStyle) record.judgeFeedbackStyle = details.feedbackStyle
-      else delete record.judgeFeedbackStyle
-      await db
-        .update(practiceVsAiDebates)
-        .set({
+      await updateOwnDebate(db, userId, numericId, (record) => {
+        record.outcome = outcome
+        if (details?.history) record.history = details.history
+        if (details?.feedbackStyle) record.judgeFeedbackStyle = details.feedbackStyle
+        else delete record.judgeFeedbackStyle
+        return {
           outcome,
           // The Go controller derived the same status from the judge reply to
           // decide the round's gamification award; storing it here makes a
           // finished round's win/loss readable without re-parsing the verdict.
           result: outcome === "User conceded" ? "loss" : resolveResultStatus(outcome),
-          data: JSON.stringify(record),
-          updatedAt: new Date(),
-        })
-        .where(mine)
+        }
+      })
     },
 
     async getGamificationProfile(): Promise<GamificationProfile> {
