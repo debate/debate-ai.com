@@ -253,13 +253,21 @@ describe("LiveNowList", () => {
 });
 
 describe("TabroomTournamentPage", () => {
-  it("frames Tabroom's own page for the tournament, without a link out", async () => {
+  it("frames Tabroom's own page for the tournament, and links out when the iframe does not load", async () => {
     const el = await render(<TabroomTournamentPage tournId={321} name="Glenbrooks" />);
     const frame = el.querySelector("iframe")!;
     expect(frame.getAttribute("src")).toBe("https://beta.tabroom.com/invite/321");
     expect(frame.getAttribute("title")).toBe("Tabroom: Glenbrooks");
-    expect(el.querySelector('a[href*="tabroom.com"]')).toBeNull();
     expect(text(el)).toContain("Glenbrooks overview");
+    const link = el.querySelector('a[href="https://beta.tabroom.com/invite/321"]')! as HTMLAnchorElement;
+    expect(link.target).toBe("_blank");
+    expect(text(link)).toContain("Open Tabroom registration page");
+  });
+
+  it("shows no ballot link when the host has no ballot API", async () => {
+    const el = await render(<TabroomTournamentPage tournId={321} name="Glenbrooks" />);
+    expect(el.querySelector('a[href*="/ballot"]')).toBeNull();
+    expect(text(el)).not.toContain("Submit ballot");
   });
 
   it("falls back to the id and a generic back link without a name", async () => {
