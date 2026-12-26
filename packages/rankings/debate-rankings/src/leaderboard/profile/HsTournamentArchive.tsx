@@ -271,7 +271,7 @@ function SeasonTeams({ lines, showSchool }: { lines: readonly HsArchiveLine[]; s
               schoolHref={showSchool ? schoolHref(group.school) : undefined}
               className="text-foreground"
             />
-            <span className="text-xs font-medium text-blue-600">#${group.rank}</span>
+            <span className="text-xs font-medium text-blue-600">#{group.rank}</span>
             <span className="text-xs text-muted-foreground">
               {group.lines.length} tournament{group.lines.length === 1 ? "" : "s"}
             </span>
