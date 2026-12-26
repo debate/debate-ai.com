@@ -207,9 +207,9 @@ function DateColumn({ text }: { text: string }) {
   const month = space === -1 ? text : text.slice(0, space);
   const rest = space === -1 ? "" : text.slice(space).trim();
   return (
-    <span className="flex flex-col gap-0.5 leading-tight">
-      <span>{month}</span>
-      {rest ? <span className="text-[10px]">{rest}</span> : null}
+    <span className="flex flex-col gap-0.5 leading-tight" data-testid="date-column">
+      <span data-testid="date-month">{month}</span>
+      {rest ? <span className="text-[10px]" data-testid="date-range">{rest}</span> : null}
     </span>
   );
 }

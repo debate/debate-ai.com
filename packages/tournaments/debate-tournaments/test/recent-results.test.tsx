@@ -266,7 +266,9 @@ describe("RecentResultsSection", () => {
     expect(text(el)).toContain("OPLD, PF, NDT");
     expect(text(el)).not.toContain("NDT, CONG");
     expect(text(el)).toContain("CONG");
-    expect(text(el)).toContain("Nov 20-22");
+    // The Date column renders the month on line one and the day range on line two.
+    expect(el.querySelector("[data-testid='date-month']")?.textContent).toBe("Nov");
+    expect(el.querySelector("[data-testid='date-range']")?.textContent).toBe("20-22");
     expect(text(el)).not.toContain("All results");
     const nameLink = el.querySelector("tr[data-depth='0'] a");
     expect(nameLink?.textContent).toBe("UCLA Invitational");
