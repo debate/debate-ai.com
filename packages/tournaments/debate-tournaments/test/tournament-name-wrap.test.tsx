@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { RecentResultsSection } from "../src/ui/pages/RecentResults";
 import { UpcomingTournamentsPage } from "../src/ui/pages/UpcomingTournamentsPage";
 import {
+  TOURNAMENT_CIRCUITS_CELL_CLASS,
+  TOURNAMENT_CIRCUITS_TEXT_CLASS,
   TOURNAMENT_NAME_CELL_CLASS,
   TOURNAMENT_NAME_LINK_CLASS,
 } from "../src/ui/tournament-grid-cells";
+import { TOURNAMENT_GRID_DEFAULT_WIDTHS } from "../src/ui/tournament-grid";
 import type { UpcomingTournament } from "../src/ui/client";
 import { clientWith, contextValue, render, settle, unmountAll } from "./helpers/dom";
 
@@ -84,6 +87,19 @@ describe("tournament listing name wrap", () => {
     expect(link?.getAttribute("title")).toBe(LONG_NAME);
     expect(el.textContent).toContain("Hong Kong");
     // Circuit tags are now in a separate column, not stacked under the name.
+    const circuits = row?.querySelectorAll("td")[2];
+    expect(circuits?.className).toBe(TOURNAMENT_CIRCUITS_CELL_CLASS);
+    const tags = circuits?.querySelector("span");
+    expect(tags?.textContent).toBe("NatCir");
+    expect(tags?.className).toBe(TOURNAMENT_CIRCUITS_TEXT_CLASS);
+  });
+
+  it("keeps the Circuits column narrow and clamped to three lines", () => {
+    expect(TOURNAMENT_GRID_DEFAULT_WIDTHS.circuits).toBeLessThanOrEqual(64);
+    expect(TOURNAMENT_CIRCUITS_TEXT_CLASS).toContain("line-clamp-3");
+    expect(TOURNAMENT_CIRCUITS_TEXT_CLASS).toContain("whitespace-normal");
+    expect(TOURNAMENT_CIRCUITS_TEXT_CLASS).toContain("break-words");
+    expect(TOURNAMENT_CIRCUITS_CELL_CLASS).toContain("overflow-hidden");
   });
 
   it("wraps a long recent-results tournament name inside the Name cell", async () => {
