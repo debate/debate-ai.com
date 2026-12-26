@@ -34,10 +34,10 @@ describe("homepage-nav", () => {
     ])
     const research = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "research")
     expect(research?.links.map((l) => [l.title, l.href])).toEqual([
+      ["My Outlines", "/reason-editor"],
       ["Researchers", "/research/agents"],
       ["Teamwork", "/research"],
       ["Shared Cites", "/research/cards"],
-      ["My Outlines", "/reason-editor"],
       ["Topics", "/topics"],
     ])
     const learn = HOMEPAGE_MEGA_CATEGORIES.find((c) => c.id === "learn")

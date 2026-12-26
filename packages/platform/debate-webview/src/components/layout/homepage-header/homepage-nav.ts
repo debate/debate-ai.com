@@ -105,6 +105,12 @@ const DEBATE_LINKS: readonly HomepageNavLink[] = [
 /** Research: same five tool rows as the footer Research column / sidebar. */
 const RESEARCH_LINKS: readonly HomepageNavLink[] = [
   {
+    href: "/reason-editor",
+    title: "My Outlines",
+    description: "Personal docs and card editing in Debate Editor.",
+    icon: FolderOpen,
+  },
+  {
     href: "/research/agents",
     title: "Researchers",
     description: "AI research agents for cutting and organizing evidence.",
@@ -121,12 +127,6 @@ const RESEARCH_LINKS: readonly HomepageNavLink[] = [
     title: "Shared Cites",
     description: "Shared evidence library and cite workspace.",
     icon: Library,
-  },
-  {
-    href: "/reason-editor",
-    title: "My Outlines",
-    description: "Personal docs and card editing in Debate Editor.",
-    icon: FolderOpen,
   },
   {
     href: "/topics",

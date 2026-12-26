@@ -242,10 +242,10 @@ describe("the Research section", () => {
     );
     const research = SIDEBAR_TOOL_SECTIONS.find((entry) => entry.id === RESEARCH_SECTION_ID);
     expect(research?.tools.map((tool) => [tool.href, tool.title])).toEqual([
+      ["/reason-editor", "My Outlines"],
       ["/research/agents", "Researchers"],
       ["/research", "Teamwork"],
       ["/research/cards", "Shared Cites"],
-      ["/reason-editor", "My Outlines"],
     ]);
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Coach Workspace");
     expect(research?.tools.some((tool) => tool.href === "/news")).toBe(false);

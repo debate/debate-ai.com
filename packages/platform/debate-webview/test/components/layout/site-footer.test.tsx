@@ -149,10 +149,10 @@ describe("SiteFooter", () => {
       ...research.matchAll(/<li><a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a><\/li>/g),
     ].map((m) => [(m[2] ?? "").replace(/<[^>]+>/g, ""), m[1]]);
     expect(researchLinks).toEqual([
+      ["My Outlines", "/reason-editor"],
       ["Researchers", "/research/agents"],
       ["Teamwork", "/research"],
       ["Shared Cites", "/research/cards"],
-      ["My Outlines", "/reason-editor"],
     ]);
     expect(debate.indexOf("Watch")).toBeGreaterThan(-1);
     expect(debate.indexOf("Live Round")).toBeGreaterThan(-1);

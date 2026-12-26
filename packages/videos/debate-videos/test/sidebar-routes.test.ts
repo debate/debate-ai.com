@@ -368,9 +368,9 @@ describe("Researchers and Teamwork", () => {
     expect(hrefs).not.toContain("/practice/prep");
   });
 
-  it("lists My Outlines after Shared Cites and omits Topic Starters", () => {
+  it("lists My Outlines first so the rail sits it below Rank, and omits Topic Starters", () => {
     const hrefs = research?.tools.map((tool) => tool.href) ?? [];
-    expect(hrefs.indexOf("/reason-editor")).toBe(hrefs.indexOf("/research/cards") + 1);
+    expect(hrefs.indexOf("/reason-editor")).toBe(0);
     expect(hrefs).not.toContain("/vcx27");
     expect(research?.tools.map((tool) => tool.title)).not.toContain("Topic Starters");
     expect(research?.tools.find((tool) => tool.href === "/reason-editor")?.title).toBe("My Outlines");

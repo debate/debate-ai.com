@@ -176,7 +176,7 @@ const RAIL_APP_META: Readonly<
     description: "Crowdsourced shared cites and card library.",
   },
   "/reason-editor": {
-    shortTitle: "Files",
+    shortTitle: "Outlines",
     description: "Personal outlines and files in the Debate Editor.",
   },
   "/news": {

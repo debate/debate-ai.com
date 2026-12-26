@@ -183,6 +183,11 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
     href: "/research",
     icon: Library,
     tools: [
+      // Personal files workspace (My Outlines → My Personal Documents expanded
+      // on arrival), listed first so the rail sits it directly below Rank.
+      // Topic Starters stays reachable from the cards workspace
+      // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
+      { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
       // The quick-search research agents (research chat and the document
       // editor), opened inside this sidebar rather than taking over the
       // screen like the `/research/docs` dock destination does.
@@ -214,10 +219,6 @@ export const SIDEBAR_TOOL_SECTIONS: SidebarToolSection[] = [
         ],
       },
       { href: "/research/cards", title: "Shared Cites", icon: Search },
-      // Personal files workspace (My Outlines → My Personal Documents expanded
-      // on arrival). Topic Starters stays reachable from the cards workspace
-      // tree and FeaturesPanel (`/vcx27`), not as a main-sidebar Research row.
-      { href: "/reason-editor", title: "My Outlines", icon: FolderOpen },
     ],
   },
 ];
