@@ -6,7 +6,7 @@ import type { PublishedRound, TournamentInvite } from "../src/ui/client";
 import { LiveNowList, ResultsPage } from "../src/ui/pages/ResultsPage";
 import { RoundsPage } from "../src/ui/pages/RoundsPage";
 import { TabroomTournamentPage } from "../src/ui/pages/TabroomTournamentPage";
-import { TournamentInvitePage } from "../src/ui/pages/TournamentInvitePage";
+import { TournamentInvitePage, TournamentInviteSummary } from "../src/ui/pages/TournamentInvitePage";
 import { TournamentInviteLinks } from "../src/ui/TournamentInviteDialog";
 import { TournamentPricingDialog } from "../src/ui/TournamentPricingDialog";
 import { click, clientWith, contextValue, render, settle, text, unmountAll } from "./helpers/dom";
@@ -310,8 +310,17 @@ describe("TournamentInvitePage", () => {
     ],
   };
 
+  // The fact cards are TournamentInviteSummary (main page, outside the
+  // invitation modal); the modal body is TournamentInvitePage.
+  const withSummary = (inv: TournamentInvite) => (
+    <>
+      <TournamentInviteSummary invite={inv} />
+      <TournamentInvitePage invite={inv} />
+    </>
+  );
+
   it("shows dates, place and registration deadline in the tournament's time zone", async () => {
-    const el = await render(<TournamentInvitePage invite={invite} />);
+    const el = await render(<TournamentInviteSummary invite={invite} />);
     const facts = [...el.querySelectorAll("[data-invite-summary] > *")].map((card) => [
       card.querySelector("dt")?.textContent,
       card.querySelector("dd")?.textContent,
@@ -333,7 +342,7 @@ describe("TournamentInvitePage", () => {
   });
 
   it("links documents that have a file, and shows the rest as plain text", async () => {
-    const el = await render(<TournamentInvitePage invite={invite} />);
+    const el = await render(withSummary(invite));
     const summaryHrefs = [...el.querySelectorAll('[data-invite-summary] a[target="_blank"]')].map((a) => a.getAttribute("href"));
     expect(summaryHrefs).toEqual([
       "https://s3.amazonaws.com/tabroom-files/tourns/9/postings/1/invite.pdf",
@@ -349,7 +358,7 @@ describe("TournamentInvitePage", () => {
   });
 
   it("lists contacts, with a mail link only for those with an email", async () => {
-    const el = await render(<TournamentInvitePage invite={invite} />);
+    const el = await render(withSummary(invite));
     expect(text(el)).toContain("Pat Lee");
     expect(text(el)).toContain("Sam");
     expect([...el.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute("href"))).toEqual([
@@ -370,7 +379,7 @@ describe("TournamentInvitePage", () => {
 
   it("explains empty sections and missing facts", async () => {
     const bare: TournamentInvite = { ...invite, city: null, state: null, country: null, reg_end: null, Events: [], Files: [], Contacts: [], Webpages: [] };
-    const el = await render(<TournamentInvitePage invite={bare} />);
+    const el = await render(withSummary(bare));
     expect(text(el)).not.toContain("No events posted yet.");
     expect(text(el)).toContain("No documents posted.");
     expect(text(el)).toContain("No contacts listed.");
@@ -427,7 +436,7 @@ describe("TournamentInvitePage", () => {
       return {};
     }, { liveApiBase: "/api/tabroom-beta" });
     await client.invite(42420);
-    const el = await render(<TournamentInvitePage invite={liveInvite} />, contextValue({ client }));
+    const el = await render(<TournamentInviteSummary invite={liveInvite} />, contextValue({ client }));
     await settle();
     const summary = text(el.querySelector("[data-invite-summary]"));
     expect(summary).toContain("Registration Opens");
@@ -479,8 +488,10 @@ describe("TournamentInviteLinks", () => {
     const dialog = opened.querySelector("[role=dialog]")!;
     expect(dialog).not.toBeNull();
     expect(text(dialog)).toContain("Spring Open invitation");
-    expect(dialog.querySelector("[data-invite-summary]")).not.toBeNull();
-    expect(text(dialog.querySelector("[data-invite-summary]"))).toContain("Austin, TX, US");
+    // The fact cards moved out of the modal onto the tournament page.
+    expect(dialog.querySelector("[data-invite-summary]")).toBeNull();
+    expect(text(dialog)).toContain("Schedule");
+    expect(text(dialog)).toContain("Housing");
     await click(opened.querySelector("[aria-label='Close invitation']"));
   });
 });
