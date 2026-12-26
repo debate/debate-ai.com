@@ -168,7 +168,7 @@ describe("BracketCard", () => {
   it("uses plain codes instead of entry labels for a speech event", async () => {
     const el = await render(card({ eventType: "speech" }));
     const first = matchups(el)[0];
-    expect(first.textContent).toBe("Acton-Boxborough AN0–3Emerald AK3–0 · Lois, Wang, Saedi");
+    expect(first.textContent).toBe("Acton-Boxborough ANEmerald AK3–0 · Lois, Wang, Saedi");
     expect(first.querySelectorAll("[data-winner]")).toHaveLength(1);
   });
 
@@ -182,12 +182,14 @@ describe("BracketCard", () => {
     expect(final.querySelector("[data-winner]")?.className).toContain("bg-primary/10");
   });
 
-  it("prints each team's ballot count and the last names of the judges who voted for it", async () => {
+  it("prints the winner's ballot count and the last names of the judges who voted for it", async () => {
     const el = await render(card({ eventType: "speech" }));
-    const [loser, winner] = [...matchups(el)[0].querySelectorAll("[data-entry-ballots]")];
+    // Only the winner's row carries the ballot line; the loser shows none.
+    const ballots = [...matchups(el)[0].querySelectorAll("[data-entry-ballots]")];
+    expect(ballots).toHaveLength(1);
+    const [winner] = ballots;
     expect(winner.textContent).toBe("3–0 · Lois, Wang, Saedi");
     expect(winner.closest("[data-winner]")).not.toBeNull();
-    expect(loser.textContent).toBe("0–3");
   });
 
   it("puts a ranked team's rank inside its label", async () => {
