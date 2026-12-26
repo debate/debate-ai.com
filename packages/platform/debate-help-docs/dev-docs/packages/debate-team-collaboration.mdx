@@ -144,12 +144,15 @@ Each guards against an answer that arrives too late:
   confirms it. A load that finds a pending change pushes the local goal (or
   `null`) instead of overwriting it with the older account goal, so an edit made
   before the load answered, after it failed, or whose save failed isn't lost.
-  Saves go out one at a time and carry the current local goal.
+  Saves go out one at a time and carry the current local goal. `accountSave`
+  (`"ok"`, `"failed"`, `"retrying"`) drives the alert in `ResearchProgressPanel`;
+  its **Try again** (`retryAccountSave`), the next edit and the browser's `online`
+  event send the change again, repeating the account load first if that failed.
 
 Known gaps in the research goal sync:
 
-- A failed save is sent again with the next edit or page load, not by itself, and
-  the panel doesn't say that it failed.
+- A save refused while the browser stays online (a busy server) isn't retried on
+  a timer; it waits for **Try again**, the next edit or the next page load.
 - A pending change has no time, so it wins over a newer goal set on another device.
 - Goals and markers are filed by contributor id, which comes from the account's
   name. On a shared browser, two accounts with the same name share them, so one
