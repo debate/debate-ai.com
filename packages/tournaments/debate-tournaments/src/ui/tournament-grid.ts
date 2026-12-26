@@ -22,8 +22,8 @@ export const TOURNAMENT_GRID_COLUMN_KEYS = [
   "circuits",
   "schools",
   "teams",
-  "speakers",
   "debate",
+  "speakers",
   "speech",
   "date",
 ] as const;

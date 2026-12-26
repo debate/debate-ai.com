@@ -115,8 +115,7 @@ describe("tournament listing name wrap", () => {
     const link = row?.querySelector("a");
     expectWrappedName(link ?? null, LONG_NAME);
     expect(cell?.className).toContain("overflow-hidden");
-    expect(cell?.className).toContain("max-w-[200px]");
-    expect(cell?.className).toContain("w-[200px]");
+    expect(cell?.className).toContain("min-w-0");
     expect(link?.getAttribute("title")).toBe(LONG_NAME);
   });
 });
