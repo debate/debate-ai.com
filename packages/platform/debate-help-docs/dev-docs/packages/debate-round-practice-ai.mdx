@@ -325,6 +325,22 @@ Points, badges and the streak the round earned are not taken back. Settings →
 Saved data can remove the same rows (`practiceRounds` in
 `saved-data-items.ts`).
 
+## Points, badges and the streak
+
+A judged or conceded round calls `DebateStore.applyGamificationAward`. The D1
+store keeps the result in four `user_settings` columns: `practice_vs_ai_score`,
+`_badges`, `_last_played_day_key` and `_current_streak`. An award is worked out
+from what those already hold, so it is only written while all four are still
+what was read. If another round's award landed first, the store reads again and
+recomputes, so two rounds finishing together both count and a badge isn't
+announced twice. Other settings in the row are never touched. After 8 tries it
+throws; the round's verdict is still saved, and the scorecard shows no award.
+Tests: "createPracticeVsAiStore gamification" in
+`apps/debate-web/lib/practice-vs-ai/__tests__/store.test.ts`.
+
+Known gaps: the award isn't tied to the round it came from, so judging or
+conceding the same round twice earns its points twice.
+
 ## Layout
 
 ```

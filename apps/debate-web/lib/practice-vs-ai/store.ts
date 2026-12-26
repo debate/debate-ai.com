@@ -19,7 +19,7 @@
  * and a second copy would just be a redundant write.
  */
 
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm"
+import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm"
 import type {
   DebateMessage,
   DebateStore,
@@ -53,6 +53,9 @@ function parseBadges(raw: string | null | undefined): string[] {
     return []
   }
 }
+
+/** How many times an award is tried in all when other awards keep landing first. */
+const MAX_AWARD_WRITE_ATTEMPTS = 8
 
 /** Rebuild a record from a row, tolerating a `data` blob that fails to parse. */
 function rowToRecord(row: {
@@ -418,54 +421,60 @@ export function createPracticeVsAiStore(userId: string): DebateStore {
 
     async applyGamificationAward(_userId, context) {
       const db = await getDBFromContext()
-      // Re-read score and badges immediately before writing — not the
-      // profile a caller may have fetched earlier in the request — so two
-      // rounds finishing close together each get scored against the
-      // account's current value instead of the second write silently
-      // clobbering the first (the same lost-update shape already fixed for
-      // the various `saved_*`/settings list fields).
-      const [existing] = await db
-        .select({
-          score: userSettings.practiceVsAiScore,
-          badges: userSettings.practiceVsAiBadges,
-          lastPlayedDayKey: userSettings.practiceVsAiLastPlayedDayKey,
-          streak: userSettings.practiceVsAiCurrentStreak,
-        })
-        .from(userSettings)
-        .where(eq(userSettings.userId, userId))
-        .limit(1)
-      const now = new Date()
-      const today = utcDayKey(now.getTime())
-      const currentStreak = advanceDailyStreak(existing?.lastPlayedDayKey, today, existing?.streak ?? 0)
-      const profile: GamificationProfile = {
-        score: existing?.score ?? 0,
-        badges: parseBadges(existing?.badges),
-        currentStreak,
-      }
-      const award = computeGamificationAward(profile, context.result)
-      const badges = JSON.stringify([...new Set([...profile.badges, ...award.badgesAwarded])])
-      await db
-        .insert(userSettings)
-        .values({
-          userId,
+      // The award depends on the score, badges and streak already stored, so
+      // it is only written while those are still what was read. If another
+      // round's award landed in between, read again and recompute: a plain
+      // read-then-write would put back the older score and lose that round.
+      for (let attempt = 0; attempt < MAX_AWARD_WRITE_ATTEMPTS; attempt++) {
+        const [existing] = await db
+          .select({
+            score: userSettings.practiceVsAiScore,
+            badges: userSettings.practiceVsAiBadges,
+            lastPlayedDayKey: userSettings.practiceVsAiLastPlayedDayKey,
+            streak: userSettings.practiceVsAiCurrentStreak,
+          })
+          .from(userSettings)
+          .where(eq(userSettings.userId, userId))
+          .limit(1)
+        const now = new Date()
+        const today = utcDayKey(now.getTime())
+        const currentStreak = advanceDailyStreak(existing?.lastPlayedDayKey, today, existing?.streak ?? 0)
+        const profile: GamificationProfile = {
+          score: existing?.score ?? 0,
+          badges: parseBadges(existing?.badges),
+          currentStreak,
+        }
+        const award = computeGamificationAward(profile, context.result)
+        const values = {
           practiceVsAiScore: award.newScore,
-          practiceVsAiBadges: badges,
+          practiceVsAiBadges: JSON.stringify([...new Set([...profile.badges, ...award.badgesAwarded])]),
           practiceVsAiLastPlayedDayKey: today,
           practiceVsAiCurrentStreak: currentStreak,
-          createdAt: now,
           updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: userSettings.userId,
-          set: {
-            practiceVsAiScore: award.newScore,
-            practiceVsAiBadges: badges,
-            practiceVsAiLastPlayedDayKey: today,
-            practiceVsAiCurrentStreak: currentStreak,
-            updatedAt: now,
-          },
-        })
-      return award
+        }
+        const written = existing
+          ? await db
+              .update(userSettings)
+              .set(values)
+              .where(
+                and(
+                  eq(userSettings.userId, userId),
+                  // `IS`, not `=`: the columns are NULL until the first award.
+                  sql`${userSettings.practiceVsAiScore} is ${existing.score}`,
+                  sql`${userSettings.practiceVsAiBadges} is ${existing.badges}`,
+                  sql`${userSettings.practiceVsAiLastPlayedDayKey} is ${existing.lastPlayedDayKey}`,
+                  sql`${userSettings.practiceVsAiCurrentStreak} is ${existing.streak}`,
+                ),
+              )
+              .returning({ userId: userSettings.userId })
+          : await db
+              .insert(userSettings)
+              .values({ userId, ...values, createdAt: now })
+              .onConflictDoNothing({ target: userSettings.userId })
+              .returning({ userId: userSettings.userId })
+        if (written.length > 0) return award
+      }
+      throw new Error("The account's points kept changing while an award was being saved")
     },
   }
 }
