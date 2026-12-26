@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Coins, History, Menu, Plus, Search, ShieldCheck, Trophy } from "lucide-react";
 import { DEMO_TOURN_ID } from "../../host/demo-account";
 import { FramedOverlay } from "../FramedOverlay";
@@ -15,7 +15,15 @@ import type { TournamentHrefs } from "../../routes";
 import { RecentResultsSection } from "./RecentResults";
 import { UpcomingTournamentRow } from "./UpcomingTournamentPreview";
 import { StatePicker } from "./StatePicker";
-import { TournamentGridHead } from "../tournament-grid-cells";
+import { TournamentGridColgroup, TournamentGridHead } from "../tournament-grid-cells";
+import { TOURNAMENT_GRID_DEFAULT_WIDTHS, type TournamentGridColumnKey } from "../tournament-grid";
+import {
+  DEFAULT_TOURNAMENT_GRID_SORT,
+  nextTournamentGridSort,
+  sortTournamentGridRows,
+  type TournamentGridSort,
+} from "../tournament-grid-sort";
+import { useResizableColumns } from "../grid/useResizableColumns";
 import { UNKNOWN_STATE, normalizeUsState, stateCounts, stateKeyOf } from "../us-states";
 
 /**
@@ -427,7 +435,14 @@ function UpcomingList({
   ownedIds: Set<number>;
   onDeleted: () => void;
 }) {
+  const [sort, setSort] = useState<TournamentGridSort>(DEFAULT_TOURNAMENT_GRID_SORT);
+  const { widths, startResize } = useResizableColumns(TOURNAMENT_GRID_DEFAULT_WIDTHS);
   const filtered = useMemo(() => filterTournaments(tourns, { query, states, circuit }), [tourns, query, states, circuit]);
+  const sorted = useMemo(() => sortTournamentGridRows(filtered, sort), [filtered, sort]);
+  const onToggleSort = useCallback(
+    (key: TournamentGridColumnKey) => setSort((prev) => nextTournamentGridSort(prev, key)),
+    [],
+  );
 
   if (filtered.length === 0) {
     const filteredBy = query || states.length > 0 || circuit;
@@ -441,10 +456,14 @@ function UpcomingList({
 
   return (
     <Card className="overflow-x-auto">
-      <table className="w-full text-sm" aria-label={past ? "Past tournaments with results" : "Upcoming tournaments"}>
-        <TournamentGridHead />
+      <table
+        className="w-full table-fixed text-sm"
+        aria-label={past ? "Past tournaments with results" : "Upcoming tournaments"}
+      >
+        <TournamentGridColgroup widths={widths} />
+        <TournamentGridHead sort={sort} onToggleSort={onToggleSort} widths={widths} startResize={startResize} />
         <tbody>
-          {filtered.map((t) => (
+          {sorted.map((t) => (
             <UpcomingTournamentRow
               key={t.id}
               tourn={t}

@@ -104,4 +104,49 @@ describe("fillTournamentGridCounts", () => {
     );
     expect(rows.map((filled) => filled.debateSchoolCount)).toEqual([1, 1, 1, 1, 1, 1]);
   });
+
+  it("does not read fields for debate events with no entries", async () => {
+    const calls: string[] = [];
+    const client = createTournamentsClient("/api/tabroom", async (url) => {
+      calls.push(String(url));
+      return new Response("{}", { status: 404 });
+    });
+    const filled = await fillTournamentGridCounts(
+      client,
+      row({
+        listedEvents: [
+          { abbr: "LD", type: "debate", entryCount: 20 },
+          { abbr: "COOL", type: "debate", entryCount: 0 },
+        ],
+      }),
+    );
+    expect(calls.some((path) => path.includes("/events/COOL/field"))).toBe(false);
+    expect(filled.debateSchoolCount).toBeUndefined();
+  });
+
+  it("counts schools from debate events with entries and skips empty ones", async () => {
+    const calls: string[] = [];
+    const client = createTournamentsClient("/api/tabroom", async (url) => {
+      const path = String(url);
+      calls.push(path);
+      if (path.includes("/events/LD/field")) {
+        return new Response(
+          JSON.stringify({ Entries: [{ School: { name: "Alpha High" } }, { School: { name: "Alpha High" } }] }),
+          { status: 200 },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+    const filled = await fillTournamentGridCounts(
+      client,
+      row({
+        listedEvents: [
+          { abbr: "LD", type: "debate", entryCount: 20 },
+          { abbr: "COOL", type: "debate", entryCount: 0 },
+        ],
+      }),
+    );
+    expect(calls.some((path) => path.includes("/events/COOL/field"))).toBe(false);
+    expect(filled.debateSchoolCount).toBe(1);
+  });
 });

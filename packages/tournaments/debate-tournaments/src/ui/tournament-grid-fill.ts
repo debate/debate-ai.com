@@ -80,7 +80,10 @@ async function fillDebateSchoolCount(
   signal?: AbortSignal,
 ): Promise<UpcomingTournament> {
   if (row.debateSchoolCount != null) return row;
-  const abbrs = debateDivisionAbbrs(row);
+  const abbrs = debateDivisionAbbrs(row).filter(abbr => {
+    const ev = row.listedEvents?.find((e) => e.abbr === abbr);
+    return !ev || (ev.entryCount != null && Number.isFinite(ev.entryCount) && ev.entryCount > 0);
+  });
   const knowsEvents = Boolean(row.listedEvents?.length || row.events || row.eventTypes);
   if (abbrs.length === 0) {
     return knowsEvents ? { ...row, debateSchoolCount: 0 } : row;

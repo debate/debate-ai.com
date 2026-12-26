@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
 import { ListOrdered, Trophy } from "lucide-react";
 import { RECENT_RESULTS_DAYS, shortRangeDates, type PublishedRound, type ResultSet, type ResultsIndexEvent, type UpcomingTournament } from "../client";
 import { isElimRound } from "../bracket";
@@ -10,11 +11,19 @@ import { ErrorNote, Loading, useApi, useTournaments } from "../shared";
 import {
   TOURNAMENT_NAME_LINK_CLASS,
   TOURNAMENT_NAME_WRAP_CLASS,
+  TournamentGridColgroup,
   TournamentGridDataCells,
   TournamentGridHead,
   TOURNAMENT_GRID_DATA_CELLS,
 } from "../tournament-grid-cells";
-import { TOURNAMENT_GRID_COLUMNS } from "../tournament-grid";
+import { TOURNAMENT_GRID_COLUMNS, TOURNAMENT_GRID_DEFAULT_WIDTHS, type TournamentGridColumnKey } from "../tournament-grid";
+import {
+  DEFAULT_TOURNAMENT_GRID_SORT,
+  nextTournamentGridSort,
+  sortTournamentGridRows,
+  type TournamentGridSort,
+} from "../tournament-grid-sort";
+import { useResizableColumns } from "../grid/useResizableColumns";
 import { fillTournamentGridCounts } from "../tournament-grid-fill";
 import { pickResultSets, topFormatEvents, topFormatLabel, type TopFormatEvent } from "../top-formats";
 import { ElimBracket } from "./ElimBracket";
@@ -47,6 +56,14 @@ export function RecentResultsSection({
   /** Opens the full list of past tournaments with results; offered from the empty state. */
   onShowArchive?: () => void;
 }) {
+  const [sort, setSort] = useState<TournamentGridSort>(DEFAULT_TOURNAMENT_GRID_SORT);
+  const { widths, startResize } = useResizableColumns(TOURNAMENT_GRID_DEFAULT_WIDTHS);
+  const sorted = useMemo(() => sortTournamentGridRows(tourns, sort), [tourns, sort]);
+  const onToggleSort = useCallback(
+    (key: TournamentGridColumnKey) => setSort((prev) => nextTournamentGridSort(prev, key)),
+    [],
+  );
+
   return (
     <section aria-labelledby="recent-results-heading" className="space-y-2" data-recent-results="">
       <div>
@@ -60,7 +77,7 @@ export function RecentResultsSection({
       </div>
       {state === "loading" ? (
         <Loading label="Loading recent results…" />
-      ) : tourns.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">
           No tournaments finished with results in the last {RECENT_RESULTS_DAYS} days.
           {onShowArchive ? (
@@ -74,10 +91,11 @@ export function RecentResultsSection({
         </p>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Tournaments with recent results">
-            <TournamentGridHead />
+          <table className="w-full table-fixed text-sm" aria-label="Tournaments with recent results">
+            <TournamentGridColgroup widths={widths} />
+            <TournamentGridHead sort={sort} onToggleSort={onToggleSort} widths={widths} startResize={startResize} />
             <tbody>
-              {tourns.map((t) => (
+              {sorted.map((t) => (
                 <TournamentResultsRows key={t.id} tourn={t} />
               ))}
             </tbody>

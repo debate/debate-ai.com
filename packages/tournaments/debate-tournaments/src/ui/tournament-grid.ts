@@ -15,6 +15,48 @@ import { csvParts, type UpcomingCsvField, type UpcomingTournament } from "./clie
 /** Columns in the upcoming / results tables (name + eight data cells). */
 export const TOURNAMENT_GRID_COLUMNS = 9;
 
+/** Column keys for the upcoming / results tournament grid (render order). */
+export const TOURNAMENT_GRID_COLUMN_KEYS = [
+  "name",
+  "location",
+  "circuits",
+  "schools",
+  "teams",
+  "speakers",
+  "debate",
+  "speech",
+  "date",
+] as const;
+
+/** The union of the grid column keys. */
+export type TournamentGridColumnKey = (typeof TOURNAMENT_GRID_COLUMN_KEYS)[number];
+
+/** Human-readable label for each column header. */
+export const TOURNAMENT_GRID_COLUMN_LABELS: Record<TournamentGridColumnKey, string> = {
+  name: "Name",
+  location: "Location",
+  circuits: "Circuits",
+  schools: "Debate schools",
+  teams: "Debate teams",
+  speakers: "Speakers",
+  debate: "Debate",
+  speech: "Speech",
+  date: "Date",
+};
+
+/** Default pixel widths of each column before any user resize. */
+export const TOURNAMENT_GRID_DEFAULT_WIDTHS: Record<TournamentGridColumnKey, number> = {
+  name: 200,
+  location: 120,
+  circuits: 80,
+  schools: 100,
+  teams: 100,
+  speakers: 90,
+  debate: 150,
+  speech: 150,
+  date: 140,
+};
+
 /** A site-count field from Tabroom: number of sites of that kind, or a boolean-ish flag. */
 function siteCount(value: unknown): number {
   const n = Number(value);
