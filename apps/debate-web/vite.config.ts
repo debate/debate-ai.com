@@ -410,7 +410,6 @@ function workerKeepsTypeofWindow(): Plugin {
  * The browser bundles keep their literal characters: over the network the
  * UTF-8 form is smaller than the escapes.
  */
-const serverMinify = { compress: true, mangle: true, codegen: { asciiOnly: true } } as const;
 
 /**
  * The site's static files (favicons, apple-touch-icon.png, site.webmanifest,
@@ -773,8 +772,9 @@ export default defineConfig({
     // pulls in, which is work in research-agent-ui and react-reason-editor,
     // not a bundler setting here.
     chunkSizeWarningLimit: 8000,
-    // Disable sourcemaps to stay under Cloudflare Workers' 15 MB gzipped limit
-    sourcemap: false,
+    // Disable minification and enable source maps for debugging.
+    minify: false,
+    sourcemap: true,
     rolldownOptions: {
       onLog(level, log, defaultHandler) {
         if (isVendoredDashPlayerNoise(log)) return;
@@ -848,10 +848,10 @@ export default defineConfig({
   },
   environments: {
     ssr: {
-      build: { rolldownOptions: { output: { minify: serverMinify, sourcemap: false } } },
+      build: { rolldownOptions: { output: { minify: false, sourcemap: true } } },
     },
     rsc: {
-      build: { rolldownOptions: { output: { minify: serverMinify, sourcemap: false } } },
+      build: { rolldownOptions: { output: { minify: false, sourcemap: true } } },
       optimizeDeps: {
         // react-reason-editor → novel → react-tweet, whose `react-server`
         // entry does `import swr from "swr"`; swr's react-server build has no
@@ -861,7 +861,7 @@ export default defineConfig({
       },
     },
     client: {
-      build: { rolldownOptions: { output: { sourcemap: false } } },
+      build: { rolldownOptions: { output: { sourcemap: true } } },
     },
   },
   ssr: {
