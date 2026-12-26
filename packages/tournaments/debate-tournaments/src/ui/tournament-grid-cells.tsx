@@ -52,7 +52,7 @@ export function TournamentGridHead() {
       <tr className="border-b text-left text-xs text-muted-foreground">
         <th className="w-[200px] max-w-[200px] min-w-0 overflow-hidden px-2 py-2 font-medium">Name</th>
         <th className="max-w-[120px] min-w-0 px-2 py-2 font-medium">Location</th>
-        <th className="px-3 py-2 font-medium">Circuits</th>
+        <th className="max-w-[80px] min-w-0 px-3 py-2 font-medium">Circuits</th>
         <th className="px-3 py-2 font-medium">Debate schools</th>
         <th className="px-3 py-2 font-medium">Debate teams</th>
         <th className="px-3 py-2 font-medium">Speakers</th>
@@ -101,9 +101,9 @@ export function TournamentGridDataCells({
       <td className="max-w-[120px] min-w-0 px-2 py-2 text-xs text-muted-foreground">
         {label ? <TournamentLocationCell mode={mode} where={where} label={label} /> : "—"}
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
+      <td className="px-3 py-2 text-xs text-muted-foreground">
         {tourn.circuits?.length ? (
-          <span className="line-clamp-2" title={csvParts(tourn.circuits).join(", ")}>
+          <span className="line-clamp-3 whitespace-normal" title={csvParts(tourn.circuits).join(", ")}>
             {csvParts(tourn.circuits).join(", ")}
           </span>
         ) : (

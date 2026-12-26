@@ -42,6 +42,7 @@ import { ServiceLoginsPanel } from "./data/ServiceLoginsPanel";
 import { SideWinRatesSyncPanel } from "./data/SideWinRatesSyncPanel";
 import { HsClassYearSyncPanel } from "./data/HsClassYearSyncPanel";
 import { TabroomHistoricalScrapePanel } from "./data/TabroomHistoricalScrapePanel";
+import { TabroomRecentCachePanel } from "./data/TabroomRecentCachePanel";
 import { FirstRunSiteConfigGate } from "./config/FirstRunSiteConfigGate";
 import { SiteConfigPanel } from "./config/SiteConfigPanel";
 import { EnvironmentPanel } from "./env/EnvironmentPanel";
@@ -934,6 +935,7 @@ export function AdminDashboard({ isAdmin = true }: { isAdmin?: boolean }) {
           <CaselistCmirIndexPanel />
 
           <TabroomHistoricalScrapePanel />
+          <TabroomRecentCachePanel />
 
           <SideWinRatesSyncPanel />
 

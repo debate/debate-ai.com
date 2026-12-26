@@ -606,6 +606,9 @@ async function cachedVideoCount(db: any, key: string, where: SQL | undefined): P
  * so scrolling does not recount the library. Later pages reuse that cache;
  * on a miss they report a lower bound from `hasMore` instead of another
  * `COUNT(*)` scan (D1 insights: tens of thousands of those counts a day).
+ * That count runs under the page query's time budget, and one that misses it
+ * answers the same lower bound rather than holding the page for the length
+ * of D1's own deadline — the fetched rows stand either way.
  */
 async function videoPageTotal(
   db: any,
@@ -618,7 +621,14 @@ async function videoPageTotal(
 ): Promise<number> {
   const hit = videoCountCache.get(key);
   if (hit && Date.now() - hit.at < VIDEO_COUNT_TTL_MS) return hit.total;
-  if (firstPage) return cachedVideoCount(db, key, where);
+  if (firstPage) {
+    try {
+      return await withD1Timeout(cachedVideoCount(db, key, where), 4000, "video count");
+    } catch (error) {
+      if (isD1Overloaded(error)) throw error;
+      return offset + rowCount + (hasMore ? 1 : 0);
+    }
+  }
   return offset + rowCount + (hasMore ? 1 : 0);
 }
 

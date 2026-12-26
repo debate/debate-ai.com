@@ -31,6 +31,21 @@ import {
 } from "@debate-ai/videos/src/data/video-query";
 import { videoRowToIndexTuple } from "@debate-ai/videos/src/data/video-index";
 
+const failVideoCount = vi.hoisted(() => ({ on: false }));
+
+/** Make the page `COUNT(*)` fail so the row-bound total path can be exercised. */
+vi.mock("@/lib/database/d1-retry", async (importActual) => {
+  const actual = await importActual<typeof import("@/lib/database/d1-retry")>();
+  return {
+    ...actual,
+    withD1Timeout: (
+      promise: Promise<unknown>,
+      timeoutMs: number,
+      label = "query",
+    ) => (failVideoCount.on && label === "video count" ? Promise.reject(new Error("count timed out")) : actual.withD1Timeout(promise, timeoutMs, label)),
+  };
+});
+
 /** Rounds across formats, seasons, tournaments and view counts. */
 const ROUNDS = [
   ["uQ1-3BOv_6E", "NDT 2026 - Octas - AFF Kansas LS v NEG Michigan SS", "2026-04-02", "Kansas Debate", 1840, "", 4, "NDT 2026", "Octas", "Kansas LS", "Michigan SS", null, null, null, null, false, null],
@@ -234,6 +249,25 @@ describe("getVideoPage on the SQL backend", () => {
 
   it("omits facets unless asked", async () => {
     expect((await repo.getVideoPage({ source: "all" })).facets).toBeUndefined();
+  });
+});
+
+describe("timeout degradation on the SQL backend", () => {
+  it("keeps fetched rows and reports a lower-bound total when the page count times out", async () => {
+    repo.resetVideoReadCaches();
+    failVideoCount.on = true;
+    try {
+      const page = await repo.getVideoPage({ source: "all", limit: 4, offset: 0 });
+      expect(page.backend).toBe("sql");
+      expect(page.videos).toHaveLength(4);
+      expect(page.hasMore).toBe(true);
+      // The total reports the lower bound (offset + fetched rows + possible more),
+      // not the true count, because the COUNT(*) was rejected.
+      expect(page.total).toBe(5);
+    } finally {
+      failVideoCount.on = false;
+      repo.resetVideoReadCaches();
+    }
   });
 });
 
