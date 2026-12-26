@@ -59,6 +59,8 @@ vi.mock("../src/lib/collab/runtime", async (importOriginal) => ({
 import InviteWatch from "../src/components/collab/share/InviteWatch";
 import { useBridgeHost } from "../src/lib/bridge/useBridgeHost";
 import {
+    ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS,
+    ACCOUNT_SETTINGS_LOAD_RETRY_MS,
     ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS,
     changedAccountSettings,
     useAccountFlowSettingsSync,
@@ -709,6 +711,112 @@ describe("useAccountFlowSettingsSync", () => {
         await flush(() => useFlowStore.setState({ affColor: "red", tooltips: false }));
         await settle();
         expect(sent(0)).toEqual({ tooltips: false });
+    });
+
+    /** An account whose reads fail with `status` (0: no answer, 200: unreadable body) while `down`. */
+    const flakyAccount = (saved: Record<string, unknown>, status: number) => {
+        const server = { down: true, saved };
+        fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+            if (init?.method === "PUT") {
+                Object.assign(server.saved, JSON.parse(init.body as string).flowEditorSettings);
+                return json({});
+            }
+            if (!server.down) return json({ flowEditorSettings: { ...server.saved } });
+            if (status === 0) throw new Error("offline");
+            return { ok: status === 200, status, json: async () => Promise.reject(new Error("html")) } as Response;
+        });
+        return server;
+    };
+    const gets = () => fetchMock.mock.calls.length - puts().length;
+    const wait = (ms: number) => flush(() => vi.advanceTimersByTimeAsync(ms));
+
+    it.each([0, 200, 408, 429, 503])(
+        "reads the account again after a failed load (%s), keeping and saving what changed meanwhile",
+        async (status) => {
+            const server = flakyAccount({ tooltips: true, rfdVim: true }, status);
+            vi.useFakeTimers();
+            await run(useAccountFlowSettingsSync);
+            await flush(() => state().setTooltips(false));
+            expect(puts()).toHaveLength(0);
+
+            server.down = false;
+            await wait(ACCOUNT_SETTINGS_LOAD_RETRY_MS);
+            expect(state().tooltips).toBe(false);
+            expect(state().rfdVim).toBe(true);
+            expect(sent(0)).toEqual({ tooltips: false });
+
+            // Later changes are saved as usual.
+            await flush(() => state().setScrollZoom(false));
+            await settle();
+            expect(sent(1)).toEqual({ scrollZoom: false });
+            expect(gets()).toBe(2);
+        },
+    );
+
+    it("waits longer after each failed load, up to a limit, and reads at once when back online", async () => {
+        const server = flakyAccount({ tooltips: false }, 503);
+        vi.useFakeTimers();
+        await run(useAccountFlowSettingsSync);
+        await wait(ACCOUNT_SETTINGS_LOAD_RETRY_MS);
+        expect(gets()).toBe(2);
+        await wait(ACCOUNT_SETTINGS_LOAD_RETRY_MS);
+        expect(gets()).toBe(2);
+        await wait(ACCOUNT_SETTINGS_LOAD_RETRY_MS);
+        expect(gets()).toBe(3);
+        await wait(60 * 60_000);
+        const before = gets();
+        await wait(ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS);
+        expect(gets()).toBe(before + 1);
+
+        server.down = false;
+        await flush(() => window.dispatchEvent(new Event("online")));
+        expect(state().tooltips).toBe(false);
+        // The waiting retry is dropped with it.
+        await wait(ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS);
+        expect(gets()).toBe(before + 2);
+    });
+
+    it("saves only what changed on the way out when the account was never read", async () => {
+        const server = flakyAccount({ tooltips: true, rfdVim: true }, 503);
+        vi.useFakeTimers();
+        await run(useAccountFlowSettingsSync);
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        expect(puts()).toHaveLength(0);
+        await flush(() => state().setTooltips(false));
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        await mounted!.unmount();
+        mounted = undefined;
+        expect(puts()).toHaveLength(1);
+        expect((puts()[0][1] as RequestInit).keepalive).toBe(true);
+        expect(server.saved).toEqual({ tooltips: false, rfdVim: true });
+        await wait(ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS);
+        expect(gets()).toBe(1);
+    });
+
+    it("keeps a value put back after it was sent on hiding the page", async () => {
+        const server = flakyAccount({ tooltips: true, rfdVim: true }, 503);
+        vi.useFakeTimers();
+        await run(useAccountFlowSettingsSync);
+        await flush(() => state().setTooltips(false));
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        await flush(() => state().setTooltips(true));
+        server.down = false;
+        await wait(ACCOUNT_SETTINGS_LOAD_RETRY_MS);
+        expect(state().tooltips).toBe(true);
+        expect(server.saved.tooltips).toBe(true);
+    });
+
+    it("doesn't ask again, or save anything, when signed out", async () => {
+        fetchMock.mockResolvedValue(json({}, false));
+        vi.useFakeTimers();
+        await run(useAccountFlowSettingsSync);
+        await flush(() => state().setTooltips(false));
+        await wait(ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS);
+        await flush(() => window.dispatchEvent(new Event("online")));
+        await flush(() => window.dispatchEvent(new Event("pagehide")));
+        await mounted!.unmount();
+        mounted = undefined;
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it("ignores a response that arrives after unmount", async () => {

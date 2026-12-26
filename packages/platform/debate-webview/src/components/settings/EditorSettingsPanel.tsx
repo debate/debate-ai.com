@@ -375,7 +375,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
   const [query, setQuery] = useState("")
   // Hydrates the editor's store from the account, then mirrors the keys
   // whose rows render back to it (see the hook for why rendered rows decide).
-  const { ready, noteRenderedKeys } = useEditorPreferencesSync()
+  const { ready, revision, noteRenderedKeys } = useEditorPreferencesSync()
   const { user } = useSession()
   const mainRef = useRef<HTMLDivElement>(null)
 
@@ -568,6 +568,7 @@ function EditorSettingsPanelContent({ sidebarHeader }: { sidebarHeader?: ReactNo
               // rebuilds from the store rather than revealing a stale render.
               ready ? (
                 <DebateEditorSettingsSection
+                  key={revision}
                   category={active as SettingsCategory}
                   onRowsRendered={onEditorRowsRendered}
                 />
