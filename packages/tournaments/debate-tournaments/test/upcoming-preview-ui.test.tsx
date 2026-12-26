@@ -115,8 +115,8 @@ describe("upcoming expandable rows", () => {
       "Circuits",
       "Debate schools",
       "Debate teams",
-      "Speakers",
       "Debate",
+      "Speakers",
       "Speech",
       "Date",
     ]);

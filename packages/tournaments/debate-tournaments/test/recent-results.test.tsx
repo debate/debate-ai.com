@@ -279,8 +279,8 @@ describe("RecentResultsSection", () => {
       "Circuits",
       "Debate schools",
       "Debate teams",
-      "Speakers",
       "Debate",
+      "Speakers",
       "Speech",
       "Date",
     ]);
