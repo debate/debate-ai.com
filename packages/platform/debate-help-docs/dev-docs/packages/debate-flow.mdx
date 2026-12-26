@@ -30,17 +30,22 @@ reached it would be undone there:
 - After a failed save (no answer, or any status but 400) the account's value is
   unknown, so those keys are sent again with the next settings change, on
   `online`, or on the way out. A 400 isn't sent again.
+- A load that failed for a passing reason (no answer, an unreadable body, 408,
+  429, 5xx) is tried again after 15 s, doubling up to 5 minutes, and on
+  `online`. What was changed meanwhile keeps its local value and is saved. If no
+  load ever succeeds, only the changed keys are sent on the way out. Any other
+  status (401: signed out) turns the sync off for the visit.
 - Values the route would refuse are left out, since one bad value fails the
   whole patch.
 
 `debate-webview`'s `useEditorPreferencesSync` follows the same rules for the
 Debate Editor's settings on `/settings`, except that it also sends a 400 again.
-Its settings rows don't render until the account has loaded.
+Its settings rows don't render until the first load has answered. They are plain
+DOM that never re-reads the store, so when a retried load changes a value the
+hook raises `revision` and `EditorSettingsPanel` rebuilds them.
 
 Known gaps:
 
-- If the account can't be read when the editor or `/settings` opens, changes
-  made on that visit aren't sent, and the next successful load undoes them.
 - Unsaved changes are remembered in memory only. If the save on the way out
   fails too, the account's older value wins on the next visit.
 - Reopening the editor before the save on the way out has landed can read the

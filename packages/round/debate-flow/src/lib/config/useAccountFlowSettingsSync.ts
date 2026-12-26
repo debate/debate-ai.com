@@ -5,10 +5,10 @@
  * (`accountSettings.ts`) to the signed-in user's `/api/settings` row.
  *
  * localStorage stays the source of truth for a signed-out browser: a `401`
- * (or any network failure) leaves local settings untouched and disables the
- * push. When signed in, the account's saved values are applied once on mount,
- * then every later local change is pushed, debounced. A first sign-in with
- * nothing saved yet pushes the local values up instead.
+ * leaves local settings untouched and disables the push. When signed in, the
+ * account's saved values are applied once on mount, then every later local
+ * change is pushed, debounced. A first sign-in with nothing saved yet pushes
+ * the local values up instead.
  *
  * Because the account wins on the next mount, a change that never reached it
  * would be undone there. So a setting changed while the account is still
@@ -16,6 +16,10 @@
  * debounce is sent when the editor closes or the page is hidden; and a push
  * that failed is sent again with the next settings change, when the browser is
  * back online, or on the way out.
+ *
+ * A load that failed for a passing reason (no answer, 408, 429, 5xx) is tried
+ * again with a growing delay and on `online`. Settings changed meanwhile keep
+ * their local value, and are sent on the way out even if no load succeeded.
  */
 
 import { useEffect } from "react";
@@ -24,6 +28,23 @@ import { accountSettingsOf, useFlowStore } from "../store/useFlowStore";
 import { normalizeFlowEditorSettingsPatch, type FlowEditorAccountSettingsPayload } from "./accountSettings";
 
 export const ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS = 800;
+/** Wait before the first retry of a failed load; doubles after each failed retry. */
+export const ACCOUNT_SETTINGS_LOAD_RETRY_MS = 15_000;
+export const ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS = 5 * 60_000;
+
+/**
+ * The account's `/api/settings` payload; `"refused"` when asking again won't
+ * help (signed out), `"failed"` when it may.
+ */
+async function loadAccountSettings(): Promise<{ flowEditorSettings?: unknown } | "refused" | "failed"> {
+    try {
+        const res = await fetch("/api/settings");
+        if (!res.ok) return res.status === 408 || res.status === 429 || res.status >= 500 ? "failed" : "refused";
+        return ((await res.json()) as { flowEditorSettings?: unknown } | null) ?? {};
+    } catch {
+        return "failed";
+    }
+}
 
 /** The settings keys whose value differs between two payloads. */
 export function changedAccountSettings(
@@ -41,7 +62,10 @@ export function useAccountFlowSettingsSync(): void {
     useEffect(() => {
         let cancelled = false;
         let timer: ReturnType<typeof setTimeout> | null = null;
-        let unsubscribe: (() => void) | null = null;
+        let retryTimer: ReturnType<typeof setTimeout> | null = null;
+        let retryMs = ACCOUNT_SETTINGS_LOAD_RETRY_MS;
+        let loadState: "idle" | "loading" | "loaded" = "idle";
+        let unsubscribeStore: (() => void) | null = null;
         const initial = accountSettingsOf(useFlowStore.getState());
         /**
          * What the account holds once every push in flight lands. A key goes
@@ -79,64 +103,85 @@ export function useAccountFlowSettingsSync(): void {
                 if (!res.ok && res.status !== 400) failed();
             }, failed);
         };
-        const onOnline = () => push();
+        const onOnline = () => {
+            if (loadState === "loaded") push();
+            else void load();
+        };
         const onLeave = () => push(true);
         const onVisibilityChange = () => {
             if (document.visibilityState === "hidden") push(true);
         };
+        const removeListeners = () => {
+            window.removeEventListener("online", onOnline);
+            window.removeEventListener("pagehide", onLeave);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+        };
 
-        void (async () => {
-            try {
-                const res = await fetch("/api/settings");
-                if (!res.ok || cancelled) return;
-                const payload = (await res.json()) as { flowEditorSettings?: unknown };
-                if (cancelled) return;
-                const saved = normalizeFlowEditorSettingsPatch(payload.flowEditorSettings ?? {}).valid;
-                if (Object.keys(saved).length > 0) {
-                    const editedWhileLoading = Object.keys(
-                        changedAccountSettings(initial, accountSettingsOf(useFlowStore.getState())),
-                    ) as (keyof FlowEditorAccountSettingsPayload)[];
-                    const adopted = { ...saved };
-                    for (const key of editedWhileLoading) delete adopted[key];
-                    useFlowStore.getState().applyAccountSettings(adopted);
-                    synced = accountSettingsOf(useFlowStore.getState());
-                    for (const key of editedWhileLoading) delete synced[key];
-                } else {
-                    synced = {};
-                }
-                push();
-
-                let seen = accountSettingsOf(useFlowStore.getState());
-                const unsubscribeStore = useFlowStore.subscribe(() => {
-                    if (timer) clearTimeout(timer);
-                    timer = setTimeout(() => {
-                        // The store also changes with every cell edit; a failed push
-                        // must not be sent again each time one is typed.
-                        const current = accountSettingsOf(useFlowStore.getState());
-                        if (Object.keys(changedAccountSettings(seen, current)).length === 0) return;
-                        seen = current;
-                        push();
-                    }, ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS);
-                });
-                window.addEventListener("online", onOnline);
-                window.addEventListener("pagehide", onLeave);
-                document.addEventListener("visibilitychange", onVisibilityChange);
-                unsubscribe = () => {
-                    unsubscribeStore();
-                    window.removeEventListener("online", onOnline);
-                    window.removeEventListener("pagehide", onLeave);
-                    document.removeEventListener("visibilitychange", onVisibilityChange);
-                    push(true);
-                };
-            } catch {
-                // Signed out or offline - local settings stay authoritative.
+        const load = async () => {
+            if (loadState !== "idle") return;
+            loadState = "loading";
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = null;
+            const payload = await loadAccountSettings();
+            if (cancelled) return;
+            if (payload === "refused") {
+                // Signed out - local settings stay authoritative.
+                cancelled = true;
+                removeListeners();
+                return;
             }
-        })();
+            if (payload === "failed") {
+                loadState = "idle";
+                retryTimer = setTimeout(() => void load(), retryMs);
+                retryMs = Math.min(retryMs * 2, ACCOUNT_SETTINGS_LOAD_MAX_RETRY_MS);
+                return;
+            }
+            loadState = "loaded";
+            const saved = normalizeFlowEditorSettingsPatch(payload.flowEditorSettings ?? {}).valid;
+            if (Object.keys(saved).length > 0) {
+                const current = accountSettingsOf(useFlowStore.getState());
+                // Against `synced` too: a value sent while the page was hidden and
+                // then put back equals `initial`, but the account holds the other one.
+                const editedWhileLoading = Object.keys({
+                    ...changedAccountSettings(initial, current),
+                    ...changedAccountSettings(synced, current),
+                }) as (keyof FlowEditorAccountSettingsPayload)[];
+                const adopted = { ...saved };
+                for (const key of editedWhileLoading) delete adopted[key];
+                useFlowStore.getState().applyAccountSettings(adopted);
+                synced = accountSettingsOf(useFlowStore.getState());
+                for (const key of editedWhileLoading) delete synced[key];
+            } else {
+                synced = {};
+            }
+            push();
+
+            let seen = accountSettingsOf(useFlowStore.getState());
+            unsubscribeStore = useFlowStore.subscribe(() => {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(() => {
+                    // The store also changes with every cell edit; a failed push
+                    // must not be sent again each time one is typed.
+                    const current = accountSettingsOf(useFlowStore.getState());
+                    if (Object.keys(changedAccountSettings(seen, current)).length === 0) return;
+                    seen = current;
+                    push();
+                }, ACCOUNT_SETTINGS_PUSH_DEBOUNCE_MS);
+            });
+        };
+
+        window.addEventListener("online", onOnline);
+        window.addEventListener("pagehide", onLeave);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        void load();
 
         return () => {
+            if (retryTimer) clearTimeout(retryTimer);
+            if (cancelled) return;
             cancelled = true;
-            unsubscribe?.();
-            if (timer) clearTimeout(timer);
+            unsubscribeStore?.();
+            removeListeners();
+            push(true);
         };
     }, []);
 }
