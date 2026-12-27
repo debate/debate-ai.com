@@ -16,12 +16,17 @@ const client = vi.hoisted(() => ({
   saveDrillSetToAccount: vi.fn<(record: DrillSetRecord) => Promise<void>>(),
   deleteSavedDrillSetFromAccount: vi.fn<(roundId: string) => Promise<void>>(),
 }));
+/** Whose account answers; `null` for an answer that doesn't say. */
+const account = vi.hoisted(() => ({ id: "alex" as string | null }));
 const listOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<DrillSetRecord[] | null>) }));
 vi.mock("../src/round/drill-sets-client", () => ({
   ...client,
   // A plain rejecting function rather than a rejecting `vi.fn` result,
   // which Vitest reports as a test error even once the hook has caught it.
-  listSavedDrillSets: () => (listOverride.current ? listOverride.current() : client.listSavedDrillSets()),
+  loadSavedDrillSets: async () => {
+    const records = await (listOverride.current ? listOverride.current() : client.listSavedDrillSets());
+    return records && { records, accountId: account.id };
+  },
 }));
 const community = vi.hoisted(() => ({ recordDebaterActivity: vi.fn() }));
 vi.mock("@debate-ai/community", () => community);
@@ -46,6 +51,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
   listOverride.current = null;
+  account.id = "alex";
   client.saveDrillSetToAccount.mockResolvedValue(undefined);
   client.deleteSavedDrillSetFromAccount.mockResolvedValue(undefined);
   vi.resetModules();
@@ -265,5 +271,82 @@ describe("useDrillSets deletes the account hasn't confirmed", () => {
     await reload();
     expect(state.getDrillSet("gone")).toBeDefined();
     expect(client.deleteSavedDrillSetFromAccount).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useDrillSets drill sets deleted on another device", () => {
+  const localIds = () => state.listDrillSets().map((set) => set.roundId).sort();
+  const pushedIds = () => client.saveDrillSetToAccount.mock.calls.map(([saved]) => saved.roundId);
+
+  /** An in-memory account that keeps what is saved to it. */
+  function mockAccount(...rows: DrillSetRecord[]) {
+    const held = { rows };
+    client.listSavedDrillSets.mockImplementation(async () => held.rows);
+    client.saveDrillSetToAccount.mockImplementation(async (saved) => {
+      held.rows = [...held.rows.filter((row) => row.roundId !== saved.roundId), saved];
+    });
+    return held;
+  }
+
+  /** A page load in the same browser: fresh modules, same `localStorage`. */
+  async function visit() {
+    await rendered?.unmount();
+    vi.resetModules();
+    hookModule = await import("../src/hooks/useDrillSets");
+    state = await import("../src/state/drillSets");
+    client.saveDrillSetToAccount.mockClear();
+    return render();
+  }
+
+  it("drops it here instead of pushing it back up", async () => {
+    const held = mockAccount(record({ roundId: "gone", updatedAt: 1 }), record({ roundId: "kept", updatedAt: 1 }));
+    await visit();
+    held.rows = held.rows.filter((row) => row.roundId === "kept");
+    const result = await visit();
+    expect(result.current.drillSets?.map((set) => set.roundId)).toEqual(["kept"]);
+    expect(localIds()).toEqual(["kept"]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("also drops one this browser made or pushed itself", async () => {
+    const held = mockAccount();
+    state.adoptDrillSet(record({ roundId: "pushed", updatedAt: 1 }));
+    const result = await visit();
+    await flush(() => {
+      result.current.saveDrillSet(record({ roundId: "made" }));
+    });
+    expect(held.rows).toHaveLength(2);
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual([]);
+    expect(pushedIds()).toEqual([]);
+  });
+
+  it("pushes one edited here since, when the edit never reached the account", async () => {
+    const held = mockAccount(record({ roundId: "edited", updatedAt: 1 }));
+    const result = await visit();
+    client.saveDrillSetToAccount.mockImplementationOnce(() => Promise.reject(new Error("503")));
+    await flush(() => {
+      result.current.toggleDrillCompletion("edited", 0);
+    });
+
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["edited"]);
+    expect(pushedIds()).toEqual(["edited"]);
+  });
+
+  it.each([
+    ["a different account signs in", "sam"],
+    ["the answer doesn't name the account", null],
+  ])("keeps and pushes it when %s", async (_when, next) => {
+    const held = mockAccount(record({ roundId: "one", updatedAt: 1 }));
+    await visit();
+    account.id = next;
+    held.rows = [];
+    await visit();
+    expect(localIds()).toEqual(["one"]);
+    expect(pushedIds()).toEqual(["one"]);
   });
 });

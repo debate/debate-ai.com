@@ -20,7 +20,13 @@ const client = vi.hoisted(() => ({
   saveWordCountRoundToAccount: vi.fn(async () => {}),
   deleteSavedWordCountRoundFromAccount: vi.fn(async () => {}),
 }));
-vi.mock("../src/round/word-count-rounds-client", () => client);
+vi.mock("../src/round/word-count-rounds-client", () => ({
+  ...client,
+  loadSavedWordCountRounds: async () => {
+    const records = await client.listSavedWordCountRounds();
+    return records && { records, accountId: "alex" };
+  },
+}));
 
 const round = (roundId: string, text = `Speech for ${roundId}`): WordCountRoundRecord => ({
   roundId,
