@@ -20,6 +20,7 @@ import { EmptyState, PanelSection, PanelShell, Pill } from "@debate-ai/round/src
 import { sortContacts, type ContactUser } from "../lib/contacts";
 import { searchUsers, type ContactEntry } from "../state/contacts";
 import { useContacts, type UseContactsResult } from "../hooks/useContacts";
+import { LoadFailedNotice } from "./LoadFailedNotice";
 
 export interface ContactsPanelProps {
   /** Pass `isAuthenticated`; the panel renders a sign-in prompt when false. */
@@ -210,10 +211,12 @@ export function ContactsPanel({ enabled = true, onShareWith, onMessageWith, cont
       title="Contacts"
       description="People you can message or share a live card with. Contacts see each other as online while the app is open."
       actions={
-        <div className="flex items-center gap-2">
-          <Badge variant={onlineCount > 0 ? "default" : "outline"}>{onlineCount} online</Badge>
-          <Badge variant="outline">{sorted.length} contacts</Badge>
-        </div>
+        contacts.failed ? undefined : (
+          <div className="flex items-center gap-2">
+            <Badge variant={onlineCount > 0 ? "default" : "outline"}>{onlineCount} online</Badge>
+            <Badge variant="outline">{sorted.length} contacts</Badge>
+          </div>
+        )
       }
     >
       <AddContactSearch contacts={contacts} />
@@ -249,6 +252,8 @@ export function ContactsPanel({ enabled = true, onShareWith, onMessageWith, cont
       <PanelSection title={contacts.organization ? `Members of ${contacts.organization.name}` : "Your contacts"}>
         {contacts.loading && !contacts.loaded ? (
           <p className="text-sm text-muted-foreground">Loading contacts…</p>
+        ) : contacts.failed ? (
+          <LoadFailedNotice what="your contacts" retrying={contacts.loading} onRetry={contacts.refresh} />
         ) : sorted.length === 0 ? (
           contacts.organization ? (
             <EmptyState

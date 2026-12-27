@@ -23,6 +23,7 @@ import type { CardShareEntry } from "../state/cardShares";
 import type { ContactEntry } from "../state/contacts";
 import { useCardShares, type UseCardSharesResult } from "../hooks/useCardShares";
 import { ContactAvatar } from "./ContactsPanel";
+import { LoadFailedNotice } from "./LoadFailedNotice";
 
 export interface SharedCardsPanelProps {
   enabled?: boolean;
@@ -165,6 +166,8 @@ export function SharedCardsPanel({ enabled = true, onOpen, contacts, shares: sha
       <PanelSection title="Available to you">
         {shares.loading && !shares.loaded ? (
           <p className="text-sm text-muted-foreground">Loading shared cards…</p>
+        ) : shares.failed ? (
+          <LoadFailedNotice what="your shared cards" retrying={shares.loading} onRetry={shares.refresh} />
         ) : shares.received.length === 0 ? (
           <EmptyState title="Nothing shared with you yet." message="When a contact shares a card, it shows up here as available to open." />
         ) : (

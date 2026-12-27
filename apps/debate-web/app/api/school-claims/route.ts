@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { parseClaimBody } from "@debate-ai/rankings/src/schools/school-claims"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { withRouteErrors } from "@/lib/api/route-errors"
 import { getDBFromContext } from "@/lib/database/context"
 import { notifyModeratorsOfClaim, sendClaimCodeEmail } from "@/lib/school-claims/notify"
@@ -16,10 +16,13 @@ import { SchoolClaimError, createClaim, listMyClaims, withdrawClaim } from "@/li
  * files a claim. With a school address a six-digit code is emailed and the
  * claim waits on it (`PATCH /api/school-claims/<id>`); with only an
  * explanation it goes straight to the moderators.
+ *
+ * A session lookup that fails (usually D1 overloaded) answers `503 busy`, not
+ * "signed out", and files nothing.
  */
 
 export const GET = withRouteErrors("GET /api/school-claims", async () => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   const userId = session?.user?.id
   if (!userId) return NextResponse.json({ signedIn: false, claims: [], ownedSchools: [] })
   const db = await getDBFromContext()
@@ -27,7 +30,7 @@ export const GET = withRouteErrors("GET /api/school-claims", async () => {
 })
 
 export const POST = withRouteErrors("POST /api/school-claims", async (req: NextRequest) => {
-  const session = await getSession()
+  const session = await getSessionOrUnavailable()
   const userId = session?.user?.id
   if (!userId) return NextResponse.json({ error: "Sign in to claim a school." }, { status: 401 })
 

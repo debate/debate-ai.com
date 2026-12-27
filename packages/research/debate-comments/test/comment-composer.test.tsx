@@ -151,4 +151,56 @@ describe("CommentComposer", () => {
     const { container } = await mount(composer({ placeholder: "Reply to Ana" }));
     expect(find(container, "textarea").getAttribute("aria-label")).toBe("Reply to Ana");
   });
+
+  it("keeps the text and says why when a comment isn't posted, then clears both once it is", async () => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(new Error("The server is busy.")).mockResolvedValue(undefined);
+    const { container } = await mount(composer({ onSubmit }));
+    const textarea = find<HTMLTextAreaElement>(container, "textarea");
+    await type(textarea, "a long thought");
+    await click(button(container, "Comment"));
+
+    expect(textarea.value).toBe("a long thought");
+    const alert = find(container, '[role="alert"]');
+    expect(alert.textContent).toBe("The server is busy.");
+    expect(textarea.getAttribute("aria-describedby")).toBe(alert.id);
+
+    await click(button(container, "Comment"));
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(textarea.value).toBe("");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("drops the failure message on Cancel", async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error("The server is busy."));
+    const { container } = await mount(composer({ compact: true, onSubmit }));
+    await type(find<HTMLTextAreaElement>(container, "textarea"), "text");
+    await click(button(container, "Comment"));
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+
+    await click(button(container, "Cancel"));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("posts once however often it is clicked while sending", async () => {
+    let finish = () => {};
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { container } = await mount(composer({ onSubmit }));
+    const textarea = find<HTMLTextAreaElement>(container, "textarea");
+    await type(textarea, "once");
+
+    // Both in one tick, before the button has re-rendered as disabled.
+    const send = button(container, "Comment");
+    await flush(() => {
+      send.click();
+      send.click();
+    });
+    expect(button(container, "Posting…").disabled).toBe(true);
+    expect(textarea.readOnly).toBe(true);
+    await keyDown(textarea, "Enter");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    await flush(() => finish());
+    expect(textarea.readOnly).toBe(false);
+    expect(textarea.value).toBe("");
+  });
 });

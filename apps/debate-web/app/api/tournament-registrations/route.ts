@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDBFromContext } from "@/lib/database/context";
-import { getSession, getUserId } from "@/lib/auth/session";
+import { getSessionOrUnavailable, getUserIdOrUnavailable } from "@/lib/auth/session";
 import { withRouteErrors } from "@/lib/api/route-errors";
 import { user } from "@/lib/database/schema";
 import { ensureTournamentRegistrationTables } from "@/lib/tournament-registrations/ensure-tables";
@@ -22,6 +22,7 @@ import { parseRegisterBody } from "@/lib/tournament-registrations/validation";
  * DELETE ?tournId=N — withdraw the viewer's registration.
  *
  * Requires a real (non-anonymous) account. Contact email/name come from the session.
+ * A failed session lookup answers `503 busy`, not 401: the caller may well be signed in.
  */
 
 const SIGN_IN = "Sign in to register for this tournament.";
@@ -33,7 +34,7 @@ function parseTournIdParam(raw: string | null): number | null {
 }
 
 export const GET = withRouteErrors("GET /api/tournament-registrations", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: SIGN_IN }, { status: 401 });
 
   const tournId = parseTournIdParam(new URL(req.url).searchParams.get("tournId"));
@@ -49,7 +50,7 @@ export const GET = withRouteErrors("GET /api/tournament-registrations", async (r
 });
 
 export const POST = withRouteErrors("POST /api/tournament-registrations", async (req: NextRequest) => {
-  const session = await getSession();
+  const session = await getSessionOrUnavailable();
   if (!session?.user?.id) return NextResponse.json({ error: SIGN_IN }, { status: 401 });
 
   let payload: unknown;
@@ -90,7 +91,7 @@ export const POST = withRouteErrors("POST /api/tournament-registrations", async 
 });
 
 export const DELETE = withRouteErrors("DELETE /api/tournament-registrations", async (req: NextRequest) => {
-  const userId = await getUserId();
+  const userId = await getUserIdOrUnavailable();
   if (!userId) return NextResponse.json({ error: SIGN_IN }, { status: 401 });
 
   const tournId = parseTournIdParam(new URL(req.url).searchParams.get("tournId"));

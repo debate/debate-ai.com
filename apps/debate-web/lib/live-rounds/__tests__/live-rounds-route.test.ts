@@ -3,9 +3,13 @@
  * and a fake R2 bucket: switching a round's stream on, who may broadcast,
  * segments numbered in arrival order, the public library listing, private
  * rounds answering only their invitees, and replays kept after switching off.
+ * Also what a broadcaster's resends rely on: a segment is stored once however
+ * often it is sent, never without its audio, and a failed session lookup
+ * answers 503 rather than "signed out".
  */
 
 import { createClient } from "@libsql/client"
+import { sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/libsql"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
@@ -13,8 +17,10 @@ import * as schema from "@/lib/database/schema"
 
 const db = drizzle(createClient({ url: ":memory:" }), { schema })
 const objects = new Map<string, { body: ArrayBuffer; contentType?: string }>()
+let bucketDown = false
 const bucket = {
   async put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }) {
+    if (bucketDown) throw new Error("R2 is down")
     objects.set(key, { body: value, contentType: options?.httpMetadata?.contentType })
   },
   async get(key: string) {
@@ -27,11 +33,17 @@ const bucket = {
   },
 }
 let signedIn: { id: string; email: string } | null = null
+let sessionDown = false
+const sessionLookups = vi.fn()
 
 vi.mock("@/lib/database/context", () => ({ getDBFromContext: async () => db,
   getCorpusDBFromContext: async () => db }))
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () => (signedIn ? { session: { id: "s", userId: signedIn.id }, user: { id: signedIn.id, name: "", email: signedIn.email } } : null),
+  getSessionOrUnavailable: async () => {
+    sessionLookups()
+    if (sessionDown) throw Object.assign(new Error("Could not look up the session"), { name: "SessionUnavailableError" })
+    return signedIn ? { session: { id: "s", userId: signedIn.id }, user: { id: signedIn.id, name: "", email: signedIn.email } } : null
+  },
 }))
 vi.mock("@/lib/round-recordings/storage", () => ({ getRoundRecordingsBucket: () => bucket }))
 
@@ -58,14 +70,16 @@ const ID = "2025-glenbrooks-lynbrook-bz-monta-ey"
 
 const register = (body: unknown) =>
   route.PUT(req("/api/live-rounds", { method: "PUT", body: JSON.stringify(body), headers: { "content-type": "application/json" } }))
-const send = (id: string, speech: string, text = "opus", type = "audio/webm;codecs=opus") =>
-  route.POST(req(`/api/live-rounds?id=${id}&speech=${speech}&durationMs=5000`, { method: "POST", body: text, headers: { "content-type": type } }))
+const send = (id: string, speech: string, text = "opus", type = "audio/webm;codecs=opus", segment = "") =>
+  route.POST(req(`/api/live-rounds?id=${id}&speech=${speech}&durationMs=5000${segment && `&segment=${segment}`}`, { method: "POST", body: text, headers: { "content-type": type } }))
 const detail = async (id: string, after = -1) => route.GET(req(`/api/live-rounds?id=${id}&after=${after}`))
 const library = async () => (await (await route.GET(req("/api/live-rounds"))).json()).streams as Array<{ id: string; status: string; onAirSpeech: string | null; segmentCount: number }>
 
 describe("/api/live-rounds", () => {
   beforeEach(() => {
     signedIn = null
+    sessionDown = false
+    bucketDown = false
   })
 
   it("needs a signed-in account and a slug to switch a stream on", async () => {
@@ -158,5 +172,79 @@ describe("/api/live-rounds", () => {
     const res = await segmentRoute.GET(req("/api/live-rounds/segment?id=private-round&seq=0"))
     expect(await res.text()).toBe("secret")
     expect(res.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  describe("a broadcaster sending again", () => {
+    const totals = async (id: string) => (await (await detail(id)).json()) as { stream: { segmentCount: number; durationMs: number }; segments: Array<{ seq: number }> }
+    const open = async (slug: string, over: Record<string, unknown> = {}) => {
+      as("owner4", "coach4@x.org")
+      await register(registration({ slug, ...over }))
+    }
+
+    it("stores a segment once when its answer was lost", async () => {
+      await open("resend/one")
+      const first = "11111111-1111-4111-8111-111111111111"
+      const second = "22222222-2222-4222-8222-222222222222"
+      expect(await (await send("resend-one", "1AC", "one", undefined, first)).json()).toEqual({ seq: 0 })
+      expect(await (await send("resend-one", "1AC", "two", undefined, second)).json()).toEqual({ seq: 1 })
+      expect(await (await send("resend-one", "1AC", "two", undefined, second)).json()).toEqual({ seq: 1 })
+      expect(await totals("resend-one")).toMatchObject({ stream: { segmentCount: 2, durationMs: 10000 }, segments: [{ seq: 0 }, { seq: 1 }] })
+    })
+
+    it("stores it once even when both tries arrive together", async () => {
+      await open("resend/race")
+      const id = "33333333-3333-4333-8333-333333333333"
+      const answers = await Promise.all([1, 2, 3].map(() => send("resend-race", "1AC", "one", undefined, id)))
+      expect(await Promise.all(answers.map((res) => res.json()))).toEqual([{ seq: 0 }, { seq: 0 }, { seq: 0 }])
+      expect((await totals("resend-race")).segments).toHaveLength(1)
+    })
+
+    it("counts a segment whose first try stored it but failed before counting it", async () => {
+      await open("resend/uncounted")
+      const id = "44444444-4444-4444-8444-444444444444"
+      await send("resend-uncounted", "1AC", "one", undefined, id)
+      await db.run(sql`UPDATE live_rounds SET segment_count = 0, duration_ms = 0 WHERE id = 'resend-uncounted'`)
+      await send("resend-uncounted", "1AC", "one", undefined, id)
+      expect((await totals("resend-uncounted")).stream).toMatchObject({ segmentCount: 1, durationMs: 5000 })
+    })
+
+    it("lists no segment whose audio couldn't be stored", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {})
+      await open("resend/storage")
+      const id = "55555555-5555-4555-8555-555555555555"
+      bucketDown = true
+      expect((await send("resend-storage", "1AC", "one", undefined, id)).status).toBe(500)
+      expect(await totals("resend-storage")).toMatchObject({ stream: { segmentCount: 0 }, segments: [] })
+      bucketDown = false
+      expect(await (await send("resend-storage", "1AC", "one", undefined, id)).json()).toEqual({ seq: 0 })
+      expect(await (await segmentRoute.GET(req("/api/live-rounds/segment?id=resend-storage&seq=0"))).text()).toBe("one")
+    })
+
+    it("refuses a segment id that isn't one", async () => {
+      await open("resend/bad")
+      expect((await send("resend-bad", "1AC", "one", undefined, encodeURIComponent("../../x/y")))).toHaveProperty("status", 400)
+    })
+  })
+
+  it("answers busy, not signed out or missing, when the session lookup fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    sessionDown = true
+    for (const res of [
+      await register(registration()),
+      await send(ID, "1AC"),
+      await detail("private-round"),
+      await segmentRoute.GET(req("/api/live-rounds/segment?id=private-round&seq=0")),
+    ]) {
+      expect(res.status).toBe(503)
+      expect(res.headers.get("retry-after")).toBe("5")
+    }
+  })
+
+  it("plays a public stream without looking up the session", async () => {
+    sessionDown = true
+    sessionLookups.mockClear()
+    expect((await detail(ID)).status).toBe(200)
+    expect((await segmentRoute.GET(req(`/api/live-rounds/segment?id=${ID}&seq=0`))).status).toBe(200)
+    expect(sessionLookups).not.toHaveBeenCalled()
   })
 })

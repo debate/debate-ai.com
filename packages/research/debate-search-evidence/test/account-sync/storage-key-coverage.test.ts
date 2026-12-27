@@ -166,6 +166,8 @@ const DEVICE_LOCAL = new Set([
   "debaterLevelPaidVideoWatches",
   // Article URLs whose ≥20% scroll in extension reading mode already paid Debater Level XP on this device.
   "debaterLevelPaidArticleReads",
+  // flow2 (/flow2): the lay judge's round. It is promised to stay on this device only, and is never sent to the account.
+  "debate-ai:flow2:round-v1",
 
   "accountNotifications:lastSeenId",
   "admin:card-duplicate-buckets-cursor",

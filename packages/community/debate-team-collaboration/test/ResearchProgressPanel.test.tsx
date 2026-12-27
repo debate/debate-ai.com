@@ -126,4 +126,21 @@ describe("ResearchProgressPanel", () => {
     expect(text()).toContain("Set a goal");
     expect(sync.save).toHaveBeenLastCalledWith(null);
   });
+
+  it("says when a goal change didn't reach the account, and tries again", async () => {
+    sync.fetch.mockResolvedValue({ goal: null });
+    sync.save.mockRejectedValueOnce(new Error("offline"));
+    view = await mount(<ResearchProgressPanel signedInContributorId="alice" />);
+    expect(view.container.querySelector('[role="alert"]')).toBeNull();
+
+    await click(button(view.container, "Set a goal"));
+    await type(field("#research-goal-target"), "3");
+    await click(button(view.container, "Save goal"));
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("couldn't be saved to your account");
+    expect(text()).toContain("0/3 tasks completed");
+
+    await click(button(view.container, "Try again"));
+    expect(view.container.querySelector('[role="alert"]')).toBeNull();
+    expect(sync.save).toHaveBeenCalledTimes(2);
+  });
 });

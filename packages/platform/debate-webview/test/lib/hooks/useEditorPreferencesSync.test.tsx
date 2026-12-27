@@ -6,6 +6,7 @@
  * signed in, and only the keys whose value differs from what the account holds.
  */
 
+import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { flush, renderHook, type RenderedHook } from "../../helpers/render-hook"
 
@@ -33,7 +34,12 @@ vi.mock("../../../src/lib/editor-preferences", () => ({
   EDITOR_PREFERENCE_KEYS: new Set(["fontSize", "autocorrect"]),
 }))
 
-import { changedEditorPreferences, useEditorPreferencesSync } from "../../../src/lib/hooks/useEditorPreferencesSync"
+import {
+  changedEditorPreferences,
+  LOAD_MAX_RETRY_MS,
+  LOAD_RETRY_MS,
+  useEditorPreferencesSync,
+} from "../../../src/lib/hooks/useEditorPreferencesSync"
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 let rendered: RenderedHook<ReturnType<typeof useEditorPreferencesSync>, undefined> | null = null
@@ -263,6 +269,121 @@ describe("useEditorPreferencesSync", () => {
     store.settings.set("fontSize", 16)
     store.settings.set("fontSize", 14)
     await vi.advanceTimersByTimeAsync(600)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("useEditorPreferencesSync when the account can't be read at first", () => {
+  /** An account whose reads fail with `status` (0: no answer, 200: unreadable body) while `down`. */
+  const flakyAccount = (saved: Record<string, unknown>, status: number) => {
+    const server = { down: true, saved }
+    fetchMock.mockImplementation(async (_url, init) => {
+      if (init?.method === "PUT") {
+        Object.assign(server.saved, JSON.parse(String(init.body)).editorPreferences)
+        return new Response("{}", { status: 200 })
+      }
+      if (!server.down) return new Response(JSON.stringify({ editorPreferences: server.saved }), { status: 200 })
+      if (status === 0) throw new TypeError("offline")
+      return new Response("<html>", { status })
+    })
+    return server
+  }
+  const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
+  const sent = (i: number) => JSON.parse(String(puts()[i]![1]?.body)).editorPreferences
+  const gets = () => fetchMock.mock.calls.length - puts().length
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+  const open = async () => {
+    store.values.set("fontSize", 12)
+    store.values.set("autocorrect", true)
+    // Only the retry timer is faked, so the dynamic import still settles.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    rendered = await renderHook(() => useEditorPreferencesSync())
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await wait(0)
+    rendered.result.current.noteRenderedKeys(["fontSize", "autocorrect"])
+    return rendered.result
+  }
+
+  it.each([0, 200, 408, 429, 503])("reads it again (%s), keeping and saving what changed meanwhile", async (status) => {
+    const server = flakyAccount({ fontSize: 14, autocorrect: false }, status)
+    const result = await open()
+    expect(result.current).toMatchObject({ ready: true, revision: 0 })
+    store.settings.set("fontSize", 18)
+    expect(puts()).toHaveLength(0)
+
+    server.down = false
+    await wait(LOAD_RETRY_MS)
+    expect(store.values.get("fontSize")).toBe(18)
+    expect(store.values.get("autocorrect")).toBe(false)
+    expect(result.current.revision).toBe(1)
+    expect(sent(0)).toEqual({ fontSize: 18 })
+
+    // Later changes are saved as usual.
+    store.settings.set("autocorrect", true)
+    await wait(600)
+    expect(sent(1)).toEqual({ autocorrect: true })
+    expect(gets()).toBe(2)
+  })
+
+  it("leaves the rows alone and saves nothing when the late read changes nothing", async () => {
+    const server = flakyAccount({ fontSize: 12 }, 503)
+    const result = await open()
+    server.down = false
+    await act(async () => void window.dispatchEvent(new Event("online")))
+    await wait(LOAD_MAX_RETRY_MS)
+    expect(gets()).toBe(2)
+    expect(result.current.revision).toBe(0)
+    expect(puts()).toHaveLength(0)
+  })
+
+  it("waits longer after each failed read", async () => {
+    flakyAccount({}, 503)
+    await open()
+    await wait(LOAD_RETRY_MS)
+    expect(gets()).toBe(2)
+    await wait(LOAD_RETRY_MS)
+    expect(gets()).toBe(2)
+    await wait(LOAD_RETRY_MS)
+    expect(gets()).toBe(3)
+  })
+
+  it("saves only what changed, once, on the way out when it was never read", async () => {
+    const server = flakyAccount({ fontSize: 14, autocorrect: false }, 503)
+    await open()
+    window.dispatchEvent(new Event("pagehide"))
+    expect(puts()).toHaveLength(0)
+    store.settings.set("fontSize", 18)
+    window.dispatchEvent(new Event("pagehide"))
+    await rendered!.unmount()
+    rendered = null
+    expect(puts()).toHaveLength(1)
+    expect(puts()[0]![1]?.keepalive).toBe(true)
+    expect(server.saved).toEqual({ fontSize: 18, autocorrect: false })
+    await wait(LOAD_MAX_RETRY_MS)
+    expect(gets()).toBe(1)
+  })
+
+  it("keeps a value put back after it was sent on hiding the page", async () => {
+    const server = flakyAccount({ fontSize: 12 }, 503)
+    await open()
+    store.settings.set("fontSize", 18)
+    window.dispatchEvent(new Event("pagehide"))
+    store.settings.set("fontSize", 12)
+    server.down = false
+    await wait(LOAD_RETRY_MS)
+    expect(store.values.get("fontSize")).toBe(12)
+    expect(server.saved.fontSize).toBe(12)
+  })
+
+  it("doesn't ask again, or save anything, when signed out", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 401 }))
+    await open()
+    store.settings.set("fontSize", 18)
+    await wait(LOAD_MAX_RETRY_MS)
+    window.dispatchEvent(new Event("online"))
+    window.dispatchEvent(new Event("pagehide"))
+    await rendered!.unmount()
+    rendered = null
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

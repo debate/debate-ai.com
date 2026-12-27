@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { isLiveStreamId } from "@debate-ai/timer/src/recorder/live-radio"
 import { withRouteErrors } from "@/lib/api/route-errors"
-import { getSession } from "@/lib/auth/session"
+import { getSessionOrUnavailable } from "@/lib/auth/session"
 import { getDBFromContext } from "@/lib/database/context"
 import { getRoundRecordingsBucket } from "@/lib/round-recordings/storage"
 import { canListen, getLiveRound, getSegment } from "@/lib/live-rounds/store"
@@ -26,7 +26,7 @@ export const GET = withRouteErrors("GET /api/live-rounds/segment", async (req: N
   const isPrivate = !!row && !!Number(row.is_private)
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 })
   if (isPrivate) {
-    const session = await getSession()
+    const session = await getSessionOrUnavailable()
     const who = session ? { userId: session.user.id, email: session.user.email ?? "" } : null
     if (!canListen(row, who)) return NextResponse.json({ error: "Not found" }, { status: 404 })
   }

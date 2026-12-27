@@ -142,6 +142,37 @@ Tests: `test/round-recording-cloud.test.ts`, `test/RoundRecordingDialog.test.tsx
 trip through the real routes in
 `apps/debate-web/lib/round-recordings/__tests__/cloud-copy-round-trip.test.ts`.
 
+## Live round radio
+
+`src/recorder/live-radio.ts` is the protocol a live-streamed round uses:
+`debate-round`'s `round/useLiveRoundBroadcast.ts` records and sends, the app's
+`/api/live-rounds` (`lib/live-rounds/store.ts`) stores, and `debate-videos`
+plays. Getting a segment there intact relies on these rules:
+
+- **Resending.** `SegmentUploadQueue` sends one segment at a time and tries a
+  failed one again, pausing 1 s, 2 s, 4 s… up to 10 s (or what `Retry-After`
+  asks), until it is two minutes old (`SEGMENT_KEEP_TRYING_MS`). A 4xx answer
+  other than 408, 425 or 429 is final, so the segment is dropped at once.
+- **Stored once.** Each segment has a UUID, sent as `?segment=`. It names the R2
+  object, so a segment sent again after a lost answer gets the number it already
+  has. Only the newest 20 rows are checked, since a broadcaster resends before
+  sending anything newer.
+- **Audio before row.** The R2 object is written first. A row never points at
+  audio that isn't there.
+- **Busy is not refused.** The routes answer `503` when the session lookup
+  fails. A `401` there would make the queue drop the speech. Public streams are
+  read without a session lookup, because listeners poll every 3 seconds.
+- **Late registration.** If switching the stream on failed, the broadcaster
+  registers it again before each upload and holds the audio until that works.
+
+Known gaps:
+
+- Audio waiting to be sent is only in memory, so closing the tab loses it.
+- The Round Editor doesn't say when switching Live stream **off**, or making a
+  live round private, didn't reach the server. The stream then stays as it was.
+- A listener whose first read fails sees "This stream isn't available" and has
+  to reload, even if the server was only busy.
+
 ## Tests
 
 ```bash

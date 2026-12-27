@@ -23,7 +23,7 @@ vi.mock("@/lib/database/context", () => ({
   getCorpusDBFromContext: async () => db,
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSession: async () =>
+  getSessionOrUnavailable: async () =>
     me
       ? {
           user: { id: me, name: NAMES[me], email: `${me}@example.com` },

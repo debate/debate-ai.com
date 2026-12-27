@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { Button } from "../../ui/primitives/button"
 import { fetchSchoolPage, type SchoolPageData } from "../school-claims"
 import { fetchSchoolMessages, type SchoolMessage } from "../school-messages"
 
@@ -45,6 +46,7 @@ function formatWhen(ms: number): string {
 function SchoolMessagesInbox({ slug }: { slug: string }) {
   const [messages, setMessages] = useState<SchoolMessage[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -60,13 +62,20 @@ function SchoolMessagesInbox({ slug }: { slug: string }) {
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [slug, attempt])
 
   return (
     <section className="mt-4 rounded-lg border bg-card p-4" data-testid="school-messages-inbox" aria-label="Messages for coaches">
       <h2 className="text-sm font-medium text-foreground">Messages for coaches</h2>
       <p className="mt-1 text-xs text-muted-foreground">Notes visitors left on this school page.</p>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-sm text-destructive">{error}</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </Button>
+        </div>
+      )}
       {!error && messages === null && <p className="mt-2 text-sm text-muted-foreground">Loading messages…</p>}
       {!error && messages && messages.length === 0 && (
         <p className="mt-2 text-sm text-muted-foreground">No messages yet.</p>

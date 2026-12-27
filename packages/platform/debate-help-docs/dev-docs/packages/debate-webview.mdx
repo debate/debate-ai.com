@@ -32,7 +32,8 @@ Worker's own request plumbing (Turnstile, redirects, SEO, the service worker), s
 `apps/debate-web/lib`.
 
 `useToolRecordSync` also names the signed-in account for the list of unconfirmed changes
-(`account-sync/pending-tool-record-changes.ts`) before it merges. See that package's
+(`account-sync/pending-tool-record-changes.ts`) before it merges, and remembers every store while
+the session loads so the merge can tell what was edited meanwhile. See that package's
 "Unconfirmed tool-record changes" for what the merge does with it.
 
 ## Round title fill
@@ -51,6 +52,32 @@ Known gaps:
   whose schools are not on the NDT list may miss until style is set.
 - Site search scores candidates heuristically; a weak title-only hit is
   refused (score &lt; 5).
+
+## Plan and usage lookups
+
+`UsageMeter`, `SubscriptionDialog`, `PlanLimitDialog` and `OwnAiKeyDialog` read
+`GET /api/stripe/subscription` through `useSubscriptionInfo`
+(`lib/stripe/subscription-info.ts`). It retries one `503` after its
+`Retry-After` (five seconds at most). `failed` is separate from "free plan":
+the meter and the subscription dialog then show `SubscriptionLoadFailed` with
+**Try again**, the plan-limit dialog stays closed, and the own-key dialog offers
+only the key.
+
+The route answers `503 busy` when the session or database lookup fails for a
+moment, and `500` for other read errors. It used to answer the signed-out
+free-tier body, which offered subscribers their own plan again on a Payment Link
+without `client_reference_id`. Only a real sign-out, or a database without the
+`stripe_subscriptions` table, gets that body now. Tests:
+`test/lib/stripe/subscription-info.test.ts`, `test/components/pricing/`, and the
+app's `lib/stripe/__tests__/subscription-route.test.ts`.
+
+Known gaps:
+
+- `TeamCoachingSection` makes its own request, so a coach's Team block is
+  missing until the next visit when that request fails.
+- `getUserTier` (the limit check itself) still treats a failed subscription read
+  as the free tier, so a subscriber past the free limit can be refused while
+  the database is busy.
 
 ## Homepage download counters
 
@@ -560,6 +587,31 @@ Known gaps:
   next merge. The account keeps no record of deleted ids.
 - An entry removed after the login expired and the page was reloaded counts as
   a signed-out removal, so signing back in adopts the account's copy again.
+
+## API keys in settings
+
+`components/settings/sections/McpServerSection.tsx` (**Settings → API & MCP
+server**) manages the account's keys through `/api/mcp/keys`. When the session
+lookup fails the route answers `503 busy` and changes nothing; 401 means signed
+out.
+
+- A list that couldn't be read shows the reason and **Try again**, never "No API
+  keys yet".
+- A change that got no answer, or a 5xx, may have happened anyway. The page says
+  it couldn't confirm the change and rereads the list. After such a reset it also
+  hides the old secret, which may already be dead.
+- A 404 on **Revoke** counts as revoked: the key is gone, usually from an earlier
+  try whose answer was lost.
+- Revoking a key removes its secret and ready-made config from the page.
+
+Tests: `test/components/settings/mcp-server-section.test.tsx`, and the app's
+`lib/api/__tests__/mcp-keys-route.test.ts`.
+
+Known gaps:
+
+- A create whose answer was lost isn't matched to its key, so creating again
+  makes a second one. The message says to check the list first.
+- **Revoke** asks for no confirmation, unlike **Reset**.
 
 ## Organization pages
 

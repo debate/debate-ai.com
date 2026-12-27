@@ -33,6 +33,11 @@ vi.mock("../src/round/round-invite-client", async (importOriginal) => {
   return { ...actual, sendRoundInvites: invites.sendRoundInvites }
 })
 
+/** An answered invite request; lists left out are empty. */
+const reached = (lists: Partial<Record<"notified" | "emailed" | "skipped" | "failed", string[]>>) => ({
+  ok: true, notified: [], emailed: [], skipped: [], failed: [], ...lists,
+})
+
 import { useRoundEditorForm } from "../src/dialogs/CreateRoundDialog/useRoundEditorForm"
 import { RoundEditorDialog } from "../src/dialogs/CreateRoundDialog"
 import { useFlowStore } from "../src/state/store"
@@ -84,8 +89,9 @@ beforeEach(() => {
   settings.setValue("debateStyle", 0)
   nav.push.mockReset()
   toast.success.mockReset()
+  toast.error.mockReset()
   invites.sendRoundInvites.mockReset()
-  invites.sendRoundInvites.mockResolvedValue(null)
+  invites.sendRoundInvites.mockResolvedValue(reached({}))
   alertSpy = vi.fn()
   vi.stubGlobal("alert", alertSpy)
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })))
@@ -153,7 +159,7 @@ describe("useRoundEditorForm — create", () => {
   it("creates an active round with a generated title/slug and one flow, archiving existing flows", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW)
     useFlowStore.setState({ flows: [makeFlow(1)] })
-    invites.sendRoundInvites.mockResolvedValue({ notified: ["a"], emailed: ["b", "c"] })
+    invites.sendRoundInvites.mockResolvedValue(reached({ notified: ["a"], emailed: ["b", "c"] }))
     const { f, onOpenChange } = await renderForm({ open: true })
     await fillValid(f)
     await run(() => f().setIsPrivate(true))
@@ -200,25 +206,64 @@ describe("useRoundEditorForm — create", () => {
     expect(f().judgeEmails).toEqual([""])
   })
 
-  it("toasts singular/plural invite summaries and stays quiet when nobody was reached", async () => {
-    invites.sendRoundInvites.mockResolvedValueOnce({ notified: [], emailed: ["x"] })
+  it("toasts singular/plural invite summaries and stays quiet when there was nobody to invite", async () => {
+    invites.sendRoundInvites.mockResolvedValueOnce(reached({ emailed: ["x"] }))
     const a = await renderForm({ open: true })
     await fillValid(a.f)
     await run(() => a.f().handleSubmit())
     await flush()
     expect(toast.success).toHaveBeenLastCalledWith("emailed 1 invite")
 
-    invites.sendRoundInvites.mockResolvedValueOnce({ notified: ["p", "q"], emailed: [] })
+    invites.sendRoundInvites.mockResolvedValueOnce(reached({ notified: ["p", "q"] }))
     await fillValid(a.f)
     await run(() => a.f().handleSubmit())
     await flush()
     expect(toast.success).toHaveBeenLastCalledWith("Notified 2 registered users")
 
-    invites.sendRoundInvites.mockResolvedValueOnce({ notified: [], emailed: [] })
+    invites.sendRoundInvites.mockResolvedValueOnce(reached({}))
     await fillValid(a.f)
     await run(() => a.f().handleSubmit())
     await flush()
     expect(toast.success).toHaveBeenCalledTimes(2)
+  })
+
+  it("says why invites weren't sent, and Try again resends them", async () => {
+    invites.sendRoundInvites.mockResolvedValueOnce({ ok: false, reason: "signed-out" })
+    const { f, onOpenChange } = await renderForm({ open: true })
+    await fillValid(f)
+    await run(() => f().handleSubmit())
+    await flush()
+    // The round itself is created either way.
+    expect(useFlowStore.getState().rounds).toHaveLength(1)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(toast.success).not.toHaveBeenCalled()
+    const [message, options] = toast.error.mock.calls[0] as [string, { action: { label: string; onClick: () => void } }]
+    expect(message).toContain("Sign in")
+    expect(options.action.label).toBe("Try again")
+
+    invites.sendRoundInvites.mockResolvedValueOnce(reached({ notified: ["p"] }))
+    await run(() => options.action.onClick())
+    await flush()
+    expect(invites.sendRoundInvites.mock.calls[1]).toEqual(invites.sendRoundInvites.mock.calls[0])
+    expect(toast.success).toHaveBeenCalledWith("Notified 1 registered user")
+  })
+
+  it("names who was missed, and retries only the ones that may still work", async () => {
+    invites.sendRoundInvites.mockResolvedValueOnce(
+      reached({ notified: ["aff1@x.com"], failed: ["neg1@x.com"], skipped: ["judge@x.com"] }),
+    )
+    const { f } = await renderForm({ open: true })
+    await fillValid(f)
+    await run(() => f().handleSubmit())
+    await flush()
+    expect(toast.success).toHaveBeenCalledWith("Notified 1 registered user")
+    const [failed, skipped] = toast.error.mock.calls as Array<[string, { action?: { onClick: () => void } }]>
+    expect(failed[0]).toContain("neg1@x.com")
+    expect(skipped[0]).toContain("judge@x.com")
+    expect(skipped[1].action).toBeUndefined()
+
+    await run(() => failed[1].action!.onClick())
+    expect(invites.sendRoundInvites).toHaveBeenLastCalledWith(expect.objectContaining({ emails: ["neg1@x.com"], tournamentName: "TOC" }))
   })
 
   it("saves the chosen debate style as the default and uses that style's columns", async () => {

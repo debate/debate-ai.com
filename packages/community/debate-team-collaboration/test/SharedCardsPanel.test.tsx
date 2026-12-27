@@ -45,6 +45,15 @@ describe("SharedCardsPanel", () => {
     expect(text()).toContain("0 new");
   });
 
+  it("says the shares couldn't load, with Try again, instead of the empty state", async () => {
+    const shares = fakeShares({ failed: true });
+    view = await mount(createElement(SharedCardsPanel, { shares }));
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load your shared cards.");
+    expect(text()).not.toContain("Nothing shared with you yet.");
+    await click(button("Try again")!);
+    expect(shares.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("opens and dismisses received shares", async () => {
     const shares = fakeShares({
       received: [

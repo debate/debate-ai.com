@@ -166,3 +166,16 @@ describe("deleteComment", () => {
     expect(calls[0].init?.method).toBe("DELETE");
   });
 });
+
+describe("no answer from the server", () => {
+  it("explains it in words fit for the reader and keeps the cause", async () => {
+    const cause = new TypeError("Failed to fetch");
+    const fetchImpl = vi.fn().mockRejectedValue(cause) as unknown as typeof fetch;
+
+    const error = await createComment({ resourceType: "video", resourceId: "v1", body: "hi", fetchImpl }).catch(
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toMatchObject({ message: "Could not post your comment. Check your connection.", cause });
+  });
+});

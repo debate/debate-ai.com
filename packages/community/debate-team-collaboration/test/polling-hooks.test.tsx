@@ -188,6 +188,22 @@ describe("useCardShares", () => {
     expect(hook.result.current.received).toHaveLength(1);
   });
 
+  it("reports a first load that failed until one succeeds", async () => {
+    m.fetchCardShares.mockResolvedValue(null);
+    const hook = await renderHook(() => useCardShares(true));
+    await settle();
+    expect(hook.result.current).toMatchObject({ received: [], loaded: true, failed: true });
+
+    m.fetchCardShares.mockResolvedValue({ received: [], sent: [] });
+    await flush(() => hook.result.current.refresh());
+    expect(hook.result.current.failed).toBe(false);
+
+    // What's on screen is still a real answer, so a later failure isn't reported.
+    m.fetchCardShares.mockResolvedValue(null);
+    await flush(() => hook.result.current.refresh());
+    expect(hook.result.current.failed).toBe(false);
+  });
+
   it("shares, marks opened, and removes — refreshing where needed", async () => {
     const entry = share(1, "2026-01-01T00:00:00Z");
     m.fetchCardShares.mockResolvedValue({ received: [entry], sent: [] });
@@ -320,6 +336,19 @@ describe("useContacts", () => {
     });
     expect(m.fetchContacts).toHaveBeenCalledTimes(2);
     expect(hook.result.current.incoming).toEqual([{ id: 2 }]);
+  });
+
+  it("reports a first load that failed until a poll succeeds", async () => {
+    m.fetchContacts.mockResolvedValue(null);
+    const hook = await renderHook(() => useContacts(true));
+    await settle();
+    expect(hook.result.current).toMatchObject({ contacts: [], loaded: true, failed: true });
+
+    m.fetchContacts.mockResolvedValue(page);
+    await flush(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(hook.result.current).toMatchObject({ contacts: [{ id: 1 }], failed: false });
   });
 
   it("runs each mutation then refreshes", async () => {
