@@ -1408,6 +1408,17 @@ describe("SharedCardOpener", () => {
     expect(toast.error).toHaveBeenCalledWith("That shared card is no longer available.");
   });
 
+  it("doesn't call a share gone when the list couldn't be loaded", async () => {
+    docsState.value = makeDocs();
+    nav.search = new URLSearchParams("share=5");
+    team.fetchCardShares.mockResolvedValue(null);
+    mount(<SharedCardOpener />);
+    await flush();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't load that shared card. Open it again from Contacts in a moment.",
+    );
+  });
+
   it("does nothing while signed out", async () => {
     session.value = { isAuthenticated: false, user: null };
     docsState.value = makeDocs();
