@@ -12,7 +12,12 @@ import type { Flow, Box, Round } from "../../types/flow";
 import { generateRoundTitle, generateRoundSlug } from "../../types/flow";
 import { useFlowStore } from "../../state/store";
 import { settings } from "../../state/settings";
-import { sendRoundInvites, computeAddedInviteEmails } from "../../round/round-invite-client";
+import {
+  sendRoundInvites,
+  computeAddedInviteEmails,
+  describeInviteFailure,
+  type RoundInviteRequest,
+} from "../../round/round-invite-client";
 import {
   debateStyles,
   debateStyleMap,
@@ -69,6 +74,9 @@ export interface RoundEditorFormState {
   handleSubmit: () => void;
 }
 
+/** Long enough to read who was missed and press **Try again**; the default is 4 s. */
+const INVITE_PROBLEM_TOAST_MS = 15_000;
+
 /**
  * Fires the "Create Round & Invite" half of round creation (see TODO.md's
  * "Create New Round — registered-user autocomplete + invite notifications"
@@ -76,24 +84,33 @@ export interface RoundEditorFormState {
  * spectators/debaters when editing an already-created round (see
  * `computeAddedInviteEmails`). Fire-and-forget: `sendRoundInvites` never
  * throws, and a failed dispatch shouldn't block navigation/closing the
- * dialog, so this only toasts a one-line summary of what happened
- * (silently doing nothing when there's nobody left to invite, e.g. every
- * field was blank or referenced the creator's own email).
+ * dialog, so the outcome is toasted: who was reached, who couldn't be, and —
+ * when a request or some of its recipients failed — **Try again**, which
+ * resends to those people only. Quiet when there was nobody to invite (every
+ * field was blank or the creator's own email).
  */
-function dispatchRoundInvites(request: {
-  emails: string[];
-  tournamentName: string;
-  roundLevel: string;
-  slug: string;
-}) {
+function dispatchRoundInvites(request: RoundInviteRequest) {
+  if (!request.emails.some((email) => email.trim())) return;
+  const retry = (emails: string[]) => ({
+    duration: INVITE_PROBLEM_TOAST_MS,
+    action: { label: "Try again", onClick: () => dispatchRoundInvites({ ...request, emails }) },
+  });
   void sendRoundInvites(request).then((result) => {
-    if (!result) return;
-    const { notified, emailed } = result;
-    if (notified.length === 0 && emailed.length === 0) return;
+    if (!result.ok) {
+      toast.error(describeInviteFailure(result.reason), retry(request.emails));
+      return;
+    }
+    const { notified, emailed, skipped, failed } = result;
     const parts: string[] = [];
     if (notified.length > 0) parts.push(`Notified ${notified.length} registered ${notified.length === 1 ? "user" : "users"}`);
     if (emailed.length > 0) parts.push(`emailed ${emailed.length} ${emailed.length === 1 ? "invite" : "invites"}`);
-    toast.success(parts.join(", "));
+    if (parts.length > 0) toast.success(parts.join(", "));
+    if (failed.length > 0) toast.error(`Couldn't invite ${failed.join(", ")}.`, retry(failed));
+    if (skipped.length > 0) {
+      toast.error(`Couldn't email an invite to ${skipped.join(", ")}. Send them the round's link instead.`, {
+        duration: INVITE_PROBLEM_TOAST_MS,
+      });
+    }
   });
 }
 
