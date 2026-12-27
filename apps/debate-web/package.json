@@ -77,6 +77,7 @@
     "@debate-ai/editor": "workspace:*",
     "@debate-ai/emails": "workspace:*",
     "@debate-ai/flow-ebb": "workspace:*",
+    "@debate-ai/flow2": "workspace:*",
     "@debate-ai/help-docs": "workspace:*",
     "@debate-ai/practice-rounds": "workspace:*",
     "@debate-ai/practice-vs-ai": "workspace:*",
